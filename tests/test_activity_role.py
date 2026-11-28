@@ -18,6 +18,17 @@ def test_personal_convention_and_immediate_retry_leave_other_requests_alone():
     assert not teaching_guidance("A red light means stop.", ())
 
 
+def test_teaching_choice_needs_the_recent_mark():
+    from app.core.conversation.activity_role import teaching_guidance, taught_mark
+    from scripts.opinion_replay import LAMPS, LIGHT
+
+    assert teaching_guidance(LAMPS, [LIGHT])
+    assert taught_mark(LIGHT.replace(",", "")) == "a blue ring"
+    assert not teaching_guidance("Which gets the prize?", [LIGHT])
+    assert not teaching_guidance("Switching topics. Which gets the ring?", [LIGHT])
+    assert not teaching_guidance(LAMPS, ["Something else.", LIGHT])
+
+
 def test_current_invitation_and_named_retrospective(tmp_path):
     db = ChatDatabase(tmp_path / "fiction.db")
     with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):

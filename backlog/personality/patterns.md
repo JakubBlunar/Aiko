@@ -541,6 +541,13 @@ the scene as imagined. Both direct legend requests stayed on their ordinary
 path. One lighting example reversed when the curtain moved, and the teaching
 replies often used the same opening.
 
+For timing conventions the teaching reader now lets Aiko choose a fictional
+setting or simply acknowledge the rule, while the speaker supplies the mark
+and the timing clause. Immediate “which gets the mark?” questions compare
+the supplied candidates with that condition. The paired lighting replays
+reverse the rule while keeping both candidate lamps fixed, then remove the
+timing evidence. Ordinary chat and generalization to other rule shapes remain open.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).

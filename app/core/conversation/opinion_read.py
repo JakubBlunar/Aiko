@@ -3,7 +3,9 @@ import json
 import logging
 import re
 
-from app.core.conversation.activity_role import TEACHING_GUIDANCE, taught_condition
+from app.core.conversation.activity_role import (
+    TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
+)
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
 )
@@ -12,6 +14,7 @@ from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
 )
 from app.core.services.history_metadata import strip_history_age_prefix
+from app.core.services.response_text_service import strip_all_reaction_tags
 
 
 log = logging.getLogger(__name__)
@@ -98,16 +101,37 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     contract = OPINION_CONTRACTS[guidance]
     sources = [m["content"] for m in turns if m["role"] == "user"]
     teaching_retry = False
+    supplied_cases = False
+    timed_mark = ""
     if guidance == TEACHING_GUIDANCE:
         rule = taught_condition(latest)
         teaching_retry = not rule
         if teaching_retry and len(sources) >= 2 and isinstance(sources[-2], str):
-            rule = taught_condition(strip_history_age_prefix(sources[-2]))
-        if teaching_retry:
+            prior = strip_history_age_prefix(sources[-2])
+            rule = taught_condition(prior)
+            supplied_cases = asks_which_mark(latest, prior)
+        if supplied_cases:
+            contract = (
+                'Return {"quote":"exact words from the rule","case":"short verbatim name of '
+                'the qualifying candidate, or null","personal":null,"reply":"your answer"}. '
+                'Which candidate meets this condition? If their description only gives '
+                'irrelevant facts, set case to null and ask for the missing detail. No tags.'
+            )
+        elif teaching_retry:
             contract += " Use a DIFFERENT example that qualifies after their feedback."
         if rule:
             anchor = " Show how the case meets their condition: " + json.dumps(
                 rule, ensure_ascii=False) + "."
+            order = re.search(r"\b(?:before|after|until)\b.+", rule, re.I)
+            if order and not supplied_cases:
+                timed_mark = taught_mark(prior if teaching_retry else latest)
+                contract = (
+                    'Return {"quote":"exact words of their rule","personal":null,'
+                    '"scene":"the name of a fictional setting or project, or null"}. '
+                    'Imagine a setting where someone could use this rule. Give only a noun '
+                    'phrase naming the setting. The speaker already supplied the mark and events. '
+                    'Choose null if you would simply acknowledge the rule. No tags.'
+                )
             if len(contract) + len(anchor) + 2 <= len(found):
                 contract += anchor
     condition = _ONLY_CONDITION.search(latest.partition("?")[0])
@@ -147,6 +171,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if supplied_cases:
+        # Read just the criterion against the supplied observations. The colour or
+        # shape of a symbol is immaterial to which described item qualifies.
+        context_turns = [{"role": "user", "content": "My criterion: " + rule}]
+        observations = re.sub(r"\bwhich\b[^?!.]*\?\s*$", "", latest, flags=re.I).strip()
+        latest = observations + " Which meets my criterion?"
     if guidance == TEACHING_GUIDANCE and not teaching_retry:
         # On a new convention her own earlier suggestions are not evidence about
         # the speaker. On a retry she still needs to see which example they corrected.
@@ -174,6 +204,19 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(result, dict):
         return ""
     quote, reply = result.get("quote"), result.get("reply")
+    if timed_mark:
+        scene = result.get("scene")
+        if "scene" not in result:
+            return ""
+        if scene is None:
+            reply = f'I’d read the mark as “{rule}”.'
+        elif (isinstance(scene, str) and 1 <= len(scene.split()) <= 14
+              and not re.search(r"[.!?\n<>\[\]]", scene)):
+            reply = f'Imagine {scene.strip()}. I’d use {timed_mark} there to mean “{rule}”.'
+        else:
+            return ""
+    if supplied_cases and isinstance(reply, str):
+        reply = strip_all_reaction_tags(reply)
     if not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 700 or "[[" in reply:
         return ""
     if guidance == ARGUMENT_GUIDANCE:
@@ -197,9 +240,18 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return "Can I read both before I pick?"
         return ""
     if guidance == TEACHING_GUIDANCE:
-        if "personal" not in result:
+        if supplied_cases:
+            case = result.get("case")
+            has_candidate = isinstance(case, str) and case.strip() and re.search(
+                r"(?<!\w)" + re.escape(case.strip()) + r"(?!\w)", observations, re.I)
+            asks_for_detail = "case" in result and case is None and "?" in reply
+            if not (has_candidate or asks_for_detail):
+                # Falling back to unconstrained chat can revive an invented candidate.
+                # The speaker's rule still has to pass the source check below.
+                reply = f'Which of them, if either, fits “{rule}”?'
+        if "personal" not in result and not supplied_cases:
             return ""
-        personal = result["personal"]
+        personal = result.get("personal")
         if personal is not None and (
             not isinstance(personal, str) or not 3 <= len(personal.strip()) <= 300
             or not any(isinstance(s, str) and personal.strip() in s for s in sources)

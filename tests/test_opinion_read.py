@@ -42,6 +42,38 @@ def test_teaching_retry_requires_the_convention_from_its_owner():
         assert result == expected
 
 
+def test_supplied_cases_need_evidence_from_both_turns():
+    from app.core.conversation.activity_role import TEACHING_GUIDANCE
+    from scripts.opinion_replay import LAMPS, LIGHT
+
+    history = [{"role": "user", "content": LIGHT}]
+    data = {"quote": "after the curtain falls", "case": "The right lamp lights just after.",
+            "personal": None, "reply": "The right lamp gets the ring."}
+    unresolved = "Which of them, if either, fits “the lamp only comes on after the curtain falls”?"
+    for change, expected in (({}, data["reply"]), ({"case": "the balcony lamp"}, unresolved),
+                             ({"reply": "[[reaction:happy]] " + data["reply"]}, data["reply"]),
+                             ({"case": None, "reply": "When?"}, "When?"),
+                             ({"case": None}, unresolved),
+                             ({"quote": "just before"}, "")):
+        reply, prompt = run_read(LAMPS, {**data, **change},
+                                 guidance=TEACHING_GUIDANCE, history=history)
+        assert reply == expected
+        assert "DIFFERENT example" not in prompt
+
+
+def test_imagined_item_keeps_the_teachers_timing():
+    from app.core.conversation.activity_role import TEACHING_GUIDANCE
+
+    rule = "On my labels, a slash means the jar must stay sealed until the wax cools."
+    for example, expected in (
+        ("a jam tasting", "Imagine a jam tasting. I’d use a slash"),
+        (None, "the jar must stay sealed until the wax cools"),
+    ):
+        data = {"quote": "until the wax cools", "personal": None, "scene": example}
+        reply, _ = run_read(rule, data, guidance=TEACHING_GUIDANCE)
+        assert expected in reply and "until the wax cools" in reply
+
+
 def test_teaching_personal_detail_needs_the_speakers_own_words():
     from app.core.conversation.activity_role import TEACHING_GUIDANCE
     from scripts.opinion_replay import RECIPE

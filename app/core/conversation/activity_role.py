@@ -27,12 +27,18 @@ _INTRO = re.compile(r"\b(?:i (?:brought|wrote|made)|here['’]s|here is) "
 _NAMES = {"try": "try it myself", "edit": "help edit it", "hint": "give you a hint"}
 
 _LOCAL_RULE = re.compile(
-    r"\s*(?:on|in|for) (?:my|our) [^.!?\n]{1,100}?[, :]\s*[^.!?\n]{1,90}? "
+    r"\s*(?:on|in|for) (?:my|our) (?:[^.!?\n]{1,100}?[:,]\s*|"
+    r"[^.!?\n]{1,100}?\s+(?=(?:an?|the)\s)|[^.!?\n]{1,100}?\s+)"
+    r"(?P<mark>[^.!?\n]{1,90}?) "
     r"(?:means?|stands? for|indicates?|marks?)\s+(?P<condition>[^.!?\n]{2,180})[.!]?\s*", re.I)
 _TRY_EXAMPLE = re.compile(r"\b(?:try|give me|show me) (?:a |one )?"
                           r"(?:fresh|different|another|new)(?: example| one)?[.!?]*\s*$", re.I)
+_WHICH_MARK = re.compile(r"\bwhich (?:one )?(?:gets|takes|needs) (?:the |a |an )?"
+                         r"([\w-]+(?: [\w-]+){0,3})\?\s*$", re.I)
 TEACHING_GUIDANCE = (
     "They are sharing a convention they use. Think through the condition in their own words. "
+    "Preserve what the mark belongs to and exactly what qualifies it, including event order. "
+    "If they give you cases to choose from, apply their condition to those cases. "
     "If an example would be fun, imagine one new case and show how you'd apply their convention. "
     "They supplied the rule. An object you invent to illustrate it belongs to the example. "
     "Only connect it to something they own, do or like if they actually told you that. "
@@ -50,13 +56,26 @@ def taught_condition(text):
     return match["condition"].strip() if match else ""
 
 
+def taught_mark(text):
+    match = _LOCAL_RULE.fullmatch(text)
+    return match["mark"].strip() if match else ""
+
+
 def teaching_guidance(text, recent_users):
     if taught_condition(text):
         return TEACHING_GUIDANCE
-    if (_TRY_EXAMPLE.search(text) and recent_users and taught_condition(recent_users[0])
-            and not re.search(r"\b(?:unrelated|change of subject|switching topics)\b", text, re.I)):
-        return TEACHING_GUIDANCE
+    if recent_users and not re.search(r"\b(?:unrelated|change of subject|switching topics)\b",
+                                      text, re.I):
+        if ((_TRY_EXAMPLE.search(text) and taught_condition(recent_users[0]))
+                or asks_which_mark(text, recent_users[0])):
+            return TEACHING_GUIDANCE
     return ""
+
+
+def asks_which_mark(text, convention):
+    question = _WHICH_MARK.search(text)
+    rule = _LOCAL_RULE.fullmatch(convention) if question else None
+    return bool(rule and re.search(r"\b" + re.escape(question[1]) + r"\s*$", rule["mark"], re.I))
 
 
 def _activity(text):

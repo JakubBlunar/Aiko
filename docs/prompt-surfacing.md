@@ -321,7 +321,12 @@ from this lookup.
 A standalone explanation of a personal convention can invite Aiko to try it.
 The opinion reader grounds her example in the speaker's wording. If they accept
 or correct her example and ask for another, the original convention still
-applies. Aiko can invent an object to try the rule on. If she draws on a
+applies. For a rule with an explicit before, after or until clause, Aiko can
+choose an imagined setting or simply acknowledge the convention. The reader
+keeps the speaker’s mark and condition together in the reply. When the next
+turn supplies candidates and asks which gets the mark, the reader compares
+the observations with the condition. It can ask for a missing fact.
+Aiko can invent an object to try other rules on. If she draws on a
 personal detail about the speaker, the reader asks for their own words and
 checks the quotation. On a new rule her earlier guesses are left out of that
 reading. When Aiko invents a scene, she frames the setting as imagined and can
