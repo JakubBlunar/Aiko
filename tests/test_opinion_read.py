@@ -176,22 +176,42 @@ def test_new_rule_does_not_let_aikos_prior_guess_supply_a_personal_detail():
     assert "the dough needs an overnight rest" in client.messages[-1]["content"].split("\n\n")[-1]
 
 
-def test_invited_ritual_view_checks_the_change_against_the_actual_update():
+@pytest.mark.parametrize("addendum", ["", "I have time to eat at home.",
+                                     "I might have time to eat at home.",
+                                     "I won't have time to eat before work."])
+def test_invited_ritual_view_checks_the_change_against_the_actual_update(addendum):
     from app.core.conversation.routine_continuity import RITUAL_VIEW_GUIDANCE
     from scripts.routine_continuity_cases import BREAKFAST_STORIES, ENDS, SLEEP, VIEW
 
     update = SLEEP + " " + ENDS
     history = [{"role": "system", "content": RITUAL_VIEW_GUIDANCE + "\n" + BREAKFAST_STORIES},
                {"role": "user", "content": "[just now] " + update},
-               {"role": "assistant", "content": "You'll miss the early train."},
-               {"role": "user", "content": VIEW}]
+               {"role": "assistant", "content": "Maybe there is time for the bakery."},
+               {"role": "user", "content": (addendum + " " + VIEW).strip()}]
     for quote, allowed in (("no more platform breakfasts", True), ("an extra hour of sleep", False),
-                           ("miss the early train", False)):
+                           ("time for the bakery", False)):
         client = Client({"quote": quote, "reply": "That extra hour sounds lovely."}, "stop")
         reply = read_opinion(client, history, RITUAL_VIEW_GUIDANCE, model="fake", options={},
                              stop_event=Event())
         assert bool(reply) == allowed
         assert update in client.messages[-1]["content"] and history[2] not in client.messages
+        assert addendum in client.messages[-1]["content"]
+        assert "bakery" not in client.messages[-1]["content"]
+
+
+def test_invited_ritual_view_can_welcome_a_stated_option():
+    from app.core.conversation.routine_continuity import RITUAL_VIEW_GUIDANCE
+    from scripts.routine_continuity_cases import ENDS, SLEEP, VIEW
+
+    availability = "I might have time to eat at home."
+    history = [{"role": "system", "content": RITUAL_VIEW_GUIDANCE},
+               {"role": "user", "content": f"{SLEEP} {ENDS} {availability} {VIEW}"}]
+    reaction = "I'd be glad if breakfast at home works out."
+    for detail in (availability, "I have time to eat at home."):
+        client = Client({"quote": f"{ENDS} {detail}", "reply": reaction}, "stop")
+        answer = read_opinion(client, history, RITUAL_VIEW_GUIDANCE, model="fake", options={},
+                              stop_event=Event())
+        assert answer == (reaction if detail == availability else "")
 
 
 def test_replacement_routine_uses_the_latest_account():

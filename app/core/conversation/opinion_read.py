@@ -71,10 +71,12 @@ _TEACHING = (
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      RITUAL_VIEW_GUIDANCE: (
                          'Return {"quote":"their words about the activity including any '
-                         'uncertainty","known":"what those words establish","reply":"one '
-                         'personal sentence"}. Match their certainty. Your pleasure in '
-                         'hearing their stories belongs to you; the activity belongs to the '
-                         'people doing it. You may simply welcome what they gain.'),
+                         'uncertainty","known":"what changed, including what the gain is for",'
+                         '"open":"what remains undecided","reply":"one short personal '
+                         'reaction to a known detail"}. Match their certainty. Having time '
+                         'for something is only an option. You may simply welcome the stated '
+                         'gain. Recall enjoying their stories only if the dated remark about '
+                         'hearing them is yours. Leave suggestions out.'),
                      PRACTICAL_FIRST: (
                          'Return {"quote":"exact words that give the answer","reply":"your '
                          'brief answer to the practical question"}. Use the given fact. You '
@@ -273,6 +275,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         latest = (f"Their update: {json.dumps(update)}\n"
                   f"What they say about the activity: {json.dumps(status_clauses)}\n"
                   "What do you think of that change?")
+        if re.search(r"\b(?:have|has) (?:enough |no )?time to\b", update, re.I):
+            latest += ("\nWhat would still be true if they never took up the alternative? "
+                       "React to that. If you choose to discuss an option they haven't taken "
+                       "up, frame it as 'if you decide to ...'.")
     if guidance == MISSED_GUIDANCE:
         pair = anticipated_pleasure(latest, (
             strip_history_age_prefix(m["content"]) for m in reversed(context_turns[-5:])
@@ -425,9 +431,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]
     elif guidance == RITUAL_VIEW_GUIDANCE:
-        if not cites_ritual_status(quote, status_clauses):
+        if not cites_ritual_status(quote, update):
             return ""
-        sources = status_clauses
+        sources = [update]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):
             # The question itself can suggest a result. Only its preceding

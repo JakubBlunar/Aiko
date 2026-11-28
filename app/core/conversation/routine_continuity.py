@@ -51,6 +51,8 @@ RITUAL_VIEW_GUIDANCE = (
     "them. Consider the fate of the activity mentioned in their update. If you enjoyed "
     "hearing their accounts, decide whether you want to mention that. An activity that "
     "moved can still be enjoyed. Keep a definite change settled and a possible one open. "
+    "Keep the gain at the scope they gave it. Whether another activity fits and whether "
+    "they plan to do it are separate facts the speaker can supply. "
     "Each dated remark belongs to its speaker. Let them tell "
     "you how they feel about the change. Speak briefly in your own voice."
 )
@@ -133,9 +135,15 @@ def routine_change_report(text, previous):
     ask = _CHANGE_VIEW.search(text)
     if not ask or not _ARRANGEMENT.search(ask["subject"]) or text.count("?") != 1:
         return "", set()
-    update = text[:ask.start()].strip() or previous
+    update = text[:ask.start()].strip()
     subject = terms(ask["subject"])
-    return (update, subject) if subject and subject <= terms(update) else ("", set())
+    if subject and subject <= terms(update):
+        return update, subject
+    if subject and subject <= terms(previous) and _RITUAL_STATUS.search(previous):
+        # They may report the change and then add a detail just before asking
+        # for a view. Keep both of their turns in order.
+        return "\n".join(filter(None, (previous, update))), subject
+    return "", set()
 
 
 def ritual_status_clauses(update):
@@ -144,17 +152,14 @@ def ritual_status_clauses(update):
             if _RITUAL_STATUS.search(part)]
 
 
-def cites_ritual_status(quote, statements):
+def cites_ritual_status(quote, update):
     if not isinstance(quote, str) or not 3 <= len(quote.strip()) <= 300:
         return False
     # Keep a qualifier attached to the status it modifies. In "might end",
     # citing "end" alone loses the very distinction the speaker supplied.
-    for statement in statements:
-        for cited in re.finditer(re.escape(quote.strip()), statement):
-            if any(cited.start() <= status.start() and status.end() <= cited.end()
-                   for status in _RITUAL_STATUS.finditer(statement)):
-                return True
-    return False
+    return any(cited.start() <= status.start() and status.end() <= cited.end()
+               for cited in re.finditer(re.escape(quote.strip()), update)
+               for status in _RITUAL_STATUS.finditer(update))
 
 
 def _change_view(text, previous, db, owner, key, current_id):

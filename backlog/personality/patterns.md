@@ -650,8 +650,16 @@ The follow-up checks the cited wording for the activity itself, including
 seeds 67 and 193 compared the routine reader with ordinary chat on the local
 9B model. Both seeds welcomed the free evening after a definite ending,
 kept a possible ending conditional, and recognized the move to Sunday.
-One breakfast reply assumed there was time to eat elsewhere. Everyday use
-and more indirect invitations are still open.
+One breakfast reply assumed there was time to eat elsewhere.
+
+The breakfast follow-up asks the reader to distinguish the reported gain
+from what the speaker could do next. On the same two seeds, with only the
+extra sleep and the end of platform breakfasts reported, Aiko welcomed the
+rest and left eating elsewhere open. The ten-case replay also covers time
+explicitly available, ruled out or uncertain, and a shift that gives someone
+an hour with their daughter. A moved-breakfast reply still inferred an
+earlier wake-up from the extra sleep. Everyday use and more indirect
+invitations remain open.
 
 ## Moved out of the active queue
 

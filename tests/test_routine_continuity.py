@@ -52,6 +52,7 @@ def test_invited_change_keeps_each_ritual_with_its_speaker(tmp_path):
         seed_rows(db, "sam", [(2, "user", BREAKFAST_PLEASURE)])
         assert '"speaker": "user"' in view().guidance and BREAKFAST_STORIES not in view().guidance
         seed_rows(db, "sam", [(3, "assistant", BREAKFAST_STORIES)])
+        assert BREAKFAST_STORIES in view("I could eat at home. " + VIEW).guidance
         moved = view(SLEEP + " " + MOVES + " " + VIEW, previous="")
         assert BREAKFAST_STORIES in moved.guidance and not moved.reply
         assert not view(previous=SLEEP).guidance
@@ -63,13 +64,15 @@ def test_invited_change_keeps_each_ritual_with_its_speaker(tmp_path):
 
 
 def test_ritual_quote_keeps_the_word_that_makes_an_ending_uncertain():
-    from app.core.conversation.routine_continuity import cites_ritual_status, ritual_status_clauses
+    from app.core.conversation.routine_continuity import cites_ritual_status
 
-    statements = ritual_status_clauses("I gain an hour, but the drawing swaps might not continue.")
-    assert cites_ritual_status("swaps might not continue", statements)
-    assert not cites_ritual_status("continue", statements)
-    assert not cites_ritual_status("I gain an hour", statements)
-    ended = ritual_status_clauses("The drawing swaps ended.")
+    update = "I gain an hour, but the drawing swaps might not continue."
+    assert cites_ritual_status("swaps might not continue", update)
+    assert not cites_ritual_status("continue", update)
+    assert not cites_ritual_status("I gain an hour", update)
+    ended = "The drawing swaps ended. I might have time for another group."
+    assert cites_ritual_status("swaps ended. I might have time for another group", ended)
+    assert not cites_ritual_status("swaps ended. I have time for another group", ended)
     assert cites_ritual_status("swaps ended", ended)
     assert not cites_ritual_status("might not continue", ended)
 

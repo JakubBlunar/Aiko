@@ -362,7 +362,10 @@ pleasure in hearing someone's stories from their pleasure in the activity
 itself. For an invited reaction, the reader checks the words about what
 happens to the activity. An attached qualifier such as “might” in “might
 end” stays with the cited change. Aiko can still respond to the benefit
-alone when that is what she wants to share.
+alone when that is what she wants to share. An extra hour of sleep tells
+her nothing about the time available for another breakfast. If the speaker
+adds that eating at home might fit, even on the next turn, she can take
+that possibility into account while leaving the decision with them.
 
 When someone names the act they are rooting for and reports that act's win,
 the story-stakes reader can keep the reply on their good news. A later
