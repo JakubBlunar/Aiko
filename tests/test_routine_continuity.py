@@ -62,6 +62,18 @@ def test_invited_change_keeps_each_ritual_with_its_speaker(tmp_path):
         assert not view("What time is the new train?").guidance
 
 
+def test_ritual_quote_keeps_the_word_that_makes_an_ending_uncertain():
+    from app.core.conversation.routine_continuity import cites_ritual_status, ritual_status_clauses
+
+    statements = ritual_status_clauses("I gain an hour, but the drawing swaps might not continue.")
+    assert cites_ritual_status("swaps might not continue", statements)
+    assert not cites_ritual_status("continue", statements)
+    assert not cites_ritual_status("I gain an hour", statements)
+    ended = ritual_status_clauses("The drawing swaps ended.")
+    assert cites_ritual_status("swaps ended", ended)
+    assert not cites_ritual_status("might not continue", ended)
+
+
 def test_follow_the_changed_activity_and_both_accounts(tmp_path):
     db = ChatDatabase(tmp_path / "fiction.db")
     with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):

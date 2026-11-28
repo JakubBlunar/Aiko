@@ -10,7 +10,8 @@ from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
 )
 from app.core.conversation.routine_continuity import (
-    RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, routine_change_report,
+    RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
+    routine_change_report,
 )
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
@@ -69,11 +70,11 @@ _TEACHING = (
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      RITUAL_VIEW_GUIDANCE: (
-                         'Return {"quote":"exact words of their update","reply":"one short '
-                         'personal response"}. What improves for them? Does the ritual end or '
-                         'continue? If you valued hearing their accounts, that part belongs to '
-                         'you. A speaker=user remark belongs to them. Leave their current '
-                         'feelings and any unreported shared experience open.'),
+                         'Return {"quote":"their words about the activity including any '
+                         'uncertainty","known":"what those words establish","reply":"one '
+                         'personal sentence"}. Match their certainty. Your pleasure in '
+                         'hearing their stories belongs to you; the activity belongs to the '
+                         'people doing it. You may simply welcome what they gain.'),
                      PRACTICAL_FIRST: (
                          'Return {"quote":"exact words that give the answer","reply":"your '
                          'brief answer to the practical question"}. Use the given fact. You '
@@ -268,7 +269,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if not update:
             return ""
         context_turns = []
-        latest = "Their update: " + json.dumps(update) + "\nWhat do you think of that change?"
+        status_clauses = ritual_status_clauses(update)
+        latest = (f"Their update: {json.dumps(update)}\n"
+                  f"What they say about the activity: {json.dumps(status_clauses)}\n"
+                  "What do you think of that change?")
     if guidance == MISSED_GUIDANCE:
         pair = anticipated_pleasure(latest, (
             strip_history_age_prefix(m["content"]) for m in reversed(context_turns[-5:])
@@ -421,7 +425,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]
     elif guidance == RITUAL_VIEW_GUIDANCE:
-        sources = [update]
+        if not cites_ritual_status(quote, status_clauses):
+            return ""
+        sources = status_clauses
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):
             # The question itself can suggest a result. Only its preceding

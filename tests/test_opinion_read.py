@@ -185,7 +185,8 @@ def test_invited_ritual_view_checks_the_change_against_the_actual_update():
                {"role": "user", "content": "[just now] " + update},
                {"role": "assistant", "content": "You'll miss the early train."},
                {"role": "user", "content": VIEW}]
-    for quote, allowed in (("an extra hour of sleep", True), ("miss the early train", False)):
+    for quote, allowed in (("no more platform breakfasts", True), ("an extra hour of sleep", False),
+                           ("miss the early train", False)):
         client = Client({"quote": quote, "reply": "That extra hour sounds lovely."}, "stop")
         reply = read_opinion(client, history, RITUAL_VIEW_GUIDANCE, model="fake", options={},
                              stop_event=Event())

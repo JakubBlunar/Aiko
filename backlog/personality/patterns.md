@@ -643,7 +643,15 @@ local 9B model, using seeds 67 and 193. Aiko sometimes said she would miss
 hearing the breakfast stories. Both runs kept the speaker's enjoyment with
 them and recognized when breakfast simply moved. The sketch-swap replies welcomed the
 free evening. One left the end of the swaps uncertain despite the explicit
-update. Everyday use and more indirect invitations are still open.
+update.
+
+The follow-up checks the cited wording for the activity itself, including
+“might” when the speaker says the swaps might end. Six cases at each of
+seeds 67 and 193 compared the routine reader with ordinary chat on the local
+9B model. Both seeds welcomed the free evening after a definite ending,
+kept a possible ending conditional, and recognized the move to Sunday.
+One breakfast reply assumed there was time to eat elsewhere. Everyday use
+and more indirect invitations are still open.
 
 ## Moved out of the active queue
 

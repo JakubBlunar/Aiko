@@ -35,12 +35,13 @@ _INCIDENTAL = {"hour", "minute", "time", "save", "saving", "effort", "money", "m
                "would", "easier", "faster", "quicker", "cheaper", "considering", "thinking",
                "usually", "week", "next", "just", "chance", "only", "delivered", "online", "home"}
 _CHANGE_VIEW = re.compile(
-    r"(?:^|[.!]\s+)(?:what do you (?:think|make) (?:of|about)|how do you feel about) "
+    r"(?:^|(?<=[.!])\s+)(?:what do you (?:think|make) (?:of|about)|how do you feel about) "
     r"(?:the|my|our) (?:new|changed|later|earlier) (?P<subject>[\w -]{1,60})\?\s*$", re.I)
 _ARRANGEMENT = re.compile(r"\b(?:timetable|schedule|rota|shift|hour|commute|route|routine|"
                           r"arrangement|job|move)s?\b", re.I)
-_RITUAL_STATUS = re.compile(r"\b(?:no more|no longer|ends?|stopped|still|moves? to|moved to|"
-                           r"continues?|anymore)\b", re.I)
+_RITUAL_STATUS = re.compile(
+    r"\b(?:(?:might|may|could|will) (?:not )?)?(?:no more|no longer|end(?:s|ed)?|stopped|"
+    r"still|moves? to|moved to|continues?|anymore)\b", re.I)
 _PERSONAL_VALUE = re.compile(
     r"(?:^|[.!?]\s+)I(?: (?:really |always |still |used to |no longer |don['’]t )?"
     r"(?:lov(?:e|ed)|lik(?:e|ed)|enjoy(?:ed)?|miss(?:ed)?|look(?:ed)? forward to)|"
@@ -49,7 +50,8 @@ RITUAL_VIEW_GUIDANCE = (
     "They asked how you feel about a change in their routine. Respond to what it gives "
     "them. Consider the fate of the activity mentioned in their update. If you enjoyed "
     "hearing their accounts, decide whether you want to mention that. An activity that "
-    "moved can still be enjoyed. Each dated remark belongs to its speaker. Let them tell "
+    "moved can still be enjoyed. Keep a definite change settled and a possible one open. "
+    "Each dated remark belongs to its speaker. Let them tell "
     "you how they feel about the change. Speak briefly in your own voice."
 )
 
@@ -134,6 +136,25 @@ def routine_change_report(text, previous):
     update = text[:ask.start()].strip() or previous
     subject = terms(ask["subject"])
     return (update, subject) if subject and subject <= terms(update) else ("", set())
+
+
+def ritual_status_clauses(update):
+    """Keep the speaker's wording about continuing or losing a routine, including qualifiers."""
+    return [part for part in re.split(r"(?<=[.!?;])\s+", update.strip())
+            if _RITUAL_STATUS.search(part)]
+
+
+def cites_ritual_status(quote, statements):
+    if not isinstance(quote, str) or not 3 <= len(quote.strip()) <= 300:
+        return False
+    # Keep a qualifier attached to the status it modifies. In "might end",
+    # citing "end" alone loses the very distinction the speaker supplied.
+    for statement in statements:
+        for cited in re.finditer(re.escape(quote.strip()), statement):
+            if any(cited.start() <= status.start() and status.end() <= cited.end()
+                   for status in _RITUAL_STATUS.finditer(statement)):
+                return True
+    return False
 
 
 def _change_view(text, previous, db, owner, key, current_id):

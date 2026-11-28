@@ -359,7 +359,10 @@ An invitation to give a view on a new schedule or similar change can use
 the routine reader. It pairs the speaker's update with dated remarks about
 the activity that ends or continues. Speaker labels let Aiko distinguish her
 pleasure in hearing someone's stories from their pleasure in the activity
-itself. The current update supplies what happened to the ritual.
+itself. For an invited reaction, the reader checks the words about what
+happens to the activity. An attached qualifier such as “might” in “might
+end” stays with the cited change. Aiko can still respond to the benefit
+alone when that is what she wants to share.
 
 When someone names the act they are rooting for and reports that act's win,
 the story-stakes reader can keep the reply on their good news. A later
