@@ -152,7 +152,9 @@ duration and can refresh the summary once a minute. A new session is eligible
 immediately. For an uninterrupted session, the interpretation worker gets
 another opportunity when the summary first reaches five minutes and again
 at thirty minutes. If it misses both thresholds, it reads the latest summary
-once. The reading can still be empty.
+once. The reading can still be empty. Polling the same evidence returns the
+existing summary and preserves its timestamp. A missing or invalid checkpoint
+can be repaired on the next refresh.
 
 ## Return glance in Live mode
 

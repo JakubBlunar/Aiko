@@ -137,6 +137,24 @@ class RollupTests(unittest.TestCase):
 
 
 class AggregationWorkerTests(unittest.TestCase):
+    def test_unchanged_refresh_keeps_checkpoint_and_performs_no_writes(self) -> None:
+        from app.core.infra import timephrase
+
+        with _TempDB() as db:
+            store = ActivityStore(db)
+            ingest_envelope(_env(), settings=_Settings(), store=store)
+            worker = ActivityAggregationWorker(store, kv_get=db.kv_get, kv_set=db.kv_set)
+            with timephrase.scoped_now(lambda: _NOW):
+                first = worker.run()
+            changes = db._get_conn().total_changes
+            self.assertEqual(worker.run(), first)
+            self.assertEqual(db._get_conn().total_changes, changes)
+            db.kv_set(KV_SESSION_ID, "0")
+            self.assertEqual(worker.run(), first)
+            self.assertEqual(db.kv_get(KV_SESSION_ID), str(store.latest_session_id()))
+            db.kv_set(KV_ROLLUP, "broken")
+            self.assertEqual(worker.run()["last_session_id"], first["last_session_id"])
+
     def test_demand_and_persist_without_titles(self) -> None:
         with _TempDB() as db:
             store = ActivityStore(db)

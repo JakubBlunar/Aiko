@@ -100,10 +100,21 @@ class ActivityAggregationWorker:
             return None
         rollup = compute_activity_rollup(sessions, now=timephrase.utcnow())
         rollup.pop("title", None)
-        payload = json.dumps(rollup, ensure_ascii=False)
+        # Legacy scheduling and manual refreshes can run without a positive
+        # demand signal. Preserve the checkpoint time when no evidence changed.
+        session_key = str(rollup["last_session_id"])
         try:
-            self._kv_set(KV_SESSION_ID, str(int(rollup.get("last_session_id") or 0)))
-            self._kv_set(KV_ROLLUP, payload)
+            saved = json.loads(self._kv_get(KV_ROLLUP) or "null")
+            if isinstance(saved, dict) and timephrase.parse_iso(saved.get("computed_at")):
+                if saved == {**rollup, "computed_at": saved["computed_at"]}:
+                    if self._kv_get(KV_SESSION_ID) != session_key:
+                        self._kv_set(KV_SESSION_ID, session_key)
+                    return saved
+        except Exception:
+            log.debug("activity rollup checkpoint unreadable", exc_info=True)
+        try:
+            self._kv_set(KV_SESSION_ID, session_key)
+            self._kv_set(KV_ROLLUP, json.dumps(rollup, ensure_ascii=False))
         except Exception:
             log.debug("activity rollup persist failed", exc_info=True)
             return None
