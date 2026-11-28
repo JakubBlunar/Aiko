@@ -93,6 +93,24 @@ def test_shared_outlook_uses_aikos_own_recent_words_and_can_leave_the_subject():
     assert not mixed_outlook_guidance(NEXT, exchange + [turn("user", "Another thing.")])
 
 
+def test_fallback_requires_her_concern_and_the_speakers_own_option():
+    from app.core.conversation.story_stakes import FALLBACK_GUIDANCE, mixed_outlook_guidance
+
+    def turn(role, text):
+        return SimpleNamespace(role=role, content=text)
+
+    worry = "I'm uneasy about keeping up."
+    offer = "We could turn back at the bridge."
+    own = turn("assistant", worry)
+    exchange = [own, turn("user", offer), turn("assistant", "That helps.")]
+    assert mixed_outlook_guidance(offer, [own]) == FALLBACK_GUIDANCE
+    assert mixed_outlook_guidance("Does that help?", exchange) == FALLBACK_GUIDANCE
+    assert not mixed_outlook_guidance("How do you feel about spicy noodles?", exchange)
+    assert not mixed_outlook_guidance(offer, [turn("user", worry)])
+    assert not mixed_outlook_guidance(f'The guide said “{offer}”', [own])
+    assert not mixed_outlook_guidance("We can never turn back.", [own])
+
+
 def test_legacy_rows_get_a_stable_cause_key_without_migration():
     state = ee.deserialize('{"episodes":[{"emotion":"warm_glow",'
                            '"cause":"our garden project","intensity":0.6,"source":"test"}]}')

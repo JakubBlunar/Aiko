@@ -569,7 +569,7 @@ timing evidence. Ordinary chat and generalization to other rule shapes remain op
 
 ## K109. Let having a way out change how a risk feels
 
-**Open.** Aiko is curious about an open mic and uneasy about being called up
+**Implemented pilot.** Aiko is curious about an open mic and uneasy about being called up
 unexpectedly. “We can sit at the back and leave after one song” might make
 going sound more inviting. The performance still lies ahead. Aiko gets to
 decide whether the option addresses what bothered her.
@@ -577,6 +577,13 @@ decide whether the option addresses what bothered her.
 **First check.** Keep the offer identical. In one exchange Aiko worried about
 feeling stuck there. In the other she worried about a friend's microphone
 failing. Ask how the offer lands. Only the first worry has gained a way out.
+
+The recent-turn reader now compares her expressed concern with the actual
+offer, including on an immediate question about it. In fictional local 9B
+replays (seeds 71 and 193), she recognized the exit and the shorter hike.
+Both immediate microphone replies left the risk open. On follow-up she
+sometimes blurred her own relief with concern for her friend. Ordinary
+conversation and less explicit offers remain open.
 
 ## K110. Enjoy someone else's win while keeping her own pick
 

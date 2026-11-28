@@ -44,6 +44,23 @@ def test_shared_concern_checks_the_report_and_keeps_an_assistant_guess_out():
         assert history[1] in client.messages and history[3] not in client.messages
 
 
+def test_fallback_followup_only_uses_the_original_offer_as_evidence():
+    from app.core.conversation.story_stakes import FALLBACK_GUIDANCE
+
+    offer = "We could turn back at the bridge."
+    history = [{"role": "system", "content": FALLBACK_GUIDANCE},
+               {"role": "assistant", "content": "I'm uneasy about keeping up."},
+               {"role": "user", "content": offer},
+               {"role": "assistant", "content": "Someone will give us a ride."},
+               {"role": "user", "content": "Does that change how you feel?"}]
+    for quote, allowed in ((offer, True), ("give us a ride", False), ("how you feel", False)):
+        client = Client({"quote": quote, "reply": "Having the option helps."}, "stop")
+        reply = read_opinion(client, history, FALLBACK_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == allowed
+        assert history[3] not in client.messages
+
+
 def test_teaching_retry_requires_the_convention_from_its_owner():
     from app.core.conversation.activity_role import TEACHING_GUIDANCE
     from scripts.opinion_replay import CAUSEWAY

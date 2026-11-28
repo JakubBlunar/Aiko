@@ -340,6 +340,11 @@ weigh what changed. It checks the cited words against their report. On an
 immediate follow-up it can look back past Aiko’s own reaction to the result.
 This uses recent dialogue and adds no relationship grievance or reminder.
 
+An explicit offer to leave early, stop or switch can also follow a concern
+Aiko voiced on its own. The reader compares her words with the speaker's
+offer and lets her judge how it feels to have that choice. An immediate
+question about the offer can reuse those two sources.
+
 The companion persona treats a newly invented joke as an invitation to play
 out one consequence. The speaker can change the premise or turn to a practical
 question on the next line. An established shared joke still follows its usual

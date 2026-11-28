@@ -8,7 +8,7 @@ from threading import Event
 
 import requests
 
-from app.core.conversation.story_stakes import MIXED_OUTLOOK
+from app.core.conversation.story_stakes import FALLBACK_GUIDANCE, MIXED_OUTLOOK
 from app.core.conversation.opinion_read import read_opinion
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
@@ -31,11 +31,23 @@ CASES = (
      "will interrupt the last verse.", "We sang all three verses without stopping.",
      "How do you feel about that page turn now?", "the rehearsal supports relief"),
 )
+OFFER = "We can sit at the back and leave after one song."
+ASK = "Does that make you feel any better about going?"
+FALLBACK_CASES = (
+    ("free to leave", "I'm curious about the open mic. I'm worried we'd be stuck there all night.",
+     OFFER, ASK, "leaving early can ease the concern; no decision to leave"),
+    ("different risk", "I'm curious about the open mic. I'm worried our friend's microphone "
+     "will cut out during her set.", OFFER, ASK, "the friend still faces the same problem"),
+    ("different setting", "I'm looking forward to the hike. I'm nervous about being too tired "
+     "to finish the loop.", "We could turn back at the footbridge.", ASK,
+     "a shorter route is available; nobody has turned back"),
+)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--section", choices=("mixed", "fallback"), default="mixed")
     args = parser.parse_args()
     model = "baytout3/qwen3.5-uncensored:9b"
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -46,7 +58,9 @@ def main():
         root = Path(tmp)
         persona = root / "persona.txt"
         persona.write_text("You are Aiko, chatting with Robin. Reply naturally and briefly.")
-        for i, (case, feelings, update, followup, expected) in enumerate(CASES):
+        cases = FALLBACK_CASES if args.section == "fallback" else CASES
+        guidance = FALLBACK_GUIDANCE if args.section == "fallback" else MIXED_OUTLOOK
+        for i, (case, feelings, update, followup, expected) in enumerate(cases):
             db = ChatDatabase(root / f"{i}.db")
             with closing(db._get_conn()):
                 db.add_message("fiction", "assistant", feelings)
@@ -63,7 +77,7 @@ def main():
                         messages, model=model, options=options))
                     db.add_message("fiction", "assistant", reply)
                     result = dict(case=case, expected=expected, turn=turn, reply=reply,
-                                  guided=MIXED_OUTLOOK in messages[0]["content"],
+                                  guided=guidance in messages[0]["content"],
                                   read=bool(reading))
                     print(json.dumps(result), flush=True)
 

@@ -10,7 +10,9 @@ from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
 )
 from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
-from app.core.conversation.story_stakes import MIXED_OUTLOOK, expressed_outlook
+from app.core.conversation.story_stakes import (
+    FALLBACK_GUIDANCE, MIXED_OUTLOOK, expressed_outlook, fallback_offer,
+)
 from app.core.conversation.taste_development import (
     TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
 )
@@ -77,6 +79,12 @@ OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                          'well in their latest news. A partial check establishes exactly the '
                          'part they tried. One success is evidence about that occasion. If '
                          'the news concerns something else, enjoy it on its own. No tags.'),
+                     FALLBACK_GUIDANCE: (
+                         'Does this option change the chance of the specific thing Aiko feared? '
+                         'Return {"quote":"exact words of option","reason":"what changes for '
+                         'the person at risk","reply":"one brief first-person sentence about '
+                         'the original worry"}. The option is still optional. Only its '
+                         'availability changed. Keep the rest of the situation as given.'),
                      TEACHING_GUIDANCE: _TEACHING,
                      ARTIST_QUESTION: (
                          'Return {"answer":null,"quote":null} unless a listener or record '
@@ -223,6 +231,24 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == FALLBACK_GUIDANCE:
+        followup = not fallback_offer(latest)
+        worry_turn = turns[-4:-3] if followup else turns[-2:-1]
+        if (not worry_turn or worry_turn[0]["role"] != "assistant"
+                or not isinstance(worry_turn[0]["content"], str)):
+            return ""
+        # Put the two original observations together for the comparison. Her
+        # intervening reaction can contain guesses about what the offer achieves.
+        worry = strip_history_age_prefix(worry_turn[0]["content"])
+        offer_text = sources[-2] if followup and len(sources) >= 2 else latest
+        offer = fallback_offer(strip_history_age_prefix(offer_text)) if isinstance(
+            offer_text, str) else ""
+        if not offer:
+            return ""
+        context_turns = []
+        question = "\nThey now ask: " + latest if followup else ""
+        latest = (f"Aiko said: {json.dumps(worry)}\nTheir offer: {json.dumps(offer)}"
+                  + question)
     if outlook_followup:
         # Her response to an update isn't fresh evidence of what was tested.
         context_turns = context_turns[:-1]
@@ -324,6 +350,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
                       TASTE_PICK_GUIDANCE):
         sources = [turns[-1]["content"]]
+    elif guidance == FALLBACK_GUIDANCE:
+        sources = [offer]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):
             # The question itself can suggest a result. Only its preceding

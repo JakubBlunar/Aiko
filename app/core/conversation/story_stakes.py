@@ -48,6 +48,33 @@ MIXED_OUTLOOK = (
     "the other feeling unspoken. If asked how things stand, use their latest report about "
     "that particular cause. Keep the reply conversational."
 )
+_WAY_OUT = re.compile(
+    r"(?:^|[.!?;]\s+)(?:(?:we|you) (?:can|could)|(?:we|you) (?:always )?have the option to|"
+    r"what if (?:we|you))\s+[^.!?;]{0,100}?\b(?:leave|stop|skip|switch|cancel|"
+    r"head (?:out|home|back)|take a break|opt out|turn back|change (?:our|your) mind)\b", re.I)
+_OFFER_FOLLOWUP = re.compile(
+    r"\b(?:does (?:that|having .{2,40}) (?:help|change|make)|how does that feel|"
+    r"how do you feel (?:now|about (?:that|it|going|trying)\s*\?)|"
+    r"would you (?:feel|be) .{0,15}(?:better|comfortable|interested)|still (?:worried|nervous))\b",
+    re.I)
+
+
+def fallback_offer(text):
+    """Find the offered choice in a speaker's own words, retaining its conditions."""
+    for sentence in re.split(r"(?<=[.!?;])\s+", re.sub(r'“[^”]*”|"[^"]*"', "", text)):
+        offer = _WAY_OUT.match(sentence.strip())
+        if offer and not re.search(r"\b(?:not|never|no|cannot|can['’]t|unable)\b", offer[0], re.I):
+            return sentence.strip()
+    return ""
+
+
+FALLBACK_GUIDANCE = (
+    "They offered an option while you were considering something. Recall the specific reason "
+    "you felt uneasy. Decide whether having the option changes how willing you feel to try. "
+    "A choice about staying can matter even before anyone uses it. Another person's problem "
+    "may be untouched by the offer. Keep an offered fallback distinct from a decision, a "
+    "completed event or a guarantee. A brief personal reaction is enough."
+)
 
 
 def mixed_outlook_guidance(text, history):
@@ -58,8 +85,16 @@ def mixed_outlook_guidance(text, history):
     for offset, row in enumerate(reversed(history[-3:])):
         if row.role != "assistant":
             continue
-        own = expressed_outlook(row.content)
-        if not own:
+        own = re.sub(r'“[^”]*”|"[^"]*"', "", row.content)
+        if not _CONCERN.search(own):
+            continue
+        if offset == 0 and fallback_offer(text):
+            return FALLBACK_GUIDANCE
+        if (offset == 2 and history[-2].role == "user" and history[-1].role == "assistant"
+                and _OFFER_FOLLOWUP.search(text) and text.rstrip().endswith("?")
+                and fallback_offer(history[-2].content)):
+            return FALLBACK_GUIDANCE
+        if not _ANTICIPATION.search(own):
             continue
         if offset or "?" in text:
             shared_words = _anchors(own) & _anchors(text) - {
