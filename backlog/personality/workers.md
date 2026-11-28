@@ -257,15 +257,7 @@ After restart and fresh ordinary use, review new outputs for:
 
 ## G-CLEANUP. `consolidator_state.last_cluster_index` is not dead weight — do not drop it
 
-**Status: Open implementation.**
-
-**Implemented / available:** RelationshipPulse uses last_cluster_index as its last-pulse turn count.
-
-**Remaining:** Move pulse state to a dedicated key or migrate both users to a correctly named field;
-correct the misleading consolidator comment. Do not delete a column with a real reader.
-
-**Source check:** [memory_consolidator.py](../../app/core/memory/memory_consolidator.py),
-[relationship_pulse.py](../../app/core/relationship/relationship_pulse.py).
+Shipped. [Pulse checkpoint migration](shipped.md#28-november-2026-backlog-closures).
 
 ## Moved out of the active queue
 

@@ -21,7 +21,7 @@ from app.core.tasks.workflow.procedural_learning import METHOD_SCHEMA
 
 log = logging.getLogger("app.chat_database")
 
-_SCHEMA_VERSION = 52
+_SCHEMA_VERSION = 53
 
 # The single-user id every store defaults to. Only the v29 seed migration
 # needs it at this level: it writes ``cue_pool`` rows directly, before any
@@ -383,6 +383,12 @@ CREATE TABLE IF NOT EXISTS prepared_nudge (
 CREATE TABLE IF NOT EXISTS consolidator_state (
     user_id TEXT PRIMARY KEY,
     last_cluster_index INTEGER NOT NULL DEFAULT 0,
+    last_run_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS relationship_pulse_state (
+    user_id TEXT PRIMARY KEY,
+    last_turn_count INTEGER NOT NULL,
     last_run_at TEXT
 );
 
@@ -2069,6 +2075,16 @@ class ChatDatabase(MessageOutcomesMixin):
         # old invented details cannot be retroactively certified as useful.
         if "quality" not in {r[1] for r in conn.execute("PRAGMA table_info(hypotheses)")}:
             conn.execute("ALTER TABLE hypotheses ADD COLUMN quality TEXT NOT NULL DEFAULT '{}'")
+        # v53: the pulse historically stored a relationship turn count in the
+        # consolidator's cluster-index column, under a reserved key prefix.
+        prefix = "_relationship_pulse_state:"
+        conn.execute(
+            "INSERT OR IGNORE INTO relationship_pulse_state "
+            "(user_id, last_turn_count, last_run_at) "
+            "SELECT substr(user_id, ?), last_cluster_index, last_run_at "
+            "FROM consolidator_state WHERE user_id GLOB ?",
+            (len(prefix) + 1, prefix + "?*"),
+        )
         conn.execute("UPDATE schema_version SET version = ?", (_SCHEMA_VERSION,))
         conn.commit()
 

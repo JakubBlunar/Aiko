@@ -56,9 +56,6 @@ def _build_pulse_prompt(user_display_name: str = "the user") -> str:
 _PULSE_PROMPT = _build_pulse_prompt()
 
 
-_PULSE_STATE_KEY = "_relationship_pulse_state"
-
-
 @dataclass(slots=True)
 class PulseResult:
     text: str
@@ -300,9 +297,9 @@ class RelationshipPulseWorker:
         if not user_id:
             return None, None
         row = self._db.execute_fetchone(
-            "SELECT last_run_at, last_cluster_index FROM consolidator_state "
+            "SELECT last_run_at, last_turn_count FROM relationship_pulse_state "
             "WHERE user_id = ?",
-            (f"{_PULSE_STATE_KEY}:{user_id}",),
+            (user_id,),
         )
         if not row:
             return None, None
@@ -326,12 +323,12 @@ class RelationshipPulseWorker:
             except Exception:
                 turns = 0
         self._db.execute_commit(
-            "INSERT INTO consolidator_state (user_id, last_cluster_index, last_run_at) "
+            "INSERT INTO relationship_pulse_state (user_id, last_turn_count, last_run_at) "
             "VALUES (?, ?, ?) "
             "ON CONFLICT(user_id) DO UPDATE SET "
-            "last_cluster_index = excluded.last_cluster_index, "
+            "last_turn_count = excluded.last_turn_count, "
             "last_run_at = excluded.last_run_at",
-            (f"{_PULSE_STATE_KEY}:{user_id}", int(turns), now),
+            (user_id, int(turns), now),
         )
 
 

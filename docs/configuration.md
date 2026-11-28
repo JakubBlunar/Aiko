@@ -329,6 +329,9 @@ Closes the loop on Aiko's own "I'll look into that" commitments. Assistant-side 
 
 ### Relationship pulse (weekly)
 
+The pulse tracks elapsed time and conversation turns since its last run in
+`relationship_pulse_state`. Schema v53 carries both values forward from an older installation.
+
 - `agent.relationship_pulse_enabled` *(bool, `true`)* — master switch for the once-a-week LLM pass that summarises how the relationship is going as a salience-boosted memory.
 - `agent.relationship_pulse_min_hours` *(float, `168.0`, min `24`)* — minimum hours between pulses (default 7 days). Lower → more frequent retrospectives.
 - `agent.relationship_pulse_min_turns` *(int, `30`, min `5`)* — minimum turns since the last pulse. Higher → pulse only fires on substantial new history.

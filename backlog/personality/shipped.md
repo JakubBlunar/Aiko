@@ -10,6 +10,10 @@ When an entry lands, move its write-up here and leave the open file only a one-l
 
 ---
 
+## 28 November 2026 backlog closures
+
+- **G-CLEANUP. Relationship pulse checkpoint.** SQLite schema v53 copies the last pulse timestamp and relationship turn count into a dedicated per-user table. Future pulse writes use that table. The upgrade regression covers an existing checkpoint alongside a consolidation record for the same person. [Worker regressions](../../tests/test_relationship_pulse.py)
+
 ## 22 November 2026 backlog closures
 
 - **A8. Conversation bridge ownership.** The opening prompt selects the most recent eligible saved conversation for the active owner. Foreign, legacy and temporary sessions cannot supply the bridge. Removing the last eligible source removes it from the prompt. All eight continuity-slot tests passed on 22 November. [Current contract](../../docs/configuration.md#k91--session-continuity-bridge) · [Prompt regressions](../../tests/test_prompt_assembler.py)

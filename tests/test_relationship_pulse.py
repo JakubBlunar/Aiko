@@ -96,6 +96,40 @@ class CleanPulseOutputTests(unittest.TestCase):
 
 
 class ShouldRunTests(unittest.TestCase):
+    def test_upgrade_preserves_pulse_checkpoint_separately_from_consolidation(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "chat.db"
+            db = ChatDatabase(path)
+            conn = db._get_conn()
+            try:
+                conn.execute("UPDATE schema_version SET version = 52")
+                conn.execute("DROP TABLE relationship_pulse_state")
+                conn.executemany("INSERT INTO consolidator_state VALUES (?, ?, ?)", [
+                    ("_relationship_pulse_state:u:1", 37, "2026-06-01"),
+                    ("u:1", 0, "2026-06-03"),
+                ])
+                conn.commit()
+            finally:
+                conn.close()
+            db = ChatDatabase(path)
+            try:
+                worker = RelationshipPulseWorker(ollama=None, memory_store=None,
+                                                 relationship_store=None, chat_db=db,
+                                                 embedder=None, model="fixture")
+                self.assertEqual(worker._read_state("u:1"), ("2026-06-01", 37))
+                self.assertEqual(worker._read_state("absent"), (None, None))
+                worker._record_state("u:1", now_utc=None)
+                self.assertEqual(worker._read_state("u:1")[1], 0)
+                rows = db._get_conn().execute(
+                    "SELECT user_id, last_cluster_index, last_run_at FROM consolidator_state "
+                    "ORDER BY user_id").fetchall()
+                self.assertEqual([tuple(row) for row in rows], [
+                    ("_relationship_pulse_state:u:1", 37, "2026-06-01"),
+                    ("u:1", 0, "2026-06-03"),
+                ])
+            finally:
+                db._get_conn().close()
+
     def test_blocks_when_too_few_turns(self):
         f = _Fixture()
         try:

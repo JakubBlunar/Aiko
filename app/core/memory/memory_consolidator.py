@@ -25,9 +25,9 @@ Schema (already present in chat_database):
         last_run_at TEXT
     );
 
-The ``last_cluster_index`` is currently unused (the new logic always picks
-fresh chunks by recency); it stays in the schema as a hook for a future
-sliding-window strategy.
+The consolidator picks fresh chunks by recency. On older installs the
+legacy relationship-pulse rows in this table hold turn counts. Schema v53
+copies those checkpoints into the pulse's own table.
 
 Threading model: this worker runs on the SpeakingWindowScheduler thread;
 :meth:`maybe_run` is the entry point and accepts an optional ``stop_flag``
@@ -444,8 +444,7 @@ class MemoryConsolidator:
             return
         now = (now_utc or timephrase.utcnow()).isoformat()
         self._db.execute_commit(
-            "INSERT INTO consolidator_state (user_id, last_cluster_index, last_run_at) "
-            "VALUES (?, 0, ?) "
+            "INSERT INTO consolidator_state (user_id, last_run_at) VALUES (?, ?) "
             "ON CONFLICT(user_id) DO UPDATE SET last_run_at = excluded.last_run_at",
             (user_id, now),
         )

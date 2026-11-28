@@ -198,10 +198,6 @@ tracks startup and embedding measurements.
   Duration refresh and interpretation thresholds are implemented. Check ordinary scheduler timing.
 - [G9](workers.md#g9-let-a-worker-remember-a-well-founded-abstention) — **partial**.
   Grounded hunch guidance and abstention reuse are implemented. Check ordinary proposal quality.
--
-  [G-CLEANUP](workers.md#g-cleanup-consolidator_statelast_cluster_index-is-not-dead-weight--do-not-drop-it)
-  — **open**: Move pulse state to a dedicated key or migrate both users to a correctly named field;
-  correct the misleading consolidator comment. Do not delete a column with a real reader.
 
 ### Higher-order concepts and reasoning
 
