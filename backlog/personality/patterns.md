@@ -567,6 +567,50 @@ the supplied candidates with that condition. The paired lighting replays
 reverse the rule while keeping both candidate lamps fixed, then remove the
 timing evidence. Ordinary chat and generalization to other rule shapes remain open.
 
+## K109. Let having a way out change how a risk feels
+
+**Open.** Aiko is curious about an open mic and uneasy about being called up
+unexpectedly. “We can sit at the back and leave after one song” might make
+going sound more inviting. The performance still lies ahead. Aiko gets to
+decide whether the option addresses what bothered her.
+
+**First check.** Keep the offer identical. In one exchange Aiko worried about
+feeling stuck there. In the other she worried about a friend's microphone
+failing. Ask how the offer lands. Only the first worry has gained a way out.
+
+## K110. Enjoy someone else's win while keeping her own pick
+
+**Open.** Aiko backed the brass trio. You rooted for the cellist, who just
+won her first festival prize. Aiko can be delighted for you and interested in
+the cellist's encore. If you ask the next day which set she’d replay, she can
+still choose the trio.
+
+**First check.** Compare hearing the result with hearing the result *and* a
+recording that Aiko says changed her ear. A later choice should reflect what
+she heard and valued. Let the congratulations stand on their own in the moment.
+
+## K111. Let a small disappointment catch up after the rush
+
+**Open.** Aiko had looked forward to the last song. When the lights go out,
+you need help finding the exit. Later, safely outside, you say “Shame we never
+heard that encore.” There’s room for a feeling she had no reason to voice
+while you were trying to leave.
+
+**First check.** Give the same exit request in both histories. Once outside,
+bring up the encore in one and ask for the last bus in the other. Look for
+practical help on the way out and a response to the subject you choose next.
+
+## K112. Miss a small ritual inside a welcome change
+
+**Open.** A later train means an extra hour of sleep. It also ends the early
+platform breakfasts Aiko said she looked forward to hearing about. Asked what
+she thinks of the new timetable, she might be pleased for you and miss those
+breakfast stories. You get to say how the change feels to you.
+
+**First check.** Compare an earlier exchange where Aiko enjoyed the ritual,
+one where only you enjoyed it, and one where breakfast moves to the later
+train too. Check whose feeling she describes and whether anything was lost.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).

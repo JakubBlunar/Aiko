@@ -428,6 +428,14 @@ tracks startup and embedding measurements.
 
 - [K108](patterns.md#k108-let-the-user-teach-by-trying-a-fresh-example) — **open**.
   Let Aiko try a user's convention on a new case and learn from the correction.
+- [K109](patterns.md#k109-let-having-a-way-out-change-how-a-risk-feels) — a fallback can ease
+  the particular worry it addresses.
+- [K110](patterns.md#k110-enjoy-someone-elses-win-while-keeping-her-own-pick) — share someone's
+  delight while retaining her own taste.
+- [K111](patterns.md#k111-let-a-small-disappointment-catch-up-after-the-rush) — make room for
+  a missed pleasure after the practical need has passed.
+- [K112](patterns.md#k112-miss-a-small-ritual-inside-a-welcome-change) — notice what a change
+  gives each person and what it takes away.
 
 ### Performance and observability
 
