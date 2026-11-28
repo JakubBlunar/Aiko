@@ -136,9 +136,10 @@ discussion persist across sessions. “I listened through track 3 of Night Ferri
 the album boundary. Starting or sampling another track leaves it in place. A correction
 can lower the boundary and retire later discussion.
 
-A fictional cross-session replay recovered the confirmed track. With only a
-single sampled track in the prior session, Aiko left the listening boundary
-open but supplied an unsupported artist. Artist attribution remains unverified.
+A fictional cross-session replay exposed a guessed artist after a single
+sampled track. Direct listening questions now use source-checked answers.
+Replay controls cover a confirmed stopping point, an explicit artist credit,
+guesses from either speaker, and a credit belonging to another album.
 
 **Remaining:** Canonical prefix-limited retrieval, concurrent titles, implicit progress, UI
 and real-model spoiler tests remain; IM3 owns the shared reader.

@@ -1,4 +1,4 @@
-"""Let the chat model read the material before composing a requested opinion."""
+"""Read the supplied material before answering an opinion or a listening-record question."""
 import json
 import logging
 import re
@@ -8,6 +8,9 @@ from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
 )
 from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
+from app.core.conversation.media_thread import (
+    ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
+)
 from app.core.services.history_metadata import strip_history_age_prefix
 
 
@@ -51,7 +54,17 @@ _TEACHING = (
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      IMPRESSION_GUIDANCE: _IMPRESSION, REVISION_GUIDANCE: _REVISION,
                      ROUTINE_UPDATE_GUIDANCE: _ROUTINE_UPDATE,
-                     TEACHING_GUIDANCE: _TEACHING}
+                     TEACHING_GUIDANCE: _TEACHING,
+                     ARTIST_QUESTION: (
+                         'Return {"answer":null,"quote":null} unless a listener or record '
+                         'explicitly credits this work. Otherwise answer is ONLY the artist '
+                         'name, quote is the exact source clause establishing that credit. '
+                         'Guesses, titles and names from other works are not credits.'),
+                     PROGRESS_QUESTION: (
+                         'Return {"answer":null,"quote":null} unless the listening record or '
+                         'listener states a stopping point for this title. Otherwise answer '
+                         'is the exact stopping point (e.g. track 4), quote is the exact '
+                         'source clause. A sample of a track is not a stopping point.')}
 _ONLY_CONDITION = re.compile(r"\bonly (?:the|one)\b[^.!?]{1,65}?\b"
                              r"((?:had|was|were|got|offered|received)\s+[^.!?]{1,80})[.!?]", re.I)
 _QUOTED_WORK = re.compile(r'“([^”\n]+)”|"([^"\n]+)"')
@@ -63,7 +76,7 @@ _BARE_PICK = re.compile(r"which (?:one )?(?:do|would) you (?:personally )?"
                         r"(?:keep|pick|like|prefer)(?:,? and why)?\?", re.I)
 
 
-def read_opinion(client, messages, guidance, *, model, options, stop_event):
+def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=()):
     """Use the ordinary persona and roles. Fall back to normal chat on an incomplete reading."""
     if stop_event.is_set() or guidance not in OPINION_CONTRACTS:
         return ""
@@ -105,6 +118,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event):
         )
     if not found or len(contract) + 2 > len(found):
         return ""
+    album_question = guidance in (ARTIST_QUESTION, PROGRESS_QUESTION)
+    if album_question:
+        # The current question can itself contain a guessed name. Only a prior
+        # statement or the saved listening record can corroborate the reading.
+        history = [strip_history_age_prefix(s) for s in sources[:-1]
+                   if isinstance(s, str) and not s.rstrip().endswith("?")]
+        evidence = (*album_sources, *album_history_sources(guidance, latest, history))
+        if not evidence:
+            return grounded_album_reply(guidance, None, ())
     works = list(_QUOTED_WORK.finditer(latest)) if guidance == IMPRESSION_GUIDANCE else []
     if len(works) == 2:
         # Only hide a standalone ordinal vote in this reading. Reasons, goals and
@@ -135,12 +157,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event):
         raw = "".join(client.chat_stream(prompt, model=model, options=options,
                                          stop_event=stop_event, format_json=True,
                                          surface="opinion_read"))
-        if stop_event.is_set() or client.last_usage.done_reason != "stop":
+        if stop_event.is_set():
             return ""
+        if client.last_usage.done_reason != "stop":
+            return grounded_album_reply(guidance, None, ()) if album_question else ""
         result = json.loads(raw)
     except (ValueError, RuntimeError, OSError) as exc:
         log.debug("Opinion reading unavailable: %s", type(exc).__name__)
-        return ""
+        return grounded_album_reply(guidance, None, ()) if album_question else ""
+    if album_question:
+        return grounded_album_reply(guidance, result, evidence)
     if not isinstance(result, dict):
         return ""
     quote, reply = result.get("quote"), result.get("reply")

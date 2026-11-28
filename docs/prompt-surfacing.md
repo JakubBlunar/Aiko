@@ -358,6 +358,11 @@ context can carry that progress into a later conversation about the same title.
 “I listened through track 3” establishes the first three tracks in order.
 Playing one track on shuffle establishes no such boundary. The listener can
 correct their progress or ask Aiko to stop tracking the album.
+For a direct listening-record question, the existing reader checks the
+requested value against the listener's account. A confirmed track answers a
+progress question. A performer needs a credit on that recording. An earlier
+guess from Aiko or a name attached to a different release leaves the artist
+open. Ordinary discussion of the music keeps its conversational reply path.
 
 ## Gates, arbitration and assembly effects
 

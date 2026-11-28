@@ -102,6 +102,39 @@ def test_album_progress_tracks_only_confirmed_contiguous_listening(tmp_path) -> 
     assert first.render("Night Ferries") == ""
 
 
+def test_album_credit_uses_listener_evidence_for_the_requested_recording(tmp_path) -> None:
+    from app.core.conversation.media_thread import (
+        ARTIST_QUESTION, MediaThreadStore, album_reply_guidance,
+    )
+
+    db = ChatDatabase(tmp_path / "credits.db")
+    store = MediaThreadStore(db, "first", user_id="listener")
+    restored = MediaThreadStore(db, "later", user_id="listener")
+    question = "Who's the artist on Night Ferries?"
+    progress = "I listened through track 3 of Night Ferries."
+    recall = "How far did I say I listened through Night Ferries?"
+    assert "No matching saved" in restored.render(recall)
+    assert not restored.render("How much does the album cost?")
+    assert not restored.render("Which band should I listen to?")
+    assert not restored.render("Who's the artist on the mural?")
+    assert album_reply_guidance("", "Who's it by?", "I heard track 2.") == ARTIST_QUESTION
+    assert not album_reply_guidance("", "Who's it by?", "I found a painting.")
+    assert restored.load() is None and not restored.render("Where did we have lunch?")
+    user = db.add_message("first", "user", progress + " Spiral Quay is by Glass Acre.")
+    guess = db.add_message("first", "assistant", "Maybe it's Salt Arcade?")
+    store.record(user, guess)
+    block = restored.render(question)
+    assert "Night Ferries" in block and "Glass Acre" not in block and "Salt Arcade" not in block
+    user = db.add_message("first", "user", "Night Ferries is by Juniper Loom. I might be wrong.")
+    store.record(user)
+    assert "Juniper Loom. I might be wrong." in restored.render(question)
+    # A credit in the immediately following sentence can refer back to the title.
+    user = db.add_message("first", "user", progress + " The artist is Ochre Bridge.")
+    store.record(user)
+    assert "The artist is Ochre Bridge" in restored.render(question)
+    assert "Ochre Bridge" not in MediaThreadStore(db, "later", user_id="other").render(question)
+
+
 def test_media_store_is_read_only_during_render_and_survives_restart(tmp_path) -> None:
     from app.core.conversation.media_thread import MediaThreadStore
 

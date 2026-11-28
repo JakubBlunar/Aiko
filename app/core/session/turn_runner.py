@@ -881,6 +881,7 @@ class TurnRunner:
                   and telemetry.opinion_guidance):
                 assessment = read_opinion(
                     self._ollama, messages, telemetry.opinion_guidance, model=self._model,
+                    album_sources=getattr(telemetry, "album_sources", ()),
                     options={"temperature": self._temperature, "num_ctx": self._context_window,
                              "num_predict": min(self._max_tokens, 320)
                              if self._max_tokens > 0 else 320,

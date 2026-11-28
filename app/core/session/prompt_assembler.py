@@ -58,6 +58,7 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
+from app.core.conversation.media_thread import album_reply_guidance, album_reply_sources
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_prefix_telemetry import (
@@ -4076,8 +4077,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if (user_text or "").strip() and not current_reply_guidance:
             practical = check_clock(user_text, (previous_user, prior_assistant))
             practical_kind = "clock_reading"
-            current_reply_guidance = practical.guidance or ordinary_reply_guidance(
-                user_text, previous_user, prior_assistant)
+            current_reply_guidance = (
+                practical.guidance
+                or album_reply_guidance(media_context_block, user_text, previous_user)
+                or ordinary_reply_guidance(user_text, previous_user, prior_assistant)
+            )
         reply_guidance_slot = len(system_parts)
         prompt_history = history_msgs
         if current_reply_guidance:
@@ -4459,6 +4463,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_reply_kind=practical_reply_kind,
             opinion_guidance=(current_reply_guidance if current_reply_guidance in
                               OPINION_CONTRACTS else ""),
+            album_sources=(album_reply_sources(media_context_block)
+                          if media_context_block and album_reply_guidance(media_context_block)
+                          == current_reply_guidance else ()),
             comparison_report=comparison_report,
             story_read=(conversation_situation_block.startswith(STORY_HEADER + "\n")
                         and story_question(user_text)

@@ -83,6 +83,69 @@ def test_replacement_routine_uses_the_latest_account():
                         history=history)[0]
 
 
+def test_album_read_requires_an_attributed_artist_and_keeps_guesses_open():
+    from app.core.conversation.media_thread import ARTIST_QUESTION
+
+    artist = "Juniper Loom"
+    question = "Who's the artist on Night Ferries?"
+    source = "Night Ferries is by Juniper Loom."
+    for evidence, answer, accepted in (
+        (source, artist, True),
+        (source, "Night Ferries", False),
+        (source + " I might be wrong.", artist, False),
+        ("Spiral Quay is by Juniper Loom.", artist, False),
+    ):
+        messages = [{"role": "system", "content": ARTIST_QUESTION},
+                    {"role": "user", "content": evidence}, {"role": "user", "content": question}]
+        client = Client({"answer": answer, "quote": evidence.partition(".")[0]}, "stop")
+        reply = read_opinion(client, messages, ARTIST_QUESTION, model="fake",
+                             options={}, stop_event=Event())
+        assert reply == (f"The artist is {artist}." if accepted
+                         else "I don't have a confirmed artist for that recording.")
+
+
+@pytest.mark.parametrize("artist", ["Juniper Loom", "Salt Arcade"])
+def test_chat_persists_only_the_grounded_album_answer(tmp_path, artist):
+    from app.core.conversation.media_thread import MediaThreadStore
+
+    persona = tmp_path / "persona.txt"
+    persona.write_text("You are a friendly companion.", encoding="utf-8")
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()):
+        source = "I listened through track 3 of Night Ferries. The artist is Juniper Loom."
+        uid = db.add_message("earlier", "user", source)
+        MediaThreadStore(db, "earlier", user_id="listener").record(uid)
+        assembler = PromptAssembler(db, persona_path=persona)
+        later = MediaThreadStore(db, "later", user_id="listener")
+        assembler.set_inner_life_providers(media_context=later.render)
+        client = MagicMock()
+        client.last_usage = OllamaUsage(done_reason="stop")
+        client.chat_stream.return_value = iter([json.dumps({
+            "answer": artist, "quote": f"The artist is {artist}.",
+        })])
+        runner = TurnRunner(client, db, assembler, model="fake", context_window=8192,
+                            max_tokens=240, temperature=.2, filler_enabled=False)
+        question = "Who's the artist on Night Ferries?"
+        reply = runner.run(session_key="later", user_text=question).text
+        expected = ("The artist is Juniper Loom." if artist == "Juniper Loom"
+                    else "I don't have a confirmed artist for that recording.")
+        assert reply == expected
+        assert [m.content for m in db.get_messages("later")] == [question, expected]
+
+
+def test_album_title_is_neither_a_stopping_point_nor_a_negated_credit():
+    from app.core.conversation.media_thread import (
+        ARTIST_QUESTION, PROGRESS_QUESTION, grounded_album_reply,
+    )
+
+    for guidance, answer, source in (
+        (PROGRESS_QUESTION, "Night Ferries", "Confirmed through track 3 of Night Ferries."),
+        (ARTIST_QUESTION, "Juniper Loom", "Night Ferries isn't by Juniper Loom."),
+    ):
+        reply = grounded_album_reply(guidance, {"answer": answer, "quote": source}, (source,))
+        assert answer not in reply
+
+
 def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history=()):
     client = Client(data, finish)
     messages = [{"role": "system", "content": "Character and context.\n" + guidance},

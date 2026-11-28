@@ -30,6 +30,98 @@ _STOP = re.compile(
 )
 _MEDIUM = {"chapter": "book", "episode": "show", "track": "album"}
 _TRACK_NUMBER = re.compile(r"\btrack\s+(\d{1,5})\b", re.I)
+_LISTENING_RECALL = re.compile(
+    r"^(?:how (?:far|much)\b[^.!?\n]{0,75}\b(?:did|had|have|was) i\b[^.!?\n]{0,40}"
+    r"\blisten(?:ed|ing)?\b|(?:which|what) track (?:did i (?:reach|finish|stop|leave off)"
+    r"|was i on)\b)", re.I,
+)
+_CREDIT_QUESTION = re.compile(
+    r"^(?:who (?:sang|recorded|performed|released)\b|(?:which|what) (?:artist|band) "
+    r"(?:is|was|sang|recorded|performed|released)\b|who(?:['’]s| is| was) "
+    r"(?:the (?:artist|band)(?=\s+(?:on|of|for|behind|who)\b|[?.!]*$)"
+    r"|[^.!?\n]{1,80} by\s*[?.!]*$))", re.I,
+)
+_ALBUM_GROUNDING = (
+    "Answer the detail they asked about. Listening progress and the recording artist need "
+    "separate evidence. Give an artist only when the listener or a reliable source credits "
+    "that artist on this recording. A similar title or your own earlier guess leaves the "
+    "credit open. For a progress question, an unknown artist can simply go unmentioned."
+)
+_CREDIT_HEADER = "[Artist credit for this recording]"
+_PROGRESS_HEADER = "[Listener's album progress]"
+ARTIST_QUESTION = (
+    "Answer the listener's question about this recording's artist. Use a credit for the "
+    "requested work from a listener statement or a verified source. A guess, a question, "
+    "the title itself and credits on other recordings leave the artist open. One name or "
+    "a brief acknowledgment of uncertainty answers a direct credit question."
+)
+PROGRESS_QUESTION = (
+    "Answer only how far the listener got. Use the last confirmed stopping point from the "
+    "listening record or a listener statement about this recording. Sampling one track "
+    "does not establish continuous listening. If the stopping point is missing, leave it "
+    "open. The artist's name adds nothing to a progress answer."
+)
+
+
+def album_reply_guidance(block: str, question: str = "", previous_user: str = "") -> str:
+    if block.startswith(_CREDIT_HEADER):
+        return ARTIST_QUESTION
+    if block.startswith(_PROGRESS_HEADER):
+        return PROGRESS_QUESTION
+    if (re.fullmatch(r"who(?:['’]s| is| was) (?:it|that|this one) by[?.!]*",
+                     question.strip(), re.I)
+            and re.search(r"\b(?:album|track|song|recording)\b", previous_user, re.I)):
+        return ARTIST_QUESTION
+    return ""
+
+
+def album_reply_sources(block: str) -> tuple[str, ...]:
+    return tuple(line for line in block.splitlines()
+                 if re.match(r"^(?:\[[^\]\n]+\] )?(?:Listener|Listening record): ", line))
+
+
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+_ALBUM_REFERENCE = re.compile(
+    r"^(?:it\b|this (?:album|recording)\b|the (?:artist|band|performer|credits?)\b)", re.I,
+)
+_CREDIT_WORDS = re.compile(r"\b(?:by|artist|band|performer|recorded|released|sang|credits?)\b",
+                           re.I)
+_UNCERTAIN_CREDIT = re.compile(
+    r"\?|\b(?:maybe|perhaps|might|possibly|could be|not sure|(?:not|isn['’]t|wasn['’]t) by|"
+    r"was wrong|"
+    r"i (?:think|guess|suspect)|i['’]m guessing)\b", re.I)
+
+
+def grounded_album_reply(guidance, result, evidence):
+    """Present only the requested value, with an attributable source for that value."""
+    artist = guidance == ARTIST_QUESTION
+    missing = ("I don't have a confirmed artist for that recording." if artist
+               else "I don't have a confirmed stopping point.")
+    if not isinstance(result, dict):
+        return missing
+    value, quote = result.get("answer"), result.get("quote")
+    if not (isinstance(value, str) and 1 <= len(value.strip()) <= 100
+            and isinstance(quote, str) and 3 <= len(quote.strip()) <= 400):
+        return missing
+    value, quote = value.strip(), quote.strip()
+    if "[[" in value or "\n" in value or value not in quote:
+        return missing
+    for source in evidence:
+        if quote not in source:
+            continue
+        if artist:
+            name = re.escape(value)
+            role = r"(?:artist|band|performer)(?: (?:on|behind|for|of) [^.!?]{1,80}?)?"
+            credit = rf"(?:\bby|\bcredited to|\b{role}\s*(?:is|was|:))\s+{name}"
+            performer = rf"{name}\s+(?:recorded|released|sang|performed|is the artist)\b"
+            if not _UNCERTAIN_CREDIT.search(source) and re.search(
+                rf"(?:{credit}(?!\w)|(?<!\w){performer})", quote, re.I,
+            ):
+                return f"The artist is {value}."
+            continue
+        if re.fullmatch(r"track \d{1,5}", value, re.I):
+            return f"The last confirmed point I have is {value}."
+    return missing
 
 
 @dataclass(frozen=True)
@@ -107,6 +199,34 @@ def relevant(thread: MediaThread | None, user_text: str) -> bool:
     if len(thread.title) <= 3:
         pattern = r'"' + title + r'"|\b(?:about|discuss|in)\s+' + title + r"(?!\w)"
     return bool(re.search(pattern, user_text, re.I))
+
+
+def _mentions_credit(title: str, text: str) -> bool:
+    """Does a credit occur in the title's sentence or its direct continuation?"""
+    attached = False
+    for sentence in _SENTENCE_BREAK.split(text):
+        named = title.casefold() in sentence.casefold()
+        refers_to_title = named or (attached and _ALBUM_REFERENCE.match(sentence))
+        if refers_to_title and _CREDIT_WORDS.search(sentence):
+            return True
+        attached = named
+    return False
+
+
+def album_history_sources(guidance: str, question: str, history: list[str]) -> tuple[str, ...]:
+    """Keep first-person history scoped to the referenced recording."""
+    if guidance == PROGRESS_QUESTION:
+        confirmed = []
+        for text in history:
+            thread = project_thread(None, text, 0)
+            if thread and thread.unit == "track" and relevant(thread, question):
+                confirmed.append(text)
+        return tuple(confirmed[-1:])
+    title = re.search(r"\b(?:artist|band) (?:on|behind|for|of) (.+?)\s*[?.!]*$", question, re.I)
+    if title:
+        target = title[1].strip(' "\'“”')
+        return tuple(text for text in history if _mentions_credit(target, text))
+    return tuple(history[-1:])
 
 
 class MediaThreadStore:
@@ -208,10 +328,27 @@ class MediaThreadStore:
             previous, user_text, next_id,
             allow_implicit=previous is None or previous.source_session_id in ("", self.session_id),
         )
-        if thread is None or not thread.active:
+        question = user_text.strip()
+        single = (question.count("?") <= 1 and not re.search(
+            r"[.!?]\s+\w|\band (?:who|which|how|what|can|could|give|tell|why)\b",
+            question, re.I))
+        credit_question = single and _CREDIT_QUESTION.match(question)
+        progress_question = single and _LISTENING_RECALL.search(question)
+        if (thread is None or not thread.active
+                or (thread == previous and not relevant(thread, user_text))):
+            # A sample does not create a progress record. The ordinary reply may
+            # still have evidence in the chat or a tool result; don't declare it absent.
+            if progress_question:
+                return _PROGRESS_HEADER + "\nNo matching saved listening boundary."
+            if credit_question and re.search(r"\b(?:recording|album|song|track)\b", question, re.I):
+                return _CREDIT_HEADER + "\nNo matching saved artist credit."
             return ""
-        if thread == previous and not relevant(thread, user_text):
-            return ""
+        if thread.unit == "track" and progress_question:
+            return (
+                _PROGRESS_HEADER + "\n" + timephrase.today_anchor() +
+                f"\nListening record: Confirmed through track {thread.completed_through} "
+                f"of {thread.title}."
+            )
         rows = []
         for exchange in thread.exchanges:
             if exchange.ceiling > thread.completed_through:
@@ -224,6 +361,22 @@ class MediaThreadStore:
                     rows.append({
                         "role": role, "content": row.content[:300], "created_at": row.created_at,
                     })
+        if thread.unit == "track" and credit_question:
+            listener = timephrase.format_transcript(
+                [row for row in rows if row["role"] == "user" and (
+                    not _CREDIT_WORDS.search(row["content"])
+                    or _mentions_credit(thread.title, row["content"]))],
+                role_labels={"user": "Listener"},
+            )
+            return (
+                _CREDIT_HEADER + "\n" + timephrase.today_anchor() +
+                f"\nRecording in question: {thread.title}\nListener's account:\n{listener}\n"
+                f"Does the listener actually name the artist of {thread.title}? Report that "
+                "credit if supplied. Listening progress is not a credit. A credit for another "
+                "recording belongs to that other recording. Unless you have a source naming "
+                "the artist on this recording, simply say you don't know who made it. "
+                "A single sentence answers the question. Leave biographies and genre open."
+            )
         transcript = timephrase.format_transcript(
             rows, role_labels={"user": "User said", "assistant": "Aiko previously proposed"},
         )
@@ -231,7 +384,7 @@ class MediaThreadStore:
             ". Sampling a later track says nothing about the tracks in between. "
             "Use musical details the listener has actually described. For a question about "
             "where they left off, the confirmed track can be the whole answer. Let the listener "
-            "bring up a later track when they reach it."
+            "bring up a later track when they reach it. " + _ALBUM_GROUNDING
             if thread.unit == "track" else "; nothing beyond that is established as experienced."
         )
         return (
