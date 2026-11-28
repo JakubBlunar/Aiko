@@ -661,6 +661,16 @@ an hour with their daughter. A moved-breakfast reply still inferred an
 earlier wake-up from the extra sleep. Everyday use and more indirect
 invitations remain open.
 
+The same distinction now has ordinary-chat coverage. In the baseline,
+both seeds treated “I could actually make the class” as a plan to go,
+and one generated a memory saying the speaker was taking the class.
+On the local 9B model at seeds 71 and 193, six fictional cases each covered
+an early finish, a possible class, confirmed attendance, repair savings,
+an empty shelf and newly affordable paper. In both runs the class stayed
+open until the speaker reported glazing a bowl. Neither run claimed the
+paper had been ordered. One reply still described a cheaper repair as
+getting money back. Live conversations remain unverified.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).

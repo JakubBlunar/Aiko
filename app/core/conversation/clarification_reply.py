@@ -27,8 +27,22 @@ CLARIFICATION_GUIDANCE = (
 CURRENT_REPLY_GUIDANCE = (
     "Reply to the latest user message. A necessary clarification is a single [[clarify:…]] tag, "
     "with no lead-in or guessed options. Otherwise give the requested answer. When they ask "
-    "what happened, give the remembered action and observed result without diagnosis or advice."
+    "what happened, give the remembered action and observed result without diagnosis or advice. "
+    "For everyday news, an earlier wish can stay in the background. More time, money or "
+    "space alone leaves open whether another activity fits and whether they chose it."
 )
+
+CHANGE_NEWS_GUIDANCE = (
+    "Respond to what changed for the speaker and what they value in that. An earlier wish "
+    "can stay in the background. An opportunity leaves the decision with them. If they "
+    "tell you what they did, you can take it as settled. You can simply welcome the news, "
+    "or mention a possibility if it adds something. Keep the same certainty in a follow-up."
+)
+NEW_OPTION_ENDING = re.compile(
+    r"(?:^|[.!]\s+)(?:now (?:I|we) (?:can|could)|(?:I|we) (?:can|could) "
+    r"(?:actually|finally|now))\b[^.!?]*[.!]*\s*$", re.I)
+_RELIEF_ENDING = re.compile(
+    r"[.!]\s+(?:what a relief|that['’]s a relief|it feels good)\b[^.!?]*[.!]*\s*$", re.I)
 
 
 _INVITES_VIEW = re.compile(
@@ -71,6 +85,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         if suggestion and (suggestion["detail"] or
                            terms(text) & (terms(previous_assistant) | terms(previous_user))):
             return ARGUMENT_GUIDANCE
+    if "?" not in text and (NEW_OPTION_ENDING.search(text.strip()) or _RELIEF_ENDING.search(text)):
+        return CHANGE_NEWS_GUIDANCE
     return CURRENT_REPLY_GUIDANCE
 
 

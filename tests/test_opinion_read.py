@@ -199,6 +199,27 @@ def test_invited_ritual_view_checks_the_change_against_the_actual_update(addendu
         assert "bakery" not in client.messages[-1]["content"]
 
 
+def test_change_news_keeps_the_reported_option_and_its_qualifier():
+    from app.core.conversation.clarification_reply import (
+        CHANGE_NEWS_GUIDANCE, CURRENT_REPLY_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    news = "The price dropped. Now I can afford the loom!"
+    assert ordinary_reply_guidance(news) == CHANGE_NEWS_GUIDANCE
+    assert ordinary_reply_guidance(news + " Should I take it?") == CURRENT_REPLY_GUIDANCE
+    assert ordinary_reply_guidance(news + " I ordered it.") == CURRENT_REPLY_GUIDANCE
+    history = [{"role": "system", "content": CHANGE_NEWS_GUIDANCE},
+               {"role": "user", "content": "I've been eyeing a loom."},
+               {"role": "assistant", "content": "Imagine making your first rug."},
+               {"role": "user", "content": news}]
+    for quote in (news, "Now I can afford the loom!", "afford the loom", "I ordered it."):
+        client = Client({"quote": quote, "reply": "Nice to have the option!"}, "stop")
+        reply = read_opinion(client, history, CHANGE_NEWS_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == (quote in (news, "Now I can afford the loom!"))
+        assert history[1] in client.messages and history[2] not in client.messages
+
+
 def test_invited_ritual_view_can_welcome_a_stated_option():
     from app.core.conversation.routine_continuity import RITUAL_VIEW_GUIDANCE
     from scripts.routine_continuity_cases import ENDS, SLEEP, VIEW

@@ -571,6 +571,16 @@ On the next turn, the prior question is supplied as prompt context so the model
 can use the user's answer without echoing the question. It remains in the
 conversation transcript.
 
+Ordinary chat also distinguishes what a change makes possible from what
+the speaker decided or actually did. An earlier finish can be welcome on
+its own. Aiko may connect it to a class the speaker mentioned, but whether
+the timing works, whether they want to go, and whether they went each need
+their own support. She can leave the class out when the relief is the point.
+For a report ending in an explicit new opportunity or an expression of
+relief, the opinion reader can ground her reaction in a sentence from the
+current message. The speaker's previous turn can identify what they mean.
+An earlier suggestion from Aiko supplies no evidence that they took it up.
+
 Tool descriptions live in schemas; the registry is rebuilt from enabled
 capabilities. A background workflow uses its own planner/skill inventory and
 returns through the task system. Long work, privacy-sensitive access and

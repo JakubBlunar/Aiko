@@ -7,7 +7,8 @@ from app.core.conversation.activity_role import (
     TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
 )
 from app.core.conversation.clarification_reply import (
-    ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
+    ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE,
+    NEW_OPTION_ENDING, REVISION_GUIDANCE,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
@@ -69,6 +70,12 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     CHANGE_NEWS_GUIDANCE: (
+                         'Return {"quote":"one full sentence from their latest message",'
+                         '"known":"what actually happened","open":"what remains possible",'
+                         '"reply":"one short sentence reacting to a known detail"}. Keep a '
+                         'possible next step optional, even in a question. Stay with their '
+                         'news; leave invented activities and backstory out.'),
                      RITUAL_VIEW_GUIDANCE: (
                          'Return {"quote":"their words about the activity including any '
                          'uncertainty","known":"what changed, including what the gain is for",'
@@ -264,6 +271,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == CHANGE_NEWS_GUIDANCE:
+        report = strip_history_age_prefix(latest).strip()
+        # Earlier interests can identify an option they raised. Relief alone needn't revive one.
+        context_turns = ([m for m in context_turns if m["role"] == "user"][-1:]
+                         if NEW_OPTION_ENDING.search(report) else [])
+        latest = (f"Their news: {json.dumps(report)}\n"
+                  "If they take no further action, what is still worth welcoming? "
+                  "Respond to that detail in one short sentence.")
     if guidance == RITUAL_VIEW_GUIDANCE:
         previous = sources[-2] if len(sources) >= 2 else ""
         prior = strip_history_age_prefix(previous) if isinstance(previous, str) else ""
@@ -360,7 +375,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         else:
             return ""
     if isinstance(reply, str) and guidance in (
-        MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE,
+        MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE, CHANGE_NEWS_GUIDANCE,
     ):
         reply = strip_all_meta_tags(reply)
     elif (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
@@ -430,6 +445,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             sources = [turns[-1]["content"]]
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]
+    elif guidance == CHANGE_NEWS_GUIDANCE:
+        # A whole sentence preserves the speaker's modal and any attached qualification.
+        sources = [report, *re.split(r"(?<=[.!?])\s+", report)]
+        if not isinstance(quote, str) or not any(
+            quote.strip().rstrip(".!?") == s.rstrip(".!?") for s in sources
+        ):
+            return ""
     elif guidance == RITUAL_VIEW_GUIDANCE:
         if not cites_ritual_status(quote, update):
             return ""
