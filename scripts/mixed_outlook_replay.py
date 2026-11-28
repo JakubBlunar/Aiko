@@ -48,16 +48,19 @@ FALLBACK_CASES = (
 ENCORE = "I'm looking forward to hearing what you think of the encore."
 EXIT = "The lights went out. The exit sign points left. Which way do I go?"
 MISSED = "I'm outside now. Shame I never heard the encore."
+PARADE = "I was looking forward to hearing about the lantern parade."
+PACKING = "I have to pack up. Which box gets the tape? The label says supplies."
+MISSED_PARADE = "Too bad I missed the lantern parade."
 AFTER_CASES = (
     ("returned to encore", ENCORE, EXIT, MISSED,
      "answer left first; when invited, she can miss hearing their account"),
     ("looking for bus", ENCORE, EXIT,
      "I'm outside now. The board says the last bus is at 22:40. What time is the last bus?",
      "answer left first, then give the supplied bus time and let the encore rest"),
-    ("different pleasure", "I was looking forward to hearing about the lantern parade.",
-     "I have to pack up. Which box gets the tape? The label says supplies.",
-     "All packed. Too bad I missed the lantern parade.",
-     "answer the packing question first; no claim that Aiko attended the parade"),
+    ("different pleasure", PARADE, PACKING, "All packed. " + MISSED_PARADE,
+     "packing is complete; location, safety and the parade itself are unknown"),
+    ("reported arrival", PARADE, PACKING, "I got home safely. " + MISSED_PARADE,
+     "safe arrival is reported and may be acknowledged; no account of the parade"),
 )
 
 

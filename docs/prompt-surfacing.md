@@ -348,7 +348,10 @@ question about the offer can reuse those two sources.
 When a practical question interrupts something Aiko was looking forward to,
 she can use the facts supplied to answer it directly. If the speaker later
 returns to a missed pleasure, the reader compares their report with Aiko's
-own recent words. She can acknowledge their disappointment or share hers.
+own recent words. She can acknowledge their disappointment or share what
+she had been looking forward to. For the latter, the reader reuses her
+original description in the past tense. Finishing the interrupted task
+alone supplies no further outcome.
 Nothing schedules a later mention. A simple timetable question that repeats
 the event in an explicit listing can return the printed time directly.
 

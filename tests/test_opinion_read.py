@@ -52,11 +52,16 @@ def test_missed_pleasure_can_be_voiced_after_an_interruption():
                {"role": "assistant", "content": "[just now] " + ENCORE},
                {"role": "user", "content": EXIT}, {"role": "assistant", "content": "Go left."},
                {"role": "user", "content": MISSED}]
-    for quote, allowed in (("never heard the encore", True), ("sign points left", False)):
-        client = Client({"quote": quote, "reply": "[[sigh]] I wanted to hear your take."}, "stop")
+    for quote, share, expected in (
+        ("never heard the encore", True, ENCORE.replace("I'm", "I was")),
+        (MISSED, False, "I wanted to hear your take."), ("outside now", True, ""),
+        ("never heard the encore", "going to the show", ""),
+    ):
+        client = Client({"quote": quote, "share_hope": share,
+                         "reply": "[[sigh]] I wanted to hear your take."}, "stop")
         reply = read_opinion(client, history, MISSED_GUIDANCE, model="fake", options={},
                              stop_event=Event())
-        assert bool(reply) == allowed and "[[" not in reply
+        assert reply == expected
         assert ENCORE in client.messages[-1]["content"] and history[2] not in client.messages
 
 

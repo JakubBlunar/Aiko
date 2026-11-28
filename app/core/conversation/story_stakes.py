@@ -65,19 +65,30 @@ MISSED_GUIDANCE = (
     "They have chosen to come back to something they missed. Compare it with what you "
     "personally looked forward to. You may share a little disappointment or just hear "
     "theirs. Anticipating their account lets you care about how it turned out. It gives "
-    "you no firsthand experience of the event. Stay with what they reported."
+    "you no firsthand experience of the event. Treat a practical update literally. "
+    "If they say a task is finished, any further outcome is theirs to tell you."
 )
 
 
 def anticipated_pleasure(text, earlier_remarks):
+    """Pair her anticipation with the speaker's words about what they missed."""
     if "?" in text or not (missed := _MISSED.search(text.strip())):
-        return ""
+        return None
     subject = terms(missed["subject"]) - _EXPERIENCE_WORDS
     for remark in earlier_remarks:
         own = re.sub(r'“[^”]*”|"[^"]*"', "", remark)
-        if any(subject & terms(m["subject"]) for m in _PLEASURE.finditer(own)):
-            return own
-    return ""
+        for match in _PLEASURE.finditer(own):
+            if subject & terms(match["subject"]):
+                return match[0].lstrip(".!? ").strip(), missed[0].lstrip(".! ").strip()
+    return None
+
+
+def recall_anticipation(words):
+    """Put her original first-person remark in the past when she chooses to share it."""
+    words = re.sub(r"^I(?:['’]m| am) ", "I was ", words, count=1, flags=re.I)
+    return re.sub(r"^I can['’]t wait to ", "I'd hoped to ", words, count=1, flags=re.I)
+
+
 MIXED_OUTLOOK = (
     "You expressed anticipation about one part of this situation and concern about another. "
     "Read the speaker's update for what actually happened. A completed check can settle the "

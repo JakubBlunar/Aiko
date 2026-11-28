@@ -619,7 +619,13 @@ of two local 9B seeds (71 and 193), she followed the exit sign, returned the
 posted bus time and answered the packing question. She sometimes voiced what
 she had hoped to hear about and sometimes gave a simple acknowledgment. On
 the parade branch she inferred the speaker was safe from “All packed.”
-Ordinary conversation remains unverified.
+
+The follow-up reader now checks what the speaker missed against Aiko's
+original words. She chooses whether to recall that hope or acknowledge
+the news in her own words. In the paired packed/home-safe trials at seeds
+71 and 193, she recalled hoping to hear about the parade in all four
+replies. Neither seed inferred a safe arrival from packing, and both still
+returned the posted time on the bus branch. Everyday use remains unverified.
 
 ## K112. Miss a small ritual inside a welcome change
 

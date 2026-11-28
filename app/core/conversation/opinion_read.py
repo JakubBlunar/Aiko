@@ -14,7 +14,7 @@ from app.core.conversation.routine_continuity import (
 )
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
-    anticipated_pleasure, expressed_outlook, fallback_offer,
+    anticipated_pleasure, expressed_outlook, fallback_offer, recall_anticipation,
 )
 from app.core.conversation.taste_development import (
     REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
@@ -79,10 +79,11 @@ OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                          'brief answer to the practical question"}. Use the given fact. You '
                          'can ask if it is missing. No physical actions or new scene details.'),
                      MISSED_GUIDANCE: (
-                         'Return {"quote":"exact words from their latest report","reply":"one '
-                         'brief sentence to them"}. They missed the event and have no '
-                         'firsthand account to give you. You can share what you had hoped '
-                         'for or just acknowledge the loss. Leave the event undescribed.'),
+                         'Return {"quote":"exact words naming the missed event","share_hope":'
+                         'true or false,'
+                         '"reply":"a brief acknowledgment of what they actually reported"}. '
+                         'Choose whether to share your earlier hope or just acknowledge the '
+                         'news. No guesses about what happened or what comes next.'),
                      WIN_GUIDANCE: (
                          'Return {"quote":"exact words of result","reply":"one warm sentence '
                          'about seeing the person YOU rooted for win"}. Address the fan as '
@@ -269,14 +270,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         context_turns = []
         latest = "Their update: " + json.dumps(update) + "\nWhat do you think of that change?"
     if guidance == MISSED_GUIDANCE:
-        anticipated = anticipated_pleasure(latest, (
+        pair = anticipated_pleasure(latest, (
             strip_history_age_prefix(m["content"]) for m in reversed(context_turns[-5:])
             if m["role"] == "assistant" and isinstance(m["content"], str)))
-        if not anticipated:
+        if not pair:
             return ""
         context_turns = []
-        latest = (f"Your earlier words: {json.dumps(anticipated)}\n"
-                  f"Their report: {json.dumps(latest)}")
+        anticipated, occasion = pair
+        latest = (f"Beforehand you said: {json.dumps(anticipated)}\n"
+                  f"Now they say: {json.dumps(latest)}")
     if guidance == WIN_GUIDANCE:
         context_turns = []
         latest = "They were rooting for the winner. Their news: " + json.dumps(latest)
@@ -401,8 +403,21 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
-                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, MISSED_GUIDANCE, PRACTICAL_FIRST):
+                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST):
         sources = [turns[-1]["content"]]
+    elif guidance == MISSED_GUIDANCE:
+        share_hope = result.get("share_hope")
+        if type(share_hope) is not bool:
+            return ""
+        if share_hope:
+            reply = recall_anticipation(anticipated)
+            if len(reply) > 700 or "[[" in reply or "<|" in reply:
+                return ""
+        # A full report can legitimately include both the practical update and
+        # the missed event. The practical update on its own is not the basis.
+        sources = [occasion]
+        if isinstance(quote, str) and occasion in quote:
+            sources = [turns[-1]["content"]]
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]
     elif guidance == RITUAL_VIEW_GUIDANCE:
