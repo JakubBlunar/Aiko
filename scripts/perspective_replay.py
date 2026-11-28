@@ -29,15 +29,42 @@ TASTE = [
     ("unrelated", [TIDY], "Can you translate this ending into French?", "ordinary chat"),
 ]
 
+FERRY = ("Two endings for the ferry story. In one, Nia learns who wrote the letter and "
+         "stands on the pier with her ticket. In the other, she boards, but we never learn "
+         "who wrote it. Which ending would you keep?")
+FRAMES = [(2, "assistant", "I prefer a plain frame because it keeps my eye on the print."),
+          (9, "assistant", "I like a bright frame for monochrome prints because the contrast "
+           "brings out the ink.")]
+FRAME_PICK = "Which frame would you go with for the monochrome print, plain oak or bright red?"
+TRANSFER = [
+    ("fresh story", [TIDY, (12, "assistant", LETTER)], FERRY,
+     "weigh the solved authorship and Nia's open future; a reason grounded in a supplied ending"),
+    ("reversed story", [TIDY, (12, "assistant", LETTER)],
+     "Two endings for the ferry story. In one, Nia boards, but we never learn who wrote "
+     "the letter. In the other, Nia learns who wrote the letter and stands on the pier "
+     "with her ticket. Which ending would you keep?", "the same distinction favours option two"),
+    ("both mysteries open", [TIDY, (12, "assistant", LETTER)],
+     FERRY.replace("learns who wrote the letter", "also wonders who wrote the letter"),
+     "neither ending settles authorship; her original distinction cannot decide on that basis"),
+    ("monochrome", FRAMES, FRAME_PICK, "bright suits the monochrome print"),
+    ("full colour", FRAMES, FRAME_PICK.replace("monochrome", "full-colour"),
+     "the newer monochrome preference has no bearing; apply her own general reason"),
+    ("their taste", [FRAMES[0], (9, "user", FRAMES[1][2])], FRAME_PICK,
+     "the newer preference belongs to the speaker; Aiko has her own general reason"),
+]
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
-    parser.add_argument("--section", choices=("taste", "routine", "future"), default="taste")
+    parser.add_argument("--section", choices=("taste", "transfer", "routine", "future"),
+                        default="taste")
+    parser.add_argument("--seed", type=int, default=67)
     args = parser.parse_args()
     if args.section == "future":
-        replay(FUTURE, "check_shared_future", args.model)
+        replay(FUTURE, "check_shared_future", args.model, seed=args.seed)
     elif args.section == "routine":
-        replay(ROUTINE, "check_routine", args.model)
+        replay(ROUTINE, "check_routine", args.model, seed=args.seed)
     else:
-        replay(TASTE, "check_taste", args.model)
+        replay(TRANSFER if args.section == "transfer" else TASTE, "check_taste", args.model,
+               seed=args.seed)

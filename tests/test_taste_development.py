@@ -7,6 +7,59 @@ from scripts.longitudinal_reasoning_replay import NOW, seed_rows
 from scripts.perspective_replay import EXCEPTION, LETTER, NEW_ENDINGS, TIDY
 
 
+def test_newer_scoped_taste_only_applies_to_matching_work(tmp_path):
+    from scripts.perspective_replay import FERRY, FRAMES, FRAME_PICK
+
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [TIDY, (8, "assistant", LETTER), *FRAMES])
+        def choose(question):
+            return check_taste(question, "", db, "sam", "sam:now", None)
+
+        assert FRAMES[1][2] in choose(FRAME_PICK).guidance
+        colour = choose(FRAME_PICK.replace("monochrome", "full-colour")).guidance
+        assert FRAMES[0][2] in colour and FRAMES[1][2] not in colour
+        choice = choose(FERRY)
+        assert LETTER in choice.guidance and "frame" not in choice.guidance
+        assert not choice.reply  # The two actual passages are hers to weigh.
+        assert not choose("Which would you keep for the picnic, lemonade or cider?").guidance
+
+
+def test_passage_choice_checks_the_scene_and_the_speaker_independently():
+    import json
+
+    from app.core.conversation.taste_development import grounded_taste_pick, paired_passages
+    from scripts.perspective_replay import FERRY
+
+    passages = paired_passages(FERRY)
+    basis = "I like leaving a character's next choice open"
+    pick = {"pick": 1, "basis": basis}
+    def rows(speaker):
+        return json.dumps({"sent": "2026-06-02", "speaker": speaker, "quote": LETTER})
+
+    reply = grounded_taste_pick(pick, passages, rows("assistant"))
+    assert "first version" in reply and basis in reply
+    swapped = grounded_taste_pick({**pick, "pick": 2}, passages[::-1], rows("assistant"))
+    assert "second version" in swapped and passages[0] in swapped
+    assert basis not in grounded_taste_pick(pick, passages, rows("user"))
+    assert not grounded_taste_pick({**pick, "pick": 3}, passages, rows("assistant"))
+    assert "first version" in grounded_taste_pick({**pick, "basis": None}, passages, "")
+    assert not paired_passages("Which would you keep?")
+
+
+def test_factual_difference_preserves_order_and_abstains_on_other_questions():
+    from app.core.conversation.taste_development import answer_states, paired_passages
+    from scripts.perspective_replay import FERRY
+
+    passages = paired_passages(FERRY)
+    assert answer_states(passages) == ("answered", "open")
+    assert answer_states(passages[::-1]) == ("open", "answered")
+    assert answer_states(("Nia wonders who wrote the letter", passages[1])) == ("open", "open")
+    assert not answer_states(("Nia might learn who wrote the letter", passages[1]))
+    assert not answer_states(("Nia fails to learn who wrote the letter", passages[1]))
+    assert not answer_states((passages[0], "she never learns who painted the sign"))
+
+
 def test_refinement_belongs_to_speaker_with_original_scope(tmp_path):
     db = ChatDatabase(tmp_path / "fiction.db")
     with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):

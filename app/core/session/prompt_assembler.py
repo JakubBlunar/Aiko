@@ -30,7 +30,7 @@ from app.core.conversation.conversation_situation import (
 from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
 from app.core.conversation.shared_retrospective import check_retrospective
-from app.core.conversation.taste_development import check_taste
+from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
 from app.core.conversation.routine_continuity import check_routine, check_shortcut
 from app.core.conversation.shared_future import check_shared_future
 from app.core.conversation.activity_role import check_activity_role, teaching_guidance
@@ -4390,6 +4390,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             sys_chars=len(system_prompt),
         )
 
+        opinion_guidance = current_reply_guidance
+        if opinion_guidance.startswith(TASTE_PICK_GUIDANCE + "\n"):
+            # Only move the instruction into the private reading. Its dated source
+            # rows stay in the assembled system context.
+            opinion_guidance = TASTE_PICK_GUIDANCE
         telemetry = PromptTelemetry(
             context_window=int(context_window),
             budget_tokens=budget_tokens,
@@ -4464,8 +4469,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             },
             decision_reply=decision_reply,
             practical_reply_kind=practical_reply_kind,
-            opinion_guidance=(current_reply_guidance if current_reply_guidance in
-                              OPINION_CONTRACTS else ""),
+            opinion_guidance=(opinion_guidance if opinion_guidance in OPINION_CONTRACTS else ""),
             album_sources=(album_reply_sources(media_context_block)
                           if media_context_block and album_reply_guidance(media_context_block)
                           == current_reply_guidance else ()),

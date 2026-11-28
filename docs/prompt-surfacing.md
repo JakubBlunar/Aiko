@@ -365,7 +365,12 @@ reason against Aiko's preceding words. Aiko may hold, qualify or revise her
 view. When someone asks what changed her reading of a work, the taste path
 looks for a matching original exchange, including who said what. Competing
 exchanges can prompt clarification, and a final preference alone leaves the
-origin open. See the [opinion reader](../app/core/conversation/opinion_read.py).
+origin open. For a fresh choice, a later preference explicitly tied to a kind
+of work can give way to an earlier general reason outside that scope. When
+two passages are introduced as “in one” and “in the other,” the reader can
+choose between their actual words. A reason attributed to Aiko in that reply
+must come from her own selected remark. See the
+[opinion reader](../app/core/conversation/opinion_read.py).
 
 When someone names an album and says how far they listened, the shared media
 context can carry that progress into a later conversation about the same title.

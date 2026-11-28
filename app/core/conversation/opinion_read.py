@@ -11,6 +11,9 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
 from app.core.conversation.story_stakes import MIXED_OUTLOOK, expressed_outlook
+from app.core.conversation.taste_development import (
+    TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
+)
 from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
 )
@@ -62,6 +65,12 @@ _TEACHING = (
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      IMPRESSION_GUIDANCE: _IMPRESSION, REVISION_GUIDANCE: _REVISION,
                      ROUTINE_UPDATE_GUIDANCE: _ROUTINE_UPDATE,
+                     TASTE_PICK_GUIDANCE: (
+                         'Return {"quote":"verbatim words from the new option you choose",'
+                         '"reply":"your pick and your reason in one sentence"}. Compare both '
+                         'options to your dated reason. What exactly does each settle? What '
+                         'remains open? If both share a feature it cannot distinguish them. '
+                         'Use the concrete difference in this work. No tags.'),
                      MIXED_OUTLOOK: (
                          'Return {"quote":"exact words from their latest factual update",'
                          '"reply":"one short, conversational sentence"}. Respond to what went '
@@ -106,6 +115,29 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    passages = paired_passages(latest) if guidance == TASTE_PICK_GUIDANCE else ()
+    if passages:
+        latest = re.sub(r"(^|(?<=[.!?])\s+)in one,\s+", r"\g<1>Option 1: ", latest, flags=re.I)
+        latest = re.sub(r"(?<=[.!?])\s+in the other,\s+", "\nOption 2: ", latest, flags=re.I)
+        contract = (
+            'Return {"comparison":"what each option resolves and what it leaves undecided",'
+            '"pick":1 or 2,"basis":"one verbatim clause starting with I from your dated '
+            'preference, or null"}. Choose the option fitting your reason. When a fact is '
+            'missing in both, consider what else differs. An earlier one-off exception '
+            'applies only to that work. No tags.'
+        )
+        states = answer_states(passages)
+        if states and states[0] != states[1]:
+            contract = (
+                f'Option 1 leaves the factual question {states[0]}. Option 2 leaves it '
+                f'{states[1]}. Compare the characters’ actions too. Return '
+                '{"pick":"answered or open, the version YOU prefer","basis":"one exact I '
+                'clause from your dated preference, or null"}.'
+            )
+        elif states:
+            contract = (f'Both passages leave the factual question {states[0]}. Look at the '
+                        'different actions. Return {"pick":1 or 2,"basis":"one exact I clause '
+                        'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
     outlook_followup = (guidance == MIXED_OUTLOOK and latest.strip().endswith("?")
                         and [m["role"] for m in turns[-4:]] ==
@@ -226,6 +258,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return grounded_album_reply(guidance, result, evidence)
     if not isinstance(result, dict):
         return ""
+    if passages:
+        return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
     if timed_mark:
         scene = result.get("scene")
@@ -287,7 +321,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if isinstance(quote, str) and quote.rstrip().endswith("?"):
             return ""
         sources = [latest]
-    elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE):
+    elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
+                      TASTE_PICK_GUIDANCE):
         sources = [turns[-1]["content"]]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):

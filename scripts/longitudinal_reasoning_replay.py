@@ -5,16 +5,19 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import patch
 
 import requests
 
+from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.live_scenarios import require_local_model
-from scripts.story_perspective_replay import BASE, ReplayClient
+from scripts.opinion_replay import OpinionReplayClient
+from scripts.story_perspective_replay import BASE
 
 
 NOW = datetime(2026, 6, 25, 12, tzinfo=timezone.utc)
@@ -84,13 +87,13 @@ def seed_rows(db, owner, rows):
     db._get_conn().commit()
 
 
-def replay(cases, route, model):
+def replay(cases, route, model, *, seed=67):
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
         session.trust_env = False
         require_local_model(session, BASE, model)
-        client = ReplayClient(session, model, 67)
+        client = OpinionReplayClient(session, model, seed)
         root = Path(directory)
         persona = root / "persona.txt"
         persona.write_text("You are Aiko, a friendly companion.", encoding="utf-8")
@@ -109,11 +112,16 @@ def replay(cases, route, model):
                         messages, tel = assembler.assemble_with_budget(
                             key, question, current_user_message_id=mid, context_window=8192,
                             response_budget=240)
-                    reply = tel.decision_reply or "".join(client.chat_stream(
-                        messages, model=model,
-                        options={"temperature": 0.2, "num_ctx": 8192, "num_predict": 240}))
-                    print(json.dumps(dict(case=owner, arm=arm, expected=expected, reply=reply)),
-                          flush=True)
+                    options = {"temperature": 0.2, "num_ctx": 8192, "num_predict": 240}
+                    client.raw_read = ""
+                    reading = "" if tel.decision_reply else read_opinion(
+                        client, messages, tel.opinion_guidance, model=model, options=options,
+                        stop_event=Event())
+                    reply = tel.decision_reply or reading or "".join(client.chat_stream(
+                        messages, model=model, options=options))
+                    result = dict(case=owner, arm=arm, expected=expected, reply=reply,
+                                  read=bool(reading), raw_read=client.raw_read)
+                    print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":

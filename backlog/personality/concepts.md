@@ -1599,6 +1599,16 @@ In six fictional paired cases the fresh ending choice changed with Aiko's
 own refinement and stayed tidy for the user-only preference and the explicit
 exception. Ordinary-use evidence remains open.
 
+A fresh request can also ask which version she’d keep or go with. Recent
+remarks explicitly scoped to monochrome prints stay out of the full-colour
+choice. On local Qwen 9B at seeds 71 and 193 she chose bright red for
+monochrome and plain oak for full colour. When only the speaker liked the
+bright frame, Aiko kept the oak. For the ferry story she chose the passage
+that reveals the letter writer and leaves boarding open in both presentation
+orders. When neither ending revealed the writer, both replies picked a
+passage without claiming the mystery was solved. The short, source-checked
+reason can sound repetitive. Broader phrasings still need ordinary-use checks.
+
 Aiko once said she preferred tidy endings because she liked finding
 out what became of the characters. Later, reading a particular story together,
 she says she likes the unanswered final letter because either answer would fit
