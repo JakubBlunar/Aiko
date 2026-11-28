@@ -36,6 +36,32 @@ def test_shortcut_uses_the_speakers_link_and_lets_a_new_routine_replace_it(tmp_p
         assert not offer().guidance
 
 
+def test_invited_change_keeps_each_ritual_with_its_speaker(tmp_path):
+    from scripts.routine_continuity_cases import (
+        BREAKFAST_PLEASURE, BREAKFAST_STORIES, ENDS, MOVES, SLEEP, VIEW,
+    )
+
+    db = ChatDatabase(tmp_path / "ritual.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def view(question=VIEW, previous=SLEEP + " " + ENDS, key="sam:current"):
+            return check_routine(question, previous, db, "sam", key, None)
+
+        seed_rows(db, "other", [(1, "assistant", BREAKFAST_STORIES)])
+        seed_rows(db, "sam", [(1, "assistant", "I love sparrows. The platform was empty.")])
+        assert not view().guidance
+        seed_rows(db, "sam", [(2, "user", BREAKFAST_PLEASURE)])
+        assert '"speaker": "user"' in view().guidance and BREAKFAST_STORIES not in view().guidance
+        seed_rows(db, "sam", [(3, "assistant", BREAKFAST_STORIES)])
+        moved = view(SLEEP + " " + MOVES + " " + VIEW, previous="")
+        assert BREAKFAST_STORIES in moved.guidance and not moved.reply
+        assert not view(previous=SLEEP).guidance
+        assert not view(key="sam:hidden:noremember").guidance
+        assert not view("What do you think of the new menu?").guidance
+        assert not view("My new film ends at the platform. What do you think of the new film?",
+                        previous="").guidance
+        assert not view("What time is the new train?").guidance
+
+
 def test_follow_the_changed_activity_and_both_accounts(tmp_path):
     db = ChatDatabase(tmp_path / "fiction.db")
     with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):

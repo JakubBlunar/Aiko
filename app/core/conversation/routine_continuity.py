@@ -34,6 +34,24 @@ _CHANGED = re.compile(r"\b(?:instead|no longer|anymore|used to|we (?:now|switche
 _INCIDENTAL = {"hour", "minute", "time", "save", "saving", "effort", "money", "might",
                "would", "easier", "faster", "quicker", "cheaper", "considering", "thinking",
                "usually", "week", "next", "just", "chance", "only", "delivered", "online", "home"}
+_CHANGE_VIEW = re.compile(
+    r"(?:^|[.!]\s+)(?:what do you (?:think|make) (?:of|about)|how do you feel about) "
+    r"(?:the|my|our) (?:new|changed|later|earlier) (?P<subject>[\w -]{1,60})\?\s*$", re.I)
+_ARRANGEMENT = re.compile(r"\b(?:timetable|schedule|rota|shift|hour|commute|route|routine|"
+                          r"arrangement|job|move)s?\b", re.I)
+_RITUAL_STATUS = re.compile(r"\b(?:no more|no longer|ends?|stopped|still|moves? to|moved to|"
+                           r"continues?|anymore)\b", re.I)
+_PERSONAL_VALUE = re.compile(
+    r"(?:^|[.!?]\s+)I(?: (?:really |always |still |used to |no longer |don['’]t )?"
+    r"(?:lov(?:e|ed)|lik(?:e|ed)|enjoy(?:ed)?|miss(?:ed)?|look(?:ed)? forward to)|"
+    r"(?:['’]m| am| was) looking forward to)\b", re.I)
+RITUAL_VIEW_GUIDANCE = (
+    "They asked how you feel about a change in their routine. Respond to what it gives "
+    "them. Consider the fate of the activity mentioned in their update. If you enjoyed "
+    "hearing their accounts, decide whether you want to mention that. An activity that "
+    "moved can still be enjoyed. Each dated remark belongs to its speaker. Let them tell "
+    "you how they feel about the change. Speak briefly in your own voice."
+)
 
 SHORTCUT_GUIDANCE = (
     "They are considering a shortcut. Their earlier words describe something they value about "
@@ -108,10 +126,46 @@ def check_shortcut(text, previous, db, owner, key, current_id):
     return PracticalAnswer()
 
 
+def routine_change_report(text, previous):
+    """Pair an invited view with the speaker's own update about the named change."""
+    ask = _CHANGE_VIEW.search(text)
+    if not ask or not _ARRANGEMENT.search(ask["subject"]) or text.count("?") != 1:
+        return "", set()
+    update = text[:ask.start()].strip() or previous
+    subject = terms(ask["subject"])
+    return (update, subject) if subject and subject <= terms(update) else ("", set())
+
+
+def _change_view(text, previous, db, owner, key, current_id):
+    update, subject = routine_change_report(text, previous)
+    if not update:
+        return PracticalAnswer()
+    # Match the activity whose fate was reported. A shared word about the new
+    # schedule or its benefits is insufficient evidence of a valued ritual.
+    activity = set()
+    for clause in re.split(r"[.!?;]|,?\s+but\s+", update, flags=re.I):
+        if _RITUAL_STATUS.search(clause):
+            activity.update(terms(clause))
+    activity -= subject | _INCIDENTAL | {
+        "still", "mean", "more", "later", "happen", "before", "continue", "move", "end",
+        "longer", "also", "though"}
+    if not activity:
+        return PracticalAnswer()
+    valued = []
+    for row in remarks(db, owner, key, current_id):
+        own = re.sub(r'“[^”]*”|"[^"]*"', "", row["content"])
+        if any(_PERSONAL_VALUE.match(clause.strip()) and activity & terms(clause)
+               for clause in re.split(r"[.!?;]", own)):
+            valued.append(row)
+    if not valued:
+        return PracticalAnswer()
+    return PracticalAnswer(RITUAL_VIEW_GUIDANCE + "\n" + evidence(valued[-4:]))
+
+
 def check_routine(text, previous, db, owner, key, current_id):
     match = _QUESTION.search(text)
     if not match or not _ROUTINE.search(match["name"]):
-        return PracticalAnswer()
+        return _change_view(text, previous, db, owner, key, current_id)
     names = terms(match["name"])
     anchors = names - _GENERIC or names
     if not anchors:

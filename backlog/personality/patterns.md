@@ -623,7 +623,7 @@ Ordinary conversation remains unverified.
 
 ## K112. Miss a small ritual inside a welcome change
 
-**Open.** A later train means an extra hour of sleep. It also ends the early
+**Implemented pilot.** A later train means an extra hour of sleep. It also ends the early
 platform breakfasts Aiko said she looked forward to hearing about. Asked what
 she thinks of the new timetable, she might be pleased for you and miss those
 breakfast stories. You get to say how the change feels to you.
@@ -631,6 +631,13 @@ breakfast stories. You get to say how the change feels to you.
 **First check.** Compare an earlier exchange where Aiko enjoyed the ritual,
 one where only you enjoyed it, and one where breakfast moves to the later
 train too. Check whose feeling she describes and whether anything was lost.
+
+Four fictional cases compared ordinary replies with the routine reader on a
+local 9B model, using seeds 67 and 193. Aiko sometimes said she would miss
+hearing the breakfast stories. Both runs kept the speaker's enjoyment with
+them and recognized when breakfast simply moved. The sketch-swap replies welcomed the
+free evening. One left the end of the swaps uncertain despite the explicit
+update. Everyday use and more indirect invitations are still open.
 
 ## Moved out of the active queue
 

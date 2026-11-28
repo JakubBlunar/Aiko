@@ -352,6 +352,12 @@ own recent words. She can acknowledge their disappointment or share hers.
 Nothing schedules a later mention. A simple timetable question that repeats
 the event in an explicit listing can return the printed time directly.
 
+An invitation to give a view on a new schedule or similar change can use
+the routine reader. It pairs the speaker's update with dated remarks about
+the activity that ends or continues. Speaker labels let Aiko distinguish her
+pleasure in hearing someone's stories from their pleasure in the activity
+itself. The current update supplies what happened to the ritual.
+
 When someone names the act they are rooting for and reports that act's win,
 the story-stakes reader can keep the reply on their good news. A later
 question about what Aiko would replay can draw on her own dated reasons.

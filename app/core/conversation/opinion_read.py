@@ -9,7 +9,9 @@ from app.core.conversation.activity_role import (
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
 )
-from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
+from app.core.conversation.routine_continuity import (
+    RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, routine_change_report,
+)
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer,
@@ -66,6 +68,12 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     RITUAL_VIEW_GUIDANCE: (
+                         'Return {"quote":"exact words of their update","reply":"one short '
+                         'personal response"}. What improves for them? Does the ritual end or '
+                         'continue? If you valued hearing their accounts, that part belongs to '
+                         'you. A speaker=user remark belongs to them. Leave their current '
+                         'feelings and any unreported shared experience open.'),
                      PRACTICAL_FIRST: (
                          'Return {"quote":"exact words that give the answer","reply":"your '
                          'brief answer to the practical question"}. Use the given fact. You '
@@ -252,6 +260,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == RITUAL_VIEW_GUIDANCE:
+        previous = sources[-2] if len(sources) >= 2 else ""
+        prior = strip_history_age_prefix(previous) if isinstance(previous, str) else ""
+        update, _ = routine_change_report(latest, prior)
+        if not update:
+            return ""
+        context_turns = []
+        latest = "Their update: " + json.dumps(update) + "\nWhat do you think of that change?"
     if guidance == MISSED_GUIDANCE:
         anticipated = anticipated_pleasure(latest, (
             strip_history_age_prefix(m["content"]) for m in reversed(context_turns[-5:])
@@ -331,7 +347,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             reply = f'Imagine {scene.strip()}. I’d use {timed_mark} there to mean “{rule}”.'
         else:
             return ""
-    if guidance in (MISSED_GUIDANCE, PRACTICAL_FIRST) and isinstance(reply, str):
+    if isinstance(reply, str) and guidance in (
+        MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE,
+    ):
         reply = strip_all_meta_tags(reply)
     elif (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
         reply = strip_all_reaction_tags(reply)
@@ -387,6 +405,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         sources = [turns[-1]["content"]]
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]
+    elif guidance == RITUAL_VIEW_GUIDANCE:
+        sources = [update]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):
             # The question itself can suggest a result. Only its preceding

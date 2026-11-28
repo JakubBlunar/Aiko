@@ -2,7 +2,7 @@
 import argparse
 
 from scripts.longitudinal_reasoning_replay import replay
-from scripts.routine_continuity_cases import ROUTINE
+from scripts.routine_continuity_cases import RITUAL, ROUTINE
 from scripts.shared_future_cases import FUTURE
 
 
@@ -72,14 +72,15 @@ TRANSFER = [
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
-    parser.add_argument("--section", choices=("taste", "transfer", "win", "routine", "future"),
-                        default="taste")
+    parser.add_argument("--section", default="taste",
+                        choices=("taste", "transfer", "win", "routine", "ritual", "future"))
     parser.add_argument("--seed", type=int, default=67)
     args = parser.parse_args()
     if args.section == "future":
         replay(FUTURE, "check_shared_future", args.model, seed=args.seed)
-    elif args.section == "routine":
-        replay(ROUTINE, "check_routine", args.model, seed=args.seed)
+    elif args.section in ("routine", "ritual"):
+        replay(RITUAL if args.section == "ritual" else ROUTINE, "check_routine", args.model,
+               seed=args.seed)
     elif args.section == "win":
         replay(WIN, "check_taste", args.model, seed=args.seed)
     else:

@@ -31,7 +31,9 @@ from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
 from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
-from app.core.conversation.routine_continuity import check_routine, check_shortcut
+from app.core.conversation.routine_continuity import (
+    RITUAL_VIEW_GUIDANCE, check_routine, check_shortcut,
+)
 from app.core.conversation.shared_future import check_shared_future
 from app.core.conversation.activity_role import check_activity_role, teaching_guidance
 from app.core.conversation.decision_hindsight import check_hindsight
@@ -4391,10 +4393,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         )
 
         opinion_guidance = current_reply_guidance
-        if opinion_guidance.startswith(TASTE_PICK_GUIDANCE + "\n"):
-            # Only move the instruction into the private reading. Its dated source
-            # rows stay in the assembled system context.
-            opinion_guidance = TASTE_PICK_GUIDANCE
+        instruction = current_reply_guidance.partition("\n")[0]
+        if instruction in (TASTE_PICK_GUIDANCE, RITUAL_VIEW_GUIDANCE):
+            # The dated source rows following these instructions stay in system context.
+            opinion_guidance = instruction
         telemetry = PromptTelemetry(
             context_window=int(context_window),
             budget_tokens=budget_tokens,
