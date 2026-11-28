@@ -448,8 +448,17 @@ corrections and retirement gate reference resolution in the existing T3 memory b
 and unclear replies cannot establish adoption. Current-source checks prevent stale vector recall
 from bypassing the contract. Intake counters and inclusion traces support the live trial.
 
-**Remaining:** Evaluate natural adoption/paraphrases, referent accuracy, corrections and unwanted
-callbacks on the current model. The conservative literal matcher is not general semantic agreement.
+Shortened references now qualify when a definite noun from the name and words
+from its adopted meaning occur together. Two eligible names for the same short
+form leave it unresolved. The fictional quiet-table replay checks an unfinished
+thought, an explicit question about leaving it open, a dinner booking and cutlery.
+Local Qwen 9B at seeds 71 and 193 retrieved the agreed meaning on all six intended
+turns and on neither literal turn at either seed. Both answers to the explicit
+question left the idea open. One abbreviated request drew an immediate follow-up
+about what to do with the idea.
+
+**Remaining:** Evaluate natural adoption, broader paraphrases, referent accuracy, corrections
+and unwanted callbacks in ordinary conversations.
 
 **Source check:** [shared_shorthand.py](../../app/core/memory/shared_shorthand.py),
 [test_shared_shorthand.py](../../tests/test_shared_shorthand.py).

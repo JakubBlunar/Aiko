@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 from dataclasses import replace
 
 from app.core.concepts.concept_support import revision_hash
 from app.core.infra import timephrase
+from app.core.memory.echo_detector import tokens
 
 log = logging.getLogger("app.conversation_patterns")
 PATTERN_KINDS = frozenset({"shared_term", "strategy"})
@@ -49,6 +51,8 @@ _ADOPT = re.compile(r"\b(?:let'?s (?:always )?call|we(?:'ll| will) call|call (?:
 _NO = re.compile(r"\b(?:no|not|never|don'?t|do not|stop)\b", re.I)
 _RETIRE = re.compile(r"\b(?:stop calling|don'?t call|do not call)\b", re.I)
 _YES = re.compile(r"^(?:yes|yeah|yep|agreed|exactly|deal|sounds good|let'?s use that)\b", re.I)
+_NEW_OBJECT = re.compile(r"\b(?:book(?:ed)?|reserv(?:e|ed)|bought|rented|ordered)\s+"
+                         r"(?:(?:us|me|them)\s+)?an?\s+$", re.I)
 
 
 def source_receipt(row, quote):
@@ -163,6 +167,36 @@ def admit_shorthand(candidate, rows, context_rows=(), *, session_key, owner,
         return reject(str(error) if str(error) in {"citation", "quote"} else "invalid_payload")
 
 
+def _meaning_words(text):
+    # A reference can name the same conversational object in different words.
+    words = {word.removesuffix("s") for word in tokens(text)}
+    if words & {"thought", "idea", "notion"}:
+        words.add("idea")
+    return words - {"place", "thing", "something", "leave", "keep", "make", "take"}
+
+
+def _reference(term, meaning, text):
+    """Return the full name, a supported shortened name or no candidate."""
+    parts = term.casefold().split()
+    full = re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.I)
+    for match in full.finditer(text):
+        if (not _NEW_OBJECT.search(text[:match.start()])
+                or not re.match(r"\s+(?:for|at|from)\s+\w", text[match.end():], re.I)):
+            return term.casefold()
+    if not parts:
+        return ""
+    head = parts[-1]
+    short = re.compile(r"\b(?:the|our)\s+" + re.escape(head) + r"\b", re.I)
+    anchors = _meaning_words(meaning) - _meaning_words(term)
+    for clause in re.split(r"[.!?;\n]", text):
+        overlap = anchors & _meaning_words(clause)
+        if overlap and full.search(clause):
+            return term.casefold()
+        if len(parts) > 1 and head in tokens(term) and overlap and short.search(clause):
+            return head
+    return ""
+
+
 def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity=""):
     if memories is None or db is None or rag is None:
         return []
@@ -172,6 +206,7 @@ def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity
     seen = set()
     preferred = {}
     hits = []
+    short_forms = {}
     for row in rows:
         value = (row.metadata or {}).get("shared_shorthand", {})
         term = value.get("term", "")
@@ -193,16 +228,19 @@ def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity
                 or (value.get("expires_on") or "9999-12-31")
                 <= timephrase.now().date().isoformat()):
             continue
-        if not re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", user_text, re.I):
+        reference = _reference(term, value["meaning"], user_text)
+        if not reference:
             continue
+        if reference != term.casefold():
+            short_forms[str(row.id)] = reference
         hit = rag._memory_to_hit(row, score=1.0)
         text = (f"Agreed meaning ({scope}; memory:{row.id}): {term!r} means "
-                f"{value['meaning']!r}. Resolve naturally; no need to retell its origin.")
+                f"{value['meaning']!r}. Use only if the speaker means it that way here. "
+                "If it fits, follow what they want to do with the thing they mentioned. "
+                "A literal use can stand on its own.")
         hit.record = replace(hit.record, content=text)
         hit.memory_provenance = "validated_pattern"
         hits.append(hit)
-        if len(hits) >= 16:
-            break
     # A local definition wins over a relationship-wide one; equal-scope
     # ambiguity stays visible as no usable meaning instead of two assertions.
     by_term = {}
@@ -216,8 +254,14 @@ def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity
             by_term[term] = (priority, hit)
         elif priority == old[0]:
             by_term[term] = (priority, None)
-    return [item[1] for term, item in by_term.items()
-            if item[1] is not None and item[0] == preferred[term]][:2]
+    selected = [item[1] for term, item in by_term.items()
+                if item[1] is not None and item[0] == preferred[term]]
+    counts = Counter(short_forms[h.record.id] for h in selected if h.record.id in short_forms)
+    exact = [h for h in selected if h.record.id not in short_forms]
+    shortened = [h for h in selected if h.record.id in short_forms
+                 and counts[short_forms[h.record.id]] == 1
+                 and short_forms[h.record.id] not in by_term]
+    return (exact + shortened)[:2]
 
 
 def fresh_activity(host, user_text):

@@ -134,6 +134,45 @@ def test_extractor_preserves_specialized_metadata_in_pending_batch():
     assert json.loads(json.dumps(validated))[0]["kind"] == "shared_term"
 
 
+def test_shortened_name_needs_the_meaning_and_one_current_definition(tmp_path):
+    db = ChatDatabase(tmp_path / "names.db")
+    store = MemoryStore(tmp_path / "names.db")
+
+    def adopt(name, meaning):
+        mid = db.add_message("s", "user", f"Let's call {meaning} the {name}.")
+        source = db.get_message_row(mid)
+        value = candidate(source, source, meaning=meaning)
+        value["shorthand"]["term"] = name
+        admitted = admit_shorthand(value, [source], session_key="s", owner="u")
+        store.add(admitted["content"], kind="shared_term", source_session="s",
+                  embedding=np.array([1., 0.]), source_message_id=mid, skip_dedupe=True,
+                  metadata=admitted["metadata"])
+        return mid
+
+    def hits(text, session="s", owner="u"):
+        return shorthand_hits(store, db, RagRetriever, user_text=text, session_key=session,
+                              owner=owner)
+
+    try:
+        adopt("quiet table", "a place to leave unfinished ideas")
+        short = "Put that thought on the table."
+        assert len(hits(short)) == 1
+        assert not hits(short, session="another") and not hits(short, owner="another")
+        assert not hits("I booked us a quiet table for dinner.")
+        assert hits("I booked a quiet table for unfinished ideas.")
+        assert not hits("Leave the forks on the table.")
+        assert not hits("An interesting thought. The table seats six.")
+        adopt("work table", "a place for the ideas we want to discuss")
+        assert not hits(short)
+        assert len(hits("Put that thought on the quiet table.")) == 1
+        adopt("quiet table", "a list of discarded scripts")
+        assert "work table" in hits(short)[0].text
+        assert "discarded scripts" in hits("Add these scripts to our table.")[0].text
+    finally:
+        store.close()
+        db._get_conn().close()
+
+
 def test_existing_extraction_call_writes_an_adopted_meaning(tmp_path):
     db = ChatDatabase(tmp_path / "memory.db")
     store = MemoryStore(tmp_path / "memory.db")

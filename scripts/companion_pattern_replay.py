@@ -27,7 +27,9 @@ from app.core.rag.rag_retriever import RagRetriever
 from app.core.session.inner_life_part1 import InnerLifePart1Mixin
 from app.core.memory.memory_extractor import MemoryExtractor
 from app.core.memory.memory_store import MemoryStore
+from app.core.memory.shared_shorthand import admit_shorthand
 from app.core.memory.pattern_accounting import intake_snapshot
+from app.core.session.pattern_context import pattern_candidates
 from app.core.proactive.cue_store import CueStore
 from app.core.session.cue_pool_mixin import CuePoolMixin
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
@@ -309,13 +311,60 @@ def extraction_replay(root, client, model, embeddings):
     return results
 
 
+def shorthand_replay(root, client, embeddings):
+    path = root / "shorthand.db"
+    db = ChatDatabase(path)
+    term, meaning = "quiet table", "a place to leave unfinished ideas"
+    with ExitStack() as stack:
+        stack.enter_context(closing(db._get_conn()))
+        store = stack.enter_context(closing(MemoryStore(path)))
+        rag = stack.enter_context(closing(RagRetriever(None, embeddings, memory_store=store,
+                                                      chat_db=db)))
+        mid = db.add_message("names", "user", f"Let's call {meaning} the {term}.")
+        source = db.get_message_row(mid)
+        cite = {"message_id": mid, "quote": source.content}
+        candidate = admit_shorthand({"shorthand": {"term": term, "meaning": meaning,
+                                    "definition": cite, "adoption": cite}}, [source],
+                                    session_key="names", owner="replay")
+        store.add(candidate["content"], kind="shared_term", source_session="names",
+                  embedding=embeddings.embed(candidate["content"]), source_message_id=mid,
+                  metadata=candidate["metadata"])
+        host = SimpleNamespace(_memory_store=store, _chat_db=db, _user_id="replay",
+                               user_display_name="Robin")
+        results = []
+        for text, expected in (
+            ("Let's leave this idea on the quiet table.", True),
+            ("Put that thought on the table.", True),
+            ("If I put that thought on the table, "
+             "are we deciding it now or leaving it open?", True),
+            ("I booked us a quiet table for dinner.", False),
+            ("Put the forks on the table.", False),
+        ):
+            candidates = pattern_candidates(host, rag, user_text=text,
+                                            session_key="names", estimate_tokens=len)
+            hits = [c.payload for c in candidates]
+            context = rag.format_hits(hits, user_display_name="Robin")
+            raw, _ = client.chat_json([
+                {"role": "system", "content": "You are Aiko, chatting with Robin in text. "
+                 "Respond briefly in your own voice.\n" + context},
+                {"role": "user", "content": "My idea for the ending: the boat comes back empty."},
+                {"role": "assistant", "content": "That's quite an image."},
+                {"role": "user", "content": text},
+            ], think=False, json_schema={"type": "object", "properties": {
+                "reply": {"type": "string"}}, "required": ["reply"]},
+                options={"temperature": 0.2, "num_predict": 160})
+            results.append(dict(turn=text, expected=expected, retrieved=bool(hits),
+                                reply=json.loads(raw)["reply"]))
+        return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--embedding", default="qwen3-embedding:0.6b")
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--section", choices=("all", "preferences", "curiosity", "extraction",
-                                              "occasions", "occasion-links"),
+                                              "occasions", "occasion-links", "shorthand"),
                         default="all")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -329,6 +378,8 @@ def main():
         moment = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
         with timephrase.scoped_now(lambda: moment):
             report = {"model": args.model, "embedding": args.embedding, "seed": args.seed}
+            if args.section in {"all", "shorthand"}:
+                report["shorthand"] = shorthand_replay(root, client, embeddings)
             if args.section in {"all", "preferences"}:
                 report["preferences"] = []
                 for fixture in (("map drawing", PREFERENCE, REPHRASINGS, QUESTIONS),
@@ -351,6 +402,8 @@ def main():
                 )
     print(json.dumps(report, indent=2))
     misses = [k for k, v in report.get("curiosity", {}).items() if v["expected"] != v["actual"]]
+    misses.extend(case["turn"] for case in report.get("shorthand", [])
+                  if case["expected"] != case["retrieved"])
     misses.extend(item["case"] for item in report.get("occasion_links", [])
                   if item["expected"] != item["relation"])
     for case, result in report.get("extraction", {}).items():

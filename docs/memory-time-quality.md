@@ -48,6 +48,12 @@ a formally adopted shared term or an outcome-backed learned strategy. Suggestion
 and trials retain their qualifications. Rejected proposals do not consume the
 per-run write allowance and hide later admitted memories.
 
+A current, explicitly adopted name can also resolve a shorter reference such as
+“the table” when the same clause mentions something in its agreed meaning. Two
+matching names leave the short reference unresolved. A separate purpose such
+as booking a table for dinner can give even the full name a literal reading.
+This lookup uses the existing memory budget and creates no new memory.
+
 ## Planning windows
 
 Elapsed plans keep `future_plan`: this denotes the source's intention, not a
