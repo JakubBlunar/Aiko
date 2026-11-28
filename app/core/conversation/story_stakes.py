@@ -32,6 +32,52 @@ def _anchors(text):
     return set(re.findall(r"[^\W\d_]{3,}", text.casefold())) - _COMMON
 
 
+_ANTICIPATION = re.compile(
+    r"(?:^|[.!?;,]\s*|\bbut\s+)I(?:['’]m| am) (?:really |still )?"
+    r"(?:excited|looking forward|happy|thrilled|pleased)\b|"
+    r"\bI (?:can['’]t wait|love the idea)\b", re.I)
+_CONCERN = re.compile(
+    r"\bI(?:['’]m| am) (?:a (?:little|bit) |still )?(?:worried|nervous|uneasy|concerned)\b|"
+    r"\bI (?:just |still )?worry\b|\b(?:and|but) (?:a (?:little|bit) )?"
+    r"(?:worried|nervous|uneasy|concerned) (?:about|that)\b", re.I)
+MIXED_OUTLOOK = (
+    "You expressed anticipation about one part of this situation and concern about another. "
+    "Read the speaker's update for what actually happened. A completed check can settle the "
+    "specific worry it tested. A plan or a partial check leaves the result open. Enjoy good "
+    "news about a different part on its own. Follow the subject they chose. You can leave "
+    "the other feeling unspoken. If asked how things stand, use their latest report about "
+    "that particular cause. Keep the reply conversational."
+)
+
+
+def mixed_outlook_guidance(text, history):
+    """A shared practical worry belongs to this exchange, not to relationship affect."""
+    if not text.strip():
+        return ""
+    # Cover the update and one immediate follow-up using the original exchange.
+    for offset, row in enumerate(reversed(history[-3:])):
+        if row.role != "assistant":
+            continue
+        own = expressed_outlook(row.content)
+        if not own:
+            continue
+        if offset or "?" in text:
+            shared_words = _anchors(own) & _anchors(text) - {
+                "feel", "feeling", "still", "worried", "excited", "looking", "forward"}
+            if not shared_words and not re.search(
+                r"\b(?:how (?:do you feel|are you feeling) (?:about (?:it|that)|now)|"
+                r"does that (?:help|change)|still worried about (?:it|that))\b", text, re.I
+            ):
+                continue
+        return MIXED_OUTLOOK
+    return ""
+
+
+def expressed_outlook(text):
+    own = re.sub(r'“[^”]*”|"[^"]*"', "", text)
+    return own if _ANTICIPATION.search(own) and _CONCERN.search(own) else ""
+
+
 _PORTION = re.compile(r"\bI promised (my \w+|[A-Z][\w'-]*) the last "
                       r"(bowl|slice|piece|portion|serving|cup) of ([\w-]+)\b")
 _HELPING = re.compile(r"([A-Z][\w'-]*) (?:went back for seconds|had another helping) and "

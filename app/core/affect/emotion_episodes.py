@@ -433,7 +433,7 @@ def detect_acknowledgment(
     if not text.strip():
         return False
     cause_words = _content_words(episode.cause)
-    for clause in re.split(r"[.!?;\n]+", text):
+    for clause in re.split(r"[.!?;\n]+|\s*[,—]?\s*\b(?:but|whereas)\b\s*", text):
         if _NEGATED_ACK_RE.search(clause) or not any(p in clause for p in patterns):
             continue
         if episode.emotion == EMOTION_LONELY:

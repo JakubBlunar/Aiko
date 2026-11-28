@@ -1,5 +1,6 @@
 """K104 cause isolation, replay safety and proportionate mixed rendering."""
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 from app.core.affect import emotion_episodes as ee
 
@@ -48,6 +49,8 @@ def test_apology_for_music_does_not_resolve_garden():
     assert not ee.detect_acknowledgment(ep, "Sorry I forgot our music project")
     assert ee.detect_acknowledgment(ep, "Sorry I dismissed our garden project")
     assert not ee.detect_acknowledgment(ep, "Sorry about music. The garden project is fine")
+    assert not ee.detect_acknowledgment(ep, "Sorry about music, but the garden project is fine")
+    assert ee.detect_acknowledgment(ep, "Music is fine, but sorry I dismissed the garden project")
     assert not ee.detect_acknowledgment(ep, "I am not sorry about the garden project")
     assert ee.detect_acknowledgment(ep, "To clarify, I meant the garden project needs more time")
 
@@ -71,6 +74,23 @@ def test_two_negative_causes_do_not_stack_registers():
     state = add(ee.EpisodeState(), "miffed")
     state = add(state, "hurt", cause="the garden project was dismissed")
     assert len(ee.select_for_turn(state, "our garden project")) == 1
+
+
+def test_shared_outlook_uses_aikos_own_recent_words_and_can_leave_the_subject():
+    from app.core.conversation.story_stakes import mixed_outlook_guidance
+    from scripts.mixed_outlook_replay import CINEMA, NEXT
+
+    def turn(role, text):
+        return SimpleNamespace(role=role, content=text)
+
+    own = turn("assistant", CINEMA)
+    exchange = [own, turn("user", "The posters are ready."), turn("assistant", "Lovely.")]
+    assert mixed_outlook_guidance("We replaced the cable.", [own])
+    assert mixed_outlook_guidance(NEXT, exchange)
+    assert not mixed_outlook_guidance("What rhymes with moon?", exchange)
+    assert not mixed_outlook_guidance(NEXT, [turn("user", CINEMA)])
+    assert not mixed_outlook_guidance(NEXT, [turn("assistant", f'The script says “{CINEMA}”')])
+    assert not mixed_outlook_guidance(NEXT, exchange + [turn("user", "Another thing.")])
 
 
 def test_legacy_rows_get_a_stable_cause_key_without_migration():

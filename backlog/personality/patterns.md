@@ -385,8 +385,18 @@ fixtures; require better decisions rather than a higher tool-call rate.
 
 **Implemented / available:** Cause-keyed episode updates and bounded mixed rendering are implemented.
 
-**Remaining:** Semantic cause matching, generalized correction/resolution and paired conversational
-evaluation remain; unrelated positive turns are not resolution evidence.
+When Aiko expresses excitement and worry about a shared situation, the ordinary
+reply reader can weigh a later update against what concerned her. In the film
+night replay the posters, a short trial and a full run lead to different
+readings when asked about the projector. The next user turn can move on.
+The rehearsal control uses a page turn in a duet. These are conversation-local
+readings. No practical worry is saved as a grievance about the speaker.
+On local Qwen 9B at seeds 71 and 193, both poster replies stayed on the
+posters and both follow-ups kept the long-run question open after the short
+trial. One full-run reply overstated future reliability after that single success.
+
+**Remaining:** Check everyday use, less explicit expressions of mixed feelings,
+and cause matching across longer gaps.
 
 [Implemented slice](shipped/audit-2026-10-24.md#patterns-k104).
 

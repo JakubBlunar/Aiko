@@ -25,6 +25,25 @@ class Client:
         yield json.dumps(self.data)
 
 
+def test_shared_concern_checks_the_report_and_keeps_an_assistant_guess_out():
+    from app.core.conversation.story_stakes import MIXED_OUTLOOK
+    from scripts.mixed_outlook_replay import CINEMA
+
+    update = "We ran the opening credits."
+    guess = "I bet the whole film will run."
+    question = "Did the whole film work?"
+    history = [{"role": "system", "content": MIXED_OUTLOOK},
+               {"role": "assistant", "content": CINEMA},
+               {"role": "user", "content": update}, {"role": "assistant", "content": guess},
+               {"role": "user", "content": question}]
+    for quote, admitted in ((update, True), ("the whole film", False)):
+        client = Client({"quote": quote, "reply": "I've only heard how the opening went."}, "stop")
+        reply = read_opinion(client, history, MIXED_OUTLOOK, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == admitted
+        assert history[1] in client.messages and history[3] not in client.messages
+
+
 def test_teaching_retry_requires_the_convention_from_its_owner():
     from app.core.conversation.activity_role import TEACHING_GUIDANCE
     from scripts.opinion_replay import CAUSEWAY

@@ -10,6 +10,7 @@ from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE, REVISION_GUIDANCE,
 )
 from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
+from app.core.conversation.story_stakes import MIXED_OUTLOOK, expressed_outlook
 from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
 )
@@ -61,6 +62,12 @@ _TEACHING = (
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      IMPRESSION_GUIDANCE: _IMPRESSION, REVISION_GUIDANCE: _REVISION,
                      ROUTINE_UPDATE_GUIDANCE: _ROUTINE_UPDATE,
+                     MIXED_OUTLOOK: (
+                         'Return {"quote":"exact words from their latest factual update",'
+                         '"reply":"one short, conversational sentence"}. Respond to what went '
+                         'well in their latest news. A partial check establishes exactly the '
+                         'part they tried. One success is evidence about that occasion. If '
+                         'the news concerns something else, enjoy it on its own. No tags.'),
                      TEACHING_GUIDANCE: _TEACHING,
                      ARTIST_QUESTION: (
                          'Return {"answer":null,"quote":null} unless a listener or record '
@@ -100,6 +107,19 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     contract = OPINION_CONTRACTS[guidance]
     sources = [m["content"] for m in turns if m["role"] == "user"]
+    outlook_followup = (guidance == MIXED_OUTLOOK and latest.strip().endswith("?")
+                        and [m["role"] for m in turns[-4:]] ==
+                        ["assistant", "user", "assistant", "user"]
+                        and isinstance(turns[-4]["content"], str)
+                        and bool(expressed_outlook(strip_history_age_prefix(turns[-4]["content"]))))
+    if outlook_followup:
+        contract = (
+            'Return {"quote":"exact words of their update","tested":"fully, partly, or '
+            'unrelated","reply":"one short sentence answering their question"}. Compare the '
+            'specific feared outcome with what their update actually tested. Unrelated good '
+            'news leaves your earlier concern open. A partial trial supports relief only about '
+            'the part tested. For a full trial, let the concern go for that occasion. No advice.'
+        )
     teaching_retry = False
     supplied_cases = False
     timed_mark = ""
@@ -171,6 +191,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if outlook_followup:
+        # Her response to an update isn't fresh evidence of what was tested.
+        context_turns = context_turns[:-1]
     if supplied_cases:
         # Read just the criterion against the supplied observations. The colour or
         # shape of a symbol is immaterial to which described item qualifies.
@@ -266,6 +289,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE):
         sources = [turns[-1]["content"]]
+    elif guidance == MIXED_OUTLOOK:
+        if latest.strip().endswith("?"):
+            # The question itself can suggest a result. Only its preceding
+            # statements or the earlier user report can substantiate that result.
+            statements = re.split(r"(?<=[.!?])\s+", latest.strip())[:-1]
+            sources = [*sources[-2:-1], *statements]
+        else:
+            sources = sources[-1:]
     elif len(works) == 2:
         sources = [m[1] or m[2] for m in works]
     if not isinstance(quote, str) or not 3 <= len(quote.strip()) <= 300 or not any(

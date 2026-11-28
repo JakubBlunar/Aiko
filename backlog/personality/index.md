@@ -412,9 +412,9 @@ tracks startup and embedding measurements.
 - [K101](patterns.md#k101-route-an-unresolved-premise-to-a-bounded-next-step) — **partial**:
   Evaluate decisions/latency and consider bounded ask/tool/wait choices beyond recall;
   empty/disabled subsets stay closed.
-- [K104](patterns.md#k104-cause-specific-feelings-and-mixed-emotions) — **partial**: Semantic cause
-  matching, generalized correction/resolution and paired conversational evaluation remain; unrelated
-  positive turns are not resolution evidence.
+- [K104](patterns.md#k104-cause-specific-feelings-and-mixed-emotions) — **partial**.
+  Paired replays cover shared anticipation, unrelated good news, and a partially or fully
+  tested worry. Everyday use and longer gaps remain open.
 - [K105](patterns.md#k105-expression-follows-communicative-intent) — **partial**: Run
   semantic-selection/listening and interruption/timing comparisons including neutral controls;
   general intent-to-expression selection and new laughter synthesis are not implemented.

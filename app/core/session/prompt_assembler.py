@@ -46,7 +46,7 @@ from app.core.conversation.narrative_reasoning import check_timeline
 from app.core.conversation.meaning_disagreement import check_meanings
 from app.core.conversation.missing_clue import check_missing_clue
 from app.core.conversation.group_options import check_group_options
-from app.core.conversation.story_stakes import check_stakes
+from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
 from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.clock_reading import check_clock
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
@@ -4082,6 +4082,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 or album_reply_guidance(media_context_block, user_text, previous_user)
                 or ordinary_reply_guidance(user_text, previous_user, prior_assistant)
             )
+        if not current_reply_guidance or current_reply_guidance == CURRENT_REPLY_GUIDANCE:
+            current_reply_guidance = (
+                mixed_outlook_guidance(user_text, history_msgs) or current_reply_guidance)
         reply_guidance_slot = len(system_parts)
         prompt_history = history_msgs
         if current_reply_guidance:
