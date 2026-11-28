@@ -66,7 +66,11 @@ five-second samples for six minutes. The summary advanced from zero to 360
 seconds in one-minute steps. Interpretation called the model twice, at the
 start and at five minutes. A subsequent activity switch made both workers
 eligible immediately. Check the timing during ordinary desktop collection
-under scheduler load. [Activity guide](../../docs/presence-and-activity.md)
+under scheduler load. The 28 November sample exposed repeated writes for
+unchanged activity, now fixed and regression-tested. All 592 new-format
+summaries represented the same zero-duration session. The remaining check
+needs an uninterrupted, growing session during ordinary collection.
+[Activity guide](../../docs/presence-and-activity.md) · [Evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 
 ## G9. Let a worker remember a well-founded abstention
 
@@ -95,6 +99,12 @@ drew Mira to her choice. Neither assumed a test or a motive. Both runs left the
 explained choice and routine errand alone and kept Aiko's listening question
 in the mixed case. The questions were sometimes in third person. These were
 stored proposals; their eventual spoken phrasing still needs an ordinary-use check.
+
+Eleven ordinary proposals from 27–28 November had quoted inspiration, but
+none had a recorded ask. One check question attributed plans to the speaker
+that the cited virtual event did not establish. The next check needs both
+the proposed question and its delivered wording against the original source.
+[Evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 
 ## Memory/time quality: ordinary-use follow-up
 

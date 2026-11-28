@@ -12,6 +12,8 @@ When an entry lands, move its write-up here and leave the open file only a one-l
 
 ## 28 November 2026 backlog closures
 
+- [P54. Embedding joins on ordinary turns](shipped/perf.md#p54-share-an-embedding-request-between-simultaneous-cache-misses)
+
 - **G-CLEANUP. Relationship pulse checkpoint.** SQLite schema v53 copies the last pulse timestamp and relationship turn count into a dedicated per-user table. Future pulse writes use that table. The upgrade regression covers an existing checkpoint alongside a consolidation record for the same person. [Worker regressions](../../tests/test_relationship_pulse.py)
 
 ## 22 November 2026 backlog closures

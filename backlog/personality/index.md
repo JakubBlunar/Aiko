@@ -43,6 +43,10 @@ Checklists inside an entry and the separate workflow plan have their own scope.
 
 L58–L90 and IM9–IM12 were added after that count. Their current statuses appear below.
 
+The [28 November evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
+closes P54 and updates the remaining checks for activity, hypotheses,
+affective concepts, startup and the recent conversation pilots.
+
 ## Where to start
 
 - Source-to-answer reliability: H7/H44, K100/K107, L49-L52 and RS1/RS2/RS5.
@@ -482,8 +486,6 @@ tracks startup and embedding measurements.
   experiments.
 - [P53](perf.md#p53-reconcile-the-memory-search-index-without-rewriting-it-on-every-boot) — **validation**.
   Measure full cold and warm startup. Unchanged-index reconciliation has its own benchmark.
-- [P54](perf.md#p54-share-an-embedding-request-between-simultaneous-cache-misses) — **validation**.
-  Measure join frequency and wait time once ordinary chat turns emit the new counters.
 - [P24a](perf.md#p24a-repair-the-stt-partial-read-and-recorder-lifetime-contracts) — **partial**:
   Add phrase/generation/revision/audio-coverage identity, bound/cancel finalization and exercise a
   real recorder on isolated synthetic audio plus microphone checks.

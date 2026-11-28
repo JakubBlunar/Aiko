@@ -79,6 +79,10 @@ topic-evidence boost repairs are implemented.
 matching-topic turn. Do not mint tender/tired context as dislike or lower global floors to
 manufacture a success.
 
+The [28 November review](../reviews/worker-and-turn-evidence-2026-11-28.md)
+found one downbeat concept selected on a different software topic and no
+recorded selection for the other candidate examined.
+
 [Implemented slice](shipped/audit-2026-10-24.md#health-h14).
 
 **Source check:** [cluster_affect.py](../../app/core/concepts/cluster_affect.py),
@@ -148,6 +152,9 @@ evidence review and post-guard model revalidation; do not lower support bars.
 zero merged rows. The graduated row lists one answer-memory ID and predates
 the distinct-message guard. A fresh post-guard exit with independent current
 sources is still needed.
+
+The [28 November review](../reviews/worker-and-turn-evidence-2026-11-28.md)
+found the same single historical graduation among 173 retained hypotheses.
 
 [Implemented slice](shipped/audit-2026-10-24.md#health-h44).
 

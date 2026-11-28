@@ -4,6 +4,21 @@ Part of the [shipped log index](../shipped.md). One paragraph per entry; full de
 
 ---
 
+## P54. Share an embedding request between simultaneous cache misses
+
+The six retained app logs contained 37 completed ordinary turns with both
+embedding join counters, from 21:00 on 27 November to 11:47 on 28 November
+(local time). Three turns each joined one in-flight request (8.1%).
+Their waits were 363, 422 and 484 ms, or 1,269 ms in total. The other 34
+turns reported zero joins. The group registered 39 embedding calls.
+The counters measure time waiting for shared work, including a possible
+timeout. Estimating latency saved would require a separate comparison.
+
+Same-key sharing, independent keys, failure/retry, clear-during-flight and
+telemetry are covered by 32 passing embedder and turn-telemetry tests.
+[Telemetry contract](../../../docs/prompt-surfacing.md#what-a-surfacing-measurement-means)
+· [Concurrency tests](../../../tests/test_embedder.py)
+
 ## P55. Topic paging on ordinary-use clusters
 
 Topic paging batch-fetches members when the store

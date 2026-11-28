@@ -374,22 +374,12 @@ Both also converged after an edit and an orphan removal.
 
 **Remaining:** Measure complete startup under ordinary cold and warm conditions.
 P30 owns the separate SQLite mirror load cost.
+The [28 November review](../reviews/worker-and-turn-evidence-2026-11-28.md)
+found one model warmup completion and no paired full-startup measurement.
 
 ## P54. Share an embedding request between simultaneous cache misses
 
-**Status: Validation.** Concurrent misses for one key share a provider request.
-Different keys still run independently. The provider sets the request timeout,
-and a waiting caller uses that same timeout for its join. A failure releases
-waiters and the next call can retry. Cache clearing detaches old work so it
-cannot replace a fresh result. Each provider route uses its own embedder.
-Ordinary-turn telemetry exposes join count and wait time separately from HTTP
-calls. [Telemetry contract](../../docs/prompt-surfacing.md#what-a-surfacing-measurement-means).
-
-**Remaining:** Use ordinary-chat telemetry to measure how often requests
-overlap and how much turn time is spent waiting on shared work. On 22 November
-the six retained app logs contained no `embed_waits` field. Older embedding
-timings cannot supply a zero-wait sample. Recheck once completed turns log
-the join count and duration.
+Closed 28 November. [Ordinary-turn measurements and concurrency regressions](shipped/perf.md#p54-share-an-embedding-request-between-simultaneous-cache-misses).
 
 ## P55. Delay full topic record formatting until the page is selected
 
