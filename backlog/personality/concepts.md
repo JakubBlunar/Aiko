@@ -2039,6 +2039,18 @@ The flour gets the floor. If they later reminisce about learning in that
 kitchen, the butter line has a natural opening. If the recipient is named
 on the back, use that detail and leave only the teaching question open.
 
+A follow-up replay runs the worker and inspects its stored questions for five
+fictional summaries (unsigned, dedicated and explained recipes, three uniform
+cards, and a station log). In the seed-71 baseline a queued question asked
+why Kit needed to smell the butter instead of checking a timer, after the
+writer had explained that Kit had no clock. With the revised guidance, the
+dedication left room to wonder how the scent cue worked. Once the reason
+was given, the stored question wondered how reliably it worked for Kit.
+Seed 193 also left the missing clock settled. On the station log it addressed
+the person sharing the log as the night porter, although the porter was its
+intended reader. Speaker attribution remains open. Both trials used the
+local Qwen 9B model and inspected cue creation; live delivery remains open.
+
 ## L88. Let making something give her a question
 
 **Implemented pilot; ordinary-use check open.** In two saved drafts of a scene,

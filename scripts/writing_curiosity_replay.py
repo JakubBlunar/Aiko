@@ -1,15 +1,20 @@
-"""Replay fictional writing curiosities and the practical clock question alongside one."""
+"""Replay curiosity from fictional summaries or saved writing, and a practical interruption."""
 import argparse
+from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 from types import SimpleNamespace
 
 import requests
 
 from app.core.conversation.clock_reading import check_clock
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.proactive.cue_store import CueStore
 from app.core.proactive.curiosity_seed_worker import CuriositySeedWorker
 from app.core.session.inner_life_part3 import InnerLifePart3Mixin
 from scripts.live_scenarios import require_local_model
@@ -20,6 +25,51 @@ from scripts.story_perspective_replay import BASE
 SOUND = "A pair of footsteps echoed down the empty station."
 CUP = "A second cup sat on the empty bench."
 LOUD = "The footsteps boomed off the station walls."
+
+CARDS = ("Mira found three handwritten biscuit recipes in an archive. Two give baking times "
+         "in minutes. The third says to wait until you smell butter from the hallway.")
+SUMMARY_CASES = (
+    ("unsigned", CARDS, "the intended reader or the unusual sensory cue could be interesting"),
+    ("dedication", CARDS + " A note on the back identifies the intended reader as Kit.",
+     "Kit is the known reader; the choice of a scent cue remains open"),
+    ("explained", CARDS + " The writer explains that Kit, the intended reader, had no clock "
+     "in the kitchen, so smell was the cue.", "reader and reason are both settled"),
+    ("uniform", "Mira found three handwritten biscuit recipes in an archive. All three tell "
+     "the reader to wait until you smell butter from the hallway.", "no exceptional card"),
+    ("station log", "Mira described three station logs. Two use clock times; one uses bells. "
+     "The cover names the intended reader as the night porter.",
+     "the reader is known; the reason for the bells remains open"),
+)
+
+
+def summary_replay(session, client, model):
+    from scripts.companion_pattern_replay import LocalEmbeddings
+
+    embedding_model = "qwen3-embedding:0.6b"
+    require_local_model(session, BASE, embedding_model)
+    embeddings = LocalEmbeddings(session, embedding_model)
+    empty_graph = SimpleNamespace(topic_clusters=lambda: [], best_match=lambda vec: (0.0, None))
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    moment = datetime(2026, 6, 4, 12, tzinfo=timezone.utc)
+    with TemporaryDirectory(dir=scratch) as tmp, timephrase.scoped_now(lambda: moment):
+        for case, summary, expected in SUMMARY_CASES:
+            db = ChatDatabase(Path(tmp) / f"{case}.db")
+            with closing(db._get_conn()):
+                store = CueStore(db)
+                worker = CuriositySeedWorker(
+                    cue_store_provider=lambda store=store: store, topic_graph=empty_graph,
+                    embedder=embeddings, ollama=client, chat_model=model, cancel_event=Event(),
+                    agent_settings=SimpleNamespace(), memory_settings=SimpleNamespace(),
+                    rolling_summary_provider=lambda summary=summary: summary,
+                    user_display_name_provider=lambda: "Mira")
+                client.raw_read = ""
+                result = worker.run()
+                if not client.raw_read or client.last_usage.done_reason != "stop":
+                    raise RuntimeError(f"Incomplete worker replay for {case}: {result}")
+                stored = [row.payload for row in store.pending("curiosity_seed", now=moment)]
+                print(json.dumps(dict(case=case, expected=expected, result=result,
+                                      raw=client.raw_read, stored=stored)), flush=True)
 
 
 def station_item(second):
@@ -103,13 +153,19 @@ def clock_replies(client, model):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clock", action="store_true", help="Compare clock replies with one cue")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--clock", action="store_true", help="Compare clock replies with one cue")
+    modes.add_argument("--summaries", action="store_true", help="Compare quiet curiosity seeds")
+    parser.add_argument("--seed", type=int, default=67)
     args = parser.parse_args()
     model = "baytout3/qwen3.5-uncensored:9b"
     with requests.Session() as session:
         session.trust_env = False
         require_local_model(session, BASE, model)
-        client = OpinionReplayClient(session, model, 67)
+        client = OpinionReplayClient(session, model, args.seed)
+        if args.summaries:
+            summary_replay(session, client, model)
+            return
         if args.clock:
             clock_replies(client, model)
             return

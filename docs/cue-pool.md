@@ -354,6 +354,11 @@ revisions of Aiko's own fiction. A writing seed carries a short matching quote
 and a revision reference from each draft. Plans alone supply no comparison.
 The ordinary quiet-curiosity handling leaves the choice to mention it to Aiko.
 
+When the quiet-curiosity worker draws on a conversation summary, it reads
+the account through to the end before proposing a question. The same story
+can identify who a note was for and leave open why it was written that way.
+The worker can pursue that remaining detail or leave the cue pool alone.
+
 Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on

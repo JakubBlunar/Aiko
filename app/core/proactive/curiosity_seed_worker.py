@@ -677,6 +677,15 @@ class CuriositySeedWorker:
             clusters=cluster_text or "(no clusters yet)",
             active_seeds=active_text or "(none)",
         )
+        if "conversation" in available:
+            user_payload += (
+                f"\nFor a conversation seed, read to the end of {user_name}'s account. Keep "
+                "any named people in their stated roles and take the explanation they gave "
+                "as settled. For a story about somebody else, phrase the remaining curiosity "
+                "as a thought in your own voice about the detail ('I wonder ...'). Someone "
+                "sharing a story may know no more than you do. Copy a few exact words into "
+                "why. If the story already answers what you wondered, let that seed go."
+            )
         if drafts:
             user_payload += "\n\nYOUR SAVED REVISIONS (old then new):\n" + json.dumps(
                 drafts, ensure_ascii=False)
