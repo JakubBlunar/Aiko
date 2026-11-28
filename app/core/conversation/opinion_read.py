@@ -11,7 +11,8 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
 from app.core.conversation.story_stakes import (
-    FALLBACK_GUIDANCE, MIXED_OUTLOOK, WIN_GUIDANCE, expressed_outlook, fallback_offer,
+    FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
+    anticipated_pleasure, expressed_outlook, fallback_offer,
 )
 from app.core.conversation.taste_development import (
     REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
@@ -20,7 +21,7 @@ from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
 )
 from app.core.services.history_metadata import strip_history_age_prefix
-from app.core.services.response_text_service import strip_all_reaction_tags
+from app.core.services.response_text_service import strip_all_meta_tags, strip_all_reaction_tags
 
 
 log = logging.getLogger(__name__)
@@ -65,6 +66,15 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     PRACTICAL_FIRST: (
+                         'Return {"quote":"exact words that give the answer","reply":"your '
+                         'brief answer to the practical question"}. Use the given fact. You '
+                         'can ask if it is missing. No physical actions or new scene details.'),
+                     MISSED_GUIDANCE: (
+                         'Return {"quote":"exact words from their latest report","reply":"one '
+                         'brief sentence to them"}. They missed the event and have no '
+                         'firsthand account to give you. You can share what you had hoped '
+                         'for or just acknowledge the loss. Leave the event undescribed.'),
                      WIN_GUIDANCE: (
                          'Return {"quote":"exact words of result","reply":"one warm sentence '
                          'about seeing the person YOU rooted for win"}. Address the fan as '
@@ -242,6 +252,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == MISSED_GUIDANCE:
+        anticipated = anticipated_pleasure(latest, (
+            strip_history_age_prefix(m["content"]) for m in reversed(context_turns[-5:])
+            if m["role"] == "assistant" and isinstance(m["content"], str)))
+        if not anticipated:
+            return ""
+        context_turns = []
+        latest = (f"Your earlier words: {json.dumps(anticipated)}\n"
+                  f"Their report: {json.dumps(latest)}")
     if guidance == WIN_GUIDANCE:
         context_turns = []
         latest = "They were rooting for the winner. Their news: " + json.dumps(latest)
@@ -312,7 +331,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             reply = f'Imagine {scene.strip()}. I’d use {timed_mark} there to mean “{rule}”.'
         else:
             return ""
-    if (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
+    if guidance in (MISSED_GUIDANCE, PRACTICAL_FIRST) and isinstance(reply, str):
+        reply = strip_all_meta_tags(reply)
+    elif (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
         reply = strip_all_reaction_tags(reply)
     if not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 700 or "[[" in reply:
         return ""
@@ -362,7 +383,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
-                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE):
+                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, MISSED_GUIDANCE, PRACTICAL_FIRST):
         sources = [turns[-1]["content"]]
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]

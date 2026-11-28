@@ -18,6 +18,10 @@ _SIMPLE = re.compile(r"(?:^|[.!]\s+)(?:is (?:that|it) (?:am or pm|pm or am)|"
 _INLINE_PERIOD = re.compile(rf"\s*is ({_DIGITS}) (?:am or pm|pm or am)\?\s*", re.I)
 _SOURCE_24H = re.compile(r"\b24[ -]hour (?:clock|notation|format|listing|timetable|"
                          r"schedule)\b", re.I)
+_REPEATED_EVENT = re.compile(
+    r"(?:^|[.!]\s+)(?:the (?:board|timetable|schedule|listing|sign) (?:says|shows) )?"
+    r"(?P<event>(?:the|my|our) [\w-]+(?: [\w-]+){0,4}) is at (?P<time>"
+    + _VALUE.pattern + r")\s*[.!]\s+what time is (?P=event)\?\s*$", re.I)
 LOOKUP_GUIDANCE = (
     "Read the listing for the event they asked about. For a simple lookup or reminder, "
     "your entire answer is the time as printed. If only another event has a time, say "
@@ -57,7 +61,8 @@ def check_clock(text, recent_turns=()):
                  r"(?:that|it) (?:be )?in (?!\d{2}[ -]hour))\b", text, re.I):
         return PracticalAnswer()
     if not convert:
-        return PracticalAnswer(LOOKUP_GUIDANCE)
+        stated = _REPEATED_EVENT.search(text) if text.count("?") == 1 else None
+        return PracticalAnswer(LOOKUP_GUIDANCE, stated["time"] if stated else "")
     inline = _INLINE_PERIOD.fullmatch(text)
     if inline:
         # AM and PM are offered alternatives in this question, not suffixes on the digits.

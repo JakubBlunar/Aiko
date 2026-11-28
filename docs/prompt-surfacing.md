@@ -345,6 +345,13 @@ Aiko voiced on its own. The reader compares her words with the speaker's
 offer and lets her judge how it feels to have that choice. An immediate
 question about the offer can reuse those two sources.
 
+When a practical question interrupts something Aiko was looking forward to,
+she can use the facts supplied to answer it directly. If the speaker later
+returns to a missed pleasure, the reader compares their report with Aiko's
+own recent words. She can acknowledge their disappointment or share hers.
+Nothing schedules a later mention. A simple timetable question that repeats
+the event in an explicit listing can return the printed time directly.
+
 When someone names the act they are rooting for and reports that act's win,
 the story-stakes reader can keep the reply on their good news. A later
 question about what Aiko would replay can draw on her own dated reasons.

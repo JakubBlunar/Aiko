@@ -70,6 +70,15 @@ def test_clock_guidance_depends_on_the_question_and_a_clock_value(text):
     assert check_clock(text).guidance
 
 
+def test_literal_time_lookup_requires_the_same_event_and_an_unqualified_listing():
+    report = "The board says the final shuttle is at 21:05."
+    ask = "What time is the final shuttle?"
+    assert check_clock("We're outside. " + report + " " + ask).reply == "21:05"
+    assert not check_clock(report + " What time is the first shuttle?").reply
+    assert not check_clock("If the final shuttle is at 21:05. " + ask).reply
+    assert not check_clock(report + " The board was wrong. " + ask).reply
+
+
 @pytest.mark.parametrize(("source", "answer"), [
     ("00:01", "12:01 AM"), ("13:09", "1:09 PM"), ("23:58", "11:58 PM"),
     ("24-hour listing says 12:00", "12:00 PM"), ("4:25 p.m.", "4:25 PM"),

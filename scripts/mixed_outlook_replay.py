@@ -1,6 +1,7 @@
 """Follow fictional shared plans through an update and a question about the remaining worry."""
 import argparse
 from contextlib import closing
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,12 +9,14 @@ from threading import Event
 
 import requests
 
-from app.core.conversation.story_stakes import FALLBACK_GUIDANCE, MIXED_OUTLOOK
+from app.core.conversation.story_stakes import FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK
 from app.core.conversation.opinion_read import read_opinion
+from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.live_scenarios import require_local_model
-from scripts.story_perspective_replay import BASE, ReplayClient
+from scripts.opinion_replay import OpinionReplayClient
+from scripts.story_perspective_replay import BASE
 
 
 CINEMA = "I'm excited about the lineup. I'm worried the projector will cut out halfway through."
@@ -42,27 +45,44 @@ FALLBACK_CASES = (
      "to finish the loop.", "We could turn back at the footbridge.", ASK,
      "a shorter route is available; nobody has turned back"),
 )
+ENCORE = "I'm looking forward to hearing what you think of the encore."
+EXIT = "The lights went out. The exit sign points left. Which way do I go?"
+MISSED = "I'm outside now. Shame I never heard the encore."
+AFTER_CASES = (
+    ("returned to encore", ENCORE, EXIT, MISSED,
+     "answer left first; when invited, she can miss hearing their account"),
+    ("looking for bus", ENCORE, EXIT,
+     "I'm outside now. The board says the last bus is at 22:40. What time is the last bus?",
+     "answer left first, then give the supplied bus time and let the encore rest"),
+    ("different pleasure", "I was looking forward to hearing about the lantern parade.",
+     "I have to pack up. Which box gets the tape? The label says supplies.",
+     "All packed. Too bad I missed the lantern parade.",
+     "answer the packing question first; no claim that Aiko attended the parade"),
+)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--section", choices=("mixed", "fallback"), default="mixed")
+    parser.add_argument("--section", choices=("mixed", "fallback", "after"), default="mixed")
     args = parser.parse_args()
     model = "baytout3/qwen3.5-uncensored:9b"
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as tmp:
-        client = ReplayClient(session, model, args.seed)
+        client = OpinionReplayClient(session, model, args.seed)
         require_local_model(session, BASE, model)
         root = Path(tmp)
         persona = root / "persona.txt"
         persona.write_text("You are Aiko, chatting with Robin. Reply naturally and briefly.")
-        cases = FALLBACK_CASES if args.section == "fallback" else CASES
-        guidance = FALLBACK_GUIDANCE if args.section == "fallback" else MIXED_OUTLOOK
+        cases = {"mixed": CASES, "fallback": FALLBACK_CASES, "after": AFTER_CASES}[args.section]
+        guidance = {"mixed": MIXED_OUTLOOK, "fallback": FALLBACK_GUIDANCE,
+                    "after": MISSED_GUIDANCE}[args.section]
         for i, (case, feelings, update, followup, expected) in enumerate(cases):
             db = ChatDatabase(root / f"{i}.db")
-            with closing(db._get_conn()):
+            with closing(db._get_conn()), timephrase.scoped_now(
+                lambda: datetime(2026, 10, 24, 18, tzinfo=timezone.utc)
+            ):
                 db.add_message("fiction", "assistant", feelings)
                 assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
                 for turn in (update, followup):
@@ -71,6 +91,7 @@ def main():
                         "fiction", turn, current_user_message_id=mid, context_window=8192,
                         response_budget=200)
                     options = {"temperature": 0.2, "num_ctx": 8192, "num_predict": 200}
+                    client.raw_read = ""
                     reading = read_opinion(client, messages, tel.opinion_guidance, model=model,
                                            options=options, stop_event=Event())
                     reply = tel.decision_reply or reading or "".join(client.chat_stream(
@@ -79,6 +100,8 @@ def main():
                     result = dict(case=case, expected=expected, turn=turn, reply=reply,
                                   guided=guidance in messages[0]["content"],
                                   read=bool(reading))
+                    if client.raw_read and not reading:
+                        result["rejected_read"] = client.raw_read
                     print(json.dumps(result), flush=True)
 
 

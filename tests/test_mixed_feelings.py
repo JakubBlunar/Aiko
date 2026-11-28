@@ -111,6 +111,25 @@ def test_fallback_requires_her_concern_and_the_speakers_own_option():
     assert not mixed_outlook_guidance("We can never turn back.", [own])
 
 
+def test_missed_pleasure_stays_with_its_speaker_and_the_current_subject():
+    from app.core.conversation.story_stakes import (
+        MISSED_GUIDANCE, PRACTICAL_FIRST, mixed_outlook_guidance,
+    )
+    from scripts.mixed_outlook_replay import ENCORE, EXIT, MISSED
+
+    def turn(role, content):
+        return SimpleNamespace(role=role, content=content)
+
+    earlier = [turn("assistant", ENCORE), turn("user", EXIT), turn("assistant", "Follow the sign.")]
+    assert mixed_outlook_guidance(MISSED, earlier) == MISSED_GUIDANCE
+    assert mixed_outlook_guidance(EXIT, earlier[:1]) == PRACTICAL_FIRST
+    assert not mixed_outlook_guidance(MISSED + " When is the bus?", earlier)
+    assert not mixed_outlook_guidance("I didn't miss the encore.", earlier)
+    assert not mixed_outlook_guidance("Too bad I missed the posters.", earlier)
+    assert not mixed_outlook_guidance(MISSED, [turn("user", ENCORE)])
+    assert not mixed_outlook_guidance(MISSED, [turn("assistant", f'Mira wrote “{ENCORE}”')])
+
+
 def test_legacy_rows_get_a_stable_cause_key_without_migration():
     state = ee.deserialize('{"episodes":[{"emotion":"warm_glow",'
                            '"cause":"our garden project","intensity":0.6,"source":"test"}]}')

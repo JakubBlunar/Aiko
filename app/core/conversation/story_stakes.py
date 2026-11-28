@@ -3,6 +3,7 @@ from itertools import islice
 import re
 
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.perspective_sources import terms
 
 
 _STAKE = re.compile(
@@ -40,6 +41,43 @@ _CONCERN = re.compile(
     r"\bI(?:['’]m| am) (?:a (?:little|bit) |still )?(?:worried|nervous|uneasy|concerned)\b|"
     r"\bI (?:just |still )?worry\b|\b(?:and|but) (?:a (?:little|bit) )?"
     r"(?:worried|nervous|uneasy|concerned) (?:about|that)\b", re.I)
+_PLEASURE = re.compile(
+    r"(?:^|[.!?]\s+)I(?:(?:['’]m| am| was) (?:really )?looking forward to| can['’]t wait to) "
+    r"(?P<subject>[^.!?;]+)[.!]?(?=$|\s)", re.I)
+_MISSED = re.compile(
+    r"(?:^|[.!]\s+)(?:(?:it['’]s |what )?a shame |shame |too bad |I wish )?"
+    r"(?:I|we) (?:never (?:got to|heard|saw|caught)|didn['’]t (?:get to|hear|see|catch)|"
+    r"missed(?: out on)?|"
+    r"hadn['’]t missed) (?P<subject>[^.!?;]+)[.!]*$", re.I)
+_EXPERIENCE_WORDS = {"hear", "heard", "hearing", "seeing", "see", "saw", "watch",
+                     "watching", "telling", "tell", "think", "missed", "getting"}
+_PRACTICAL_ASK = re.compile(
+    r"(?:^|[.!?]\s+)(?:which [\w -]{1,35} (?:do I|should I|gets|goes)|"
+    r"where (?:is|do|should|can)|what time|"
+    r"how (?:do|can) I)\b[^?!.]*\?", re.I)
+PRACTICAL_FIRST = (
+    "They have a practical question. Give the answer using the information they supplied. "
+    "If the essential detail is missing, ask for it. Your earlier anticipation can wait. "
+    "Speak to them from the conversation. Leave carrying things or physically guiding them "
+    "to someone on the scene."
+)
+MISSED_GUIDANCE = (
+    "They have chosen to come back to something they missed. Compare it with what you "
+    "personally looked forward to. You may share a little disappointment or just hear "
+    "theirs. Anticipating their account lets you care about how it turned out. It gives "
+    "you no firsthand experience of the event. Stay with what they reported."
+)
+
+
+def anticipated_pleasure(text, earlier_remarks):
+    if "?" in text or not (missed := _MISSED.search(text.strip())):
+        return ""
+    subject = terms(missed["subject"]) - _EXPERIENCE_WORDS
+    for remark in earlier_remarks:
+        own = re.sub(r'“[^”]*”|"[^"]*"', "", remark)
+        if any(subject & terms(m["subject"]) for m in _PLEASURE.finditer(own)):
+            return own
+    return ""
 MIXED_OUTLOOK = (
     "You expressed anticipation about one part of this situation and concern about another. "
     "Read the speaker's update for what actually happened. A completed check can settle the "
@@ -81,6 +119,12 @@ def mixed_outlook_guidance(text, history):
     """A shared practical worry belongs to this exchange, not to relationship affect."""
     if not text.strip():
         return ""
+    if anticipated_pleasure(text, (r.content for r in reversed(history[-5:])
+                                   if r.role == "assistant")):
+        return MISSED_GUIDANCE
+    if (history and history[-1].role == "assistant" and _PRACTICAL_ASK.search(text)
+            and _PLEASURE.search(re.sub(r'“[^”]*”|"[^"]*"', "", history[-1].content))):
+        return PRACTICAL_FIRST
     # Cover the update and one immediate follow-up using the original exchange.
     for offset, row in enumerate(reversed(history[-3:])):
         if row.role != "assistant":

@@ -44,6 +44,22 @@ def test_shared_concern_checks_the_report_and_keeps_an_assistant_guess_out():
         assert history[1] in client.messages and history[3] not in client.messages
 
 
+def test_missed_pleasure_can_be_voiced_after_an_interruption():
+    from app.core.conversation.story_stakes import MISSED_GUIDANCE
+    from scripts.mixed_outlook_replay import ENCORE, EXIT, MISSED
+
+    history = [{"role": "system", "content": MISSED_GUIDANCE},
+               {"role": "assistant", "content": "[just now] " + ENCORE},
+               {"role": "user", "content": EXIT}, {"role": "assistant", "content": "Go left."},
+               {"role": "user", "content": MISSED}]
+    for quote, allowed in (("never heard the encore", True), ("sign points left", False)):
+        client = Client({"quote": quote, "reply": "[[sigh]] I wanted to hear your take."}, "stop")
+        reply = read_opinion(client, history, MISSED_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == allowed and "[[" not in reply
+        assert ENCORE in client.messages[-1]["content"] and history[2] not in client.messages
+
+
 def test_fallback_followup_only_uses_the_original_offer_as_evidence():
     from app.core.conversation.story_stakes import FALLBACK_GUIDANCE
 
