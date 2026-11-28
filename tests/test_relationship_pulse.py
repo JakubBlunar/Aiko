@@ -104,6 +104,11 @@ class ShouldRunTests(unittest.TestCase):
             try:
                 conn.execute("UPDATE schema_version SET version = 52")
                 conn.execute("DROP TABLE relationship_pulse_state")
+                # Earlier schema migrations backfilled pinned confidence. A
+                # pulse-only upgrade must preserve subsequent edits to it.
+                conn.execute(
+                    "INSERT INTO memories(content, kind, embedding, created_at, pinned, "
+                    "confidence) VALUES ('fixture', 'fact', X'00', '2026-06-01', 1, 0.6)")
                 conn.executemany("INSERT INTO consolidator_state VALUES (?, ?, ?)", [
                     ("_relationship_pulse_state:u:1", 37, "2026-06-01"),
                     ("u:1", 0, "2026-06-03"),
@@ -118,6 +123,7 @@ class ShouldRunTests(unittest.TestCase):
                                                  embedder=None, model="fixture")
                 self.assertEqual(worker._read_state("u:1"), ("2026-06-01", 37))
                 self.assertEqual(worker._read_state("absent"), (None, None))
+                self.assertEqual(db.execute_fetchone("SELECT confidence FROM memories")[0], 0.6)
                 worker._record_state("u:1", now_utc=None)
                 self.assertEqual(worker._read_state("u:1")[1], 0)
                 rows = db._get_conn().execute(

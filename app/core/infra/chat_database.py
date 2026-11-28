@@ -1573,6 +1573,22 @@ class ChatDatabase(MessageOutcomesMixin):
                     pass
             conn.commit()
             return
+        if row[0] < 52:
+            self._upgrade_to_v52(conn)
+        # v53: the pulse historically stored a relationship turn count in the
+        # consolidator's cluster-index column, under a reserved key prefix.
+        prefix = "_relationship_pulse_state:"
+        conn.execute(
+            "INSERT OR IGNORE INTO relationship_pulse_state "
+            "(user_id, last_turn_count, last_run_at) "
+            "SELECT substr(user_id, ?), last_cluster_index, last_run_at "
+            "FROM consolidator_state WHERE user_id GLOB ?",
+            (len(prefix) + 1, prefix + "?*"),
+        )
+        conn.execute("UPDATE schema_version SET version = ?", (_SCHEMA_VERSION,))
+        conn.commit()
+
+    def _upgrade_to_v52(self, conn: sqlite3.Connection) -> None:
         # On upgrade: drop tables that are no longer used so they stop wasting
         # space and confusing later readers. ``messages`` and
         # ``session_summaries`` are kept intact. The new Phase-2/3/4 tables
@@ -2075,18 +2091,6 @@ class ChatDatabase(MessageOutcomesMixin):
         # old invented details cannot be retroactively certified as useful.
         if "quality" not in {r[1] for r in conn.execute("PRAGMA table_info(hypotheses)")}:
             conn.execute("ALTER TABLE hypotheses ADD COLUMN quality TEXT NOT NULL DEFAULT '{}'")
-        # v53: the pulse historically stored a relationship turn count in the
-        # consolidator's cluster-index column, under a reserved key prefix.
-        prefix = "_relationship_pulse_state:"
-        conn.execute(
-            "INSERT OR IGNORE INTO relationship_pulse_state "
-            "(user_id, last_turn_count, last_run_at) "
-            "SELECT substr(user_id, ?), last_cluster_index, last_run_at "
-            "FROM consolidator_state WHERE user_id GLOB ?",
-            (len(prefix) + 1, prefix + "?*"),
-        )
-        conn.execute("UPDATE schema_version SET version = ?", (_SCHEMA_VERSION,))
-        conn.commit()
 
     def _migrate_world_scenes_v39(self, conn: sqlite3.Connection) -> None:
         """v38 -> v39: scenes, plus ``scene_id`` / ``locked`` on locations.
