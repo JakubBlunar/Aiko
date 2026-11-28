@@ -529,6 +529,18 @@ replays the speaker could supply a baking habit, while a question from Aiko
 about the same habit supplied no evidence. The model can still embellish a
 fictional scene or loosely paraphrase a convention.
 
+In a fictional map replay, Aiko placed a tidal marsh outside her apartment
+window. The teaching guidance now frames an invented setting before Aiko
+explains her choice. Replay controls include a sandbar the listener saw, a
+prior unsupported claim that Aiko walked a causeway, and a stage-lighting
+rule. The check is whether Aiko can describe the scene vividly while keeping
+clear who, if anyone, witnessed it.
+
+With local Qwen 9B at seeds 71 and 193, all twelve teaching replies framed
+the scene as imagined. Both direct legend requests stayed on their ordinary
+path. One lighting example reversed when the curtain moved, and the teaching
+replies often used the same opening.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).

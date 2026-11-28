@@ -36,7 +36,11 @@ TEACHING_GUIDANCE = (
     "If an example would be fun, imagine one new case and show how you'd apply their convention. "
     "They supplied the rule. An object you invent to illustrate it belongs to the example. "
     "Only connect it to something they own, do or like if they actually told you that. "
-    "Keep your example hypothetical and local to their work. If they corrected your previous "
+    "Frame an invented scene as a possibility before describing it. You can say how you'd "
+    "mark it from outside the scene. Its sights aren't things you have witnessed, and its "
+    "setting isn't somewhere you live. Even if you phrased a previous example like a memory, "
+    "leave that invented experience behind and try the new case on its own terms. "
+    "If the listener described the scene, it's their account. If they corrected your previous "
     "example, keep the rule and change the part they corrected. They get to judge your reading."
 )
 

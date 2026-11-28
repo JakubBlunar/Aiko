@@ -48,8 +48,12 @@ _ROUTINE_UPDATE = (
 )
 _TEACHING = (
     'Return {"quote":"exact words of their rule","personal":null,"reply":"one sentence"}. '
-    'If useful, apply their mark to a fresh imagined case. Invented details belong to the '
-    'case. Only use a fact about their life if personal quotes them saying it. No tags.'
+    'If trying the rule, open with the imagined situation ("Imagine a …" or "If a …"). '
+    'Choose one case where the stated condition already holds. Use only their existing '
+    'mark and say why it fits. Stay outside the setting. You can use first person for '
+    'imagining the case or choosing the mark. '
+    'Keep personal null for an invented scene. Only fill personal with the speaker’s '
+    'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      IMPRESSION_GUIDANCE: _IMPRESSION, REVISION_GUIDANCE: _REVISION,
