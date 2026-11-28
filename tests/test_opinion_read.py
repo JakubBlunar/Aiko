@@ -61,6 +61,21 @@ def test_fallback_followup_only_uses_the_original_offer_as_evidence():
         assert history[3] not in client.messages
 
 
+def test_winner_reply_quotes_the_announcement_and_keeps_the_focus_on_the_fan():
+    from app.core.conversation.story_stakes import WIN_GUIDANCE
+
+    history = [{"role": "system", "content": WIN_GUIDANCE},
+               {"role": "assistant", "content": "I prefer the trio."},
+               {"role": "user", "content": "I'm rooting for the cellist."},
+               {"role": "user", "content": "The cellist won her first prize!"}]
+    for quote, allowed in (("her first prize", True), ("rooting for", False)):
+        client = Client({"quote": quote, "reply": "[[reaction:excited]] Her first prize!"}, "stop")
+        reply = read_opinion(client, history, WIN_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == allowed and "[[" not in reply
+        assert history[1] not in client.messages
+
+
 def test_teaching_retry_requires_the_convention_from_its_owner():
     from app.core.conversation.activity_role import TEACHING_GUIDANCE
     from scripts.opinion_replay import CAUSEWAY

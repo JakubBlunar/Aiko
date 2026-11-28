@@ -11,10 +11,10 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.routine_continuity import ROUTINE_UPDATE_GUIDANCE
 from app.core.conversation.story_stakes import (
-    FALLBACK_GUIDANCE, MIXED_OUTLOOK, expressed_outlook, fallback_offer,
+    FALLBACK_GUIDANCE, MIXED_OUTLOOK, WIN_GUIDANCE, expressed_outlook, fallback_offer,
 )
 from app.core.conversation.taste_development import (
-    TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
+    REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
 )
 from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
@@ -65,6 +65,10 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     WIN_GUIDANCE: (
+                         'Return {"quote":"exact words of result","reply":"one warm sentence '
+                         'about seeing the person YOU rooted for win"}. Address the fan as '
+                         '"you". Use the two facts they shared. No extra story or tags.'),
                      IMPRESSION_GUIDANCE: _IMPRESSION, REVISION_GUIDANCE: _REVISION,
                      ROUTINE_UPDATE_GUIDANCE: _ROUTINE_UPDATE,
                      TASTE_PICK_GUIDANCE: (
@@ -124,6 +128,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     contract = OPINION_CONTRACTS[guidance]
     passages = paired_passages(latest) if guidance == TASTE_PICK_GUIDANCE else ()
+    if guidance == TASTE_PICK_GUIDANCE and REPLAY_CHOICE.search(latest):
+        contract = (
+            'Return {"quote":"name of your pick copied from their QUESTION","reply":"which '
+            'you would revisit and why, briefly"}. Stick to the detail you personally valued '
+            'in the dated remark. Use only what it actually says about the work. Their '
+            'enthusiasm can stand on its own. Leave the other option undescribed.'
+        )
     if passages:
         latest = re.sub(r"(^|(?<=[.!?])\s+)in one,\s+", r"\g<1>Option 1: ", latest, flags=re.I)
         latest = re.sub(r"(?<=[.!?])\s+in the other,\s+", "\nOption 2: ", latest, flags=re.I)
@@ -231,6 +242,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == WIN_GUIDANCE:
+        context_turns = []
+        latest = "They were rooting for the winner. Their news: " + json.dumps(latest)
     if guidance == FALLBACK_GUIDANCE:
         followup = not fallback_offer(latest)
         worry_turn = turns[-4:-3] if followup else turns[-2:-1]
@@ -298,7 +312,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             reply = f'Imagine {scene.strip()}. I’d use {timed_mark} there to mean “{rule}”.'
         else:
             return ""
-    if supplied_cases and isinstance(reply, str):
+    if (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
         reply = strip_all_reaction_tags(reply)
     if not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 700 or "[[" in reply:
         return ""
@@ -348,7 +362,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
-                      TASTE_PICK_GUIDANCE):
+                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE):
         sources = [turns[-1]["content"]]
     elif guidance == FALLBACK_GUIDANCE:
         sources = [offer]

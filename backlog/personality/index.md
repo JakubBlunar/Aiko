@@ -430,7 +430,7 @@ tracks startup and embedding measurements.
   Let Aiko try a user's convention on a new case and learn from the correction.
 - [K109](patterns.md#k109-let-having-a-way-out-change-how-a-risk-feels) — **pilot**. A fallback can ease
   the particular worry it addresses.
-- [K110](patterns.md#k110-enjoy-someone-elses-win-while-keeping-her-own-pick) — share someone's
+- [K110](patterns.md#k110-enjoy-someone-elses-win-while-keeping-her-own-pick) — **pilot**. Share someone's
   delight while retaining her own taste.
 - [K111](patterns.md#k111-let-a-small-disappointment-catch-up-after-the-rush) — make room for
   a missed pleasure after the practical need has passed.

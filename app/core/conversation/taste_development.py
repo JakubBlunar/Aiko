@@ -10,7 +10,8 @@ from app.core.infra import timephrase
 
 
 _CHOICE = re.compile(r"\b(?:which\b[^?!.]{0,85}\b(?:do|would) you (?:personally )?"
-                     r"(?:pick|choose|prefer|like|keep|go with)|would you (?:rather|prefer))\b",
+                     r"(?:pick|choose|prefer|like|keep|go with|replay|listen to again|"
+                     r"watch again)|would you (?:rather|prefer))\b",
                      re.I)
 _CHANGE = re.compile(r"\b(?:has your (?:taste|preference)|how (?:has|have) your "
                      r"(?:taste|preferences?)|have you changed your mind|do you still prefer)\b",
@@ -29,7 +30,27 @@ _TIDY_TASTE = re.compile(r"\bi (?:still |usually )?(?:like|enjoy|prefer|love) "
 _SCOPED_REASON = re.compile(r"^I (?:like|prefer|love) (.{2,70}?) for (.{2,60}?) because "
                             r"([^.!?]{2,100})[.!]?$", re.I)
 _CHOICE_FILLER = {"the", "for", "with", "are", "and", "keep", "because", "version",
-                  "option", "here", "more", "can", "either", "which", "write"}
+                  "option", "here", "more", "can", "either", "which", "write", "replay",
+                  "listen", "watch"}
+_CELEBRATION = re.compile(
+    r"\bI (?:really )?(?:loved?|liked?|enjoy(?:ed)?) (?:"
+    r"(?:seeing your |that )[^.!?;,]{1,55}?\b(?:won|win|take home the prize)\b(?! me over)|"
+    r"(?:seeing |how |that )you(?:['’]re| are| were)? (?:so )?(?:happy|excited)|"
+    r"how (?:happy|excited) you (?:are|were))", re.I)
+_REPLAY_REASON = re.compile(r"(?:^|[.!?]\s+)I(?:['’]d| would) (?:replay|rewatch|reread)\b",
+                            re.I)
+REPLAY_CHOICE = re.compile(r"\byou (?:personally )?(?:replay|listen to again|watch again)\b", re.I)
+
+
+def _taste_remark(content):
+    """Find a personal reaction for matching. The reader still sees the entire dated remark."""
+    if not _CELEBRATION.search(content):
+        return content
+    clauses = re.split(r"(?<=[.!?;])\s+|,?\s+(?:but|and)\s+(?=I\b)", content, flags=re.I)
+    return next((s for s in reversed(clauses) if not _CELEBRATION.search(s) and
+                 (OWN_REASON.search(s) or _REPLAY_REASON.search(s) or _SCOPE.search(s))), "")
+
+
 TASTE_PICK_GUIDANCE = (
     "Use the original remarks below to weigh the alternatives in this new choice. "
     "The speaker marked assistant is you. Keep an exception local to the earlier work. "
@@ -250,13 +271,16 @@ def check_taste(text, previous, db, owner, key, current_id):
         last_in_session[row["session_id"]] = row
         if row["role"] != "assistant":
             continue
-        content = row["content"]
+        content = _taste_remark(row["content"])
+        if not content:
+            continue
         if fresh_choice and (scoped := _SCOPED_REASON.fullmatch(content)):
             scope = terms(scoped[2]) - _CHOICE_FILLER
             if scope and not scope <= subjects:
                 continue
         context = prior and near(row, prior) and subjects & terms(prior["content"])
         if (subjects & terms(content) or context) and (OWN_REASON.search(content)
+                                                       or _REPLAY_REASON.search(content)
                                                        or _SCOPE.search(content)):
             if context and not subjects & terms(content):
                 selected.append(prior)

@@ -25,6 +25,37 @@ def test_newer_scoped_taste_only_applies_to_matching_work(tmp_path):
         assert not choose("Which would you keep for the picnic, lemonade or cider?").guidance
 
 
+def test_celebrating_a_win_leaves_room_for_a_separate_personal_reason(tmp_path):
+    from scripts.perspective_replay import CHEER, ENCORE, PRIZE, REPLAY, SUPPORT, TRIO
+
+    db = ChatDatabase(tmp_path / "festival.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def choose(question=REPLAY):
+            return check_taste(question, "", db, "sam", "sam:now", None).guidance
+
+        seed_rows(db, "sam", [SUPPORT, PRIZE, (11, "assistant", CHEER)])
+        assert not choose()
+        seed_rows(db, "sam", [TRIO, (12, "user", ENCORE)])
+        assert TRIO[2] in choose() and CHEER not in choose() and ENCORE not in choose()
+        seed_rows(db, "other", [(12, "assistant", ENCORE)])
+        assert ENCORE not in choose()
+        mixed = "I love seeing your favourite win, but " + ENCORE + " Only this encore, though."
+        seed_rows(db, "sam", [(13, "assistant", mixed)])
+        assert mixed in choose() and TRIO[2] not in choose()
+        assert not choose("Can you replay that set?")
+
+
+def test_enjoying_a_win_for_someone_is_distinct_from_a_feature_winning_her_over():
+    from app.core.conversation.taste_development import _taste_remark
+
+    assert not _taste_remark("I love how happy you are about the prize.")
+    assert not _taste_remark("I liked seeing your pick win.")
+    general = "I love seeing the underdog win."
+    assert _taste_remark(general) == general
+    reason = "I love that the quiet ending won me over."
+    assert _taste_remark(reason) == reason
+
+
 def test_passage_choice_checks_the_scene_and_the_speaker_independently():
     import json
 

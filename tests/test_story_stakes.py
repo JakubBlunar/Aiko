@@ -29,3 +29,16 @@ def test_different_item_correction_or_long_gap_keeps_story_open():
 
 def test_supplied_ending_and_stake_in_one_turn():
     assert "Dad liked it" in check_stakes(PRAISE + " " + SOUP).reply
+
+
+def test_celebration_requires_the_speakers_current_pick_and_a_reported_win():
+    from app.core.conversation.story_stakes import WIN_GUIDANCE
+
+    root = "I'm cheering for the duet."
+    result = "The duet just won the audience prize!"
+    assert check_stakes(result, [root]).guidance == WIN_GUIDANCE
+    assert check_stakes(root + " " + result).guidance == WIN_GUIDANCE
+    assert not check_stakes(result, ["I've changed my mind.", root]).guidance
+    assert not check_stakes(result, ['Mika said “' + root + '”']).guidance
+    for news in ("The trio won!", "What if the duet won?", "The duet might have won."):
+        assert not check_stakes(news, [root]).guidance

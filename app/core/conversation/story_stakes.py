@@ -119,6 +119,13 @@ _HELPING = re.compile(r"([A-Z][\w'-]*) (?:went back for seconds|had another help
                       r"(?:finished|emptied) the (pot|dish|pan|bowl|plate)"
                       r"(?: of ([\w-]+))?[.!]?")
 _SELECTION = re.compile(r"My ([\w-]+) made the (set list|lineup|programme|program)[.!]?", re.I)
+_SUPPORT = re.compile(r"I(?:['’]m| am) (?:really )?(?:rooting|cheering) for "
+                      r"([\w’'-]+(?: [\w’'-]+){0,5})[.!]?", re.I)
+WIN_GUIDANCE = (
+    "They just told you the outcome for someone they were rooting for. You can share their "
+    "delight about this win. Let the news carry the reply. The announcement alone tells you "
+    "nothing about the performance or your personal taste."
+)
 
 
 def _reading(ending, sources, relevant):
@@ -195,6 +202,13 @@ def check_stakes(text, recent_users=()):
     anchors = _anchors(ending)
     setup = " ".join(sentences[:-1])
     sources = [setup, *islice(recent_users, 5)]
+    # Only link an explicit, still-current declaration of support to its named winner.
+    support = _SUPPORT.fullmatch(next((s.strip() for s in sources if s.strip()), ""))
+    if support and re.fullmatch(re.escape(support[1]) + r" (?:just |finally )?won"
+                                r"(?: (?:a|an|the|her|his|its|their)(?: [\w’'-]+){0,5} "
+                                r"(?:award|prize|trophy|contest|competition|final))?[.!]*",
+                                ending, re.I):
+        return PracticalAnswer(WIN_GUIDANCE)
     relevant = [s for s in sources if _STAKE.search(s) and anchors & _anchors(s)]
     if not relevant:
         return PracticalAnswer()

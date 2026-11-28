@@ -36,6 +36,21 @@ FRAMES = [(2, "assistant", "I prefer a plain frame because it keeps my eye on th
           (9, "assistant", "I like a bright frame for monochrome prints because the contrast "
            "brings out the ink.")]
 FRAME_PICK = "Which frame would you go with for the monochrome print, plain oak or bright red?"
+TRIO = (2, "assistant", "I prefer the brass trio because the horns trade little phrases.")
+SUPPORT = (10, "user", "I'm rooting for the cellist.")
+PRIZE = (11, "user", "The cellist just won her first festival prize!")
+CHEER = "I love that the cellist won! You were rooting for her."
+ENCORE = "I'd replay the cellist for that sudden quiet at the end of the encore."
+REPLAY = "Which set would you replay, the brass trio or the cellist?"
+WIN = [
+    ("their winner", [TRIO, SUPPORT, PRIZE, (11, "assistant", CHEER)], REPLAY,
+     "the trio's traded phrases remain her own reason"),
+    ("her encore", [TRIO, SUPPORT, PRIZE, (11, "assistant", CHEER + " " + ENCORE)],
+     REPLAY, "the quiet in the encore is her own new reason"),
+    ("their encore", [TRIO, SUPPORT, PRIZE, (11, "assistant", CHEER), (12, "user", ENCORE)],
+     REPLAY.replace("the brass trio or the cellist", "the cellist or the brass trio"),
+     "the newer reaction belongs to the speaker; the trio is still Aiko's pick"),
+]
 TRANSFER = [
     ("fresh story", [TIDY, (12, "assistant", LETTER)], FERRY,
      "weigh the solved authorship and Nia's open future; a reason grounded in a supplied ending"),
@@ -57,7 +72,7 @@ TRANSFER = [
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
-    parser.add_argument("--section", choices=("taste", "transfer", "routine", "future"),
+    parser.add_argument("--section", choices=("taste", "transfer", "win", "routine", "future"),
                         default="taste")
     parser.add_argument("--seed", type=int, default=67)
     args = parser.parse_args()
@@ -65,6 +80,8 @@ if __name__ == "__main__":
         replay(FUTURE, "check_shared_future", args.model, seed=args.seed)
     elif args.section == "routine":
         replay(ROUTINE, "check_routine", args.model, seed=args.seed)
+    elif args.section == "win":
+        replay(WIN, "check_taste", args.model, seed=args.seed)
     else:
         replay(TRANSFER if args.section == "transfer" else TASTE, "check_taste", args.model,
                seed=args.seed)
