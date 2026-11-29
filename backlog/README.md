@@ -23,7 +23,8 @@ describes its dated baseline; it is not a specification of the latest code.
   [boundary audit](reviews/memory-boundary-audit-2026-11-06.md),
   [worker audit](reviews/worker-quality-audit-2026-11-06.md),
   [memory/topic review](reviews/memory-topic-correctness.md),
-  [fast-tool audit](reviews/fast-brain-tools-audit-2026-11-06.md).
+  [fast-tool audit](reviews/fast-brain-tools-audit-2026-11-06.md),
+  [public knowledge, idle curiosity and fact-checking](reviews/public-knowledge-and-curiosity-2026-11-29.md).
 - Understanding: [belief proposal](reviews/belief-quality-proposal-2026-11-05.md),
   [concept grounding evaluation](reviews/concept-grounding-evaluation.md),
   [strategy/lifecycle review](reviews/strategy-lifecycle-review.md).
