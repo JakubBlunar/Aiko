@@ -128,6 +128,72 @@ def test_retitle_is_a_real_revision_but_a_noop_is_not(world):
                       location_id=item.location_id, now=now) is None
 
 
+@pytest.mark.parametrize("history", ["cut", "suggested", "retained"])
+def test_only_a_verified_cut_can_be_offered(world, history):
+    from scripts.cut_line_replay import LINE, seed
+    from app.core.world.idle_creations import prompt_context
+
+    source = seed(world, history)
+    assert ("original revision " in prompt_context([source])) == (history == "cut")
+    assert "original revision " not in prompt_context([source], can_write=False)
+    if history == "cut":
+        rows = revisions(source)
+        assert LINE in prompt_context([source])
+        for change in ({"text": "changed outside the saved draft"}, {"author": "user"}):
+            source.state["revisions"] = [{**rows[0], **change}, rows[1]]
+            assert "original revision " not in prompt_context([source])
+
+
+def test_cut_line_credit_requires_saved_words_and_both_works(world):
+    from scripts.cut_line_replay import LINE, MOMENT, seed
+    from app.core.world.writing_practice import available_cut_line
+
+    source = seed(world, "cut")
+    cut = available_cut_line([source])
+    opening = LINE.rstrip(".") + ","
+    poem = {"form": "poem", "title": "Curtain", "text": f"{opening}\nThe lights went down."}
+    for overrides in ({"text": "Every hinge held its own breath. The lights went down."},
+                      {"text": "The painted letters on the curtain peeled like birch bark.",
+                       "cut_line_ref": cut.original},
+                      {"item_id": source.id, "base_revision": 2}):
+        assert parse_draft({**poem, **overrides}, [source]).cut_line is None
+    proposal = parse_draft(poem, [source])
+    from app.core.world.idle_activity_plan import ActivityPlan
+    from app.core.world.idle_life_replay import load_plan, plan_metadata
+
+    plan = ActivityPlan("writing", "sitting", "writing", "a poem", creation=proposal)
+    record = plan_metadata(plan)
+    assert LINE not in json.dumps(record)
+    record["creation"]["text"] = proposal.text
+    assert load_plan(record, world).creation.cut_line == cut
+    del record["creation"]["cut_line_ref"]
+    assert load_plan(record, world).creation.cut_line is None
+    saved = save_draft(world, proposal, location_id=None, now=MOMENT)
+    tool = InspectItemTool(SimpleNamespace(_world_store=world))
+
+    def inspect():
+        return json.loads(tool.run({"item": "Curtain"}))["creation"]
+
+    credit = inspect()["reused_line"]
+    assert credit == {"source_title": source.name, "passage": LINE, "saved_passage": opening,
+                      "original": cut.original,
+                      "removed_in": cut.removed_in,
+                      "reused_in": f"{saved['item_id']}/1/{saved['text_sha256'][:12]}"}
+    # A later restoration changes the offer while preserving the poem's history.
+    restored = replace(draft(), title=source.name, text=f"The wheels stopped. {LINE}",
+                       item_id=source.id, base_revision=2, expected_updated_at=source.updated_at)
+    assert save_draft(world, restored, now=MOMENT, location_id=None)
+    assert available_cut_line([world.get_item(source.id)]).passage != LINE
+    assert inspect()["reused_line"] == credit
+    another = replace(proposal, title="Different poem", text=f"The rain kept time. {LINE}")
+    receipt = save_draft(world, another, now=MOMENT, location_id=None)
+    assert "reused_line" not in revisions(world.get_item(receipt["item_id"]))[0]
+    rows = revisions(source)
+    world.update_item(source.id, state={**source.state, "revisions": [
+        {**rows[0], "author": "user"}, *rows[1:]]})
+    assert "reused_line" not in inspect()
+
+
 def test_worker_creates_exact_text_instead_of_narrating_an_unmade_object(world):
     kv = {}
     response = {"location_slug": "desk", "posture": "sitting", "activity": "writing",

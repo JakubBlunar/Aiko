@@ -30,6 +30,7 @@ class CreationDraft:
     practice_aim: str = ""
     practice_ref: str = ""
     image_passage: str = ""
+    cut_line: writing_practice.CutLine | None = None
 
 
 def revisions(item: Any) -> list[dict[str, Any]]:
@@ -54,7 +55,7 @@ def writes_on_day(items: list[Any], now: datetime) -> int:
     return total
 
 
-def parse_draft(raw: Any, visible_items: list[Any]) -> CreationDraft | None:
+def parse_draft(raw: Any, visible_items: list[Any], *, cut_sources=None) -> CreationDraft | None:
     if not isinstance(raw, dict):
         return None
     title, form, text = raw.get("title"), raw.get("form"), raw.get("text")
@@ -77,7 +78,12 @@ def parse_draft(raw: Any, visible_items: list[Any]) -> CreationDraft | None:
     if item_id is None:
         if type(base) is not int or base != 0:
             return None
-        return CreationDraft(title, form, text, **practice)
+        line = None
+        offered = writing_practice.available_cut_line(visible_items if cut_sources is None
+                                                     else cut_sources)
+        if offered and writing_practice.matching_line(offered.passage, text):
+            line = offered
+        return CreationDraft(title, form, text, **practice, cut_line=line)
     if type(item_id) is not int or type(base) is not int:
         return None
     item = next((i for i in visible_items if i.id == item_id), None)
@@ -90,7 +96,7 @@ def parse_draft(raw: Any, visible_items: list[Any]) -> CreationDraft | None:
 def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
                now: datetime) -> dict[str, Any] | None:
     items = store.list_items()
-    checked = parse_draft(asdict(draft), items)
+    checked = parse_draft(asdict(draft), items, cut_sources=[])
     if checked is None:
         return None
     if draft.item_id is not None and draft.expected_updated_at is None:
@@ -118,6 +124,13 @@ def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
         row["practice_aim"] = checked.practice_aim
     if checked.practice_ref:
         row.update(practice_ref=checked.practice_ref, image_passage=checked.image_passage)
+    if (draft.item_id is None and draft.cut_line
+            and writing_practice.matching_line(draft.cut_line.passage, draft.text)):
+        source = store.get_item(draft.cut_line.item_id)
+        if source and writing_practice.available_cut_line([source]) == draft.cut_line:
+            row["reused_line"] = {"item_id": source.id, "original": draft.cut_line.original,
+                                  "removed_in": draft.cut_line.removed_in,
+                                  "passage": draft.cut_line.passage}
     if draft.item_id is None:
         result = store.add_item(
             name=draft.title, slug="aiko_writing_" + uuid4().hex,
@@ -146,7 +159,7 @@ def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
             "mode": "creative_fiction", "at": row["at"]}
 
 
-def prompt_context(items: list[Any]) -> str:
+def prompt_context(items: list[Any], *, can_write: bool = True) -> str:
     works = [(item, revisions(item)) for item in items if revisions(item)]
     works.sort(key=lambda pair: pair[1][-1].get("at", ""), reverse=True)
     lines = []
@@ -159,15 +172,23 @@ def prompt_context(items: list[Any]) -> str:
         )
     if aim := writing_practice.available_aim(items):
         lines.append(aim)
+    if can_write and (line := writing_practice.available_cut_line(items)):
+        lines.append(line.offer())
     return "\n".join(lines) or "No saved original writings here yet."
 
 
-def inspect_revision(item: Any, revision: Any = None, offset: Any = 0) -> dict[str, Any]:
+def inspect_revision(
+    item: Any, revision: Any = None, offset: Any = 0, *, get_item=None,
+) -> dict[str, Any]:
     rows = revisions(item)
     number = len(rows) if revision is None else revision
     if type(number) is not int or not 1 <= number <= len(rows):
         raise ValueError(f"revision must be an integer 1-{len(rows)}")
-    row = rows[number - 1]
+    row = dict(rows[number - 1])
+    row.pop("reused_line", None)
+    if get_item and "reused_line" in rows[0]:
+        if credit := writing_practice.verified_reuse(item, number, get_item):
+            row["reused_line"] = credit
     text = str(row.get("text") or "")
     if type(offset) is not int or not 0 <= offset <= len(text):
         raise ValueError("offset must be a valid character position")

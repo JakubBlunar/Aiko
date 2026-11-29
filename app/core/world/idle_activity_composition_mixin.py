@@ -217,7 +217,7 @@ class ActivityCompositionMixin:
             "Writing must include the actual complete text, not a claim that you made it. "
             "Fictional people/events are creative material, never facts about you or the user. "
             "You may leave a work alone rather than revise it. Existing writings (data):\n"
-            + idle_creations.prompt_context(items) + "\n"
+            + idle_creations.prompt_context(items, can_write=can_write) + "\n"
             + ("Writing is available. " if can_write else
                "The writing allowance is used; choose another activity, creation=null. ")
             + "Choose one small, believable thing to do right now, grounded in "

@@ -65,6 +65,13 @@ Neither offering nor attribution proves causal influence. Actual drawing/writing
 still needs a validated payload and saved revision. Context capture adds no LLM
 summarization call; research continues through its existing privacy/budget gates.
 
+When writing is available, the idle planner may revisit one short passage that
+disappeared between two of Aiko's saved drafts. She chooses whether it belongs
+in a new work. If the same line appears there, inspecting the new piece shows
+both wordings and the original, removal and reuse revisions. The comparison
+allows a different line ending or capitalization. Paraphrases have no automatic
+credit. The link records a textual connection, and leaves her motive open.
+
 ## Reviewing behavior and running isolated experiments
 
 Window summaries stream the retained events to report autonomous steps, project

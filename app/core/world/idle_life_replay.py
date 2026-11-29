@@ -66,10 +66,13 @@ def plan_metadata(plan):
     }
     result["item_effect"] = asdict(plan.item_effect) if plan.item_effect else None
     result["creation"] = (
-        {key: value for key, value in asdict(plan.creation).items() if key != "text"}
+        {key: value for key, value in asdict(plan.creation).items()
+         if key not in {"text", "cut_line"}}
         if plan.creation
         else None
     )
+    if plan.creation and plan.creation.cut_line:
+        result["creation"]["cut_line_ref"] = plan.creation.cut_line.original
     result["drawing_required"] = plan.home_action_drawing is not None
     return result
 
@@ -143,9 +146,18 @@ def load_plan(raw, world):
     if values.get("item_effect") is not None:
         values["item_effect"] = ItemEffect(**values["item_effect"])
     if values.get("creation") is not None:
-        values["creation"] = parse_draft(values["creation"], world.list_items())
-        if values["creation"] is None:
+        payload = values["creation"]
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid creation in replay plan")
+        ref = payload.get("cut_line_ref", "")
+        items = world.list_items()
+        sources = [item for item in items if isinstance(ref, str)
+                   and ref.startswith(f"{item.id}/")]
+        creation = parse_draft(payload, items, cut_sources=sources)
+        if (creation is None or
+                ref and (not creation.cut_line or creation.cut_line.original != ref)):
             raise ValueError("The creation no longer matches this snapshot")
+        values["creation"] = creation
     if values.get("home_action_drawing") is not None:
         values["home_action_drawing"] = validate_drawing(values["home_action_drawing"])
     return ActivityPlan(**values)

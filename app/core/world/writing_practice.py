@@ -1,6 +1,7 @@
 """One optional craft exercise, backed by the endings of saved original works."""
 import hashlib
 import re
+from dataclasses import dataclass
 
 from app.core.conversation.practical_answer import PracticalAnswer
 
@@ -32,6 +33,88 @@ def _works(items):
 
 def reference(item_id, row):
     return f"{item_id}/{row['revision']}/{row['text_sha256'][:12]}"
+
+
+@dataclass(frozen=True)
+class CutLine:
+    item_id: int
+    title: str
+    passage: str
+    original: str
+    removed_in: str
+
+    def offer(self):
+        return (f"If you choose to write a new piece, a line you cut from {self.title!r} "
+                f"was {self.passage!r} (original revision {self.original}). "
+                "You can use it if it fits what you're writing.")
+
+
+def _words(text):
+    return " " + " ".join(re.findall(r"\w+", text.casefold())) + " "
+
+
+def _passages(text):
+    return re.split(r"(?<=[.!?])\s+|\n+", text.strip())
+
+
+def matching_line(passage, text):
+    # Keep interior punctuation: "Let's eat, friends" and "Let's eat friends"
+    # have different meanings. A poem can change the terminal stop or casing.
+    def wording(line):
+        return " ".join(line.strip().rstrip(".,;:!?").casefold().split())
+
+    words = wording(passage)
+    return next((line for line in _passages(text) if wording(line) == words), None)
+
+
+def _cut_lines(item, *, through=None):
+    works = [row for _, row in _works([item]) if through is None or row["revision"] <= through]
+    if len(works) < 2 or len(works) != (through or len(item.state["revisions"])):
+        return
+    later_texts = []
+    for old, new in reversed(list(zip(works[:-1], works[1:], strict=True))):
+        later_texts.append(_words(new["text"]))
+        for passage in _passages(old["text"]):
+            if not 8 <= len(passage) <= 220:
+                continue
+            words = _words(passage)
+            if words.strip() and all(words not in text for text in later_texts):
+                yield (new["at"], item.id, new["revision"]), CutLine(
+                    item.id, old["title"][:100], passage, reference(item.id, old),
+                    reference(item.id, new))
+
+
+def available_cut_line(items):
+    """Offer one cut that still holds in the latest verified version."""
+    best = max((entry for item in items for entry in _cut_lines(item)),
+               key=lambda entry: entry[0], default=None)
+    return best[1] if best else None
+
+
+def verified_reuse(item, number, get_item):
+    """Resolve both sides from saved text, including when inspecting a later revision."""
+    works = [row for _, row in _works([item]) if row["revision"] <= number]
+    if len(works) != number:
+        return None
+    first = works[0]
+    credit = first.get("reused_line")
+    if not isinstance(credit, dict) or type(credit.get("item_id")) is not int:
+        return None
+    source = get_item(credit["item_id"])
+    if source is None or source.id == item.id:
+        return None
+    for _, removed in _works([source]):
+        if reference(source.id, removed) != credit.get("removed_in"):
+            continue
+        for _, line in _cut_lines(source, through=removed["revision"]):
+            if (line.removed_in == credit["removed_in"] and line.original == credit.get("original")
+                    and line.passage == credit.get("passage")
+                    and all(matching_line(line.passage, row["text"]) for row in works)):
+                return {"source_title": line.title, "original": line.original,
+                        "removed_in": line.removed_in, "passage": line.passage,
+                        "saved_passage": matching_line(line.passage, first["text"]),
+                        "reused_in": reference(item.id, first)}
+    return None
 
 
 def recent_revision_contrast(items):

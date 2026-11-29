@@ -470,7 +470,8 @@ class InspectItemTool:
                 "fiction as fiction and ground discussion in the returned text."
                 " For your saved original writings, omit revision for the latest, or pass "
                 "an exact revision number to revisit older text. Returns up to 1000 "
-                "characters, with next_offset for more. These are creative works."
+                "characters, with next_offset for more. Look here for the saved source of a "
+                "reused line when discussing where a piece came from. These are creative works."
                 " Sketchbooks use page (1-based) and revision, defaulting to latest. "
                 "Returns actual strokes and a render_url; preview is also in the World tab. "
                 "The drawing reference is fictional. Structured inspection supports describing "
@@ -547,6 +548,7 @@ class InspectItemTool:
             try:
                 out["creation"] = inspect_revision(
                     item, arguments.get("revision"), arguments.get("offset", 0),
+                    get_item=store.get_item,
                 )
             except ValueError as exc:
                 raise ToolError(f"inspect_item: {exc}") from exc

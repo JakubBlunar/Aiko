@@ -732,7 +732,7 @@ inferences and ordinary conversation quality open for observation.
 
 ## K115. Find another home for a line she cut
 
-**Proposed.** Aiko cuts “Even the teaspoons went quiet” from a busy café
+**Implemented and tested in isolated writing sessions.** Aiko cuts “Even the teaspoons went quiet” from a busy café
 scene. Later, while writing a poem about the instant before an announcement,
 she might find the line finally fits. That gives her a small, real creative
 history she can share if someone asks where the poem came from.
@@ -750,6 +750,17 @@ she used the line in the poem should point to the saved poem as well.
 a user suggestion to add it that never entered a draft, and a revision
 where the line is still present. Only the first gives her a cut line of
 her own. An unrelated new piece can pass it over entirely.
+
+**29 Nov replay.** On the installed `baytout3/qwen3.5-uncensored:9b`, seed 71,
+the writing planner received the cut from a fictional porter scene. It chose
+fresh wording for the theatre poem and left the line out of a banana word
+puzzle. A suggestion outside the draft and a line still in the revised scene
+produced zero cut-line offers. With an explicit intention to try a discarded
+opening, it saved “Every hinge held its breath,” in the poem. Inspection traced
+the words to the earlier scene, where they ended with a period, and to the
+revision that removed them. The puzzle corrected its own letter count mid-text.
+These five cases establish the offer and credit paths. How often Aiko chooses
+reuse on her own remains unmeasured. [Fictional replay](../../scripts/cut_line_replay.py)
 
 ## Moved out of the active queue
 
