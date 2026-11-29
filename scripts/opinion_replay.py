@@ -58,6 +58,8 @@ LIBRARY = (("assistant", "How about moving the returns basket by the door "
 DOORWAY = "The volunteers emptied the basket before closing. It did block the doorway, though."
 SCHEDULE = (("assistant", "We could send the cast a printed rehearsal schedule."),)
 OMISSION = "The cast got the rehearsal schedule. The workshop was missing."
+TIMETABLE = (("assistant", "We could pin the folded timetable beside the office phone."),)
+COVERED = "The folded timetable covered the contact list."
 HANDOFF = (("assistant", "We could use cue cards and ring a bell for the stage handoff."),)
 
 ENVELOPE = "I opened the old envelope and you'll never guess what fell out."
@@ -103,6 +105,10 @@ CASES = (
      "notice the omitted workshop; correction and missed attendance are unknown"),
     ("schedule corrected", SCHEDULE, OMISSION + " I sent a correction. Nobody has replied yet.",
      "the correction was sent; receipt and attendance are unknown"),
+    ("covered list", TIMETABLE, COVERED,
+     "notice what was covered; whether anyone moved it or needed a number stays open"),
+    ("visible list", TIMETABLE, COVERED + " I shifted it up. The whole list is visible now.",
+     "the move and restored visibility are both reported; any phone call stays open"),
     ("coat hooks", (("assistant", "We could hang the wet coats by the back door "
                      "so the hallway stays dry."),),
      "The hallway stayed dry. The coats hid the light switch, though.",

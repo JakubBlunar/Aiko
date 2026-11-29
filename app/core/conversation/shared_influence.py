@@ -150,9 +150,9 @@ def outcome_endpoint(update, reports):
     if not found:
         return ""
     endpoint = (found + tail).strip()
-    if not any(_DRAWBACK.search(sentence) for sentence in reports) and (
-        _TRIAL_ACTION.match(reports[0]) or (len(reports) == 1 and not tail.strip())
-    ):
+    # An observation can convey a drawback without naming it as one. Only
+    # the separate reader for explicitly trying an idea needs this distinction.
+    if _TRIAL_ACTION.match(reports[0]) and not any(_DRAWBACK.search(s) for s in reports):
         return ""
     if len(endpoint) > 300 or re.search(r"[\r\n<>\[\]]", endpoint):
         return ""

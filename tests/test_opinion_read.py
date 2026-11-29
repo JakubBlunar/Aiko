@@ -53,13 +53,14 @@ def test_story_read_uses_the_current_telling_and_checks_the_quote():
 
 def test_volunteered_outcome_checks_the_news_and_preserves_the_original_speaker():
     from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
-    from scripts.opinion_replay import FOLDING, PROGRAMME
+    from scripts.opinion_replay import PROGRAMME
 
     source = json.dumps({"sent": "2026-11-01", "speaker": "user", "quote": PROGRAMME})
+    trial = "We tried folding twice as many sheets for the concert programme."
     history = [{"role": "system", "content": OUTCOME_GUIDANCE + "\n" + source},
                {"role": "assistant", "content": "I bet it went well."},
-               {"role": "user", "content": FOLDING}]
-    for quote, admitted in ((FOLDING, True), ("read every name", False)):
+               {"role": "user", "content": trial}]
+    for quote, admitted in ((trial, True), ("read every name", False)):
         client = Client({"quote": quote, "reply": "Twice the folding sounds like a lot."}, "stop")
         reply = read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={},
                              stop_event=Event())
@@ -69,13 +70,34 @@ def test_volunteered_outcome_checks_the_news_and_preserves_the_original_speaker(
         assert "the person talking to Aiko" in client.messages[0]["content"]
         assert PROGRAMME.split(" so ")[0] in client.messages[0]["content"]
         assert "read every name" not in client.messages[0]["content"]
-        assert FOLDING in material and history[1] not in client.messages
+        assert trial in material and history[1] not in client.messages
 
     qualified = "We could print in larger type so Dad can read, but the printer said it won't fit."
     history[0]["content"] = OUTCOME_GUIDANCE + "\n" + json.dumps(
         {"speaker": "assistant", "quote": qualified, "sent": "2026-11-01"})
     read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={}, stop_event=Event())
     assert qualified in client.messages[0]["content"]
+
+
+@pytest.mark.parametrize(("idea", "news", "expected"), [
+    ("We could pin the folded timetable beside the phone.",
+     "The folded timetable covered the contact list.",
+     "The folded timetable covered the contact list."),
+    ("We could have the orchestra play under the opening line.",
+     "The orchestra drowned out the opening line.", "The orchestra drowned out the opening line."),
+    ("We could print the concert programme in larger type.",
+     "We ended up folding twice as many sheets.", "You ended up folding twice as many sheets."),
+])
+def test_one_report_cannot_authorize_a_fix_or_supply_the_next_event(idea, news, expected):
+    from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
+
+    proposal = json.dumps({"speaker": "user", "quote": idea})
+    history = [{"role": "system", "content": OUTCOME_GUIDANCE + "\n" + proposal},
+               {"role": "user", "content": news}]
+    client = Client({"quote": news, "reply": "I'll fix it. That'll help."}, "stop")
+    reply = read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={},
+                         stop_event=Event())
+    assert reply == "Ah. " + expected
 
 
 def test_partial_trial_quotes_keep_the_observed_result_and_its_limits():

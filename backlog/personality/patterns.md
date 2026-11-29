@@ -751,6 +751,13 @@ rehearsal schedule, sending a correction left receipt and attendance open.
 The replies sometimes repeated most of the update. How natural they feel in
 ordinary conversation remains open.
 
+In a fresh one-sentence report, “The folded timetable covered the contact
+list,” Aiko initially answered “I'll move it.” The reader now accepts a
+standalone observation even when the drawback is implicit. At both seeds
+it acknowledged the covered list and left the next action open. When the
+speaker also reported shifting the timetable and seeing the whole list,
+both replies acknowledged the move and restored visibility.
+
 ## K115. Find another home for a line she cut
 
 **Implemented and tested in isolated writing sessions.** Aiko cuts “Even the teaspoons went quiet” from a busy café

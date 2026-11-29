@@ -600,6 +600,9 @@ reply and can match a suggestion from the recent conversation.
 When a report about an earlier suggestion includes a drawback, Aiko can
 acknowledge what happened and leave the next event open. The reader uses the
 speaker's last observation together with any qualification that follows it.
+A single observation can carry the whole trade-off. For example, “the
+timetable covered the contact list” gives her something to react to even
+when the speaker leaves its practical impact unstated.
 She chooses her reaction and can include the preceding observation when both
 matter. Moving an obstruction establishes the move. A report that people can
 get through establishes restored access. This uses the same turn's opinion read.
