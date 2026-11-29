@@ -290,6 +290,14 @@ was optional, continuous or interrupted. A reported visit during a gap can
 coexist with an empty record. Broader questions about a missing trace can use
 ordinary reply guidance. See the [coverage check](../app/core/conversation/missing_clue.py).
 
+The same reader handles direct questions about an unanswered message. It
+can distinguish an invitation that asked for acceptances from one that
+asked for declines, and keep the actual headcount open in both cases.
+For a review with an explicit agreement about silence, it checks whether
+the review closed and repeats the agreed scope. A request for feedback on
+its own leaves clearance open. Qualified or unfamiliar accounts can use
+ordinary reply guidance.
+
 For a group choice, Aiko can intersect explicit weekday or film lists for
 everyone mentioned or a requested subset. She keeps tentative changes
 separate from confirmed availability, applies stated withdrawals, and

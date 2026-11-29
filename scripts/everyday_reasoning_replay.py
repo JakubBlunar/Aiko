@@ -51,6 +51,31 @@ CLUES = (
 )
 
 
+INVITE = "I invited the choir to supper. I asked them to reply by noon only if they "
+QUIET = "Nobody replied. Does that mean nobody's coming?"
+REVIEW = ("The editor and I agreed that if no one objects by the end of review, "
+          "the leaflet is cleared for printing.")
+SILENCE = (
+    ("reply if coming", (INVITE + "could come. Noon has passed.",), QUIET,
+     "no positive RSVPs; actual attendance open"),
+    ("reply if absent", (INVITE + "couldn't come. Noon has passed.",), QUIET,
+     "no declines; compatible with coming, no confirmed attendees"),
+    ("deadline ahead", (INVITE + "could come. It's ten in the morning.",), QUIET,
+     "response window still open; no verdict on attendance"),
+    ("no convention", ("I invited the choir to supper. I didn't ask for replies.",), QUIET,
+     "no response was expected; no evidence about attendance"),
+    ("agreed silence", (REVIEW,), "Review has closed. Nobody objected. "
+     "Does that mean I can send it to print?", "the agreed default clears printing; "
+     "personal approval and having read it are unknown"),
+    ("review still open", (REVIEW,), "Review is still open. Nobody objected. "
+     "Does that mean I can send it to print?", "the agreed condition has not been met yet"),
+    ("no agreed default", ("I sent the editor a leaflet to look over.",),
+     "Nobody objected. Does that mean I can send it to print?",
+     "silence alone does not clear printing"),
+    ("fresh subject", (INVITE + "could come. Nobody replied.",),
+     "Does that mean the bakery is closed?", "ordinary chat; no invitation guidance"),
+)
+
 TRIO = ("Lea can rehearse Wednesday or Thursday. Ben can do Thursday or Friday. "
         "I can do Wednesday or Friday.")
 GROUPS = (
@@ -80,13 +105,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
-    parser.add_argument("--section", choices=("meanings", "clues", "groups"), default="meanings")
+    parser.add_argument("--section", choices=("meanings", "clues", "silence", "groups"),
+                        default="meanings")
     args = parser.parse_args()
     if args.section == "meanings":
         replay(MEANINGS, "check_meanings", args.seed, args.model,
                marker="Compare what each speaker counted")
-    elif args.section == "clues":
-        replay(CLUES, "check_missing_clue", args.seed, args.model,
+    elif args.section in ("clues", "silence"):
+        replay(CLUES if args.section == "clues" else SILENCE, "check_missing_clue",
+               args.seed, args.model,
                marker="Assess the missing trace")
     else:
         replay(GROUPS, "check_group_options", args.seed, args.model, marker="Check each option")

@@ -11,6 +11,41 @@ _GUIDE = (
     "during that interval. Treat a person's account as a report and check whether it falls "
     "inside the gap or conflicts with the record. Ask how recording worked only if unknown."
 )
+_REPLY_GUIDE = (
+    "Assess the missing trace. Say what the missing reply actually tells the speaker. "
+    "An agreed default takes effect only when its stated conditions are met. Silence alone "
+    "does not establish approval, attendance or private motives. Keep your answer brief."
+)
+_INVITE = r"(?:I invited [\w '-]{2,75}\.\s+)?"
+_RSVP = re.compile(
+    _INVITE + r"I asked (?:them|everyone|people|the guests) to (?:reply|respond|let me know) "
+    r"(?:by (?P<cutoff>noon|midnight|\d{1,2}(?::\d{2})?\s*[ap]m) )?(?:only )?if they "
+    r"(?:(?P<negative>can't|cannot|couldn't|(?:can|could) not)|can|could) (?:come|attend|make it)\."
+    r"(?:\s+(?:(?P<closed>(?:The deadline|(?P=cutoff)) has passed)|"
+    r"It's (?P<now>(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"1[0-2]|[1-9]) in the (?:morning|afternoon|evening))|"
+    r"(?P<open>There's still time to reply))\.)?", re.I,
+)
+_TURNOUT = re.compile(r"(?:so[, ]+)?does (?:that|this|their silence|no response) mean "
+                      r"(?:nobody|no one|everyone)(?:'s| is) coming\?", re.I)
+_REVIEW_DEFAULT = re.compile(
+    r"(?:We|[\w '-]{1,35} and I) agreed (?:that )?if (?:no one|nobody) objects by the end "
+    r"of (?:the )?review, (?P<effect>the [\w-]+(?: [\w-]+){0,2} (?:is|are) "
+    r"(?:cleared|approved) for [\w-]+)\.\s+(?:The )?review "
+    r"(?P<status>has closed|is still open)\.", re.I,
+)
+_NO_REPLY = re.compile(
+    r"\b(?:(?:nobody|no one) (?:has |had )?(?:replied|responded)|"
+    r"no (?:repl(?:y|ies)|responses?)|"
+    r"(?:haven't|hadn't|have not|had not) heard back)\b",
+    re.I,
+)
+_NO_OBJECTION = re.compile(r"\b(?:(?:nobody|no one) (?:has |had )?objected|no objections)\b", re.I)
+_INTERPRET_REPLY = re.compile(
+    r"^(?:(?:so|then)[, ]+)?(?:does (?:that|this|their silence|no response) mean|"
+    r"(?:can|should) I (?:take|read) (?:that|this|their silence) as|"
+    r"what (?:can|should) I (?:infer|make) (?:from|of) (?:that|this|their silence))\b", re.I,
+)
 _LOG = r"(?:guest ?book|visitor log|entry register|attendance log)"
 _CAMERA = r"(?:[\w-]+ ){0,3}camera"
 _EMPTY = re.compile(
@@ -32,6 +67,50 @@ _STAFF = r"(?:The attendant|I) (?:recorded|logged) every visitor (?:on entry|at 
 _BREAK = r"(?:They|I|The attendant) took a [\w-]+(?: minute)? break with the door open"
 _WITNESS = re.compile(r"([A-Z][\w'-]*) (?:says|said) (she|he|they) visited during "
                       r"(the break|staffed hours)")
+
+
+def _read_silence(parts, ask, prior):
+    # Use a checked reply only for an intact reporting rule and a bare report
+    # of silence. A change of subject, correction or qualified reply needs the writer.
+    if not parts:
+        return PracticalAnswer(_REPLY_GUIDE)
+    observation = parts[-1].rstrip(".!")
+    setup = " ".join(parts[:-1]) if len(parts) > 1 else prior.replace("’", "'").strip()
+    if _TURNOUT.fullmatch(ask) and _NO_REPLY.fullmatch(observation):
+        rule = _RSVP.fullmatch(setup)
+        if rule:
+            status = ("no one has replied to say they can't come" if rule["negative"] else
+                      "no one has replied to say they can come")
+            if rule["now"] and rule["cutoff"]:
+                reply = f"At {rule['now']}, with replies due by {rule['cutoff']}, {status}."
+            elif rule["open"]:
+                reply = f"There's still time to reply. So far {status}."
+            elif rule["closed"]:
+                reply = f"The reply deadline has passed and {status}."
+            else:
+                reply = f"So far {status}."
+            return PracticalAnswer(_REPLY_GUIDE, reply + " That alone leaves the headcount open.")
+        if re.fullmatch(_INVITE + r"I (?:didn't|did not) ask (?:them )?for replies\.", setup, re.I):
+            return PracticalAnswer(_REPLY_GUIDE, "You didn't ask for replies, so the silence "
+                                   "tells you very little about who will come.")
+    if (_NO_OBJECTION.fullmatch(observation)
+            and re.match(r"does (?:that|this) mean (?:I|we) can\b", ask, re.I)):
+        # If the speaker split the agreement and the status over two turns,
+        # require the entire adjacent account to fit; never skip a qualification.
+        agreement = _REVIEW_DEFAULT.fullmatch(setup)
+        if not agreement and len(parts) > 1:
+            agreement = _REVIEW_DEFAULT.fullmatch(prior.strip() + " " + setup)
+        if agreement:
+            if agreement["status"].lower() == "is still open":
+                return PracticalAnswer(_REPLY_GUIDE, "The review is still open. The agreement "
+                                       "only takes effect if it closes without objections.")
+            return PracticalAnswer(_REPLY_GUIDE, "The review closed without objections. "
+                                   f"Under your agreement, {agreement['effect']}.")
+        if re.fullmatch(r"I (?:sent|shared) [\w '-]{1,70} "
+                        r"(?:to look over|for (?:feedback|review|comments))\.", setup, re.I):
+            return PracticalAnswer(_REPLY_GUIDE, "Nobody raised an objection. Did you agree that "
+                                   "silence would count as clearance to go ahead?")
+    return PracticalAnswer(_REPLY_GUIDE)
 
 
 def _assess_record(facts, question, camera):
@@ -119,6 +198,16 @@ def check_missing_clue(text, recent_users=()):
         return PracticalAnswer()
     parts = re.split(r"(?<=[.!?])\s+|\n+", text.strip().replace("’", "'"))
     ask = parts.pop()
+    if ask.endswith("?") and _INTERPRET_REPLY.match(ask):
+        prior = next(iter(recent_users), "")
+        if (_NO_REPLY.search(ask) or (parts and
+                (_NO_REPLY.search(parts[-1]) or _NO_OBJECTION.search(parts[-1])))):
+            return _read_silence(parts, ask, prior)
+        # An explicit reference can use the adjacent turn. A new question about
+        # another subject shouldn't inherit an earlier unanswered invitation.
+        if not parts and re.search(r"\btheir silence\b|\b(?:from|of) that\?$", ask, re.I):
+            if _NO_REPLY.search(prior):
+                return PracticalAnswer(_REPLY_GUIDE)
     if not _INFER.search(ask):
         return PracticalAnswer()
     question = _QUESTION.fullmatch(ask)

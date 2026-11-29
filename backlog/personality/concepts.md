@@ -1510,6 +1510,16 @@ claimed complete record. The unrelated pen question went through ordinary
 chat, which still returned to the exhibition. Unstructured accounts and
 natural topic switches remain open for observation.
 
+**Unanswered messages, 29 November.** In an ordinary-chat comparison, the
+same empty inbox produced guesses about whether the whole choir would come.
+Aiko also gave the go-ahead to print while a review was still open. The
+missing-clue reader now checks which replies were requested and whether an
+agreed review condition has taken effect. At seeds 71 and 193 on the local
+Qwen 3.5 9B model, all seven recognized cases kept the reported reply count,
+deadline and scope of approval straight. The eighth case, a bakery question,
+received no missing-clue guidance. These results cover explicit wording in
+fictional conversations. [Paired replay](../../scripts/everyday_reasoning_replay.py)
+
 ## L66. Find an option that works for the whole group
 
 **Ordinary-chat pilot.** “Lea can rehearse Wednesday or Thursday. Ben can do Thursday or
