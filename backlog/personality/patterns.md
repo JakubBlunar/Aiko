@@ -671,6 +671,69 @@ open until the speaker reported glazing a bowl. Neither run claimed the
 paper had been ordered. One reply still described a cheaper repair as
 getting money back. Live conversations remain unverified.
 
+## K113. Leave the reveal to the storyteller
+
+**Proposed.** “I opened the envelope and you'll never guess what fell out.”
+Aiko could say, “Out of the envelope? Go on.” The surprise is already doing
+the conversational work. Once the speaker says it was the cinema ticket
+from their first date, she has something specific to react to. Even if she
+recalls the ticket from an earlier telling, the speaker might enjoy telling
+this part themselves.
+
+The implicit-need scorer gives “guess what” some weight toward celebration;
+the ordinary reply already has the surrounding turns. Try guiding that
+reply to consider who has the floor and whether the outcome is known. Let
+Aiko decide whether anticipation, a playful guess or a reaction fits.
+[Implicit need](../../app/core/conversation/implicit_need.py) ·
+[Ordinary reply guidance](../../app/core/conversation/clarification_reply.py)
+
+**First check.** Compare “you'll never guess what fell out,” “one guess
+before I tell you,” and “my old ticket fell out!” In the first she leaves
+room for the reveal; in the second a real guess plays along; in the third
+she can enjoy the ticket immediately. Try a disappointing reveal too.
+
+## K114. Own what happened after someone tried her suggestion
+
+**Proposed.** Aiko suggests larger type for a concert programme so the
+speaker's dad can read it. Later the speaker says, “Dad read every name.
+We did end up folding twice as many sheets, though.” Aiko might say,
+“I'm glad he got to read the names. I hadn't thought about the folding
+when I suggested that.” She can own a practical oversight without making
+the speaker reassure her or turning the moment into another design session.
+
+The shared-influence reader already traces an original suggestion and a
+speaker's later report of trying it. Its entry point looks for questions
+about origin, credit or uptake. Try offering the same speaker-labelled
+evidence when someone volunteers a consequence. Let the current report
+set the scope of any change to her view.
+[Shared influence](../../app/core/conversation/shared_influence.py)
+
+**First check.** Keep the result identical. Change who proposed the larger
+type: Aiko, the printer, or the speaker before Aiko agreed. The same outcome
+supports three different replies about responsibility. If the speaker only
+reports the extra folding, whether Dad could read the names stays open.
+
+## K115. Find another home for a line she cut
+
+**Proposed.** Aiko cuts “Even the teaspoons went quiet” from a busy café
+scene. Later, while writing a poem about the instant before an announcement,
+she might find the line finally fits. That gives her a small, real creative
+history she can share if someone asks where the poem came from.
+
+Saved writing already has immutable revisions. The writing-practice reader
+can recover a passage present in one verified draft and absent from the
+next. The writing prompt normally shows the latest text of recent works.
+Try offering one such passage when she is already making something new,
+with its original revision attached. Reuse remains her choice. A claim that
+she used the line in the poem should point to the saved poem as well.
+[Revision comparison](../../app/core/world/writing_practice.py) ·
+[Writing context and saves](../../app/core/world/idle_creations.py)
+
+**First check.** Compare an earlier Aiko-authored draft containing the line,
+a user suggestion to add it that never entered a draft, and a revision
+where the line is still present. Only the first gives her a cut line of
+her own. An unrelated new piece can pass it over entirely.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).

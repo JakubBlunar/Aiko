@@ -436,6 +436,9 @@ tracks startup and embedding measurements.
   a missed pleasure after the practical need has passed.
 - [K112](patterns.md#k112-miss-a-small-ritual-inside-a-welcome-change) — **pilot**. Notice what a change
   gives each person and what it takes away.
+- [K113](patterns.md#k113-leave-the-reveal-to-the-storyteller) — **open**. Let the speaker tell the best part.
+- [K114](patterns.md#k114-own-what-happened-after-someone-tried-her-suggestion) — **open**. Recognize her part in a suggestion's outcome.
+- [K115](patterns.md#k115-find-another-home-for-a-line-she-cut) — **open**. Revisit a discarded line in a later work.
 
 ### Performance and observability
 
