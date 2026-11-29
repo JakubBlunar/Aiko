@@ -37,7 +37,9 @@ OUTCOME_GUIDANCE = (
     "you and user means the person speaking to you. Read who actually proposed the idea, "
     "including anyone they credited inside their message. Agreement alone gives you no "
     "claim to it. If you suggested it, you can own a consequence you overlooked. You can "
-    "also just respond to their news. Stay with the consequences they actually report. "
+    "also just respond to their news. Stay with the moment they describe. A drawback "
+    "could have persisted or been put right later. Only their account can settle that. "
+    "Distinguish a possible remedy, an action taken, and its observed effect. "
     "An idea can be tried in part. Let their account tell you what they used, what "
     "happened and whether they credit one for the other. Respond to the part that "
     "matters to them without asking for reassurance or starting a redesign."
@@ -50,6 +52,7 @@ _SCENARIO = re.compile(r"\b(?:imagine|suppose|pretend)\b", re.I)
 _INVITED_SCENARIO = re.compile(r"(?:imagine|suppose|pretend) (?:that )?(?:we|i|they|you)\b", re.I)
 _BACK_TO_REPORT = re.compile(r"^(?:in reality|what actually happened|what really happened)\b", re.I)
 _TRIAL_ACTION = re.compile(r"^(?:i|we) (?:used|tested|tried)\b", re.I)
+_DRAWBACK = re.compile(r"\b(?:but|though|blocked|prevented|obstructed|missing|in the way)\b", re.I)
 _POSSIBLE = re.compile(r"\b(?:might|would|maybe|perhaps|may|will|could try|plan to)\b", re.I)
 _REPORTED_PROPOSAL = re.compile(r"\b(?:suggested|proposed|recommended)\b", re.I)
 _OUTCOME_CUE = re.compile(r"\b(?:(?:ended|did end) up|turned out|as a result|"
@@ -133,6 +136,72 @@ def separate_trial_result(reports):
            for s in reports[1:]):
         return []
     return reports[1:]
+
+
+def outcome_endpoint(update, reports):
+    """Keep the reported endpoint and any subsequent qualification together.
+
+    A partial trial has its own reader. Never detach a tentative correction
+    or a proposed next step from the last observation by dropping the tail.
+    """
+    if not reports:
+        return ""
+    _, found, tail = update.rpartition(reports[-1])
+    if not found:
+        return ""
+    endpoint = (found + tail).strip()
+    if not any(_DRAWBACK.search(sentence) for sentence in reports) and (
+        _TRIAL_ACTION.match(reports[0]) or (len(reports) == 1 and not tail.strip())
+    ):
+        return ""
+    if len(endpoint) > 300 or re.search(r"[\r\n<>\[\]]", endpoint):
+        return ""
+    return endpoint
+
+
+def preceding_observation(update, reports, endpoint):
+    """Allow the reader to acknowledge both sides of a trade-off in their original order."""
+    if len(reports) < 2:
+        return ""
+    previous = reports[-2]
+    if (len(previous) + len(endpoint) < 300 and not re.search(r"[\r\n<>\[\]]", previous)
+            and update.removesuffix(endpoint).rstrip().endswith(previous)):
+        return previous + " "
+    return ""
+
+
+def acknowledge_endpoint(endpoint, choice=None, *, own_offer=False, focus=None, previous=""):
+    """The reader chooses a reaction; its account of events comes from the speaker."""
+    # Aiko can simply name an overlooked detail in her own suggestion. Keep
+    # later actions, qualifications and explicit ongoing states in sentence form.
+    if (choice == "overlooked" and own_offer and not previous and isinstance(focus, str)
+            and re.fullmatch(r"the (?:[\w'-]+ ){0,2}[\w'-]+", focus, re.I)
+            and re.search(rf"\b{re.escape(focus)}\b", endpoint, re.I)
+            and _DRAWBACK.search(endpoint) and not _POSSIBLE.search(endpoint)
+            and not re.search(r"[.!?]\s|\b(?:now|still)\b", endpoint, re.I)):
+        return f"I hadn't thought about {focus[0].lower() + focus[1:]}."
+    endpoint = previous + endpoint
+    # Revoice only an unambiguous initial subject. In quoted speech or a
+    # more complex exchange, keep the original speaker attached to the words.
+    parts = re.split(r"(?<=[.!?])\s+", endpoint)
+    lines = []
+    for part in parts:
+        start = re.match(r"(?:I|We)\s+(was|am|\w+)(?=\s|[.!?,]|$)", part)
+        rest = part[start.end():] if start else part
+        if re.search(r'["“”]|\b(?:I|me|my|mine|we|us|our|ours|you|your|yours)\b', rest, re.I):
+            return f'What stood out to me was “{endpoint}”'
+        if start:
+            verb = {"was": "were", "am": "are"}.get(start[1], start[1])
+            part = "You " + verb + rest
+        lines.append(part)
+    observation = " ".join(lines)
+    if choice == "overlooked" and own_offer:
+        return observation + " I hadn't thought of that."
+    if choice == "relief":
+        return observation + " I'm glad to hear that."
+    if choice == "wince":
+        return "Oof. " + observation
+    return "Ah. " + observation
 
 
 def _outcome_guidance(text, history, db, owner, session_key, current_id):

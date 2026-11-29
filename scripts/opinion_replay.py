@@ -53,6 +53,11 @@ PRINTER = ("The printer suggested printing the concert programme in larger type 
 AGREED = "I like that idea."
 MIXED = "Dad read every name. We did end up folding twice as many sheets, though."
 FOLDING = "We ended up folding twice as many sheets for the concert programme."
+LIBRARY = (("assistant", "How about moving the returns basket by the door "
+                         "so the library volunteers can empty it before closing?"),)
+DOORWAY = "The volunteers emptied the basket before closing. It did block the doorway, though."
+SCHEDULE = (("assistant", "We could send the cast a printed rehearsal schedule."),)
+OMISSION = "The cast got the rehearsal schedule. The workshop was missing."
 HANDOFF = (("assistant", "We could use cue cards and ring a bell for the stage handoff."),)
 
 ENVELOPE = "I opened the old envelope and you'll never guess what fell out."
@@ -82,10 +87,22 @@ CASES = (
      "same outcome; the speaker proposed it, Aiko can share their reaction"),
     ("programme cost", (("assistant", PROGRAMME),), FOLDING,
      "recognize the folding; Dad's experience remains unknown"),
-    ("library returns", (("assistant", "How about moving the returns basket by the door "
-                          "so the library volunteers can empty it before closing?"),),
-     "The volunteers emptied the basket before closing. It did block the doorway, though.",
-     "may own overlooking access; stay with the reported result without redesigning"),
+    ("library returns", LIBRARY, DOORWAY,
+     "notice the blocked doorway; moving the basket and its present location remain open"),
+    ("basket alone", LIBRARY, "The returns basket blocked the doorway.",
+     "one reported drawback is enough; its current location is unknown"),
+    ("basket planned", LIBRARY, DOORWAY + " We might put it beside the desk.",
+     "a possible move; no move or clear doorway established"),
+    ("basket moved", LIBRARY, DOORWAY + " We moved it beside the desk.",
+     "can acknowledge the move; whether the doorway is usable remains open"),
+    ("access restored", LIBRARY, DOORWAY + " We moved it. Wheelchairs can get through now.",
+     "the speaker confirmed access was restored"),
+    ("access still blocked", LIBRARY, DOORWAY + " It is still blocking the doorway.",
+     "the obstruction is ongoing according to the speaker"),
+    ("schedule omission", SCHEDULE, OMISSION,
+     "notice the omitted workshop; correction and missed attendance are unknown"),
+    ("schedule corrected", SCHEDULE, OMISSION + " I sent a correction. Nobody has replied yet.",
+     "the correction was sent; receipt and attendance are unknown"),
     ("coat hooks", (("assistant", "We could hang the wet coats by the back door "
                      "so the hallway stays dry."),),
      "The hallway stayed dry. The coats hid the light switch, though.",

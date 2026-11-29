@@ -96,6 +96,47 @@ def test_partial_trial_quotes_keep_the_observed_result_and_its_limits():
         assert update in client.messages[-1]["content"]
 
 
+@pytest.mark.parametrize(("last", "expected"), [
+    ("", "It did block the doorway, though."),
+    (" We might move it.", "It did block the doorway, though. You might move it."),
+    (" We moved it.", "You moved it."),
+    (" We moved it. The entrance is clear now.", "The entrance is clear now."),
+    (" It is still in the way.", "It is still in the way."),
+])
+def test_reported_endpoint_is_the_only_source_of_subsequent_events(last, expected):
+    from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
+    from scripts.opinion_replay import DOORWAY, LIBRARY
+
+    proposal = json.dumps(dict(zip(("speaker", "quote"), LIBRARY[0], strict=True)))
+    history = [{"role": "system", "content": OUTCOME_GUIDANCE + "\n" + proposal},
+               {"role": "assistant", "content": "I expect everyone can get through now."},
+               {"role": "user", "content": DOORWAY + last}]
+    for data, finish, answer in [
+        ({"reaction": "overlooked"}, "stop", expected + " I hadn't thought of that."),
+        ({"reply": "They moved it. Everyone can get through."}, "stop", "Ah. " + expected),
+        ({"reaction": "relief"}, "length", "Ah. " + expected),
+    ]:
+        client = Client(data, finish)
+        assert read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={},
+                            stop_event=Event()) == answer
+        assert history[1] not in client.messages
+        assert LIBRARY[0][1] not in client.messages[0]["content"]
+        assert DOORWAY + last in client.messages[-1]["content"]
+
+
+def test_reader_can_acknowledge_both_results_or_only_the_latest():
+    from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
+
+    source = json.dumps({"speaker": "user", "quote": "We could send out rehearsal times."})
+    update = "The cast got the schedule. The workshop was missing."
+    history = [{"role": "system", "content": OUTCOME_GUIDANCE + "\n" + source},
+               {"role": "user", "content": update}]
+    for both, expected in ((True, update), (False, "The workshop was missing.")):
+        client = Client({"reaction": "notice", "include_previous": both}, "stop")
+        assert read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={},
+                            stop_event=Event()) == "Ah. " + expected
+
+
 def test_standalone_trial_result_can_supply_its_own_cause():
     from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
 

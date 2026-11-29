@@ -15,8 +15,8 @@ from app.core.conversation.routine_continuity import (
     routine_change_report,
 )
 from app.core.conversation.shared_influence import (
-    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, outcome_background, reported_trial_sentences,
-    separate_trial_result,
+    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, acknowledge_endpoint, outcome_background,
+    outcome_endpoint, preceding_observation, reported_trial_sentences, separate_trial_result,
 )
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
@@ -182,6 +182,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    endpoint = ""
+    own_offer = False
     passages = paired_passages(latest) if guidance == TASTE_PICK_GUIDANCE else ()
     if guidance == TASTE_PICK_GUIDANCE and REPLAY_CHOICE.search(latest):
         contract = (
@@ -307,9 +309,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance in (OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
         update = strip_history_age_prefix(latest).strip()
         reports = reported_trial_sentences(update)
-        result_details = separate_trial_result(reports)
+        # Give the writer a stopping point. An earlier proposal in system context
+        # can otherwise read like the next thing someone did about the problem.
+        if guidance == OUTCOME_GUIDANCE:
+            endpoint = outcome_endpoint(update, reports)
+        result_details = [] if endpoint else separate_trial_result(reports)
         background = outcome_background(after, include_action=(
-            guidance == OUTCOME_GUIDANCE and not result_details))
+            guidance == OUTCOME_GUIDANCE and not result_details and not endpoint))
         if background is None:
             return ""
         after, own_offer = background
@@ -324,13 +330,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 contract += (" A reason they give belongs to their account. A time or quantity "
                              "on its own has no comparison. If they haven't said how they "
                              "feel about it, an interested question can fit.")
-            elif len(reports) > 1 and re.search(r"\bthough[.!]?$|^but\b", reports[-1], re.I):
-                latest += "\nThe contrast they added: " + json.dumps(reports[-1])
+            elif endpoint:
+                latest += "\nWhere their account stops: " + json.dumps(endpoint)
                 contract = (
-                    'Return {"quote":"the contrast they added, exactly", "reply":"one short '
-                    'sentence in your own voice"}. Take that last point as still true. '
-                    'You can acknowledge it on its own or alongside the first result. '
-                    'Keep the reported verb with the thing it happened to. No advice.')
+                    'Choose what you want to notice. Return {"reaction":"overlooked|wince|'
+                    'relief|notice","focus":"a short noun phrase starting with the, or null",'
+                    '"include_previous":true or false}. For a drawback you missed, you can '
+                    'pick overlooked and copy the detail that surprised you. Use wince for '
+                    'a snag, relief for confirmed good news, or notice to acknowledge the '
+                    'update. Include the preceding observation if you want to mention both.')
             elif len(reports) == 1:
                 contract += " Stay with the effort or benefit actually reported. No silver lining."
             if not result_details:
@@ -417,14 +425,20 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                                          surface="opinion_read"))
         if stop_event.is_set():
             return ""
-        if client.last_usage.done_reason != "stop":
-            return grounded_album_reply(guidance, None, ()) if album_question else ""
-        result = json.loads(raw)
+        result = json.loads(raw) if client.last_usage.done_reason == "stop" else None
     except (ValueError, RuntimeError, OSError) as exc:
         log.debug("Opinion reading unavailable: %s", type(exc).__name__)
-        return grounded_album_reply(guidance, None, ()) if album_question else ""
+        if stop_event.is_set():
+            return ""
+        result = None
+    if endpoint:
+        choices = result if isinstance(result, dict) else {}
+        previous = (preceding_observation(update, reports, endpoint)
+                    if choices.get("include_previous") is True else "")
+        return acknowledge_endpoint(endpoint, choices.get("reaction"), own_offer=own_offer,
+                                    focus=choices.get("focus"), previous=previous)
     if album_question:
-        return grounded_album_reply(guidance, result, evidence)
+        return grounded_album_reply(guidance, result, evidence if result is not None else ())
     if not isinstance(result, dict):
         return ""
     if passages:

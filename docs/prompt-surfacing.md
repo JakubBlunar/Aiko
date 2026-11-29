@@ -597,6 +597,13 @@ her a reason to credit the cards. The reader keeps qualifications and dependent
 sentences together. An explicit invitation to imagine the trial uses a conditional
 reply and can match a suggestion from the recent conversation.
 
+When a report about an earlier suggestion includes a drawback, Aiko can
+acknowledge what happened and leave the next event open. The reader uses the
+speaker's last observation together with any qualification that follows it.
+She chooses her reaction and can include the preceding observation when both
+matter. Moving an obstruction establishes the move. A report that people can
+get through establishes restored access. This uses the same turn's opinion read.
+
 Tool descriptions live in schemas; the registry is rebuilt from enabled
 capabilities. A background workflow uses its own planner/skill inventory and
 returns through the task system. Long work, privacy-sensitive access and

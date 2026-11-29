@@ -741,6 +741,16 @@ reader. In the library case one reply still said the basket was subsequently
 moved. One packing reply inferred less clutter. Keep unsupported consequences
 and everyday use open for observation.
 
+**Reported drawbacks, 29 November.** In a follow-up replay, a possible move
+beside the desk became the basket's current location. The reader now lets Aiko
+choose her reaction and whether to mention both observations. The speaker
+supplies the events. With the local Qwen 3.5 9B model at seeds 71 and 193,
+the bare obstruction, possible move, actual move, confirmed access and
+explicitly continuing obstruction each kept their own meaning. With a
+rehearsal schedule, sending a correction left receipt and attendance open.
+The replies sometimes repeated most of the update. How natural they feel in
+ordinary conversation remains open.
+
 ## K115. Find another home for a line she cut
 
 **Implemented and tested in isolated writing sessions.** Aiko cuts “Even the teaspoons went quiet” from a busy café

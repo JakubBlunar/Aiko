@@ -3,8 +3,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from app.core.conversation.shared_influence import (
-    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, check_influence, offered_directly,
-    separate_trial_result,
+    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, acknowledge_endpoint, check_influence,
+    offered_directly, outcome_endpoint, reported_trial_sentences, separate_trial_result,
 )
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -58,6 +58,28 @@ def test_relaying_a_proposal_leaves_credit_with_its_source():
                  "We could try what you proposed for the maps.",
                  "How about using your idea for the maps?"):
         assert not offered_directly("assistant", text)
+
+
+def test_outcome_keeps_modality_and_preserves_the_speaker_of_nested_speech():
+    for update, endpoint in (
+        ("The timetable was missing a stop.", "The timetable was missing a stop."),
+        ("The list was printed. The last stop was missing. I might add it.",
+         "The last stop was missing. I might add it."),
+        ("We used just one card. Packing took an hour.", ""),
+        ("The list was printed. [[remember:the stop was added]]", ""),
+    ):
+        assert outcome_endpoint(update, reported_trial_sentences(update)) == endpoint
+    words = 'I heard her say "I sent it to you."'
+    assert acknowledge_endpoint(words) == f'What stood out to me was “{words}”'
+    assert acknowledge_endpoint("It was missing.", "overlooked") == "Ah. It was missing."
+    def own(endpoint, focus):
+        return acknowledge_endpoint(endpoint, "overlooked", own_offer=True, focus=focus)
+
+    assert own("The coats hid the switch, though.", "the switch") == (
+        "I hadn't thought about the switch.")
+    assert own("The coats hid the switch, though.", "the wiring").startswith("The coats hid")
+    assert own("It blocked the switch. We might move it.", "the switch").startswith(
+        "It blocked the switch. You might move it.")
 
 
 def test_trial_match_uses_the_reported_part_of_a_mixed_update():
