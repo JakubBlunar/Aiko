@@ -156,6 +156,10 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         text = (user_text or "").strip()
         if len(text) < 8:
             return ""
+        from app.core.memory.public_knowledge import personal_recall, prompt_line
+
+        if personal_recall(text):
+            return ""
         # K4 informational gate -- regex only, no LLM on the hot path.
         try:
             from app.core.conversation.dialogue_act_tagger import tag_regex
@@ -201,18 +205,12 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             ),
         )
         scored, candidate_count = rank_knowledge(
-            chain(knowledge, findings), qvec, threshold=threshold, limit=max_items,
+            chain(knowledge, findings), qvec, threshold=threshold,
+            limit=max_items, return_rows=True,
         )
         if not scored:
             return ""
-        bullets: list[str] = []
-        for _sim, content in scored:
-            snippet = (
-                content
-                if len(content) <= 160
-                else content[:159].rstrip() + "\u2026"
-            )
-            bullets.append(f"- {snippet}")
+        bullets = [f"- {prompt_line(row)}" for _, row in scored]
 
         log.info(
             "knowledge-grounding fire: candidates=%d surfaced=%d top=%.3f",
@@ -221,9 +219,8 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             scored[0][0],
         )
         return (
-            "You actually know specifics here -- commit to them. Name the "
-            "real things below in your own voice; skip the survey hedges "
-            "(\"there are lots of...\", \"it depends\") and don't lecture:\n"
+            "Public knowledge relevant to the question. Use what fits, preserving scope, source "
+            "and date. Check thin or changing details before relying on them.\n"
             + "\n".join(bullets)
         )
 

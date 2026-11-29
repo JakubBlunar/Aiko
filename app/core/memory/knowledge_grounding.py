@@ -8,11 +8,12 @@ from typing import Any
 
 import numpy as np
 
+from app.core.memory.public_knowledge import status
 from app.llm.embedder import cosine_similarity
 
 
 def rank_knowledge(
-    rows: Iterable[Any], query: np.ndarray, *, threshold: float, limit: int,
+    rows: Iterable[Any], query: np.ndarray, *, threshold: float, limit: int, return_rows=False,
 ) -> tuple[list[tuple[float, str]], int]:
     """Return at most limit texts, preferring earlier rows on equal scores."""
     if limit <= 0:
@@ -27,7 +28,10 @@ def rank_knowledge(
     heap: list[tuple[float, int, str]] = []
     selected: dict[str, tuple[float, int, str]] = {}
     candidates = 0
+    winners = {}
     for order, memory in enumerate(rows):
+        if status(memory) != "current":
+            continue
         embedding = getattr(memory, "embedding", None)
         if embedding is None or getattr(embedding, "size", 0) == 0:
             continue
@@ -50,9 +54,13 @@ def rank_knowledge(
             weakest = heap[0]
             if rank <= weakest:
                 continue
-            del selected[heapq.heappop(heap)[2].lower()]
+            evicted = heapq.heappop(heap)[2].lower()
+            del selected[evicted]
+            winners.pop(evicted, None)
 
         selected[key] = rank
+        if return_rows:
+            winners[key] = memory
         heapq.heappush(heap, rank)
         # Replacing an existing text leaves its old rank stale. Discard stale
         # roots and cap the physical heap even if duplicates keep improving.
@@ -63,4 +71,5 @@ def rank_knowledge(
             heapq.heapify(heap)
 
     ranked = sorted(selected.values(), reverse=True)
-    return [(score, content) for score, _, content in ranked], candidates
+    return [(score, winners[text.lower()] if return_rows else text)
+            for score, _, text in ranked], candidates

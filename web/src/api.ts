@@ -467,6 +467,11 @@ export const api = {
       { method: "POST" },
     ),
   // ── Knowledge gaps (F2) ──────────────────────────────────────────
+  listPublicKnowledge: (query: string, offset: number) =>
+    jsonFetch<{ items: {
+      id: number; claim: string; question: string; sources: string[]; status: string;
+      evidence: string; retrieved: string; as_of: string; passage: string; scope: string;
+    }[]; total: number }>(`/api/knowledge?q=${encodeURIComponent(query)}&offset=${offset}`),
   listKnowledgeGaps: (includeResolved: boolean = false) =>
     jsonFetch<{ gaps: Memory[]; total: number }>(
       `/api/knowledge-gaps?include_resolved=${includeResolved ? "true" : "false"}`,

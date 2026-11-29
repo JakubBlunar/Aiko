@@ -4,6 +4,7 @@ import { MEMORY_KINDS, MEMORY_TIERS } from "../../types";
 import { stripJournalPrefix } from "../../lib/journalText";
 import { Section } from "./SettingsSection";
 import { KnowledgeGapsPanel } from "./memory/KnowledgeGapsPanel";
+import { KnowledgePanel } from "./memory/KnowledgePanel";
 import { MemoryConflictsPanel } from "./memory/MemoryConflictsPanel";
 import { BeliefsPanel } from "./memory/BeliefsPanel";
 import { CuesPanel } from "./memory/CuesPanel";
@@ -44,6 +45,7 @@ const CONFIDENCE_BANDS: ReadonlyArray<{ id: ConfidenceBand; label: string }> = [
 // FactChecker status footer stays persistent below all sub-tabs.
 type MemorySubTab =
   | "memories"
+  | "knowledge"
   | "gaps"
   | "conflicts"
   | "beliefs"
@@ -59,6 +61,7 @@ type MemorySubTab =
 
 const MEMORY_SUB_TABS: ReadonlyArray<{ id: MemorySubTab; label: string }> = [
   { id: "memories", label: "Memories" },
+  { id: "knowledge", label: "Knowledge" },
   { id: "gaps", label: "Knowledge gaps" },
   { id: "conflicts", label: "Conflicts" },
   { id: "beliefs", label: "Beliefs" },
@@ -677,6 +680,7 @@ export function MemoryTab({
         </div>
       ) : null}
 
+      {subTab === "knowledge" ? <KnowledgePanel /> : null}
       {subTab === "gaps" ? <KnowledgeGapsPanel /> : null}
 
       {subTab === "conflicts" ? <MemoryConflictsPanel /> : null}

@@ -26,6 +26,12 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     except Exception:
         log.debug("memory updated listener subscription failed", exc_info=True)
 
+    @app.get("/api/knowledge")
+    def list_public_knowledge(q: str = "", offset: int = 0, limit: int = 30):
+        from app.core.memory.public_knowledge import browse
+
+        return browse(session.memory_store, q, max(0, offset), max(1, min(limit, 100)))
+
     @app.get("/api/memories")
     def list_memories(
         limit: int = 50,

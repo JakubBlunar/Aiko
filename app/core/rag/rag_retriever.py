@@ -791,6 +791,9 @@ class RagRetriever(RecallReadsMixin):
         *budgeted subset* (via :meth:`mark_surfaced`) is stamped, not the
         whole pool.
         """
+        from app.core.memory import public_knowledge
+
+        personal_question = public_knowledge.personal_recall(query_text)
         limit = self._top_k if _limit is None else max(0, int(_limit))
         if limit <= 0:
             return []
@@ -913,6 +916,11 @@ class RagRetriever(RecallReadsMixin):
                                 else self._memory_store.get(int(raw_id))
                             )
                             if mem is not None:
+                                if mem.kind in public_knowledge.KINDS:
+                                    valid = public_knowledge.status(mem) == "current"
+                                    if personal_question or not valid:
+                                        continue
+                                    h.memory_context = public_knowledge.prompt_line(mem)
                                 is_digest = is_digest or mem.kind == "topic_digest"
                                 if is_digest:
                                     digest_text = current_digest_text(

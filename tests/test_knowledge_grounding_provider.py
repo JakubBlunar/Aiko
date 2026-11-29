@@ -148,7 +148,7 @@ class KnowledgeGroundingProviderTests(unittest.TestCase):
         block = host._render_knowledge_grounding_block(_QUESTION)
         self.assertNotEqual(block, "")
         self.assertIn("Italian roast", block)
-        self.assertIn("commit", block.lower())
+        self.assertIn("untraced", block.lower())
 
     def test_master_switch_off(self) -> None:
         host = _Host(
