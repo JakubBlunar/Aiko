@@ -104,7 +104,11 @@ class WebSearchHandler:
         *,
         max_results: int = DEFAULT_MAX_RESULTS,
         provider: "Any | None" = None,
+        user_names_provider=None,
+        assistant_name_provider=None,
     ) -> None:
+        self._user_names_provider = user_names_provider
+        self._assistant_name_provider = assistant_name_provider
         self._max_results = max(1, min(_MAX_RESULTS_CEIL, int(max_results)))
         # Pluggable backend (DuckDuckGo by default, LangSearch when
         # configured). Injected by the orchestrator; defaults to the
@@ -126,10 +130,17 @@ class WebSearchHandler:
         if isinstance(parsed, str):
             emit(TaskFailed(error=parsed))
             return {"args": args, "phase": "rejected"}
+        from app.core.memory.fact_check_privacy import public_tool_query
+
+        safe_query = public_tool_query(parsed.query, self._user_names_provider,
+                                      self._assistant_name_provider)
+        if not safe_query:
+            emit(TaskFailed(error="The privacy filter requires a standalone public question."))
+            return {"args": args, "phase": "rejected"}
         # Clamp the per-call cap under the handler ceiling.
         max_results = max(1, min(self._max_results, parsed.max_results))
         try:
-            hits = self._provider.search(parsed.query, max_results)
+            hits = self._provider.search(safe_query, max_results)
         except Exception as exc:
             emit(TaskFailed(error=f"web search failed: {exc}"[:200]))
             log.info("web_search: query=%r failed: %s", parsed.query, exc)

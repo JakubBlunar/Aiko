@@ -530,6 +530,8 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
             )
 
             self._web_search_handler = WebSearchHandler(
+                user_names_provider=self._fact_check_user_names,
+                assistant_name_provider=self._fact_check_assistant_name,
                 max_results=int(
                     getattr(agent, "workflow_web_search_max_results", DEFAULT_MAX_RESULTS)
                 ),

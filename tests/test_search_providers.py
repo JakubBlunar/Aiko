@@ -150,7 +150,7 @@ class LangSearchProviderTests(unittest.TestCase):
         # count clamps to min(provider count, max_results) = min(7, 3) = 3
         self.assertEqual(captured["json"]["count"], 3)
         self.assertEqual(captured["json"]["freshness"], "oneWeek")
-        self.assertTrue(captured["json"]["summary"])
+        self.assertEqual(captured["json"]["contents"], {"text": {"maxCharacters": 1500}})
         self.assertEqual(captured["json"]["query"], "hello")
 
     def test_raises_on_api_error_code(self) -> None:
@@ -162,6 +162,39 @@ class LangSearchProviderTests(unittest.TestCase):
         self._patch_requests(_FakeResponse(self._body([]), status=500))
         with self.assertRaises(RuntimeError):
             LangSearchProvider(api_key="k").search("q", 5)
+
+    def test_account_backoff_shared_and_recovers(self) -> None:
+        from app.llm.search.langsearch_usage import LangSearchUsage, SearchLimited
+
+        usage = LangSearchUsage()
+        first = LangSearchProvider(api_key="a", min_interval_seconds=0)
+        second = LangSearchProvider(api_key="b", min_interval_seconds=0)
+        response = _FakeResponse({"message": "Daily token quota exceeded"}, status=429)
+        response.status_code = 429
+        response.headers = {}
+        with mock.patch.object(providers_mod, "account_usage", usage), \
+                mock.patch("time.time", return_value=172799):
+            self._patch_requests(response)
+            with self.assertRaises(SearchLimited):
+                first.search("a public question", 1)
+            body = self._body([{"text": "new format", "url": "https://example.org"}])
+            body["usage"] = {"input_tokens": 2, "output_tokens": 3}
+            captured = self._patch_requests(_FakeResponse(body))
+            with self.assertRaises(SearchLimited):
+                second.search("another question", 1)
+            self.assertEqual(captured, {})
+            with mock.patch("time.time", return_value=172800):
+                self.assertEqual(second.search("public question", 1)[0].snippet, "new format")
+                self.assertEqual(usage.snapshot()["observed_tokens"], 5)
+
+    def test_rolling_limit_honours_retry_after(self):
+        from app.llm.search.langsearch_usage import LangSearchUsage
+
+        usage = LangSearchUsage()
+        with mock.patch("time.time", return_value=100):
+            self.assertEqual(usage.limited("TPM limit", "8").retry_at, 108)
+            self.assertEqual(usage.limited("Rate limit or daily allowance exceeded", "").retry_at,
+                             160)
 
     def test_empty_key_rejected(self) -> None:
         with self.assertRaises(ValueError):

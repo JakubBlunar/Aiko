@@ -444,6 +444,17 @@ def scrub_claim_for_search(
     return outcome.text
 
 
+def public_tool_query(query, user_names_provider=None, assistant_name_provider=None):
+    """Both workflow and foreground dispatch validate the exact outbound text."""
+    try:
+        names = user_names_provider() if user_names_provider else ()
+        assistant = assistant_name_provider() if assistant_name_provider else None
+    except Exception:
+        return None
+    return scrub_claim_for_search(query, user_names=names, assistant_name=assistant,
+                                  require_intact=True)
+
+
 def web_safe_probe(
     text: str,
     *,

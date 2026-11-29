@@ -174,14 +174,15 @@ class OutboundPrivacyTests(unittest.TestCase):
             tool.run({"query": "my favourite anime Dandadan release date"})
         self.assertEqual(provider.calls, 0)
 
-    def test_raising_name_provider_does_not_break_the_search(self) -> None:
+    def test_unavailable_identity_guard_defers_the_search(self) -> None:
         def _boom() -> list[str]:
             raise RuntimeError("no session")
 
         provider = _FakeProvider([_hit()])
         tool = BrainWebSearchTool(provider, user_names_provider=_boom)
-        tool.run({"query": "Frieren season 2 release date"})
-        self.assertEqual(provider.calls, 1)
+        with self.assertRaises(ToolError):
+            tool.run({"query": "Frieren season 2 release date"})
+        self.assertEqual(provider.calls, 0)
 
 
 class ResultShapeTests(unittest.TestCase):

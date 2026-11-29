@@ -53,6 +53,14 @@ class WebSearchHandlerTests(unittest.TestCase):
     def test_name(self) -> None:
         self.assertEqual(WebSearchHandler.name, HANDLER_WEB_SEARCH)
 
+    def test_private_query_never_reaches_native_provider(self):
+        from unittest.mock import Mock
+
+        provider = Mock()
+        handler = WebSearchHandler(provider=provider, user_names_provider=lambda: ["Mira"])
+        handler.start({"query": "Which tickets did Mira book?"}, _Emitter())
+        provider.search.assert_not_called()
+
     def test_empty_query_fails(self) -> None:
         h = WebSearchHandler()
         emit = _Emitter()
@@ -69,7 +77,7 @@ class WebSearchHandlerTests(unittest.TestCase):
         )
         h = WebSearchHandler()
         emit = _Emitter()
-        state = h.start({"query": "aiko", "max_results": 5}, emit)
+        state = h.start({"query": "ocean tides", "max_results": 5}, emit)
         self.assertEqual(state["phase"], "done")
         self.assertEqual(len(emit.outcomes), 1)
         done = emit.outcomes[0]
@@ -98,14 +106,14 @@ class WebSearchHandlerTests(unittest.TestCase):
             sys.modules[name] = mod
         h = WebSearchHandler(max_results=3)
         emit = _Emitter()
-        h.start({"query": "x", "max_results": 100}, emit)
+        h.start({"query": "ocean tides", "max_results": 100}, emit)
         self.assertEqual(captured["max_results"], 3)
 
     def test_ddgs_exception_fails_gracefully(self) -> None:
         _install_fake_ddgs(None, raises=True)
         h = WebSearchHandler()
         emit = _Emitter()
-        state = h.start({"query": "x"}, emit)
+        state = h.start({"query": "ocean tides"}, emit)
         self.assertEqual(state["phase"], "rejected")
         self.assertIsInstance(emit.outcomes[0], TaskFailed)
 
@@ -116,7 +124,7 @@ class WebSearchHandlerTests(unittest.TestCase):
             sys.modules[name] = types.ModuleType(name)  # no DDGS attribute
         h = WebSearchHandler()
         emit = _Emitter()
-        state = h.start({"query": "x"}, emit)
+        state = h.start({"query": "ocean tides"}, emit)
         self.assertEqual(state["phase"], "rejected")
         self.assertIsInstance(emit.outcomes[0], TaskFailed)
 

@@ -125,27 +125,9 @@ class BrainWebSearchTool:
         deleting its words cannot establish that the same question survives.
         Hard identifiers also refuse outright.
         """
-        from app.core.memory.fact_check_privacy import scrub_claim_for_search
+        from app.core.memory.fact_check_privacy import public_tool_query
 
-        user_names: list[str] | None = None
-        if self._user_names_provider is not None:
-            try:
-                provided = self._user_names_provider()
-                if provided:
-                    user_names = list(provided)
-            except Exception:
-                user_names = None
-        assistant_name: str | None = None
-        if self._assistant_name_provider is not None:
-            try:
-                assistant_name = self._assistant_name_provider() or None
-            except Exception:
-                assistant_name = None
-
-        safe = scrub_claim_for_search(
-            query, user_names=user_names, assistant_name=assistant_name,
-            require_intact=True,
-        )
+        safe = public_tool_query(query, self._user_names_provider, self._assistant_name_provider)
         if not safe:
             raise ToolError(
                 "web_search: the local privacy filter blocked this query "

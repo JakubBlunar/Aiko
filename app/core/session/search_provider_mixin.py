@@ -27,6 +27,7 @@ from typing import Any
 from app.core.infra import secret_store
 from app.core.infra.settings import persist_user_overrides
 from app.llm.search import build_brain_search_provider, build_search_provider
+from app.llm.search.langsearch_usage import account_usage
 from app.llm.search.providers import resolve_api_key
 
 
@@ -215,6 +216,7 @@ class SearchProviderMixin:
         return {
             "provider": getattr(s, "provider", "duckduckgo"),
             "has_api_key": bool(resolved),
+            "langsearch_usage": account_usage.snapshot(),
             "api_key_env": getattr(s, "api_key_env", ""),
             "langsearch_summary": bool(getattr(s, "langsearch_summary", True)),
             "langsearch_freshness": getattr(s, "langsearch_freshness", "noLimit"),

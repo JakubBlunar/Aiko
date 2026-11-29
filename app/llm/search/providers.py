@@ -15,6 +15,8 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
+from app.llm.search.langsearch_usage import account_usage
+
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from app.core.infra.settings import SearchSettings
 
@@ -175,30 +177,45 @@ class LangSearchProvider:
         payload = {
             "query": query,
             "freshness": self._freshness,
-            "summary": self._summary,
+            "contents": {"text": {"maxCharacters": _SNIPPET_CAP} if self._summary else False},
             "count": count,
         }
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
+        account_usage.check()
         self._throttle()
+        account_usage.check()
         resp = requests.post(
             _LANGSEARCH_URL,
             json=payload,
             headers=headers,
             timeout=self._timeout,
         )
+        if getattr(resp, "status_code", None) == 429:
+            try:
+                error = resp.json()
+            except ValueError:
+                error = {}
+            raise account_usage.limited(
+                str(error.get("message") or error.get("msg") or "") if isinstance(error, dict)
+                else "", resp.headers.get("Retry-After"),
+            )
         resp.raise_for_status()
         body = resp.json()
         if not isinstance(body, dict):
             raise ValueError("langsearch: unexpected response body")
         code = body.get("code")
+        if str(code) == "429":
+            raise account_usage.limited(str(body.get("message") or body.get("msg") or ""),
+                                        getattr(resp, "headers", {}).get("Retry-After"))
         if code is not None and int(code) != 200:
             raise ValueError(
                 f"langsearch: api error code={code} msg={body.get('msg')!r}"
             )
-        return self._parse(body)
+        account_usage.success(body.get("usage"))
+        return self._parse(body)[:count]
 
     @staticmethod
     def _parse(body: dict[str, Any]) -> list[SearchResult]:
@@ -217,7 +234,7 @@ class LangSearchProvider:
                 continue
             url = str(item.get("url") or item.get("displayUrl") or "")
             # Prefer the long-text summary; fall back to the short snippet.
-            snippet_src = item.get("summary") or item.get("snippet") or ""
+            snippet_src = item.get("text") or item.get("summary") or item.get("snippet") or ""
             out.append(
                 SearchResult(
                     title=_clip(item.get("name", ""), _TITLE_CAP),
