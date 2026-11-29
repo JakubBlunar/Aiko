@@ -293,6 +293,13 @@ ordinary reply guidance. See the [coverage check](../app/core/conversation/missi
 The same reader handles direct questions about an unanswered message. It
 can distinguish an invitation that asked for acceptances from one that
 asked for declines, and keep the actual headcount open in both cases.
+It can read the speaker's account (“I asked anyone who could make it to
+drop me a line”) or the invitation's own words (“If you can't make it,
+just give me a shout”). The rule, a deadline update and an empty inbox
+can arrive in separate messages. The reader checks the current message
+and up to two preceding user turns in order. A fresh instruction can
+replace the old one. A different invitation can prompt a question about
+which rule applies, and a stated in-person confirmation still counts.
 For a review with an explicit agreement about silence, it checks whether
 the review closed and repeats the agreed scope. A request for feedback on
 its own leaves clearance open. Qualified or unfamiliar accounts can use

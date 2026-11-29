@@ -1520,6 +1520,17 @@ deadline and scope of approval straight. The eighth case, a bakery question,
 received no missing-clue guidance. These results cover explicit wording in
 fictional conversations. [Paired replay](../../scripts/everyday_reasoning_replay.py)
 
+**Everyday invitations.** With seed 71, “text me if you’re out” led ordinary
+chat to suggest assuming everyone would come. Later, “Still no replies”
+drew guesses about why people were hesitating. At seed 193, the final local
+9B replay checked ten invitation answers. These covered both reply rules,
+quoted wording, a deadline or event date in a separate turn, a corrected
+rule, a second group and an in-person confirmation. All ten kept turnout
+open to the extent the speaker's account did. The eleventh turn requested
+a reminder and took the ordinary writing path. Its draft turned the host's
+request into a promise by the guests. Everyday performance outside the
+replayed phrasing remains unmeasured.
+
 ## L66. Find an option that works for the whole group
 
 **Ordinary-chat pilot.** “Lea can rehearse Wednesday or Thursday. Ben can do Thursday or

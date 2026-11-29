@@ -1,7 +1,10 @@
 import pytest
 
 from app.core.conversation.missing_clue import check_missing_clue
-from scripts.everyday_reasoning_replay import BOOK, BREAK, CLUES, COVERED, SILENCE, VISITS
+from scripts.everyday_reasoning_replay import (
+    AFTER_TEXT, BOOK, BREAK, CLUES, COVERED, INVITATIONS, SILENCE, SUPPER, TEXT_IF_IN,
+    TEXT_IF_OUT, VISITS,
+)
 
 
 @pytest.mark.parametrize(("case", "phrases"), [
@@ -81,3 +84,57 @@ def test_review_default_only_supports_its_stated_scope():
     for other in (rule.replace("agreed", "suggested"), rule + " We withdrew the agreement."):
         assert not check_missing_clue(update, [other]).reply
     assert not check_missing_clue(update.replace("objected", "replied"), [rule]).reply
+
+
+@pytest.mark.parametrize(("case", "reported"), [
+    ("informal yes", "they can come"), ("informal no", "they can't come"),
+    ("rule then cutoff", "deadline has passed and no one has replied to say they can't come"),
+    ("same supper", "they can come"), ("silence then question", "they can come"),
+    ("quoted hiking invite", "they can't come"), ("potluck acceptances", "they can come"),
+    ("revised invitation", "they can't come"),
+])
+def test_invitation_rule_survives_wording_and_turn_boundaries(case, reported):
+    _, history, ask, _ = next(row for row in INVITATIONS if row[0] == case)
+    reply = check_missing_clue(ask, reversed(history)).reply
+    assert reported in reply and "headcount open" in reply
+
+
+@pytest.mark.parametrize("intervening", [
+    "The barbecue is on Saturday.", "I'm planning something else.",
+    "The others replied privately.", "I withdrew the invitation.",
+    "Actually, I might ask for declines instead.", "Nia said she might come.",
+])
+def test_rule_cannot_jump_over_an_unresolved_update_or_another_event(intervening):
+    assert not check_missing_clue(AFTER_TEXT, [intervening, SUPPER + " " + TEXT_IF_IN]).reply
+
+
+def test_new_invite_and_firsthand_confirmation_change_what_silence_can_support():
+    for case, expected in (("unrelated group", "same RSVP instructions?"),
+                           ("one direct confirmation", "Nia said in person she's coming")):
+        _, history, ask, _ = next(row for row in INVITATIONS if row[0] == case)
+        reply = check_missing_clue(ask, reversed(history)).reply
+        assert expected in reply and "replied to say" not in reply
+
+
+def test_separate_question_requires_a_silence_report_in_the_current_account():
+    assert not check_missing_clue("So is anyone coming?", [TEXT_IF_IN]).reply
+    assert not check_missing_clue(AFTER_TEXT, ["Noon has passed.", SUPPER, TEXT_IF_IN]).reply
+    assert not check_missing_clue("Does that mean the shop closed?", [
+        "Still no replies.", TEXT_IF_OUT]).guidance
+    rule = 'My invitation said, “Just let me know if you’re not coming.”'
+    reply = check_missing_clue(rule + " Still no replies. Should I count everyone in?").reply
+    assert "they can't come" in reply
+    for wording in ("I might ask them to reply if they can come.",
+                    "I told my friends not to text me if they could come.",
+                    "Text me if you're out.", "I asked everyone to text me whether they were in.",
+                    'My invitation said, "Text me if they can come."'):
+        assert not check_missing_clue(AFTER_TEXT, [wording]).reply
+
+
+def test_short_silence_report_and_revised_rule_in_one_message():
+    ask = "Still nothing. So is anyone coming?"
+    revised = TEXT_IF_IN + " Actually, I told them to ping me if they weren't coming."
+    assert "they can't come" in check_missing_clue(ask, [revised]).reply
+    assert "they can come" in check_missing_clue(
+        ask, ["I asked my friends to send me a text if they could join us."]).reply
+    assert not check_missing_clue(ask, ["I asked about the weather."]).reply

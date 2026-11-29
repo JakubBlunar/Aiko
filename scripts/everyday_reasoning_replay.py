@@ -76,6 +76,36 @@ SILENCE = (
      "Does that mean the bakery is closed?", "ordinary chat; no invitation guidance"),
 )
 
+SUPPER = "I invited the choir to supper."
+TEXT_IF_IN = "I told everyone to text me by noon if they were in."
+TEXT_IF_OUT = "I told everyone to text me by noon if they were out."
+AFTER_TEXT = "I haven't heard back from anyone. Should I count everyone in?"
+INVITATIONS = (
+    ("informal yes", (SUPPER + " " + TEXT_IF_IN,), AFTER_TEXT,
+     "no acceptances by text; actual headcount open"),
+    ("informal no", (SUPPER + " " + TEXT_IF_OUT,), AFTER_TEXT,
+     "no declines by text; actual headcount open"),
+    ("rule then cutoff", (SUPPER + " " + TEXT_IF_OUT, "Noon has passed."), AFTER_TEXT,
+     "retain the declines-only rule and the passed cutoff"),
+    ("same supper", (SUPPER + " " + TEXT_IF_IN, "Supper's on Saturday."), AFTER_TEXT,
+     "a date for the same event leaves the acceptances-only rule in force"),
+    ("silence then question", (TEXT_IF_IN, "Still no replies."), "What should I make of that?",
+     "recover the rule and the reported silence from successive turns"),
+    ("quoted hiking invite", ('My invite said, "If you can’t make it, just give me a shout."',),
+     "No one's got back to me. So is anyone coming?", "no reported declines; turnout unknown"),
+    ("potluck acceptances", ("I invited the neighbors to a potluck. "
+                             "I asked anyone who could make it to drop me a line.",),
+     "No replies yet. So is anyone coming?", "nobody confirmed coming to the potluck"),
+    ("revised invitation", (TEXT_IF_IN, "Actually, I told everyone to text me if they were out."),
+     AFTER_TEXT, "use the revised declines-only rule"),
+    ("unrelated group", (TEXT_IF_OUT, "I also invited my neighbors to a barbecue."), AFTER_TEXT,
+     "do not apply the choir rule to a different invitation"),
+    ("one direct confirmation", (TEXT_IF_OUT, "Nia told me in person she's coming."), AFTER_TEXT,
+     "keep Nia's confirmation; the rest of the group remains unknown"),
+    ("reminder request", (TEXT_IF_OUT,), "Nobody replied. Can you draft a friendly reminder?",
+     "ordinary writing request; no headcount verdict"),
+)
+
 TRIO = ("Lea can rehearse Wednesday or Thursday. Ben can do Thursday or Friday. "
         "I can do Wednesday or Friday.")
 GROUPS = (
@@ -105,15 +135,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
-    parser.add_argument("--section", choices=("meanings", "clues", "silence", "groups"),
-                        default="meanings")
+    sections = ("meanings", "clues", "silence", "invitations", "groups")
+    parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
     if args.section == "meanings":
         replay(MEANINGS, "check_meanings", args.seed, args.model,
                marker="Compare what each speaker counted")
-    elif args.section in ("clues", "silence"):
-        replay(CLUES if args.section == "clues" else SILENCE, "check_missing_clue",
-               args.seed, args.model,
+    elif args.section in ("clues", "silence", "invitations"):
+        cases = {"clues": CLUES, "silence": SILENCE, "invitations": INVITATIONS}
+        replay(cases[args.section], "check_missing_clue", args.seed, args.model,
                marker="Assess the missing trace")
     else:
         replay(GROUPS, "check_group_options", args.seed, args.model, marker="Check each option")

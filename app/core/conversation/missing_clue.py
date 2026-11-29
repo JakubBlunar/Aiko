@@ -2,6 +2,7 @@
 from itertools import islice
 import re
 
+from app.core.conversation.invitation_replies import NO_REPLY, TURNOUT, invitation_reply, sentences
 from app.core.conversation.practical_answer import PracticalAnswer
 
 
@@ -16,29 +17,11 @@ _REPLY_GUIDE = (
     "An agreed default takes effect only when its stated conditions are met. Silence alone "
     "does not establish approval, attendance or private motives. Keep your answer brief."
 )
-_INVITE = r"(?:I invited [\w '-]{2,75}\.\s+)?"
-_RSVP = re.compile(
-    _INVITE + r"I asked (?:them|everyone|people|the guests) to (?:reply|respond|let me know) "
-    r"(?:by (?P<cutoff>noon|midnight|\d{1,2}(?::\d{2})?\s*[ap]m) )?(?:only )?if they "
-    r"(?:(?P<negative>can't|cannot|couldn't|(?:can|could) not)|can|could) (?:come|attend|make it)\."
-    r"(?:\s+(?:(?P<closed>(?:The deadline|(?P=cutoff)) has passed)|"
-    r"It's (?P<now>(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
-    r"1[0-2]|[1-9]) in the (?:morning|afternoon|evening))|"
-    r"(?P<open>There's still time to reply))\.)?", re.I,
-)
-_TURNOUT = re.compile(r"(?:so[, ]+)?does (?:that|this|their silence|no response) mean "
-                      r"(?:nobody|no one|everyone)(?:'s| is) coming\?", re.I)
 _REVIEW_DEFAULT = re.compile(
     r"(?:We|[\w '-]{1,35} and I) agreed (?:that )?if (?:no one|nobody) objects by the end "
     r"of (?:the )?review, (?P<effect>the [\w-]+(?: [\w-]+){0,2} (?:is|are) "
     r"(?:cleared|approved) for [\w-]+)\.\s+(?:The )?review "
     r"(?P<status>has closed|is still open)\.", re.I,
-)
-_NO_REPLY = re.compile(
-    r"\b(?:(?:nobody|no one) (?:has |had )?(?:replied|responded)|"
-    r"no (?:repl(?:y|ies)|responses?)|"
-    r"(?:haven't|hadn't|have not|had not) heard back)\b",
-    re.I,
 )
 _NO_OBJECTION = re.compile(r"\b(?:(?:nobody|no one) (?:has |had )?objected|no objections)\b", re.I)
 _INTERPRET_REPLY = re.compile(
@@ -76,23 +59,6 @@ def _read_silence(parts, ask, prior):
         return PracticalAnswer(_REPLY_GUIDE)
     observation = parts[-1].rstrip(".!")
     setup = " ".join(parts[:-1]) if len(parts) > 1 else prior.replace("’", "'").strip()
-    if _TURNOUT.fullmatch(ask) and _NO_REPLY.fullmatch(observation):
-        rule = _RSVP.fullmatch(setup)
-        if rule:
-            status = ("no one has replied to say they can't come" if rule["negative"] else
-                      "no one has replied to say they can come")
-            if rule["now"] and rule["cutoff"]:
-                reply = f"At {rule['now']}, with replies due by {rule['cutoff']}, {status}."
-            elif rule["open"]:
-                reply = f"There's still time to reply. So far {status}."
-            elif rule["closed"]:
-                reply = f"The reply deadline has passed and {status}."
-            else:
-                reply = f"So far {status}."
-            return PracticalAnswer(_REPLY_GUIDE, reply + " That alone leaves the headcount open.")
-        if re.fullmatch(_INVITE + r"I (?:didn't|did not) ask (?:them )?for replies\.", setup, re.I):
-            return PracticalAnswer(_REPLY_GUIDE, "You didn't ask for replies, so the silence "
-                                   "tells you very little about who will come.")
     if (_NO_OBJECTION.fullmatch(observation)
             and re.match(r"does (?:that|this) mean (?:I|we) can\b", ask, re.I)):
         # If the speaker split the agreement and the status over two turns,
@@ -196,17 +162,20 @@ def _assess_record(facts, question, camera):
 def check_missing_clue(text, recent_users=()):
     if not text:
         return PracticalAnswer()
-    parts = re.split(r"(?<=[.!?])\s+|\n+", text.strip().replace("’", "'"))
+    parts = sentences(text)
     ask = parts.pop()
-    if ask.endswith("?") and _INTERPRET_REPLY.match(ask):
-        prior = next(iter(recent_users), "")
-        if (_NO_REPLY.search(ask) or (parts and
-                (_NO_REPLY.search(parts[-1]) or _NO_OBJECTION.search(parts[-1])))):
+    if ask.endswith("?") and (_INTERPRET_REPLY.match(ask) or TURNOUT.fullmatch(ask)):
+        nearby = tuple(islice(recent_users, 2))
+        if reply := invitation_reply(parts, ask, nearby):
+            return PracticalAnswer(_REPLY_GUIDE, reply)
+        prior = nearby[0] if nearby else ""
+        if (NO_REPLY.search(ask) or (parts and
+                (NO_REPLY.search(parts[-1]) or _NO_OBJECTION.search(parts[-1])))):
             return _read_silence(parts, ask, prior)
         # An explicit reference can use the adjacent turn. A new question about
         # another subject shouldn't inherit an earlier unanswered invitation.
         if not parts and re.search(r"\btheir silence\b|\b(?:from|of) that\?$", ask, re.I):
-            if _NO_REPLY.search(prior):
+            if NO_REPLY.search(prior):
                 return PracticalAnswer(_REPLY_GUIDE)
     if not _INFER.search(ask):
         return PracticalAnswer()
