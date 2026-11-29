@@ -673,17 +673,17 @@ getting money back. Live conversations remain unverified.
 
 ## K113. Leave the reveal to the storyteller
 
-**Proposed.** “I opened the envelope and you'll never guess what fell out.”
+**Implemented pilot.** “I opened the envelope and you'll never guess what fell out.”
 Aiko could say, “Out of the envelope? Go on.” The surprise is already doing
 the conversational work. Once the speaker says it was the cinema ticket
 from their first date, she has something specific to react to. Even if she
 recalls the ticket from an earlier telling, the speaker might enjoy telling
 this part themselves.
 
-The implicit-need scorer gives “guess what” some weight toward celebration;
-the ordinary reply already has the surrounding turns. Try guiding that
-reply to consider who has the floor and whether the outcome is known. Let
-Aiko decide whether anticipation, a playful guess or a reaction fits.
+The ordinary reply uses the teller's pause, invitation or supplied ending
+to guide Aiko's own wording. A short invitation to guess can use the
+preceding setup. The implicit-need scorer looks for evidence of good news
+elsewhere in the message.
 [Implicit need](../../app/core/conversation/implicit_need.py) ·
 [Ordinary reply guidance](../../app/core/conversation/clarification_reply.py)
 
@@ -691,6 +691,16 @@ Aiko decide whether anticipation, a playful guess or a reaction fits.
 before I tell you,” and “my old ticket fell out!” In the first she leaves
 room for the reveal; in the second a real guess plays along; in the third
 she can enjoy the ticket immediately. Try a disappointing reveal too.
+
+Eight fictional conversations ran on local `baytout3/qwen3.5-uncensored:9b`
+at seeds 71 and 193. Both runs left the envelope and kitchen surprises
+open, including a retelling with the answer in recent history. Aiko gave
+one guess when invited, welcomed a sister's solo announced in the same
+breath, and took a blank slip as a letdown. In the baseline she suggested
+an old ticket before being invited to guess. Both next-turn guessing runs
+chose a fish-shaped cookie, so the variety of her guesses and everyday
+conversation quality remain open for observation.
+[Replay cases](../../scripts/opinion_replay.py)
 
 ## K114. Own what happened after someone tried her suggestion
 

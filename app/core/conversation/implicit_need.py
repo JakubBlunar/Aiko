@@ -171,7 +171,6 @@ _CELEBRATE: tuple[tuple[re.Pattern[str], float], ...] = (
     (_rx(r"\bi (?:finally|just) (?:finished|did it|got)\b"), 2.0),
     (_rx(r"\bwe won\b"), 2.0),
     (_rx(r"\b(?:she|he|they) said yes\b"), 2.0),
-    (_rx(r"\bguess what\b"), 1.0),
     (_rx(r"\b(?:great|amazing|wonderful|good|exciting) news\b"), 2.0),
     (_rx(r"\bso (?:happy|excited|proud|thrilled)\b"), 2.0),
     (_rx(r"\bover the moon\b"), 2.0),
@@ -231,10 +230,10 @@ def _asserted_matches(pattern: re.Pattern[str], text: str) -> list[re.Match[str]
     return matches
 
 
-def unquoted_text(user_text: str) -> str:
-    text = re.sub(r"(?m)^[ \t]*>[^\n]*", " ", user_text or "")
+def unquoted_text(user_text: str, *, replacement: str = " ") -> str:
+    text = re.sub(r"(?m)^[ \t]*>[^\n]*", replacement, user_text or "")
     text = text.translate(str.maketrans("“”‘’", "\"\"''"))
-    return _QUOTED.sub(" ", text).strip()
+    return _QUOTED.sub(replacement, text).strip()
 
 
 def explicit_reply_mode(text: str, *, vent_counts_as_listening: bool = False) -> str | None:

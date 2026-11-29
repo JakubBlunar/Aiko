@@ -3,13 +3,35 @@ from contextlib import closing
 import pytest
 
 from app.core.conversation.clarification_reply import (
-    COPY_QUESTION, CURRENT_REPLY_GUIDANCE, answered_copy_question, choice_guidance,
+    COPY_QUESTION, CURRENT_REPLY_GUIDANCE, STORY_GUESS, STORY_PAUSE, STORY_REVEAL,
+    answered_copy_question, choice_guidance,
     clarification_question, is_clarification_question, ordinary_reply_guidance,
 )
 from app.core.conversation.clock_reading import LOOKUP_GUIDANCE, check_clock
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import DRAFT, MIX
+from scripts.opinion_replay import ENVELOPE
+
+
+@pytest.mark.parametrize(("previous", "current", "expected"), [
+    ("", ENVELOPE, STORY_PAUSE),
+    ("", ENVELOPE + " One guess before I tell you!", STORY_GUESS),
+    (ENVELOPE, "Go on, take a guess!", STORY_GUESS),
+    ("Go on, take a guess!", "It was a ticket!", STORY_REVEAL),
+    ("", "Guess what? My sister won!", STORY_REVEAL),
+    ("", 'You’ll never guess what the note said: “Welcome home!”', STORY_REVEAL),
+    ("", "You won’t believe what fell out of my great-aunt’s suitcase.", STORY_PAUSE),
+    ("", 'Translate “Guess what?” into Spanish.', CURRENT_REPLY_GUIDANCE),
+    ("", ENVELOPE + " Can you help me fix the clasp?", CURRENT_REPLY_GUIDANCE),
+    ("", "Guess what this function returns.", CURRENT_REPLY_GUIDANCE),
+    ("", "You won't believe how happy she was!", CURRENT_REPLY_GUIDANCE),
+    ("", "You won't believe what a night we had!", CURRENT_REPLY_GUIDANCE),
+    (ENVELOPE, "How do I fix the clasp?", CURRENT_REPLY_GUIDANCE),
+    ("Guess what? My sister won!", "It was raining at work.", CURRENT_REPLY_GUIDANCE),
+])
+def test_storyteller_keeps_the_floor_until_they_guess_or_reveal(previous, current, expected):
+    assert ordinary_reply_guidance(current, previous) == expected
 
 
 def test_recovery_question_has_a_specific_clarification_and_can_be_answered():

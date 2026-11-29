@@ -25,6 +25,32 @@ class Client:
         yield json.dumps(self.data)
 
 
+def test_story_read_uses_the_current_telling_and_checks_the_quote():
+    from app.core.conversation.clarification_reply import STORY_GUESS, STORY_PAUSE
+    from scripts.opinion_replay import ENVELOPE
+
+    spoiler = "The ticket was tucked inside the envelope."
+    history = [{"role": "system", "content": STORY_PAUSE},
+               {"role": "user", "content": spoiler},
+               {"role": "assistant", "content": "What a find."},
+               {"role": "user", "content": ENVELOPE}]
+    for quote, admitted in ((spoiler, False), ("what fell out", True)):
+        client = Client({"quote": quote, "reply": "Go on!"}, "stop")
+        result = read_opinion(client, history, STORY_PAUSE, model="fake", options={},
+                              stop_event=Event())
+        assert bool(result) == admitted
+        assert history[1] not in client.messages
+    history[0]["content"] = STORY_GUESS
+    history.extend([{"role": "assistant", "content": "Go on!"},
+                    {"role": "user", "content": "One guess before I tell you!"}])
+    for quote, admitted in (("One guess", True), ("old envelope", True), (spoiler, False)):
+        client = Client({"quote": quote, "reply": "An old photo?"}, "stop")
+        result = read_opinion(client, history, STORY_GUESS, model="fake", options={},
+                              stop_event=Event())
+        assert bool(result) == admitted
+        assert history[3] in client.messages and history[1] not in client.messages
+
+
 def test_volunteered_outcome_checks_the_news_and_preserves_the_original_speaker():
     from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
     from scripts.opinion_replay import FOLDING, PROGRAMME

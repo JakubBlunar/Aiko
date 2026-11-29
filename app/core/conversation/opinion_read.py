@@ -8,7 +8,7 @@ from app.core.conversation.activity_role import (
 )
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE,
-    NEW_OPTION_ENDING, REVISION_GUIDANCE,
+    NEW_OPTION_ENDING, REVISION_GUIDANCE, STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
@@ -71,6 +71,19 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     STORY_PAUSE: (
+                         'Return {"quote":"exact words from their setup","reply":"a tiny '
+                         'invitation to keep telling, like Go on! or Who was it?"}. Two to '
+                         'six words. The surprise belongs to them. End there.'),
+                     STORY_GUESS: (
+                         'Return {"quote":"words from the setup or invitation","reply":"Was it '
+                         '[one plausible possibility]?"}. Think about the actual setting or '
+                         'object in their setup. Pick something ordinary that belongs there. '
+                         'One guess, about five words.'),
+                     STORY_REVEAL: (
+                         'Return {"quote":"exact words of the reveal","reply":"a warm text '
+                         'back, about eight words"}. Respond to what they found and how it '
+                         'landed for them. You learned it by hearing them tell it.'),
                      OUTCOME_GUIDANCE: (
                          'Return {"quote":"a few exact words from their UPDATE","reply":"'
                          'a warm text back, about 15 words"}. Use their concrete words. '
@@ -278,6 +291,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance in (STORY_PAUSE, STORY_GUESS, STORY_REVEAL):
+        # A short invitation to guess can refer to the immediately preceding setup.
+        # An older telling needn't supply the punchline to an unfinished story.
+        followup = guidance == STORY_GUESS and not story_guidance(latest, "")
+        context_turns = [m for m in context_turns if m["role"] == "user"][-1:] if followup else []
+        if guidance == STORY_REVEAL:
+            latest = "Their ending, in their own words: " + json.dumps(latest)
     if guidance == OUTCOME_GUIDANCE:
         background = outcome_background(after)
         if background is None:
@@ -401,6 +421,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if isinstance(reply, str) and guidance in (
         MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE, CHANGE_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE,
+        STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
     ):
         reply = strip_all_meta_tags(reply)
     elif (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
@@ -453,8 +474,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
-                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, OUTCOME_GUIDANCE):
+                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, OUTCOME_GUIDANCE,
+                      STORY_PAUSE, STORY_REVEAL):
         sources = [turns[-1]["content"]]
+    elif guidance == STORY_GUESS:
+        sources = [m["content"] for m in context_turns] + [turns[-1]["content"]]
     elif guidance == MISSED_GUIDANCE:
         share_hope = result.get("share_hope")
         if type(share_hope) is not bool:

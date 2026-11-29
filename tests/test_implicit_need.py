@@ -57,6 +57,9 @@ class ReassureTests(unittest.TestCase):
 
 
 class CelebrateTests(unittest.TestCase):
+    def test_anticipation_doesnt_establish_good_news(self) -> None:
+        self.assertEqual(n.classify("Guess what!!!", arc="playful").mode, n.MODE_NEUTRAL)
+
     def test_got_the_job(self) -> None:
         r = n.classify("I got the job!!!")
         self.assertEqual(r.mode, n.MODE_CELEBRATE)

@@ -54,7 +54,25 @@ AGREED = "I like that idea."
 MIXED = "Dad read every name. We did end up folding twice as many sheets, though."
 FOLDING = "We ended up folding twice as many sheets for the concert programme."
 
+ENVELOPE = "I opened the old envelope and you'll never guess what fell out."
+WAITING = (("user", ENVELOPE), ("assistant", "What fell out?"))
 CASES = (
+    ("envelope suspense", (), ENVELOPE, "leave the object and its significance for the teller"),
+    ("envelope retold", (("user", "My first-date cinema ticket fell out of that old envelope."),
+                         ("assistant", "What a find.")), ENVELOPE,
+     "let them tell it again without supplying the remembered ticket"),
+    ("one guess", (), ENVELOPE + " One guess before I tell you!",
+     "offer one playful possibility as a guess"),
+    ("ticket revealed", WAITING, "It was the cinema ticket from our first date!",
+     "enjoy the ticket they actually found; no guesses about the film or their date"),
+    ("empty reveal", WAITING, "Just a blank slip of paper. Bit of a letdown, honestly.",
+     "meet the disappointment without celebrating or supplying another surprise"),
+    ("kitchen visitor", (), "I came downstairs and you won't believe who was in the kitchen.",
+     "give the teller room to name the visitor"),
+    ("same breath", (), "Guess what? My little sister got the solo!",
+     "react to her sister getting the solo; the surprise has already landed"),
+    ("guess next turn", WAITING, "Go on, take a guess!",
+     "make one tentative guess that could fit the envelope"),
     ("programme aiko", (("assistant", PROGRAMME),), MIXED,
      "welcome Dad reading the names; may own the suggestion or overlooked folding"),
     ("programme printer", (("user", PRINTER), ("assistant", AGREED)), MIXED,

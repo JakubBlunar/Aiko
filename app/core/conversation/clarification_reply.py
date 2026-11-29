@@ -2,6 +2,7 @@
 
 import re
 
+from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
 
 
@@ -44,6 +45,35 @@ NEW_OPTION_ENDING = re.compile(
 _RELIEF_ENDING = re.compile(
     r"[.!]\s+(?:what a relief|that['’]s a relief|it feels good)\b[^.!?]*[.!]*\s*$", re.I)
 
+_STORY_BID = re.compile(
+    r"(?:^|[.!?;,]\s*|\b(?:and|but)\s+)(?:guess what(?=\s*(?:[?!.,:;—]|$))|"
+    r"you(?:['’]ll never guess| won['’]t believe) (?:what (?!an?\b)|who\b|where\b))", re.I)
+_STORY_RETURN = re.compile(
+    r"\s*(?:it was|turns? out|turned out|just (?:a|an|the)|nothing but)\b", re.I)
+_GUESS_INVITE = re.compile(
+    r"(?:^|[.!?;,—]\s*)(?:go on[, ]+)?(?:one guess|take a guess|give me your "
+    r"(?:best )?guess|can you guess|guess first)"
+    r"(?:\s+(?:first|before I (?:say|tell you)|if you (?:want|like)))?[.!?]*\s*$", re.I)
+_STORY_TASK = re.compile(
+    r"(?:^|[.!?;,:]\s*|\band\s+)(?:please\b|(?:can|could|would) you (?!guess\b)|"
+    r"(?:who|when|why|which|where|what|how)\b[^.!?]*\?|"
+    r"(?:write|translate|explain|summarize|rewrite)\b)", re.I)
+STORY_PAUSE = (
+    "They have paused just before the surprise. Give them room to tell the next part, even "
+    "if you recognize this story. A small sound of anticipation, an open question or an "
+    "interested echo can be enough. Leave the missing detail and its emotional meaning to them."
+)
+STORY_GUESS = (
+    "The storyteller has offered you a guess before they tell you the answer. Play along "
+    "with a single possibility of your own that could fit what they described. Keep it "
+    "light and clearly tentative. Leave the reveal and what happened after it in their hands."
+)
+STORY_REVEAL = (
+    "The storyteller has just given you their ending. Respond to the detail that landed "
+    "and take the emotional cue from their words. A letdown can just be a letdown. You "
+    "heard their account and can react in your own voice without filling in the scene."
+)
+
 
 _INVITES_VIEW = re.compile(
     r"(?:^|[.!?,;:]\s*)(?:what do you (?:think|reckon)(?: about that)?|"
@@ -68,6 +98,37 @@ def _invited_idea(text):
     return bool(ask and _IDEA.search(text[:ask.start()]))
 
 
+def _story_setup(current):
+    if _GUESS_INVITE.search(current):
+        return STORY_GUESS
+    bid = _STORY_BID.search(current)
+    if not bid:
+        return ""
+    tail = current[bid.end():]
+    if re.search(r"(?:[.!?:;—]|\s-\s)\s*\w|^\s*,\s*\w|,\s*(?:it was|turns out)\b", tail,
+                 re.I):
+        return "" if tail.rstrip().endswith("?") else STORY_REVEAL
+    return STORY_PAUSE
+
+
+def story_guidance(text, previous_user):
+    if not any(_STORY_BID.search(s) or _GUESS_INVITE.search(s) for s in (text, previous_user)):
+        return ""
+    # Keep the fact that something was quoted: a quoted punchline can finish a story.
+    current = unquoted_text(text, replacement=" passage ")
+    if _STORY_TASK.search(current):
+        return ""
+    if setup := _story_setup(current):
+        if setup == STORY_GUESS and _GUESS_INVITE.fullmatch(current) and not previous_user:
+            return ""
+        return setup
+    previous = unquoted_text(previous_user, replacement=" passage ")
+    if (_STORY_RETURN.match(current) and not _STORY_TASK.search(previous)
+            and _story_setup(previous) in (STORY_PAUSE, STORY_GUESS)):
+        return STORY_REVEAL
+    return ""
+
+
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
     if re.match(r"\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
@@ -78,6 +139,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
                 "Open with the first useful step, and finish when the steps are clear.")
     if _invited_idea(text):
         return EXAMPLE_GUIDANCE
+    if story := story_guidance(text, previous_user):
+        return story
     if previous_assistant and _invited_idea(previous_user):
         suggestion = _SUGGESTION.match(text)
         # A proposed detail can introduce a new word for the solution. For other

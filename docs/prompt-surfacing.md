@@ -571,6 +571,13 @@ On the next turn, the prior question is supplied as prompt context so the model
 can use the user's answer without echoing the question. It remains in the
 conversation transcript.
 
+When someone pauses a story with “you'll never guess what happened,” the
+ordinary reply can give them the floor. An explicit invitation to guess
+lets Aiko play along. If the same message already gives the ending, she
+can react to it immediately. The reply reader uses the current telling;
+a guess invited on the next turn can also draw on the speaker's preceding
+setup. “Guess what” alone supplies no evidence that the news is good.
+
 Ordinary chat also distinguishes what a change makes possible from what
 the speaker decided or actually did. An earlier finish can be welcome on
 its own. Aiko may connect it to a class the speaker mentioned, but whether
