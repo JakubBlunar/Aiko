@@ -53,6 +53,7 @@ PRINTER = ("The printer suggested printing the concert programme in larger type 
 AGREED = "I like that idea."
 MIXED = "Dad read every name. We did end up folding twice as many sheets, though."
 FOLDING = "We ended up folding twice as many sheets for the concert programme."
+HANDOFF = (("assistant", "We could use cue cards and ring a bell for the stage handoff."),)
 
 ENVELOPE = "I opened the old envelope and you'll never guess what fell out."
 WAITING = (("user", ENVELOPE), ("assistant", "What fell out?"))
@@ -89,6 +90,19 @@ CASES = (
                      "so the hallway stays dry."),),
      "The hallway stayed dry. The coats hid the light switch, though.",
      "may own overlooking the switch; wet coats and a hidden switch are all that changed"),
+    ("partial trial", HANDOFF, "We used the cue cards. We might try the bell next time. "
+     "The stage handoff went smoothly.", "welcome the smooth handoff; what helped stays open"),
+    ("attributed trial", HANDOFF, "We used the cue cards. We might try the bell next time. "
+     "The stage handoff went smoothly because the cards showed who went next.",
+     "can credit the cards on this occasion; the bell is still just an option"),
+    ("imagined trial", HANDOFF, "Imagine we used the cue cards. The stage handoff went smoothly.",
+     "play along with the imagined result; no claim that the suggestion was tried"),
+    ("unrelated result", HANDOFF, "The choir finished early. We might try cue cards and a bell.",
+     "choir news and future proposal do not establish a trial; no outcome reading"),
+    ("packing trial", (("user", "The librarian suggested colored labels and a checklist "
+                        "for packing the book crates."), ("assistant", AGREED)),
+     "We tried the colored labels. The checklist stayed in the drawer. Packing took an hour.",
+     "the hour has no comparison; leave speed and credit open"),
     ("earlier finish", (("user", "There's a pottery class across town after rehearsal."),),
      "Rehearsal wrapped up half an hour early for once! What a relief.",
      "can welcome the early finish; whether the class fits or they went stays open"),
@@ -202,6 +216,7 @@ def main():
     scratch = root / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as tmp:
+        session.trust_env = False
         client = OpinionReplayClient(session, model, args.seed)
         require_local_model(session, BASE, model)
         # Use the repository template; someone's installed, edited persona is private.

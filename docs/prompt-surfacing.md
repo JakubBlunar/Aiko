@@ -588,6 +588,15 @@ relief, the opinion reader can ground her reaction in a sentence from the
 current message. The speaker's previous turn can identify what they mean.
 An earlier suggestion from Aiko supplies no evidence that they took it up.
 
+When someone reports trying part of a suggestion, a later sentence about what
+they might try next can coexist with an actual result. The shared-influence reader
+matches the earlier suggestion against the report. If the outcome stands on its
+own, Aiko can react to it directly. “The handoff went smoothly” leaves the cause
+open. “The handoff went smoothly because the cards showed who went next” gives
+her a reason to credit the cards. The reader keeps qualifications and dependent
+sentences together. An explicit invitation to imagine the trial uses a conditional
+reply and can match a suggestion from the recent conversation.
+
 Tool descriptions live in schemas; the registry is rebuilt from enabled
 capabilities. A background workflow uses its own planner/skill inventory and
 returns through the task system. Long work, privacy-sensitive access and

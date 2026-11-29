@@ -78,6 +78,41 @@ def test_volunteered_outcome_checks_the_news_and_preserves_the_original_speaker(
     assert qualified in client.messages[0]["content"]
 
 
+def test_partial_trial_quotes_keep_the_observed_result_and_its_limits():
+    from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
+
+    proposal = json.dumps({"speaker": "assistant", "quote": "We could label the crates."})
+    observed = "We tried the labels on just one crate. Packing took an hour."
+    update = observed + " We might label the rest."
+    history = [{"role": "system", "content": OUTCOME_GUIDANCE + "\n" + proposal},
+               {"role": "user", "content": update}]
+    for quote, admitted in (("We tried the labels on just one crate.", True),
+                            (observed, True), (update, False), ("We tried the labels", False),
+                            ("We might label the rest.", False)):
+        client = Client({"quote": quote, "reply": "How was that one?"}, "stop")
+        answer = read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={},
+                              stop_event=Event())
+        assert bool(answer) == admitted
+        assert update in client.messages[-1]["content"]
+
+
+def test_standalone_trial_result_can_supply_its_own_cause():
+    from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
+
+    source = json.dumps({"speaker": "assistant", "quote": "We could use tokens and a bell."})
+    for result in ("The handoff went smoothly.",
+                   "The handoff went smoothly because the tokens showed who went next."):
+        update = "We tried the tokens. Might try the bell. " + result
+        history = [{"role": "system", "content": OUTCOME_GUIDANCE + "\n" + source},
+                   {"role": "user", "content": update}]
+        client = Client({"quote": result, "reply": "Glad to hear it."}, "stop")
+        assert read_opinion(client, history, OUTCOME_GUIDANCE, model="fake", options={},
+                            stop_event=Event())
+        material = client.messages[-1]["content"]
+        assert result in material and "bell" not in material
+        assert "We tried the tokens" not in material and "bell" not in client.messages[0]["content"]
+
+
 def test_shared_concern_checks_the_report_and_keeps_an_assistant_guess_out():
     from app.core.conversation.story_stakes import MIXED_OUTLOOK
     from scripts.mixed_outlook_replay import CINEMA

@@ -14,7 +14,10 @@ from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
     routine_change_report,
 )
-from app.core.conversation.shared_influence import OUTCOME_GUIDANCE, outcome_background
+from app.core.conversation.shared_influence import (
+    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, outcome_background, reported_trial_sentences,
+    separate_trial_result,
+)
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer, recall_anticipation,
@@ -85,11 +88,14 @@ OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                          'back, about eight words"}. Respond to what they found and how it '
                          'landed for them. You learned it by hearing them tell it.'),
                      OUTCOME_GUIDANCE: (
-                         'Return {"quote":"a few exact words from their UPDATE","reply":"'
-                         'a warm text back, about 15 words"}. Use their concrete words. '
-                         'If there is a success, "I’m glad …" can be enough. With only a '
-                         'drawback, stay with what it cost them. Leave motives, fixes and '
+                         'Return {"quote":"one complete reported sentence",'
+                         '"reply":"a warm text back, about 12 words"}. Use their concrete '
+                         'words for what went well or got in the way. Stay with the particular '
+                         'object and the action they described. Leave motives, fixes and '
                          'follow-up questions out.'),
+                     IMAGINED_TRIAL_GUIDANCE: (
+                         'Return {"quote":"exact words from their imagined scene",'
+                         '"reply":"one short sentence beginning That would, in your own voice"}.'),
                      CHANGE_NEWS_GUIDANCE: (
                          'Return {"quote":"one full sentence from their latest message",'
                          '"known":"what actually happened","open":"what remains possible",'
@@ -298,23 +304,40 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         context_turns = [m for m in context_turns if m["role"] == "user"][-1:] if followup else []
         if guidance == STORY_REVEAL:
             latest = "Their ending, in their own words: " + json.dumps(latest)
-    if guidance == OUTCOME_GUIDANCE:
-        background = outcome_background(after)
+    if guidance in (OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
+        update = strip_history_age_prefix(latest).strip()
+        reports = reported_trial_sentences(update)
+        result_details = separate_trial_result(reports)
+        background = outcome_background(after, include_action=(
+            guidance == OUTCOME_GUIDANCE and not result_details))
         if background is None:
             return ""
         after, own_offer = background
         context_turns = []
-        if not re.search(r"[.!?]\s+\S", latest.strip()):
-            contract = (
-                'Return {"quote":"exact words from their UPDATE","reply":"your reaction in '
-                'about twelve words"}. Stay with the specific consequence in this one line. '
-                'If it cost them effort, acknowledge that effort. Leave any unreported '
-                'benefit open. No silver lining, advice or question.'
-            )
-        latest = "Their UPDATE: " + json.dumps(latest)
-        contract += (" If it feels true, you can say 'I hadn't thought about' the drawback "
-                     "when you suggested it." if own_offer else
-                     " You can be glad for them or sympathize. Take no credit.")
+        if guidance == OUTCOME_GUIDANCE:
+            if not reports:
+                return ""
+            latest = "Their update: " + json.dumps(update)
+            if result_details:
+                reports = result_details
+                latest = "What they reported about the result: " + json.dumps(" ".join(reports))
+                contract += (" A reason they give belongs to their account. A time or quantity "
+                             "on its own has no comparison. If they haven't said how they "
+                             "feel about it, an interested question can fit.")
+            elif len(reports) > 1 and re.search(r"\bthough[.!]?$|^but\b", reports[-1], re.I):
+                latest += "\nThe contrast they added: " + json.dumps(reports[-1])
+                contract = (
+                    'Return {"quote":"the contrast they added, exactly", "reply":"one short '
+                    'sentence in your own voice"}. Take that last point as still true. '
+                    'You can acknowledge it on its own or alongside the first result. '
+                    'Keep the reported verb with the thing it happened to. No advice.')
+            elif len(reports) == 1:
+                contract += " Stay with the effort or benefit actually reported. No silver lining."
+            if not result_details:
+                contract += (" You may own a drawback you overlooked." if own_offer else
+                             " They did the work. Take no credit.")
+        else:
+            latest = "Their imaginary scene: " + json.dumps(update)
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()
         # Earlier interests can identify an option they raised. Relief alone needn't revive one.
@@ -420,7 +443,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
     if isinstance(reply, str) and guidance in (
         MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE, CHANGE_NEWS_GUIDANCE,
-        OUTCOME_GUIDANCE,
+        OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
         STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
     ):
         reply = strip_all_meta_tags(reply)
@@ -474,9 +497,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
-                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, OUTCOME_GUIDANCE,
+                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, IMAGINED_TRIAL_GUIDANCE,
                       STORY_PAUSE, STORY_REVEAL):
         sources = [turns[-1]["content"]]
+    elif guidance == OUTCOME_GUIDANCE:
+        allowed = {s.rstrip(".!?") for s in reports}
+        if not isinstance(quote, str) or any(
+            s.rstrip(".!?") not in allowed for s in re.split(r"(?<=[.!?])\s+", quote.strip())
+        ):
+            return ""
+        sources = [update]
     elif guidance == STORY_GUESS:
         sources = [m["content"] for m in context_turns] + [turns[-1]["content"]]
     elif guidance == MISSED_GUIDANCE:

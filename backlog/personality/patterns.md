@@ -730,6 +730,17 @@ reply turned a hidden light switch into “we're in the dark.” Keep those
 inferences and ordinary conversation quality open for observation.
 [Replay cases](../../scripts/opinion_replay.py)
 
+**Partial trials, 29 November.** In the baseline, “We used the cue cards”
+followed by a smooth handoff became “the cue cards worked perfectly.” The
+reader can now react to the reported outcome on its own and retain any reason
+the speaker gives. Ten fictional cases ran on the same local 9B model at
+seeds 71 and 193. In both runs Aiko welcomed the smooth handoff, credited
+the visual cue when the speaker explained its effect, and kept an explicitly
+imagined handoff conditional. The unrelated choir result did not trigger this
+reader. In the library case one reply still said the basket was subsequently
+moved. One packing reply inferred less clutter. Keep unsupported consequences
+and everyday use open for observation.
+
 ## K115. Find another home for a line she cut
 
 **Implemented and tested in isolated writing sessions.** Aiko cuts “Even the teaspoons went quiet” from a busy café

@@ -38,9 +38,19 @@ OUTCOME_GUIDANCE = (
     "including anyone they credited inside their message. Agreement alone gives you no "
     "claim to it. If you suggested it, you can own a consequence you overlooked. You can "
     "also just respond to their news. Stay with the consequences they actually report. "
-    "A hoped-for benefit is still open until they report it. Let them enjoy a success or "
-    "feel the inconvenience without asking them to reassure you or starting a redesign."
+    "An idea can be tried in part. Let their account tell you what they used, what "
+    "happened and whether they credit one for the other. Respond to the part that "
+    "matters to them without asking for reassurance or starting a redesign."
 )
+IMAGINED_TRIAL_GUIDANCE = (
+    "They are imagining how an earlier suggestion might turn out. Explore that scene "
+    "with them in the conditional. The actual outcome is still open."
+)
+_SCENARIO = re.compile(r"\b(?:imagine|suppose|pretend)\b", re.I)
+_INVITED_SCENARIO = re.compile(r"(?:imagine|suppose|pretend) (?:that )?(?:we|i|they|you)\b", re.I)
+_BACK_TO_REPORT = re.compile(r"^(?:in reality|what actually happened|what really happened)\b", re.I)
+_TRIAL_ACTION = re.compile(r"^(?:i|we) (?:used|tested|tried)\b", re.I)
+_POSSIBLE = re.compile(r"\b(?:might|would|maybe|perhaps|may|will|could try|plan to)\b", re.I)
 _REPORTED_PROPOSAL = re.compile(r"\b(?:suggested|proposed|recommended)\b", re.I)
 _OUTCOME_CUE = re.compile(r"\b(?:(?:ended|did end) up|turned out|as a result|"
                           r"the (?:trade-?off|downside)|did (?:mean|cost|take)|"
@@ -74,7 +84,7 @@ def offered_directly(speaker, words):
                               words, re.I))
 
 
-def outcome_background(evidence):
+def outcome_background(evidence, *, include_action=True):
     """Keep the referenced action available. An intended benefit isn't a reported result."""
     line, _, tail = evidence.lstrip("\n").partition("\n")
     try:
@@ -86,16 +96,53 @@ def outcome_background(evidence):
         return None
     speaker = "Aiko" if role == "assistant" else "the person talking to Aiko"
     action = _PURPOSE.sub("", words, count=1)
-    background = f"\nBackground only. Earlier words from {speaker}: {json.dumps(action)}\n" + tail
+    background = (f"\nBackground only. Earlier words from {speaker}: {json.dumps(action)}\n"
+                  if include_action else "\n")
+    background += tail
     return background, offered_directly(role, words)
 
 
+def reported_trial_sentences(text):
+    """Potential evidence for a trial. Preserve qualifiers and the object of the report."""
+    reports = []
+    hypothetical = False
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        # A hypothetical can set the frame for subsequent past-tense narration.
+        if _SCENARIO.search(sentence) or re.search(r"\bif\b", sentence, re.I):
+            hypothetical = True
+        elif _BACK_TO_REPORT.match(sentence):
+            hypothetical = False
+        if sentence and not hypothetical and not _POSSIBLE.search(sentence):
+            reports.append(sentence)
+    return reports if any(_PAST.search(sentence) for sentence in reports) else []
+
+
+def separate_trial_result(reports):
+    """An action followed by a self-contained result needn't explain the result.
+
+    Keep the whole account when the opening adds a qualification or the later
+    sentence refers back to it. An explicit causal link in the result stays intact.
+    """
+    if len(reports) < 2 or not _TRIAL_ACTION.match(reports[0]):
+        return []
+    if re.search(r"[,;:\d]|\b(?:and|but|only|just|except|which|because|so|until|after|before|"
+                 r"for|during|when|while|with|on|in|to)\b",
+                 reports[0], re.I):
+        return []
+    if any(re.search(r"^(?:it|they|this|that|these|those|but|and|so)\b", s, re.I)
+           for s in reports[1:]):
+        return []
+    return reports[1:]
+
+
 def _outcome_guidance(text, history, db, owner, session_key, current_id):
-    if ("?" in text or len(text) > 650 or _OTHER_REQUEST.search(text)
-            or re.search(r"\b(?:if|suppose|imagine|might|would)\b", text, re.I)
-            or not _PAST.search(text)):
+    if "?" in text or len(text) > 650 or _OTHER_REQUEST.search(text) or not _PAST.search(text):
         return PracticalAnswer()
-    terms = _terms(text) - _OUTCOME_STOP
+    report = " ".join(reported_trial_sentences(text))
+    imagined = not report and _INVITED_SCENARIO.match(text.lstrip())
+    if imagined:
+        report = text
+    terms = _terms(report) - _OUTCOME_STOP
     if len(terms) < 2:
         return PracticalAnswer()
 
@@ -108,13 +155,14 @@ def _outcome_guidance(text, history, db, owner, session_key, current_id):
     now = timephrase.now()
     matches = [{"role": m.role, "content": m.content, "created_at": m.created_at}
                for m in history[-12:] if linked(m.role, m.content)]
-    if not matches and _OUTCOME_CUE.search(text):
+    if not matches and not imagined and _OUTCOME_CUE.search(report):
         rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=30), now)
         matches = [row for row in rows if linked(row["role"], row["content"])]
     # A shared topic across multiple proposals cannot establish which one was tried.
     if len(matches) != 1:
         return PracticalAnswer()
-    return PracticalAnswer(OUTCOME_GUIDANCE + "\n" + excerpt(matches[0], now.tzinfo))
+    guidance = IMAGINED_TRIAL_GUIDANCE if imagined else OUTCOME_GUIDANCE
+    return PracticalAnswer(guidance + "\n" + excerpt(matches[0], now.tzinfo))
 
 
 def _said(row):

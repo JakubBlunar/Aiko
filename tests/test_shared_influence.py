@@ -2,7 +2,10 @@ from contextlib import closing
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from app.core.conversation.shared_influence import check_influence, offered_directly
+from app.core.conversation.shared_influence import (
+    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, check_influence, offered_directly,
+    separate_trial_result,
+)
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.longitudinal_reasoning_replay import (
@@ -39,6 +42,15 @@ def test_volunteered_outcome_keeps_questions_and_unrelated_turns_on_normal_path(
     db.messages_in_range.assert_not_called()
 
 
+def test_trial_result_keeps_the_speakers_explanation_and_dependent_clauses():
+    action = "We used the cards."
+    result = "The handoff worked because the cards showed who went next."
+    assert separate_trial_result([action, result]) == [result]
+    for reports in ([action], [action, "They made the handoff easy."],
+                    ["We tried the cards, but the print was tiny.", result]):
+        assert not separate_trial_result(reports)
+
+
 def test_relaying_a_proposal_leaves_credit_with_its_source():
     assert offered_directly("assistant", "How about hanging the maps by the entrance?")
     assert not offered_directly("user", "How about hanging the maps by the entrance?")
@@ -46,6 +58,27 @@ def test_relaying_a_proposal_leaves_credit_with_its_source():
                  "We could try what you proposed for the maps.",
                  "How about using your idea for the maps?"):
         assert not offered_directly("assistant", text)
+
+
+def test_trial_match_uses_the_reported_part_of_a_mixed_update():
+    db = Mock()
+    history = [SimpleNamespace(role="assistant", content="We could use printed name cards.",
+                               created_at=NOW.isoformat())]
+
+    def guidance(text):
+        return check_influence(text, history, db, "sam", "sam:here", None).guidance
+
+    assert guidance("We used the printed name cards. We might try a bell next time.").startswith(
+        OUTCOME_GUIDANCE)
+    assert not guidance("The rehearsal ended early. We might try the printed name cards.")
+    assert not guidance("If we used the printed name cards, it might help. Everyone smiled.")
+    assert guidance("Imagine we used the printed name cards. Everyone smiled.").startswith(
+        IMAGINED_TRIAL_GUIDANCE)
+    assert guidance("Suppose we used the bell. In reality we used the printed name cards."
+                    ).startswith(OUTCOME_GUIDANCE)
+    assert not guidance("Imagine my surprise when I saw the printed name cards.")
+    assert not guidance("We tried the printed name cards. Could you draft a thank-you?")
+    db.messages_in_range.assert_not_called()
 
 
 def test_followup_resolves_current_topic_to_original_roles_and_dates(tmp_path):
