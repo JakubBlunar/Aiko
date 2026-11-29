@@ -53,6 +53,11 @@ class _MemoryState:
         self._dedupe_targets: set[str] = set()
         self._cap = 5000
 
+    def iter_by_kind(self, kind: str):
+        from types import SimpleNamespace
+
+        return [SimpleNamespace(**row) for row in self.rows.values() if row["kind"] == kind]
+
     def memory_store(self) -> object:
         # Truthy stand-in -- the endpoint's enabled check is just
         # ``session.memory_store is not None``.
@@ -212,6 +217,21 @@ def _build_client() -> tuple[TestClient, _MemoryState]:
     session.diary_count.side_effect = state.diary_count
     app = create_web_app(session)
     return TestClient(app), state
+
+
+def test_public_knowledge_browser_searches_both_public_kinds_and_retains_source():
+    client, state = _build_client()
+    state.add_memory("Which gallery did we visit?", kind="open_question")
+    state.add_memory("The gallery opened in 1950.", kind="knowledge")
+    record = state.add_memory("The gallery has a print collection.", kind="curiosity_finding")
+    record["memory"]["metadata"] = {"source_url": "https://gallery.example/prints"}
+    response = client.get("/api/knowledge", params={"q": "gallery", "limit": 1})
+    assert response.status_code == 200
+    page = response.json()
+    assert page["total"] == 2
+    assert [row["id"] for row in page["items"]] == [record["memory"]["id"]]
+    assert page["items"][0]["sources"] == ["https://gallery.example/prints"]
+    assert page["items"][0]["evidence"] == "URL only"
 
 
 class GetMemoriesEndpointTests(unittest.TestCase):

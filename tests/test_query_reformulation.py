@@ -1,6 +1,8 @@
 """Tests for the F6 privacy-preserving query reformulation helper."""
 from __future__ import annotations
 
+
+
 import unittest
 
 from app.core.memory.query_reformulation import (
@@ -8,6 +10,26 @@ from app.core.memory.query_reformulation import (
     make_reformulator,
     reformulate_query_for_search,
 )
+
+
+def test_private_rewriter_checks_the_actual_target_after_a_live_route_edit():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app.llm.llm_gate import GatedChatClient
+    from app.core.memory.query_reformulation import make_reformulator, private_planning_client
+
+    local = SimpleNamespace(base_url="http://localhost:11434", chat_stream=Mock(return_value=["q"]))
+    remote = SimpleNamespace(base_url="https://worker.example", chat_stream=Mock())
+    proxy = GatedChatClient(local, None, 1)
+    rewrite = make_reformulator(ollama=proxy, chat_model="test",
+                                private_client_provider=lambda: private_planning_client(proxy))
+    bound = private_planning_client(proxy)
+    proxy.retarget(remote, None)
+    assert rewrite("private note") is None
+    assert list(bound.chat_stream([])) == ["q"]
+    remote.chat_stream.assert_not_called()
+    proxy.retarget(local, None)
+    assert rewrite("private note") == "q"
 
 
 class ReformulateQueryTests(unittest.TestCase):

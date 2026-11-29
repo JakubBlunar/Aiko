@@ -1032,6 +1032,16 @@ class MemoryStore:
                     mem = self._mirror.get(mid)
                     if mem is None:
                         continue
+                    if (metadata or {}).get("supporting_quote") and kind in {
+                        "knowledge", "curiosity_finding",
+                    }:
+                        from app.core.memory.public_knowledge import KINDS, status
+
+                        if mem.kind not in KINDS or status(mem) != "current":
+                            continue
+                        if any((metadata or {}).get(key) != (mem.metadata or {}).get(key)
+                               for key in ("version", "region", "as_of")):
+                            continue
                     opposition = classify_pair(cleaned, mem.content)
                     if opposition is not None and opposition.label != HEURISTIC_NO:
                         intended = (metadata or {}).get("admission", {}).get("supersedes_memory_id")
@@ -1080,6 +1090,12 @@ class MemoryStore:
         meta_json = _encode_metadata(metadata)
         pinned_int = 1 if pinned else 0
         with self._lock:
+            if admission_key and conn.execute(
+                "SELECT id FROM memories WHERE json_extract(metadata, '$.admission_key') = ? "
+                "LIMIT 1",
+                (admission_key,),
+            ).fetchone():
+                return None
             with conn:
                 cursor = conn.execute(
                     "INSERT INTO memories ("
@@ -1348,6 +1364,8 @@ class MemoryStore:
         self,
         memory_id: int,
         *,
+        expected_claim_revision: str = "",
+        expected_question_revision: str = "",
         content: str | None = None,
         kind: str | None = None,
         salience: float | None = None,
@@ -1392,6 +1410,16 @@ class MemoryStore:
             if mem is None:
                 return None
 
+            if expected_question_revision:
+                from app.core.memory.research_evidence import question_revision
+
+                if question_revision(mem) != expected_question_revision:
+                    return None
+            if expected_claim_revision:
+                from app.core.memory.fact_check_queue import claim_revision
+
+                if claim_revision(mem) != expected_claim_revision:
+                    return None
             new_content = mem.content
             if content is not None:
                 cleaned = str(content).strip()

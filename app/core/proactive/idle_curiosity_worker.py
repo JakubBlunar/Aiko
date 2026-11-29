@@ -30,6 +30,10 @@ Design notes:
 """
 from __future__ import annotations
 
+from app.llm.search.diagnostics import count as count_research
+from app.llm.search.langsearch_usage import search_deferred
+from app.core.memory.research_evidence import question_revision
+
 import json
 import logging
 import re
@@ -98,7 +102,7 @@ _PROJECT_PROMPT = (
 # context. Mirrors the F1 fact-checker tuning.
 _MAX_SNIPPET_CHARS = 400
 _MAX_EXCERPTS = 3
-_DISTIL_MAX_TOKENS = 160
+_DISTIL_MAX_TOKENS = 360
 
 
 # Cap how much of any text we render in a single log line. The
@@ -162,6 +166,7 @@ class CuriosityAnswer:
     confidence: float
     source_indices: tuple[int, ...] = ()
     project_relevant: bool | None = None
+    support: dict | None = None
 
 
 class IdleCuriosityWorker:
@@ -187,12 +192,14 @@ class IdleCuriosityWorker:
         notify_memory_updated: Callable[[dict[str, Any]], None] | None = None,
         clock: Callable[[], datetime] | None = None,
         query_reformulator: Callable[[str], str | None] | None = None,
+        private_client_provider: Callable | None = None,
     ) -> None:
         self._memory_store = memory_store
         self._embedder = embedder
         self._ollama = ollama
         self._chat_model = chat_model
         self._web_search = web_search_tool
+        self._private_client = private_client_provider or (lambda: self._ollama)
         self._rate_limiter = rate_limiter
         self._cancel_event = cancel_event
         self._agent_settings = agent_settings
@@ -291,31 +298,25 @@ class IdleCuriosityWorker:
         if self._cancel_event.is_set():
             return {"skipped": True, "reason": "cancelled_before_start"}
         now = self._clock()
+
         question = self._pick_next_question(now=now)
         if question is None:
             return {"skipped": True, "reason": "no_unresolved_question"}
         from copy import deepcopy
 
         question = deepcopy(question)
-
-        if not self._rate_limiter.allow(now):
-            log.info(
-                "curiosity skip: rate limited (memory_id=%s question=%r)",
-                question.id,
-                _preview(question.content),
-            )
-            return {"skipped": True, "reason": "rate_limited"}
-
         log.info(
             "curiosity start: memory_id=%s question=%r",
             question.id,
             _preview(question.content),
         )
 
+        count_research("curiosity", "candidate")
         safe_query = self._scrub(
             question.content, already_neutral=bool(question.metadata.get("already_neutral")),
         )
         if safe_query is None:
+            count_research("curiosity", "privacy_refusal")
             log.info(
                 "curiosity skip: privacy gate dropped question "
                 "memory_id=%s",
@@ -329,6 +330,25 @@ class IdleCuriosityWorker:
             _preview(safe_query),
         )
 
+        from app.core.memory.public_knowledge import covered_answer
+
+        existing = covered_answer(self._memory_store, safe_query, question=question)
+        if existing is not None:
+            linked = self._mark_resolved(question, when=now, answer_memory_id=existing.id)
+            return {"checked": 0, "outcome": "already_answered" if linked else "question_changed",
+                    "memory_id": question.id, "answer_memory_id": existing.id}
+
+        if search_deferred(self._web_search):
+            count_research("curiosity", "provider_limit")
+            return {"skipped": True, "reason": "provider_limit"}
+        if not self._rate_limiter.allow(now):
+            log.info(
+                "curiosity skip: rate limited (memory_id=%s question=%r)",
+                question.id,
+                _preview(question.content),
+            )
+            return {"skipped": True, "reason": "rate_limited"}
+        count_research("curiosity", "submitted")
         search_t0 = time.monotonic()
         try:
             snippets = self._search(safe_query)
@@ -374,6 +394,7 @@ class IdleCuriosityWorker:
             return {"cancelled": True}
 
         if not snippets:
+            count_research("curiosity", "no_answer")
             self._mark_inconclusive(question, when=now, reason="no_results")
             return {
                 "checked": 1,
@@ -406,6 +427,7 @@ class IdleCuriosityWorker:
 
         unrelated = isinstance(project, dict) and answer.project_relevant is not True
         if not answer.answer or answer.confidence < 0.6 or unrelated:
+            count_research("curiosity", "no_answer")
             self._mark_inconclusive(
                 question,
                 when=now,
@@ -439,6 +461,7 @@ class IdleCuriosityWorker:
                 "memory_id": question.id,
                 "outcome": "write_failed",
             }
+        count_research("curiosity", "accepted")
         resolved = self._mark_resolved(
             question,
             when=now,
@@ -492,6 +515,8 @@ class IdleCuriosityWorker:
         out: list["Memory"] = []
         for mem in candidates_sorted:
             metadata = mem.metadata or {}
+            if metadata.get("research_project") and self._private_client() is None:
+                continue
             if not researchable_question(mem.content or "", metadata):
                 continue
             if metadata.get("curiosity_resolved_at"):
@@ -518,6 +543,10 @@ class IdleCuriosityWorker:
     ) -> "Memory | None":
         """Oldest unresolved ``open_question`` not in cooldown."""
         eligible = self._eligible_questions(now=now)
+        if eligible:
+            oldest = _parse_iso(eligible[0].created_at)
+            if oldest and now - oldest >= timedelta(days=1):
+                return eligible[0]
         return next((
             question for question in eligible
             if question.metadata.get("research_origin") == "pursuit"
@@ -602,10 +631,15 @@ class IdleCuriosityWorker:
             f"[{index}] {s['title']} ({s['url']}): {s['snippet']}"
             for index, s in enumerate(snippets[:_MAX_EXCERPTS])
         )
+        from app.core.memory.research_evidence import ADMISSION_RULE
+
         user_content = _USER_TEMPLATE.format(
             question=safe_query,
             excerpts=excerpts_text,
         )
+        client = self._private_client() if project is not None else self._ollama
+        if client is None:
+            return None
         if project is not None:
             # This is local purpose context, never part of the public search query.
             purpose = {key: str(project.get(key) or "")[:200]
@@ -618,6 +652,7 @@ class IdleCuriosityWorker:
             {"role": "system", "content": (
                 timephrase.today_anchor() + "\n" + timephrase.STORED_TEXT_TIME_RULE
                 + "\n" + (_PROJECT_PROMPT if project is not None else _SYSTEM_PROMPT)
+                + "\n" + ADMISSION_RULE
             )},
             {"role": "user", "content": user_content},
         ]
@@ -631,7 +666,7 @@ class IdleCuriosityWorker:
             )
         chunks: list[str] = []
         try:
-            stream = self._ollama.chat_stream(
+            stream = client.chat_stream(
                 messages,
                 options={"num_predict": _DISTIL_MAX_TOKENS},
                 model=self._chat_model,
@@ -654,10 +689,10 @@ class IdleCuriosityWorker:
             len(raw),
             _preview(raw),
         )
-        return self._parse_answer(raw)
+        return self._parse_answer(raw, snippets=snippets)
 
     @staticmethod
-    def _parse_answer(raw: str) -> CuriosityAnswer | None:
+    def _parse_answer(raw: str, *, snippets=None) -> CuriosityAnswer | None:
         text = raw.strip()
         match = _JSON_OBJECT_RE.search(text)
         if match is None:
@@ -674,9 +709,13 @@ class IdleCuriosityWorker:
         except (TypeError, ValueError):
             conf = 0.0
         conf = max(0.0, min(1.0, conf))
+        from app.core.memory.research_evidence import admitted_passage
+
+        indices = source_indices(parsed.get("source_indices"))
+        support = admitted_passage(parsed, snippets, indices) if snippets is not None else None
         return CuriosityAnswer(
-            answer=answer, confidence=conf,
-            source_indices=source_indices(parsed.get("source_indices")),
+            answer=answer, confidence=conf, support=support,
+            source_indices=tuple(support["source_indices"]) if support else (),
             project_relevant=(parsed.get("project_relevant")
                               if type(parsed.get("project_relevant")) is bool else None),
         )
@@ -719,11 +758,15 @@ class IdleCuriosityWorker:
                 salience=0.65,
                 confidence=confidence,
                 tier="long_term",
-                skip_dedupe=question.metadata.get("research_origin") == "pursuit",
+                # A similar finding for a different question cannot own this link.
+                # The admission key deduplicates retries of this exact revision.
+                skip_dedupe=True,
                 metadata={
+                    "admission_key": f"curiosity:{question.id}:{question_revision(question)}",
                     "source_open_question_id": int(question.id),
                     "source_query": safe_query[:200],
                     "discovered_at": now.isoformat(),
+                    **(answer.support or {}),
                     **evidence,
                     "source_question_revision": question_revision(question),
                     **{
@@ -766,6 +809,7 @@ class IdleCuriosityWorker:
         try:
             updated = self._memory_store.update(
                 question.id,
+                expected_question_revision=question_revision(question),
                 metadata={
                     "curiosity_resolved_at": when.isoformat(),
                     "curiosity_answer_memory_id": int(answer_memory_id),
@@ -802,6 +846,7 @@ class IdleCuriosityWorker:
         try:
             self._memory_store.update(
                 question.id,
+                expected_question_revision=question_revision(question),
                 metadata={
                     "curiosity_inconclusive_at": when.isoformat(),
                     "curiosity_inconclusive_reason": reason,
@@ -825,6 +870,7 @@ class IdleCuriosityWorker:
         try:
             self._memory_store.update(
                 question.id,
+                expected_question_revision=question_revision(question),
                 metadata={
                     "curiosity_skipped": reason,
                     "curiosity_skipped_at": when.isoformat(),

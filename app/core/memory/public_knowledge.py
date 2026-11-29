@@ -25,14 +25,35 @@ def status(row):
     meta = getattr(row, "metadata", None) or {}
     if not eligible(row):
         return "superseded"
-    if (meta.get("flags") or {}).get("conflict"):
+    flags = meta.get("flags")
+    if isinstance(flags, dict) and flags.get("conflict"):
         return "disputed"
     if getattr(row, "tier", "") == "archive":
         return "archived"
     through = meta.get("valid_until") or getattr(row, "relevance_until", None)
-    if through and str(through)[:10] < timephrase.utcnow().date().isoformat():
+    today = timephrase.utcnow().date().isoformat()
+    if meta.get("claim_scope") == "dated" and not through and str(meta.get("as_of") or "") < today:
+        return "historical"
+    if through and str(through)[:10] < today:
         return "expired"
     return "current"
+
+
+def usable_for(row, question):
+    meta = getattr(row, "metadata", None) or {}
+    region = str(meta.get("region") or "").casefold()
+    place = re.search(r"\b(?:in|within|across) (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)*)", question)
+    if region and place and place[1].casefold() != region:
+        return False
+    version = str(meta.get("version") or "")
+    requested = re.search(r"\b(?:version|edition|v)\s*(\d+(?:\.\d+)*)\b", question, re.I)
+    if version and requested and requested[1] not in re.findall(r"\d+(?:\.\d+)*", version):
+        return False
+    state = status(row)
+    if state == "current":
+        return True
+    as_of = (getattr(row, "metadata", None) or {}).get("as_of")
+    return bool(state in {"historical", "expired"} and as_of and as_of in question)
 
 
 def _http_url(value):
@@ -53,28 +74,73 @@ def describe(row):
         if _http_url(url) and url not in sources:
             sources.append(url)
     evidence = "excerpt-backed" if urls and sources else "URL only" if sources else "untraced"
+    passage = meta.get("supporting_quote") or ""
+    if not passage and evidence == "excerpt-backed":
+        from app.core.memory.research_evidence import source_indices
+
+        evidence_rows = meta["research_evidence"]
+        passage = next((evidence_rows[i].get("snippet", "")
+                        for i in source_indices(meta.get("supporting_source_indices"))
+                        if i < len(evidence_rows) and isinstance(evidence_rows[i], dict)), "")
     return {"id": getattr(row, "id", None), "claim": getattr(row, "content", ""),
             "status": status(row),
             "question": meta.get("source_query") or meta.get("topic") or "",
             "sources": sources, "evidence": evidence,
             "retrieved": meta.get("retrieved_at") or meta.get("learned_at") or "",
             "scope": meta.get("claim_scope") or "", "as_of": meta.get("as_of") or "",
-            "passage": meta.get("supporting_quote") or ""}
+            "region": meta.get("region") or "", "version": meta.get("version") or "",
+            "passage": passage}
 
 
-def prompt_line(row):
+def source_label(row):
     item = describe(row)
     source = ", ".join(urlsplit(url).hostname or "" for url in item["sources"])
-    details = [item["evidence"], source, item["scope"]]
+    details = [item["evidence"], source, item["scope"], item["region"], item["version"]]
     if item["as_of"]:
         details.append("as of " + item["as_of"])
     elif item["retrieved"]:
         details.append("retrieved " + item["retrieved"][:10])
-    return f"{item['claim']} [{', '.join(filter(None, details))}]"
+    return ", ".join(filter(None, details))
+
+
+def prompt_line(row):
+    return f"{row.content} [{source_label(row)}]"
 
 
 def rows(store):
     return chain.from_iterable(store.iter_by_kind(kind) for kind in KINDS)
+
+
+def without_rendered_claims(block, context):
+    """Avoid repeating whole grounding bullets already present in the selected RAG text."""
+    head, *lines = block.splitlines()
+    if not lines or not all(line.startswith("- ") for line in lines):
+        return block
+    kept = [line for line in lines if line[2:].rsplit(" [", 1)[0] not in context]
+    return "\n".join([head, *kept]) if kept else ""
+
+
+def covered_answer(store, query, *, question=None):
+    """Reuse exact public questions. Recover an interrupted finding link by revision."""
+    from app.core.memory.research_evidence import question_revision
+
+    wanted = " ".join(query.casefold().split()).rstrip("?.")
+    revision = question_revision(question) if question is not None else None
+    matches = []
+    for row in rows(store):
+        meta = row.metadata or {}
+        if status(row) != "current" or not supporting_urls(meta):
+            continue
+        if (revision and meta.get("source_open_question_id") == question.id
+                and meta.get("source_question_revision") == revision):
+            return row
+        if (not meta.get("supporting_quote") or meta.get("claim_scope") != "stable"
+                or (question is not None and question.metadata.get("research_project"))):
+            continue
+        known = " ".join(str(meta.get("source_query") or "").casefold().split()).rstrip("?.")
+        if known == wanted:
+            matches.append(row)
+    return matches[0] if len(matches) == 1 else None
 
 
 def browse(store, query, offset, limit):

@@ -341,6 +341,11 @@ class GatedChatClient:
         self._target = (inner, gate, self._priority)
         self._routing_revision += 1
 
+    def bind_target(self) -> GatedChatClient:
+        """Keep this call on one provider and its gate while the live route can change."""
+        inner, gate, priority = self._target
+        return GatedChatClient(inner, gate, priority, name=self._name)
+
     @property
     def routing_revision(self):
         return self._routing_revision

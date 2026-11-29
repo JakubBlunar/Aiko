@@ -91,10 +91,11 @@ class _StubOllamaClient:
             "facts": [
                 {
                     "text": (
-                        "Italian roast is one of the darkest common roast "
-                        "levels, producing a bittersweet, smoky flavour."
+                        "Italian roast is a very dark roast level."
                     ),
-                    "confidence": 0.8, "source_indices": [0],
+                    "confidence": 0.8, "source_indices": [0], "answers_question": True,
+                    "claim_scope": "stable",
+                    "supporting_quote": "Italian roast is a very dark roast level",
                 },
             ],
         }
@@ -736,6 +737,13 @@ class TestDistilAndStore(unittest.TestCase):
     clustering, no rate limiter, and above all no second search.
     """
 
+    def _episode_world(self):
+        return _build_world(facts_json={"facts": [{
+            "text": "Dandadan season two ran for twelve episodes.", "confidence": 0.8,
+            "source_indices": [0], "answers_question": True, "claim_scope": "stable",
+            "supporting_quote": "The second season ran for twelve episodes.",
+        }]})
+
     _SNIPPETS = [
         {
             "title": "Dandadan season 2",
@@ -745,7 +753,7 @@ class TestDistilAndStore(unittest.TestCase):
     ]
 
     def test_writes_a_knowledge_row_without_searching_again(self) -> None:
-        world = _build_world()
+        world = self._episode_world()
         written = world["worker"].distil_and_store(
             "Dandadan season 2 episode count", self._SNIPPETS,
         )
@@ -757,7 +765,7 @@ class TestDistilAndStore(unittest.TestCase):
         )
 
     def test_stores_provenance_from_the_hits(self) -> None:
-        world = _build_world()
+        world = self._episode_world()
         world["worker"].distil_and_store(
             "Dandadan season 2 episode count", self._SNIPPETS,
         )
@@ -772,19 +780,19 @@ class TestDistilAndStore(unittest.TestCase):
         self.assertTrue(str(meta.get("cluster_key", "")).startswith("brain_tool:"))
 
     def test_row_is_long_term_so_rag_can_find_it_later(self) -> None:
-        world = _build_world()
+        world = self._episode_world()
         world["worker"].distil_and_store("topic", self._SNIPPETS)
         row = world["memory_store"].iter_by_kind("knowledge")[0]
         self.assertEqual(row.tier, "long_term")
 
     def test_notifies_the_memory_listener(self) -> None:
-        world = _build_world()
+        world = self._episode_world()
         world["worker"].distil_and_store("topic", self._SNIPPETS)
         self.assertEqual(len(world["added_calls"]), 1)
 
     def test_raw_snippets_are_never_stored_verbatim(self) -> None:
         # The whole point of distilling: raw search text would pollute RAG.
-        world = _build_world()
+        world = self._episode_world()
         world["worker"].distil_and_store("topic", self._SNIPPETS)
         contents = [
             r.content for r in world["memory_store"].iter_by_kind("knowledge")
@@ -821,7 +829,7 @@ class TestDistilAndStore(unittest.TestCase):
         )
 
     def test_second_identical_search_dedupes(self) -> None:
-        world = _build_world()
+        world = self._episode_world()
         first = world["worker"].distil_and_store("topic", self._SNIPPETS)
         second = world["worker"].distil_and_store("topic", self._SNIPPETS)
         self.assertEqual(first, 1)

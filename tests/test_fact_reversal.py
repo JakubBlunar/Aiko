@@ -120,7 +120,10 @@ def _apply(
     memory_id: int,
     verdict: Verdict,
 ) -> None:
-    claim = SimpleNamespace(memory_id=memory_id, claim_kind="fact")
+    from app.core.memory.fact_check_queue import ClaimItem
+
+    claim = ClaimItem(memory_id=memory_id, claim_kind="fact", claim_text="largest planet",
+                      enqueued_at="2026-11-29T00:00:00+00:00")
     # This file tests the surfaced reversal bar after an attributed public
     # check. Missing/wrong-role source cases are covered by grounding tests.
     worker._apply_verdict(claim, replace(verdict, scope="world", supporting_source_indices=(0,)),

@@ -439,12 +439,20 @@ class MemoryFacadeMixin(MemoryReadsMixin):
 
         from app.core.memory.fact_check_privacy import (
             classify_memory_for_fact_check,
+            scrub_claim_for_search,
             web_safe_probe,
         )
 
         user_names = self._fact_check_user_names()
         assistant_name = self._fact_check_assistant_name()
+        from app.core.memory.fact_check_queue import claim_revision
+
         kind = str(_memory_field(memory, "kind", "")).lower()
+        revision = claim_revision(memory)
+        meta = _memory_field(memory, "metadata", {}) or {}
+        urgent = bool((meta.get("flags") or {}).get("conflict")
+                      or _memory_field(memory, "relevance_until")
+                      or _memory_field(memory, "last_used_at"))
         if kind == "knowledge_gap":
             meta = _memory_field(memory, "metadata", None) or {}
             question = (
@@ -462,7 +470,9 @@ class MemoryFacadeMixin(MemoryReadsMixin):
             # simply doesn't get a queue entry; the user can still resolve
             # it manually. The raw question is what gets stored, so this
             # is a gate, not a rewrite.
-            if not web_safe_probe(
+            if not scrub_claim_for_search(
+                question, user_names=user_names, assistant_name=assistant_name, require_intact=True,
+            ) and not web_safe_probe(
                 question,
                 user_names=user_names,
                 assistant_name=assistant_name,
@@ -479,7 +489,7 @@ class MemoryFacadeMixin(MemoryReadsMixin):
             queue.enqueue(
                 memory_id=int(memory_id),
                 claim_text=question,
-                claim_kind="knowledge_gap",
+                claim_kind="knowledge_gap", revision=revision,
             )
             log.info(
                 "fact-check enqueued: kind=knowledge_gap memory_id=%s",
@@ -497,33 +507,32 @@ class MemoryFacadeMixin(MemoryReadsMixin):
             user_names=user_names,
             assistant_name=assistant_name,
         )
-        if decision.personal:
-            # The classify call already logged the BLOCK at INFO with
-            # reason + preview; this line gives the enqueue-side
-            # context (memory_id) so an audit can correlate the two
-            # in ``data/app.log``.
-            log.info(
-                "fact-check enqueue skip: personal memory_id=%s reason=%s",
-                memory_id,
-                decision.reason,
-            )
+        if decision.personal and (kind not in {"fact", "knowledge"} or decision.reason not in {
+            "first_person_pronoun", "user_name", "assistant_name", "phone",
+        }):
             return
 
         from app.core.memory.claim_extractor import find_claims
 
         enqueued = 0
         skipped = 0
+        sentences = set()
         for claim in find_claims(content):
+            if claim.sentence in sentences:
+                continue
+            if decision.personal and claim.sentence.lower().startswith((
+                "he ", "she ", "they ", "it ", "his ", "her ", "their ", "this ", "that ",
+            )):
+                continue
             # Belt-and-braces: even after the memory cleared the
             # classifier, individual claim spans (especially
             # proper_noun) can still be personal. Re-check each span and
             # drop the ones the gate refuses. The span is queued verbatim
             # (the search-time path does its own scrubbing), so this only
             # needs the yes/no answer.
-            if not web_safe_probe(
-                claim.text,
-                user_names=user_names,
-                assistant_name=assistant_name,
+            if not scrub_claim_for_search(
+                claim.sentence, user_names=user_names, assistant_name=assistant_name,
+                require_intact=True,
             ):
                 skipped += 1
                 continue
@@ -531,8 +540,10 @@ class MemoryFacadeMixin(MemoryReadsMixin):
                 memory_id=int(memory_id),
                 claim_text=claim.text,
                 claim_kind=claim.kind,
-                claim_sentence=claim.sentence,
+                claim_sentence=claim.sentence, revision=revision,
+                partial=claim.sentence != content, urgent=urgent,
             )
+            sentences.add(claim.sentence)
             enqueued += 1
         if enqueued or skipped:
             log.info(

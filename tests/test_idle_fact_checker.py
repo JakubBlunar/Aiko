@@ -206,7 +206,8 @@ def _build_world(
     )
     web_search = _StubWebSearch()
     ollama = _StubOllamaClient(
-        verdict_json={"scope": "world", "supporting_source_indices": [0],
+        verdict_json={"scope": "world", "supporting_source_indices": [0], "claim_scope": "stable",
+                      "supporting_quote": "Python 3.12 was released on October 2, 2023",
                       **(verdict_json or {"verdict": "support", "delta": 0.1, "rewrite": None})},
         cancel_during_stream=cancel_during_stream,
     )
@@ -645,6 +646,36 @@ class TestVerdictParser(unittest.TestCase):
 
 
 class TestVerdictApplication(unittest.TestCase):
+    def test_edit_during_lookup_does_not_apply_old_verdict(self):
+        from unittest.mock import patch
+        from app.core.memory.fact_check_queue import claim_revision
+
+        world = _build_world()
+        store = world["memory_store"]
+        mid = _add_fact(store, world["embedder"], "The museum opened in 1990.")
+        world["queue"].enqueue(memory_id=mid, claim_text="museum opening date", claim_kind="year",
+                               revision=claim_revision(store.get(mid)))
+        original = world["web_search"].run
+
+        def edit_then_search(args):
+            store.update(mid, content="The museum changed its exhibition in 1995.")
+            return original(args)
+
+        with patch.object(world["web_search"], "run", side_effect=edit_then_search):
+            assert world["worker"].run()["stale_claim"]
+        assert "fact_check_evidence" not in store.get(mid).metadata
+
+    def test_provider_outage_retries_are_bounded(self):
+        world = _build_world()
+        mid = _add_fact(world["memory_store"], world["embedder"], "The library opened in 1994.")
+        world["queue"].enqueue(memory_id=mid, claim_kind="year", claim_text="library opening date")
+        from unittest.mock import patch
+
+        with patch.object(world["web_search"], "run", side_effect=RuntimeError("offline")):
+            for _ in range(3):
+                assert world["worker"].run()["error"] == "search_failed"
+        assert world["worker"].run()["reason"] == "empty_queue"
+
     def test_support_bumps_confidence_and_stamps_last_verified_at(self) -> None:
         world = _build_world(
             verdict_json={
@@ -675,6 +706,11 @@ class TestVerdictApplication(unittest.TestCase):
         assert after is not None
         self.assertGreater(after.confidence, before_conf)
         self.assertIn("last_verified_at", after.metadata)
+        supported_conf = after.confidence
+        world["queue"].enqueue(memory_id=mem_id, claim_text="Python 3.12 released 2023",
+                               claim_kind="year")
+        self.assertEqual(world["worker"].run().get("verdict"), "support")
+        self.assertEqual(memory_store.get(mem_id).confidence, supported_conf)
 
     def test_contradict_drops_confidence_and_sets_conflict_flag(self) -> None:
         world = _build_world(
@@ -885,6 +921,21 @@ class TestCancellation(unittest.TestCase):
 
 
 class TestGapResolution(unittest.TestCase):
+    def test_failed_gap_link_recovers_without_searching_twice(self):
+        from unittest.mock import patch
+
+        world = _build_world(verdict_json={"verdict": "support", "delta": 0.1,
+                                           "rewrite": "Python 3.12 shipped in October 2023."})
+        gaps = world["knowledge_gap_store"]
+        gap = gaps.add_gap(topic="Python", question="When did Python 3.12 ship?")
+        world["queue"].enqueue(memory_id=gap.id, claim_kind="knowledge_gap",
+                               claim_text=gap.metadata["question"])
+        with patch.object(gaps, "mark_resolved", return_value=False):
+            assert world["worker"].run()["resolution_deferred"]
+        assert world["worker"].run()["resolved_gap"]
+        assert len(world["web_search"].calls) == 1
+        assert len(world["memory_store"].iter_by_kind("knowledge")) == 1
+
     def test_support_verdict_on_gap_writes_answer_and_resolves(self) -> None:
         world = _build_world(
             verdict_json={

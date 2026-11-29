@@ -112,15 +112,14 @@ class LangSearchProvider:
     """LangSearch hybrid web search (``POST /v1/web-search``).
 
     Maps each ``data.webPages.value[]`` row onto :class:`SearchResult`,
-    preferring the long-text ``summary`` (when ``summary=true``) over the
-    short ``snippet`` so the downstream distillation has richer context.
+    preferring bounded page text when requested, with legacy summary and snippet support.
     Raises on transport error, non-2xx HTTP, or a non-200 ``code`` in the
     response envelope so :class:`FallbackProvider` can take over.
     """
 
     name = "langsearch"
 
-    # Process-wide spacing gate. LangSearch caps at ~1 request/second, and
+    # Process-wide spacing gate for the configured account. The
     # several independent callers (F1 / G3 / F9 workers + the brain's
     # web_search tool) can each build their own provider instance, so the
     # throttle state lives on the class — shared across every instance —
@@ -138,9 +137,11 @@ class LangSearchProvider:
         count: int = 10,
         timeout_seconds: float = 12.0,
         min_interval_seconds: float = 1.1,
+        usage=None,
     ) -> None:
         if not api_key:
             raise ValueError("LangSearchProvider requires a non-empty api_key")
+        self.usage = usage if usage is not None else account_usage
         self._api_key = api_key
         self._summary = bool(summary)
         self._freshness = (
@@ -184,9 +185,9 @@ class LangSearchProvider:
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
-        account_usage.check()
+        self.usage.check()
         self._throttle()
-        account_usage.check()
+        self.usage.check()
         resp = requests.post(
             _LANGSEARCH_URL,
             json=payload,
@@ -198,7 +199,7 @@ class LangSearchProvider:
                 error = resp.json()
             except ValueError:
                 error = {}
-            raise account_usage.limited(
+            raise self.usage.limited(
                 str(error.get("message") or error.get("msg") or "") if isinstance(error, dict)
                 else "", resp.headers.get("Retry-After"),
             )
@@ -208,13 +209,13 @@ class LangSearchProvider:
             raise ValueError("langsearch: unexpected response body")
         code = body.get("code")
         if str(code) == "429":
-            raise account_usage.limited(str(body.get("message") or body.get("msg") or ""),
+            raise self.usage.limited(str(body.get("message") or body.get("msg") or ""),
                                         getattr(resp, "headers", {}).get("Retry-After"))
         if code is not None and int(code) != 200:
             raise ValueError(
                 f"langsearch: api error code={code} msg={body.get('msg')!r}"
             )
-        account_usage.success(body.get("usage"))
+        self.usage.success(body.get("usage"))
         return self._parse(body)[:count]
 
     @staticmethod
@@ -293,7 +294,7 @@ def resolve_api_key(api_key: str, api_key_env: str) -> str:
     return ""
 
 
-def build_search_provider(settings: "SearchSettings | None") -> SearchProvider:
+def build_search_provider(settings: "SearchSettings | None", *, usage=None) -> SearchProvider:
     """Pick a provider from settings.
 
     Returns DuckDuckGo when ``provider != "langsearch"`` or no API key is
@@ -318,7 +319,7 @@ def build_search_provider(settings: "SearchSettings | None") -> SearchProvider:
         )
         return ddg
     langsearch = LangSearchProvider(
-        api_key=key,
+        api_key=key, usage=usage,
         summary=bool(getattr(settings, "langsearch_summary", True)),
         freshness=str(getattr(settings, "langsearch_freshness", "noLimit")),
         count=int(getattr(settings, "langsearch_count", 10)),
@@ -333,7 +334,7 @@ def build_search_provider(settings: "SearchSettings | None") -> SearchProvider:
 
 
 def build_brain_search_provider(
-    settings: "SearchSettings | None",
+    settings: "SearchSettings | None", *, usage=None,
 ) -> SearchProvider:
     """Pick a provider for the D3 brain lane (the synchronous tool).
 
@@ -370,7 +371,7 @@ def build_brain_search_provider(
         )
         return DuckDuckGoProvider()
     return LangSearchProvider(
-        api_key=key,
+        api_key=key, usage=usage,
         summary=bool(getattr(settings, "langsearch_summary", True)),
         freshness=str(getattr(settings, "langsearch_freshness", "noLimit")),
         count=int(getattr(settings, "langsearch_count", 10)),

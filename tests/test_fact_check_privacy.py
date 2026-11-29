@@ -445,7 +445,8 @@ class _StubWebSearch:
 class _StubOllamaClient:
     verdict_json: dict[str, Any] = field(
         default_factory=lambda: {
-            "verdict": "support",
+            "verdict": "support", "supporting_source_indices": [0],
+            "supporting_quote": "Python 3.12 released October 2023",
             "delta": 0.1,
             "rewrite": None,
         }
@@ -761,6 +762,14 @@ class TestEnqueueAcceptsBothPayloadShapes(unittest.TestCase):
             kind="knowledge",
             content="Trine 2 was developed by Frozen Byte and published in 2011.",
         )
+
+    def test_mixed_fact_queues_only_the_independent_public_proposition(self):
+        row = _MemoryRow(20, "fact", "I enjoyed the film. The film My Neighbor Totoro "
+                         "premiered in Japan in 1988.")
+        self.harness._maybe_enqueue_claims(row)
+        items = self.queue.peek_all()
+        assert len(items) == 1 and items[0].partial and items[0].revision
+        assert items[0].claim_sentence == "The film My Neighbor Totoro premiered in Japan in 1988."
 
     def test_object_payload_enqueues(self) -> None:
         self.harness._maybe_enqueue_claims(self._row())

@@ -113,6 +113,9 @@ def _build_curiosity_prompt(
             "  - \"Maybe bring up how much of chess opening theory looks "
             "like memorised superstition.\"\n"
             "\n"
+            "If your own curiosity is a specific factual unknown a public source could settle, "
+            "you may instead write one standalone question beginning with Research:. Name the "
+            "subject and keep any edition or region. Leave private context out. "
             "Output ONLY the sentence. No quotes, no JSON, no preamble."
         )
     if quiet_interest:
@@ -395,6 +398,9 @@ class CuriosityWorker:
         if not cleaned:
             self._stats["skipped_no_topic"] += 1
             return None
+        research = mode == MODE_SUBJECT and cleaned.startswith("Research: ")
+        if research:
+            cleaned = cleaned.removeprefix("Research: ")
         if timephrase.has_relative_deictic(cleaned):
             self._stats["skipped_relative_time"] += 1
             return None
@@ -427,9 +433,11 @@ class CuriosityWorker:
                 confidence=.5,
                 metadata={
                     "curiosity_mode": mode,
-                    "curiosity_purpose": "ask_user" if mode == MODE_PERSON else "subject",
+                    "curiosity_purpose": ("research" if research else
+                                          "ask_user" if mode == MODE_PERSON else "conversation"),
                     "memory_origin": {"subject": "aiko", "mode": "question"
-                        if mode == MODE_PERSON else "intention", "writer": "curiosity_worker",
+                        if mode == MODE_PERSON or research else "intention",
+                        "writer": "curiosity_worker",
                         "domain": "conversation", "version": 1},
                     **context.metadata(),
                 },
@@ -548,6 +556,8 @@ def _clean_curiosity_output(
         return ""
     name = (user_display_name or "the user").strip().lower() or "the user"
     if mode == MODE_SUBJECT:
+        if text.startswith("Research: ") and text.endswith("?") and len(text) <= 220:
+            return text
         expected_prefix, salvage_phrase = "maybe bring up", "bring up"
     else:
         expected_prefix = f"maybe ask {name}"

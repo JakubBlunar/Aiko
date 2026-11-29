@@ -8,14 +8,15 @@ from typing import Any
 
 import numpy as np
 
-from app.core.memory.public_knowledge import status
+from app.core.memory.public_knowledge import usable_for
 from app.llm.embedder import cosine_similarity
 
 
-def rank_knowledge(
-    rows: Iterable[Any], query: np.ndarray, *, threshold: float, limit: int, return_rows=False,
-) -> tuple[list[tuple[float, str]], int]:
-    """Return at most limit texts, preferring earlier rows on equal scores."""
+def lookup_knowledge(
+    rows: Iterable[Any], query: np.ndarray, *, threshold: float, limit: int,
+    question: str = "",
+) -> tuple[list[tuple[float, Any]], int]:
+    """Return distinct eligible source rows, preferring earlier rows on equal scores."""
     if limit <= 0:
         return [], 0
     try:
@@ -30,7 +31,7 @@ def rank_knowledge(
     candidates = 0
     winners = {}
     for order, memory in enumerate(rows):
-        if status(memory) != "current":
+        if not usable_for(memory, question):
             continue
         embedding = getattr(memory, "embedding", None)
         if embedding is None or getattr(embedding, "size", 0) == 0:
@@ -59,8 +60,7 @@ def rank_knowledge(
             winners.pop(evicted, None)
 
         selected[key] = rank
-        if return_rows:
-            winners[key] = memory
+        winners[key] = memory
         heapq.heappush(heap, rank)
         # Replacing an existing text leaves its old rank stale. Discard stale
         # roots and cap the physical heap even if duplicates keep improving.
@@ -71,5 +71,9 @@ def rank_knowledge(
             heapq.heapify(heap)
 
     ranked = sorted(selected.values(), reverse=True)
-    return [(score, winners[text.lower()] if return_rows else text)
-            for score, _, text in ranked], candidates
+    return [(score, winners[text.lower()]) for score, _, text in ranked], candidates
+
+
+def rank_knowledge(rows, query, *, threshold, limit):
+    ranked, count = lookup_knowledge(rows, query, threshold=threshold, limit=limit)
+    return [(score, row.content.strip()) for score, row in ranked], count

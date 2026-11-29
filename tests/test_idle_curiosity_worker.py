@@ -104,7 +104,9 @@ class _StubOllamaClient:
                 "The violin originated in northern Italy in the early "
                 "16th century."
             ),
-            "confidence": 0.85, "source_indices": [0],
+            "confidence": 0.85, "source_indices": [0], "answers_question": True,
+            "claim_scope": "stable",
+            "supporting_quote": "The violin originated in northern Italy in the early 16th century",
         }
     )
     raise_on_call: bool = False
@@ -180,7 +182,9 @@ def _build_world(
                 "The violin originated in northern Italy in the early "
                 "16th century."
             ),
-            "confidence": 0.85, "source_indices": [0],
+            "confidence": 0.85, "source_indices": [0], "answers_question": True,
+            "claim_scope": "stable",
+            "supporting_quote": "The violin originated in northern Italy in the early 16th century",
         },
     )
     cancel_event = threading.Event()
@@ -407,10 +411,33 @@ class TestQuestionSelection(unittest.TestCase):
 
 
 class TestRunSuccessPath(unittest.TestCase):
+    def test_interrupted_link_is_recovered_without_another_provider_call(self):
+        from unittest.mock import patch
+
+        world = _build_world()
+        _seed_open_question(world["memory_store"], world["embedder"], "When did violins originate?")
+        with patch.object(world["worker"], "_mark_resolved", return_value=False):
+            world["worker"].run()
+        assert world["worker"].run()["outcome"] == "already_answered"
+        assert len(world["web_search"].calls) == 1
+
+    def test_remote_worker_skips_private_project_purpose_before_search(self) -> None:
+        world = _build_world()
+        worker = world["worker"]
+        worker._private_client = lambda: None
+        store = world["memory_store"]
+        qid = _seed_open_question(store, world["embedder"], "How do map folds work?")
+        store.update(qid, metadata={"research_project": {"artifact": "private sketchbook"}},
+                     metadata_merge=True)
+        assert worker.run()["reason"] == "no_unresolved_question"
+        assert not world["web_search"].calls
+
     def test_pursuit_origin_and_attributed_evidence_reach_the_result_reader(self) -> None:
         world = _build_world(answer_json={
             "answer": "The violin originated in northern Italy.",
-            "confidence": 0.85, "source_indices": [0],
+            "confidence": 0.85, "source_indices": [0], "answers_question": True,
+            "claim_scope": "stable",
+            "supporting_quote": "The violin originated in northern Italy in the early 16th century",
         })
         store = world["memory_store"]
         question_id = _seed_open_question(

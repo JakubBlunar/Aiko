@@ -153,13 +153,14 @@ _PRIVATE_TIME_TOKENS: frozenset[str] = frozenset(
 # evidence of a title, and private identifiers are checked independently.
 _PUBLIC_WORK_CUE = (
     r"\b(?:anime|manga|film|movie|novel|book|song|album|video game|"
-    r"plot summary|episode count|release date|soundtrack|cast list)\b"
+    r"plot summary|episode count|release date|premiere(?:d|s)?|publication date|"
+    r"soundtrack|cast list)\b"
 )
 _PUBLIC_WORK_RE = re.compile(_PUBLIC_WORK_CUE, re.IGNORECASE)
 _TITLE_POSSESSIVE_RE = re.compile(
     r"(?<!\S)[^\w\s]*(?:My|Our|Your)\b"
     r"(?=(?:\s+[A-Z][^\W\d_][\w'’-]*)+[^\w\s]*(?:\s*$|\s+(?i:"
-    + _PUBLIC_WORK_CUE + r")))",
+    + _PUBLIC_WORK_CUE + r"|was (?:released|published)|premiered|released)))",
 )
 _PERSONAL_POSSESSIVE_RE = re.compile(
     r"\b(?:my|our|your)\s+(?:favou?rite|girlfriend|boyfriend|partner|"

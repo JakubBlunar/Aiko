@@ -188,7 +188,7 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             log.debug("knowledge-grounding: embed failed", exc_info=True)
             return ""
 
-        from app.core.memory.knowledge_grounding import rank_knowledge
+        from app.core.memory.knowledge_grounding import lookup_knowledge
 
         mem_settings = self._memory_settings
         threshold = float(
@@ -204,12 +204,15 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
                 )
             ),
         )
-        scored, candidate_count = rank_knowledge(
+        scored, candidate_count = lookup_knowledge(
             chain(knowledge, findings), qvec, threshold=threshold,
-            limit=max_items, return_rows=True,
+            limit=max_items, question=text,
         )
         if not scored:
             return ""
+        from app.llm.search.diagnostics import count
+
+        count("grounding", "retrieved", len(scored))
         bullets = [f"- {prompt_line(row)}" for _, row in scored]
 
         log.info(

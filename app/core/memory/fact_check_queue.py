@@ -24,7 +24,8 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from app.core.infra import timephrase
 
@@ -37,6 +38,16 @@ log = logging.getLogger("app.fact_check_queue")
 
 _KV_KEY = "fact_checker.queue"
 _DEFAULT_MAX_ENTRIES = 50
+
+
+def claim_revision(memory):
+    from app.core.concepts.concept_support import memory_revision, revision_hash
+
+    row = SimpleNamespace(**memory) if isinstance(memory, dict) else memory
+    meta = getattr(row, "metadata", None) or {}
+    return revision_hash([memory_revision(row), bool(getattr(row, "pinned", False)),
+                          getattr(row, "tier", ""), getattr(row, "confidence", None),
+                          meta.get("question"), meta.get("resolved_at"), meta.get("flags")])
 
 
 @dataclass(frozen=True)
@@ -53,6 +64,10 @@ class ClaimItem:
     # Defaults to empty so queue entries written before this field
     # existed still load — consumers fall back to ``claim_text``.
     claim_sentence: str = ""
+    revision: str = ""
+    partial: bool = False
+    retries: int = 0
+    urgent: bool = False
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -65,6 +80,8 @@ class ClaimItem:
             claim_kind=str(raw.get("claim_kind") or "fact"),
             enqueued_at=str(raw.get("enqueued_at") or ""),
             claim_sentence=str(raw.get("claim_sentence") or ""),
+            revision=str(raw.get("revision") or ""), partial=bool(raw.get("partial")),
+            retries=int(raw.get("retries") or 0), urgent=bool(raw.get("urgent")),
         )
 
 
@@ -122,7 +139,7 @@ class FactCheckQueue:
         memory_id: int,
         claim_text: str,
         claim_kind: str,
-        claim_sentence: str = "",
+        claim_sentence: str = "", revision: str = "", partial: bool = False, urgent: bool = False,
     ) -> None:
         """Append one claim. No-op on empty text or duplicate (memory_id, text)."""
         cleaned = (claim_text or "").strip()
@@ -134,7 +151,8 @@ class FactCheckQueue:
             claim_text=cleaned,
             claim_kind=str(claim_kind or "fact"),
             enqueued_at=timephrase.utcnow().isoformat(),
-            claim_sentence=(claim_sentence or "").strip(),
+            claim_sentence=(claim_sentence or "").strip(), revision=revision, partial=partial,
+            urgent=urgent or claim_kind == "knowledge_gap",
         )
         with self._lock:
             items = self._load()
@@ -143,7 +161,8 @@ class FactCheckQueue:
             for existing in items:
                 if (
                     existing.memory_id == item.memory_id
-                    and existing.claim_text == item.claim_text
+                    and existing.claim_text == item.claim_text and existing.revision == revision
+                    and existing.claim_sentence == item.claim_sentence
                 ):
                     return
             items.append(item)
@@ -158,6 +177,21 @@ class FactCheckQueue:
             head = items[0]
             self._save(items[1:])
             return head
+
+    def next_pending(self) -> ClaimItem | None:
+        items = self.peek_all()
+        return max(items, key=lambda item: item.urgent and not item.retries, default=None)
+
+    def finish(self, item: ClaimItem, *, retry=False):
+        """Acknowledge after writes. A restart before acknowledgement replays the item."""
+        with self._lock:
+            items = self._load()
+            if item not in items:
+                return
+            items.remove(item)
+            if retry and item.retries < 2:
+                items.append(replace(item, retries=item.retries + 1))
+            self._save(items)
 
     def requeue_front(self, item: ClaimItem) -> None:
         """Put ``item`` back at the head of the queue (cancellation path)."""

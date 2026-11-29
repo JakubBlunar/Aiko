@@ -214,6 +214,7 @@ class KnowledgeGapStore:
         *,
         answer_memory_id: int | None,
         resolved_by: str | None = None,
+        expected_claim_revision: str = "",
         similarity: float | None = None,
     ) -> bool:
         """Stamp ``resolved_at`` on the gap row.
@@ -244,15 +245,14 @@ class KnowledgeGapStore:
             except (TypeError, ValueError):
                 pass
         try:
-            self._memory_store.update(
-                int(gap_id),
-                metadata=meta,
-                metadata_merge=True,
+            updated = self._memory_store.update(
+                int(gap_id), metadata=meta, metadata_merge=True,
+                expected_claim_revision=expected_claim_revision,
             )
+            return updated is not None
         except Exception:
             log.debug("knowledge gap mark_resolved failed", exc_info=True)
             return False
-        return True
 
     def delete(self, gap_id: int) -> bool:
         existing = self._memory_store.get(int(gap_id))

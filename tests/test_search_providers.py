@@ -167,8 +167,8 @@ class LangSearchProviderTests(unittest.TestCase):
         from app.llm.search.langsearch_usage import LangSearchUsage, SearchLimited
 
         usage = LangSearchUsage()
-        first = LangSearchProvider(api_key="a", min_interval_seconds=0)
-        second = LangSearchProvider(api_key="b", min_interval_seconds=0)
+        first = LangSearchProvider(api_key="a", min_interval_seconds=0, usage=usage)
+        second = LangSearchProvider(api_key="b", min_interval_seconds=0, usage=usage)
         response = _FakeResponse({"message": "Daily token quota exceeded"}, status=429)
         response.status_code = 429
         response.headers = {}
@@ -186,6 +186,23 @@ class LangSearchProviderTests(unittest.TestCase):
             with mock.patch("time.time", return_value=172800):
                 self.assertEqual(second.search("public question", 1)[0].snippet, "new format")
                 self.assertEqual(usage.snapshot()["observed_tokens"], 5)
+
+    def test_restart_keeps_usage_and_daily_deadline(self):
+        from app.llm.search.langsearch_usage import LangSearchUsage, SearchLimited
+
+        state = {}
+        db = types.SimpleNamespace(kv_get=state.get, kv_set=state.__setitem__)
+        with mock.patch("time.time", return_value=172799):
+            usage = LangSearchUsage(db)
+            usage.success({"input_tokens": 5, "output_tokens": 8})
+            usage.limited("Daily token limit reached", "")
+            restored = LangSearchUsage(db)
+            self.assertEqual(restored.snapshot()["observed_tokens"], 13)
+            with self.assertRaises(SearchLimited):
+                restored.check()
+        with mock.patch("time.time", return_value=172800):
+            restored.check()
+            self.assertEqual(restored.snapshot()["observed_tokens"], 0)
 
     def test_rolling_limit_honours_retry_after(self):
         from app.llm.search.langsearch_usage import LangSearchUsage

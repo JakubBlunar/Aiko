@@ -244,15 +244,25 @@ never turns housekeeping into a fabricated personal activity or memory.
 
 ## Research grounding
 
-Conversational `open_question` notes retain a `curiosity_purpose`: `ask_user`
-notes stay available for conversation and are not resolved by web research.
-Older notes beginning "Maybe ask" receive the same conservative treatment.
-Subject questions still pass through the outbound privacy gate.
+The question writer can nominate a standalone public question for research.
+Ideas for conversation, questions for the person and private reflections stay local.
+For older untyped notes the worker checks the wording, then applies the same
+outbound privacy filter. An existing current answer to the same public question
+can resolve it without a search. An interrupted link can reuse its saved finding.
+
+The fact-check queue records the exact proposition and its source revision. An
+edit during a lookup invalidates the verdict. Independent public sentences in
+a mixed note can be checked without changing the confidence of the whole note.
+A repeated citation from the same host adds no further confidence. The shared
+LangSearch account cooldown applies across workers and the fast chat tool.
 
 Both idle research paths save bounded `research_evidence` (title, URL and the
 search excerpt actually supplied to the model), retrieval time and supporting
 excerpt indices alongside their findings. These are search excerpts, not full
-articles or verified facts. Older model completions without citations are
+articles. New admissions require an answer to the nominated question and a verbatim
+supporting passage. Dated claims carry an effective date. An attributed opinion
+retains its speaker. The Knowledge view preserves earlier evidence levels and links.
+Older model completions without citations are
 explicitly marked `unattributed`; a multi-result search does not automatically
 attribute every finding to its first URL.
 

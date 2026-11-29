@@ -364,6 +364,7 @@ class ReflectionWorker:
                         turn_outcome.assistant_message_id if turn_outcome is not None else None
                     ),
                     metadata={
+                        **({"curiosity_purpose": "reflection"} if kind == "open_question" else {}),
                         "memory_origin": asdict(MemoryOrigin("aiko", {
                             "reflection": "reflection", "open_question": "question",
                             "callback": "intention",

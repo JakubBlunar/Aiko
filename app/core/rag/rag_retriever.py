@@ -917,10 +917,10 @@ class RagRetriever(RecallReadsMixin):
                             )
                             if mem is not None:
                                 if mem.kind in public_knowledge.KINDS:
-                                    valid = public_knowledge.status(mem) == "current"
+                                    valid = public_knowledge.usable_for(mem, query_text)
                                     if personal_question or not valid:
                                         continue
-                                    h.memory_context = public_knowledge.prompt_line(mem)
+
                                 is_digest = is_digest or mem.kind == "topic_digest"
                                 if is_digest:
                                     digest_text = current_digest_text(
@@ -985,7 +985,10 @@ class RagRetriever(RecallReadsMixin):
                                 h.score += _provenance_penalty(mem_provenance)
                                 h.memory_provenance = mem_provenance
                                 h.memory_origin = memory_origin(mem)
-                                h.memory_context = recall_context(mem)
+                                if mem.kind in public_knowledge.KINDS:
+                                    h.memory_context = public_knowledge.source_label(mem)
+                                else:
+                                    h.memory_context = recall_context(mem)
                                 # K25 — stamp the pinned flag on the
                                 # hit so the ``(distant)`` time-decay
                                 # suffix can bypass user-trusted rows

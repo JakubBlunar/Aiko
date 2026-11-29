@@ -4293,6 +4293,13 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             decision_reply = practical.reply
             practical_reply_kind = practical_kind
         if relevant_context_block:
+            if knowledge_grounding_block and knowledge_grounding_block in system_parts:
+                from app.core.memory.public_knowledge import without_rendered_claims
+
+                slot = system_parts.index(knowledge_grounding_block)
+                knowledge_grounding_block = without_rendered_claims(
+                    knowledge_grounding_block, relevant_context_block)
+                system_parts[slot] = knowledge_grounding_block
             system_parts.insert(t3_insert_index, relevant_context_block)
 
         system_prompt = _SYSTEM_PART_SEPARATOR.join(p for p in system_parts if p)
