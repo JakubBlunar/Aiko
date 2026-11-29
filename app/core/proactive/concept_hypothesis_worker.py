@@ -113,7 +113,8 @@ def render_invented_cue(statement: str, subject: str) -> str:
         f"A possibility to explore {who}, not an established observation: "
         f"\"{(statement or '').strip()}\". Its inspiration explains why you "
         "wondered, not whether it is true. Only raise it where finding out "
-        "could help the conversation; leave room for another explanation."
+        "could help with what they are doing or asking now. If another story "
+        "has their attention, the thought can wait."
     )
 
 

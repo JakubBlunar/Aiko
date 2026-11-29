@@ -573,6 +573,17 @@ class InventedCorrectTests(_InventedFixture):
         self._apply(row, CORRECT, correction_text="better words", embed=_boom)
 
         self.assertEqual(row.statement, "better words")
+        self.assertEqual(row.embedding.size, 0)
+
+    def test_revised_claim_drops_links_and_checks_about_the_previous_wording(self):
+        row = self._row(status="supported", support_count=1, linked_concept_id=17,
+                        answer_memory_ids=[23], quality={"alternative": "Old alternative"},
+                        rationale="Old reasoning", asked_count=1)
+        self._apply(row, CORRECT, correction_text="Only on a long train ride")
+        self.assertIsNone(row.linked_concept_id)
+        self.assertNotIn("alternative", row.quality)
+        self.assertEqual(row.rationale, "")
+        self.assertEqual(row.asked_count, 1)
 
     def test_an_echo_of_the_statement_is_not_a_restatement(self) -> None:
         row = self._row()

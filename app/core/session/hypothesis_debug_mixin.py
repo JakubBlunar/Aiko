@@ -339,9 +339,8 @@ class HypothesisDebugMixin:
         )
         self._apply_invented_answer(
             row,
-            AnswerVerdict(verdict=wanted, reason="forced from the debug panel"),
+            AnswerVerdict(verdict=wanted, evidence=body, reason="forced from the debug panel"),
             memory_id,
-            body,
         )
         after_row = store.get(int(hypothesis_id))
         log.info(

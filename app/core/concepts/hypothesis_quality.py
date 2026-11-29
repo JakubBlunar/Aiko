@@ -107,14 +107,25 @@ def validate_proposal(candidate: dict[str, Any], offered: dict) -> tuple[dict, s
 
 
 def motivation_lines(quality: dict[str, Any]) -> str:
+    """Give chat the basis and alternatives; the example question stays on the cue
+    for recognizing an actual ask without putting its wording in Aiko's mouth.
+    """
     if quality.get("version") != VERSION:
         return ""
-    return "\n".join(f"{title}: {quality[key]}" for key, title in (
+    lines = []
+    inspiration = quality.get("inspiration")
+    if isinstance(inspiration, dict):
+        quote = inspiration.get("quote")
+        source = inspiration.get("text")
+        if isinstance(source, str) and isinstance(quote, str) and 8 <= len(quote) <= 200:
+            if quote in source:
+                lines.append(f'Earlier note that prompted the guess: "{quote}"')
+    lines.extend(f"{title}: {quality[key]}" for key, title in (
         ("useful_because", "Why finding out could help"),
         ("alternative", "Another possibility"),
-        ("raise_when", "A fitting context"),
-        ("check_question", "Possible way to find out, adapt naturally"),
+        ("raise_when", "Worth exploring only in a context like this"),
     ) if isinstance(quality.get(key), str) and quality[key])
+    return "\n".join(lines)
 
 
 def cue_target_valid(

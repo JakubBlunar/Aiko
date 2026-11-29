@@ -3431,8 +3431,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         K47 exactly as the grounded header's is.
         """
         follow_up = (
-            "you may float one as an idle wondering if the moment is right, "
-            "but never as something you've observed"
+            "you may float a tentative reading if it helps with what they care about, "
+            "or ask what would distinguish it from the alternative. Let it pass otherwise"
             if may_ask
             else "keep them to yourself this turn"
         )

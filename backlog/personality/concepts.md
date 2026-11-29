@@ -321,8 +321,22 @@ and question-budget coupling exist; L30b/c shipped.
 The 28 Oct slice adds a compact source-linked basis, an explicit unresolved point and
 evidence-preserving bounded recall without increasing T3 capacity.
 
-**Remaining:** Evaluate whether the basis supports useful, appropriately tentative contributions
-on the current model. RS2 retains broader evidence-projection work; H7/H44 own ask/answer quality.
+The 29 Nov slice gives chat the earlier inspiration quote and a competing explanation.
+The proposed check stays available to recognize a question Aiko actually asks. A correction
+revises the guess from the person's answering words and drops support for the older wording.
+
+**Fictional replay, 29 Nov:** Five turns through the prompt assembler, repeated with the cue
+always offered, on local `baytout3/qwen3.5-uncensored:9b`, seed 71. With normal selection
+Aiko offered a tentative motive when invited, gave conditional advice on a new choice, and
+followed the news after an answer to her previous question. Both pivot turns withheld the
+cue. On the pivot without a preceding question she still imagined the jacket on stage from
+conversation history. Always offering the cue pulled both pivots back toward the jacket.
+All six answer cases matched their expected outcomes, including the exact scoped correction.
+Run `python -m scripts.hunch_conversation_replay` and repeat with `--always-offer`.
+
+**Remaining:** Check ordinary conversations for unsupported connections between an earlier
+detail and a new story, including turns without a hunch cue. RS2 tracks broader
+evidence-projection work. H7 and H44 track question and answer quality.
 
 [Implemented slice](shipped/audit-2026-10-24.md#concepts-l30a).
 

@@ -45,6 +45,8 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
+import numpy as np
+
 from app.core.concepts.answer_adjudicator import CONFIRM, CORRECT, DENY
 from app.core.concepts.concept_lifecycle import apply_contradiction_penalty
 from app.core.concepts.concept_store import ConceptEdge
@@ -351,7 +353,8 @@ def apply_hypothesis_verdict(
             _refute(store, row, before, step, observed_at=observed_at)
         else:
             restated = _restate(
-                store, row, before, step, correction_text, embed, observed_at=observed_at,
+                store, row, before, step, correction_text, embed, memory_id=memory_id,
+                observed_at=observed_at,
             )
         result = _result(verdict, row, before, restated)
     except Exception:
@@ -414,7 +417,7 @@ def _restate(
     step: float,
     correction_text: str,
     embed: "Callable[[str], object] | None",
-    *, observed_at: str | None = None,
+    *, memory_id: int | None, observed_at: str | None = None,
 ) -> bool:
     """Take the user's better wording, at half the credence penalty.
 
@@ -422,10 +425,21 @@ def _restate(
     that the user bothered to refine it rather than reject it. Full price
     would punish the most informative answer in the set.
     """
+    from app.core.concepts.hypothesis_store import STATUS_OPEN
+
     restated = False
-    body = " ".join(str(correction_text or "").split())[:200]
-    if body and body.lower() != str(row.statement).strip().lower():
+    body = " ".join(str(correction_text or "").split())
+    # Keep the receipt whole. A clipped quotation can lose its exception.
+    if 0 < len(body) <= 1000 and body.casefold() != str(row.statement).strip().casefold():
         row.statement = body
+        if row.is_live:
+            row.status = STATUS_OPEN
+        row.support_count = 0
+        row.answer_memory_ids = []
+        row.linked_concept_id = None
+        row.rationale = ""
+        row.quality = {"correction_memory_id": memory_id} if memory_id is not None else {}
+        row.embedding = np.empty(0, dtype=np.float32)
         restated = True
         if embed is not None:
             try:

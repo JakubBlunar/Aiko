@@ -1114,6 +1114,12 @@ class ProposalQualityTests(_Fixture):
         loaded = self.hypotheses.get(row.hypothesis_id)
         self.assertEqual(loaded.quality, row.quality)
         self.assertEqual(loaded.quality["alternative"], _motivation()["alternative"])
+        from app.core.concepts.hypothesis_quality import motivation_lines
+
+        prompt = motivation_lines(loaded.quality)
+        self.assertIn(loaded.quality["inspiration"]["quote"], prompt)
+        self.assertIn(loaded.quality["alternative"], prompt)
+        self.assertNotIn(loaded.quality["check_question"], prompt)
 
     def test_old_unreviewed_inventions_yield_without_becoming_refuted(self):
         old = Hypothesis(statement="An arbitrary old invented detail", embedding=_FAR)

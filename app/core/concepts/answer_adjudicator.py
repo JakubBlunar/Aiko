@@ -82,6 +82,7 @@ _DIRECT_ANSWER = re.compile(
     r"^(?:yes|yeah|yep|yup|no|nope|nah|not quite|not really|close|correct|"
     r"exactly|absolutely|definitely|mm[- ]?hm|kind of|sort of|pretty much)\b", re.I,
 )
+_OPEN_QUESTION = re.compile(r"^(?:what|which|who|when|where|why|how)\b", re.I)
 _FICTION_FRAME = re.compile(r"\b(?:fictional|imaginary|role[- ]?play|character)\b", re.I)
 _SELF_DISCLAIMER = re.compile(r"\bnot (?:me|myself|real|true)\b", re.I)
 
@@ -101,20 +102,26 @@ _JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)
 _SYSTEM_PROMPT = (
     "You judge what a person's reply says about a GUESS someone made "
     "about them. Answer with ONE JSON object on a single line and "
-    "nothing else. Schema: {\"verdict\": \"CONFIRM\" | \"CORRECT\" | "
-    "\"DENY\" | \"UNCLEAR\", \"restated\": \"<= 140 chars, or empty\", "
-    "\"reason\": \"<= 80 chars\", \"evidence\": \"exact reply span, or empty\"}. "
+    "nothing else. First select the shortest exact quote that answers the guess and "
+    "preserves any qualification. Ignore the rest of the turn. Judge the quote. "
+    "Schema: {\"evidence\": \"answering words only, or empty\", "
+    "\"verdict\": \"CONFIRM\" | \"CORRECT\" | \"DENY\" | \"UNCLEAR\", "
+    "\"restated\": \"<= 140 chars, or empty\", \"reason\": \"<= 80 chars\"}. "
     "CONFIRM = the reply agrees the guess is true, including a casual "
     "yes. "
     "CORRECT = the reply says the guess is close but not quite, and "
-    "gives the better version; put that better version in 'restated'. "
-    "DENY = the reply says the guess is simply not true. "
+    "gives the better version; put that better version in 'restated'. For CORRECT, "
+    "quote the clause that supplies the different reason or condition as evidence. "
+    "Keep limits and exceptions in the quote and leave out a switch to another story. "
+    "A different reason for the same action, or a limit on when it applies, is CORRECT. "
+    "DENY = the reply rejects the guess outright without offering a better account. "
     "UNCLEAR = the reply dodges, jokes, asks something back, is about a "
     "different subject, or does not settle the guess either way. "
     "Judge only what the reply asserts -- never what you think is "
     "likely. Also return an 'evidence' field containing an exact reply span for "
     "every non-UNCLEAR verdict. A DIRECT ANSWER may use a short yes/no only when "
-    "the actual question tests this exact guess. An UNPROMPTED OBSERVATION must "
+    "the actual question tests this exact guess. Agreement alone cannot choose between "
+    "two explanations or answer an open question about why. An UNPROMPTED OBSERVATION must "
     "independently assert evidence about the guess; greetings, praise, affection, "
     "topic continuation and generic agreement are not evidence. A quoted, imagined "
     "or role-play event does not establish a durable real-world trait. A related "
@@ -258,6 +265,12 @@ def adjudicate(
     body = (reply or "").strip()
     if not statement or not body:
         return AnswerVerdict()
+    # "Yeah" can settle a direct yes/no question, but cannot supply a reason
+    # or choose an alternative. A reply with its own explanation goes to the judge.
+    if (_DIRECT_ANSWER.fullmatch(body.rstrip(".!? ").strip())
+            and (_OPEN_QUESTION.search(question.lstrip())
+                 or re.search(r"\bor\b(?!\s+not\s*\?)", question, re.I))):
+        return AnswerVerdict(reason="ambiguous_answer")
     # An exact quote can still describe someone fictional. An explicit
     # non-self disclaimer must not become passive evidence about the user,
     # even if the model overlooks it. Mixed/ambiguous observations may abstain.
@@ -286,6 +299,8 @@ def adjudicate(
 
     verdict, restated, reason, evidence = parsed
     if verdict != UNCLEAR and (not evidence or evidence not in body):
+        return AnswerVerdict(reason="unsupported_evidence", used_llm=True)
+    if verdict == CORRECT and _DIRECT_ANSWER.fullmatch(evidence.rstrip(".!? ").strip()):
         return AnswerVerdict(reason="unsupported_evidence", used_llm=True)
     if verdict == CONFIRM and _definitely_opposed(statement, body):
         # The model read agreement out of a reply that flips a term or

@@ -140,6 +140,9 @@ class HypothesisResolveMixin:
                 continue
             if self._expire_stale_ask(store, row, event):
                 continue
+            # Once another user turn has passed, a bare answer can refer to a
+            # different question. Keep listening for independently meaningful evidence.
+            question = "" if row.payload.get(_HOLD_COUNT_KEY) else actual_question
             verdict = adjudicate(
                 belief=belief,
                 reply=body,
@@ -148,7 +151,7 @@ class HypothesisResolveMixin:
                 belief_vec=row.embedding,
                 reply_vec=reply_vec,
                 min_cosine=min_cosine,
-                question=actual_question,
+                question=question,
                 cancel_event=getattr(self, "_fact_check_cancel", None),
             )
             if self._expire_stale_ask(store, row, event):
@@ -167,7 +170,7 @@ class HypothesisResolveMixin:
                     store, row, verdict.reason,
                 )
                 continue
-            applied = self._write_hypothesis_answer(row, belief, verdict, body)
+            applied = self._write_hypothesis_answer(row, belief, verdict, body, question=question)
             if not applied and self._expire_stale_ask(store, row, event):
                 continue
             store.record_feedback(
@@ -384,7 +387,7 @@ class HypothesisResolveMixin:
         )
         if memory_id is None:
             return
-        self._apply_invented_answer(hit, verdict, memory_id, body)
+        self._apply_invented_answer(hit, verdict, memory_id)
         log.info(
             "hypothesis ambient verdict: hid=%s verdict=%s",
             hit.hypothesis_id,
@@ -393,6 +396,7 @@ class HypothesisResolveMixin:
 
     def _write_hypothesis_answer(
         self, row: Any, belief: str, verdict: Any, user_text: str,
+        *, question: str | None = None,
     ) -> bool:
         """Store the answer as a memory, then apply it to the target.
 
@@ -420,7 +424,8 @@ class HypothesisResolveMixin:
             return False
         memory_id = self._store_hypothesis_answer(
             belief, user_text, confirming=verdict.verdict == CONFIRM,
-            evidence=verdict.evidence, question=str(row.payload.get("asked_text") or ""),
+            evidence=verdict.evidence,
+            question=str(row.payload.get("asked_text") or "") if question is None else question,
             verdict=verdict.verdict, subject=str(getattr(target, "subject", "unknown")),
             target_id=target_id, target_type=target_type,
             target_current=lambda: self._asked_target_current(row),
@@ -431,7 +436,7 @@ class HypothesisResolveMixin:
         if target is None:
             return False
         if target_type == "hypothesis":
-            return self._apply_invented_answer(target, verdict, memory_id, user_text)
+            return self._apply_invented_answer(target, verdict, memory_id)
 
         concept_store = getattr(self, "_concept_store", None)
         apply_verdict(
@@ -470,7 +475,7 @@ class HypothesisResolveMixin:
             return None
 
     def _apply_invented_answer(
-        self, row: Any, verdict: Any, memory_id: int | None, user_text: str,
+        self, row: Any, verdict: Any, memory_id: int | None,
     ) -> bool:
         """The Phase B half: credence, then a graduation check."""
         from app.core.concepts.hypothesis_graduation import graduate, is_ready
@@ -503,7 +508,7 @@ class HypothesisResolveMixin:
             ),
             concept_store=concept_store,
             embed=(None if embedder is None else embedder.embed),
-            correction_text=user_text,
+            correction_text=verdict.evidence,
             observed_at=(current_answer_event.get() or {}).get("observed_at"),
         )
         if result is None:

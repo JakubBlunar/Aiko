@@ -330,6 +330,15 @@ class ExpiryTests(_Fixture):
             self.store.get(row.hypothesis_id).status, STATUS_EXPIRED,
         )
 
+    def test_a_correction_can_yield_a_slot_once_its_answer_is_old(self):
+        now = timephrase.utcnow()
+        row = self._add(asked_count=1, quality={"correction_memory_id": 5},
+                        last_tested_at=now.isoformat())
+        self._age(row, 400)
+        self.assertIsNone(self.store.stalest_evictable(min_age_hours=48, now=now))
+        self.assertEqual(
+            self.store.stalest_evictable(min_age_hours=48, now=now + timedelta(days=3)), row)
+
     def test_a_closed_row_is_left_alone(self) -> None:
         row = self._add(status=STATUS_REFUTED)
         self._age(row, 5000.0)

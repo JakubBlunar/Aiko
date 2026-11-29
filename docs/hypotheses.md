@@ -170,6 +170,7 @@ stateDiagram-v2
     open --> refuted: DENY
     open --> open: CORRECT — restated, credence -= step/2
     supported --> supported: another CONFIRM
+    supported --> open: CORRECT with revised wording
     supported --> refuted: DENY
     supported --> graduated: support >= min_support AND credence >= min_credence, no twin
     supported --> merged: same, but a concept already carries the belief
@@ -193,7 +194,7 @@ not come back.
 | `open → expired` | **never answered** (`last_tested_at IS NULL`) **and** age past the TTL. Exemption is on having been *answered*, not on having been *asked* — see the deadlock note below | `hypothesis_ttl_hours` |
 | `open/supported → supported` | adjudicator returned `CONFIRM`; `support_count += 1`, `credence += step`, the answer memory is remembered on the row | `hypothesis_credence_step` |
 | `open/supported → refuted` | adjudicator returned `DENY` — closes immediately, one "no" is enough | `hypothesis_credence_step` |
-| stays `open` | adjudicator returned `CORRECT` — the statement is **rewritten** to the user's wording and re-embedded, at half the credence penalty | `hypothesis_credence_step` |
+| `open/supported → open` | On a correction, Aiko takes the answering words, including their limits, and re-embeds the revised claim. It loses the previous wording's confirmations, concept link and suggested check. The question stays spent. | `hypothesis_credence_step` (half penalty) |
 | (no write) | adjudicator returned `UNCLEAR` | — |
 | `supported → graduated` | Live, no refutation, enough current confirmations of the exact claim, and sufficient credence. No concept matched. | `hypothesis_graduate_min_support`, `hypothesis_graduate_min_credence` |
 | `supported → merged` | same bar, but the duplicate lookup found a concept carrying the belief | `concept_dedupe.DEDUPE_COS` |
@@ -202,6 +203,13 @@ not come back.
 A **single** refutation disqualifies a row from graduating no matter how
 many confirmations sit beside it. The "no" was about this belief; the
 yesses may have been politeness.
+
+When offering a hunch, Aiko sees the earlier note that inspired it and a competing
+explanation. She can offer a tentative reading, ask what made the difference, or
+stay with the story the person is telling. A bare yes can answer a directly
+preceding yes/no question. After an intervening turn, the reply must supply its
+own evidence. A correction has a separate memory receipt, so an old corrected
+guess can eventually yield its shelf slot while the person's account remains available.
 
 ### The three exits
 

@@ -375,9 +375,16 @@ class UnclearTests(_Fixture):
                 "rebuilt the image and re-ran the whole migration by hand."
             )
         )
-        host._resolve_concept_hypotheses(user_text="yeah, pretty much always")
+        host._resolve_concept_hypotheses(user_text="Yeah, pretty much always.")
+        self.assertEqual(self._state(cue_id), STATE_AWAITING)
+        self.assertEqual(host._maintenance_client.calls, 0)
+        self.assertEqual(self.memories.added, [])
+        host._resolve_concept_hypotheses(user_text="Walking gives me thinking time.")
         self.assertEqual(self._state(cue_id), STATE_USED)
         self.assertEqual(self._reload().distinct_source_count, 2)
+        receipt = self.memories.payloads[-1]["metadata"]["hypothesis_answer"]
+        self.assertEqual(receipt["mode"], "observation")
+        self.assertEqual(receipt["question"], "")
 
     def test_three_off_subject_turns_retire_the_hunch(self) -> None:
         cue_id = self._awaiting_cue()
@@ -653,6 +660,39 @@ class AmbientListenTests(_Fixture):
         self.assertEqual(store.get(row.hypothesis_id).support_count, 1)
         host._hypothesis_scored_ids.clear()
         return host, row, first
+
+    def test_later_correction_revises_only_the_claim_and_keeps_the_next_story_out(self):
+        host, row, _ = self._started_answer_loop()
+        old_memory_id = row.answer_memory_ids[0]
+        quote = "Walking gives me thinking time only when I go alone."
+        reply = quote + " My friend got the part in the play!"
+        host._maintenance_client = _FakeOllama(json.dumps(
+            {"verdict": "correct", "evidence": quote, "restated": "A different model gloss."}))
+        host._listen_supported_hypotheses(user_text=reply, answer_event=self._answer_event(
+            host, reply))
+        host._hypothesis_store.load_all()
+        revised = host._hypothesis_store.get(row.hypothesis_id)
+        self.assertEqual(revised.statement, quote)
+        self.assertEqual((revised.status, revised.support_count, revised.asked_count),
+                         ("open", 0, 1))
+        self.assertEqual(revised.answer_memory_ids, [])
+        receipt = host._memory_store.get(revised.quality["correction_memory_id"])
+        self.assertEqual(receipt.metadata["hypothesis_answer"]["evidence"], quote)
+        self.assertIsNotNone(host._memory_store.get(old_memory_id))
+
+    def test_direct_correction_can_end_before_the_next_story(self):
+        store, row = self._invented(asked=1, support=0)
+        self._awaiting_invented(row)
+        quote = "Only on the walk home. In the morning I listen to music."
+        reply = "Not quite. " + quote + " My sister just got the lead!"
+        host = self._host(reply_vec=_BELIEF_VEC)
+        host._hypothesis_store = store
+        host._maintenance_client = _FakeOllama(json.dumps({
+            "verdict": "correct", "evidence": quote, "restated": "Walking clears the mind."}))
+        host._resolve_concept_hypotheses(user_text=reply)
+        self.assertEqual(store.get(row.hypothesis_id).statement, quote)
+        receipt = self.memories.payloads[-1]["metadata"]["hypothesis_answer"]
+        self.assertEqual((receipt["mode"], receipt["evidence"]), ("direct", quote))
 
     def test_an_asked_support_graduates_on_a_later_echo(self) -> None:
         from app.core.concepts.hypothesis_store import (

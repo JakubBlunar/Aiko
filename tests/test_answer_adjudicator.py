@@ -91,6 +91,18 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(verdict.verdict, CORRECT)
         self.assertEqual(verdict.restated, "he walks to stop thinking")
 
+    def test_bare_agreement_cannot_answer_a_request_for_a_reason_or_choice(self):
+        for question in ("What feels different when you walk?",
+                         "Is it the walking or the quiet that helps?"):
+            with self.subTest(question=question):
+                verdict, client = _run(_json("CONFIRM"), reply="Yeah.", question=question)
+                self.assertEqual(verdict.verdict, UNCLEAR)
+                self.assertFalse(client.calls)
+
+    def test_correction_needs_words_for_the_new_reading(self):
+        verdict, _ = _run(_json("CORRECT"), reply="Not quite.")
+        self.assertFalse(verdict.settles)
+
     def test_deny(self) -> None:
         verdict, _ = _run(_json("DENY"), reply="no, I just like being outside")
         self.assertEqual(verdict.verdict, DENY)

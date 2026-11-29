@@ -602,11 +602,9 @@ class HypothesisStore:
         * ``open`` only. ``supported`` has a confirmation behind it and is
           on its way to graduating -- that is the outcome the layer exists
           for, and no amount of staleness makes discarding it right.
-        * **Never asked**, and never answered. A question already put to
-          him may still be answered, and the answer is worth more than a
-          fresh guess. ``last_tested_at`` is checked as well as
-          ``asked_count`` because a restated row was answered without the
-          counter necessarily moving.
+        * Protect an outstanding ask and any answer still being tested.
+          A corrected claim can yield a slot once its separate answer
+          receipt has aged past the same minimum.
         * **Older than ``min_age_hours``.** A shelf whose newest entry is
           six days old is stale stock; one filled an hour ago is not, and
           blocking is the right answer there. This is the knob that keeps
@@ -629,9 +627,12 @@ class HypothesisStore:
         for row in self._rows.values():
             if row.status != STATUS_OPEN or int(row.hypothesis_id) in skip:
                 continue
-            if row.last_tested_at is not None or int(row.asked_count or 0) > 0:
+            # A corrected reading has its own durable answer receipt. Once
+            # stale, it may yield this slot without losing what the person said.
+            corrected = bool(row.quality.get("correction_memory_id"))
+            if not corrected and (row.last_tested_at is not None or row.asked_count > 0):
                 continue
-            age_h = _age_hours(row.created_at, moment)
+            age_h = _age_hours(row.last_tested_at if corrected else row.created_at, moment)
             if age_h is None or age_h < float(min_age_hours):
                 continue
             if age_h > best_age:
