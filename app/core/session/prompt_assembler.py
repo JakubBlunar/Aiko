@@ -41,7 +41,7 @@ from app.core.conversation.shared_creation import check_shared_creation
 from app.core.conversation.personal_milestone import check_milestone, check_preparation
 from app.core.conversation.eye_for_detail import check_eye_for_detail
 from app.core.conversation.project_purpose import check_project_purpose
-from app.core.conversation.shared_influence import check_influence
+from app.core.conversation.shared_influence import OUTCOME_GUIDANCE, check_influence
 from app.core.world.writing_practice import practice_answer
 from app.core.conversation.contingency import check_contingency
 from app.core.conversation.narrative_reasoning import check_timeline
@@ -4394,7 +4394,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
 
         opinion_guidance = current_reply_guidance
         instruction = current_reply_guidance.partition("\n")[0]
-        if instruction in (TASTE_PICK_GUIDANCE, RITUAL_VIEW_GUIDANCE):
+        if instruction in (TASTE_PICK_GUIDANCE, RITUAL_VIEW_GUIDANCE, OUTCOME_GUIDANCE):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction
         telemetry = PromptTelemetry(

@@ -192,6 +192,17 @@ reports of uptake. The lookup searches up to 1,500 recent messages over
 in the preceding user turn. The answer can credit each contribution separately
 and leave uptake open where the conversation only records a proposal.
 
+Someone can also volunteer what happened after a suggestion. On a short
+report, the reader checks the last twelve turns for a single proposal with
+at least two topic words in common. Wording such as “ended up” can extend
+an empty lookup to the owner's last 30 days of original exchanges. Several
+plausible proposals leave the reply on the ordinary chat path.
+
+The reply reader uses the earlier action to interpret the news and checks
+its quoted outcome against the new report. Aiko can acknowledge a cost she
+overlooked when she offered the idea herself. The choice to mention her part
+and the wording of the reaction stay with her.
+
 ## Applying a past taste to a fresh choice
 
 When asked which alternative she prefers, Aiko can retrieve her own relevant

@@ -14,6 +14,7 @@ from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
     routine_change_report,
 )
+from app.core.conversation.shared_influence import OUTCOME_GUIDANCE, outcome_background
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer, recall_anticipation,
@@ -70,6 +71,12 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     OUTCOME_GUIDANCE: (
+                         'Return {"quote":"a few exact words from their UPDATE","reply":"'
+                         'a warm text back, about 15 words"}. Use their concrete words. '
+                         'If there is a success, "I’m glad …" can be enough. With only a '
+                         'drawback, stay with what it cost them. Leave motives, fixes and '
+                         'follow-up questions out.'),
                      CHANGE_NEWS_GUIDANCE: (
                          'Return {"quote":"one full sentence from their latest message",'
                          '"known":"what actually happened","open":"what remains possible",'
@@ -271,6 +278,23 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == OUTCOME_GUIDANCE:
+        background = outcome_background(after)
+        if background is None:
+            return ""
+        after, own_offer = background
+        context_turns = []
+        if not re.search(r"[.!?]\s+\S", latest.strip()):
+            contract = (
+                'Return {"quote":"exact words from their UPDATE","reply":"your reaction in '
+                'about twelve words"}. Stay with the specific consequence in this one line. '
+                'If it cost them effort, acknowledge that effort. Leave any unreported '
+                'benefit open. No silver lining, advice or question.'
+            )
+        latest = "Their UPDATE: " + json.dumps(latest)
+        contract += (" If it feels true, you can say 'I hadn't thought about' the drawback "
+                     "when you suggested it." if own_offer else
+                     " You can be glad for them or sympathize. Take no credit.")
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()
         # Earlier interests can identify an option they raised. Relief alone needn't revive one.
@@ -376,6 +400,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
     if isinstance(reply, str) and guidance in (
         MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE, CHANGE_NEWS_GUIDANCE,
+        OUTCOME_GUIDANCE,
     ):
         reply = strip_all_meta_tags(reply)
     elif (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
@@ -428,7 +453,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         sources = [latest]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
-                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST):
+                      TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, OUTCOME_GUIDANCE):
         sources = [turns[-1]["content"]]
     elif guidance == MISSED_GUIDANCE:
         share_hope = result.get("share_hope")

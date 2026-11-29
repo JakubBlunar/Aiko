@@ -1,4 +1,5 @@
 """Recover who suggested a shared activity and who later reported using it."""
+import json
 import re
 from datetime import timedelta
 
@@ -31,6 +32,30 @@ _STOP = set(("about actually again already anything came could doing each ever f
              "those together told took tried used using what when where which whose with "
              "would your yours").split())
 
+OUTCOME_GUIDANCE = (
+    "They are sharing how something turned out. In the earlier excerpt, assistant means "
+    "you and user means the person speaking to you. Read who actually proposed the idea, "
+    "including anyone they credited inside their message. Agreement alone gives you no "
+    "claim to it. If you suggested it, you can own a consequence you overlooked. You can "
+    "also just respond to their news. Stay with the consequences they actually report. "
+    "A hoped-for benefit is still open until they report it. Let them enjoy a success or "
+    "feel the inconvenience without asking them to reassure you or starting a redesign."
+)
+_REPORTED_PROPOSAL = re.compile(r"\b(?:suggested|proposed|recommended)\b", re.I)
+_OUTCOME_CUE = re.compile(r"\b(?:(?:ended|did end) up|turned out|as a result|"
+                          r"the (?:trade-?off|downside)|did (?:mean|cost|take)|"
+                          r"(?:tried|used|followed) (?:your|my|their|the) (?:idea|suggestion))\b",
+                          re.I)
+_PAST = re.compile(r"\b(?:\w{3,}ed|did|was|were|got|took|read|made|went|won|lost|had)\b", re.I)
+_OTHER_REQUEST = re.compile(r"(?:^|[.!;]\s*|\bplease\s+)(?:(?:can|could|would) you|write|"
+                            r"make|give|show|tell|help|explain|list|translate|draft|suggest|"
+                            r"design)\b", re.I)
+_OUTCOME_STOP = set(("might should will were they someone every before after much some only "
+                     "than then suggestion time good ended result though").split())
+_PURPOSE = re.compile(r"\s+(?:in order to\b|so that\b|so (?=[^.!?]{1,55}\b"
+                      r"(?:can|could|would)\b))(?:(?!\b(?:but|unless|except)\b)"
+                      r"[^,;.!?\n])+(?=[.!?]?$)", re.I)
+
 
 def _terms(text):
     return {word.removesuffix("s") for word in re.findall(r"[a-z]{4,}", text.lower())
@@ -39,6 +64,57 @@ def _terms(text):
 
 def _request(text):
     return _ORIGIN.search(text) or _CREDIT.search(text) or _USE.search(text)
+
+
+def offered_directly(speaker, words):
+    return (speaker == "assistant" and bool(_PROPOSAL.match(words))
+            and not _REPORTED_PROPOSAL.search(words)
+            and not re.search(r"\bcould have\b|\b(?:idea|suggestion) of|"
+                              r"\b(?:your|their|his|her|\w+['’]s) (?:idea|suggestion)\b",
+                              words, re.I))
+
+
+def outcome_background(evidence):
+    """Keep the referenced action available. An intended benefit isn't a reported result."""
+    line, _, tail = evidence.lstrip("\n").partition("\n")
+    try:
+        source = json.loads(line)
+        role, words = source["speaker"], source["quote"]
+        if role not in ("assistant", "user") or not isinstance(words, str):
+            return None
+    except (ValueError, KeyError, TypeError):
+        return None
+    speaker = "Aiko" if role == "assistant" else "the person talking to Aiko"
+    action = _PURPOSE.sub("", words, count=1)
+    background = f"\nBackground only. Earlier words from {speaker}: {json.dumps(action)}\n" + tail
+    return background, offered_directly(role, words)
+
+
+def _outcome_guidance(text, history, db, owner, session_key, current_id):
+    if ("?" in text or len(text) > 650 or _OTHER_REQUEST.search(text)
+            or re.search(r"\b(?:if|suppose|imagine|might|would)\b", text, re.I)
+            or not _PAST.search(text)):
+        return PracticalAnswer()
+    terms = _terms(text) - _OUTCOME_STOP
+    if len(terms) < 2:
+        return PracticalAnswer()
+
+    def linked(role, content):
+        return (role in ("user", "assistant") and len(content) <= 360
+                and "[[" not in content and "<|" not in content and not _request(content)
+                and (_PROPOSAL.search(content) or _REPORTED_PROPOSAL.search(content))
+                and len(terms & _terms(content)) >= 2)
+
+    now = timephrase.now()
+    matches = [{"role": m.role, "content": m.content, "created_at": m.created_at}
+               for m in history[-12:] if linked(m.role, m.content)]
+    if not matches and _OUTCOME_CUE.search(text):
+        rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=30), now)
+        matches = [row for row in rows if linked(row["role"], row["content"])]
+    # A shared topic across multiple proposals cannot establish which one was tried.
+    if len(matches) != 1:
+        return PracticalAnswer()
+    return PracticalAnswer(OUTCOME_GUIDANCE + "\n" + excerpt(matches[0], now.tzinfo))
 
 
 def _said(row):
@@ -96,7 +172,7 @@ def _trace(family, text, selected, terms):
 def check_influence(text, history, db, owner, session_key, current_id):
     match = _request(text)
     if not match:
-        return PracticalAnswer()
+        return _outcome_guidance(text, history, db, owner, session_key, current_id)
     previous = next((m.content for m in reversed(history) if m.role == "user"), "")
     # A generic follow-up can inherit a named shared activity from the last exchange.
     # Ordinary questions about trying a product stay on the normal chat path.

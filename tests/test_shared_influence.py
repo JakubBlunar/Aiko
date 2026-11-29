@@ -1,12 +1,51 @@
 from contextlib import closing
 from types import SimpleNamespace
+from unittest.mock import Mock
 
-from app.core.conversation.shared_influence import check_influence
+from app.core.conversation.shared_influence import check_influence, offered_directly
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.longitudinal_reasoning_replay import (
     BORROWED, CARD, NOW, OFFER, START, TRIED, seed_rows,
 )
+from scripts.opinion_replay import FOLDING, MIXED, PRINTER, PROGRAMME
+
+
+def test_volunteered_outcome_keeps_original_speaker_across_sessions(tmp_path):
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        proposals = (("mine", "assistant", PROGRAMME), ("theirs", "user", PROGRAMME),
+                     ("reported", "user", PRINTER))
+        for owner, role, proposal in proposals:
+            seed_rows(db, owner, [(4, role, proposal), (5, "assistant", "I like that idea.")])
+            db.add_message(owner + ":private:noremember", "assistant", PROGRAMME)
+            for news in (MIXED, FOLDING):
+                result = check_influence(news, [], db, owner, owner + ":here", None)
+                assert proposal in result.guidance and f'"speaker": "{role}"' in result.guidance
+                assert result.reply == ""
+        seed_rows(db, "mine", [(6, "user", PRINTER)])
+        assert not check_influence(MIXED, [], db, "mine", "mine:here", None).guidance
+        assert not check_influence(MIXED, [], db, "theirs", "theirs:here:noremember", None).guidance
+
+
+def test_volunteered_outcome_keeps_questions_and_unrelated_turns_on_normal_path():
+    db = Mock()
+    history = [SimpleNamespace(role="assistant", content=PROGRAMME, created_at=NOW.isoformat())]
+    for text in ("Dad read every name. Can you draft a thank-you?",
+                 "If Dad read every name, that would be wonderful.",
+                 "I picked up some shopping on the way home."):
+        assert not check_influence(text, history, db, "sam", "sam:here", None).guidance
+    assert check_influence("Dad read every name!", history, db, "sam", "sam:here", None).guidance
+    db.messages_in_range.assert_not_called()
+
+
+def test_relaying_a_proposal_leaves_credit_with_its_source():
+    assert offered_directly("assistant", "How about hanging the maps by the entrance?")
+    assert not offered_directly("user", "How about hanging the maps by the entrance?")
+    for text in ("We could follow the curator's suggestion and hang the maps by the entrance.",
+                 "We could try what you proposed for the maps.",
+                 "How about using your idea for the maps?"):
+        assert not offered_directly("assistant", text)
 
 
 def test_followup_resolves_current_topic_to_original_roles_and_dates(tmp_path):

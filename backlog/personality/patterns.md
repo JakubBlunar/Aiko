@@ -694,24 +694,31 @@ she can enjoy the ticket immediately. Try a disappointing reveal too.
 
 ## K114. Own what happened after someone tried her suggestion
 
-**Proposed.** Aiko suggests larger type for a concert programme so the
+**Implemented pilot.** Aiko suggests larger type for a concert programme so the
 speaker's dad can read it. Later the speaker says, “Dad read every name.
 We did end up folding twice as many sheets, though.” Aiko might say,
 “I'm glad he got to read the names. I hadn't thought about the folding
 when I suggested that.” She can own a practical oversight without making
 the speaker reassure her or turning the moment into another design session.
 
-The shared-influence reader already traces an original suggestion and a
-speaker's later report of trying it. Its entry point looks for questions
-about origin, credit or uptake. Try offering the same speaker-labelled
-evidence when someone volunteers a consequence. Let the current report
-set the scope of any change to her view.
+The shared-influence reader can now find a speaker-labelled suggestion
+when someone volunteers a consequence. The new report sets the scope of
+the reaction. Aiko decides whether to mention her part.
 [Shared influence](../../app/core/conversation/shared_influence.py)
 
 **First check.** Keep the result identical. Change who proposed the larger
 type: Aiko, the printer, or the speaker before Aiko agreed. The same outcome
 supports three different replies about responsibility. If the speaker only
 reports the extra folding, whether Dad could read the names stays open.
+
+Six fictional cases ran on local `baytout3/qwen3.5-uncensored:9b` at seeds
+71 and 193. Both seeds left credit with the printer or speaker. With only
+the extra folding reported, both owned the cost and left Dad's reading open.
+The seed-71 baseline inferred that everyone got a programme. One library
+reply still turned an emptied basket into a cleared space. One coat-rack
+reply turned a hidden light switch into “we're in the dark.” Keep those
+inferences and ordinary conversation quality open for observation.
+[Replay cases](../../scripts/opinion_replay.py)
 
 ## K115. Find another home for a line she cut
 
