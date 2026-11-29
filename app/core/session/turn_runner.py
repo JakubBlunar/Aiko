@@ -36,6 +36,7 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.voice.filler_injector import FillerInjector, pick_lookup_filler
 from app.core.voice.pause_stream import speech_prefix_with_pauses
 from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
+from app.llm.search.turn_receipts import SearchReceipts, active_searches
 from app.core.session.prompt_assembler import (
     PromptAssembler,
     PromptTelemetry,
@@ -223,6 +224,7 @@ class TurnResult:
     # ``None`` when the reply was empty / aborted and never persisted.
     assistant_message_id: int | None = None
     outcome: TurnOutcome | None = None
+    search_receipts: SearchReceipts | None = None
 
 
 class TurnRunner:
@@ -587,6 +589,8 @@ class TurnRunner:
                 self._embedder.begin_turn()
             except Exception:
                 log.debug("embedder.begin_turn failed", exc_info=True)
+        owner = SearchReceipts(session_key, turn_id)
+        search_token = active_searches.set(None if session_key.endswith(":noremember") else owner)
         outcome = TurnOutcome(model=self._model, user_message_id=resume_user_message_id)
         try:
             source = self._source_identity_provider() if self._source_identity_provider else {}
@@ -613,6 +617,8 @@ class TurnRunner:
                     aborted=bool(getattr(result, "aborted", False)),
                 )
             delivery_finished = True
+            if owner.searches and not result.aborted:
+                result.search_receipts = owner
             return result
         except Exception as exc:
             # An ancillary failure after committing a reply must not rewrite
@@ -627,6 +633,7 @@ class TurnRunner:
         finally:
             if ledger is not None and not delivery_finished:
                 ledger.finish(delivery_id, None, aborted=True)
+            active_searches.reset(search_token)
             current_delivery_id.reset(delivery_context)
             if self._embedder is not None:
                 try:

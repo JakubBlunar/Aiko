@@ -426,6 +426,14 @@ export interface Reminder {
 }
 
 export interface AssistantSettings {
+  search?: {
+    provider: string;
+    save_brain_searches: boolean;
+    langsearch_usage?: {
+      observed_tokens: number; successful_requests: number; retry_at: number | null;
+      limit_reason: string;
+    };
+  };
   chat: {
     model: string;
     context_window: number;

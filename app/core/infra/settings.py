@@ -992,8 +992,7 @@ class SearchSettings:
     langsearch_count: int = 10
     fallback_to_duckduckgo: bool = True
     timeout_seconds: float = 12.0
-    # LangSearch enforces a ~1 request/second API limit. This is the
-    # minimum wall-clock spacing the provider keeps between consecutive
+    # Configurable account pacing. This is the minimum spacing between consecutive
     # LangSearch requests process-wide (across every background worker +
     # the brain's web_search tool), so a burst of queued topics can't trip
     # the limit. Set to 0 to disable the throttle.
@@ -1013,6 +1012,7 @@ class SearchSettings:
     # the fast lane the first time round. Registration additionally
     # requires ``tools.web_search``.
     brain_tool_enabled: bool = True
+    save_brain_searches: bool = True
     brain_timeout_seconds: float = 6.0
 
 
@@ -2673,6 +2673,7 @@ def load_settings(config_path: Path | None = None, *, read_only: bool = False) -
                 search_raw.get("query_reformulation_enabled", True)
             ),
             brain_tool_enabled=bool(search_raw.get("brain_tool_enabled", True)),
+            save_brain_searches=bool(search_raw.get("save_brain_searches", True)),
             brain_timeout_seconds=max(
                 1.0, float(search_raw.get("brain_timeout_seconds", 6.0))
             ),

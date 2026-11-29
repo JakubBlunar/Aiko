@@ -1537,6 +1537,7 @@ class LiveModeMixin:
                 reaction=getattr(result, "reaction", "neutral") or "neutral",
                 assistant_text=text,
                 raw_assistant_text=getattr(result, "raw_text", "") or "",
+                search_receipts=getattr(result, "search_receipts", None),
                 user_message_id=None,
                 assistant_message_id=getattr(result, "assistant_message_id", None),
                 telemetry=getattr(result, "telemetry", None),

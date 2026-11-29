@@ -12,8 +12,7 @@ re-point them without a restart.
 
 State ownership note: like the other session mixins, this class only
 groups methods. It carries no ``__init__``; the few attributes it uses
-(the two provider caches, the two consumer lists, and the turn-scoped
-``_turn_search_results`` stash) are created lazily via ``getattr`` so
+(the provider caches, consumer lists and persisted account usage) are created lazily so
 ``SessionController.__init__`` does not need a
 dedicated assignment. The API key is read from / written to the OS
 keychain (best-effort, inert under pytest) via
@@ -27,7 +26,8 @@ from typing import Any
 from app.core.infra import secret_store
 from app.core.infra.settings import persist_user_overrides
 from app.llm.search import build_brain_search_provider, build_search_provider
-from app.llm.search.langsearch_usage import account_usage
+from app.llm.search.langsearch_usage import LangSearchUsage
+from app.llm.search.diagnostics import snapshot as research_diagnostics
 from app.llm.search.providers import resolve_api_key
 
 
@@ -39,12 +39,19 @@ class SearchProviderMixin:
 
     # ── provider lifecycle ───────────────────────────────────────────
 
+    def _account_usage(self):
+        usage = getattr(self, "_langsearch_usage", None)
+        if usage is None:
+            usage = self._langsearch_usage = LangSearchUsage(getattr(self, "_chat_db", None))
+        return usage
+
     def _get_search_provider(self) -> Any:
         """Return the shared provider, building + caching it on first use."""
         prov = getattr(self, "_search_provider", None)
         if prov is None:
             self._hydrate_search_key()
-            prov = build_search_provider(getattr(self._settings, "search", None))
+            prov = build_search_provider(getattr(self._settings, "search", None),
+                                         usage=self._account_usage())
             self._search_provider = prov
             log.info(
                 "search provider ready: %s",
@@ -63,7 +70,7 @@ class SearchProviderMixin:
         if prov is None:
             self._hydrate_search_key()
             prov = build_brain_search_provider(
-                getattr(self._settings, "search", None)
+                getattr(self._settings, "search", None), usage=self._account_usage()
             )
             self._brain_search_provider = prov
             log.info(
@@ -103,7 +110,8 @@ class SearchProviderMixin:
 
     def _rebuild_search_provider(self) -> Any:
         """Rebuild the provider from current settings and re-point consumers."""
-        prov = build_search_provider(getattr(self._settings, "search", None))
+        prov = build_search_provider(getattr(self._settings, "search", None),
+                                     usage=self._account_usage())
         self._search_provider = prov
         for consumer in list(getattr(self, "_search_consumers", []) or []):
             try:
@@ -111,7 +119,7 @@ class SearchProviderMixin:
             except Exception:
                 log.debug("search consumer set_provider failed", exc_info=True)
         brain_prov = build_brain_search_provider(
-            getattr(self._settings, "search", None)
+            getattr(self._settings, "search", None), usage=self._account_usage()
         )
         self._brain_search_provider = brain_prov
         for consumer in list(getattr(self, "_brain_search_consumers", []) or []):
@@ -128,29 +136,7 @@ class SearchProviderMixin:
         )
         return prov
 
-    # ── D3 turn-scoped result capture ────────────────────────────────
 
-    def _stash_turn_search_results(
-        self, query: str, results: list[dict[str, str]],
-    ) -> None:
-        """Hold this turn's brain-lane hits for the post-turn distill.
-
-        Called by :class:`BrainWebSearchTool` from inside the tool pass.
-        Only the most recent search survives: if she searched twice in one
-        turn, the later query is the one she actually answered from, and
-        the distill is a nice-to-have rather than an audit trail.
-        """
-        if not query or not results:
-            return
-        self._turn_search_results = (query, [dict(r) for r in results])
-
-    def _drain_turn_search_results(
-        self,
-    ) -> "tuple[str, list[dict[str, str]]] | None":
-        """Take and clear the stashed hits (``None`` when she didn't search)."""
-        stashed = getattr(self, "_turn_search_results", None)
-        self._turn_search_results = None
-        return stashed
 
     def _hydrate_search_key(self) -> None:
         """Pull the LangSearch key from the keychain into memory if blank.
@@ -191,9 +177,11 @@ class SearchProviderMixin:
             return None
         try:
             from app.core.memory.query_reformulation import make_reformulator
+            from app.core.memory.query_reformulation import private_planning_client
 
             return make_reformulator(
                 ollama=client,
+                private_client_provider=lambda: private_planning_client(client),
                 chat_model=model,
                 cancel_event=getattr(self, "_fact_check_cancel", None),
                 surface="query_reformulation",
@@ -216,7 +204,8 @@ class SearchProviderMixin:
         return {
             "provider": getattr(s, "provider", "duckduckgo"),
             "has_api_key": bool(resolved),
-            "langsearch_usage": account_usage.snapshot(),
+            "langsearch_usage": self._account_usage().snapshot(),
+            "research_outcomes": research_diagnostics(),
             "api_key_env": getattr(s, "api_key_env", ""),
             "langsearch_summary": bool(getattr(s, "langsearch_summary", True)),
             "langsearch_freshness": getattr(s, "langsearch_freshness", "noLimit"),
@@ -229,6 +218,7 @@ class SearchProviderMixin:
                 getattr(s, "query_reformulation_enabled", True)
             ),
             "brain_tool_enabled": bool(getattr(s, "brain_tool_enabled", True)),
+            "save_brain_searches": bool(getattr(s, "save_brain_searches", True)),
             "brain_timeout_seconds": float(
                 getattr(s, "brain_timeout_seconds", 6.0)
             ),
@@ -272,6 +262,8 @@ class SearchProviderMixin:
                 s.timeout_seconds = max(1.0, float(patch["timeout_seconds"]))
             except (TypeError, ValueError):
                 pass
+        if "save_brain_searches" in patch:
+            s.save_brain_searches = bool(patch["save_brain_searches"])
         if "query_reformulation_enabled" in patch:
             s.query_reformulation_enabled = bool(
                 patch["query_reformulation_enabled"]
@@ -300,6 +292,7 @@ class SearchProviderMixin:
                 "timeout_seconds": s.timeout_seconds,
                 "query_reformulation_enabled": s.query_reformulation_enabled,
                 "brain_tool_enabled": s.brain_tool_enabled,
+                "save_brain_searches": s.save_brain_searches,
                 "brain_timeout_seconds": s.brain_timeout_seconds,
             }})
         except Exception:

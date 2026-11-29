@@ -218,6 +218,7 @@ class ToolsRegistryMixin:
                 and getattr(search_cfg, "brain_tool_enabled", True)
             ):
                 try:
+                    from app.llm.search.turn_receipts import capture
                     from app.llm.tools.web_search_brain import BrainWebSearchTool
 
                     registry.register(self._register_brain_search_consumer(
@@ -225,7 +226,7 @@ class ToolsRegistryMixin:
                             self._get_brain_search_provider(),
                             user_names_provider=self._fact_check_user_names,
                             assistant_name_provider=self._fact_check_assistant_name,
-                            on_results=self._stash_turn_search_results,
+                            on_results=capture,
                         )
                     ), workflow_read_only=True)
                 except Exception:

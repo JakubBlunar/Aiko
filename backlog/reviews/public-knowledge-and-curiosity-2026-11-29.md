@@ -68,3 +68,11 @@ Bring the native workflow fallback under the shared outbound privacy policy befo
 For rollout, compare the current and proposed readers on the same fictional and adjudicated public questions. Count correct entity/version, direct excerpt support, appropriate abstention, repeat searches avoided, and whether Aiko used a fact naturally when relevant. Track false refusals separately from genuinely private candidates. A rising write count or a falling block count alone cannot tell us whether she learned anything useful.
 
 The focused existing suites for the workers, privacy and reformulation, brain and workflow tools, post-turn saving, grounding, evidence and concept question context passed (275 tests and 36 subtests). They exercise the current contracts. The proposed routing, freshness and relevance criteria still need their own paired cases.
+
+## Implementation checks, 29 November 2026
+
+The public reader and Knowledge view now share evidence and status across the two existing kinds. New admissions carry the question and cited passage. The worker, search and turn contracts are documented in [Idle workers](../../docs/idle-workers.md#research-grounding) and [Tools](../../docs/tools.md).
+
+In an isolated replay the installed 9B worker preserved the public film title and Japan, retained the Miura fold question, and declined both a shared viewing date and a personal trip preference. With a fictional observatory excerpt it admitted the opening year only when the reply gave that answer. It left an incidental detail about the dome out of the finding. Run `python -m scripts.public_research_replay` to repeat these cases on loopback. `--live-check` also spends one LangSearch request on the public film claim using a temporary SQLite database.
+
+Three live requests reported 1,459 tokens in total. On the final fact-check run the cited text supported the release year but omitted the country. The verdict was inconclusive and confidence stayed at 0.70. Separate provider fixtures covered short-term and daily 429 responses, retry timing and persisted backoff. These checks used fictional local state. Ordinary conversation quality and the frequency of false refusals across the installed knowledge base still require observation.

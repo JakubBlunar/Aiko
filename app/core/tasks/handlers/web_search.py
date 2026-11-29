@@ -131,15 +131,19 @@ class WebSearchHandler:
             emit(TaskFailed(error=parsed))
             return {"args": args, "phase": "rejected"}
         from app.core.memory.fact_check_privacy import public_tool_query
+        from app.llm.search.diagnostics import count
 
+        count("workflow", "candidate")
         safe_query = public_tool_query(parsed.query, self._user_names_provider,
                                       self._assistant_name_provider)
         if not safe_query:
+            count("workflow", "privacy_refusal")
             emit(TaskFailed(error="The privacy filter requires a standalone public question."))
             return {"args": args, "phase": "rejected"}
         # Clamp the per-call cap under the handler ceiling.
         max_results = max(1, min(self._max_results, parsed.max_results))
         try:
+            count("workflow", "submitted")
             hits = self._provider.search(safe_query, max_results)
         except Exception as exc:
             emit(TaskFailed(error=f"web search failed: {exc}"[:200]))
@@ -154,6 +158,8 @@ class WebSearchHandler:
                     "snippet": str(getattr(r, "snippet", "") or "")[:_SNIPPET_CAP],
                 }
             )
+        if not results:
+            count("workflow", "no_answer")
         result = {
             "query": parsed.query,
             "result_count": len(results),

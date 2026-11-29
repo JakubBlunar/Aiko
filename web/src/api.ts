@@ -471,6 +471,7 @@ export const api = {
     jsonFetch<{ items: {
       id: number; claim: string; question: string; sources: string[]; status: string;
       evidence: string; retrieved: string; as_of: string; passage: string; scope: string;
+      region: string; version: string;
     }[]; total: number }>(`/api/knowledge?q=${encodeURIComponent(query)}&offset=${offset}`),
   listKnowledgeGaps: (includeResolved: boolean = false) =>
     jsonFetch<{ gaps: Memory[]; total: number }>(

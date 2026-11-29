@@ -110,13 +110,23 @@ fallback, so a LangSearch outage surfaces as "I couldn't reach the web"
 rather than silently reinstating the slow HTML scrape that got this tool
 removed from the conversational lane in the first place.
 
-**What she keeps.** After the turn, a speaking-window job hands the hits
-to the F9 knowledge worker's distiller, which writes at most two
-evergreen, impersonal, source-cited `knowledge` memories (deduped
-semantically against what she already knows). Raw snippets are never
-stored. So the second conversation about the same show doesn't need the
-web. Requires `agent.knowledge_enrichment_enabled`; without it the search
-still works, she just doesn't retain it.
+**What she keeps.** Each completed turn owns up to eight search receipts in call order.
+A speaking-window job compares the reply and its searches on the configured local or
+private-network worker. Saved findings carry the public question, quoted supporting
+passage, source URL, retrieval date and any supported edition, region or effective date.
+Before saving, the worker must also identify the passage in Aiko’s reply that used the answer.
+Empty searches, aborted turns and disabled chat history produce no knowledge writes.
+Workflow searches keep their evidence with the task. Settings → Memory → Knowledge
+shows searchable findings and controls `search.save_brain_searches`. Scheduled
+enrichment has its own `agent.knowledge_enrichment_enabled` switch.
+
+**LangSearch allowance.** The brain and background providers share the observed token
+usage and backoff deadline in local SQLite. Settings → Memory → Knowledge shows
+the tokens reported to this installation. Other clients on the account can consume
+additional tokens. HTTP 429 respects Retry-After. Explicit daily exhaustion waits
+until at least midnight UTC. An ambiguous 429 defaults to a minute. Snippet mode
+or smaller result counts use less of the allowance. Existing extended-text settings
+request at most 1,500 characters per result. [LangSearch account limits](https://docs.langsearch.com/limits/api-limits.md)
 
 Switches: `tools.web_search` (the family, shared with the background
 workflow skill) and `search.brain_tool_enabled` (this lane alone — turn

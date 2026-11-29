@@ -129,6 +129,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
         reaction: str,
         assistant_text: str = "",
         raw_assistant_text: str = "",
+        search_receipts=None,
         user_message_id: int | None = None,
         assistant_message_id: int | None = None,
         telemetry: Any = None,
@@ -1353,7 +1354,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
             log.debug("curiosity worker schedule failed", exc_info=True)
         # D3: keep what she looked up mid-turn (no-op unless she searched).
         try:
-            self._maybe_schedule_search_distill_job()
+            self._maybe_schedule_search_distill_job(search_receipts, assistant_text)
         except Exception:
             log.debug("search distill schedule failed", exc_info=True)
         # H25: keep what she saw (no-op unless an image was shared).

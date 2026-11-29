@@ -407,7 +407,9 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             # only ``has_api_key`` so the drawer can show a •••• filled
             # state. Writes to the key go through PUT
             # ``/api/settings/search-credentials``.
-            "search": _search_public_snapshot(getattr(s, "search", None)),
+            "search": (session._search_public_snapshot()
+                       if hasattr(type(session), "_search_public_snapshot")
+                       else _search_public_snapshot(getattr(s, "search", None))),
             # H11 weather sync. Coarse location + units + the latest cached
             # snapshot; the raw (future) api_key is never echoed.
             "weather": session.weather_public_snapshot(),

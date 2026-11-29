@@ -342,6 +342,7 @@ class ChatTurnMixin:
                 reaction=getattr(result, "reaction", "neutral") or "neutral",
                 assistant_text=getattr(result, "text", "") or "",
                 raw_assistant_text=getattr(result, "raw_text", "") or "",
+                search_receipts=getattr(result, "search_receipts", None),
                 user_message_id=user_message_id,
                 assistant_message_id=getattr(result, "assistant_message_id", None),
                 turn_outcome=getattr(result, "outcome", None),

@@ -557,7 +557,7 @@ class SpeakingWorkersInitMixin:
         # IdleFactChecker worker (registered below alongside decay /
         # promotion) drains it on the idle scheduler.
         self._fact_check_queue = None
-        self._fact_check_cancel: threading.Event | None = None
+        self._fact_check_cancel = threading.Event() if self._memory_store is not None else None
         if (
             self._memory_store is not None
             and bool(getattr(settings.agent, "fact_checker_enabled", True))
@@ -569,10 +569,7 @@ class SpeakingWorkersInitMixin:
             except Exception:
                 log.warning("FactCheckQueue init failed", exc_info=True)
                 self._fact_check_queue = None
-            try:
-                self._fact_check_cancel = threading.Event()
-            except Exception:
-                self._fact_check_cancel = None
+
 
         if (
             self._shared_moments_store is not None
@@ -1380,7 +1377,9 @@ class SpeakingWorkersInitMixin:
 
                         try:
                             web_search_tool = WebSearchTool(
-                                provider=self._get_search_provider()
+                                provider=self._get_search_provider(),
+                                user_names_provider=self._fact_check_user_names,
+                                assistant_name_provider=self._fact_check_assistant_name,
                             )
                             self._register_search_consumer(web_search_tool)
                         except Exception:
@@ -1482,7 +1481,9 @@ class SpeakingWorkersInitMixin:
                         # disabled / failing.
                         try:
                             curiosity_search_tool = WebSearchTool(
-                                provider=self._get_search_provider()
+                                provider=self._get_search_provider(),
+                                user_names_provider=self._fact_check_user_names,
+                                assistant_name_provider=self._fact_check_assistant_name,
                             )
                             self._register_search_consumer(curiosity_search_tool)
                         except Exception:
@@ -1512,7 +1513,12 @@ class SpeakingWorkersInitMixin:
                                     state_key="idle_curiosity.rate_state",
                                 )
                             )
+                            from app.core.memory.query_reformulation import private_planning_client
+
                             self._idle_curiosity = IdleCuriosityWorker(
+                                private_client_provider=lambda: private_planning_client(
+                                    self._maintenance_client
+                                ),
                                 memory_store=self._memory_store,
                                 embedder=self._embedder,
                                 # Idle-scheduler worker → maintenance tier.
@@ -1563,17 +1569,7 @@ class SpeakingWorkersInitMixin:
                 # boot below doesn't matter.
                 self._idle_knowledge = None
                 self._idle_knowledge_rate_limiter = None
-                if (
-                    self._fact_check_cancel is not None
-                    and self._embedder is not None
-                    and bool(
-                        getattr(
-                            settings.agent,
-                            "knowledge_enrichment_enabled",
-                            True,
-                        )
-                    )
-                ):
+                if self._fact_check_cancel is not None and self._embedder is not None:
                     try:
                         from app.core.memory.fact_check_rate_limiter import (
                             FactCheckRateLimiter,
@@ -1585,7 +1581,9 @@ class SpeakingWorkersInitMixin:
 
                         try:
                             knowledge_search_tool = WebSearchTool(
-                                provider=self._get_search_provider()
+                                provider=self._get_search_provider(),
+                                user_names_provider=self._fact_check_user_names,
+                                assistant_name_provider=self._fact_check_assistant_name,
                             )
                             self._register_search_consumer(knowledge_search_tool)
                         except Exception:
@@ -1615,7 +1613,12 @@ class SpeakingWorkersInitMixin:
                                     state_key="idle_knowledge.rate_state",
                                 )
                             )
+                            from app.core.memory.query_reformulation import private_planning_client
+
                             self._idle_knowledge = IdleKnowledgeWorker(
+                                private_client_provider=lambda: private_planning_client(
+                                    self._maintenance_client
+                                ),
                                 memory_store=self._memory_store,
                                 embedder=self._embedder,
                                 ollama=self._maintenance_client,
@@ -1647,9 +1650,8 @@ class SpeakingWorkersInitMixin:
                                     self._build_query_reformulator()
                                 ),
                             )
-                            self._idle_scheduler.register(
-                                self._idle_knowledge,
-                            )
+                            if getattr(settings.agent, "knowledge_enrichment_enabled", True):
+                                self._idle_scheduler.register(self._idle_knowledge)
                     except Exception:
                         log.warning(
                             "IdleKnowledgeWorker boot failed",

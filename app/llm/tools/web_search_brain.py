@@ -153,7 +153,15 @@ class BrainWebSearchTool:
         query = (arguments.get("query") or "").strip()
         if not query:
             raise ToolError("web_search: 'query' is required")
-        safe_query = self._safe_query(query)
+        from app.llm.search.diagnostics import count
+
+        route = "brain" if capture_results else "workflow"
+        count(route, "candidate")
+        try:
+            safe_query = self._safe_query(query)
+        except ToolError:
+            count(route, "privacy_refusal")
+            raise
         try:
             limit = int(arguments.get("max_results", _DEFAULT_MAX_RESULTS))
         except (TypeError, ValueError):
@@ -161,6 +169,7 @@ class BrainWebSearchTool:
         limit = max(1, min(_MAX_MAX_RESULTS, limit))
 
         try:
+            count(route, "submitted")
             hits = self._provider.search(safe_query, limit)
         except Exception as exc:
             # No DuckDuckGo fallback on this lane, so a provider failure
@@ -183,14 +192,15 @@ class BrainWebSearchTool:
             "brain web_search: q=%r results=%d",
             safe_query[:120], len(results),
         )
-        if not results:
-            return json.dumps({"results": [], "note": "no results"})
 
         if capture_results and self._on_results is not None:
             try:
                 self._on_results(safe_query, [dict(r) for r in results])
             except Exception:
                 log.debug("web_search results sink failed", exc_info=True)
+        if not results:
+            count(route, "no_answer")
+            return json.dumps({"results": [], "note": "no results"})
         return json.dumps({"results": results}, ensure_ascii=False)
 
 

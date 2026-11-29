@@ -163,7 +163,7 @@ class WebSearchToolTests(unittest.TestCase):
 
     def test_run_clamps_max_results(self) -> None:
         tool, provider = self._build([])
-        tool.run({"query": "x", "max_results": 99})
+        tool.run({"query": "folding maps", "max_results": 99})
         self.assertEqual(provider.last_max, 8)
 
     def test_run_no_results_returns_note(self) -> None:
@@ -180,7 +180,7 @@ class WebSearchToolTests(unittest.TestCase):
     def test_run_provider_error_raises_tool_error(self) -> None:
         tool, _ = self._build([], raises=True)
         with self.assertRaises(ToolError):
-            tool.run({"query": "x"})
+            tool.run({"query": "paper folding"})
 
     def test_set_provider_swaps_backend(self) -> None:
         tool, _ = self._build([])
@@ -188,9 +188,9 @@ class WebSearchToolTests(unittest.TestCase):
             SearchResult(title="t", url="u", snippet="s"),
         ])
         tool.set_provider(new)
-        payload = json.loads(tool.run({"query": "q"}))
+        payload = json.loads(tool.run({"query": "folding maps"}))
         self.assertEqual(len(payload["results"]), 1)
-        self.assertEqual(new.last_query, "q")
+        self.assertEqual(new.last_query, "folding maps")
 
 
 # ── ToolRegistry ──────────────────────────────────────────────────────────

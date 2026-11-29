@@ -258,11 +258,11 @@ class ResultsSinkTests(unittest.TestCase):
         self.assertEqual(query, "Dandadan season 2 episode count")
         self.assertEqual(results[0]["snippet"], "12 episodes")
 
-    def test_sink_not_called_when_there_are_no_hits(self) -> None:
+    def test_empty_search_has_its_own_receipt(self) -> None:
         seen: list[tuple[str, list[dict[str, str]]]] = []
         tool, _ = _build([], sink=lambda q, r: seen.append((q, r)))
         tool.run({"query": "Frieren season 2"})
-        self.assertEqual(seen, [])
+        self.assertEqual(seen, [("Frieren season 2", [])])
 
     def test_failing_sink_does_not_break_the_turn(self) -> None:
         def _boom(_q: str, _r: list[dict[str, str]]) -> None:

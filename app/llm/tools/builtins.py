@@ -616,7 +616,10 @@ class WebSearchTool:
     its own tighter cap.
     """
 
-    def __init__(self, provider: "Any | None" = None) -> None:
+    def __init__(self, provider: "Any | None" = None, *, user_names_provider=None,
+                 assistant_name_provider=None) -> None:
+        self._user_names_provider = user_names_provider
+        self._assistant_name_provider = assistant_name_provider
         # Provider is injected by SessionController; default to the
         # keyless DuckDuckGo backend so a bare ``WebSearchTool()`` (and
         # any test) keeps working. Construction never raises — a missing
@@ -663,6 +666,11 @@ class WebSearchTool:
         query = (arguments.get("query") or "").strip()
         if not query:
             raise ToolError("web_search: 'query' is required")
+        from app.core.memory.fact_check_privacy import public_tool_query
+
+        query = public_tool_query(query, self._user_names_provider, self._assistant_name_provider)
+        if not query:
+            raise ToolError("web_search: privacy filter requires a standalone public question")
         try:
             limit = int(arguments.get("max_results", 5))
         except (TypeError, ValueError):
