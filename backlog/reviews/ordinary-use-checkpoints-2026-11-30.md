@@ -48,6 +48,15 @@ at 20:22:27. There had been zero user chat turns since the backend restart.
 This confirms both workers run without conversation. Through 20:28 the
 desktop remained idle and recorded zero foreground duration.
 
+**Follow-up through 21:12:50.** Session 2519 began at 21:09:46. Three
+foreground confirmations extended it to 90.9 seconds. Under normal scheduler
+load the summary for that ID advanced from 30 seconds at 21:10:17 to 90
+seconds at 21:11:22. The interpretation worker had already processed the
+30-second summary at 21:10:33. A new focus session began at 21:11:35 and
+Windows reported idle at 21:12:44. No user chat turns occurred during this
+check. This verifies live summary refresh for a growing session. The
+five-minute interpretation threshold still needs a qualifying session.
+
 ## G9, H44 and L87. Proposals, confirmations and curiosity
 
 All 16 hypothesis-proposer completions in the window reported a full shelf.

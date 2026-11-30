@@ -203,8 +203,8 @@ tracks startup and embedding measurements.
   Roll out to other worker builders with their actual route/output limits and worker-owned reduction
   rules. The helper and summary cursor repair are already implemented.
 - [G8](workers.md#g8-refresh-activity-summaries-when-an-existing-session-grows) — **validation**.
-  Windows focus confirmations supply duration evidence. Verify a five-minute
-  threshold crossing under ordinary scheduler load with the rebuilt collector.
+  Same-session summary growth verified in ordinary use. Verify interpretation
+  runs again when a foreground session crosses five minutes.
 - [G9](workers.md#g9-let-a-worker-remember-a-well-founded-abstention) — **partial**.
   Grounded hunch guidance and abstention reuse are implemented. Check ordinary proposal quality.
 
