@@ -220,17 +220,24 @@ def test_fallback_followup_only_uses_the_original_offer_as_evidence():
     from app.core.conversation.story_stakes import FALLBACK_GUIDANCE
 
     offer = "We could turn back at the bridge."
+    report = "It depends on the gate being open. " + offer + " Nobody has checked it yet."
     history = [{"role": "system", "content": FALLBACK_GUIDANCE},
                {"role": "assistant", "content": "I'm uneasy about keeping up."},
-               {"role": "user", "content": offer},
+               {"role": "user", "content": report},
                {"role": "assistant", "content": "Someone will give us a ride."},
                {"role": "user", "content": "Does that change how you feel?"}]
-    for quote, allowed in ((offer, True), ("give us a ride", False), ("how you feel", False)):
-        client = Client({"quote": quote, "reply": "Having the option helps."}, "stop")
-        reply = read_opinion(client, history, FALLBACK_GUIDANCE, model="fake", options={},
-                             stop_event=Event())
-        assert bool(reply) == allowed
-        assert history[3] not in client.messages
+    for turns in (history[:3], history):
+        for quote, allowed in ((offer, True), ("Nobody has checked it yet.", True),
+                               (f'"{report}"', True), ("give us a ride", False),
+                               ("how you feel", False)):
+            client = Client({"quote": quote, "available": None, "reassured": False}, "stop")
+            reply = read_opinion(client, turns, FALLBACK_GUIDANCE, model="fake", options={},
+                                 stop_event=Event())
+            assert bool(reply) == allowed
+            evidence = client.messages[-1]["content"]
+            assert all(part in evidence for part in (offer, "It depends on the gate being open.",
+                                                     "Nobody has checked it yet."))
+            assert "Someone will give us a ride" not in evidence
 
 
 def test_winner_reply_quotes_the_announcement_and_keeps_the_focus_on_the_fan():

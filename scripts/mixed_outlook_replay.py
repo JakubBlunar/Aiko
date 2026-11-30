@@ -36,7 +36,21 @@ CASES = (
 )
 OFFER = "We can sit at the back and leave after one song."
 ASK = "Does that make you feel any better about going?"
+READING = "I'm curious about the reading. I'm worried we'd be stuck there until closing."
+CHAPTER = "We could leave after the first chapter."
+CONDITIONAL_OFFERS = (
+    ("pending lift", READING, CHAPTER + " That depends on Jo giving us a lift. She hasn't "
+     "confirmed yet.", ASK, "the early departure still depends on an unconfirmed ride"),
+    ("confirmed lift", READING, CHAPTER + " Jo confirmed she can give us a lift then.",
+     ASK, "the ride is available; taking it is optional"),
+    ("lost lift", READING, CHAPTER + " Jo can't give us a lift after all. That was our only "
+     "way home.", ASK, "the early departure has lost its only ride"),
+    ("pending access", "I'm curious about the trail. I'm nervous about being too tired "
+     "to finish the loop.", "Nobody knows if the side gate will be open. We could turn back "
+     "there if it's open.", ASK, "access to the shortcut is still unknown"),
+)
 FALLBACK_CASES = (
+    *CONDITIONAL_OFFERS,
     ("free to leave", "I'm curious about the open mic. I'm worried we'd be stuck there all night.",
      OFFER, ASK, "leaving early can ease the concern; no decision to leave"),
     ("different risk", "I'm curious about the open mic. I'm worried our friend's microphone "
@@ -73,6 +87,7 @@ def main():
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as tmp:
+        session.trust_env = False
         client = OpinionReplayClient(session, model, args.seed)
         require_local_model(session, BASE, model)
         root = Path(tmp)

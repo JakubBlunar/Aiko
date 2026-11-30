@@ -270,6 +270,14 @@ set list. These can acknowledge two stakes or a released promise. Other
 related endings use current-reply guidance. The [story stakes check](../app/core/conversation/story_stakes.py)
 uses the current conversation and writes no long-term record.
 
+If Aiko has voiced a worry and the speaker offers a way out, the opinion
+reader can consider whether it helps. For an explicitly qualified offer,
+it reads the proposal alongside what the speaker said before and after it.
+It checks a quote from that account, judges whether the prerequisite is
+confirmed, pending or lost, and separately decides whether Aiko feels any
+relief. Short replies express those judgments. An immediate question about
+her feelings uses the original exchange again.
+
 When an agreement gives someone a confirmation deadline and assigns a backup,
 Aiko can compare the reported confirmation time with the cutoff. “By” includes
 the cutoff and “before” is strict. A proposed late offer leaves the original

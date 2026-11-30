@@ -104,11 +104,31 @@ def test_fallback_requires_her_concern_and_the_speakers_own_option():
     own = turn("assistant", worry)
     exchange = [own, turn("user", offer), turn("assistant", "That helps.")]
     assert mixed_outlook_guidance(offer, [own]) == FALLBACK_GUIDANCE
+    assert not mixed_outlook_guidance(offer + " Which bus goes to town?", [own])
+    assert mixed_outlook_guidance(offer + " Does that help?", [own]) == FALLBACK_GUIDANCE
     assert mixed_outlook_guidance("Does that help?", exchange) == FALLBACK_GUIDANCE
+    assert mixed_outlook_guidance(
+        "The gate is locked. Does that help?", exchange) != FALLBACK_GUIDANCE
     assert not mixed_outlook_guidance("How do you feel about spicy noodles?", exchange)
     assert not mixed_outlook_guidance(offer, [turn("user", worry)])
     assert not mixed_outlook_guidance(f'The guide said “{offer}”', [own])
     assert not mixed_outlook_guidance("We can never turn back.", [own])
+
+
+def test_qualified_option_leaves_reaction_to_the_reader():
+    from app.core.conversation.story_stakes import fallback_reaction, qualified_fallback
+
+    assert qualified_fallback("We could stop if you get tired.")
+    assert not qualified_fallback("What if we turn back here? The view is lovely.")
+
+    for followup in (True, False):
+        for available in (True, False, None):
+            reactions = [fallback_reaction({"available": available, "reassured": eased}, followup)
+                         for eased in (True, False)]
+            assert all(reactions) and reactions[0] != reactions[1]
+        for invalid in ({"reassured": True}, {"available": True}, {"available": 0,
+                         "reassured": True}, {"available": None, "reassured": "false"}):
+            assert not fallback_reaction(invalid, followup)
 
 
 def test_missed_pleasure_stays_with_its_speaker_and_the_current_subject():

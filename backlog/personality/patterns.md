@@ -585,6 +585,15 @@ Both immediate microphone replies left the risk open. On follow-up she
 sometimes blurred her own relief with concern for her friend. Ordinary
 conversation and less explicit offers remain open.
 
+In a follow-up replay the original reader gave the same relieved answer
+whether the only ride was pending, confirmed or withdrawn. The reader now
+checks what the proposed exit depends on and decides separately whether that
+knowledge eases her worry. The three ride cases and a trail with uncertain
+gate access kept their status on the offer and the next question at local
+9B seeds 71 and 193. The gate could give her some hope while the ride still
+felt too uncertain. These short, checked reactions cover explicit conditions.
+How varied they feel in everyday use remains open.
+
 ## K110. Enjoy someone else's win while keeping her own pick
 
 **Implemented pilot.** Aiko backed the brass trio. You rooted for the cellist, who just

@@ -106,10 +106,13 @@ _OFFER_FOLLOWUP = re.compile(
     r"how do you feel (?:now|about (?:that|it|going|trying)\s*\?)|"
     r"would you (?:feel|be) .{0,15}(?:better|comfortable|interested)|still (?:worried|nervous))\b",
     re.I)
+_DEPENDENCY = re.compile(
+    r"\b(?:if|unless|provided|assuming|as long as|depends? on|only (?:way|option)|"
+    r"confirm(?:s|ed|ation)?|fell through|cancelled|canceled|no longer|can['’]t|cannot)\b", re.I)
 
 
 def fallback_offer(text):
-    """Find the offered choice in a speaker's own words, retaining its conditions."""
+    """Identify the proposal sentence for routing and quote verification."""
     for sentence in re.split(r"(?<=[.!?;])\s+", re.sub(r'“[^”]*”|"[^"]*"', "", text)):
         offer = _WAY_OUT.match(sentence.strip())
         if offer and not re.search(r"\b(?:not|never|no|cannot|can['’]t|unable)\b", offer[0], re.I):
@@ -117,9 +120,40 @@ def fallback_offer(text):
     return ""
 
 
+def qualified_fallback(report):
+    return bool(_DEPENDENCY.search(re.sub(r"\bwhat if\b", "", report, flags=re.I)))
+
+
+def fallback_reaction(result, followup):
+    """Keep her chosen reaction consistent with her reading of the option's availability."""
+    available = result.get("available")
+    reassured = result.get("reassured")
+    if ("available" not in result or available is not None and type(available) is not bool
+            or type(reassured) is not bool):
+        return ""
+    if followup:
+        if available is None:
+            return ("A little, if it works out." if reassured else
+                    "I'm still uneasy until I know we can actually do that.")
+        if available:
+            return ("Yeah, having the choice helps." if reassured else
+                    "I still feel uneasy, even with that option.")
+        return ("It's easier knowing where we stand, but that way out is gone." if reassured else
+                "I still have the same worry, especially with that option gone.")
+    if available is None:
+        return ("It helps a little to know it might work. I wouldn't count on it yet."
+                if reassured else "I'd want to know whether that's possible before going.")
+    if available:
+        return ("Knowing we have that choice makes me more comfortable giving it a try."
+                if reassured else "I like having the choice. I'm still uneasy, though.")
+    return ("It helps to know where we stand, even if that option has fallen through."
+            if reassured else "I'd still worry about going without that way out.")
+
+
 FALLBACK_GUIDANCE = (
     "They offered an option while you were considering something. Recall the specific reason "
-    "you felt uneasy. Decide whether having the option changes how willing you feel to try. "
+    "you felt uneasy. Read their whole message for what the option depends on and whether "
+    "that has come through. Decide whether it changes how willing you feel to try. "
     "A choice about staying can matter even before anyone uses it. Another person's problem "
     "may be untouched by the offer. Keep an offered fallback distinct from a decision, a "
     "completed event or a guarantee. A brief personal reaction is enough."
@@ -143,10 +177,14 @@ def mixed_outlook_guidance(text, history):
         own = re.sub(r'“[^”]*”|"[^"]*"', "", row.content)
         if not _CONCERN.search(own):
             continue
-        if offset == 0 and fallback_offer(text):
+        if offset == 0 and (offer := fallback_offer(text)):
+            last = re.split(r"(?<=[.!?])\s+", text.strip())[-1]
+            if last.endswith("?") and last != offer and not _OFFER_FOLLOWUP.search(last):
+                return ""
             return FALLBACK_GUIDANCE
         if (offset == 2 and history[-2].role == "user" and history[-1].role == "assistant"
-                and _OFFER_FOLLOWUP.search(text) and text.rstrip().endswith("?")
+                and _OFFER_FOLLOWUP.match(text.strip()) and text.rstrip().endswith("?")
+                and not re.search(r"[.!?]\s+|[,;]|\b(?:now that|given that|even if)\b", text, re.I)
                 and fallback_offer(history[-2].content)):
             return FALLBACK_GUIDANCE
         if not _ANTICIPATION.search(own):

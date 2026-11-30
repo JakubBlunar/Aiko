@@ -20,7 +20,8 @@ from app.core.conversation.shared_influence import (
 )
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
-    anticipated_pleasure, expressed_outlook, fallback_offer, recall_anticipation,
+    anticipated_pleasure, expressed_outlook, fallback_offer, fallback_reaction, qualified_fallback,
+    recall_anticipation,
 )
 from app.core.conversation.taste_development import (
     REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
@@ -272,7 +273,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             "the observation can no longer distinguish the two. Same means the new detail "
             "does not bear on the old reason. No tags."
         )
-    if not found or len(contract) + 2 > len(found):
+    if not found:
         return ""
     album_question = guidance in (ARTIST_QUESTION, PROGRESS_QUESTION)
     if album_question:
@@ -392,14 +393,28 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # intervening reaction can contain guesses about what the offer achieves.
         worry = strip_history_age_prefix(worry_turn[0]["content"])
         offer_text = sources[-2] if followup and len(sources) >= 2 else latest
-        offer = fallback_offer(strip_history_age_prefix(offer_text)) if isinstance(
-            offer_text, str) else ""
-        if not offer:
+        report = strip_history_age_prefix(offer_text) if isinstance(offer_text, str) else ""
+        offer = fallback_offer(report)
+        if not offer or offer not in report:
             return ""
         context_turns = []
         question = "\nThey now ask: " + latest if followup else ""
-        latest = (f"Aiko said: {json.dumps(worry)}\nTheir offer: {json.dumps(offer)}"
-                  + question)
+        qualified_offer = qualified_fallback(report)
+        if qualified_offer:
+            contract = (
+                'What does the proposal depend on? Read the surrounding details about that '
+                'prerequisite. Return JSON with quote (exact words about the prerequisite), '
+                'reason (what happened to it), available (is the prerequisite secured? '
+                'true for confirmed, false for lost, null for undecided), and reassured '
+                '(does knowing this ease my original worry at all? boolean).'
+            )
+            preceding, _, following = report.partition(offer)
+            latest = (f"My worry: {json.dumps(worry)}\n"
+                      f"Earlier in their message: {json.dumps(preceding.strip())}\n"
+                      f"The proposed option: {json.dumps(offer)}\n"
+                      f"What they added: {json.dumps(following.strip())}")
+        else:
+            latest = f"Aiko said: {json.dumps(worry)}\nTheir offer: {json.dumps(report)}" + question
     if outlook_followup:
         # Her response to an update isn't fresh evidence of what was tested.
         context_turns = context_turns[:-1]
@@ -417,6 +432,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # Their new arrangement answers the last conversational turn. Repeating
         # the original proposal here repeatedly lent its schedule to the replacement.
         context_turns = [m for m in turns[-2:-1] if m["role"] == "assistant"]
+    if len(contract) + 2 > len(found):
+        return ""
     prompt = [{**head, "content": before + after}, *context_turns,
               {**turns[-1], "content": latest + "\n\n" + contract}]
     try:
@@ -444,6 +461,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == FALLBACK_GUIDANCE and qualified_offer:
+        reply = fallback_reaction(result, followup)
     if timed_mark:
         scene = result.get("scene")
         if "scene" not in result:
@@ -537,7 +556,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if isinstance(quote, str) and occasion in quote:
             sources = [turns[-1]["content"]]
     elif guidance == FALLBACK_GUIDANCE:
-        sources = [offer]
+        # An adjacent statement can qualify or retract the offer. A question
+        # about how it feels may suggest a result that nobody has established.
+        statements = re.split(r"(?<=[.!?])\s+", report)
+        sources = [offer, *(s for s in statements if not s.endswith("?"))]
+        if all(not s.endswith("?") for s in statements):
+            sources.append(report)
+        if isinstance(quote, str) and quote[:1] == quote[-1:] == '"':
+            quote = quote[1:-1]
     elif guidance == CHANGE_NEWS_GUIDANCE:
         # A whole sentence preserves the speaker's modal and any attached qualification.
         sources = [report, *re.split(r"(?<=[.!?])\s+", report)]
