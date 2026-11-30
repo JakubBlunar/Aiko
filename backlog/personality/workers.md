@@ -77,10 +77,12 @@ The Windows collector now confirms continuous focus about every 30 seconds.
 The store checks the preceding sample before extending the session. In an
 isolated 31-minute foreground sequence the workers kept one session, refreshed
 its summary once a minute and requested interpretation at 0, 5 and 30 minutes.
-**Field check:** after the updated shell and backend are running, inspect the
-same session ID at increasing durations and look for interpretation after it
-crosses five minutes under ordinary scheduler load. A worker may decline to
-infer anything from the session. [Activity guide](../../docs/presence-and-activity.md#verifying-whats-being-shared)
+On 30 November the rebuilt shell reported idle and both workers processed
+it under ordinary load with zero chat turns. **Remaining field check:** use
+one foreground window outside Aiko while the desktop is active, then check
+for summaries at increasing durations and an interpretation after five
+minutes on that same session ID. An empty reading also counts.
+[Activity guide](../../docs/presence-and-activity.md#verifying-whats-being-shared)
 
 ## G9. Let a worker remember a well-founded abstention
 

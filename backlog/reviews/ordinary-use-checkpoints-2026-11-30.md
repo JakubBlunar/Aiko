@@ -39,6 +39,15 @@ should supply elapsed time across idle, lock and collection gaps.
 [Foreground source](../../web/src-tauri/src/activity/sources.rs) ·
 [Session coalescing](../../app/core/activity/store.py)
 
+**Evening field check, after the collector update.** The backend restarted
+at 20:01. Its latest activity sample was still from 00:42 local time. At
+20:21 the rebuilt Windows shell connected to the same backend with activity
+sharing already enabled. It reported unlock and then idle. For idle session
+2515 the scheduler persisted a summary at 20:21:38 and an interpretation
+at 20:22:27. There had been zero user chat turns since the backend restart.
+This confirms both workers run without conversation. Through 20:28 the
+desktop remained idle and recorded zero foreground duration.
+
 ## G9, H44 and L87. Proposals, confirmations and curiosity
 
 All 16 hypothesis-proposer completions in the window reported a full shelf.
