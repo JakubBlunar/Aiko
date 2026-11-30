@@ -7,7 +7,7 @@ import pytest
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.infra import timephrase
-from app.core.memory.memory_consolidator import MemoryConsolidator
+from app.core.memory.memory_consolidator import MemoryConsolidator, _cluster_memories
 from app.core.memory.memory_origin import MemoryOrigin, memory_origin
 from app.core.memory.memory_store import MemoryStore
 
@@ -45,6 +45,44 @@ def test_true_duplicate_still_dedupes(store):
     add(store)
     assert add(store) is None
     assert store.count() == 1
+
+
+@pytest.mark.parametrize(("first", "second", "count"), [
+    ("Robin repairs Aiko's violin case.", "Aiko repairs Robin’s violin case.", 2),
+    ("Robin sent Jules a card.", "Jules sent Robin a card.", 2),
+    ("Robin mended Aiko's violin case.", "It was Robin's violin case that Aiko fixed.", 2),
+    ("Aiko’s notebook has a green cover.", "Robin’s notebook has a green cover.", 2),
+    ("The folder holds 20 sketches and 12 photos.",
+     "The folder holds 20 sketches and 13 photos.", 2),
+    ("The box has twelve cards.", "The box has thirteen cards.", 2),
+    ("The box has twelve cards.", "The box has cards.", 2),
+    ("The box has at most 12 cards.", "The box has at least 12 cards.", 2),
+    ("The tray has 2 pens and 3 clips.", "The tray has 2 clips and 3 pens.", 2),
+    ("The box has twenty-three cards.", "The box has 23 cards.", 1),
+    ("They always use room 12.", "They use room 12 every time.", 1),
+    ("Robin repairs Aiko’s violin case.", "Robin repairs Aiko's violin case.", 1),
+])
+def test_claim_details_survive_identical_vectors(store, first, second, count):
+    add(store, first)
+    add(store, second)
+    assert store.count() == count
+
+
+def test_neutral_bridge_cannot_fuse_exchanged_roles(store):
+    rows = [add(store, text, skip_dedupe=True) for text in (
+        "They traded books.", "Robin lent Aiko a book.", "Aiko lent Robin a book.",
+    )]
+    groups = _cluster_memories(rows, similarity=.9, min_size=2)
+    assert [[m.id for m in group] for group in groups] == [[rows[0].id, rows[1].id]]
+
+
+def test_invented_consolidation_count_leaves_both_sources_active(store):
+    first = add(store, "The binder holds twelve postcards.")
+    second = add(store, "The binder holds 12 postcards.", skip_dedupe=True)
+    worker = MemoryConsolidator(ollama=None, memory_store=store, chat_db=None, model="")
+    assert worker._apply_merge(first, [second], "The binder holds 13 postcards.") is None
+    assert first.content == "The binder holds twelve postcards."
+    assert first.tier == second.tier == "long_term"
 
 
 def test_different_or_unknown_event_dates_do_not_collapse(store):

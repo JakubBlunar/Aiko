@@ -166,6 +166,24 @@ _FAR = _vec(0.0, 1.0)
 
 
 class ClusteringTests(unittest.TestCase):
+    def test_neutral_anchor_cannot_fuse_swapped_roles(self) -> None:
+        rows = [_FakeMemory(i, text) for i, text in enumerate((
+            "They traded books.", "Robin lent Aiko a book.", "Aiko lent Robin a book.",
+        ), start=1)]
+        groups = _make_worker(_FakeStore(rows))._build_clusters(
+            rows, np.stack([m.embedding for m in rows]), .9, 2, 10,
+        )
+        self.assertEqual([{m.id for m in g.members} for g in groups], [{1, 2}])
+
+    def test_generated_merge_cannot_swap_the_owner(self) -> None:
+        rows = [_FakeMemory(1, "Robin repairs Aiko's violin case."),
+                _FakeMemory(2, "Robin repairs Aiko’s violin case.")]
+        store = _FakeStore(rows)
+        llm = _FakeOllama("Aiko repairs Robin's violin case.")
+        _make_worker(store, ollama=llm).run()
+        self.assertEqual(llm.calls, 1)
+        self.assertEqual(store.updates, [])
+
     def test_merges_near_duplicate_pair(self) -> None:
         rows = [
             _FakeMemory(1, "I enjoy hiking on weekends", embedding=_DUP_A),

@@ -46,6 +46,7 @@ import numpy as np
 from app.core.session.session_text_utils import resolve_user_name
 from app.core.infra import timephrase
 from app.core.memory.memory_integrity import compatible_memories
+from app.core.memory.merge_details import details_allow_merge
 from app.core.memory.memory_origin import origin_annotation
 from app.core.memory.conflict_heuristics import classify_pair, HEURISTIC_NO
 
@@ -363,6 +364,9 @@ class MemoryConsolidator:
         # pinned coercion logic for free.
         new_revival = max(float(m.revival_score) for m in [survivor, *victims])
         cleaned_text = (merged_content or survivor.content).strip()[:4000]
+        group = [survivor, *victims]
+        if any(not details_allow_merge(m.content, cleaned_text) for m in group):
+            return None
         if timephrase.has_relative_deictic(cleaned_text) and cleaned_text != survivor.content:
             cleaned_text = survivor.content
         embedding = None
@@ -379,7 +383,6 @@ class MemoryConsolidator:
         from app.core.concepts.concept_evidence_lineage import consolidation_lineage
         from app.core.memory.memory_integrity import merge_source_key
 
-        group = [survivor, *victims]
         expected = {m.id: merge_source_key(m) for m in group}
         if source_revisions is not None:
             for memory in group:
@@ -489,6 +492,7 @@ def _cluster_memories(
         return []
     n = len(items)
     parent = list(range(n))
+    members = {i: [i] for i in range(n)}
 
     def find(x: int) -> int:
         while parent[x] != x:
@@ -499,12 +503,12 @@ def _cluster_memories(
     def union(a: int, b: int) -> None:
         ra, rb = find(a), find(b)
         if ra != rb:
-            left = [i for i in range(n) if find(i) == ra]
-            right = [i for i in range(n) if find(i) == rb]
-            if any(classify_pair(items[i].content, items[j].content).label != HEURISTIC_NO
-                   for i in left for j in right):
-                return  # A neutral bridge must not fuse contradictory endpoints.
+            if any(not compatible_memories(items[i], items[j], consolidation=True)
+                   or classify_pair(items[i].content, items[j].content).label != HEURISTIC_NO
+                   for i in members[ra] for j in members[rb]):
+                return  # A neutral bridge must not fuse incompatible endpoints.
             parent[ra] = rb
+            members[rb].extend(members.pop(ra))
 
     embeddings = [np.asarray(m.embedding, dtype=np.float32) for m in items]
     norms = [float(np.linalg.norm(e)) for e in embeddings]
@@ -517,7 +521,7 @@ def _cluster_memories(
                 continue
             ej = embeddings[j] / norms[j]
             sim = float(np.dot(ei, ej))
-            if sim >= similarity and compatible_memories(items[i], items[j], consolidation=True):
+            if sim >= similarity:
                 union(i, j)
 
     groups: dict[int, list["Memory"]] = {}

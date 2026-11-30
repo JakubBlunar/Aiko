@@ -2,6 +2,7 @@
 from dataclasses import asdict
 
 from app.core.infra import timephrase
+from app.core.memory.merge_details import details_allow_merge
 from app.core.memory.memory_origin import MemoryOrigin, memory_origin
 
 
@@ -48,6 +49,8 @@ def compatible_memories(first, second, *, consolidation=False):
     if any(value and timephrase.parse_iso(value) is None for value in (first_time, second_time)):
         return False
     if timephrase.parse_iso(first_time) != timephrase.parse_iso(second_time):
+        return False
+    if not details_allow_merge(first.content, second.content):
         return False
     if getattr(first, "kind", "") == "promise" or getattr(second, "kind", "") == "promise":
         return all((getattr(first, "metadata", None) or {}).get(key)

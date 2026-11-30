@@ -97,6 +97,14 @@ The fixes load after restart and apply through normal update/consolidation paths
    different situational preference as useful evidence, rather than forcing one
    universal trait or treating every difference as a contradiction. A lone episode
    should remain a lone episode until additional observations justify a pattern.
+5. **Who did what to whose item.** Pilot optional participant fields on the
+   existing observation receipt. For a repair, distinguish the person who did
+   it, the item, and its owner. Tie each populated field to words in the cited
+   message and its revision. Leave ambiguous pronouns unresolved. First run in
+   observation mode on paired active/passive accounts, reversed roles, ambiguous
+   owners, and true paraphrases. Compare mistaken merges, redundant memories
+   retained, and the ownership Aiko actually reports when asked later. Use the
+   results to decide whether the fields should influence admission or recall.
 
 The first step is mostly a read model over existing records, so it can improve
 what the model sees without another generative worker. The second and third add

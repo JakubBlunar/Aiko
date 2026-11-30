@@ -188,6 +188,23 @@ at least 512 output tokens so citations do not starve the prose. No extra model
 call is added. Expired ongoing memories stop presenting themselves as current
 in routine retrieval; historical worker views mark current applicability unknown.
 
+## Preserving distinctions during a merge
+
+A close embedding can propose a duplicate even when swapping two people or
+changing a count alters the fact. Before suppressing a new write, the store
+compares explicit quantities (including common English number words), their
+immediate units and bounds, changed possessors attached to the same word, and
+words exchanged within otherwise matching phrasing. Both consolidation workers
+check each pair of sources and compare each source with the proposed summary
+before archiving a row. A veto keeps the records separate and leaves their
+confidence alone.
+
+The comparison reads existing memory text directly. It can retain redundant
+paraphrases and can miss role changes when the sentence is substantially
+rewritten. It also cannot reconstruct a previously suppressed write.
+`python -m scripts.memory_merge_replay` exercises both distinct facts and
+genuine duplicates using fictional SQLite stores and local embeddings.
+
 ## Historical review
 
 `scripts/review_memory_quality.py --output <private-report.json>` opens SQLite

@@ -56,6 +56,7 @@ from app.core.memory.conflict_heuristics import HEURISTIC_NO, classify_pair
 from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
 from app.core.infra import timephrase
 from app.core.memory.memory_integrity import compatible_memories
+from app.core.memory.merge_details import details_allow_merge
 from app.core.memory.memory_origin import origin_annotation
 
 if TYPE_CHECKING:
@@ -446,13 +447,9 @@ class MemoryConsolidationWorker:
                 cand = candidates[j]
                 if cand.kind != anchor.kind:
                     continue
-                if not compatible_memories(anchor, cand, consolidation=True):
-                    continue
-                # Never fuse a contradiction — that's F5's job.
-                if classify_pair(anchor.content, cand.content).label != HEURISTIC_NO:
-                    continue
-                if any(classify_pair(candidates[k].content, cand.content).label != HEURISTIC_NO
-                       for k in member_idx):
+                if any(not compatible_memories(candidates[k], cand, consolidation=True)
+                       or classify_pair(candidates[k].content, cand.content).label != HEURISTIC_NO
+                       for k in (i, *member_idx)):
                     continue
                 member_idx.append(j)
             if len(member_idx) + 1 < min_cluster:
@@ -495,6 +492,8 @@ class MemoryConsolidationWorker:
 
         merged_text, used_llm = self._compose_merge(group, primary, now)
         merged_text = (merged_text or "").strip() or primary.content
+        if any(not details_allow_merge(m.content, merged_text) for m in group):
+            return (False, used_llm)
         text_changed = merged_text != primary.content
 
         source_ids = sorted({int(m.id) for m in group})
