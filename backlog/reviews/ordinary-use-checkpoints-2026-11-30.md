@@ -57,6 +57,21 @@ Windows reported idle at 21:12:44. No user chat turns occurred during this
 check. This verifies live summary refresh for a growing session. The
 five-minute interpretation threshold still needs a qualifying session.
 
+**VS Code field check.** Session 2529 stayed on one VS Code Insiders window
+from 21:14:21 to 21:19:55 across the reported file and tab switches. SQLite
+recorded 11 confirmations after the initial focus event, 333.7 seconds of
+continuous focus and no window titles. The interpretation worker first read
+the session at 21:14:46. At its 21:19:45 turn the latest stored confirmation
+was already 303 seconds, but the latest summary still said 272. The worker
+skipped that turn. At 21:20:01 aggregation published 333 seconds. A new
+session replaced that summary before interpretation ran again.
+
+The worker now checks the confirmed duration for the same session ID on
+each scheduled turn. An isolated regression reproducing the 272/303-second
+sequence failed before the change and passed afterward. It also checks
+that a later summary refresh doesn't trigger a duplicate reading and that a
+window switch waits for its own summary.
+
 ## G9, H44 and L87. Proposals, confirmations and curiosity
 
 All 16 hypothesis-proposer completions in the window reported a full shelf.

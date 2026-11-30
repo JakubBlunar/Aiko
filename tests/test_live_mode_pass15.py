@@ -201,6 +201,47 @@ class PromptTests(unittest.TestCase):
 
 
 class InterpretationWorkerTests(unittest.TestCase):
+    def test_confirmed_growth_crosses_threshold_between_summary_refreshes(self):
+        with _TempDB() as db:
+            store = ActivityStore(db)
+            settings = _Settings()
+            agg = ActivityAggregationWorker(store, kv_get=db.kv_get, kv_set=db.kv_set)
+            client = _FakeOllama({"reading": "", "confidence": 0})
+            interp = ActivityInterpretationWorker(store, kv_get=db.kv_get, kv_set=db.kv_set,
+                                                  ollama=client, model="worker")
+            previous = None
+            for seconds in (0, 30, 60, 91, 121, 151, 181, 212, 242, 272, 303):
+                moment = _NOW + timedelta(seconds=seconds)
+                kind = "focus_continued" if previous else "focus"
+                sample = _env(at=moment.isoformat(), kind=kind)
+                sample["payload"]["previous_focus_at"] = previous
+                ingest_envelope(sample, settings=settings, store=store)
+                previous = sample["at"]
+                if seconds in (0, 272):
+                    agg.run()
+                if seconds == 0:
+                    self.assertEqual(interp.run()["last_session_seconds"], 0)
+                if seconds == 272:
+                    self.assertIsNone(interp.run())
+
+            self.assertEqual(json.loads(db.kv_get(KV_ROLLUP))["last_session_seconds"], 272)
+            self.assertGreater(interp.demand(now=moment, last_run_at=None).pressure, 0)
+            self.assertEqual(interp.run()["last_session_seconds"], 303)
+            self.assertIn("duration=303s", client.calls[-1]["messages"][1]["content"])
+            agg.run()
+            self.assertIsNone(interp.run())
+            self.assertEqual(len(client.calls), 2)
+
+            # Switching before a worker tick must not revive the finished window's reading.
+            db.kv_set(KV_INTERP, json.dumps({"last_session_id": store.latest_session_id(),
+                                            "last_session_seconds": 0}))
+            ingest_envelope(_env(app="Mail", at=(moment + timedelta(seconds=1)).isoformat()),
+                            settings=settings, store=store)
+            self.assertEqual(interp.demand(now=moment, last_run_at=None).pressure, 0)
+            self.assertIsNone(interp.run())
+            agg.run()
+            self.assertEqual(interp.run()["app"], "Mail")
+
     def test_foreground_checkpoints_feed_only_the_existing_worker_thresholds(self):
         with _TempDB() as db:
             store = ActivityStore(db)

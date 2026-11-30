@@ -79,9 +79,12 @@ isolated 31-minute foreground sequence the workers kept one session, refreshed
 its summary once a minute and requested interpretation at 0, 5 and 30 minutes.
 On 30 November the rebuilt shell supplied three confirmations for one window.
 The scheduler refreshed the same session's summary from 30 to 90 seconds
-with zero chat turns. **Remaining field check:** verify that the interpretation
-worker revisits an already interpreted foreground session once its summary
-crosses five minutes under ordinary load. An empty reading also counts.
+with zero chat turns. A later VS Code session reached 333.7 seconds and
+revealed that interpretation could miss the crossing while waiting for the
+next summary refresh. The worker now checks the current session's confirmed
+duration directly. The observed scheduling order passes in regression.
+**Remaining field check:** observe a second interpretation of the same session
+after five minutes under ordinary load. An empty reading also counts.
 [Activity guide](../../docs/presence-and-activity.md#verifying-whats-being-shared)
 
 ## G9. Let a worker remember a well-founded abstention

@@ -1,7 +1,7 @@
 """LLM-lane Level-2 activity interpretation (C6 phase 4).
 
-Triggered by Level-1's change signal (a newer rollup watermark), not a
-clock. Follows H25's shape: local worker model, ``LlmPriorityGate`` via
+Triggered by a new Level-1 rollup or confirmed growth of its current session.
+Follows H25's shape: local worker model, ``LlmPriorityGate`` via
 the maintenance client, off the turn path, and must be able to return
 nothing. A reading without a confidence is dropped.
 
@@ -211,7 +211,7 @@ def session_titles(sessions: Sequence[Mapping[str, Any]] | None) -> tuple[str, .
 
 
 class ActivityInterpretationWorker:
-    """IdleWorker whose ``demand()`` is a newer Level-1 rollup watermark."""
+    """Reconsider a summarized session when its observed duration crosses a threshold."""
 
     name = "activity_interpretation"
 
@@ -298,6 +298,8 @@ class ActivityInterpretationWorker:
         except Exception:
             log.debug("activity interpret sessions failed", exc_info=True)
             sessions = []
+        if sessions and sessions[0]["id"] != rollup_id:
+            return None  # Focus changed between the progress probe and the model input.
         now = timephrase.utcnow()
         prompt = format_interpretation_prompt(rollup, sessions, now=now)
         try:
@@ -362,6 +364,15 @@ class ActivityInterpretationWorker:
         except (TypeError, ValueError, json.JSONDecodeError):
             return None
         if not isinstance(blob, dict):
+            return None
+        # Summary and interpretation have independent scheduler turns. The indexed
+        # progress probe can already see five minutes while the summary still says four.
+        latest_id, seconds = self._store.latest_session_progress()
+        try:
+            if not latest_id or latest_id != int(blob.get("last_session_id") or 0):
+                return None
+            blob["last_session_seconds"] = max(seconds, int(blob.get("last_session_seconds") or 0))
+        except (ValueError, TypeError):
             return None
         blob.pop("title", None)
         return blob

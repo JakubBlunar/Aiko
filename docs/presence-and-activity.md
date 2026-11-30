@@ -150,9 +150,12 @@ rows, last signature, title-free interpretation).
 While a single desktop session continues, aggregation tracks its elapsed
 duration and can refresh the summary once a minute. A new session is eligible
 immediately. For an uninterrupted session, the interpretation worker gets
-another opportunity when the summary first reaches five minutes and again
-at thirty minutes. If it misses both thresholds, it reads the latest summary
-once. The reading can still be empty. Polling the same evidence returns the
+another opportunity at five minutes and again at thirty minutes. At its
+scheduled turn it checks the latest confirmed duration for the window in
+the summary. This lets it notice a crossing between summary refreshes.
+When the session ID changes it waits for the new session's summary. If
+both thresholds have passed, one reading covers them. The reading can
+still be empty. Polling the same evidence returns the
 existing summary and preserves its timestamp. A missing or invalid checkpoint
 can be repaired on the next refresh.
 
