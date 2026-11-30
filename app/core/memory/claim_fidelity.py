@@ -36,6 +36,31 @@ _BARE_RETURN = re.compile(
 _CLOCK = re.compile(r"\b(\d{1,2}):([0-5]\d)\s*(am|pm)?\b|\b(\d{1,2})\s*(am|pm)\b", re.I)
 
 
+def unsupported_ownership_mixup(content, user_name, evidence, rows):
+    """A claim that the speaker mixed up owners needs their own account of that mistake."""
+    if not re.match(
+        rf"(?:{re.escape(user_name)}|the user)\s+(?:(?:previously|initially|had|was)\s+)*"
+        r"(?:confused|mixed up|misunderstood|mistook|was mistaken)\b", content, re.I,
+    ) or not re.search(r"\b(?:whose|ownership|owners?|belong(?:ed|s)? to)\b", content, re.I):
+        return False
+    from app.core.memory.promise_evidence import source_clause
+
+    originals = {row.id: row.content for row in rows}
+    for item in evidence:
+        clause = source_clause(item["quote"], originals[item["message_id"]])
+        quote = re.sub(r'“[^”]*”|"[^"]*"', "", clause)
+        # A speaker can repeat the alleged mistake as an incredulous question.
+        quote = re.sub(r"[^.!?]*\?", " ", quote)
+        if re.search(
+            r"(?:^|[.!?,;:]\s*)I\s+(?:actually |initially |had |was )*"
+            r"(?:confused|mixed\b[^.!?]{0,50}\bup|mistook|misunderstood|was wrong|"
+            r"(?:thought|assumed|believed|didn['’]t know)\b[^.!?]{0,100}"
+            r"\b(?:mine|yours|his|hers|theirs|whose|belonged|owned)\b)", quote.strip(), re.I,
+        ):
+            return False
+    return True
+
+
 def unsupported_clock(content, quotes):
     """Check stated clocks, never timestamps or derived freshness deadlines.
 

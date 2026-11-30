@@ -148,6 +148,9 @@ def _build_system_prompt(
         "Drop unclear ownership. User memories are THIRD person; Aiko's 'self' notes "
         "are FIRST person. Evidence must quote NEW turns from the actual owner, not "
         "the other speaker's paraphrase. Earlier context only resolves references.\n"
+        "Resolve my/your from the quoted speaker's perspective. Keep the corrected event "
+        "together: who acted, whose thing. 'Other way round' or an echoed question can "
+        "correct Aiko's account without changing an object or admitting confusion.\n"
         "Aiko advising the user is Aiko's speech, not the user's plan or promise. "
         "An unaccepted offer remains an offer with its condition. If worth keeping, "
         "write an Aiko self note in first person ('I offered ... if asked'), never "
@@ -491,8 +494,9 @@ class MemoryExtractor:
             existing += ("\n\nAVAILABLE INTENTIONS (context, not new evidence):\n"
                          + render_intentions(intentions))
         now = timephrase.utcnow().astimezone()
+        user_name = self._resolve_user_name()
         system_content = _build_system_prompt(
-            self._resolve_user_name(), today=now,
+            user_name, today=now,
             max_memories=self._max_new_per_run,
         )
         from app.core.memory.observation_receipts import EXTRACTION_RULE as OBSERVATION_RULE
@@ -759,7 +763,7 @@ class MemoryExtractor:
                 continue
             cand, admission = admit_source_note(
                 cand, rows, session_key=session_key, writer="extractor",
-                proposal_message_id=rows[-1].id, context_rows=context_rows,
+                proposal_message_id=rows[-1].id, context_rows=context_rows, user_name=user_name,
             )
             if not admission.accepted:
                 reason = admission.metadata.get("claim_fidelity_refusal")

@@ -107,6 +107,12 @@ it cannot bypass fidelity checks or retain a model-authored `event_time`. Such a
 refusal is a lost candidate, not evidence of successful semantic abstention.
 Inline provisional self notes retain their separate admission contract.
 
+When someone corrects Aiko, the extractor reads possessives from the speaker's
+perspective and preserves who acted. A correction can establish whose object
+was repaired without establishing that the speaker ever confused the owners.
+For explicit claims that the named user mixed up ownership, admission checks
+the cited user sentence for a first-person account of the mistake.
+
 For both deliberate quoted notes and ordinary extraction, a paraphrase rejected
 solely for dropping a condition can be replaced by an explicitly attributed,
 literal source sentence. The rejected interpretation is discarded. The fallback

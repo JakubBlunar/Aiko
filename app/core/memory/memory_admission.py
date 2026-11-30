@@ -21,7 +21,7 @@ class MemoryAdmission:
 
 def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                       proposal_message_id: int | None = None,
-                      context_rows=()) -> tuple[dict, MemoryAdmission]:
+                      context_rows=(), user_name="the user") -> tuple[dict, MemoryAdmission]:
     """Retain qualified testimony when a proposed paraphrase lost its condition.
 
     The rejected interpretation is discarded. This fallback is a bounded,
@@ -31,6 +31,13 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     context_rows = tuple(context_rows)
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows)
+    if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":
+        from app.core.memory.claim_fidelity import unsupported_ownership_mixup
+
+        if unsupported_ownership_mixup(candidate["content"], user_name,
+                                      admission.metadata["admission"]["evidence"], rows):
+            return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
+                                             {"claim_fidelity_refusal": "unsupported_role_mixup"})
     if admission.metadata.get("claim_fidelity_refusal") != "lost_condition":
         return candidate, admission
     from app.core.infra import timephrase

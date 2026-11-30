@@ -5,6 +5,7 @@ import pytest
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_admission import admit_memory
+from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.observation_receipts import longitudinal_sources_current
 from app.core.memory.recall_records import memory_record
@@ -39,6 +40,32 @@ def test_inferred_meaning_is_tentative_and_keeps_its_basis():
     value = admit("I am back.", "Noah may be ready to rest", basis="inferred")
     assert value.accepted and value.metadata["claim_fidelity"]["basis"] == "inferred"
     assert not admit("I am back.", "Noah returned", basis=[]).accepted
+
+
+@pytest.mark.parametrize(("source", "quote", "content", "accepted"), [
+    ("My case? That was yours. I fixed your clasp.", "My case? That was yours.",
+     "Robin previously confused whose case it was.", False),
+    ("I meant your case. I didn't know how to fix the clasp.", "I meant your case.",
+     "Robin was confused about who the case belonged to.", False),
+    ("You got the cases mixed up. I repaired yours.", "I repaired yours.",
+     "Robin repaired Aiko's case.", True),
+    ("I thought the broken case was mine. I mixed up the owners.", "the broken case was mine.",
+     "Robin confused whose case was broken.", True),
+    ('You said "I mixed them up." It was yours.', 'You said "I mixed them up."',
+     "Robin mixed up the owners of the cases.", False),
+    ("I mixed them up? I repaired yours.", "I mixed them up?",
+     "Robin mixed up the owners of the cases.", False),
+])
+def test_owner_correction_and_admitted_mixup(source, quote, content, accepted):
+    row = SimpleNamespace(id=3, role="user", session_id="s", content=source,
+                          created_at="2026-10-01T12:00:00+00:00")
+    candidate = {"kind": "event", "content": content, "basis": "reported",
+                 "evidence": [{"message_id": 3, "quote": quote}]}
+    _, decision = admit_source_note(candidate, [row], session_key="s", writer="extractor",
+                                    user_name="Robin")
+    assert decision.accepted is accepted
+    if not accepted:
+        assert decision.metadata["claim_fidelity_refusal"] == "unsupported_role_mixup"
 
 
 @pytest.mark.parametrize("source,content", [
