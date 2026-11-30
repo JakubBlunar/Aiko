@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from app.core.infra.settings import load_settings
-from app.llm.chat_client import ChatUsage
+from app.llm.chat_client import ChatResponse, ChatToolCall, ChatUsage
 from app.llm.openai_compatible_client import OpenAICompatibleClient, _parse_responses_output
 from app.llm.turn_outcome import ProviderOutcomeError
 from tests.test_openai_compatible_client import _sse_response
@@ -212,3 +212,92 @@ def test_private_trace_is_discarded_without_waiting_to_stream_the_whole_answer()
         assert next(stream) == "[[reaction:neutral]]Hello."
         assert next(stream) == " More answer."
         assert list(stream) == []
+
+
+_DSML_CALL = (
+    '<｜DSML｜ calls>\n<｜DSML｜ invoke name="go_to_scene">\n'
+    '<｜DSML｜ parameter name="scene" string="true">apartment</｜DSML｜ parameter>\n'
+    '</｜DSML｜ invoke>\n</｜DSML｜ calls>'
+)
+
+
+def _reply_stream(text):
+    return _sse_response([*(_event({"content": char}) for char in text),
+                          _event(finish="stop"), "data: [DONE]"])
+
+
+@pytest.mark.parametrize("block", [
+    _DSML_CALL,
+    _DSML_CALL.replace("｜", "|").replace("calls>", "function_calls>"),
+])
+def test_serialized_calls_are_hidden_across_token_boundaries(block):
+    with patch("app.llm.openai_compatible_client.requests.post",
+               return_value=_reply_stream("Before." + block + " After.")) as post:
+        assert "".join(_client().chat_stream([])) == "Before. After."
+        assert post.call_count == 1
+
+
+def test_repeated_markup_only_reply_fails_after_one_narration_retry():
+    with patch("app.llm.openai_compatible_client.requests.post",
+               side_effect=[_reply_stream(_DSML_CALL), _reply_stream(_DSML_CALL)]) as post:
+        with pytest.raises(ProviderOutcomeError) as error:
+            list(_client().chat_stream([], surface="turn_stream"))
+        assert error.value.outcome == "empty"
+        assert post.call_count == 2
+
+
+@pytest.mark.parametrize("tail", ["<|DSML| ca", "<｜DSML｜ calls>unfinished"])
+def test_truncated_protocol_after_prose_stays_private(tail):
+    with patch("app.llm.openai_compatible_client.requests.post",
+               return_value=_reply_stream("Here." + tail)):
+        assert "".join(_client().chat_stream([])) == "Here."
+
+
+@pytest.mark.parametrize("destination,ok,reply", [
+    ("miras_room", True, "I made it over."),
+    ("missing_scene", False, "I couldn't find that room."),
+])
+def test_room_visit_and_prose_retry_use_one_structured_move(destination, ok, reply):
+    from app.llm.tools.base import ToolRegistry
+    from app.llm.tools.world import GoToSceneTool
+    from tests.test_world_tools import _Harness
+
+    h = _Harness()
+    try:
+        room = h._world_store.add_scene(name="Mira's room")
+        original_scene = h._world_store.current_scene()
+        registry = ToolRegistry()
+        registry.register(GoToSceneTool(h))
+        runner = _build_runner(stream_tokens=[])
+        runner.set_tool_registry(registry)
+        runner._tool_pass_gate_enabled = False
+        client = _client()
+        runner._ollama = client
+        events, tokens, speech = [], [], []
+        runner._on_tool_result = lambda name, content, ok: events.append((name, ok))
+        with (
+            patch.object(client, "chat_with_tools", side_effect=[
+                ChatResponse("", [ChatToolCall("go_to_scene", {"scene": destination})]),
+                ChatResponse(""),
+            ]),
+            patch("app.llm.openai_compatible_client.requests.post", side_effect=[
+                _reply_stream(_DSML_CALL), _reply_stream(reply),
+            ]) as post,
+        ):
+            result = runner.run(session_key="test:room", user_text="Come over.",
+                                on_token=tokens.append,
+                                on_tts_chunk=lambda text, mood: speech.append(text))
+        assert events == [("go_to_scene", ok)]
+        assert h._world_store.current_scene().id == (room.id if ok else original_scene.id)
+        assert "".join(tokens) == result.text == reply
+        assert " ".join(speech) == reply
+        assert result.raw_text == reply
+        retry = post.call_args.kwargs["json"]
+        assert "tools" not in retry
+        travel, = [m for m in retry["messages"] if m["role"] == "tool"]
+        if ok:
+            assert json.loads(travel["content"])["slug"] == room.slug
+        else:
+            assert "no unique scene" in travel["content"]
+    finally:
+        h.cleanup()

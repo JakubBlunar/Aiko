@@ -456,6 +456,27 @@ class GoToSceneTests(unittest.TestCase):
         self.assertEqual(h._world_store.current_scene().id, scene.id)
         h.cleanup()
 
+    def test_travel_resolves_possessive_without_guessing_between_scenes(self) -> None:
+        from app.llm.tools.base import ToolError
+
+        h = _Harness()
+        self.addCleanup(h.cleanup)
+        store = h._world_store
+        room = store.add_scene(name="Mira’s room")
+        tool = GoToSceneTool(h)
+        result = json.loads(tool.run({"scene": "miras_room"}))
+        self.assertEqual(result["slug"], room.slug)
+        self.assertEqual(store.current_scene().id, room.id)
+        store.add_scene(name="Miras-room", slug="other_room")
+        with self.assertRaises(ToolError):
+            tool.run({"scene": "miras_room"})
+        self.assertEqual(store.current_scene().id, room.id)
+        self.assertEqual(json.loads(tool.run({"scene": "other_room"}))["slug"], "other_room")
+        store.add_scene(name=room.name, slug="upstairs")
+        with self.assertRaises(ToolError):
+            tool.run({"scene": room.name})
+        self.assertEqual(json.loads(tool.run({"scene": room.slug}))["slug"], room.slug)
+
     def test_move_to_does_not_leave_the_scene(self) -> None:
         from app.llm.tools.base import ToolError
 

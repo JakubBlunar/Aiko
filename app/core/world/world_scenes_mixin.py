@@ -50,7 +50,7 @@ class WorldScenesMixin:
         return None
 
     def find_scene(self, query: str) -> Scene | None:
-        """Match a scene by slug, name, or substring (case-insensitive)."""
+        """Prefer exact slugs and names, then unique spelling variants or fragments."""
         target = (query or "").strip().lower()
         if not target:
             return None
@@ -59,13 +59,21 @@ class WorldScenesMixin:
         for scene in scenes:
             if scene.slug == target:
                 return scene
-        for scene in scenes:
-            if scene.name.lower() == target:
-                return scene
-        for scene in scenes:
-            if target in scene.slug or target in scene.name.lower():
-                return scene
-        return None
+        exact_names = [s for s in scenes if s.name.lower() == target]
+        if exact_names:
+            return exact_names[0] if len(exact_names) == 1 else None
+        # A possessive, space or hyphen may be rendered with different slug
+        # separators by the model. Keep stored scene IDs and slugs intact.
+        def compact(value: str) -> str:
+            return "".join(ch for ch in value.casefold() if ch.isalnum())
+
+        key = compact(target)
+        if not key:
+            return None
+        matches = [s for s in scenes if key in (compact(s.slug), compact(s.name))]
+        if not matches:
+            matches = [s for s in scenes if target in s.slug or target in s.name.lower()]
+        return matches[0] if len(matches) == 1 else None
 
     def current_scene(self) -> Scene | None:
         state = self.get_state()

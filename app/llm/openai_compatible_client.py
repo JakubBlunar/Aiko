@@ -65,6 +65,7 @@ from app.llm.token_usage import (
 )
 from app.llm.turn_outcome import ProviderOutcomeError
 from app.llm.chat_completion_stream import (
+    ToolMarkupOnlyError,
     iter_sse_data_lines as _iter_sse_data_lines,
     map_finish_reason as _map_finish_reason,
     stream_chat_completion,
@@ -1825,23 +1826,44 @@ class OpenAICompatibleClient:
         self.last_usage = usage
         t0 = time.monotonic()
         first_token_ms: float | None = None
+        previous_usage = None
         try:
-            with requests.post(
-                f"{self._base_url}/chat/completions",
-                json=payload,
-                stream=True,
-                timeout=self._timeout_seconds,
-                headers=self._request_headers(),
-            ) as response:
-                if not response.ok:
-                    elapsed_ms = (time.monotonic() - t0) * 1000.0
-                    self._log_http_error(
-                        "chat_stream", response, elapsed_ms=elapsed_ms,
+            for attempt in range(2):
+                if stop_event is not None and stop_event.is_set():
+                    return
+                try:
+                    with requests.post(
+                        f"{self._base_url}/chat/completions", json=payload, stream=True,
+                        timeout=self._timeout_seconds, headers=self._request_headers(),
+                    ) as response:
+                        if not response.ok:
+                            self._log_http_error(
+                                "chat_stream", response, elapsed_ms=(time.monotonic() - t0) * 1000,
+                            )
+                        response.raise_for_status()
+                        first_token_ms = yield from stream_chat_completion(
+                            response, usage=usage, started_at=t0, stop_event=stop_event,
+                        )
+                    break
+                except ToolMarkupOnlyError:
+                    if attempt or surface != "turn_stream" or format_json:
+                        raise
+                    # Preserve real tool receipts. Only narration is repeated.
+                    log.warning("retrying prose after serialized tool markup: model=%s", use_model)
+                    instruction = (
+                        "The tool phase has finished. Reply conversationally to the user's message "
+                        "using the recorded results. Describe any failed action honestly. "
+                        "Output no tool calls or tool markup."
                     )
-                response.raise_for_status()
-                first_token_ms = yield from stream_chat_completion(
-                    response, usage=usage, started_at=t0, stop_event=stop_event,
-                )
+                    history = list(payload["messages"])
+                    if (history and history[0].get("role") == "system"
+                            and isinstance(history[0].get("content"), str)):
+                        first = history[0]
+                        history[0] = {**first, "content": first["content"] + "\n\n" + instruction}
+                    else:
+                        history.insert(0, {"role": "system", "content": instruction})
+                    payload = {**payload, "messages": history}
+                    previous_usage, usage = usage, ChatUsage()
         except requests.RequestException as exc:
             elapsed_ms = (time.monotonic() - t0) * 1000.0
             log.error(
@@ -1850,6 +1872,10 @@ class OpenAICompatibleClient:
                 use_model, elapsed_ms, exc,
             )
             raise
+        finally:
+            if previous_usage is not None:
+                usage = previous_usage.merge(usage)
+                self.last_usage = usage
         elapsed_ms = (time.monotonic() - t0) * 1000.0
         usage.total_duration_ms = elapsed_ms
         _fill_wall_clock_eval_duration(usage, first_token_ms, elapsed_ms)

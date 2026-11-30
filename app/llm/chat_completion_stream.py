@@ -18,7 +18,17 @@ from app.llm.turn_outcome import ProviderOutcomeError
 
 _SSE_SPLIT_RE = re.compile(r"^([a-zA-Z_][a-zA-Z0-9_]*):\s?(.*)$")
 _THINKING_NAMES = ("think", "thinking", "reasoning", "reflection")
-_THINKING_OPEN = re.compile(r"<\s*(think|thinking|reasoning|reflection)\s*>", re.IGNORECASE)
+_DSML_PREFIX = r"[|｜]\s*DSML\s*[|｜]\s*"
+_DSML_WRAPPERS = ("calls", "function_calls", "tool_calls")
+_PRIVATE_NAMES = (*_THINKING_NAMES, *("|dsml|" + name for name in _DSML_WRAPPERS))
+_PRIVATE_OPEN = re.compile(
+    rf"<\s*(?:(think|thinking|reasoning|reflection)|{_DSML_PREFIX}"
+    rf"({'|'.join(_DSML_WRAPPERS)}))\s*>", re.IGNORECASE,
+)
+
+
+class ToolMarkupOnlyError(ProviderOutcomeError):
+    """A text-only pass emitted the provider's serialized tool-call envelope."""
 
 
 def map_finish_reason(reason: object) -> str | None:
@@ -63,8 +73,8 @@ def iter_sse_data_lines(
             yield value
 
 
-class _ThinkingFilter:
-    """Streaming counterpart to chat_client's inline thinking-block stripper.
+class _PrivateMarkupFilter:
+    """Hide thinking blocks and serialized DSML tool calls on the prose stream.
 
     Ordinary content streams immediately. Only a possible tag suffix waits;
     private blocks are discarded incrementally rather than kept in memory.
@@ -73,6 +83,7 @@ class _ThinkingFilter:
     def __init__(self) -> None:
         self._pending = ""
         self._private_tag = ""
+        self.saw_tool_markup = False
 
     def _possible_marker(self, suffix: str) -> bool:
         rest = suffix[1:].lstrip().lower()
@@ -82,7 +93,9 @@ class _ThinkingFilter:
             if not rest.startswith("/"):
                 return False
             rest = rest[1:].lstrip()
-        names = (self._private_tag,) if self._private_tag else _THINKING_NAMES
+        if rest.startswith(("|", "｜")):
+            rest = re.sub(r"\s*[|｜]\s*", "|", rest)
+        names = (self._private_tag,) if self._private_tag else _PRIVATE_NAMES
         return any(
             name.startswith(rest) or (rest.startswith(name) and rest[len(name):].isspace())
             for name in names
@@ -93,25 +106,35 @@ class _ThinkingFilter:
         visible = []
         while self._pending:
             if self._private_tag:
+                tag = self._private_tag
+                if tag.startswith("|dsml|"):
+                    tag = _DSML_PREFIX + tag.removeprefix("|dsml|")
                 close = re.search(
-                    rf"<\s*/\s*{self._private_tag}\s*>", self._pending, re.IGNORECASE,
+                    rf"<\s*/\s*{tag}\s*>", self._pending, re.IGNORECASE,
                 )
                 if close is not None:
                     self._pending = self._pending[close.end():]
                     self._private_tag = ""
                     continue
             else:
-                opening = _THINKING_OPEN.search(self._pending)
+                opening = _PRIVATE_OPEN.search(self._pending)
                 if opening is not None:
                     visible.append(self._pending[:opening.start()])
-                    self._private_tag = opening.group(1).lower()
+                    if opening.group(2):
+                        self._private_tag = "|dsml|" + opening.group(2).lower()
+                        self.saw_tool_markup = True
+                    else:
+                        self._private_tag = opening.group(1).lower()
                     self._pending = self._pending[opening.end():]
                     continue
             start = self._pending.rfind("<")
-            hold = (
-                start if not final and start >= 0 and self._possible_marker(self._pending[start:])
-                else len(self._pending)
-            )
+            hold = len(self._pending)
+            if start >= 0 and self._possible_marker(self._pending[start:]):
+                if not final:
+                    hold = start
+                elif re.match(r"<\s*[|｜]\s*DSML\b", self._pending[start:], re.IGNORECASE):
+                    self._pending = self._pending[:start]
+                    self.saw_tool_markup = True
             if not self._private_tag:
                 visible.append(self._pending[:hold])
             self._pending = self._pending[hold:]
@@ -134,7 +157,7 @@ def stream_chat_completion(
     Visible length-limited replies retain the existing truncation warning path.
     """
     state = _SSEState()
-    thinking = _ThinkingFilter()
+    markup = _PrivateMarkupFilter()
     first_token_ms = None
     visible_content = False
     for data in iter_sse_data_lines(response, stop_event=stop_event, state=state):
@@ -174,7 +197,7 @@ def stream_chat_completion(
             continue
         token = delta.get("content")
         if isinstance(token, str) and token:
-            answer = thinking.feed(token)
+            answer = markup.feed(token)
             if answer:
                 if first_token_ms is None:
                     first_token_ms = (time.monotonic() - started_at) * 1000.0
@@ -186,13 +209,18 @@ def stream_chat_completion(
         raise ProviderOutcomeError(
             "Chat completion stream ended before completion.", outcome="incomplete",
         )
-    tail = thinking.feed("", final=True)
+    tail = markup.feed("", final=True)
     if tail:
         if first_token_ms is None:
             first_token_ms = (time.monotonic() - started_at) * 1000.0
         visible_content = visible_content or bool(tail.strip())
         yield tail
     if not visible_content:
+        if markup.saw_tool_markup and usage.done_reason != "length":
+            raise ToolMarkupOnlyError(
+                "The provider returned tool markup instead of a conversational reply.",
+                outcome="empty", finish_reason=usage.done_reason,
+            )
         raise ProviderOutcomeError(
             "Chat completion produced no visible answer; check the reasoning/output budget.",
             outcome="budget_exhausted" if usage.done_reason == "length" else "empty",

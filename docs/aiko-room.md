@@ -423,7 +423,7 @@ documented under [Garden](#garden-living-plants-outside-the-apartment):
 |---|---|
 | `look_around` | Returns Aiko's current scene + spot, posture, activity, items here, items carried, other spots in this scene, and other scenes she can travel to. |
 | `move_to` | Walk to a different spot in the *current* scene. Fuzzy slug/name match. |
-| `go_to_scene` | Travel to another scene (her apartment, your room). Items stay put; carried items come along. |
+| `go_to_scene` | Travel by saved slug or scene name. A unique spelling variant can omit apostrophes, spaces or separators. Ambiguous fragments leave Aiko where she is. Items stay put and carried items come along. |
 | `change_posture` | Change posture and/or activity (sitting → lying, watching_screens → reading). Both vocabularies are validated. |
 | `inspect_item` | Detailed read of one item (description, current state, quantity remaining). |
 | `consume_item` | Decrement a consumable's quantity. Refuses politely on non-consumables ("the lamp isn't something you can consume"). The row is deleted at quantity zero. |

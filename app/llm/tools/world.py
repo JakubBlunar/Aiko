@@ -331,9 +331,8 @@ class GoToSceneTool:
                     "scene": {
                         "type": "string",
                         "description": (
-                            "Slug or short name of the scene, e.g. "
-                            "'apartment', 'jacobs_room', 'my room'. "
-                            "Fuzzy matched."
+                            "Use the destination's saved slug or display name. "
+                            "look_around lists available destinations under other_scenes."
                         ),
                     },
                 },
@@ -354,7 +353,7 @@ class GoToSceneTool:
                 ", ".join(s.slug for s in store.list_scenes()) or "(none)"
             )
             raise ToolError(
-                f"go_to_scene: no scene matching '{target}'. Try: {available}"
+                f"go_to_scene: no unique scene matching '{target}'. Try: {available}"
             )
         travel = getattr(self._session, "travel_world_scene", None)
         if callable(travel):

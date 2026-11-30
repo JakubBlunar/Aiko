@@ -123,6 +123,13 @@ servers that omit their charset, as required by the
 [SSE standard](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream).
 Only possible tag suffixes wait; ordinary replies still stream immediately.
 
+The Chat Completions prose stream also filters serialized DSML tool-call
+envelopes before text reaches chat, speech or memory extraction. If a normal
+chat turn returns only such an envelope, the client requests prose once more
+using the tool results already in the conversation. Only the structured tool
+phase can perform actions. A second markup-only response takes the existing
+empty-answer error path.
+
 The first three follow-ups are implemented:
 
 - **Learning provenance:** each attempt records its provider, model, route
