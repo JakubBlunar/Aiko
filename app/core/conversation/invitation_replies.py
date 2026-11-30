@@ -11,7 +11,8 @@ NO_REPLY = re.compile(
 TURNOUT = re.compile(
     r"(?:(?:so|then)[, ]+)?(?:does (?:that|this|their silence|no response) mean "
     r"(?:(?:nobody|no one|everyone)(?:'s| is) coming|they(?:'re| are) all coming)|"
-    r"is (?:anyone|everyone|nobody) coming|(?:should|can) I count everyone in)\?", re.I,
+    r"is (?:anyone|everyone|nobody) coming|(?:should|can) I count everyone in|"
+    r"do we know who(?:'s| is) coming)\?", re.I,
 )
 _FOLLOWUP = re.compile(r"what (?:can|should) I (?:make of|infer from) (?:that|their silence)\?",
                        re.I)
@@ -34,11 +35,14 @@ _ACTION = re.compile(
     r"\d{1,2}(?::\d{2})?\s*[ap]m))?", re.I,
 )
 _ATTEND = r"(?:come|attend|make it|join us)"
+_FUTURE_ATTEND = rf"(?:be there|{_ATTEND})"
 _CONDITION = re.compile(
     rf"(?P<person>you|they)(?:(?P<negative> (?:can't|cannot|couldn't|"
     rf"(?:can|could) not) {_ATTEND}|(?:'re| (?:are|were)) (?:out|not coming)|"
-    rf" (?:aren't|weren't) coming)|"
-    rf" (?:can|could) {_ATTEND}|(?:'re| (?:are|were)) (?:in|coming))", re.I,
+    rf" (?:aren't|weren't) coming)|(?P<absent> (?:won't|wouldn't|will not|would not) "
+    rf"{_FUTURE_ATTEND})|"
+    rf" (?:can|could) {_ATTEND}|(?:'re| (?:are|were)) (?:in|coming)|"
+    rf"(?P<present>(?:'ll|'d| will| would) {_FUTURE_ATTEND}))", re.I,
 )
 _NO_RULE = re.compile(r"I (?:didn't|did not) ask (?:them )?for replies", re.I)
 _NOW = re.compile(r"It's ((?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
@@ -53,7 +57,7 @@ def sentences(text):
     return re.split(r"""(?<=[.!?])\s+|(?<=[.!?]["'])\s+|\n+""", text)
 
 
-def _rule(sentence):
+def _rule(sentence, *, invited):
     sentence = _CORRECTION.sub("", sentence)
     reported = _REPORTED.fullmatch(sentence)
     if reported:
@@ -65,45 +69,79 @@ def _rule(sentence):
     else:
         return None
     directive = directive.casefold()
+    if invited and directive.endswith(" either way"):
+        if request := _ACTION.fullmatch(directive.removesuffix(" either way")):
+            return "say yes or no", request["cutoff"]
+    either_way = False
     if directive.startswith("if "):
         condition, _, action = directive[3:].partition(",")
+    elif " whether " in directive:
+        action, _, condition = directive.partition(" whether ")
+        either_way = True
+        condition = condition.removeprefix("or not ").removesuffix(" or not")
     else:
         action, _, condition = directive.partition(" if ")
         action = action.removesuffix(" only")
     request = _ACTION.fullmatch(action.strip())
     attendance = _CONDITION.fullmatch(condition.strip())
     if request and attendance and attendance["person"] == person:
-        return bool(attendance["negative"]), request["cutoff"]
+        if either_way:
+            return "say yes or no", request["cutoff"]
+        if attendance["absent"] or attendance["present"]:
+            response = "say they won't be there" if attendance["absent"] else "say they'll be there"
+            return response, request["cutoff"]
+        response = "say they can't come" if attendance["negative"] else "say they can come"
+        return response, request["cutoff"]
     return None
 
 
+def _quiet(fact):
+    return NO_REPLY.fullmatch(fact) or _QUIET.fullmatch(fact)
+
+
+def _deadline_passed(fact, cutoff):
+    timing = fact.casefold()
+    return timing == "the deadline has passed" or (cutoff and timing == cutoff + " has passed")
+
+
 def _read_account(facts):
-    if not facts or not (NO_REPLY.fullmatch(facts[-1]) or _QUIET.fullmatch(facts[-1])):
+    if not facts:
         return ""
-    setup = facts[:-1]
+    current_quiet = _quiet(facts[-1])
+    if not current_quiet and not (len(facts) >= 2 and _quiet(facts[-2])):
+        return ""
+    setup = facts[:-1] if current_quiet else facts
     invitation = setup[0] if setup and _INVITED.fullmatch(setup[0]) else ""
     if invitation:
         setup = setup[1:]
-    if len(setup) >= 2 and _CORRECTION.match(setup[1]) and _rule(setup[0]):
+    if len(setup) >= 2 and _CORRECTION.match(setup[1]) and _rule(setup[0], invited=invitation):
         setup = setup[1:]
     if len(setup) == 1 and _NO_RULE.fullmatch(setup[0]):
         return ("You didn't ask for replies, so the silence tells you very little "
                 "about who will come.")
-    if len(setup) not in (1, 2) or not (rule := _rule(setup[0])):
+    if not setup or not (rule := _rule(setup[0], invited=invitation)):
         return ""
-    declined, cutoff = rule
-    status = ("no one has replied to say they can't come" if declined else
-              "no one has replied to say they can come")
+    response, cutoff = rule
+    updates = setup[1:]
+    if len(updates) == 2 and _quiet(updates[0]) and _deadline_passed(updates[1], cutoff):
+        if not current_quiet:
+            return (f"At your last update, no one had replied to {response}. The deadline has "
+                    "passed, but I don't know whether any replies came in after that update.")
+        updates = updates[1:]
+    if not current_quiet or len(updates) > 1:
+        return ""
+    status = "no one has replied to " + response
     prefix = "So far "
-    if len(setup) == 2:
-        if _INVITED.fullmatch(setup[1]):
+    if updates:
+        update = updates[0]
+        if _INVITED.fullmatch(update):
             return ("Did you give that group the same RSVP instructions? Their silence "
                     "alone leaves the headcount open.")
-        if person := _IN_PERSON.fullmatch(setup[1]):
+        if person := _IN_PERSON.fullmatch(update):
             return (f"{person[1]} said in person {person[2]}. The empty inbox doesn't "
                     "settle the rest of the headcount.")
-        timing = setup[1].casefold()
-        if timing == "the deadline has passed" or (cutoff and timing == cutoff + " has passed"):
+        timing = update.casefold()
+        if _deadline_passed(timing, cutoff):
             prefix = "The reply deadline has passed and "
         elif timing == "there's still time to reply":
             prefix = "There's still time to reply. So far "

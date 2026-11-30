@@ -126,7 +126,8 @@ def test_separate_question_requires_a_silence_report_in_the_current_account():
     assert "they can't come" in reply
     for wording in ("I might ask them to reply if they can come.",
                     "I told my friends not to text me if they could come.",
-                    "Text me if you're out.", "I asked everyone to text me whether they were in.",
+                    "Text me if you're out.",
+                    "I asked everyone to text me whether they needed a ride.",
                     'My invitation said, "Text me if they can come."'):
         assert not check_missing_clue(AFTER_TEXT, [wording]).reply
 
@@ -138,3 +139,37 @@ def test_short_silence_report_and_revised_rule_in_one_message():
     assert "they can come" in check_missing_clue(
         ask, ["I asked my friends to send me a text if they could join us."]).reply
     assert not check_missing_clue(ask, ["I asked about the weather."]).reply
+
+
+@pytest.mark.parametrize(("case", "expected"), [
+    ("would be there", "no one has replied to say they'll be there"),
+    ("wouldn't be there", "no one has replied to say they won't be there"),
+    ("either answer", "no one has replied to say yes or no"),
+    ("either way on invite", "no one has replied to say yes or no"),
+    ("earlier inbox", "I don't know whether any replies came in after that update"),
+    ("checked again", "deadline has passed and no one has replied to say they won't be there"),
+])
+def test_later_deadline_and_fresh_reporting_rules(case, expected):
+    _, history, ask, _ = next(row for row in INVITATIONS if row[0] == case)
+    assert expected in check_missing_clue(ask, reversed(history)).reply
+    assert expected in check_missing_clue(" ".join((*history, ask))).reply
+
+
+def test_old_silence_only_uses_the_corresponding_deadline():
+    rule = "I asked them to text me by noon if they would be there."
+    for update in ("Midnight has passed.", "I cancelled the game.", "Someone texted me."):
+        assert not check_missing_clue(update + " Do we know who's coming?",
+                                      ["Still nothing.", rule]).reply
+    assert not check_missing_clue("Noon has passed. Do we know who's coming?", [rule]).reply
+
+
+def test_either_way_needs_an_attendance_reference():
+    quiet = "Nobody replied. What should I make of that?"
+    for rule in ("I asked them to message me either way.",
+                 "I asked them to text me whether or not they liked the music.",
+                 'My invite said, "Let me know whether or not they can attend."'):
+        assert not check_missing_clue(quiet, [rule]).reply
+    assert "say yes or no" in check_missing_clue(
+        quiet, ['My invite said, "Let me know whether you can attend or not."']).reply
+    assert "say yes or no" in check_missing_clue(
+        quiet, ["I asked everyone to text me whether they were in."]).reply

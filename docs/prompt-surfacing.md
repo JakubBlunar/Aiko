@@ -300,6 +300,11 @@ can arrive in separate messages. The reader checks the current message
 and up to two preceding user turns in order. A fresh instruction can
 replace the old one. A different invitation can prompt a question about
 which rule applies, and a stated in-person confirmation still counts.
+“Let me know whether you'll be there” asks for either answer, so an empty
+inbox leaves both acceptances and declines unreported. The order of updates
+also matters. If the speaker last checked before reporting that the deadline
+passed, later replies are unknown. A fresh “still no replies” settles the
+inbox status through that check.
 For a review with an explicit agreement about silence, it checks whether
 the review closed and repeats the agreed scope. A request for feedback on
 its own leaves clearance open. Qualified or unfamiliar accounts can use

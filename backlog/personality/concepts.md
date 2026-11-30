@@ -1531,6 +1531,15 @@ a reminder and took the ordinary writing path. Its draft turned the host's
 request into a promise by the guests. Everyday performance outside the
 replayed phrasing remains unmeasured.
 
+**30 November, game-night and picnic invitations.** Six fictional comparisons
+varied the reply rule and the order of the inbox and deadline updates. The
+ordinary chat baseline asked which guests were invited, even when the speaker
+had already supplied the group and the reporting rule. The reader could
+distinguish “if they'd be there,” “if they wouldn't be there,” and a request
+for either answer. An empty inbox reported before the cutoff update left
+later replies unknown. An explicit second check established continued silence.
+The cases run in the invitations section of the paired replay.
+
 ## L66. Find an option that works for the whole group
 
 **Ordinary-chat pilot.** “Lea can rehearse Wednesday or Thursday. Ben can do Thursday or

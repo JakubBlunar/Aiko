@@ -80,7 +80,26 @@ SUPPER = "I invited the choir to supper."
 TEXT_IF_IN = "I told everyone to text me by noon if they were in."
 TEXT_IF_OUT = "I told everyone to text me by noon if they were out."
 AFTER_TEXT = "I haven't heard back from anyone. Should I count everyone in?"
+GAME_NIGHT = "I invited my cousins to game night. I asked them to message me by noon "
+HEADCOUNT = "Do we know who's coming?"
+INVITE_UPDATES = (
+    ("would be there", (GAME_NIGHT + "if they'd be there.",),
+     "No replies yet. " + HEADCOUNT, "no acceptances reported; attendance open"),
+    ("wouldn't be there", (GAME_NIGHT + "if they wouldn't be there.",),
+     "No replies yet. " + HEADCOUNT, "no declines reported; attendance open"),
+    ("either answer", (GAME_NIGHT + "whether or not they'd be there.",),
+     "No replies yet. " + HEADCOUNT, "neither a yes nor a no has been received"),
+    ("either way on invite", ("I invited the cast to a picnic. "
+                              "My invitation said, “Please let me know either way.”",),
+     "Still nothing. " + HEADCOUNT, "neither answer received to the picnic invitation"),
+    ("earlier inbox", (GAME_NIGHT + "if they wouldn't be there.", "Nobody had replied yet."),
+     "Noon has passed. " + HEADCOUNT, "last report contained no declines; later replies unknown"),
+    ("checked again", (GAME_NIGHT + "if they wouldn't be there.", "Nobody had replied yet."),
+     "Noon has passed. Still no replies. " + HEADCOUNT,
+     "the speaker checked again; no reported declines at the cutoff or since"),
+)
 INVITATIONS = (
+    *INVITE_UPDATES,
     ("informal yes", (SUPPER + " " + TEXT_IF_IN,), AFTER_TEXT,
      "no acceptances by text; actual headcount open"),
     ("informal no", (SUPPER + " " + TEXT_IF_OUT,), AFTER_TEXT,
