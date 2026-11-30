@@ -35,6 +35,7 @@ import numpy as np
 from app.core.infra import timephrase
 from app.core.infra.text_query import compile_query
 from app.core.memory.conflict_heuristics import HEURISTIC_NO, classify_pair
+from app.core.memory.participant_observation import has_participants, participant_source_current
 from app.core.memory.vector_index import VectorIndex
 
 if TYPE_CHECKING:
@@ -1032,6 +1033,10 @@ class MemoryStore:
                     mem = self._mirror.get(mid)
                     if mem is None:
                         continue
+                    if mem.tier == "archive" and (
+                        has_participants(mem) or has_participants(candidate)
+                    ):
+                        continue
                     if (metadata or {}).get("supporting_quote") and kind in {
                         "knowledge", "curiosity_finding",
                     }:
@@ -1067,6 +1072,8 @@ class MemoryStore:
                         temporal_type=temporal_type_normalized,
                         written_at=written_at,
                     ):
+                        if not all(participant_source_current(m, self) for m in (mem, candidate)):
+                            continue
                         dup_id = mem.id
                         break
         if dup_id is not None:

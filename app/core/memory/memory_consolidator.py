@@ -45,8 +45,11 @@ import numpy as np
 
 from app.core.session.session_text_utils import resolve_user_name
 from app.core.infra import timephrase
-from app.core.memory.memory_integrity import compatible_memories
+from app.core.memory.memory_integrity import compatible_memories, participant_survivor_current
 from app.core.memory.merge_details import details_allow_merge
+from app.core.memory.participant_observation import (
+    has_participants, participant_source_current, participants_allow_merge,
+)
 from app.core.memory.memory_origin import origin_annotation
 from app.core.memory.conflict_heuristics import classify_pair, HEURISTIC_NO
 
@@ -290,7 +293,7 @@ class MemoryConsolidator:
         """Synthesise a single consolidated note for the cluster."""
         if not cluster:
             return None
-        if not self._use_llm or self._ollama is None:
+        if any(map(has_participants, cluster)) or not self._use_llm or self._ollama is None:
             # Fallback: take the most-salient member's content as-is.
             survivor, _ = _split_survivor(cluster)
             return survivor.content
@@ -365,6 +368,12 @@ class MemoryConsolidator:
         new_revival = max(float(m.revival_score) for m in [survivor, *victims])
         cleaned_text = (merged_content or survivor.content).strip()[:4000]
         group = [survivor, *victims]
+        if any(map(has_participants, group)) and cleaned_text != survivor.content:
+            return None
+        if any(not participants_allow_merge(survivor, m, keep_first=True) for m in victims):
+            return None
+        if any(not participant_source_current(m, self._mem) for m in group):
+            return None
         if any(not details_allow_merge(m.content, cleaned_text) for m in group):
             return None
         if timephrase.has_relative_deictic(cleaned_text) and cleaned_text != survivor.content:
@@ -412,10 +421,13 @@ class MemoryConsolidator:
         except Exception:
             log.debug("survivor update failed", exc_info=True)
             return None
+        committed_key = merge_source_key(committed) if has_participants(committed) else None
         archived = 0
         for victim in victims:
             current = self._mem.get(victim.id)
-            if current is None or merge_source_key(current) != expected[victim.id]:
+            if (current is None or merge_source_key(current) != expected[victim.id]
+                    or not participant_source_current(current, self._mem)
+                    or not participant_survivor_current(self._mem, survivor.id, committed_key)):
                 log.info("consolidator kept changed source id=%s", victim.id)
                 continue
             try:

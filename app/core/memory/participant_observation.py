@@ -1,7 +1,8 @@
-"""Observation-only pilot for participants in a single directly reported action."""
+"""Source-bound participants in a single directly reported action."""
 import re
+import sqlite3
 
-from app.core.memory.observation_receipts import receipt_sources_current
+from app.core.concepts.concept_support import revision_hash
 
 
 # Deliberately bounded English frames. Only transfer verbs license a recipient.
@@ -10,7 +11,8 @@ _PAST = (
     "fixed repaired mended polished painted cleaned washed packed folded copied updated upgraded"
 ).split()
 _PASSIVE = [v for v in _PAST + _TRANSFER if v != "gave"] + ["given"]
-_PERSON = r"[A-Z][^\W\d_]*(?:[-’'][A-Z][^\W\d_]*)?"
+_NAME = r"[A-Z][^\W\d_]*(?:[-’'][A-Z][^\W\d_]*)?"
+_PERSON = rf"{_NAME}(?: \((?:aka|also called) {_NAME}\))?"
 _OBLIQUE = rf"(?:{_PERSON}|me|you|him|her|them|us|someone|somebody)"
 _DETERMINER = r"(?i:my|your|her|his|their|our|the|an?)"
 _ITEM = r"(?P<item>[a-z][a-z-]*(?: [a-z][a-z-]*){0,3}?)"
@@ -73,17 +75,112 @@ def observe_participants(source, message):
             "spans": fields}
 
 
-def review_participants(memory, store):
-    """Render current source spans for the pilot. Ordinary chat does not call this."""
-    meta = memory.metadata or {}
+def _source(meta):
+    fidelity = meta.get("claim_fidelity")
+    if (isinstance(fidelity, dict) and fidelity.get("version") == 1
+            and fidelity.get("basis") == "reported"):
+        sources = fidelity.get("sources")
+        if isinstance(sources, list) and sources and isinstance(sources[0], dict):
+            return sources[0]
+    return {}
+
+
+def _verified_fields(meta):
     observed = meta.get("participant_observation")
-    fidelity = meta.get("claim_fidelity") or {}
-    if not isinstance(observed, dict) or not receipt_sources_current(fidelity, store):
+    source = _source(meta)
+    quote = source.get("quote")
+    if (not isinstance(observed, dict) or observed.get("version") != 1
+            or not isinstance(quote, str) or len(quote) > 240
+            or source.get("role") not in ("user", "assistant")
+            or not isinstance(source.get("session_id"), str)
+            or type(source.get("message_id")) is not int
+            or not isinstance(source.get("revision"), str)
+            or observed.get("message_id") != source.get("message_id")
+            or observed.get("revision") != source.get("revision")):
         return {}
-    source = fidelity["sources"][0]
-    quote = source["quote"]
-    if (observed.get("version") != 1 or observed.get("message_id") != source["message_id"]
-            or observed.get("revision") != source["revision"]
-            or observed.get("spans") != _fields(quote)):
+    spans = _fields(quote)
+    if observed.get("spans") != spans:
         return {}
-    return {role: quote[lo:hi] for role, (lo, hi) in observed["spans"].items()}
+    return {role: quote[lo:hi] for role, (lo, hi) in spans.items()}
+
+
+def has_participants(memory):
+    return "participant_observation" in (getattr(memory, "metadata", None) or {})
+
+
+def participant_source_current(memory, store):
+    meta = getattr(memory, "metadata", None) or {}
+    if "participant_observation" not in meta:
+        return True
+    source = _source(meta)
+    try:
+        row = store._get_conn().execute(
+            "SELECT role, content, session_id, created_at FROM messages WHERE id=?",
+            (source["message_id"],),
+        ).fetchone()
+        return bool(row and row[0] == source["role"] and row[2] == source["session_id"]
+                    and (not source.get("source_at") or source["source_at"] == str(row[3]))
+                    and revision_hash(list(row[:3])) == source["revision"]
+                    and _verified_fields(meta)
+                    and observe_participants(source, row[1]) == meta["participant_observation"])
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError, sqlite3.Error):
+        return False
+
+
+def review_participants(memory, store):
+    """Render only fields still supported by the speaker's original words."""
+    from app.core.memory.observation_receipts import receipt_sources_current
+
+    if (has_participants(memory) and participant_source_current(memory, store)
+            and receipt_sources_current(memory.metadata.get("claim_fidelity"), store)):
+        return _verified_fields(memory.metadata or {})
+    return {}
+
+
+def _references(value, source):
+    # A parenthetical declaration applies only to this mention in this receipt.
+    refs = set()
+    for part in re.split(r" \((?:aka|also called) ", value.rstrip(")")):
+        if part in {"i", "me", "my", "you", "your"}:
+            role = source["role"]
+            if part in {"you", "your"}:
+                role = "assistant" if role == "user" else "user"
+            refs.add(("conversation", source["session_id"], role))
+        else:
+            refs.add(("name", part))
+    return refs
+
+
+def participants_allow_merge(first, second, *, keep_first=False):
+    captured = has_participants(first), has_participants(second)
+    if not any(captured):
+        return True
+    a, b = getattr(first, "metadata", None) or {}, getattr(second, "metadata", None) or {}
+    left, right = _source(a), _source(b)
+    if not all(captured):
+        # Only an exact legacy copy of the same report is comparable. Keep
+        # the attributed row when collapsing these, so its guard survives.
+        return bool((captured[0] or not keep_first) and left and left == right
+                    and first.content == second.content)
+    x, y = _verified_fields(a), _verified_fields(b)
+    if not x or not y:
+        return False
+    if left == right:
+        return True
+    # An unbound pronoun in two independent reports can refer to different people.
+    if any(_OPEN_REF.intersection(re.findall(r"\w+", s["quote"].casefold()))
+           for s in (left, right)):
+        return False
+    if x.keys() != y.keys() or x["item"] != y["item"]:
+        return False
+    verbs = {x["action"], y["action"]}
+    if len(verbs) > 1 and verbs != {"gave", "given"}:
+        return False
+    for role in ("actor", "owner", "recipient"):
+        if role in x:
+            names = _references(x[role].casefold(), left)
+            others = _references(y[role].casefold(), right)
+            # The surviving receipt must retain any explicit alias declaration.
+            if not (others <= names or (not keep_first and names <= others)):
+                return False
+    return True

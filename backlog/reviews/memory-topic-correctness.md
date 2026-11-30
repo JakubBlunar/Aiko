@@ -138,12 +138,38 @@ attribution after retrieval. It does not measure spontaneous recall.
   note said “intends.” Several quote-assisted replies dated the action to when
   the report was written, though the speaker gave no event time.
 
-Keep the role reader and merge veto experimental. Next, test the merge veto on
+The initial pilot left the role reader and merge veto experimental pending
 independent examples with aliases, two similar items, and incomplete reports.
 For recall, evaluate presenting the literal clause with its speaker and a
 separate unknown event time; score invented ownership, recipients, and event
 dates as well as correct answers. The production observer and its scope are
-described in [Memory data quality and time](../../docs/memory-time-quality.md#participant-observation-pilot).
+described in [Memory data quality and time](../../docs/memory-time-quality.md#source-linked-participants-in-memory-merges).
+
+### Everyday merge follow-up
+
+The production write replay used `qwen3-embedding:0.6b` on 25 labelled
+fictional pairs, including six held out from the first comparison. Both arms
+used the same source-backed fact text, vectors and ordinary merge thresholds.
+The control omitted participant observations. This isolates merge eligibility
+on durable rows; the extractor and ordinary conversation were outside this run.
+
+| Outcome | Control | Source check |
+| --- | ---: | ---: |
+| Distinct or unresolved pairs kept separate | 2/16 | 16/16 |
+| Genuine paraphrases merged | 8/9 | 8/9 |
+
+The control collapsed two different people both called Bee, a house key and
+a shed key, and a named owner with an unidentified owner. The source check
+preserved these distinctions and allowed a directly stated nickname for the
+same recipient. Both arms retained the active/passive pair about Kit packing
+a backpack. With an identical vector, the production check allowed that pair
+to merge. Its extra row in the local replay was attributable to the existing
+merge gates.
+
+Enabled the check for new writes and both periodic consolidation paths.
+Regression tests also exercise edits, identical generated wording from different
+reports, and a nickname arriving before two conflicting full names. The
+conversational use of role labels remains a separate experiment.
 
 ## Validation
 

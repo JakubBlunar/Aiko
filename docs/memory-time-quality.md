@@ -205,7 +205,7 @@ rewritten. It also cannot reconstruct a previously suppressed write.
 `python -m scripts.memory_merge_replay` exercises both distinct facts and
 genuine duplicates using fictional SQLite stores and local embeddings.
 
-## Participant observation pilot
+## Source-linked participants in memory merges
 
 Newly admitted, source-backed inline and extractor notes may carry
 `metadata.participant_observation`. Each populated role is a character range
@@ -221,13 +221,30 @@ direct English active and passive actions. It can retain the action and item
 in “She repaired her notebook” while leaving both identities open. Plans,
 quoted dialogue, and unsupported constructions can still yield ordinary notes.
 It adds no model call or database migration. Older notes can lack this field.
-A content rewrite removes it, and the pilot reader checks the source revision
-before interpreting its offsets.
+A content rewrite removes it. At write-time deduplication and during background
+consolidation, the store checks the cited speaker, message revision and wording
+before discarding a duplicate or archiving a source.
 
-The live pipeline collects these observations for evaluation. Ordinary recall,
-deduplication and concept evidence continue to use their existing inputs.
-`python -m scripts.participant_memory_replay` compares them in fictional stores
-and includes experimental merge decisions and later questions about saved notes.
+A proposed merge needs compatible participants, action, and item wording. A
+house key and a shed key remain separate. “Her thermos” and “Mia’s thermos”
+retain their respective evidence. Two independent reports with unresolved
+personal pronouns stay separate even when they sound alike. Two generic
+descriptions such as “I repaired the kettle” and “The kettle was repaired by
+me” can still merge. First and second person refer to participants in the
+cited conversation. A scoped declaration such as “Elizabeth (aka Liz)” can
+support a mention of Liz in the same role. The survivor must retain the
+declaration. Familiar spellings alone do not establish an alias.
+
+This check can veto a merge proposed by the existing similarity, time and
+origin rules. Both consolidation workers retain the surviving source-backed
+wording for these merges. A legacy row can join an attributed row only when
+both cite the very same report with identical memory text; the attributed row
+must survive. An archived copy cannot absorb a fresh attributed report, and
+an edit to the survivor during consolidation keeps the other source active.
+Pairs without participant receipts use the ordinary checks.
+The conversational use of these fields remains experimental.
+`python -m scripts.participant_memory_replay --merges-only` exercises the
+production write path and a receipt-free control using local embeddings.
 
 ## Historical review
 

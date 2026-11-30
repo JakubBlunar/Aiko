@@ -4,6 +4,9 @@ from dataclasses import asdict
 from app.core.infra import timephrase
 from app.core.memory.merge_details import details_allow_merge
 from app.core.memory.memory_origin import MemoryOrigin, memory_origin
+from app.core.memory.participant_observation import (
+    participant_source_current, participants_allow_merge,
+)
 
 
 def merge_source_key(memory):
@@ -18,7 +21,16 @@ def merge_source_key(memory):
                           getattr(memory, "pinned", False),
                           metadata.get("admission"), metadata.get("consolidated_into"),
                           metadata.get("source_ids"), metadata.get("source_revisions"),
-                          metadata.get("consolidation_lineage")])
+                          metadata.get("consolidation_lineage"),
+                          metadata.get("participant_observation")])
+
+
+def participant_survivor_current(store, memory_id, committed_key):
+    if committed_key is None:
+        return True
+    survivor = store.get(memory_id)
+    return (survivor is not None and merge_source_key(survivor) == committed_key
+            and participant_source_current(survivor, store))
 
 
 def compatible_memories(first, second, *, consolidation=False):
@@ -51,6 +63,8 @@ def compatible_memories(first, second, *, consolidation=False):
     if timephrase.parse_iso(first_time) != timephrase.parse_iso(second_time):
         return False
     if not details_allow_merge(first.content, second.content):
+        return False
+    if not participants_allow_merge(first, second, keep_first=not consolidation):
         return False
     if getattr(first, "kind", "") == "promise" or getattr(second, "kind", "") == "promise":
         return all((getattr(first, "metadata", None) or {}).get(key)

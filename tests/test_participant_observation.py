@@ -101,12 +101,116 @@ def test_sqlite_roundtrip_edit_and_rewrite(storage, tmp_path):
     assert "participant_observation" not in store.get(saved.id).metadata
 
 
-def test_observer_is_neutral_for_older_notes_and_dedupe(storage):
+def test_legacy_retry_is_idempotent_and_cannot_absorb_a_new_receipt(storage):
     db, store = storage
     sentence = "Robin repaired my compass."
     meta = capture(db, sentence)
     old = {k: v for k, v in meta.items() if k != "participant_observation"}
     first = store.add(sentence, "fact", np.ones(3), metadata=old)
     assert review_participants(first, store) == {}
-    assert compatible_memories(first, replace(first, metadata=meta))
+    annotated = replace(first, metadata=meta)
+    assert compatible_memories(annotated, first)
+    assert not compatible_memories(first, annotated)
     assert store.add(sentence, "fact", np.ones(3), metadata=meta) is None
+
+
+def save_report(db, store, sentence, *, wording=None, force=False):
+    return store.add(wording or sentence, "fact", np.array([1., 0.]),
+                     metadata=capture(db, sentence), tier="scratchpad", skip_dedupe=force)
+
+
+@pytest.mark.parametrize(("first", "second", "expected"), [
+    ("I washed her lunchbox.", "I washed Ana's lunchbox.", 2),
+    ("I washed Ana's lunchbox.", "I washed her lunchbox.", 2),
+    ("I washed her lunchbox.", "I washed her lunchbox.", 2),
+    ("I copied the brass key.", "I copied the steel key.", 2),
+    ("I lent my lamp to Jen.", "I lent my lamp to Jenny.", 2),
+    ("I lent my lamp to Jennifer (also called Jen).", "I lent my lamp to Jen.", 1),
+    ("I lent my lamp to Jen.", "I lent my lamp to Jennifer (also called Jen).", 2),
+    ("Kit packed my backpack.", "My backpack was packed by Kit.", 1),
+    ("I lent my lamp to Kim.", "I returned my lamp to Kim.", 2),
+])
+def test_role_check_even_when_generated_notes_and_vectors_are_identical(storage,
+                                                                       first, second, expected):
+    db, store = storage
+    for report in (first, second):
+        save_report(db, store, report, wording="A workshop log entry.")
+    assert store.count() == expected
+
+
+def test_short_nickname_cannot_bridge_two_explicit_names(storage):
+    db, store = storage
+    for name in ("Bee", "Beatrice (aka Bee)", "Bianca (aka Bee)"):
+        save_report(db, store, f"I mailed my notebook to {name}.")
+    assert store.count() == 3
+
+
+def test_archived_source_cannot_absorb_the_only_active_report(storage):
+    db, store = storage
+    report = "I copied my recipe."
+    first = save_report(db, store, report)
+    store.update(first.id, tier="archive")
+    fresh = save_report(db, store, report)
+    assert fresh is not None and fresh.tier == "scratchpad"
+
+
+def test_edit_to_survivor_during_consolidation_keeps_the_other_report(storage):
+    from tests.test_memory_consolidation_worker import _make_worker
+
+    db, store = storage
+    sources = [save_report(db, store, text, force=True) for text in (
+        "I mailed my recipe to Noor.", "My recipe was mailed to Noor by me.",
+    )]
+    changed = []
+
+    def correct_survivor(event):
+        changed.append(event["memory_id"])
+        store.update(event["memory_id"], content="Robin corrected the workshop log.")
+
+    _make_worker(store, notify=correct_survivor).run()
+    assert len(changed) == 1
+    assert all(store.get(m.id).tier != "archive" for m in sources)
+
+
+@pytest.mark.parametrize("change", ["source_edit", "wrong_speaker", "wrong_session", "bad_span"])
+def test_unverifiable_receipt_cannot_absorb_fresh_report(storage, change):
+    db, store = storage
+    text = "I polished my kettle."
+    metadata = capture(db, text)
+    source = metadata["claim_fidelity"]["sources"][0]
+    if change == "source_edit":
+        db.update_message_content(source["message_id"], "I polished Mia's kettle.")
+    elif change == "wrong_speaker":
+        source["role"] = "assistant"
+    elif change == "wrong_session":
+        source["session_id"] = "elsewhere"
+    else:
+        metadata["participant_observation"]["spans"]["owner"] = [0, 1]
+    store.add(text, "fact", np.array([1., 0.]), metadata=metadata)
+    assert save_report(db, store, text) is not None
+
+
+@pytest.mark.parametrize("worker", ["periodic", "scratchpad"])
+@pytest.mark.parametrize("edited", [False, True])
+def test_real_consolidators_preserve_receipts_and_check_sources(storage, worker, edited):
+    from app.core.memory.memory_consolidator import MemoryConsolidator
+    from tests.test_memory_consolidation_worker import _make_worker
+
+    db, store = storage
+    first = save_report(db, store, "I folded my blue apron.", force=True)
+    same = save_report(db, store, "My blue apron was folded by me.", force=True)
+    other = save_report(db, store, "I folded her blue apron.", force=True)
+    if edited:
+        mid = same.metadata["participant_observation"]["message_id"]
+        db.update_message_content(mid, "The apron belonged to someone else.")
+    if worker == "periodic":
+        MemoryConsolidator(ollama=object(), model="unused", memory_store=store,
+                           chat_db=db).maybe_run("scene")
+    else:
+        _make_worker(store).run()
+    active = [m for m in (first, same, other) if store.get(m.id).tier != "archive"]
+    assert other in active
+    assert len(active) == (3 if edited else 2)
+    if not edited:
+        survivor = next(m for m in active if m.id != other.id)
+        assert review_participants(store.get(survivor.id), store)["owner"].casefold() == "my"

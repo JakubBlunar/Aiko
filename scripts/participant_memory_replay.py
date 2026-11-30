@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 
 import requests
 
@@ -16,6 +15,7 @@ from app.core.memory.memory_extractor import MemoryExtractor
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.participant_observation import review_participants
 from scripts.companion_pattern_replay import BASE, LocalEmbeddings, ReplayModel, require_local_model
+from scripts.participant_merge_cases import PAIRS
 
 
 # Label source roles before running the extractor. Missing fields mean unknown.
@@ -120,21 +120,14 @@ def extraction(path, name, client, model, embed):
 
 def pair_counts(root, embed):
     results = {}
-    pairs = (
-        ("paraphrase", CASES["active"][0], CASES["passive"][0], 1),
-        ("different", CASES["active"][0], CASES["reversed"][0], 2),
-        ("same_recipient", CASES["transfer"][0], "Aiko's green notebook was handed to Jules by me.",
-         1),
-        ("different_recipient", CASES["transfer"][0], "I handed Aiko's green notebook to Mira.", 2),
-    )
-    for name, first, second, expected in pairs:
+    for name, first, second, expected in PAIRS:
         counts = {}
-        for arm in ("ordinary", "pilot", "experimental_veto"):
+        vectors = [embed.embed(sentence) for sentence in (first, second)]
+        for arm in ("without_receipts", "with_receipts"):
             path = root / f"pair-{name}-{arm}.db"
             db = ChatDatabase(path)
             with closing(db._get_conn()), closing(MemoryStore(path)) as store:
-                previous = {}
-                for sentence in (first, second):
+                for sentence, vector in zip((first, second), vectors, strict=True):
                     mid = db.add_message(name, "user", sentence)
                     evidence = [{"message_id": mid, "quote": sentence}]
                     decision = admit_memory(
@@ -143,26 +136,10 @@ def pair_counts(root, embed):
                     )
                     assert decision.accepted
                     meta = dict(decision.metadata)
-                    if arm == "ordinary":
+                    if arm == "without_receipts":
                         meta.pop("participant_observation", None)
-                    fields = named_roles(review_participants(SimpleNamespace(metadata=meta), store),
-                                         "user")
-                    # Counterfactual on this pair only. Both participants must be
-                    # explicitly identified, with the same action and object.
-                    swapped = (all(previous.get(k) == fields.get(k) for k in ("item", "action"))
-                               and fields.get("actor") and fields.get("owner")
-                               and fields["actor"] != fields["owner"]
-                               and (fields["actor"], fields["owner"])
-                               == (previous.get("owner"), previous.get("actor")))
-                    new_recipient = (all(previous.get(k) and previous[k] == fields.get(k)
-                                         for k in ("item", "action", "actor", "owner"))
-                                     and previous.get("recipient") and fields.get("recipient")
-                                     and previous["recipient"] != fields["recipient"])
-                    store.add(sentence, "fact", embed.embed(sentence), source_session=name,
-                              source_message_id=mid, metadata=meta, provenance=decision.provenance,
-                              skip_dedupe=bool(arm == "experimental_veto"
-                                               and (swapped or new_recipient)))
-                    previous = fields
+                    store.add(sentence, "fact", vector, source_session=name,
+                              source_message_id=mid, metadata=meta, provenance=decision.provenance)
                 counts[arm] = store.count()
         results[name] = {"expected": expected, **counts}
     return results
@@ -172,17 +149,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--merges-only", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch) as tmp, requests.Session() as session:
         client = ReplayModel(session, args.model, args.seed)
         embed = LocalEmbeddings(session, "qwen3-embedding:0.6b")
-        for model in (args.model, embed.model):
+        for model in ([embed.model] if args.merges_only else [args.model, embed.model]):
             require_local_model(session, BASE, model)
-        print(args.model, embed.model, args.seed, flush=True)
+        print(embed.model if args.merges_only else f"{args.model} {embed.model} seed={args.seed}",
+              flush=True)
         root = Path(tmp)
-        print(json.dumps(pair_counts(root, embed)), flush=True)
+        counts = pair_counts(root, embed)
+        print(json.dumps(counts, indent=2), flush=True)
+        if args.merges_only:
+            # This feature can veto a proposed merge. Report (but don't
+            # attribute to the guard) duplicates already kept by the baseline.
+            upstream = [name for name, case in counts.items() if case["expected"] == 1
+                        and case["with_receipts"] == case["without_receipts"] == 2]
+            print("Retained by both arms:", upstream)
+            misses = [name for name, case in counts.items()
+                      if case["with_receipts"] != case["expected"] and name not in upstream]
+            if misses:
+                raise SystemExit("Review: " + ", ".join(misses))
+            return
         moment = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
         with timephrase.scoped_now(lambda: moment):
             for name in CASES:

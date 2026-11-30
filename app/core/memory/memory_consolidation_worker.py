@@ -55,8 +55,11 @@ from app.core.memory.cluster_scope import partition_by_cluster
 from app.core.memory.conflict_heuristics import HEURISTIC_NO, classify_pair
 from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
 from app.core.infra import timephrase
-from app.core.memory.memory_integrity import compatible_memories
+from app.core.memory.memory_integrity import compatible_memories, participant_survivor_current
 from app.core.memory.merge_details import details_allow_merge
+from app.core.memory.participant_observation import (
+    has_participants, participant_source_current, participants_allow_merge,
+)
 from app.core.memory.memory_origin import origin_annotation
 
 if TYPE_CHECKING:
@@ -482,6 +485,8 @@ class MemoryConsolidationWorker:
         """Fuse one cluster into its primary. Returns (committed, used_llm)."""
         primary = cluster.primary
         group = cluster.members
+        if any(not participants_allow_merge(primary, m, keep_first=True) for m in cluster.others):
+            return (False, False)
         when_iso = now.isoformat() if isinstance(now, datetime) else _now_iso()
 
         from app.core.memory.memory_integrity import merge_source_key
@@ -521,7 +526,8 @@ class MemoryConsolidationWorker:
         # text or provenance derived from an earlier version of that source.
         for memory in group:
             current = self._memory_store.get(memory.id)
-            if current is None or merge_source_key(current) != revisions[memory.id]:
+            if (current is None or merge_source_key(current) != revisions[memory.id]
+                    or not participant_source_current(current, self._memory_store)):
                 log.info("memory-consolidation deferred: source changed id=%s", memory.id)
                 return (False, used_llm)
 
@@ -551,12 +557,16 @@ class MemoryConsolidationWorker:
             )
             return (False, used_llm)
 
+        committed_key = merge_source_key(committed) if has_participants(committed) else None
         self._notify(primary.id)
 
         absorbed: list[int] = []
         for mem in cluster.others:
             current = self._memory_store.get(mem.id)
-            if current is None or merge_source_key(current) != revisions[mem.id]:
+            if (current is None or merge_source_key(current) != revisions[mem.id]
+                    or not participant_source_current(current, self._memory_store)
+                    or not participant_survivor_current(self._memory_store, primary.id,
+                                                        committed_key)):
                 log.info("memory-consolidation kept changed source id=%s", mem.id)
                 continue
             try:
@@ -597,7 +607,7 @@ class MemoryConsolidationWorker:
     ) -> tuple[str, bool]:
         """Return (merged_text, used_llm). Falls back to primary content."""
         fallback = primary.content
-        if self._ollama is None or not self._chat_model:
+        if any(map(has_participants, group)) or self._ollama is None or not self._chat_model:
             return (fallback, False)
         if not self._rate_limiter.allow(now):
             log.info(
