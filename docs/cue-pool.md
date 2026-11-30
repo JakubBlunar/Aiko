@@ -693,6 +693,12 @@ reads, and that is a better admission signal than a fixed interval.
 
 ## The second thought (K96)
 
+New callbacks from a saved exchange carry the user message ID and a revision
+hash. When the cue surfaces, a short original turn can accompany the thought
+with its speaker and age. This keeps the actor and owner available even if
+the private thought used pronouns. Edited or deleted sources invalidate the
+linked cue. Older cues still use their existing handling guidance.
+
 `second_thought` is the one type whose producer is neither an idle worker
 nor the turn path itself. It is a **background job fired after the reply
 has already been delivered**, which re-reads that reply against the very

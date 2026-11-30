@@ -1029,6 +1029,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
                             assistant_text=think_reply_text,
                             cache_breakpoints=breakpoints,
                             session_key=think_session_key,
+                            user_message_id=user_message_id,
                             stop_flag=_stop_flag,
                         )
                     except Exception:

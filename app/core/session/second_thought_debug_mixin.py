@@ -113,7 +113,7 @@ class SecondThoughtDebugMixin:
         )
         if not system_prompt:
             return {"error": "no system prompt captured yet — send a turn"}
-        user_text, assistant_text = self._last_exchange()
+        user_text, assistant_text, message_id = self._last_exchange()
         if not assistant_text:
             return {"error": "no assistant turn found to reflect on"}
         thought = worker.maybe_run(
@@ -121,6 +121,7 @@ class SecondThoughtDebugMixin:
             user_text=user_text,
             assistant_text=assistant_text,
             session_key=self.session_key,
+            user_message_id=message_id,
             force=True,
         )
         return {
@@ -131,27 +132,20 @@ class SecondThoughtDebugMixin:
             "stats": worker.stats(),
         }
 
-    def _last_exchange(self) -> tuple[str, str]:
-        """The newest user line and the newest assistant line, or blanks."""
+    def _last_exchange(self) -> tuple[str, str, int | None]:
+        """Pair the latest reply with the user turn preceding it."""
         try:
             rows = self._chat_db.get_messages(
                 self.session_key, limit=_REPLAY_LOOKBACK,
             )
         except Exception:
             log.debug("second-thought replay read failed", exc_info=True)
-            return "", ""
-
-        def newest(role: str) -> str:
-            return next(
-                (
-                    str(row.content or "")
-                    for row in reversed(rows)
-                    if row.role == role
-                ),
-                "",
-            )
-
-        return newest("user"), newest("assistant")
+            return "", "", None
+        recent = reversed(rows)
+        reply = next((row for row in recent if row.role == "assistant"), None)
+        source = next((row for row in recent if row.role == "user"), None)
+        return (source.content if source else "", reply.content if reply else "",
+                getattr(source, "id", None))
 
 
 __all__ = ["SecondThoughtDebugMixin"]

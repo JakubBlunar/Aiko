@@ -2439,8 +2439,16 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         force_next = bool(
             self._debug_overrides.take("second_thought_force_next", False)
         )
+        from app.core.proactive.second_thought_worker import (
+            render_second_thought, second_thought_source,
+        )
+
+        def current(payload):
+            return ("source_user_message_id" not in payload
+                    or second_thought_source(payload, self._chat_db, self._user_id) is not None)
+
         row = self.take_pool_cue(
-            "second_thought", force=force_next, user_text=user_text or "",
+            "second_thought", force=force_next, user_text=user_text or "", still_valid=current,
         )
         if row is None:
             return ""
@@ -2448,10 +2456,10 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             "second-thought fire: cue=%d subject=%r",
             row.id, row.payload.get("subject", ""),
         )
-        return (
-            row.text + "\nIf this thought describes a past exchange, verify its facts against "
-            "the user's report or the original messages before repeating them."
-        )
+        source = second_thought_source(row.payload, self._chat_db, self._user_id)
+        if source is None and "source_user_message_id" in row.payload:
+            return ""
+        return render_second_thought(row, source, self.user_display_name)
 
     def _render_wellbeing_concern_block(self) -> str:
         """K72: surface one rare, gentle "you doing okay?" concern cue.

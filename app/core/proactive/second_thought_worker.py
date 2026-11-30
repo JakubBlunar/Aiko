@@ -48,6 +48,7 @@ subject she would have to say out loud to act on it.
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 import time
@@ -56,6 +57,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.core.infra import timephrase
+from app.core.concepts.concept_support import revision_hash
 from app.llm.chat_client import CACHE_BREAKPOINT_KEY
 
 if TYPE_CHECKING:
@@ -119,6 +121,7 @@ _INSTRUCTION = "\n".join((
     "pick up and why it matters. If you missed something you already had, "
     "say plainly what it was.>",
     "Use the user's actual report or correction for facts about an old exchange. "
+    "Keep who acted and whose thing it was explicit in the thought. "
     "Your reply above is evidence of what you said. Leave unverified dates, times, "
     "quotes, and outcomes out of the thought.",
     "",
@@ -189,6 +192,31 @@ def render_cue_text(thought: str) -> str:
     duplicating them here would pay for them on every surfacing.
     """
     return f"Still on your mind from earlier: {thought}"
+
+
+def second_thought_source(payload, db, owner):
+    """Resolve the originating user turn, including across that user's sessions."""
+    from app.core.memory.recall_records import owned
+
+    mid = payload.get("source_user_message_id")
+    source = db.get_message_row(mid) if type(mid) is int else None
+    if (source is None or source.role != "user" or not owned(source.session_id, owner)
+            or revision_hash([source.role, source.content, source.session_id])
+            != payload.get("source_revision")):
+        return None
+    return source
+
+
+def render_second_thought(row, source, user_name):
+    """Show short source turns in full so a qualifier cannot be cut off."""
+    text = row.text
+    if source is not None and len(source.content) <= 480:
+        report = timephrase.format_transcript([source], role_labels={"user": user_name})
+        text += (f"\nEarlier dialogue from {user_name} to Aiko. In the speaker's own words, "
+                 f"'I/my' refers to {user_name} and 'you/your' addresses Aiko: "
+                 + json.dumps(report, ensure_ascii=False))
+    return (text + "\nIf this thought describes a past exchange, verify its facts against "
+            "the user's report or the original messages before repeating them.")
 
 
 class SecondThoughtWorker:
@@ -265,6 +293,7 @@ class SecondThoughtWorker:
         assistant_text: str,
         cache_breakpoints: tuple[int, ...] = (),
         session_key: str = "",
+        user_message_id: int | None = None,
         stop_flag: Any = None,
         force: bool = False,
     ) -> SecondThought | None:
@@ -332,6 +361,7 @@ class SecondThoughtWorker:
             assistant_text=assistant_text,
             cache_breakpoints=cache_breakpoints,
             session_key=session_key,
+            user_message_id=user_message_id,
         )
 
     # ── internals ───────────────────────────────────────────────────────
@@ -398,6 +428,7 @@ class SecondThoughtWorker:
         assistant_text: str,
         cache_breakpoints: tuple[int, ...],
         session_key: str,
+        user_message_id: int | None,
     ) -> SecondThought | None:
         agent = self._agent_settings()
         max_tokens = max(32, int(getattr(agent, "second_thought_max_tokens", 160)))
@@ -472,6 +503,10 @@ class SecondThoughtWorker:
             return None
 
         self._last_thought = thought
+        source = {}
+        if user_message_id is not None and session_key:
+            source = {"source_user_message_id": user_message_id,
+                      "source_revision": revision_hash(["user", user_text, session_key])}
         try:
             queued = self._queue_cue(
                 thought.subject,
@@ -479,6 +514,7 @@ class SecondThoughtWorker:
                 {
                     "subject": thought.subject,
                     "thought": thought.thought,
+                    **source,
                     "drafted_at": timephrase.utcnow().isoformat(
                         timespec="seconds",
                     ),

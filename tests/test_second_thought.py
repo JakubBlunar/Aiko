@@ -79,6 +79,30 @@ def test_truncated_thought_is_not_queued_even_when_fields_parse():
     assert worker.stats()["last_output"]["reasoning_tokens"] == 140
 
 
+def test_callback_uses_authored_source_and_excludes_stale_evidence():
+    from app.core.proactive.second_thought_worker import (
+        render_second_thought, second_thought_source,
+    )
+
+    text = "I replaced the brass clasp on your case. Getting the spring to fit was tricky."
+    source = SimpleNamespace(role="user", session_id="robin:project", content=text,
+                             created_at="2026-11-22T08:00:00+00:00")
+    db = SimpleNamespace(get_message_row=lambda mid: source if mid == 81 else None)
+    queue = []
+    worker = _worker(_FakeClient(_GOOD), queued=queue)
+    worker.maybe_run(system_prompt="P", user_text=text, assistant_text=_LONG_REPLY,
+                     session_key=source.session_id, user_message_id=81, force=True)
+    _, cue_text, payload = queue[0]
+    cue = SimpleNamespace(text=cue_text, payload=payload)
+    assert second_thought_source(payload, db, "robin") is source
+    assert "Robin: " + text in render_second_thought(cue, source, "Robin")
+    assert second_thought_source(payload, db, "someone-else") is None
+    assert second_thought_source({**payload, "source_user_message_id": 82}, db, "robin") is None
+    assert "Earlier dialogue" not in render_second_thought(cue, None, "Robin")
+    source.content = "Correction: the clasp still needs work."
+    assert second_thought_source(payload, db, "robin") is None
+
+
 class _FakeClient:
     def __init__(self, response: str = "") -> None:
         self.response = response
