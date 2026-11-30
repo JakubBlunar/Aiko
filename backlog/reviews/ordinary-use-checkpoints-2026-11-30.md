@@ -72,6 +72,13 @@ sequence failed before the change and passed afterward. It also checks
 that a later summary refresh doesn't trigger a duplicate reading and that a
 window switch waits for its own summary.
 
+**After the 21:28 restart.** Through 21:37, VS Code sessions 2545 and 2547
+had confirmed durations of 182.0 and 212.4 seconds. A foreground switch
+between them started a new session. At 21:29:45 the updated interpretation
+worker recorded 30 seconds for session 2545 while its most recent summary
+still said zero. This verifies that the running worker used the newer
+observation. Neither VS Code session reached five minutes on its own.
+
 ## G9, H44 and L87. Proposals, confirmations and curiosity
 
 All 16 hypothesis-proposer completions in the window reported a full shelf.
