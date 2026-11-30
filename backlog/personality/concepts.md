@@ -1489,6 +1489,17 @@ criterion with their date. Seven recognized comparisons received checked
 answers and the spelling question used ordinary chat. Paraphrased criteria
 and longer disputes remain open for ordinary-use validation.
 
+**30 November, checking what the other person meant.** In a fictional mural
+conversation, the speaker said the paint dried on Tuesday and Remy said Friday.
+When the speaker guessed that Remy also meant drying, Aiko kept the conflict
+conditional. When Remy confirmed that meaning, Aiko recognized the disputed
+date and left the winner open. A confirmation could also replace an earlier
+guess about the gallery opening. In the final seven paired local Qwen 9B
+replays (seed 193), six comparisons followed the reported evidence across
+turns, including an agreed oven time. The unrelated poster question used
+ordinary chat. Without the reader, one reply suggested the paint might have
+needed until Friday to cure. Broader everyday wording remains unmeasured.
+
 ## L65. Judge what a missing clue can tell you
 
 **Ordinary-chat pilot.** “The guest book at my exhibition was blank when I closed up.

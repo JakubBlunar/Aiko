@@ -280,9 +280,12 @@ See the [agreement check](../app/core/conversation/contingency.py) and the
 
 For questions about an apparent disagreement, Aiko can compare each
 speaker's stated milestone with their date or time. A missing definition
-can prompt a focused question. The checked reply uses complete, recognized
-accounts from the current message or the previous user turn. Broader
-wording uses ordinary chat. See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
+can prompt a focused question. A speaker's guess about what someone else
+meant can support a conditional answer. A later report of that person's
+own explanation can settle the meaning while leaving the disputed date
+open. For a follow-up comparison the reader can use up to three preceding
+user turns, keeping intervening statements in order. Unrecognized evidence
+and broader wording use ordinary chat. See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
 
 An empty record can support a conclusion about the period it covered.
 For a recognized visitor log or feeder camera, Aiko checks whether recording

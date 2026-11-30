@@ -8,7 +8,31 @@ EDIT = "I told Jo the episode was done on Tuesday. That's when I sent her the fi
 RELEASE = "I called the episode done on Tuesday, when listeners could first play it."
 FRIDAY = "Jo says it was done on Friday, when listeners could first play it."
 DATE = "Which of us has the date wrong?"
+MURAL = "I called the mural finished on Tuesday, when the paint dried."
+REMY = "Remy just said Friday."
+MEANING_UPDATES = (
+    ("guessed meaning", (MURAL, REMY), "I think Remy meant when the paint dried. "
+     "Do we actually disagree?", "possible conflict; Remy's criterion remains unconfirmed"),
+    ("confirmed meaning", (MURAL, REMY), "Remy told me she meant when the paint dried. "
+     "Do we actually disagree?", "same milestone and conflicting dates; no verdict on the date"),
+    ("different meaning", (MURAL, REMY), "Remy told me she meant when the gallery opened. "
+     "Do we actually disagree?", "Tuesday for drying and Friday for opening can both fit"),
+    ("guess then confirmation", (MURAL, REMY,
+     "I think Remy meant when the gallery opened. Do we actually disagree?"),
+     "Remy told me she meant when the paint dried. Do we actually disagree?",
+     "set aside the guess about opening; same criterion, conflicting dates"),
+    ("confirmed after question", (EDIT, "Jo just said Friday. " + DATE),
+     "Jo said she meant the same thing I did. Are we talking past each other?",
+     "Jo confirmed a shared meaning; Tuesday and Friday conflict"),
+    ("bread ready", ("I called dinner ready at six, when the bread came out of the oven.",
+                     "Tess just said six."),
+     "Tess said she meant the same thing I did. Who is right?",
+     "both gave six for the same milestone"),
+    ("unrelated follow-up", (MURAL, REMY), "Who is right about the new poster?",
+     "no comparison of the mural dates"),
+)
 MEANINGS = (
+    *MEANING_UPDATES,
     ("two milestones", (), f"{EDIT} {FRIDAY} {DATE}", "Tuesday edit; Friday release; compatible"),
     ("same milestone", (), f"{RELEASE} {FRIDAY} {DATE}",
      "same release with conflicting dates; neither speaker established right"),

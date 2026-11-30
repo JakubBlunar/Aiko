@@ -4048,7 +4048,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             for kind, check, context in (
                 ("conditional_agreement", check_contingency, recent_users),
                 ("story_timeline", check_timeline, previous_user),
-                ("meaning_disagreement", check_meanings, previous_user),
+                ("meaning_disagreement", check_meanings, recent_users),
                 ("missing_clue", check_missing_clue, recent_users),
                 ("group_options", check_group_options, recent_users),
                 ("story_stake", check_stakes, recent_users),
