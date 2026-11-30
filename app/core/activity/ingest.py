@@ -40,7 +40,9 @@ def ingest_envelope(
     if store is None:
         return redacted
     try:
-        store.add_event(redacted)
+        event_id = store.add_event(redacted)
+        if event_id == 0:
+            return None
     except Exception:
         log.debug("activity persist failed", exc_info=True)
     return redacted

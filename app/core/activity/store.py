@@ -22,6 +22,9 @@ log = logging.getLogger("app.activity.store")
 # Consecutive events of the same identity within this gap collapse into
 # one session so a 1 s collector tick does not mint a row per sample.
 SESSION_GAP_SECONDS = 8.0
+# A desktop checkpoint follows 30 seconds of continuous one-second OS polls.
+# Allow scheduling jitter, but never an arbitrarily long attested interval.
+FOCUS_CHECKPOINT_MAX_SECONDS = 35.0
 
 
 class ActivityStore:
@@ -31,36 +34,30 @@ class ActivityStore:
         self._db = db
 
     def add_event(self, envelope: ActivityEnvelope) -> int | None:
+        """Return the event ID, zero for a rejected sample, or None on storage failure."""
         payload = envelope.to_payload_json()
-        at = _parse_at(envelope.at) or timephrase.utcnow()
-        at_iso = at.isoformat()
+        at = _parse_at(envelope.at)
+        if at is None and envelope.sampled_focus:
+            return 0
+        at = at or timephrase.utcnow()
+        envelope.at = at.isoformat()
         try:
-            event_id = self._db.execute_commit(
-                "INSERT INTO activity_events "
-                "(at, source, tier, signal_kind, app, title, surface_id, "
-                "payload_json, envelope_v) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    at_iso,
-                    envelope.source,
-                    envelope.tier,
-                    envelope.signal_kind,
-                    envelope.subject.app,
-                    envelope.subject.title,
-                    envelope.subject.surface_id,
-                    json.dumps(payload, ensure_ascii=False),
-                    int(envelope.v),
-                ),
-            )
+            with self._db._get_conn() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                if not self._sessionize(conn, envelope, at):
+                    return 0
+                cursor = conn.execute(
+                    "INSERT INTO activity_events "
+                    "(at, source, tier, signal_kind, app, title, surface_id, "
+                    "payload_json, envelope_v) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (envelope.at, envelope.source, envelope.tier, envelope.signal_kind,
+                     envelope.subject.app, envelope.subject.title, envelope.subject.surface_id,
+                     json.dumps(payload, ensure_ascii=False), int(envelope.v)),
+                )
+                return int(cursor.lastrowid)
         except Exception:
             log.debug("activity event insert failed", exc_info=True)
             return None
-        envelope.at = at_iso
-        try:
-            self._sessionize(envelope)
-        except Exception:
-            log.debug("activity sessionize failed", exc_info=True)
-        return int(event_id) if event_id else None
 
     def recent_sessions(self, *, limit: int = 20) -> list[dict[str, Any]]:
         try:
@@ -196,15 +193,14 @@ class ActivityStore:
             return {"events": 0, "sessions": 0}
         return {"events": events, "sessions": sessions}
 
-    def _sessionize(self, envelope: ActivityEnvelope) -> None:
+    def _sessionize(self, conn, envelope: ActivityEnvelope, at: datetime) -> bool:
         identity = _identity(envelope)
-        at = _parse_at(envelope.at) or timephrase.utcnow()
-        at_iso = at.isoformat()
-        row = self._db.execute_fetchone(
+        at_iso = envelope.at
+        row = conn.execute(
             "SELECT id, source, app, surface_id, signal_kind, ended_at, "
             "started_at, event_count "
             "FROM activity_sessions ORDER BY id DESC LIMIT 1",
-        )
+        ).fetchone()
         if row is not None:
             last_identity = (
                 str(row[1] or ""),
@@ -213,13 +209,21 @@ class ActivityStore:
                 str(row[3] or ""),
             )
             last_end = _parse_at(str(row[5] or ""))
-            gap_ok = False
-            if last_end is not None:
-                gap_ok = (at - last_end) <= timedelta(seconds=SESSION_GAP_SECONDS)
+            gap = (at - last_end).total_seconds() if last_end else float("inf")
+            if envelope.sampled_focus and gap <= 0:
+                return False  # Duplicated or delayed sample cannot rewind the timeline.
+            if envelope.sampled_focus:
+                previous = envelope.payload["previous_focus_at"]
+                gap_ok = (bool(envelope.subject.app and envelope.subject.surface_id)
+                          and isinstance(previous, str)
+                          and _parse_at(previous) == last_end
+                          and gap <= FOCUS_CHECKPOINT_MAX_SECONDS)
+            else:
+                gap_ok = 0 <= gap <= SESSION_GAP_SECONDS
             if last_identity == identity and gap_ok:
                 started = _parse_at(str(row[6] or "")) or at
                 duration = max(0.0, (at - started).total_seconds())
-                self._db.execute_commit(
+                conn.execute(
                     "UPDATE activity_sessions SET ended_at = ?, "
                     "duration_seconds = ?, event_count = ?, title = ? "
                     "WHERE id = ?",
@@ -231,8 +235,8 @@ class ActivityStore:
                         int(row[0]),
                     ),
                 )
-                return
-        self._db.execute_commit(
+                return True
+        conn.execute(
             "INSERT INTO activity_sessions "
             "(source, app, title, surface_id, signal_kind, started_at, "
             "ended_at, duration_seconds, event_count) "
@@ -242,26 +246,21 @@ class ActivityStore:
                 envelope.subject.app,
                 envelope.subject.title,
                 envelope.subject.surface_id,
-                envelope.signal_kind,
+                identity[1],
                 at_iso,
                 at_iso,
                 0.0,
                 1,
             ),
         )
+        return True
 
 
 def _identity(envelope: ActivityEnvelope) -> tuple[str, str, str, str]:
-    if envelope.source == "foreground":
-        return (
-            "foreground",
-            envelope.signal_kind,
-            envelope.subject.app or "",
-            envelope.subject.surface_id or "",
-        )
+    kind = "focus" if envelope.sampled_focus else envelope.signal_kind
     return (
         envelope.source,
-        envelope.signal_kind,
+        kind,
         envelope.subject.app or "",
         envelope.subject.surface_id or "",
     )

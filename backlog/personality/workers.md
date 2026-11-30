@@ -65,16 +65,22 @@ duration changes within the same session. A disposable SQLite regression fed
 five-second samples for six minutes. The summary advanced from zero to 360
 seconds in one-minute steps. Interpretation called the model twice, at the
 start and at five minutes. A subsequent activity switch made both workers
-eligible immediately. Check the timing during ordinary desktop collection
-under scheduler load. The 28 November sample exposed repeated writes for
+eligible immediately. The 28 November sample exposed repeated writes for
 unchanged activity, now fixed and regression-tested. All 592 new-format
 summaries represented the same zero-duration session. The remaining check
 needs an uninterrupted, growing session during ordinary collection. The
-30 November review closes the duplicate-write check and traces why normal
-foreground changes supplied only single-event sessions. The remaining work is
-to establish how to observe continued focus across collection gaps.
+30 November review closed the duplicate-write check and traced the zero
+durations to the change-only foreground source.
 [Activity evidence](../reviews/ordinary-use-checkpoints-2026-11-30.md#g8-when-an-activity-stays-the-same)
-[Activity guide](../../docs/presence-and-activity.md) · [Evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
+
+The Windows collector now confirms continuous focus about every 30 seconds.
+The store checks the preceding sample before extending the session. In an
+isolated 31-minute foreground sequence the workers kept one session, refreshed
+its summary once a minute and requested interpretation at 0, 5 and 30 minutes.
+**Field check:** after the updated shell and backend are running, inspect the
+same session ID at increasing durations and look for interpretation after it
+crosses five minutes under ordinary scheduler load. A worker may decline to
+infer anything from the session. [Activity guide](../../docs/presence-and-activity.md#verifying-whats-being-shared)
 
 ## G9. Let a worker remember a well-founded abstention
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.core.activity.envelope import parse_envelope
@@ -125,6 +126,54 @@ class _TempDB:
 
 
 class StoreTests(unittest.TestCase):
+    def test_failed_event_write_rolls_back_duration_and_keeps_live_pull_available(self):
+        with _TempDB() as db:
+            store = ActivityStore(db)
+            settings = _Settings()
+            first = _env(extra={"payload": {"previous_focus_at": None}})
+            ingest_envelope(first, settings=settings, store=store)
+            db.execute_commit("CREATE TRIGGER fail_event BEFORE INSERT ON activity_events "
+                              "BEGIN SELECT RAISE(ABORT, 'test failure'); END")
+            second = _env(kind="focus_continued", at="2026-08-30T19:00:30Z",
+                          extra={"payload": {"previous_focus_at": first["at"]},
+                                 "request_id": "pull"})
+            fresh = ingest_envelope(second, settings=settings, store=store)
+            self.assertEqual(fresh.request_id, "pull")
+            self.assertEqual(store.recent_sessions()[0]["duration_seconds"], 0)
+            db.execute_commit("DROP TRIGGER fail_event")
+            ingest_envelope(second, settings=settings, store=store)
+            self.assertEqual(store.recent_sessions()[0]["duration_seconds"], 30)
+
+    def test_sampled_focus_extends_only_a_matching_received_observation(self):
+        with _TempDB() as db:
+            store = ActivityStore(db)
+            start = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
+
+            def sample(second, prior, *, surface="abc", kind="focus_continued"):
+                at = (start + timedelta(seconds=second)).isoformat()
+                previous = None if prior is None else (start + timedelta(seconds=prior)).isoformat()
+                return ingest_envelope(_env(kind=kind, surface=surface, at=at,
+                                            extra={"payload": {"previous_focus_at": previous}}),
+                                       settings=_Settings(), store=store)
+
+            sample(0, None, kind="focus")
+            sample(30, 0)
+            self.assertIsNone(sample(30, 0))  # retry
+            self.assertIsNone(sample(15, 0))  # delayed frame
+            self.assertEqual(store.counts()["events"], 2)
+            self.assertEqual(store.recent_sessions()[0]["duration_seconds"], 30)
+            sample(60, 45)  # unreceived intermediate sample
+            sample(61, None, kind="focus")  # collector reset inside the legacy 8s window
+            sample(100, 61)  # over the attested gap limit
+            sample(106, 100, surface="different")
+            self.assertEqual(store.counts()["sessions"], 5)
+            self.assertTrue(all(r["duration_seconds"] == 0 for r in store.recent_sessions()[:4]))
+            sample(136, 106, surface="different")
+            self.assertEqual(store.recent_sessions()[0]["duration_seconds"], 30)
+            sample(140, None, surface=None, kind="focus")
+            sample(170, 140, surface=None)
+            self.assertEqual(store.recent_sessions()[0]["duration_seconds"], 0)
+
     def test_sessionizer_collapses_same_app_surface(self) -> None:
         with _TempDB() as db:
             store = ActivityStore(db)

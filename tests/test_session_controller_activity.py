@@ -109,6 +109,22 @@ class RenderActivityBlockTests(unittest.TestCase):
 
 
 class IngestEnvelopeTests(unittest.TestCase):
+    def test_continuation_refreshes_app_without_a_new_live_impulse(self) -> None:
+        controller = _make_controller(enabled=True)
+        controller._activity_store = None
+        impulses = []
+        controller.publish_live_impulse = lambda **kwargs: impulses.append(kwargs["kind"])
+        sample = {"v": 1, "at": "2026-11-30T12:00:00Z", "source": "foreground",
+                  "subject": {"app": "Code"}, "signal": {"kind": "focus"},
+                  "payload": {"previous_focus_at": None}}
+        controller.ingest_activity_envelope(sample)
+        controller.ingest_activity_envelope({
+            **sample, "at": "2026-11-30T12:00:30Z", "signal": {"kind": "focus_continued"},
+            "payload": {"previous_focus_at": sample["at"]},
+        })
+        self.assertEqual(controller._user_active_app, "Code")
+        self.assertEqual(impulses, ["activity.session_changed"])
+
     def test_toggle_off_drops_envelope_and_clears_cache(self) -> None:
         controller = _make_controller(enabled=False)
         controller._user_active_app = "stale"

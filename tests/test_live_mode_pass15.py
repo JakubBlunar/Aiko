@@ -201,6 +201,33 @@ class PromptTests(unittest.TestCase):
 
 
 class InterpretationWorkerTests(unittest.TestCase):
+    def test_foreground_checkpoints_feed_only_the_existing_worker_thresholds(self):
+        with _TempDB() as db:
+            store = ActivityStore(db)
+            agg = ActivityAggregationWorker(store, kv_get=db.kv_get, kv_set=db.kv_set)
+            client = _FakeOllama({"reading": "", "confidence": 0})
+            interp = ActivityInterpretationWorker(store, kv_get=db.kv_get, kv_set=db.kv_set,
+                                                  ollama=client, model="worker")
+            summaries, readings = [], []
+            previous = None
+            for seconds in range(0, 31 * 60 + 1, 30):
+                moment = _NOW + timedelta(seconds=seconds)
+                with timephrase.scoped_now(lambda at=moment: at):
+                    sample = _env(kind="focus_continued" if previous else "focus",
+                                  at=moment.isoformat())
+                    sample["payload"]["previous_focus_at"] = previous
+                    ingest_envelope(sample, settings=_Settings(), store=store)
+                    previous = moment.isoformat()
+                    if agg.demand(now=moment, last_run_at=None).pressure:
+                        summaries.append(agg.run()["last_session_seconds"])
+                    if interp.demand(now=moment, last_run_at=None).pressure:
+                        self.assertIsNotNone(interp.run())
+                        readings.append(seconds)
+            self.assertEqual(summaries, list(range(0, 31 * 60 + 1, 60)))
+            self.assertEqual(readings, [0, 300, 1800])
+            self.assertEqual(len(client.calls), len(readings))
+            self.assertEqual(store.counts()["sessions"], 1)
+
     def test_older_rollup_refreshes_and_missed_thresholds_need_one_reading(self):
         with _TempDB() as db:
             store = ActivityStore(db)

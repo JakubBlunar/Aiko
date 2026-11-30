@@ -360,6 +360,8 @@ class ProactivePresenceMixin:
         self._complete_activity_pull(redacted)
         if redacted.source == "foreground":
             self.set_user_active_app(redacted.subject.app)
+            if redacted.signal_kind == "focus_continued":
+                return
             kind = "activity.session_changed"
         elif redacted.source in {"idle", "lock"}:
             self.set_user_active_app(None)

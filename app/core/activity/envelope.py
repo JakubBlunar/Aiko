@@ -29,6 +29,11 @@ class ActivityEnvelope:
     extras: dict[str, Any] = field(default_factory=dict)
     request_id: str | None = None
 
+    @property
+    def sampled_focus(self) -> bool:
+        return (self.source == "foreground" and self.signal_kind in {"focus", "focus_continued"}
+                and "previous_focus_at" in self.payload)
+
     def to_payload_json(self) -> dict[str, Any]:
         """Payload plus any unknown v1 top-level keys (forward compatible)."""
         out = dict(self.payload)

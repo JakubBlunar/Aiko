@@ -20,6 +20,8 @@ pub struct FocusChanged {
 
 pub struct TickContext<'a> {
     pub allowlist: &'a [String],
+    pub idle: Option<bool>,
+    pub locked: Option<bool>,
 }
 
 pub trait ActivitySource: Send {

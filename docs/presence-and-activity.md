@@ -64,8 +64,8 @@ an error.
     "source": "foreground",   // or "idle" | "lock"
     "tier": "cheap",
     "subject": { "app": "Code", "title": "rag_store.py — assistant", "surface_id": "…" },
-    "signal": { "kind": "focus" },  // focus | idle | lock | unlock
-    "payload": {}
+    "signal": { "kind": "focus" },  // focus | focus_continued | idle | lock | unlock
+    "payload": { "previous_focus_at": null }
   }
 }
 ```
@@ -156,6 +156,22 @@ once. The reading can still be empty. Polling the same evidence returns the
 existing summary and preserves its timestamp. A missing or invalid checkpoint
 can be repaired on the next refresh.
 
+On Windows, the collector polls once a second. While the same named app and
+window remain in the foreground and the OS reports active and unlocked, it
+sends a `focus_continued` sample about every 30 seconds. The sample carries
+the timestamp of the preceding foreground sample. An allowlisted title change
+or a forced snapshot can report sooner. Continuations update the session
+without triggering a focus-change notification or a chat nudge.
+
+SQLite extends the latest session only if the app, window and preceding
+timestamp match and at most 35 seconds have elapsed. A lost checkpoint starts
+a fresh measurement at the next received sample. Idle, lock, a missing
+observation, toggling collection off, or a poll gap over three seconds breaks
+the chain at the collector. Duration therefore runs through the last confirmed
+sample. Time between that sample and switching away can go uncounted. Older
+shells keep their eight-second session grouping. Platforms without both OS
+signals continue to report foreground changes without periodic confirmations.
+
 ## Return glance in Live mode
 
 In Live mode, a fresh desktop foreground sample after observed idle or
@@ -198,5 +214,5 @@ ignores `_user_present` entirely.
   `tauri://focus`/`tauri://blur`). Debounced ~500 ms client-side so
   a rapid alt-tab doesn't spam the WS.
 - **Activity awareness**: a background collector thread (~1 s
-  cheap poll, emit on change only). JS listens and forwards.
+  cheap poll, emit on change and on confirmed sustained Windows focus). JS listens and forwards.
   Torn down (no OS reads) the moment the settings toggle flips off.

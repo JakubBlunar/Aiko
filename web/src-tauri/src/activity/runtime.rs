@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter};
 
 use super::envelope::{Envelope, Isolation, SAMPLE_EVENT};
 use super::source::{ActivitySource, EscalationBus, FocusChanged, TickContext};
-use super::sources::cheap_sources;
+use super::sources::{cheap_sources, sample_context};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(1000);
 
@@ -22,6 +22,7 @@ const POLL_INTERVAL: Duration = Duration::from_millis(1000);
 pub struct CollectorConfig {
     pub enabled: bool,
     pub title_allowlist: Vec<String>,
+    generation: u64,
 }
 
 impl Default for CollectorConfig {
@@ -29,6 +30,7 @@ impl Default for CollectorConfig {
         Self {
             enabled: false,
             title_allowlist: Vec::new(),
+            generation: 0,
         }
     }
 }
@@ -43,6 +45,9 @@ pub struct CollectorHandle {
 impl CollectorHandle {
     pub fn set_config(&self, enabled: bool, title_allowlist: Vec<String>) {
         let mut cfg = self.config.lock().unwrap_or_else(|e| e.into_inner());
+        if cfg.enabled != enabled {
+            cfg.generation += 1;
+        }
         cfg.enabled = enabled;
         cfg.title_allowlist = title_allowlist;
     }
@@ -129,36 +134,29 @@ fn shared_loop(
     bus: EscalationBus,
     snapshot_rx: mpsc::Receiver<String>,
 ) {
-    let mut was_enabled = false;
+    let mut generation = 0;
     while !stop.load(Ordering::Relaxed) {
-        match snapshot_rx.recv_timeout(POLL_INTERVAL) {
-            Ok(request_id) => {
-                let snapshot = config.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                if snapshot.enabled {
-                    was_enabled = true;
-                    snapshot_shared(
-                        &mut sources,
-                        &snapshot.title_allowlist,
-                        &request_id,
-                        |env| emit_sample(&app, &env),
-                    );
-                }
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                let snapshot = config.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                if snapshot.enabled {
-                    was_enabled = true;
-                    tick_shared(&mut sources, &snapshot.title_allowlist, &bus, |env| {
-                        emit_sample(&app, &env);
-                    });
-                } else if was_enabled {
-                    was_enabled = false;
-                    for source in &mut sources {
-                        source.reset();
-                    }
-                }
-            }
+        let request = match snapshot_rx.recv_timeout(POLL_INTERVAL) {
+            Ok(id) => Some(id),
+            Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => break,
+        };
+        let cfg = config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        // A quick off/on between polls also breaks the observation chain.
+        if generation != cfg.generation {
+            for source in &mut sources {
+                source.reset();
+            }
+            generation = cfg.generation;
+        }
+        if !cfg.enabled {
+            continue;
+        }
+        let ctx = sample_context(&cfg.title_allowlist);
+        if let Some(id) = request {
+            snapshot_shared(&mut sources, &ctx, &id, |env| emit_sample(&app, &env));
+        } else {
+            tick_shared(&mut sources, &ctx, &bus, |env| emit_sample(&app, &env));
         }
     }
 }
@@ -175,9 +173,7 @@ fn dedicated_loop(
         let snapshot = config.lock().unwrap_or_else(|e| e.into_inner()).clone();
         if snapshot.enabled {
             was_enabled = true;
-            let ctx = TickContext {
-                allowlist: &snapshot.title_allowlist,
-            };
+            let ctx = sample_context(&snapshot.title_allowlist);
             let envelope = match source.lock() {
                 Ok(mut inner) => catch_tick(&mut **inner, &ctx),
                 Err(_) => None,
@@ -197,13 +193,12 @@ fn dedicated_loop(
 
 pub fn tick_shared(
     sources: &mut [Box<dyn ActivitySource>],
-    allowlist: &[String],
+    ctx: &TickContext<'_>,
     bus: &EscalationBus,
     mut emit: impl FnMut(Envelope),
 ) {
-    let ctx = TickContext { allowlist };
     for source in sources.iter_mut() {
-        let Some(env) = catch_tick(&mut **source, &ctx) else {
+        let Some(env) = catch_tick(&mut **source, ctx) else {
             continue;
         };
         if env.source == "foreground" && env.signal.kind == "focus" {
@@ -222,13 +217,12 @@ pub fn tick_shared(
 
 pub fn snapshot_shared(
     sources: &mut [Box<dyn ActivitySource>],
-    allowlist: &[String],
+    ctx: &TickContext<'_>,
     request_id: &str,
     mut emit: impl FnMut(Envelope),
 ) {
-    let ctx = TickContext { allowlist };
     for source in sources.iter_mut() {
-        let Some(mut env) = catch_snapshot(&mut **source, &ctx) else {
+        let Some(mut env) = catch_snapshot(&mut **source, ctx) else {
             continue;
         };
         env.request_id = Some(request_id.to_string());
@@ -260,6 +254,10 @@ mod tests {
     use crate::activity::envelope::{Subject, Tier};
     use crate::activity::source::ActivitySource;
 
+    fn active_context() -> TickContext<'static> {
+        TickContext { allowlist: &[], idle: Some(false), locked: Some(false) }
+    }
+
     struct CountingSource {
         isolation: Isolation,
         ticks: usize,
@@ -280,7 +278,7 @@ mod tests {
             Some(Envelope::new(
                 "foreground",
                 Tier::Cheap,
-                "focus",
+                if self.ticks == 1 { "focus" } else { "focus_continued" },
                 Subject {
                     app: Some("Code".into()),
                     title: None,
@@ -338,7 +336,7 @@ mod tests {
         ];
         let bus = EscalationBus::new();
         let mut emitted = Vec::new();
-        tick_shared(&mut sources, &[], &bus, |env| emitted.push(env.source));
+        tick_shared(&mut sources, &active_context(), &bus, |env| emitted.push(env.source));
         assert_eq!(emitted, vec!["foreground"]);
     }
 
@@ -373,7 +371,10 @@ mod tests {
             isolation: Isolation::Shared,
             ticks: 0,
         })];
-        tick_shared(&mut sources, &[], &bus, |_| {});
+        tick_shared(&mut sources, &active_context(), &bus, |_| {});
+        tick_shared(&mut sources, &active_context(), &bus, |env| {
+            assert_eq!(env.signal.kind, "focus_continued");
+        });
         assert_eq!(*seen.lock().unwrap(), vec!["Code"]);
     }
 
@@ -404,7 +405,7 @@ mod tests {
             }),
         ];
         let mut emitted: Vec<(String, Option<String>)> = Vec::new();
-        snapshot_shared(&mut sources, &[], "req-1", |env| {
+        snapshot_shared(&mut sources, &active_context(), "req-1", |env| {
             emitted.push((env.source.clone(), env.request_id.clone()));
         });
         assert_eq!(emitted, vec![("foreground".into(), Some("req-1".into()))]);
