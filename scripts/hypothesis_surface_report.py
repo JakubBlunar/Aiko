@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.core.concepts.hypothesis_expression import question_span  # noqa: E402
+from app.core.concepts.hypothesis_expression import hypothesis_question  # noqa: E402
 from app.core.memory.surfacing_trace_store import PREFIX, PREFIX_END  # noqa: E402
 
 
@@ -79,7 +79,7 @@ def collect(conn):
         asked = asked if type(asked) is int and asked > 0 else None
         asked_text = payload.get("asked_text")
         asked_text = asked_text if isinstance(asked_text, str) else ""
-        span = question_span(str(payload.get("label") or subject), asked_text)
+        span = hypothesis_question(payload, asked_text, fallback=subject)
         verified = bool(asked and payload.get("ask_verified") is True and span)
         metrics["stored_ask_receipts"] += bool(asked)
         metrics["verified_ask_receipts"] += verified

@@ -136,6 +136,11 @@ retain the actual question, and spend the one-ask allowance. The answer
 adjudicator still receives both question and claim. Recognizing an ask never
 confirms a hypothesis.
 
+When Aiko quotes a question from a card, a book or another speaker, the
+quoted passage leaves her one ask available. A direct question she adds
+after the quotation can spend it. The read-only hypothesis report uses
+the same check for the stored question as the conversation path.
+
 The hypothesis card shows motivation, alternative, fitting context, possible
 question and source quotation explicitly marked as context rather than proof.
 Older unreviewed guesses are identified without inventing their missing reason.

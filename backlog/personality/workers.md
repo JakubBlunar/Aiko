@@ -124,6 +124,14 @@ the proposed question and its delivered wording against the original source.
 All 16 subsequent proposer completions reported a full shelf. The original
 11 still have no recorded asks. [30 November check](../reviews/ordinary-use-checkpoints-2026-11-30.md#g9-h44-and-l87-proposals-confirmations-and-curiosity)
 
+The ask check now handles a question embedded in a multi-sentence quotation.
+The report also recognizes a direct, non-leading question drawn from the
+proposal's check question. On 30 November the 11 proposals still had zero
+recorded asks and no retained hypothesis cues pointing to them. Of 59
+retained invented-hypothesis cues across all dates, two had an ask message
+ID. Both lacked the verification flag. The ordinary comparison of a source
+with Aiko's own delivered wording remains open.
+
 ## Memory/time quality: ordinary-use follow-up
 
 The [17 November memory-capture follow-up](../reviews/memory-capture-review-2026-11-17.md)

@@ -920,6 +920,7 @@ class HypothesisAskStampTests(_Fixture):
         for text in (
             "Walking clears your head. I'll keep you company.",
             "Walking clears your head. Which movie should we watch?",
+            'The flyer said, "Start here. Does walking clear your head? Give it a try."',
         ):
             with self.subTest(text=text):
                 cue_id = self._cue()

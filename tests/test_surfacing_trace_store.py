@@ -144,3 +144,17 @@ def test_corrupt_receipts_and_unknown_versions_are_visible(db):
     report = collect(conn)
     assert report["coverage"]["unreadable_turn_traces"] == 2
     assert report["coverage"]["unreadable_cue_payloads"] == 1
+
+
+def test_report_counts_a_verified_nonleading_question(db):
+    conn = db._get_conn()
+    payload = {"target_type": "hypothesis", "label": "Walking helps organise tangled thoughts",
+               "quality": {"version": 1, "check_question": "How do you untangle a tricky project?"},
+               "asked_message_id": 21, "asked_text": "How do you untangle a tricky project?",
+               "ask_verified": True}
+    conn.execute("INSERT INTO cue_pool VALUES (12, 'concept_hypothesis', '', ?)",
+                 (json.dumps(payload),))
+    record_trace(db, 21, [attempt("final", "committed")])
+    report = collect(conn)
+    assert report["families"]["hypothesis"]["verified_asks_joined_to_final_commit"] == 1
+    assert "tricky project" not in json.dumps(report)

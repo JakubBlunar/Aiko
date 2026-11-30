@@ -18,10 +18,24 @@ _NON_REQUEST = re.compile(
     r"\b(?:he|she|they) (?:asked|asks|wondered)|\b(?:imagine|suppose|hypothetically)|"
     r"\b(?:you (?:asked|said)|i (?:asked|said))\b", re.I,
 )
+# Identify quoted speech before splitting at sentence punctuation. A quote can
+# contain several questions or span lines. Apostrophes inside words stay intact.
+_QUOTED_PASSAGE = re.compile(
+    r'^[ \t]*>[^\n]*|(?<!\w)"[^"]*(?:"|\Z)|“[^”]*(?:”|\Z)|'
+    r"‘.*?(?:’(?!\w)|\Z)|(?<!\w)'(?=\S).*?'(?!\w)", re.M | re.S,
+)
+_QUOTE_MARK = "\x00"
 _GENERIC = frozenset({
     "aiko", "jacob", "user", "seem", "feel", "wonder", "tell", "know",
     "right", "correct", "confirm", "whether", "always", "never", "sometimes",
 })
+
+
+def _mark_passage(match: re.Match[str]) -> str:
+    # Keep a sentence boundary when it falls just inside the closing quote,
+    # so a real question immediately afterward can still be returned verbatim.
+    passage = match.group().rstrip("\"”’'").rstrip()
+    return _QUOTE_MARK + ("." if passage.endswith((".", "!", "?")) else "")
 
 
 def subject_words(text: str) -> set[str]:
@@ -47,12 +61,13 @@ def question_span(belief: str, reply: str) -> str:
     target = subject_words(belief)
     if not target:
         return ""
-    spans = list(re.finditer(r"[^.!?\n]+[.!?]?", reply or ""))
+    reply = _QUOTED_PASSAGE.sub(_mark_passage, reply or "")
+    spans = list(re.finditer(r"[^.!?\n]+[.!?]?", reply))
     for index, match in enumerate(spans):
         text = match.group().strip()
         if not _REQUEST.search(text) or _NON_REQUEST.search(text):
             continue
-        if any(mark in text for mark in ('"', '\u201c', '\u201d')):
+        if _QUOTE_MARK in text:
             continue
         start = match.start()
         if re.fullmatch(r"(?:is|does) that (?:sound |seem )?(?:right|true|accurate)\?", text, re.I):
@@ -60,7 +75,7 @@ def question_span(belief: str, reply: str) -> str:
                 continue
             start = spans[index - 1].start()
             text = reply[start:match.end()].strip()
-            if _NON_REQUEST.search(text) or any(mark in text for mark in ('"', '\u201c', '\u201d')):
+            if _NON_REQUEST.search(text) or _QUOTE_MARK in text:
                 continue
         overlap = target & subject_words(text)
         if len(overlap) >= min(2, len(target)) and len(text) <= 1000:

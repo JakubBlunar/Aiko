@@ -35,3 +35,25 @@ def test_a_concrete_nonleading_check_can_be_verified_without_repeating_the_guess
     assert hypothesis_question(payload, question) == question
     assert hypothesis_question(payload, "How was your lunch?") == ""
     assert hypothesis_question(payload, "A short walk might help organise tangled thoughts.") == ""
+
+
+@pytest.mark.parametrize("reply", [
+    'She read the card: "Take a breath. Does walking help you think? Try it."',
+    "The card read, “Take a breath.\nDoes walking help you think?”",
+    "The card read, ‘Does walking help you think?’",
+    "The card read, 'One more thing.\nDoes walking help you think?'",
+    "> Does walking help you think?\nI liked the illustration.",
+    'She read out, "Walking helps you think." Is that right?',
+])
+def test_a_question_in_a_passage_is_not_an_ask(reply):
+    assert question_span("Walking helps you think", reply) == ""
+
+
+def test_a_direct_question_after_quoted_speech_keeps_its_own_wording():
+    reply = "The card read, “Take a breath. Does walking help you think?” Doesn’t walking tire you?"
+    assert question_span("Walking can tire you", reply) == "Doesn’t walking tire you?"
+
+
+def test_an_inch_mark_does_not_hide_the_next_question():
+    reply = 'It was a 7" record. Does walking help you think?'
+    assert question_span("Walking helps you think", reply) == "Does walking help you think?"
