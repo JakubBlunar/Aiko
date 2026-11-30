@@ -14,7 +14,7 @@ _GUIDE = (
     "group an option. Report actual common choices or say whose confirmation is needed."
 )
 _NAME = r"[A-Z][a-zA-Z'-]{0,30}"
-_LIST = re.compile(rf"({_NAME})(?: (can rehearse|can do|can meet|can watch|is available|"
+_LIST = re.compile(rf"({_NAME})(?: (can (?:only )?(?:rehearse|do|meet|watch)|is available|"
                    rf"am available)(?: on)? |:\s*)(.+)")
 _CHANGE = re.compile(
     rf"({_NAME}) (might (?:be able to )?(?:switch to|do|watch)|can switch to|"
@@ -63,18 +63,25 @@ def _record(statement, people, labels, films):
         return False
     if verb and verb.startswith("confirmed ") and (who == "I") != verb.startswith("confirmed I "):
         return False
-    if (films and verb in {"can rehearse", "can meet"} or not films and verb == "can watch"):
+    activity = (verb or "").rpartition(" ")[2]
+    if (films and activity in {"meet", "rehearse"}) or (not films and activity == "watch"):
         return False
+    exclusive = bool(verb and verb.startswith("can only "))
+    if exclusive:
+        raw = raw.removesuffix(" now")
     items = _options(raw, films)
     if not items:
         return False
     key = who.casefold()
-    if (change and key not in people) or (not change and key in people):
+    if (change and key not in people) or (not change and key in people and not exclusive):
         return False
     person = people.setdefault(key, Choices("you" if key == "i" else who))
     options = {i.casefold() for i in items}
     labels.update((i.casefold(), i) for i in items)
-    if change and verb.startswith(("might", "can switch")):
+    if exclusive:
+        person.confirmed = options
+        person.possible.clear()
+    elif change and verb.startswith(("might", "can switch")):
         person.possible.update(options)
     elif change and verb.startswith(("can no longer", "can't")):
         person.possible.difference_update(options)
@@ -132,8 +139,16 @@ def _compare(people, labels, scope, films):
 
 
 def _clauses(text):
-    return [c.strip().rstrip(".!") for c in re.split(r"(?<=[.!?])\s+|[;\n]+", text.strip())
-            if c.strip()]
+    clauses = [c.strip().rstrip(".!") for c in re.split(r"(?<=[.!?])\s+|[;\n]+", text.strip())
+               if c.strip()]
+    return [re.sub(rf"^({_NAME}) can (do|watch) (.+) too$", r"\1 can also \2 \3", c)
+            for c in clauses]
+
+
+def _roster(offers):
+    names = {row[1] for row in offers}
+    restricted = all((row[2] or "").startswith("can only ") for row in offers)
+    return names, restricted
 
 
 def check_group_options(text, recent_users=()):
@@ -156,7 +171,7 @@ def check_group_options(text, recent_users=()):
     # Several people can be introduced in one turn and the rest in another.
     # Keep contiguous offers and updates together, including unparsed clauses.
     borrowed = False
-    full_report = sum(bool(_LIST.fullmatch(c)) for c in clauses) >= 2
+    roster, restrictions = _roster([row for c in clauses if (row := _LIST.fullmatch(c))])
     for depth, prior in enumerate(islice(recent_users, 5), 1):
         earlier = _clauses(prior.replace("’", "'"))
         if earlier and _ASK.fullmatch(earlier[-1]):
@@ -168,12 +183,14 @@ def check_group_options(text, recent_users=()):
         offers = [row for c in earlier if (row := _LIST.fullmatch(c))]
         if offers and all(_options(row[3], not films) for row in offers):
             break  # A preceding film choice cannot add members to a rehearsal.
-        if full_report and len(offers) >= 2:
-            return PracticalAnswer(_GUIDE)  # Two competing rosters.
+        prior_names, prior_restrictions = _roster(offers)
+        if len(prior_names) >= 2:
+            if len(roster) >= 2 and not (restrictions and roster <= prior_names):
+                return PracticalAnswer(_GUIDE)  # Two competing rosters.
+            roster, restrictions = prior_names, prior_restrictions
         borrowed = True
         clauses[:0] = earlier
-        full_report = full_report or len(offers) >= 2
-        if depth == 5 and not full_report:
+        if depth == 5 and len(roster) < 2:
             return PracticalAnswer(_GUIDE)
     if sum(bool(_LIST.fullmatch(c)) for c in clauses) < 2:
         return PracticalAnswer()
@@ -181,4 +198,6 @@ def check_group_options(text, recent_users=()):
     for statement in clauses:
         if not _record(statement, people, labels, films):
             return PracticalAnswer() if borrowed else PracticalAnswer(_GUIDE)
+    if len(people) < 2:
+        return PracticalAnswer()
     return PracticalAnswer(_GUIDE, _compare(people, labels, scope, films))

@@ -316,7 +316,9 @@ ordinary reply guidance.
 For a group choice, Aiko can intersect explicit weekday or film lists for
 everyone mentioned or a requested subset. She keeps tentative changes
 separate from confirmed availability, applies stated withdrawals, and
-identifies a missing participant's list. Unsupported constraints stay with
+identifies a missing participant's list. An extra day or film preserves that
+person's earlier choices. An explicit restriction replaces their choices,
+including tentative ones, before Aiko checks the group again. Unsupported constraints stay with
 ordinary chat. See the [group comparison](../app/core/conversation/group_options.py)
 and the [fictional comparisons](../scripts/everyday_reasoning_replay.py).
 

@@ -1573,6 +1573,11 @@ missing availability, a tentative switch and its withdrawal. The limerick
 control used ordinary chat. Free-form schedules and live conversations
 remain open for observation.
 
+In a four-case fictional follow-up (local 9B, seed 71), ordinary chat asked
+who or what to include on every turn. The checked replies kept both days
+for “Thursday too”, kept Thursday alone for “only Thursday now”, dropped
+a superseded tentative Friday, and carried the same distinction to films.
+
 ## L67. See what mattered across a stretch of life together
 
 **Pilot.** Requested look-backs use date counts and original excerpts in

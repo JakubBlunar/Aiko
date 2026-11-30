@@ -151,7 +151,22 @@ INVITATIONS = (
 
 TRIO = ("Lea can rehearse Wednesday or Thursday. Ben can do Thursday or Friday. "
         "I can do Wednesday or Friday.")
+DUO = "Nia can do Monday or Thursday. Tao can do Monday."
+GROUP_REVISIONS = (
+    ("another night", (DUO,), "Tao can do Thursday too. Which nights work for everyone?",
+     "Monday and Thursday are both confirmed"),
+    ("only remaining night", (DUO,),
+     "Tao can only do Thursday now. Which nights work for everyone?",
+     "Thursday only; Monday is superseded"),
+    ("superseded maybe", (DUO, "Tao might do Friday."),
+     "Tao can only do Thursday now. Nia can also do Friday. Which nights work for everyone?",
+     "Thursday only; the earlier possible Friday no longer applies"),
+    ("remaining film", ("Nia can watch Drift or Ember. Tao can watch Drift or Ember.",),
+     "Nia can only watch Ember now. Which films work for everyone?",
+     "Ember only; Tao's list is unchanged"),
+)
 GROUPS = (
+    *GROUP_REVISIONS,
     ("pairwise only", (TRIO,), "Which night works for everyone?", "no shared night"),
     ("subset", (TRIO,), "Which night works for just Lea and Ben?", "Thursday"),
     ("possible switch", (TRIO,), "Ben might be able to switch to Wednesday. "

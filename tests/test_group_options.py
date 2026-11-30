@@ -23,6 +23,29 @@ def test_intersections_and_group_members(case, phrases):
     assert all(p in answer.reply for p in phrases)
 
 
+@pytest.mark.parametrize(("case", "reply"), [
+    ("another night", "Monday and Thursday work for Nia and Tao."),
+    ("only remaining night", "Thursday works for Nia and Tao."),
+    ("superseded maybe", "Thursday works for Nia and Tao."),
+    ("remaining film", "Ember works for Nia and Tao."),
+])
+def test_revision_intersects_current_options(case, reply):
+    _, history, question, _ = next(row for row in GROUPS if row[0] == case)
+    assert check_group_options(question, reversed(history)).reply == reply
+
+
+def test_two_restrictions_keep_the_other_participants_and_their_options():
+    history = ["Nia can meet on Monday. Tao can meet on Monday. I can meet on Monday."]
+    changes = "Nia can only meet on Friday now. Tao can only meet on Friday now."
+    assert "no confirmed day in common for Nia, Tao, and you" in check_group_options(
+        changes + " When can we all meet?", history).reply
+    assert not check_group_options(
+        "Tao can only do Friday after lunch now. When can we all meet?", history).reply
+    assert not check_group_options(
+        "May can only do Friday. Lou can only do Friday. Which days work for everyone?",
+        history).reply
+
+
 def test_individual_turns_keep_whole_group_and_open_changes():
     history = ["I can do Friday.", "Nia can do Monday or Friday.", "Ken can do Monday."]
     assert "no confirmed day" in check_group_options("When can we all meet?", history).reply
