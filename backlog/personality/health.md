@@ -155,6 +155,8 @@ sources is still needed.
 
 The [28 November review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 found the same single historical graduation among 173 retained hypotheses.
+The [30 November check](../reviews/ordinary-use-checkpoints-2026-11-30.md#g9-h44-and-l87-proposals-confirmations-and-curiosity)
+again found zero merges and no later graduation.
 
 [Implemented slice](shipped/audit-2026-10-24.md#health-h44).
 

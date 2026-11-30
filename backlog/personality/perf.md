@@ -22,9 +22,10 @@ prefetch, the shared query embedding, memory candidates, graph candidates, selec
 rendering in the turn log and last-turn diagnostics. Compare ordinary turns before estimating
 how much typed prefetch could save.
 
-The retained logs still contain no completed-turn stage breakdown. The typed client sends
-composing presence without draft text. Establish the embedding share of the 953 ms before
-adding a new path that sends unsent drafts to the configured embedding provider.
+The 30 November review closes the embedding-share measurement. On 65 ordinary
+turns, query embedding took a median 113 ms and graph candidate gathering
+took 623 ms. The typed client sends composing presence without draft text.
+[Timings and scope](../reviews/ordinary-use-checkpoints-2026-11-30.md#p7-and-p16-where-time-went-on-ordinary-turns)
 
 **Remaining:** Add bounded cancellable typed-draft prewarm with explicit privacy/opt-out behavior.
 Composing status alone is not draft prefetch.
@@ -78,8 +79,10 @@ The post-turn record now times reply embedding, knowledge-gap resolution, awaiti
 cue settlement, deferred opinion checks, and cue/prompt ledger writes individually. These times
 are contained in the total and can include provider time.
 
-**Remaining:** Measure embedding time on ordinary turns and isolate other slow steps before
-moving work off-thread. Preserve next-turn repair and answer state.
+**Remaining:** Account for the median 305 ms outside the named stages in
+ten slow typed post-turns. Embedding-provider time was a median 86 ms in
+that group. Preserve next-turn repair and answer state when evaluating
+off-thread work. [Timing breakdown and sampling threshold](../reviews/ordinary-use-checkpoints-2026-11-30.md#p7-and-p16-where-time-went-on-ordinary-turns)
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p16).
 
@@ -206,26 +209,7 @@ decisions.
 
 ## P33. Inner-life providers walk the whole memory mirror every turn
 
-**Status: Partial.**
-
-**Implemented / available:** Kind-filtered iterators, lists, and counts read a
-kind index over the memory mirror. Add, reclassification, deletion, pruning,
-and reload keep it in sync. A snapshot of 155 reflections from 6,200 memories
-fell from about 91 to 0.7 microseconds in an isolated benchmark.
-
-Knowledge grounding now reuses the query norm and keeps only the strongest distinct
-facts up to the prompt limit. It still scores both eligible kinds and preserves input
-order for equal scores. With 5,000 synthetic 1,024-dimensional facts and a two-fact
-limit, median ranking fell from 15.3 to 11.1 ms with identical output. Peak traced
-ranking allocations fell from 510 to 1.8 KiB, excluding the input rows.
-
-**Remaining:** Measure the similarity scan on ordinary questions as the learned corpus grows.
-
-[Implemented slice](shipped/audit-2026-10-24.md#perf-p33).
-
-**Source check:** [memory_store.py](../../app/core/memory/memory_store.py),
-[inner_life_part3.py](../../app/core/session/inner_life_part3.py),
-[inner_life_part2.py](../../app/core/session/inner_life_part2.py).
+Closed 30 November. [Kind-index and knowledge-scan measurements](shipped/perf.md#p33-kind-filtered-memory-reads-and-knowledge-lookup).
 
 ## P34. Unbounded tables: `messages`, Lance mirror, `concept_events`
 

@@ -69,7 +69,11 @@ eligible immediately. Check the timing during ordinary desktop collection
 under scheduler load. The 28 November sample exposed repeated writes for
 unchanged activity, now fixed and regression-tested. All 592 new-format
 summaries represented the same zero-duration session. The remaining check
-needs an uninterrupted, growing session during ordinary collection.
+needs an uninterrupted, growing session during ordinary collection. The
+30 November review closes the duplicate-write check and traces why normal
+foreground changes supplied only single-event sessions. The remaining work is
+to establish how to observe continued focus across collection gaps.
+[Activity evidence](../reviews/ordinary-use-checkpoints-2026-11-30.md#g8-when-an-activity-stays-the-same)
 [Activity guide](../../docs/presence-and-activity.md) · [Evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 
 ## G9. Let a worker remember a well-founded abstention
@@ -105,6 +109,9 @@ none had a recorded ask. One check question attributed plans to the speaker
 that the cited virtual event did not establish. The next check needs both
 the proposed question and its delivered wording against the original source.
 [Evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
+
+All 16 subsequent proposer completions reported a full shelf. The original
+11 still have no recorded asks. [30 November check](../reviews/ordinary-use-checkpoints-2026-11-30.md#g9-h44-and-l87-proposals-confirmations-and-curiosity)
 
 ## Memory/time quality: ordinary-use follow-up
 

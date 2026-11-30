@@ -2078,6 +2078,9 @@ its conversation summary as the starting point for a question. New seeds that
 claim this source must copy a phrase it actually contains. Everyday use and
 the quality of the inference drawn from that phrase remain open.
 
+On 29–30 November the seed block appeared on 21 turns. The newest stored
+seed still predated the revised prompt. [Generation and delivery check](../reviews/ordinary-use-checkpoints-2026-11-30.md#g9-h44-and-l87-proposals-confirmations-and-curiosity)
+
 In an isolated replay on `baytout3/qwen3.5-uncensored:9b` at seed 71, both a
 ferry log timed by a bell and a theatre ticket asking people to bring chairs
 produced a question about the exception. In both direct-answer turns the stance

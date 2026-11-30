@@ -47,6 +47,10 @@ The [28 November evidence review](../reviews/worker-and-turn-evidence-2026-11-28
 closes P54 and updates the remaining checks for activity, hypotheses,
 affective concepts, startup and the recent conversation pilots.
 
+The [30 November review](../reviews/ordinary-use-checkpoints-2026-11-30.md)
+closes K111 and P33. It also settles G8's repeated-write check and P7's
+embedding-time measurement. Their remaining work is listed below.
+
 ## Where to start
 
 - Source-to-answer reliability: H7/H44, K100/K107, L49-L52 and RS1/RS2/RS5.
@@ -199,7 +203,8 @@ tracks startup and embedding measurements.
   Roll out to other worker builders with their actual route/output limits and worker-owned reduction
   rules. The helper and summary cursor repair are already implemented.
 - [G8](workers.md#g8-refresh-activity-summaries-when-an-existing-session-grows) — **partial**.
-  Duration refresh and interpretation thresholds are implemented. Check ordinary scheduler timing.
+  Duplicate-write check closed. Establish how the desktop source can supply
+  duration evidence for an uninterrupted session, then check interpretation timing.
 - [G9](workers.md#g9-let-a-worker-remember-a-well-founded-abstention) — **partial**.
   Grounded hunch guidance and abstention reuse are implemented. Check ordinary proposal quality.
 
@@ -348,11 +353,11 @@ tracks startup and embedding measurements.
   Recall what brought her around and who first pointed it out.
 - [L87](concepts.md#l87-wonder-about-the-exception-in-a-familiar-pattern) — **pilot**.
   Let an unusual detail spark a question and bring it up when the conversation has room.
-- [L88](concepts.md#l88-let-making-something-give-her-a-question) — **open**.
+- [L88](concepts.md#l88-let-making-something-give-her-a-question) — **implemented pilot**.
   Discover something to wonder about through a choice she tried in her own work.
 - [L89](concepts.md#l89-get-curious-about-the-judgment-inside-a-familiar-skill) — **pilot**.
   Notice a choice someone made by feel and ask about it when they welcome the subject.
-- [L90](concepts.md#l90-recognize-a-clue-to-an-older-question-in-a-new-subject) — **open**.
+- [L90](concepts.md#l90-recognize-a-clue-to-an-older-question-in-a-new-subject) — **implemented pilot**.
   Recognize when an unrelated story offers a possible answer to something she wondered earlier.
 
 ### Companion patterns
@@ -426,14 +431,12 @@ tracks startup and embedding measurements.
   audio/cancellation/tool effects; streamed audio cannot be retracted and tool replay is not
   authorized.
 
-- [K108](patterns.md#k108-let-the-user-teach-by-trying-a-fresh-example) — **open**.
+- [K108](patterns.md#k108-let-the-user-teach-by-trying-a-fresh-example) — **implemented pilot**.
   Let Aiko try a user's convention on a new case and learn from the correction.
 - [K109](patterns.md#k109-let-having-a-way-out-change-how-a-risk-feels) — **pilot**. A fallback can ease
   the particular worry it addresses.
 - [K110](patterns.md#k110-enjoy-someone-elses-win-while-keeping-her-own-pick) — **pilot**. Share someone's
   delight while retaining her own taste.
-- [K111](patterns.md#k111-let-a-small-disappointment-catch-up-after-the-rush) — **pilot**. Make room for
-  a missed pleasure after the practical need has passed.
 - [K112](patterns.md#k112-miss-a-small-ritual-inside-a-welcome-change) — **pilot**. Notice what a change
   gives each person and what it takes away.
 - [K113](patterns.md#k113-leave-the-reveal-to-the-storyteller) — **implemented pilot**. Let the speaker tell the best part.
@@ -449,7 +452,7 @@ tracks startup and embedding measurements.
   Measure reasoning-token leakage on the actual worker model/provider and compare native controls
   before prompt suffixes or model changes; the historic qwen route is not assumed current.
 - [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**: Cue settlement
-  skips unused embeddings. Use the post-turn counters to measure the remaining synchronous cost.
+  skips unused embeddings. Attribute the remaining time outside the measured slow-turn stages.
 - [P24](perf.md#p24-remaining-speech-latency-contracts-and-benchmarks) — **partial**: Complete the
   benchmark and targeted contracts below: useful-audio onset, safe endpointing,
   generation/audio-coverage identity, bounded cancellable finalization, first-chunk release,
@@ -465,9 +468,6 @@ tracks startup and embedding measurements.
 - [P32](perf.md#p32-concept-maintenance-and-history-growth) — **partial**: Measure actual scheduler
   contention and graph growth; define snapshot/event thinning and any remaining dirty-work
   refinements without discarding durable history. P34/P49 own retention decisions.
-- [P33](perf.md#p33-inner-life-providers-walk-the-whole-memory-mirror-every-turn) — **partial**:
-  Kind-filtered reads use a mirror index and knowledge ranking keeps a bounded shortlist.
-  Measure the remaining similarity scan on ordinary questions.
 - [P34](perf.md#p34-unbounded-tables-messages-lance-mirror-concept_events) — **open**: Decide
   retention separately for authoritative messages, the Lance mirror and concept-event noise. Add
   reconciled index filtering/thinning only with explicit preservation/deletion semantics.

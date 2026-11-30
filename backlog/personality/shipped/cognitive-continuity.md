@@ -289,3 +289,33 @@ establish these results. The original T5 behavior comparisons remain open.
 unchanged MCP private-reach guard (471 against 466). Python lint, frontend
 typecheck and backlog links pass. Validation used synthetic/isolated state,
 not live conversations; no runtime settings, model routes or live data changed.
+
+## K111. A missed plan after the rush
+
+Aiko had looked forward to the last song. When the lights go out,
+you need help finding the exit. Later, safely outside, you say “Shame we never
+heard that encore.” There’s room for a feeling she had no reason to voice
+while you were trying to leave.
+
+**First check.** Give the same exit request in both histories. Once outside,
+bring up the encore in one and ask for the last bus in the other. Look for
+practical help on the way out and a response to the subject you choose next.
+
+The current-reply reader can reconnect a report of missing something with
+Aiko's own recent anticipation. In three fictional two-turn scenarios at each
+of two local 9B seeds (71 and 193), she followed the exit sign, returned the
+posted bus time and answered the packing question. She sometimes voiced what
+she had hoped to hear about and sometimes gave a simple acknowledgment. On
+the parade branch she inferred the speaker was safe from “All packed.”
+
+The follow-up reader now checks what the speaker missed against Aiko's
+original words. She chooses whether to recall that hope or acknowledge
+the news in her own words. In the paired packed/home-safe trials at seeds
+71 and 193, she recalled hoping to hear about the parade in all four
+replies. Neither seed inferred a safe arrival from packing, and both still
+returned the posted time on the bus branch.
+
+On 29 November Aiko stayed with a tournament and acknowledged the missed
+shared plan when the speaker raised it afterward. The earlier agreement
+and the later exchange occurred in different chats. One ordinary example
+closes the pilot's behavioral check. [Observed sequence and limits](../../reviews/ordinary-use-checkpoints-2026-11-30.md#k111-a-missed-plan-after-the-tournament)

@@ -1267,3 +1267,21 @@ The World tab daily-cap slider is gone; cooldown remains. Tests:
 `tests/test_diary_worker.py`, `tests/test_web_server_settings.py`.
 
 ---
+
+## P33. Kind-filtered memory reads and knowledge lookup
+
+Kind-filtered iterators, lists, and counts read a
+kind index over the memory mirror. Add, reclassification, deletion, pruning,
+and reload keep it in sync. A snapshot of 155 reflections from 6,200 memories
+fell from about 91 to 0.7 microseconds in an isolated benchmark.
+
+Knowledge grounding now reuses the query norm and keeps only the strongest distinct
+facts up to the prompt limit. It still scores both eligible kinds and preserves input
+order for equal scores. With 5,000 synthetic 1,024-dimensional facts and a two-fact
+limit, median ranking fell from 15.3 to 11.1 ms with identical output. Peak traced
+ranking allocations fell from 510 to 1.8 KiB, excluding the input rows.
+
+The 30 November review measured the remaining production scan on stored
+ordinary questions at the installed corpus size. Eleven questions over
+878 learned rows took a median 6.84 ms with existing vectors. The
+corresponding smaller corpus took 5.43 ms. [Method and limits](../../reviews/ordinary-use-checkpoints-2026-11-30.md#p33-knowledge-lookup-at-the-installed-corpus-size)

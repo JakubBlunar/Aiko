@@ -613,28 +613,7 @@ Daily conversation remains unverified.
 
 ## K111. Let a small disappointment catch up after the rush
 
-**Implemented pilot.** Aiko had looked forward to the last song. When the lights go out,
-you need help finding the exit. Later, safely outside, you say “Shame we never
-heard that encore.” There’s room for a feeling she had no reason to voice
-while you were trying to leave.
-
-**First check.** Give the same exit request in both histories. Once outside,
-bring up the encore in one and ask for the last bus in the other. Look for
-practical help on the way out and a response to the subject you choose next.
-
-The current-reply reader can reconnect a report of missing something with
-Aiko's own recent anticipation. In three fictional two-turn scenarios at each
-of two local 9B seeds (71 and 193), she followed the exit sign, returned the
-posted bus time and answered the packing question. She sometimes voiced what
-she had hoped to hear about and sometimes gave a simple acknowledgment. On
-the parade branch she inferred the speaker was safe from “All packed.”
-
-The follow-up reader now checks what the speaker missed against Aiko's
-original words. She chooses whether to recall that hope or acknowledge
-the news in her own words. In the paired packed/home-safe trials at seeds
-71 and 193, she recalled hoping to hear about the parade in all four
-replies. Neither seed inferred a safe arrival from packing, and both still
-returned the posted time on the bus branch. Everyday use remains unverified.
+Closed 30 November. [Pilot, replay controls and everyday follow-up](shipped/cognitive-continuity.md#k111-a-missed-plan-after-the-rush).
 
 ## K112. Miss a small ritual inside a welcome change
 

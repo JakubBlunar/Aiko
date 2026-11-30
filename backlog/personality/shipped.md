@@ -10,6 +10,11 @@ When an entry lands, move its write-up here and leave the open file only a one-l
 
 ---
 
+## 30 November 2026 backlog closures
+
+- [K111. A missed plan after the rush](shipped/cognitive-continuity.md#k111-a-missed-plan-after-the-rush)
+- [P33. Kind-filtered memory reads and knowledge lookup](shipped/perf.md#p33-kind-filtered-memory-reads-and-knowledge-lookup)
+
 ## 28 November 2026 backlog closures
 
 - [P54. Embedding joins on ordinary turns](shipped/perf.md#p54-share-an-embedding-request-between-simultaneous-cache-misses)
