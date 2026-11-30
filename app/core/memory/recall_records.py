@@ -7,6 +7,7 @@ from app.core.conversation.topic_digest_sources import current_digest_text
 from app.core.infra import timephrase
 from app.core.memory.memory_origin import MemoryOrigin, memory_origin
 from app.core.memory.memory_relations import reference_revision
+from app.core.memory.recalled_report import STALE_REPORT, recalled_report
 from app.core.memory.reflective_evidence import eligible
 
 
@@ -96,6 +97,21 @@ def memory_record(row, *, store=None, db=None, user_id=None):
             for mid in record["source_message_ids"][:4]
             if (source := db.get_message_row(mid)) is not None and owned(source.session_id, user_id)
         ]
+    if store is not None and record["source_state"] == "receipts_present":
+        report = recalled_report(row, store)
+        if report is STALE_REPORT:
+            record["source_state"] = "changed_or_unavailable"
+        elif report is not None:
+            record["original_report"] = {
+                "speaker_role": report.speaker, "quote": report.quote,
+                "message_sent_at": report.said_at,
+                "supported_event_when": report.event_when or None,
+            }
+            if report.roles:
+                record["original_report"]["participants_in_speakers_words"] = {
+                    **report.roles, "owner": report.roles.get("owner"),
+                    "actor": report.roles.get("actor"),
+                }
     facets = facet_scope(row)
     if len(json.dumps(facets, default=str)) <= 4000:
         record["source_facets"] = facets
@@ -200,6 +216,8 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000):
             "unavailable_sources": sorted(set(unavailable)),
             "note": "A message time is when someone said it. A recording time is when the "
                     "note was saved. A day-only event date gives no clock time. "
+                    "Use the original report for ownership and timing when available. "
+                    "A missing participant in that report is unidentified. "
                     "Source receipts are not entailment proof "
                     "or proof that all surrounding source text is unchanged. Withdrawn, changed "
                     "or outside-validity records are historical, not current supporting evidence. "

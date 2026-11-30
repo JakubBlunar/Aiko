@@ -75,6 +75,11 @@ def observe_participants(source, message):
             "spans": fields}
 
 
+def participant_words(quote):
+    """Explicit roles in a literal action clause; absent identities stay unresolved."""
+    return {role: quote[lo:hi] for role, (lo, hi) in _fields(quote).items()}
+
+
 def _source(meta):
     fidelity = meta.get("claim_fidelity")
     if (isinstance(fidelity, dict) and fidelity.get("version") == 1

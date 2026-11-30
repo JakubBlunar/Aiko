@@ -208,6 +208,8 @@ class RagHit:
     # routes these into a separate "Related notes from the same topic"
     # section so Aiko reads them as associative context, not direct recall.
     expansion: bool = False
+    report_time_focus: str = ""
+    has_report_receipt: bool = False
 
     @property
     def text(self) -> str:

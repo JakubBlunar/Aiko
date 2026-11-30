@@ -44,6 +44,7 @@ from app.core.infra import timephrase
 from app.core.memory.memory_origin import memory_origin
 from app.core.memory.observation_receipts import earlier_observation_current
 from app.core.memory.plan_reports import CLOSED
+from app.core.memory.recalled_report import has_report_receipt, report_time_focus
 from app.core.rag.recall_format import (
     _CONFIDENCE_DECAY_DEFAULT_FLOOR,
     _CONFIDENCE_DECAY_DEFAULT_HORIZON_DAYS,
@@ -985,6 +986,7 @@ class RagRetriever(RecallReadsMixin):
                                 h.score += _provenance_penalty(mem_provenance)
                                 h.memory_provenance = mem_provenance
                                 h.memory_origin = memory_origin(mem)
+                                h.has_report_receipt = has_report_receipt(mem)
                                 if mem.kind in public_knowledge.KINDS:
                                     h.memory_context = public_knowledge.source_label(mem)
                                 else:
@@ -1279,7 +1281,9 @@ class RagRetriever(RecallReadsMixin):
         # the legacy retriever suffered from. Best-effort — a broken
         # store must not abort the prompt build.
         ids: list[int] = []
+        focus = report_time_focus(query_text)
         for hit in unique:
+            hit.report_time_focus = focus
             if hit.source != "memory":
                 continue
             raw = getattr(hit.record, "id", None)
@@ -2000,6 +2004,7 @@ class RagRetriever(RecallReadsMixin):
             record=record,
             memory_tier=getattr(mem, "tier", None),
             expansion=bool(expansion),
+            has_report_receipt=has_report_receipt(mem),
             memory_origin=memory_origin(mem),
             memory_context=recall_context(mem),
             memory_provenance=getattr(mem, "provenance", None),
@@ -2128,6 +2133,8 @@ class RagRetriever(RecallReadsMixin):
         return self.format_block(
             hits,
             user_display_name=user_display_name,
+            memory_store=self._memory_store,
+            chat_db=self._chat_db,
             memory_provenance_enabled=self._memory_provenance_enabled,
             fade_hedge_enabled=self._fade_hedge_enabled,
             faded_salience_threshold=self._faded_salience_threshold,

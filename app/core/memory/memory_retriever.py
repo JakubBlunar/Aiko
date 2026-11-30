@@ -11,6 +11,9 @@ import logging
 from app.core.memory.memory_store import Memory, MemoryStore, SearchHit
 from app.llm.embedder import Embedder
 from app.core.infra import timephrase
+from app.core.memory.recalled_report import (
+    STALE_REPORT, recalled_report, report_section, report_time_focus,
+)
 
 
 log = logging.getLogger("app.memory_retriever")
@@ -71,6 +74,8 @@ class MemoryRetriever:
         hits: list[SearchHit],
         *,
         user_display_name: str = "the user",
+        store: MemoryStore | None = None,
+        time_focus: str = "",
     ) -> str:
         """Format the retrieved memories into a system-prompt-ready block."""
         if not hits:
@@ -85,15 +90,12 @@ class MemoryRetriever:
             f"What you know about {user_display_name} (long-term memory):"
         ]
         seen: set[str] = set()
+        reports = []
         now = timephrase.utcnow()
         for hit in hits:
             content = (hit.memory.content or "").strip()
             if not content:
                 continue
-            key = content.lower()
-            if key in seen:
-                continue
-            seen.add(key)
             # Schema v9: tag low-confidence memories with "(uncertain)"
             # so the LLM hedges. Confidence lives on Memory itself; we
             # have direct access here (unlike the LanceDB-backed path).
@@ -101,6 +103,19 @@ class MemoryRetriever:
             confidence = getattr(hit.memory, "confidence", None)
             if confidence is not None and float(confidence) < 0.5:
                 suffix = " (uncertain)"
+            if store is not None:
+                report = recalled_report(hit.memory, store)
+                if report is STALE_REPORT:
+                    continue
+                if report is not None:
+                    line = "- " + report.render(user_display_name, time_focus) + suffix
+                    if line not in reports:
+                        reports.append(line)
+                    continue
+            key = content.lower()
+            if key in seen:
+                continue
+            seen.add(key)
             # Schema v10: append the temporal time-tag, same rendering
             # as the RAG path so the two retrievers feel identical to
             # the LLM.
@@ -111,9 +126,10 @@ class MemoryRetriever:
                 now=now,
             )
             lines.append(f"- {content}{suffix}{time_suffix}")
-        if len(lines) == 1:
-            return ""
-        return "\n".join(lines)
+        sections = ["\n".join(lines)] if len(lines) > 1 else []
+        if reports:
+            sections.append(report_section(reports))
+        return "\n\n".join(sections)
 
     def block_for(
         self,
@@ -123,7 +139,8 @@ class MemoryRetriever:
     ) -> str:
         """Convenience: retrieve and format in one call."""
         hits = self.top_memories(query_text)
-        return self.format_block(hits, user_display_name=user_display_name)
+        return self.format_block(hits, user_display_name=user_display_name, store=self._store,
+                                 time_focus=report_time_focus(query_text))
 
     @staticmethod
     def memory_to_dict(memory: Memory) -> dict[str, object]:

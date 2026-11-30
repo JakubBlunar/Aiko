@@ -242,9 +242,32 @@ both cite the very same report with identical memory text; the attributed row
 must survive. An archived copy cannot absorb a fresh attributed report, and
 an edit to the survivor during consolidation keeps the other source active.
 Pairs without participant receipts use the ordinary checks.
-The conversational use of these fields remains experimental.
 `python -m scripts.participant_memory_replay --merges-only` exercises the
 production write path and a receipt-free control using local embeddings.
+
+## Recalling a reported action in chat
+
+For a short, single-source report, ordinary recall can show the speaker's
+original sentence in place of the saved paraphrase. It checks the message,
+speaker, session and revision against SQLite. “I washed her thermos” can
+establish who washed it while leaving the owner open. “Your thermos” refers
+to the listener in that conversation. A later clarification can supply a name.
+The same participant reader handles supported action sentences retrieved
+directly from chat. A message and a memory citing it appear together only once.
+
+The source message supplies the time of the conversation. A verified timing
+phrase supplies the event date or clock time at the precision originally
+given. When someone asks when they mentioned an errand, Aiko can recall that
+conversation time even if the errand itself is undated. A question about the
+errand alone usually leaves the message timestamp out. A relative phrase can
+still need its original conversation date for interpretation.
+
+Fast memory lookup includes the verified original report alongside the stored
+note when available. Existing notes with qualifying source receipts work
+without a migration. Multi-message accounts, edited notes and unsupported
+constructions retain their ordinary handling. The replay
+`python -m scripts.reported_action_recall_replay` compares responses to
+fictional everyday questions using the same selected memories.
 
 ## Historical review
 

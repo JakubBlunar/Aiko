@@ -168,8 +168,26 @@ merge gates.
 
 Enabled the check for new writes and both periodic consolidation paths.
 Regression tests also exercise edits, identical generated wording from different
-reports, and a nickname arriving before two conflicting full names. The
-conversational use of role labels remains a separate experiment.
+reports, and a nickname arriving before two conflicting full names.
+
+### Everyday recall follow-up
+
+Twelve fictional conversations compared ordinary saved-note formatting with
+source-grounded recall on local `baytout3/qwen3.5-uncensored:9b`, at temperature
+zero. The same memory went through the normal retrieval path in each pair.
+Each chat used a short lead-in and a question five days after the report. The
+note had been written two days after the report. Fixing the candidate isolates
+what Aiko says once a memory is found.
+
+The control claimed an unidentified thermos as Aiko's, guessed a clock time
+for copying a key, and agreed that Friday's mailing happened on the day of
+Monday's conversation. With the source words, Aiko left the thermos owner
+unidentified, recognized the key as hers, and separated Friday's mailing from
+Monday's report. She retained Noor as an explicit owner, used a later
+clarification about Bea's mirror, and preserved a stated 18:15. The thermos
+reply still suggested “either of ours,” and the violin reply speculated about
+possible actors. Ordinary conversation frequency and memory selection remain
+unmeasured.
 
 ## Validation
 

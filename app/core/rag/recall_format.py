@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import sqlite3
 from typing import TYPE_CHECKING
 
 from app.core.infra import timephrase
+from app.core.memory.recalled_report import (
+    STALE_REPORT, recalled_message, recalled_report, report_section,
+)
 from app.core.rag.recall_semantics import recall_origin, recall_scope, recall_sections
 
 if TYPE_CHECKING:
@@ -242,6 +246,8 @@ def format_block(
     hits: list[RagHit],
     *,
     user_display_name: str = "the user",
+    memory_store=None,
+    chat_db=None,
     memory_provenance_enabled: bool = True,
     fade_hedge_enabled: bool = True,
     faded_salience_threshold: float = _FADED_DEFAULT_SALIENCE_THRESHOLD,
@@ -281,7 +287,10 @@ def format_block(
     if not hits:
         return ""
     memory_lines: dict[str, list[str]] = {}
-    message_lines: list[str] = []
+    report_lines: list[str] = []
+    reported_messages = set()
+    message_reports = {}
+    message_lines = []
     document_lines: list[str] = []
     expansion_lines: list[str] = []
     digest_lines: list[str] = []
@@ -413,6 +422,23 @@ def format_block(
                     getattr(hit.record, "created_at", None), now,
                 )
             scoped = recall_scope(hit)
+            if memory_store is not None and getattr(hit, "has_report_receipt", False):
+                try:
+                    memory = memory_store.get(int(hit.record.id))
+                except (AttributeError, ValueError, sqlite3.Error):
+                    continue
+                if memory is None or memory.content != hit.record.content:
+                    continue
+                report = recalled_report(memory, memory_store)
+                if report is not None:
+                    reported_messages.add((memory.source_session, memory.source_message_id))
+                if report is STALE_REPORT:
+                    continue
+                if report is not None:
+                    text = report.render(user_display_name, hit.report_time_focus)
+                    lines = expansion_lines if getattr(hit, "expansion", False) else report_lines
+                    lines.append(f"- {text}{suffix}")
+                    continue
             if getattr(hit, "expansion", False):
                 # Keep qualifications intact; the context selector can
                 # omit a whole oversized record rather than cutting it.
@@ -426,6 +452,14 @@ def format_block(
                     f"- {scoped}{text}{suffix}{time_suffix}"
                 )
         elif hit.source == "message":
+            report = recalled_message(hit.record, chat_db, hit.report_time_focus)
+            if report is STALE_REPORT:
+                continue
+            if report is not None:
+                key = (hit.record.session_id, hit.record.message_id)
+                body = report.render(user_display_name, hit.report_time_focus)
+                message_reports[key] = "- " + body
+                continue
             role = (getattr(hit.record, "role", "") or "").lower()
             speaker = (
                 f"{user_display_name} said" if role == "user" else "You said"
@@ -438,18 +472,22 @@ def format_block(
             # new vocabulary taught.
             age = timephrase.age_prefix(getattr(hit.record, "created_at", None), now)
             stamp = f"[{age}] " if age else ""
-            message_lines.append(
-                f'- {stamp}{speaker}: "{_truncate(text, 200)}"'
-            )
+            key = (getattr(hit.record, "session_id", None), getattr(hit.record, "message_id", None))
+            message_lines.append((key, f'- {stamp}{speaker}: "{_truncate(text, 200)}"'))
         elif hit.source == "document":
             title = getattr(hit.record, "title", "")
             head = f"({title}) " if title else ""
             document_lines.append(f"- {head}{_truncate(text, 240)}")
     sections = recall_sections(memory_lines, user_display_name)
-    if message_lines:
+    report_lines.extend(line for key, line in message_reports.items()
+                        if key not in reported_messages)
+    if report_lines:
+        sections.append(report_section(report_lines))
+    snippets = [line for key, line in message_lines if key not in reported_messages]
+    if snippets:
         sections.append(
             "Snippets you remembered from past chats:\n"
-            + "\n".join(message_lines)
+            + "\n".join(snippets)
         )
     if document_lines:
         sections.append("From your notes:\n" + "\n".join(document_lines))
