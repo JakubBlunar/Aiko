@@ -111,6 +111,40 @@ what the model sees without another generative worker. The second and third add
 meaningful longitudinal data when the conversation actually supplies it. They
 should be evaluated with paired examples before changing concept promotion gates.
 
+### Participant pilot results, 30 November 2026
+
+Source-linked participant capture now runs in observation mode for supported
+direct reports. It also records the action and an explicitly stated transfer
+recipient. The local replay uses fresh fictional SQLite stores, the production
+memory extractor, `baytout3/qwen3.5-uncensored:9b` (seed 71), and
+`qwen3-embedding:0.6b`. A later question was asked five narrative days after
+each report with the same saved notes available in each arm. This exercises
+attribution after retrieval. It does not measure spontaneous recall.
+
+- **Capture.** All eight final extraction calls produced a saved note. Seven
+  carried the expected roles and the possible future repair carried none.
+  “She repaired her violin case” retained the action and item with both
+  identities unresolved. On an earlier run one passive report was lost before
+  the observer ran because the extractor proposed an unsupported claim basis.
+- **Write decisions.** With direct testimony and default deduplication, both
+  true paraphrases merged and a changed transfer recipient survived. One
+  reversed actor/owner pair with first-person wording collapsed. Merely storing
+  the roles produced identical decisions. An experimental check on the four
+  isolated pairs kept both distinct facts and merged both true paraphrases.
+- **Answer wording.** On the ambiguous repair, ordinary notes and the
+  quote-only arm both yielded Aiko as the actor. Role labels alone left the
+  actor open but assigned the item to Robin. Only the combined arm left the
+  identity open. Adding the original report recovered “might” where the saved
+  note said “intends.” Several quote-assisted replies dated the action to when
+  the report was written, though the speaker gave no event time.
+
+Keep the role reader and merge veto experimental. Next, test the merge veto on
+independent examples with aliases, two similar items, and incomplete reports.
+For recall, evaluate presenting the literal clause with its speaker and a
+separate unknown event time; score invented ownership, recipients, and event
+dates as well as correct answers. The production observer and its scope are
+described in [Memory data quality and time](../../docs/memory-time-quality.md#participant-observation-pilot).
+
 ## Validation
 
 Focused contrasts cover singleton identity, warm-start, duplicate notifications,

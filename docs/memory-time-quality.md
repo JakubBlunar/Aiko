@@ -205,6 +205,30 @@ rewritten. It also cannot reconstruct a previously suppressed write.
 `python -m scripts.memory_merge_replay` exercises both distinct facts and
 genuine duplicates using fictional SQLite stores and local embeddings.
 
+## Participant observation pilot
+
+Newly admitted, source-backed inline and extractor notes may carry
+`metadata.participant_observation`. Each populated role is a character range
+within the first quote in `claim_fidelity.sources`. The message ID and revision
+bind those ranges to the original speaker and wording. For “I handed Aiko’s
+notebook to Jules,” the five spans capture “I,” “handed,” “notebook,” “Aiko,”
+and “Jules.” Ownership here means the possessive wording in that report.
+The source role supplies the perspective for “I,” “my,” and “your.”
+
+The observer runs after ordinary admission, for a single literal citation of
+a whole short message with a reported basis. It recognizes a limited set of
+direct English active and passive actions. It can retain the action and item
+in “She repaired her notebook” while leaving both identities open. Plans,
+quoted dialogue, and unsupported constructions can still yield ordinary notes.
+It adds no model call or database migration. Older notes can lack this field.
+A content rewrite removes it, and the pilot reader checks the source revision
+before interpreting its offsets.
+
+The live pipeline collects these observations for evaluation. Ordinary recall,
+deduplication and concept evidence continue to use their existing inputs.
+`python -m scripts.participant_memory_replay` compares them in fictional stores
+and includes experimental merge decisions and later questions about saved notes.
+
 ## Historical review
 
 `scripts/review_memory_quality.py --output <private-report.json>` opens SQLite

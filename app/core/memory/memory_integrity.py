@@ -100,6 +100,7 @@ def rewrite_metadata(memory, metadata, *, at, curated=False):
     from app.core.concepts.concept_support import memory_revision
 
     result = dict(metadata)
+    result.pop("participant_observation", None)
     previous = (memory.metadata or {}).get("content_versions", [])
     versions = ([v for v in previous if isinstance(v, dict)][-1:]
                 if isinstance(previous, list) else [])

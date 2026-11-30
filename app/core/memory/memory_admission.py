@@ -204,6 +204,13 @@ def admit_memory(
             metadata["observation"] = observation
     if fidelity is not None:
         metadata["claim_fidelity"] = fidelity
+        if accepted and fidelity["basis"] == "reported" and len(validated) == 1:
+            from app.core.memory.participant_observation import observe_participants
+
+            source = fidelity["sources"][0]
+            observed = observe_participants(source, source_rows[source["message_id"]].content)
+            if observed:
+                metadata["participant_observation"] = observed
     return MemoryAdmission(
         accepted=accepted, provenance="stated" if stated else "inferred",
         tier=(
