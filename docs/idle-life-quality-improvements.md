@@ -143,3 +143,16 @@ project subjects. A late saved finding is applied before stall retirement. See
 `idle-workers.md` for the behavior and limits; ordinary-use pacing still needs
 observation after restart.
 General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
+## Apartment choices
+
+Both idle selectors offer ordinary household actions alongside reading, rest
+and other activities. A sealed parcel can wait. A box just opened or closed
+and a decoration just arranged receive a twelve-hour break from idle reversal.
+Conversation can still use the household actions immediately. Opening a box
+adds its observed contents to the completed activity summary.
+
+Aiko can set out pencils beside a sketchbook for another day and mark a
+passage she has read. A recent bookmark can surface on a book-related turn
+or an invitation to share. After seven days, mentioning the title still finds
+it. The excerpt is verified against the book before it reaches a conversation.
+She can follow a different subject or leave the bookmark private.

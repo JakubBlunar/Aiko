@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.core.world import beat_detail
+from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
 from app.core.world.room_evolution import available_book_step
 from app.core.world.idle_activity_plan import (
     EFFECT_ADVANCE_BOOK,
@@ -114,7 +115,7 @@ class ActivityCandidatesMixin:
             if any("home_drink_station" in item.state for item in items):
                 candidates.pop("tea", None)
             grouped: dict[str, list[dict[str, Any]]] = {}
-            for action in offered["actions"]:
+            for action in idle_home_choices(offered["actions"], now):
                 if action.get("parameters", {}).get("drawing_required"):
                     continue  # Creative output needs a real model draft, not a fabricated fallback.
                 grouped.setdefault(action["action"], []).append(action)
@@ -122,7 +123,8 @@ class ActivityCandidatesMixin:
                 action = self._rng.choice(choices)
                 key = "home_" + name
                 candidates[key] = ActivityPlan(
-                    key=key, posture="standing", activity=name,
+                    key=key, posture="sitting" if name in SEATED_ACTIONS else "standing",
+                    activity=name,
                     summary=action["summary"], aiko_location_id=action["location_id"],
                     home_action_token=action["token"],
                 )

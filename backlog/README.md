@@ -15,6 +15,8 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Reviews
 
+- Apartment and idle life: [seasonal decorations, containers and gift discovery](plans/seasonal-apartment-and-containers.md).
+
 - Companion quality: [17 November continuity, diary, research and idle-life review](reviews/companion-continuity-review-2026-11-17.md).
 - Memory capture: [17 November brain notes, interaction agreements and omissions](reviews/memory-capture-review-2026-11-17.md).
 - Workflows: [6 November harness audit](reviews/agent-harness-audit-2026-11-06.md),

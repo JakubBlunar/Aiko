@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from "react";
+import { api } from "../../../api";
+import type { WorldSnapshot } from "../../../types";
+
+type View = Awaited<ReturnType<typeof api.apartment>>;
+const field = "rounded border border-white/15 bg-ink-950 px-2 py-1 text-ink-100";
+const button = "rounded border border-white/20 px-3 py-1 disabled:opacity-40";
+const emptyItem = () => ({ kind: "keepsake", name: "", text: "", description: "" });
+
+export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
+  const [view, setView] = useState<View | null>(null);
+  const [season, setSeason] = useState({ enabled: false, start: "12-01", end: "01-06" });
+  const [name, setName] = useState("");
+  const [tag, setTag] = useState("");
+  const [spot, setSpot] = useState("");
+  const [date, setDate] = useState("");
+  const [together, setTogether] = useState(false);
+  const [tree, setTree] = useState(false);
+  const [items, setItems] = useState([emptyItem()]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const request = useRef({ body: "", key: "" });
+  const initialized = useRef(false);
+  const apartmentId = world.scenes?.find(s => s.origin === "builtin")?.id;
+  const spots = world.locations.filter(l => l.scene_id === apartmentId);
+  useEffect(() => {
+    let active = true;
+    api.apartment().then(next => {
+      if (active) {
+        setView(next);
+        if (!initialized.current) { setSeason(next.season); initialized.current = true; }
+      }
+    }).catch(error => { if (active) setMessage(String(error)); });
+    return () => { active = false; };
+  }, [world.items]);
+
+  async function save(task: () => Promise<unknown>, feedback: string) {
+    setBusy(true);
+    try { await task(); setView(await api.apartment()); setMessage(feedback); }
+    catch (error) { setMessage(String(error)); }
+    finally { setBusy(false); }
+  }
+  function prepare() {
+    const body = { name, tag, location_id: Number(spot || spots[0]?.id), deliver_on: date,
+      together, under_tree: tree, contents: items };
+    const serialized = JSON.stringify(body);
+    if (request.current.body !== serialized) {
+      request.current = { body: serialized, key: crypto.randomUUID() };
+    }
+    void save(async () => {
+      await api.preparePackage({ ...body, request_key: request.current.key });
+      setName(""); setItems([emptyItem()]); setTag(""); request.current.body = "";
+    }, "Package prepared.");
+  }
+  function edit(index: number, patch: Partial<ReturnType<typeof emptyItem>>) {
+    setItems(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
+  }
+  return <section className="space-y-5 text-xs text-ink-100/80" aria-label="Gifts and seasons">
+    <form className="grid gap-2" onSubmit={e => { e.preventDefault(); prepare(); }}>
+      <fieldset disabled={busy} className="grid gap-2">
+      <h3 className="font-medium">Prepare a wrapped gift</h3>
+      <label>Package name <input className={field} required maxLength={100} value={name}
+        onChange={e => setName(e.target.value)} /></label>
+      <label>Visible tag <input className={field} maxLength={300} value={tag}
+        onChange={e => setTag(e.target.value)} /></label>
+      <label>Place at <select className={field} value={spot || spots[0]?.id || ""}
+        onChange={e => setSpot(e.target.value)}>{spots.map(l =>
+          <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+      <label>Delivery date (empty for now) <input className={field} type="date" value={date}
+        onChange={e => setDate(e.target.value)} /></label>
+      <label><input type="checkbox" checked={tree} onChange={e => setTree(e.target.checked)} />
+        {" "}Under the Christmas tree when available</label>
+      <label><input type="checkbox" checked={together} onChange={e => setTogether(e.target.checked)} />
+        {" "}Save the first opening for a conversation together</label>
+      {items.map((item, index) => <fieldset key={index} className="grid gap-2 rounded border border-white/10 p-2">
+        <legend>Private item {index + 1}</legend>
+        <label>Type <select className={field} value={item.kind}
+          onChange={e => edit(index, { kind: e.target.value, text: "" })}>
+          <option value="keepsake">Keepsake</option><option value="card">Card</option>
+          <option value="soft_furnishing">Soft furnishing</option><option value="toy">Toy</option>
+        </select></label>
+        <label>Name <input className={field} required maxLength={100} value={item.name}
+          onChange={e => edit(index, { name: e.target.value })} /></label>
+        <label>Description <input className={field} maxLength={500} value={item.description}
+          onChange={e => edit(index, { description: e.target.value })} /></label>
+        {item.kind === "card" && <label>Card text <textarea className={field} required
+          maxLength={4000} value={item.text} onChange={e => edit(index, { text: e.target.value })} /></label>}
+        {items.length > 1 && <button className={button} type="button"
+          onClick={() => setItems(rows => rows.filter((_, i) => i !== index))}>Remove item</button>}
+      </fieldset>)}
+      <div className="flex gap-2"><button type="button" className={button} disabled={items.length >= 8}
+        onClick={() => setItems(rows => [...rows, emptyItem()])}>Add item</button>
+        <button className={button} disabled={busy || !spots.length}>Prepare gift</button></div>
+      </fieldset>
+    </form>
+    {view?.packages.map(p => <details key={p.id}><summary>{p.name} · {p.opened_at ? "opened" :
+      p.delivered_at ? "delivered" : `scheduled for ${p.deliver_on}`}</summary>
+      <ul>{p.contents.map((i, index) => <li key={index}>{i.name}{i.text && <p>{i.text}</p>}</li>)}</ul>
+    </details>)}
+    {view?.boxes.some(b => b.contents.length > 0) && <details>
+      <summary>Rearrange closed boxes privately</summary>
+      {view.boxes.map(box => box.contents.map(child =>
+        <label key={child.id} className="my-2 block">{child.name} in {box.name}{" "}
+          <select className={field} disabled={busy} value="" onChange={e => {
+            const dest = Number(e.target.value);
+            void save(() => api.rearrangeBoxes(box.id, dest, child.id), "Item moved.");
+          }}>
+            <option value="">Move to…</option>
+            {view.boxes.filter(other => other.id !== box.id && other.scene_id === box.scene_id &&
+              other.contents.length < 8).map(other =>
+              <option key={other.id} value={other.id}>{other.name}</option>)}
+          </select>
+        </label>))}
+    </details>}
+    <form className="grid gap-2" onSubmit={e => { e.preventDefault();
+      void save(() => api.setApartmentSeason(season), "Season saved."); }}>
+      <h3 className="font-medium">Seasonal decorations</h3>
+      <label><input type="checkbox" checked={season.enabled}
+        onChange={e => setSeason({ ...season, enabled: e.target.checked })} /> Christmas kit</label>
+      {(["start", "end"] as const).map(key => <label key={key}>{key === "start" ? "From" : "Through"} (MM-DD){" "}
+        <input className={field} required maxLength={5} value={season[key]}
+          onChange={e => setSeason({ ...season, [key]: e.target.value })} /></label>)}
+      <button className={button} disabled={busy || !view}>Save season</button>
+    </form>
+    {world.items.filter(i => i.state.kit_piece || i.state.display).map(i => {
+      const display = i.state.display as { relation: string; anchor_id: number } | undefined;
+      const anchor = display && world.items.find(a => a.id === display.anchor_id);
+      return <p key={i.id}>{i.name} · {anchor && display ? `${display.relation} ${anchor.name}` :
+        spots.find(l => l.id === i.location_id)?.name}</p>;
+    })}
+    {message && <p role="status">{message}</p>}
+  </section>;
+}

@@ -17,6 +17,7 @@ PRODUCTS = {
     "frame": ("small picture frame", "decor", "bookshelf"),
     "plant_pot": ("little ceramic plant pot", "decor", "window_seat"),
     "bookmarks": ("paper bookmark set", "other", "bookshelf"),
+    "storage_tin": ("plain lidded tin", "container", "bookshelf"),
 }
 LIFECYCLE_ACTIONS = frozenset({
     "place_home_order", "wish_for_item", "cancel_home_order", "unpack_parcel",
@@ -32,7 +33,8 @@ def active_item(item: Any) -> bool:
 
 def protected_item(item: dict[str, Any]) -> bool:
     state = item["state"]
-    return bool(item.get("given_by") == "user" or item["kind"] == "keepsake"
+    personal_gift = item.get("given_by") == "user" and not state.get("gift_wrapping")
+    return bool(personal_gift or item["kind"] == "keepsake"
                 or state.get("home_favorite") or state.get("home_essential")
                 or state.get("creation_schema") or state.get("home_sketchbook"))
 
@@ -40,6 +42,7 @@ def protected_item(item: dict[str, Any]) -> bool:
 def occupies_space(item: dict[str, Any]) -> bool:
     return item["kind"] in {
         "book", "toy", "keepsake", "decor", "vessel", "art_supply", "sketchbook", "other",
+        "container",
     } or bool(item["state"].get("home_origin"))
 
 
@@ -124,7 +127,10 @@ def lifecycle_actions(items, locations, room, now: datetime) -> list[HomeAction]
             continue
         if item.get("home_location_id") not in local:
             continue
-        if not occupies_space(item) or item["state"].get("home_essential"):
+        if (not occupies_space(item) or item["state"].get("home_essential")
+                or item["state"].get("kit_piece")
+                or (item["state"].get("gift_wrapping")
+                    and not item["state"].get("box", {}).get("first_seen_at"))):
             continue
         life = item["state"].get("home_lifecycle", {})
         status = life.get("status")
@@ -180,6 +186,7 @@ def apply_lifecycle_action(action: HomeAction, items, now: datetime):
                               "state": new_state, "location_id": order["destination_id"],
                               "given_by": "aiko", "description": "From the virtual home shop."})
     elif action.action in {"store_item", "discard_item"}:
+        item["state"].pop("display", None)
         life = {"status": "stored" if action.action == "store_item" else "discarded",
                 "owner_id": ledger["id"],
                 "home_location_id": item["location_id"] or item.get("home_location_id"),

@@ -425,7 +425,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             self._mutation_guard, "_intentional_hold_seconds", self._intentional_hold_seconds,
         ))
         effects: list[dict[str, Any]] = []
-        for beat in chain:
+        for index, beat in enumerate(chain):
             # H22 — stamp the outing's own cooldown when chosen.
             if beat.key == "outing":
                 self._mark_outing_fired(now)
@@ -438,6 +438,12 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 self._restore_moved_items(chain, keep_id=None)
                 log.warning("away activity failed: key=%s", beat.key, exc_info=True)
                 return {"fired": 0, "errored": True, "reason": "world_action_failed"}
+            if beat.key == "home_open_box" and beat_effect and beat_effect.get("contents"):
+                from dataclasses import replace
+
+                names = ", ".join(row["name"] for row in beat_effect["contents"])
+                beat = replace(beat, summary=f"{beat.summary} and saw {names}", precomposed=True)
+                chain[index] = beat
             emit("step_completed", {"key": beat.key, "activity": beat.activity,
                                     "receipt": beat_effect, "summary": beat.summary})
             if beat_effect:

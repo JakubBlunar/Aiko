@@ -36,6 +36,37 @@ LLM activity proposals cannot grant themselves unsupported actions or items.
 Personal projects use real research results and the existing diary, as described
 in [Idle workers](idle-workers.md#research-grounding).
 
+## Boxes, gifts and Christmas decorations
+
+In **Settings → World → Gifts and seasons**, choose a package name and an
+optional visible tag. Add up to eight keepsakes, toys, cards or soft furnishings.
+Choose an apartment spot and an optional local delivery date. Leaving the date
+empty delivers the parcel immediately. Preparing a future parcel keeps even
+its exterior out of the room until delivery. The giver can check its status in
+the same panel. Each submission can be retried safely.
+
+Aiko can open, close, fill and empty boxes through the same household actions
+in conversation and during quiet time. **Save the first opening for a
+conversation together** reserves the first opening for chat. Opening reveals
+the objects' names. Taking a card out and reading it reveals its words.
+Afterward Aiko can keep using the box, rest with a soft gift or put the empty
+wrapper in the recoverable bin. The shop also carries an ordinary lidded tin.
+The shared keepsake box continues to hold dated notes.
+
+A closed box travels as one item. Its contents retain their identities across
+scene changes and restarts. Aiko can remember its last observed contents.
+The giver can privately move an object between two closed, unpackaged or
+previously opened boxes in the same scene. Aiko can discover that change
+the next time she opens one.
+
+The **Christmas kit** is optional. Its inclusive local dates default to
+December 1 through January 6. The kit supplies a tree, star, ribbon and
+lights. Aiko can arrange pieces over several days. Deliberate placements
+become their home spots. A parcel requested under the tree uses the selected
+delivery spot if the tree is unavailable. At the end of the season the room
+retires the kit, keeps personal objects at their surfaces and saves the layout
+for the next season. Startup and household maintenance reconcile the calendar.
+
 ## Household drinks and shared actions
 
 Chat and idle life share `available_home_actions` and `perform_home_action`.

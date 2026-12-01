@@ -1,0 +1,48 @@
+"""Giver-facing construction and calendar controls. Private drafts stay off the chat tools."""
+from fastapi import HTTPException
+
+
+def register(app, session):
+    def store():
+        if session.world_store is None:
+            raise HTTPException(503, "world unavailable")
+        return session.world_store
+
+    @app.get("/api/world/apartment")
+    def apartment():
+        world = store()
+        return {"season": world.apartment_settings(), "packages": world.authored_packages(),
+                "boxes": world.rearrangeable_boxes()}
+
+    @app.post("/api/world/apartment/rearrange")
+    def rearrange(payload: dict):
+        try:
+            store().rearrange_boxes(payload.get("source_id"), payload.get("destination_id"),
+                                    payload.get("item_id"))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"moved": True}
+
+    @app.post("/api/world/apartment/packages")
+    def prepare(payload: dict):
+        world = store()
+        try:
+            result = world.prepare_package(payload)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if result.get("delivered"):
+            session.note_gift_received()
+        if result.get("room_changed"):
+            session._notify_world({"snapshot": world.snapshot()})
+        return result
+
+    @app.put("/api/world/apartment/season")
+    def season(payload: dict):
+        world = store()
+        try:
+            changed = world.reconcile_apartment(config=payload)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if changed:
+            session._notify_world({"snapshot": world.snapshot()})
+        return world.apartment_settings()

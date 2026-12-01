@@ -16,11 +16,14 @@ class HomeMaintenanceWorker:
         return True
 
     def demand(self, *, now, last_run_at):
+        if self._world.apartment_due(now):
+            return WorkSignal(pressure=0.5, reason="apartment_due")
         due = self._world.home_lifecycle_maintenance_due(now=now)
         return WorkSignal(pressure=0.3 if due else 0.0, reason="bin_due" if due else "caught_up")
 
     def run(self):
         result = self._world.maintain_home_lifecycle()
-        if result["discarded"]:
+        changed = self._world.reconcile_apartment()
+        if result["discarded"] or changed:
             self._notify({"snapshot": self._world.snapshot()})
         return result

@@ -58,7 +58,7 @@ log = logging.getLogger("app.tools.world")
 _BOOK_PASSAGE_CHARS = 2000
 
 
-def _format_item(item: "Item") -> dict[str, Any]:
+def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "name": item.name,
         "slug": item.slug,
@@ -70,6 +70,11 @@ def _format_item(item: "Item") -> dict[str, Any]:
         payload["consumable"] = True
     if item.state:
         payload["state"] = dict(item.state)
+        if resolve and item.state.get("display"):
+            from app.core.world.apartment_placement import describe_display
+
+            if placement := describe_display(item, resolve):
+                payload["placement"] = placement
         from app.core.world.home_drinks import drink_view
 
         drink = drink_view(item)
@@ -149,11 +154,12 @@ def _not_found(
 
 
 def _format_location(loc: "Location", *, items: list["Item"]) -> dict[str, Any]:
+    by_id = {i.id: i for i in items}
     return {
         "name": loc.name,
         "slug": loc.slug,
         "description": loc.description,
-        "items": [_format_item(i) for i in items],
+        "items": [_format_item(i, resolve=by_id.get) for i in items],
     }
 
 
@@ -524,7 +530,7 @@ class InspectItemTool:
             if item.location_id is not None
             else None
         )
-        out = _format_item(item)
+        out = _format_item(item, resolve=getattr(store, "get_item", None))
         out["location"] = loc.name if loc is not None else None
         if item.location_id is None:
             out["location"] = "carried"
@@ -567,6 +573,11 @@ class InspectItemTool:
         if not has_text and ("passage" in arguments or "offset" in arguments):
             raise ToolError("inspect_item: this item has no supplied book passages.")
         if has_text:
+            from app.core.world.apartment_placement import marked_passage
+
+            mark = marked_passage(item.state, timephrase.utcnow())
+            if mark:
+                out["bookmark"] = mark
             try:
                 progress = int(item.state.get("progress") or 0)
             except (TypeError, ValueError):

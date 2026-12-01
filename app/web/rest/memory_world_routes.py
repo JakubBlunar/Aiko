@@ -14,8 +14,9 @@ log = logging.getLogger("app.web.server")
 
 def register(app, session, hub, _broadcast_context_window, live_session) -> None:
     """REST routes: memory world routes."""
-    from app.web.rest import idle_life_routes, keepsake_box_routes
+    from app.web.rest import apartment_routes, idle_life_routes, keepsake_box_routes
 
+    apartment_routes.register(app, session)
     idle_life_routes.register(app, session)
     keepsake_box_routes.register(app, session)
     def _on_memory_updated(snapshot: dict[str, Any]) -> None:

@@ -1362,7 +1362,10 @@ class WorldMixin:
         if item is None:
             return None
         snap = item.to_dict()
-        self._notify_world({"item": snap})
+        if item.state.get("kit_piece") == "tree":
+            self._notify_world({"snapshot": store.snapshot()})
+        else:
+            self._notify_world({"item": snap})
         return snap
 
     def consume_world_item(
@@ -1385,9 +1388,13 @@ class WorldMixin:
         store = self._world_store
         if store is None:
             return False
+        item = store.get_item(int(item_id))
         ok = store.remove_item(int(item_id))
         if ok:
-            self._notify_world({"deleted_item_id": int(item_id)})
+            if item and item.state.get("kit_piece") == "tree":
+                self._notify_world({"snapshot": store.snapshot()})
+            else:
+                self._notify_world({"deleted_item_id": int(item_id)})
         return ok
 
     def give_item(

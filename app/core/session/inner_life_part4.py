@@ -200,6 +200,7 @@ class InnerLifePart4Mixin(DebugOverridesHostMixin):
             block = store.render_block(
                 user_display_name=self.user_display_name,
                 new_gift=new_gift,
+                user_text=getattr(self, "_active_turn_user_text", "") or "",
             )
             return block + _WORLD_CAPABILITY_RULE if block else ""
         except Exception:

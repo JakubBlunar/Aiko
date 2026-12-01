@@ -19,19 +19,29 @@ class AvailableHomeActionsTool:
                 "tea, coffee, hot chocolate, water or juice, sipping, reheating, emptying and "
                 "washing reusable vessels. Synchronous, read-only. Use when choosing a home "
                 "activity, brushing teeth/hair, washing your face, showering or "
-                "starting/ending a bath. "
+                "starting/ending a bath, opening a parcel, finding something in a box, "
+                "reading a card, arranging decorations or marking a passage. "
                 "Use the returned live state to check what is possible. Each action names its "
                 "location and item. Bring a vessel with take_item/put_item if needed, "
                 "then refresh actions. Missing supplies/equipment never count as available."
             ),
-            parameters={"type": "object", "properties": {}, "required": []},
+            parameters={"type": "object", "properties": {
+                "item": {"type": "string", "description":
+                         "Optional visible target name. For an enclosed item, name its open box."},
+            }, "required": []},
         )
 
     def run(self, arguments: dict[str, Any]) -> str:
         store = getattr(self._session, "_world_store", None)
         if store is None:
             raise ToolError("The home is unavailable")
-        return json.dumps(store.available_home_actions(), ensure_ascii=False)
+        menu = store.available_home_actions()
+        if query := arguments.get("item"):
+            if not isinstance(query, str):
+                raise ToolError("item must be a visible item name")
+            item = store.find_item(query)
+            menu["actions"] = [row for row in menu["actions"] if item and row["item_id"] == item.id]
+        return json.dumps(menu, ensure_ascii=False)
 
 
 class PerformHomeActionTool:
@@ -52,13 +62,16 @@ class PerformHomeActionTool:
                 "ordinary things. Virtual shopping spends no real money. Gifts are protected. "
                 "new_sketch/revise_sketch require the drawing argument with actual bounded "
                 "strokes; the app renders these locally, with no image-generation model. "
-                "Move to its required spot first. Effects and receipt are saved together. "
+                "Boxes, cards, bookmarks and decorations use these same tokens. "
+                "Choose walk_to_action to go to its spot as part of the action. "
+                "Effects and receipt are saved together. "
                 "Stale actions fail: inspect available actions again. already_applied means "
                 "the original action was recovered, not another completed experience. "
                 "A posture/activity change alone does not prepare or consume a drink."
             ),
             parameters={"type": "object", "properties": {
                 "token": {"type": "string", "minLength": 64, "maxLength": 64},
+                "walk_to_action": {"type": "boolean"},
                 "drawing": {"type": "object", "properties": {
                     "title": {"type": "string", "minLength": 2, "maxLength": 80},
                     "note": {"type": "string", "maxLength": 240},
@@ -83,6 +96,7 @@ class PerformHomeActionTool:
         try:
             receipt = store.perform_home_action(
                 arguments.get("token"), drawing=arguments.get("drawing"),
+                relocate=arguments.get("walk_to_action") is True,
             )
         except ValueError as exc:
             raise ToolError(str(exc)) from exc

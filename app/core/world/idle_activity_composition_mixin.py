@@ -10,6 +10,7 @@ from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
 from app.core.world import beat_detail
 from app.core.world import idle_creations
+from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
 from app.core.world.idle_activity_plan import (
     ActivityPlan, ItemEffect, EFFECT_ADVANCE_BOOK, EFFECT_POUR_TEA, EFFECT_WATER_PLANT,
 )
@@ -119,9 +120,38 @@ class ActivityCompositionMixin:
         # so it can write a beat *about* the dry pot or the half-read book
         # instead of inventing generic business around a noun.
         item_names = beat_detail.describe_items_for_prompt(items, now=_utcnow())
+        from app.core.world.apartment_placement import describe_display
+        from app.core.world.room_evolution import available_book_step
+
+        by_id = {item.id: item for item in items}
+        displays = [f"{item.name} {relation}" for item in items
+                    if (relation := describe_display(item, by_id.get))]
+        if displays:
+            item_names += "\nArranged in your room: " + "; ".join(displays[:6])
+        supported_items = {}
+        station = any("home_drink_station" in row.state for row in items)
+        for item in items:
+            effect = self._effect_for_item(item)
+            if not effect:
+                continue
+            if effect.action == EFFECT_ADVANCE_BOOK:
+                if available_book_step(item.state) is None:
+                    continue
+                verb = "reading"
+            elif effect.action == EFFECT_POUR_TEA:
+                if station or not beat_detail.tea_summary(item):
+                    continue
+                verb = "making_tea"
+            else:
+                verb = "watering_plants"
+            supported_items.setdefault(verb, []).append(item.name)
         paused = self._paused_book(items, _utcnow())
         if paused is not None:
             item_names += f"\nYou recently set {paused.name} aside mid-read. Returning is optional."
+        usual = self._usual_reading_spot(locations) if "reading" in supported_items else None
+        if usual:
+            seat = next(loc.name for loc in locations if loc.id == usual)
+            item_names += f"\nYou chose {seat} on two reading breaks. You can try it again."
         try:
             can_write = idle_creations.writes_on_day(
                 self._world_store.list_items(), _utcnow(),
@@ -138,9 +168,11 @@ class ActivityCompositionMixin:
         available = getattr(self._world_store, "available_home_actions", None)
         home = available(now=_utcnow()) if callable(available) else {"actions": []}
         families: dict[str, list[dict[str, Any]]] = {}
-        for action in home["actions"]:
+        for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
         choices = [self._rng.choice(rows) for rows in families.values()]
+        if len(choices) > 24:
+            self._rng.shuffle(choices)
         choices.extend(action for action in home["actions"]
                        if action["action"] == "prepare_drink" and action not in choices)
         home_actions = {action["token"]: action for action in choices[:24]}
@@ -226,10 +258,12 @@ class ActivityCompositionMixin:
             + "Choose one small, believable thing to do right now, grounded in "
             "what's actually in the room. Return a JSON object. "
             + "Choose exactly one activity from the listed values. A household choice already "
-            "specifies its target. For reading, set changed_item to the exact book name "
-            "whose next passage you choose to read. Thinking or resting needs no item.\n"
-            '{"activity": "<' + "|".join([*menu, "thinking", "idle", "stretching", "reading",
-                                         "making_tea", "watering_plants", "writing"]) + '>", '
+            "specifies its target; leave changed_item empty for it. For these other activities "
+            "choose an exact changed_item from the matching list: "
+            + json.dumps(supported_items, ensure_ascii=False)
+            + ". Thinking or resting needs no item.\n"
+            '{"activity": "<' + "|".join([*menu, "thinking", "idle", "stretching",
+                                         *supported_items, "writing"]) + '>", '
             '"location_slug": "<one of the slugs above>", '
             '"posture": "<sitting|lying|standing|curled_up|leaning>", '
             '"changed_item": "<exact supported item name; empty string for none>", '
@@ -311,7 +345,8 @@ class ActivityCompositionMixin:
             elif drawing is not None:
                 return self._reject_plan("unexpected_drawing")
             return ActivityPlan(
-                key="home_" + action["action"], posture="standing", activity=action["action"],
+                key="home_" + action["action"], activity=action["action"],
+                posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=action["summary"], aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True,
                 home_action_drawing=drawing,

@@ -52,6 +52,7 @@ from app.core.world.home_bathroom_mixin import HomeBathroomMixin
 from app.core.world.home_lifecycle_mixin import HomeLifecycleMixin
 from app.core.world.home_sketchbook_mixin import HomeSketchbookMixin
 from app.core.world.home_belongings import active_item
+from app.core.world.apartment_mixin import ApartmentMixin
 from app.core.world.keepsake_box import (
     KEEPSAKE_BOX_SLUG, KeepsakeBoxMixin, ProtectedKeepsakeBox, is_keepsake_box,
 )
@@ -79,6 +80,7 @@ VALID_KINDS = (
     "vessel",    # reusable mugs and glasses; contents live in state
     "art_supply", # portable drawing materials
     "sketchbook", # original editable drawing pages
+    "container", # portable box with a separate interior
     "other",
 )
 
@@ -898,7 +900,7 @@ _DEFAULT_INITIAL_STATE = {
 
 
 class WorldStore(
-    HomeActionsMixin, HomeBathroomMixin, HomeLifecycleMixin, HomeSketchbookMixin,
+    ApartmentMixin, HomeActionsMixin, HomeBathroomMixin, HomeLifecycleMixin, HomeSketchbookMixin,
     KeepsakeBoxMixin, WorldCarryMixin, WorldScenesMixin,
 ):
     """Thread-safe room model backed by ``world_*`` SQLite tables."""
@@ -936,7 +938,7 @@ class WorldStore(
             item_rows = conn.execute(
                 "SELECT id, slug, name, description, kind, consumable, quantity, "
                 "location_id, state_json, given_by, created_at, updated_at, "
-                "home_location_id FROM world_items",
+                "home_location_id FROM world_exposed_items",
             ).fetchall()
             state_row = conn.execute(
                 "SELECT location_id, posture, activity, mood_note, updated_at, "
@@ -1410,7 +1412,12 @@ class WorldStore(
         if clean_slug == KEEPSAKE_BOX_SLUG and given_by == "household":
             raise ProtectedKeepsakeBox()
         clean_qty = max(1, int(quantity))
+        if clean_kind == "container":
+            consumable = False
+            clean_qty = 1
         clean_state = dict(state or {})
+        if clean_kind == "container" and not isinstance(clean_state.get("box"), dict):
+            clean_state.pop("box", None)
         if clean_kind == "vessel":
             from app.core.world.home_drinks import new_vessel
 
@@ -1439,6 +1446,8 @@ class WorldStore(
                 existing = item
                 break
 
+        if existing is not None and existing.kind == "container":
+            return existing, False
         if existing is not None and (consumable or existing.consumable):
             # Merge stack: bump quantity, refresh state if provided.
             new_qty = existing.quantity + clean_qty
@@ -1545,6 +1554,8 @@ class WorldStore(
         if kind is not None:
             requested = (kind or "").strip().lower()
             new_kind = requested if requested in VALID_KINDS else item.kind
+        if item.kind == "container" and new_kind != item.kind:
+            return None
         new_loc = item.location_id
         if location_id is not ...:
             new_loc = int(location_id) if location_id is not None else None
@@ -1559,6 +1570,15 @@ class WorldStore(
         )
         new_qty = item.quantity if quantity is None else max(0, int(quantity))
         new_state = dict(item.state or {}) if state is None else dict(state or {})
+        if item.kind == "container":
+            new_qty = 1
+            for key in ("box", "gift_wrapping", "home_action_revision"):
+                new_state.pop(key, None)
+                if key in item.state:
+                    new_state[key] = item.state[key]
+        if location_id is not ... and new_loc != item.location_id:
+            new_state.pop("display", None)
+            new_state.pop("under_tree_on_delivery", None)
         if new_kind == "vessel":
             from app.core.world.home_drinks import new_vessel
 
@@ -1578,7 +1598,10 @@ class WorldStore(
             "UPDATE world_items SET name = ?, description = ?, kind = ?, "
             "location_id = ?, home_location_id = ?, quantity = ?, "
             "state_json = ?, updated_at = ? "
-            "WHERE id = ? AND (? IS NULL OR updated_at = ?)",
+            "WHERE id = ? AND (? IS NULL OR updated_at = ?) "
+            "AND CASE WHEN json_valid(state_json) THEN "
+            "COALESCE(json_extract(state_json,'$.home_action_revision'),0) ELSE 0 END=? "
+            "AND id IN (SELECT id FROM world_exposed_items)",
             (
                 new_name,
                 new_desc,
@@ -1591,11 +1614,15 @@ class WorldStore(
                 int(item_id),
                 expected_updated_at,
                 expected_updated_at,
+                item.state.get("home_action_revision", 0),
             ),
         )
         conn.commit()
         if cursor.rowcount != 1:
             return None
+        if item.state.get("kit_piece") == "tree" and new_loc != item.location_id:
+            self._reload_mirror()
+            return self.get_item(item_id)
         with self._lock:
             item.name = new_name
             item.description = new_desc
@@ -1621,14 +1648,21 @@ class WorldStore(
             item = self._items.get(int(item_id))
         if item is None:
             return None, 0
+        if item.kind == "container":
+            return item, 0
         if is_keepsake_box(item):
             raise ProtectedKeepsakeBox()
         consumed = min(amt, item.quantity)
         new_qty = item.quantity - consumed
         conn = self._get_conn()
         if new_qty <= 0 and item.consumable:
-            conn.execute("DELETE FROM world_items WHERE id = ?", (int(item_id),))
+            deleted = conn.execute("DELETE FROM world_items WHERE id=? AND id IN "
+                                   "(SELECT id FROM world_exposed_items) AND NOT EXISTS "
+                                   "(SELECT 1 FROM world_box_contents WHERE box_id=?)",
+                                   (int(item_id), int(item_id)))
             conn.commit()
+            if not deleted.rowcount:
+                return None, 0
             with self._lock:
                 self._items.pop(int(item_id), None)
             return None, consumed
@@ -1637,11 +1671,14 @@ class WorldStore(
         # consuming it" intuition).
         new_qty = max(0, new_qty)
         now = _now_iso()
-        conn.execute(
-            "UPDATE world_items SET quantity = ?, updated_at = ? WHERE id = ?",
+        updated = conn.execute(
+            "UPDATE world_items SET quantity = ?, updated_at = ? WHERE id = ? "
+            "AND id IN (SELECT id FROM world_exposed_items)",
             (new_qty, now, int(item_id)),
         )
         conn.commit()
+        if not updated.rowcount:
+            return None, 0
         with self._lock:
             item.quantity = new_qty
             item.updated_at = now
@@ -1656,8 +1693,15 @@ class WorldStore(
             if is_keepsake_box(item):
                 raise ProtectedKeepsakeBox()
         conn = self._get_conn()
-        conn.execute("DELETE FROM world_items WHERE id = ?", (iid,))
+        deleted = conn.execute("DELETE FROM world_items WHERE id=? "
+                               "AND id IN (SELECT id FROM world_exposed_items) AND NOT EXISTS "
+                               "(SELECT 1 FROM world_box_contents WHERE box_id=?)", (iid, iid))
         conn.commit()
+        if not deleted.rowcount:
+            return False
+        if item.state.get("kit_piece") == "tree":
+            self._reload_mirror()
+            return True
         with self._lock:
             self._items.pop(iid, None)
         return True
@@ -1806,6 +1850,7 @@ class WorldStore(
         max_nearby: int = 4,
         user_display_name: str = "Jacob",
         new_gift: bool = False,
+        user_text: str = "",
     ) -> str:
         """Compact prompt block describing Aiko's surroundings.
 
@@ -1901,15 +1946,25 @@ class WorldStore(
         gifts = [
             i for i in items
             if i.given_by and i.given_by.lower() == "user" and i.quantity > 0
-            and i.id in visible_ids
+            and i.id in visible_ids and not i.state.get("wrapped_in")
         ]
         if gifts:
-            gifts.sort(key=lambda i: i.created_at, reverse=True)
-            top = gifts[0]
+            def arrival(item):
+                box = item.state.get("box")
+                if item.kind == "container" and isinstance(box, dict) and box.get("delivered_at"):
+                    return box["delivered_at"], item.id
+                return item.created_at, item.id
+
+            top = max(gifts, key=arrival)
             gift_loc = locations.get(top.location_id) if top.location_id is not None else None
             qualifier = (
                 f" in {gift_loc.name}" if gift_loc is not None else ""
             )
+            if top.state.get("display"):
+                from app.core.world.apartment_placement import describe_display
+
+                if placement := describe_display(top, self.get_item):
+                    qualifier = " " + placement + qualifier
             giver = (user_display_name or "").strip() or "the user"
             if new_gift:
                 lines.append(
@@ -1966,6 +2021,13 @@ class WorldStore(
                 "Acknowledge your surroundings only when it feels natural — "
                 "never force a room mention or list your inventory."
             )
+        if user_text:
+            from app.core.world.apartment_placement import bookmark_for_turn
+
+            bookmark = bookmark_for_turn((i for i in items if i.id in visible_ids),
+                                         user_text, timephrase.utcnow())
+            if bookmark:
+                lines.append(bookmark)
         return "\n".join(lines)
 
     # ── seed ────────────────────────────────────────────────────────
@@ -2010,7 +2072,10 @@ class WorldStore(
                     f"DELETE FROM world_locations WHERE id IN ({placeholders})",
                     loc_ids,
                 )
-            conn.execute("DELETE FROM world_items WHERE location_id IS NULL")
+            conn.execute("DELETE FROM world_items WHERE location_id IS NULL AND id NOT IN "
+                         "(SELECT item_id FROM world_box_contents)")
+            conn.execute("UPDATE kv_meta SET value=json_set(value,'$.cycle',NULL) "
+                         "WHERE key='world.christmas_kit.v1'")
             conn.commit()
             gone = set(loc_ids)
             with self._lock:
@@ -2405,6 +2470,11 @@ def _render_item_label(item: Item, *, with_qty: bool = False) -> str:
             stage_suffix = f" ({stage})"
     elif item.kind == "seed":
         stage_suffix = " (seed)"
+    elif item.kind == "container":
+        box = item.state.get("box", {})
+        stage_suffix = " (open)" if box.get("open") else " (closed)"
+        if box.get("together") and not box.get("first_seen_at"):
+            stage_suffix = " (closed, saved to open together)"
     if item.consumable:
         if qty <= 0:
             return f"no more {name}{stage_suffix}"

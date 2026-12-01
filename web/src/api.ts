@@ -976,6 +976,24 @@ export const api = {
       location: WorldLocation | null;
     }>(`/api/world/scenes/${id}/travel`, { method: "POST" }),
   homeHousehold: () => jsonFetch<HomeHouseholdSnapshot>("/api/world/home"),
+  apartment: () => jsonFetch<{
+    season: { enabled: boolean; start: string; end: string };
+    boxes: { id: number; name: string; scene_id: number; contents: { id: number; name: string }[] }[];
+    packages: { id: number; name: string; deliver_on: string; delivered_at: string | null;
+      opened_at: string | null; contents: { name: string; text: string | null }[] }[];
+  }>("/api/world/apartment"),
+  rearrangeBoxes: (source_id: number, destination_id: number, item_id: number) =>
+    jsonFetch("/api/world/apartment/rearrange", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_id, destination_id, item_id }) }),
+  preparePackage: (payload: { name: string; tag: string; location_id: number; deliver_on: string;
+    request_key: string; together: boolean; under_tree: boolean;
+    contents: { kind: string; name: string; text: string; description: string }[] }) =>
+    jsonFetch("/api/world/apartment/packages", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
+  setApartmentSeason: (season: { enabled: boolean; start: string; end: string }) =>
+    jsonFetch("/api/world/apartment/season", { method: "PUT",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(season) }),
   readKeepsakeNotes: (itemId: number, beforeId: number | null, signal: AbortSignal) =>
     jsonFetch<KeepsakeNotesPage>(
       `/api/world/items/${itemId}/keepsake-notes${beforeId === null ? "" : `?before_id=${beforeId}`}`,

@@ -864,6 +864,7 @@ class SessionController(
                 self._world_store.ensure_home_bathroom()
                 self._world_store.ensure_home_lifecycle()
                 self._world_store.ensure_home_sketchbook()
+                self._world_store.reconcile_apartment()
             except Exception:
                 log.warning("world household setup failed", exc_info=True)
         except Exception:

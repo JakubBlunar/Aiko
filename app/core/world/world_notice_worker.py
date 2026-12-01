@@ -275,6 +275,9 @@ class WorldNoticeWorker:
             "person. Don't narrate stage directions, don't use emoji, don't "
             "greet — just react to the gift."
         )
+        if gift.get("package_exterior"):
+            prompt += (" You noticed its wrapping. Receiving it establishes only the exterior. "
+                       "Leave opening it and discovering its contents to an actual room action.")
         return self._llm_line(prompt, fallback)
 
     def _compose_room_line(self, user_name: str) -> str:

@@ -7,6 +7,10 @@ import json
 from typing import Any
 
 from app.core.infra import timephrase
+from app.core.world.apartment_objects import (
+    BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
+)
+from app.core.world.apartment_placement import PLACEMENT_ACTIONS, apply_placement, placement_actions
 from app.core.world.idle_life_trace import current_run, item_changes
 from app.core.world.home_drinks import RECIPES, apply_drink_action, drink_actions
 from app.core.world.home_routines import ROUTINE_ACTIONS, apply_routine_action, routine_actions
@@ -18,11 +22,15 @@ from app.core.world.home_sketches import (
 )
 
 
-def _actions(items, locations, room, at):
+def _actions(items, locations, room, at, conn):
     active = [item for item in items if active_item(item)]
+    filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
     return (drink_actions(active, locations, room, at)
             + routine_actions(active, locations, room, at)
-            + lifecycle_actions(items, locations, room, at)
+            + [a for a in lifecycle_actions(items, locations, room, at)
+               if a.action != "discard_item" or a.item_id not in filled]
+            + box_actions(conn, items, locations, room, at)
+            + placement_actions(active, locations, room, at)
             + sketch_actions(items, locations, room, at))
 
 RECEIPTS_KEY = "home_actions.receipts.v1"
@@ -39,7 +47,7 @@ class HomeActionsMixin:
         return next((entry for entry in json.loads(row[0]) if entry["token"] == token), None)
 
     def _home_rows(self, conn):
-        cursor = conn.execute("SELECT * FROM world_items ORDER BY id")
+        cursor = conn.execute("SELECT * FROM world_exposed_items ORDER BY id")
         names = [column[0] for column in cursor.description]
         items = []
         for row in cursor:
@@ -64,7 +72,7 @@ class HomeActionsMixin:
         conn = self._get_conn()
         items, locations, room = self._home_rows(conn)
         at = now or timephrase.utcnow()
-        actions = _actions(items, locations, room, at)
+        actions = _actions(items, locations, room, at, conn)
         return {
             "capabilities": (
                 "Reusable vessels: prepare tea, coffee, hot chocolate, water or juice; "
@@ -84,6 +92,9 @@ class HomeActionsMixin:
                 "or discard ordinary possessions into a bin recoverable for 48 hours. "
                 "Gifts and keepsakes are protected. Space, supplies and acquisition pacing "
                 "are bounded."
+                " Open or close a box, put away or take out one item. Opening shows what "
+                "is inside; a card's words come from reading it. Closed boxes retain only "
+                "the last observation. A parcel marked together is for a shared opening."
                 " Drawing: new_sketch/revise_sketch require an actual drawing payload: "
                 "{title,strokes:[{points:[[x,y],...],width:2,shade:0,filled:false}],note}. "
                 "Page coordinates are 0..512 by 0..320, at most 24 strokes/256 total points. "
@@ -129,10 +140,12 @@ class HomeActionsMixin:
                     return {**prior, "already_applied": True}
                 items, locations, room = self._home_rows(conn)
                 action = next((candidate for candidate in _actions(
-                    items, locations, room, at,
+                    items, locations, room, at, conn,
                 ) if candidate.token == token), None)
                 if action is None:
                     raise ValueError("Home action is stale or unavailable; inspect actions again")
+                if autonomous and action.parameters.get("together"):
+                    raise ValueError("This parcel is set aside to open together")
                 if admit is not None and not admit():
                     raise ValueError("Autonomous home action is blocked by the current situation")
                 if not (autonomous or relocate) and room.get("location_id") != action.location_id:
@@ -143,7 +156,14 @@ class HomeActionsMixin:
                 additions = []
                 if parsed_drawing is not None and action.action not in SKETCH_ACTIONS:
                     raise ValueError("This action does not accept drawing data")
-                if action.action in SKETCH_ACTIONS:
+                details = {}
+                if action.action in BOX_ACTIONS:
+                    changes, details = apply_box_action(
+                        conn, action, {item["id"]: item for item in items}, at,
+                    )
+                elif action.action in PLACEMENT_ACTIONS:
+                    changes = apply_placement(action, {item["id"]: item for item in items}, at)
+                elif action.action in SKETCH_ACTIONS:
                     changes = apply_sketch_action(
                         action, {item["id"]: item for item in items}, at, parsed_drawing,
                     )
@@ -156,18 +176,23 @@ class HomeActionsMixin:
                                     else apply_drink_action)
                     changes = apply_action(action, {item["id"]: item for item in items}, at)
                 end_location = action.location_id
+                if action.action in {"set_out_pencils", "arrange_decoration", "display_belonging"}:
+                    end_location = changes[0]["location_id"]
                 if action.action in {"store_item", "discard_item", "retrieve_item", "restore_item"}:
                     end_location = changes[0]["location_id"]
                 if autonomous or relocate or end_location != action.location_id:
+                    posture = "sitting" if action.action in SEATED_ACTIONS else "standing"
                     conn.execute(
                         "UPDATE world_state SET location_id=?,posture=?,activity=?,"
                         "updated_at=? WHERE id=1",
                         (end_location,
-                         "lying" if action.action == "start_bath" else "standing",
+                         "lying" if action.action == "start_bath" else posture,
                          action.action, at.isoformat()),
                     )
                 if not autonomous:
                     posture = room.get("posture", "standing")
+                    if action.action in SEATED_ACTIONS:
+                        posture = "sitting"
                     if action.action in ROUTINE_ACTIONS:
                         posture = "lying" if action.action == "start_bath" else "standing"
                     conn.execute(
@@ -185,9 +210,10 @@ class HomeActionsMixin:
                         int(item["state"].get("home_action_revision", 0)) + 1
                     )
                     conn.execute(
-                        "UPDATE world_items SET state_json=?,location_id=?,updated_at=? WHERE id=?",
+                        "UPDATE world_items SET state_json=?,location_id=?,home_location_id=?,"
+                        "updated_at=? WHERE id=?",
                         (json.dumps(item["state"], ensure_ascii=False), item["location_id"],
-                         at.isoformat(), item["id"]),
+                         item["home_location_id"], at.isoformat(), item["id"]),
                     )
                 created_ids = []
                 for item in additions:
@@ -205,6 +231,7 @@ class HomeActionsMixin:
                     )
                     created_ids.append(cursor.lastrowid)
                 receipt = {
+                    **details,
                     "token": token, "action": action.action, "summary": action.summary,
                     "item_id": action.item_id, "location_id": action.location_id,
                     "at": at.isoformat(), "mode": "simulated_home_action",

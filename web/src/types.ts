@@ -2176,6 +2176,7 @@ export type WorldKind =
   | "vessel"
   | "art_supply"
   | "sketchbook"
+  | "container"
   | "other";
 
 export const WORLD_KINDS: readonly WorldKind[] = [
@@ -2191,6 +2192,7 @@ export const WORLD_KINDS: readonly WorldKind[] = [
   "vessel",
   "art_supply",
   "sketchbook",
+  "container",
   "other",
 ];
 
@@ -2203,6 +2205,7 @@ export const WORLD_PORTABLE_KINDS: readonly WorldKind[] = [
   "vessel",
   "art_supply",
   "sketchbook",
+  "container",
 ];
 
 export function isWorldPortableKind(kind: string): boolean {

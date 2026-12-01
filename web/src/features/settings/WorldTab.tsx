@@ -18,6 +18,7 @@ import { Section } from "./SettingsSection";
 import { WorldSceneBar } from "./WorldSceneBar";
 import { WorldIdleLife } from "./WorldIdleLife";
 import { WorldHousehold } from "./WorldHousehold";
+import { ApartmentPanel } from "./world/ApartmentPanel";
 import { SettingsSections } from "./SettingsSections";
 import { WorldItemRow as ItemRow } from "./world/WorldItemRow";
 import { WorldWeatherSection as WeatherSection } from "./world/WorldWeatherSection";
@@ -547,6 +548,7 @@ export function WorldTab({
         ) : null}
       </Section></>) },
         { id: "home", label: "Home shop", content: (<WorldHousehold world={world} />) },
+        { id: "apartment", label: "Gifts and seasons", content: (<ApartmentPanel world={world} />) },
         { id: "rhythm", label: "Rhythm", content: (<>{companion ? <><Section title="Sleep rhythm">
           <p className="text-[11px] text-ink-100/50">
             Sleep follows her persistent energy and body clock. A message can
