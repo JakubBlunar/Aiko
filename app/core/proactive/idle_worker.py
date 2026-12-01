@@ -442,13 +442,14 @@ def evaluate_admission(
     min_interval_s: float,
     signal: WorkSignal | None,
     threshold: float,
+    has_demand_probe: bool = False,
 ) -> Admission:
     """Decide whether a ready worker runs this tick, and how urgently.
 
     Assumes the caller has already applied ``is_ready()`` as a hard
     veto. ``elapsed_s is None`` means the worker has never run.
 
-    Workers with no signal take the legacy path: already ready means
+    Workers without a probe take the legacy path: already ready means
     already admitted, ranked by staleness, charged to the LLM lane
     because we cannot know that they are cheap. That keeps the ~40
     unmigrated workers behaving as they do today.
@@ -458,6 +459,13 @@ def evaluate_admission(
             1.0 if elapsed_s is None
             else compute_staleness(elapsed_s, heartbeat_s)
         )
+        if has_demand_probe:
+            # Migrated workers delegate timing to us. A missing measurement
+            # must not turn their enablement check into a per-wake admission.
+            return Admission(
+                admit=elapsed_s is None or elapsed_s >= heartbeat_s,
+                urgency=stale, reason="interval_fallback", lane=LANE_LLM,
+            )
         return Admission(
             admit=True, urgency=stale, reason="legacy", lane=LANE_LLM,
         )

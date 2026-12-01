@@ -11,8 +11,12 @@ from app.core.memory.claim_fidelity import refusal
 RULE = """
 Return {"claims":[{"text":"one complete short sentence", "source_ids":[ID],
  "scope":"history|current_state|intention|reported_pattern|interpretation|world_knowledge",
- "subject":"user|aiko|relationship|world"}]} with 0-4 clauses.
-Every clause cites only shown source IDs. Distinguish historical episodes, a
+ "subject":"user|aiko|relationship|world"}]} with zero, one or two claims.
+Use the source's subject for an individual report. "relationship" means
+something shared by the user and Aiko. Each claim cites one to four shown
+source IDs. Pick the few sources that
+directly establish the detail you want to recall. If a sentence would need
+more citations, narrow it to a specific supported detail. Distinguish historical episodes, a
 fresh explicit ongoing state, unresolved intentions and explicitly reported
 patterns. Many notes or promises do not establish recurrence. Do not describe
 old symptoms as an ongoing condition or ignore a later report of resolution.

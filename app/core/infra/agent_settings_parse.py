@@ -472,8 +472,8 @@ def parse_agent_settings(agent_raw: dict[str, Any]) -> "AgentSettings":
                 int(agent_raw.get("topic_digest_max_per_run", 3)),
             ),
             topic_digest_max_tokens=max(
-                32,
-                int(agent_raw.get("topic_digest_max_tokens", 256)),
+                512,
+                int(agent_raw.get("topic_digest_max_tokens", 768)),
             ),
             topic_digest_min_cluster_size=max(
                 2,

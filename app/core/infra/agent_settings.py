@@ -759,8 +759,8 @@ class AgentSettings:
     # Max clusters (re)digested per worker tick (largest-first). Bounds the
     # worker-LLM spend; the rest are picked up next tick. Floor 1.
     topic_digest_max_per_run: int = 3
-    # Token cap per digest generation (a 2-4 sentence paragraph). Floor 32.
-    topic_digest_max_tokens: int = 256
+    # Token cap for the source-cited JSON receipt. Floor 512.
+    topic_digest_max_tokens: int = 768
     # A cluster needs at least this many members before it earns a stored
     # digest (small clusters are cheap to read raw). Floor 2.
     topic_digest_min_cluster_size: int = 6

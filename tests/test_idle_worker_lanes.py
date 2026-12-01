@@ -376,7 +376,7 @@ class MidTickQuietTests(unittest.TestCase):
 
 
 class ProbeSafetyTests(unittest.TestCase):
-    def test_probe_error_falls_back_to_legacy_admission(self) -> None:
+    def test_probe_error_falls_back_to_interval(self) -> None:
         sched = _sched()
         worker = _DemandWorker(
             "flaky", probe_raises=RuntimeError("boom"),
@@ -384,18 +384,26 @@ class ProbeSafetyTests(unittest.TestCase):
         sched.register(worker)
         sched._tick()
         self.assertEqual(worker.runs, 1)
-        self.assertEqual(sched._records["flaky"].last_admit_reason, "legacy")
+        sched._tick()
+        self.assertEqual(worker.runs, 1)
+        self.assertEqual(sched._records["flaky"].last_admit_reason, "interval_fallback")
         self.assertEqual(
             sched._records["flaky"].last_probe_reason, "probe_error",
         )
 
-    def test_probe_returning_none_falls_back_to_legacy(self) -> None:
+    def test_probe_returning_none_waits_for_interval(self) -> None:
         sched = _sched()
         worker = _DemandWorker("shrug", signal=None)
         sched.register(worker)
         sched._tick()
         self.assertEqual(worker.runs, 1)
-        self.assertEqual(sched._records["shrug"].last_admit_reason, "legacy")
+        _age(sched, "shrug", 299.0)
+        sched._tick()
+        self.assertEqual(worker.runs, 1)
+        _age(sched, "shrug", 300.0)
+        sched._tick()
+        self.assertEqual(worker.runs, 2)
+        self.assertEqual(sched._records["shrug"].last_admit_reason, "interval_fallback")
 
     def test_expensive_probe_is_abandoned(self) -> None:
         sched = _sched()
@@ -413,6 +421,12 @@ class ProbeSafetyTests(unittest.TestCase):
         self.assertEqual(
             sched._records["slow_probe"].last_probe_reason, "probe_too_slow",
         )
+        self.assertEqual(worker.runs, 0)
+        _age(sched, "slow_probe", 300.0)
+        sched._tick()
+        sched._tick()
+        self.assertEqual(worker.runs, 1)
+        self.assertEqual(worker.probes, 1)
 
 
 class StatusTests(unittest.TestCase):

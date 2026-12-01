@@ -1055,6 +1055,15 @@ class TopicGraph(TopicGraphUpdatesMixin):
         with self._lock:
             return self._live_to_topic_clusters_locked()
 
+    def dense_cluster_ids(self, min_size: int) -> set[int]:
+        """Candidate clusters for idle demand, using just membership counts."""
+        if not self.persistent:
+            return {c.cluster_id for c in self.topic_clusters() if c.size >= min_size}
+        self._ensure_warm()
+        floor = max(min_size, self._min_cluster_size)
+        with self._lock:
+            return {cid for cid, c in self._live.items() if len(c.member_ids) >= floor}
+
     def topic_clusters_for_labels(self, labels: set[str]) -> list[TopicCluster]:
         """Bounded source checks for queued directions on the turn path.
 

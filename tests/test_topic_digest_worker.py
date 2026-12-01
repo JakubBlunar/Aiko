@@ -14,11 +14,12 @@ import re
 import tempfile
 import threading
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import numpy as np
 
@@ -177,7 +178,7 @@ def _agent_settings(**over: Any) -> SimpleNamespace:
         topic_digest_enabled=True,
         topic_digest_interval_seconds=3600.0,
         topic_digest_max_per_run=3,
-        topic_digest_max_tokens=256,
+        topic_digest_max_tokens=768,
         topic_digest_min_cluster_size=3,
         topic_digest_reap_orphans=True,
     )
@@ -294,6 +295,68 @@ class TopicDigestWorkerTests(unittest.TestCase):
         self.assertEqual(fake.calls, 1)  # regenerated
         # Updated in place: same memory id, content refreshed.
         self.assertEqual(worker.cluster_digest_map[cluster.cluster_id], first_id)
+
+    def test_truncated_digest_waits_across_restart_and_frees_the_next_slot(self) -> None:
+        mem = _dense_store(5)
+        for i in range(3):
+            mem.seed(_StubMemory(101 + i, f"seaside outing {i}", _vec([0, 0, .95, .3])))
+        db, graph = _persistent_graph(mem)
+        graph.rebuild()
+        model = _FakeOllama()
+        settings = _agent_settings(topic_digest_max_per_run=1)
+        worker = _worker(db, graph, mem, model, settings)
+        now = datetime.now(timezone.utc)
+        worker._clock = lambda: now
+        with patch.object(model, "chat_stream", return_value=iter(['{"claims":['])) as call:
+            result = worker.run()
+            self.assertEqual(call.call_args.kwargs["options"]["num_predict"], 768)
+        self.assertEqual((result["written"], result["cooling_down"], result["pending"]), (0, 1, 2))
+        worker = _worker(db, graph, mem, model, settings)
+        worker._clock = lambda: now
+        result = worker.run()
+        self.assertEqual((result["written"], result["cooling_down"], result["pending"]), (1, 1, 1))
+        self.assertEqual(worker.run()["written"], 0)
+        self.assertEqual(worker.demand(now=now, last_run_at=now).pressure, 0)
+        self.assertEqual(model.calls, 1)
+        now += timedelta(seconds=worker.interval_seconds)
+        self.assertGreater(worker.demand(now=now, last_run_at=now).pressure, 0)
+        self.assertEqual(worker.run()["written"], 1)
+        self.assertEqual(model.calls, 2)
+
+    def test_source_edit_bypasses_failed_refresh_and_keeps_digest_id(self) -> None:
+        mem = _dense_store(5)
+        db, graph = _persistent_graph(mem)
+        graph.rebuild()
+        model = _FakeOllama()
+        worker = _worker(db, graph, mem, model)
+        worker.run()
+        digest_id = next(iter(worker.cluster_digest_map.values()))
+        source = mem.get(mem.get(digest_id).metadata["source_ids"][0])
+        source.content = "The cat napped on a blue cushion."
+        with patch.object(model, "chat_stream", return_value=iter(['{"claims":['])):
+            self.assertEqual(worker.run()["cooling_down"], 1)
+        self.assertEqual(worker.run()["reaped"], 0)
+        self.assertIsNotNone(mem.get(digest_id))
+        source.content = "The cat napped on a green cushion."
+        self.assertEqual(worker.run()["written"], 1)
+        self.assertEqual(next(iter(worker.cluster_digest_map.values())), digest_id)
+
+    def test_interrupted_generation_can_resume_at_next_admitted_run(self) -> None:
+        mem = _dense_store()
+        db, graph = _persistent_graph(mem)
+        graph.rebuild()
+        model = _FakeOllama()
+        worker = _worker(db, graph, mem, model)
+
+        def interrupted(*args, **kwargs):
+            worker._cancel_event.set()
+            yield '{"claims":['
+
+        with patch.object(model, "chat_stream", side_effect=interrupted):
+            result = worker.run()
+        self.assertEqual((result["written"], result["cooling_down"]), (0, 0))
+        worker._cancel_event.clear()
+        self.assertEqual(worker.run()["written"], 1)
 
     def test_min_cluster_size_skips_small(self) -> None:
         mem = _dense_store(5)
@@ -423,7 +486,8 @@ class DemandTests(unittest.TestCase):
         db, g = _persistent_graph(mem)
         g.rebuild()
         worker = _worker(db, g, mem, _FakeOllama())
-        signal = worker.demand(now=self._now(), last_run_at=None)
+        with patch.object(mem, "get", side_effect=AssertionError("per-member read")):
+            signal = worker.demand(now=self._now(), last_run_at=None)
         self.assertGreater(signal.pressure, 0.0)
         self.assertTrue(signal.needs_llm)
 

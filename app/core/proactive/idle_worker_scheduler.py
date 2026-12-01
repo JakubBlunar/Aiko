@@ -857,6 +857,7 @@ class IdleWorkerScheduler:
                 ),
                 signal=signal,
                 threshold=self._urgency_threshold,
+                has_demand_probe=callable(getattr(worker, "demand", None)),
             )
             record.last_pressure = signal.pressure if signal else None
             record.last_urgency = verdict.urgency

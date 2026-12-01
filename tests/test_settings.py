@@ -292,7 +292,7 @@ class CuriositySeedSettingsTests(unittest.TestCase):
         self.assertTrue(result.agent.topic_digest_enabled)
         self.assertEqual(result.agent.topic_digest_interval_seconds, 3600.0)
         self.assertEqual(result.agent.topic_digest_max_per_run, 3)
-        self.assertEqual(result.agent.topic_digest_max_tokens, 256)
+        self.assertEqual(result.agent.topic_digest_max_tokens, 768)
         self.assertEqual(result.agent.topic_digest_min_cluster_size, 6)
         self.assertTrue(result.agent.topic_digest_surface_in_rag)
         self.assertEqual(result.agent.rag_digest_sibling_cap, 1)
@@ -302,7 +302,7 @@ class CuriositySeedSettingsTests(unittest.TestCase):
                 "topic_digest_enabled": False,
                 "topic_digest_interval_seconds": 5,    # below 60s floor
                 "topic_digest_max_per_run": 0,         # below min 1
-                "topic_digest_max_tokens": 1,          # below min 32
+                "topic_digest_max_tokens": 1,          # below min 512
                 "topic_digest_min_cluster_size": 1,    # below min 2
                 "topic_digest_surface_in_rag": False,
                 "rag_digest_sibling_cap": -3,          # below min 0
@@ -312,7 +312,7 @@ class CuriositySeedSettingsTests(unittest.TestCase):
         self.assertFalse(result.agent.topic_digest_enabled)
         self.assertEqual(result.agent.topic_digest_interval_seconds, 60.0)
         self.assertEqual(result.agent.topic_digest_max_per_run, 1)
-        self.assertEqual(result.agent.topic_digest_max_tokens, 32)
+        self.assertEqual(result.agent.topic_digest_max_tokens, 512)
         self.assertEqual(result.agent.topic_digest_min_cluster_size, 2)
         self.assertFalse(result.agent.topic_digest_surface_in_rag)
         self.assertEqual(result.agent.rag_digest_sibling_cap, 0)

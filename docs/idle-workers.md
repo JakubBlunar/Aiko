@@ -457,7 +457,11 @@ EMA passes 50ms stops probing that worker entirely and drops it back to
 interval scheduling. Probing that is not much cheaper than doing turns a
 scheduling win into a per-tick tax.
 
-Returning `None` means "no opinion, schedule me the old way".
+When a demand probe returns `None`, raises, or exceeds its timing budget
+and is skipped, the worker can run on its first tick and then only after
+its configured interval. The scheduler records `interval_fallback` and
+charges the run to the LLM lane. Workers without a probe keep their own
+readiness rules.
 
 ## Urgency: how the scheduler ranks
 

@@ -27,13 +27,16 @@ class DigestSources:
         return [row.id for row in self.rows]
 
     def render(self, *, max_chars, now):
+        return "\n".join(self.render_rows(now=now))
+
+    def render_rows(self, *, now):
         lines = []
         for row in self.rows:
             # The old soft target clipped trailing exceptions. Capture bounds
             # whole records instead; never show a qualification-free prefix.
             lines.append(f"ID {row.id} " + timephrase.format_memory_line(row, now)
                          + " [" + origin_annotation(row) + "]")
-        return "\n".join(lines)
+        return lines
 
 
 def _source_revision(row, store):

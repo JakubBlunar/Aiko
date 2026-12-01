@@ -37,8 +37,8 @@ Design notes:
   entries (between a rebuild and the next tick) degrade gracefully — the
   retriever verifies the looked-up row is still a ``topic_digest``.
 * **Bounded spend.** At most ``topic_digest_max_per_run`` clusters get a
-  fresh LLM digest per tick (largest-first); the rest wait. The free
-  cache-reuse pass is unbounded (dict work).
+  generation per admitted run. New work precedes retries. Failed unchanged
+  snapshots wait one digest interval.
 
 Only meaningful in the persisted/incremental topic-graph mode
 (:attr:`TopicGraph.persistent`); :meth:`is_ready` short-circuits
@@ -51,7 +51,7 @@ import logging
 import re
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
@@ -89,9 +89,10 @@ def _build_system_prompt(
     return (
         f"You write a short digest of what the AI companion {aiko} knows "
         "about ONE topic, given a set of memory snippets that were grouped "
-        "together because they are about the same thing. Write 2-4 plain "
-        "sentences that compress what these memories collectively say -- "
-        "the gist, the specifics that matter, and any throughline. Refer "
+        "together by similarity. Select one detail worth recalling about "
+        "the main topic. A second short sentence can add a correction or exception "
+        "when it matters to the meaning. When the "
+        "snippets cover different episodes, choose one coherent thread. Refer "
         f"to the user as {name} and to the companion as {aiko} by name -- "
         "never 'the user' or 'the AI companion'. Be concrete; do NOT add "
         "facts that are not in the snippets, do NOT use the words "
@@ -113,7 +114,14 @@ def _build_system_prompt(
 # New code should call ``_build_system_prompt(name)`` per run.
 _SYSTEM_PROMPT = _build_system_prompt()
 
-_USER_TEMPLATE = "MEMORY SNIPPETS:\n{snippets}\n\nReturn the digest JSON now."
+_USER_TEMPLATE = (
+    "CONTEXT FOR CHECKING THE DIGEST (other records may describe separate occasions):\n"
+    "{context}\n\nMEMORY TO SUMMARIZE:\n{anchor}\n\n"
+    "Write one short, source-cited claim about this memory. Use the context above "
+    "to qualify it if a source changes its meaning. Omit other examples. Include "
+    "a second claim only for a material correction. Use one to four source IDs per "
+    "claim. Return the JSON object, or an empty claims array if none qualify."
+)
 
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)
 
@@ -180,6 +188,7 @@ class TopicDigestWorker:
         # {cluster_id: digest_memory_id}; rebuilt every run, read by the
         # RAG retriever through an injected provider. Warm-loaded from kv.
         self.cluster_digest_map: dict[int, int] = self._load_map()
+        self._retry_after: dict[int, datetime] = {}
 
     # ── IdleWorker protocol ───────────────────────────────────────────
 
@@ -211,18 +220,17 @@ class TopicDigestWorker:
             return WorkSignal(pressure=0.0, reason="disabled")
         if not getattr(self._topic_graph, "persistent", False):
             return WorkSignal(pressure=0.0, reason="not persistent")
-        try:
-            clusters = self._topic_graph.topic_clusters()
-        except Exception:
-            log.debug("topic_digest: demand probe failed", exc_info=True)
-            return None
         min_size = max(
             2, int(getattr(self._agent_settings, "topic_digest_min_cluster_size", 6))
         )
+        try:
+            candidates = self._topic_graph.dense_cluster_ids(min_size)
+        except Exception:
+            log.debug("topic_digest: demand probe failed", exc_info=True)
+            return None
         missing = sum(
-            1 for c in clusters
-            if int(c.size) >= min_size
-            and int(c.cluster_id) not in self.cluster_digest_map
+            1 for cid in candidates
+            if cid not in self.cluster_digest_map and self._retry_after.get(cid, now) <= now
         )
         max_per_run = max(
             1, int(getattr(self._agent_settings, "topic_digest_max_per_run", 3))
@@ -248,6 +256,7 @@ class TopicDigestWorker:
             return {"errored": True, "reason": "topic_clusters"}
         if not clusters:
             self._publish_map({})
+            self._retry_after = {}
             return {"checked": 0, "written": 0, "reused": 0, "reason": "no_clusters"}
 
         min_size = max(
@@ -263,6 +272,9 @@ class TopicDigestWorker:
         dense.sort(key=lambda c: int(c.size), reverse=True)
 
         new_map: dict[int, int] = {}
+        retry_after: dict[int, datetime] = {}
+        pending_ids: set[int] = set()
+        now = self._clock()
         reused = 0
         todo: list[Any] = []
         for cluster in dense:
@@ -281,25 +293,40 @@ class TopicDigestWorker:
                 new_map[cid] = mem_id
                 reused += 1
                 continue
-            todo.append((cluster, mem_id, sources))
+            if mem_id is not None:
+                pending_ids.add(mem_id)
+            retry_at = None
+            if cached.get("retry_fingerprint") == sources.fingerprint:
+                retry_at = timephrase.parse_iso(cached.get("retry_at"))
+            if retry_at is not None and retry_at > now:
+                retry_after[cid] = retry_at
+                continue
+            todo.append((retry_at, cluster, mem_id, sources))
 
+        # Fresh snapshots keep largest-first order. Among previous failures,
+        # let the longest-waiting cluster take the next generation slot.
+        todo.sort(key=lambda item: (item[0] is not None, item[0]))
+        pending = len(todo) + len(retry_after)
         written = 0
-        for cluster, existing_id, sources in todo[:max_per_run]:
+        for _, cluster, existing_id, sources in todo[:max_per_run]:
             if self._cancel_event.is_set():
                 break
-            snippets = sources.render(max_chars=_MAX_SNIPPET_CHARS, now=self._clock())
-            if not snippets:
-                continue
-            draft = self._call_llm(snippets, sources=sources)
-            if not draft:
-                continue
-            digest_text = draft["text"]
-            if (capture_sources(cluster, self._memory_store).fingerprint != sources.fingerprint
-                    or timephrase.has_relative_deictic(digest_text)):
-                continue
-            mem_id = self._write_digest(cluster, digest_text, existing_id, sources=sources,
-                                        summary_receipt=draft)
+            draft = self._call_llm(sources)
+            if self._cancel_event.is_set():
+                break
+            mem_id = None
+            if draft and not timephrase.has_relative_deictic(draft["text"]):
+                if capture_sources(cluster, self._memory_store).fingerprint != sources.fingerprint:
+                    continue
+                mem_id = self._write_digest(cluster, draft["text"], existing_id,
+                                            sources=sources, summary_receipt=draft)
             if mem_id is None:
+                rep = int(cluster.representative_id)
+                retry_at = self._clock() + timedelta(seconds=self.interval_seconds)
+                cached = self._read_cache(rep)
+                cached.update(retry_fingerprint=sources.fingerprint, retry_at=retry_at.isoformat())
+                self._save_cache_record(rep, cached)
+                retry_after[int(cluster.cluster_id)] = retry_at
                 continue
             self._write_cache(int(cluster.representative_id), mem_id, int(cluster.size),
                               fingerprint=sources.fingerprint)
@@ -307,6 +334,7 @@ class TopicDigestWorker:
             written += 1
 
         self._publish_map(new_map)
+        self._retry_after = retry_after
 
         # Reap orphaned digests: rows whose cluster was reassigned/dropped
         # on a past refit and no longer map to anything live. Protect the
@@ -314,27 +342,26 @@ class TopicDigestWorker:
         # this tick (their existing row is about to be refreshed, not
         # abandoned). Only the derived digest is deleted -- member memories
         # are untouched and re-cluster into a new digest later.
-        pending_ids = {
-            int(mid) for _cluster, mid, _sources in todo if mid is not None
-        }
         reaped = self._reap_orphans(
             protected=set(new_map.values()) | pending_ids
         )
 
-        if written or reused:
+        if todo or reused:
             log.info(
-                "topic_digest run done: dense=%d written=%d reused=%d pending=%d",
+                "topic_digest run done: dense=%d written=%d reused=%d pending=%d cooling=%d",
                 len(dense),
                 written,
                 reused,
-                max(0, len(todo) - written),
+                pending - written,
+                len(retry_after),
             )
         return {
             "checked": len(clusters),
             "dense": len(dense),
             "written": written,
             "reused": reused,
-            "pending": max(0, len(todo) - written),
+            "pending": pending - written,
+            "cooling_down": len(retry_after),
             "mapped": len(new_map),
             "reaped": reaped,
         }
@@ -432,12 +459,12 @@ class TopicDigestWorker:
         return parsed if isinstance(parsed, dict) else {}
 
     def _write_cache(self, rep: int, memory_id: int, size: int, *, fingerprint="") -> None:
+        self._save_cache_record(rep, {"memory_id": int(memory_id), "size": int(size),
+                                      "fingerprint": fingerprint})
+
+    def _save_cache_record(self, rep: int, record: dict[str, Any]) -> None:
         try:
-            self._kv_set(
-                _KV_PREFIX + str(rep),
-                json.dumps({"memory_id": int(memory_id), "size": int(size),
-                            "fingerprint": fingerprint}),
-            )
+            self._kv_set(_KV_PREFIX + str(rep), json.dumps(record))
         except Exception:
             log.debug("topic_digest: cache write failed (rep=%s)", rep, exc_info=True)
 
@@ -558,12 +585,10 @@ class TopicDigestWorker:
             self._assistant_display_name_provider, fallback="Aiko"
         )
 
-    def _call_llm(self, snippets: str, *, sources):
+    def _call_llm(self, sources):
         from app.core.conversation.digest_fidelity import RULE, parse_claims
 
-        max_tokens = max(
-            512, int(getattr(self._agent_settings, "topic_digest_max_tokens", 256))
-        )
+        max_tokens = max(512, int(getattr(self._agent_settings, "topic_digest_max_tokens", 768)))
         # Anchor resolved per call, not at module import: ``_SYSTEM_PROMPT``
         # is built once at load and would freeze the date to whenever the
         # process started.
@@ -575,9 +600,11 @@ class TopicDigestWorker:
             )
             + "\n" + RULE
         )
+        anchor, *others = sources.render_rows(now=self._clock())
+        packet = _USER_TEMPLATE.format(anchor=anchor, context="\n".join(others) or "(none)")
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": _USER_TEMPLATE.format(snippets=snippets)},
+            {"role": "user", "content": packet},
         ]
         t0 = time.monotonic()
         chunks: list[str] = []
