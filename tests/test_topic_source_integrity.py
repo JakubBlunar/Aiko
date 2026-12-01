@@ -84,6 +84,28 @@ def test_digest_refreshes_on_an_edit_even_when_cluster_size_is_unchanged(setup):
     assert worker.run()["reused"] == 2
 
 
+def test_cached_relative_age_is_suppressed_then_refreshed_in_place(setup):
+    db, store, graph = setup
+    model = _FakeOllama("Mira packed the tiles.")
+    worker = _worker(db, graph, store, model)
+    worker.run()
+    cid = graph.cluster_id_for(1)
+    mid = worker.digest_for_cluster(cid)
+    row = store.get(mid)
+    # Simulate the old, accepted receipt with an unchanged source fingerprint.
+    stale = "Mira packed the tiles eleven hours ago."
+    receipt = {**row.metadata["summary_claims"], "text": stale}
+    receipt["claims"] = [dict(receipt["claims"][0], text=stale)]
+    store.update(mid, content=stale, metadata={"summary_claims": receipt}, metadata_merge=True)
+    assert current_digest_text(store.get(mid), store, timephrase.utcnow()) is None
+    calls = model.calls
+    result = worker.run()
+    assert (result["written"], result["reused"], model.calls - calls) == (1, 1, 1)
+    assert worker.digest_for_cluster(cid) == mid
+    assert model.digest in current_digest_text(store.get(mid), store, timephrase.utcnow())
+    assert worker.run()["reused"] == 2
+
+
 def test_digest_cannot_commit_if_its_source_changed_during_generation(setup):
     db, store, graph = setup
     cluster = next(c for c in graph.topic_clusters() if 1 in c.member_ids)

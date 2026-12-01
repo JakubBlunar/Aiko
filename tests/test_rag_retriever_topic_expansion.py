@@ -291,7 +291,9 @@ class DigestSurfacingTests(unittest.TestCase):
         if mixed:
             claims.append({"text": "Basil needs strong light.", "source_ids": [3],
                            "scope": "world_knowledge", "subject": "world"})
-        receipt = parse_claims(json.dumps({"claims": claims}), sources.rows, timephrase.utcnow())
+        link = {"source_id": 3, "adds": "the light requirement for basil"} if mixed else None
+        receipt = parse_claims(json.dumps({"claims": claims, "connection": link}),
+                               sources.rows, timephrase.utcnow())
         self.assertIsNotNone(receipt)
         mems[99] = _Mem(99, receipt["text"], _e(0), kind="topic_digest", metadata={
             "source_ids": sources.ids,

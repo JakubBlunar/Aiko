@@ -33,6 +33,18 @@ This evidence selection works within the existing topic assignments.
 
 ## Topic digest recall
 
+The digest starts with a representative memory. A related source can supply a reason,
+outcome, exception or correction when the records support the connection. Each claim
+cites the sources needed for its meaning. A single memory can stand on its own.
+The writer can keep an event date or a duration. Recording ages such as “11 hours ago”
+are filtered during storage and recall. A cached digest containing stale wording is
+eligible for replacement within the worker's normal batch and retry limits.
+
+Run `python -m scripts.topic_digest_replay --seed 71` with the local worker model
+installed to exercise these rules on fictional clusters. It checks the stored
+citations, recalls the digest two weeks later, and checks reuse without another generation.
+Add `--reverse-context` to change the order and IDs of the supporting and unrelated records.
+
 Ordinary recall, cluster expansion and the recall tool use the stored clause
 receipt from the canonical digest. Each displayed clause cites living memory
 IDs with the revisions recorded at generation. Eligibility and quote receipts

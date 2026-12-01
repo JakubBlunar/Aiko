@@ -384,8 +384,8 @@ _PAST_DEICTIC_RE = _deictic_re(_PAST_DEICTICS)
 _FUTURE_DEICTIC_RE = _deictic_re(_FUTURE_DEICTICS)
 _RELATIVE_INTERVAL_RE = re.compile(
     r"\b(?:(?:next|last|this)\s+(?:year|month|week)|"
-    r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
-    r"\s+(?:days?|weeks?|months?|years?)\s+ago)\b", re.I,
+    r"(?:moments?|seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?"
+    r"|\d+\s*(?:h|m|s|hrs?|mins?|secs?))\s+ago)\b", re.I,
 )
 
 

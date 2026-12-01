@@ -55,6 +55,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
+from app.core.proactive.topic_match import content_words
 from app.core.session.session_text_utils import resolve_user_name
 from app.core.infra import timephrase
 from app.core.conversation.topic_digest_sources import capture_sources
@@ -62,7 +63,7 @@ from app.core.conversation.topic_digest_sources import capture_sources
 if TYPE_CHECKING:
     from app.core.conversation.topic_graph import TopicGraph
     from app.core.infra.settings import AgentSettings
-    from app.core.memory.memory_store import MemoryStore
+    from app.core.memory.memory_store import Memory, MemoryStore
     from app.llm.embedder import Embedder
     from app.llm.ollama_client import OllamaClient
 
@@ -90,16 +91,16 @@ def _build_system_prompt(
         f"You write a short digest of what the AI companion {aiko} knows "
         "about ONE topic, given a set of memory snippets that were grouped "
         "together by similarity. Select one detail worth recalling about "
-        "the main topic. A second short sentence can add a correction or exception "
-        "when it matters to the meaning. When the "
+        "the main topic. Look for a second memory that explains that detail or "
+        "shows what became of it. When the "
         "snippets cover different episodes, choose one coherent thread. Refer "
         f"to the user as {name} and to the companion as {aiko} by name -- "
         "never 'the user' or 'the AI companion'. Be concrete; do NOT add "
         "facts that are not in the snippets, do NOT use the words "
         "'memories', 'cluster', 'topic', or 'snippets', and do NOT add a "
-        "preamble. Each snippet ends with how long ago it was recorded -- "
-        "respect that: something noted months ago is part of the history, "
-        "not the present. "
+        "preamble. Recording ages help you read the sources. Leave those ages out "
+        "of the stored sentence. Use an event date only when the source establishes "
+        "when the event happened. Preserve durations when they matter. "
         "Each source has its own subject and mode. Keep public facts impersonal, "
         "Aiko's private reflections hers, intentions uncompleted, and virtual activity "
         "virtual. Related subjects are not evidence that the user did or experienced "
@@ -115,12 +116,17 @@ def _build_system_prompt(
 _SYSTEM_PROMPT = _build_system_prompt()
 
 _USER_TEMPLATE = (
-    "CONTEXT FOR CHECKING THE DIGEST (other records may describe separate occasions):\n"
-    "{context}\n\nMEMORY TO SUMMARIZE:\n{anchor}\n\n"
-    "Write one short, source-cited claim about this memory. Use the context above "
-    "to qualify it if a source changes its meaning. Omit other examples. Include "
-    "a second claim only for a material correction. Use one to four source IDs per "
-    "claim. Return the JSON object, or an empty claims array if none qualify."
+    "The focus is ID {focus_id}. OTHER RECORDS TO CHECK (some may only share a word):\n"
+    "{context}\n\nFOCUS MEMORY:\n{anchor}\n\n"
+    "Summarize the focus in one sentence. Choose at most ONE companion record: "
+    "one that explains the focus, reports its result, or corrects it. Otherwise "
+    "use ONLY the focus. Hearing about an action twice gives no second action, "
+    "outcome or confirmation that it continued. Retellings need only the focus ID. "
+    "Leave unused records out "
+    "of both the text and the citations. Write historical actions in history "
+    "scope. Leave recording ages and inferred dates out. First fill connection: "
+    "a useful contribution from ONE other record, or null. Then summarize ID "
+    "{focus_id} using only that ID and the selected connection."
 )
 
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)
@@ -288,7 +294,8 @@ class TopicDigestWorker:
             if (
                 mem_id is not None
                 and cached.get("fingerprint") == sources.fingerprint
-                and self._digest_exists(mem_id)
+                and (digest := self._get_digest(mem_id)) is not None
+                and not timephrase.has_relative_deictic(digest.content)
             ):
                 new_map[cid] = mem_id
                 reused += 1
@@ -476,12 +483,12 @@ class TopicDigestWorker:
             return None
         return mid if mid > 0 else None
 
-    def _digest_exists(self, memory_id: int) -> bool:
+    def _get_digest(self, memory_id: int) -> Memory | None:
         try:
             mem = self._memory_store.get(int(memory_id))
         except Exception:
-            return False
-        return mem is not None and str(getattr(mem, "kind", "")) == "topic_digest"
+            return None
+        return mem if getattr(mem, "kind", None) == "topic_digest" else None
 
     @staticmethod
     def _drifted(current_size: int, cached_size: Any) -> bool:
@@ -527,7 +534,7 @@ class TopicDigestWorker:
         # memory id so the cluster→digest map and Memory-tab row are stable);
         # otherwise insert a fresh long_term row, skipping dedupe (a digest
         # is intentionally near the topic it summarises).
-        if existing_id is not None and self._digest_exists(existing_id):
+        if existing_id is not None and self._get_digest(existing_id) is not None:
             try:
                 updated = self._memory_store.update(
                     int(existing_id),
@@ -601,7 +608,15 @@ class TopicDigestWorker:
             + "\n" + RULE
         )
         anchor, *others = sources.render_rows(now=self._clock())
-        packet = _USER_TEMPLATE.format(anchor=anchor, context="\n".join(others) or "(none)")
+        # Show specific shared details first. All records remain available for
+        # corrections, and ties keep the original role-balanced order.
+        focus_words = content_words(sources.rows[0].content)
+        related = sorted(zip(sources.rows[1:], others, strict=True),
+                         key=lambda item: len(focus_words & content_words(item[0].content)),
+                         reverse=True)
+        context = "\n".join(line for _, line in related)
+        packet = _USER_TEMPLATE.format(anchor=anchor, context=context or "(none)",
+                                       focus_id=sources.rows[0].id)
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": packet},
@@ -611,7 +626,7 @@ class TopicDigestWorker:
         try:
             stream = self._ollama.chat_stream(
                 messages,
-                options={"num_predict": max_tokens, "temperature": 0.3},
+                options={"num_predict": max_tokens, "temperature": 0.0},
                 model=self._chat_model,
                 stop_event=self._cancel_event,
                 format_json=True,

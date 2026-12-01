@@ -31,10 +31,48 @@ def test_new_schema_stores_only_cited_clauses_not_unchecked_digest_text():
 @pytest.mark.parametrize("text", [
     "Noah reported a headache four weeks ago.",
     "Noah reported a headache one week ago.",
+    "Noah finished the run 11 hours ago.",
+    "Noah set the tiles a few minutes ago.",
+    "Noah put the kiln on an hour ago.",
+    "Noah left 1h 20m ago.",
     "Noah plans an appointment in May next year.",
 ])
 def test_relative_intervals_cannot_enter_stored_summary_clauses(text):
     assert parse_claims(draft(text=text), [row()], timephrase.utcnow()) is None
+
+
+@pytest.mark.parametrize("text", [
+    "Noah left the tiles in the kiln for eleven hours.",
+    "Noah unloaded the kiln two hours after it cooled.",
+    "Noah unloaded the kiln on December 4.",
+])
+def test_stable_durations_and_event_anchors_remain_storable(text):
+    assert parse_claims(draft(text=text), [row(text=text)], timephrase.utcnow())
+
+
+@pytest.mark.parametrize(("link", "ids", "accepted"), [
+    (None, [1], True),
+    ({"source_id": 2, "adds": "the observed result"}, [1, 2], True),
+    ({"source_id": 2}, [1, 2], False),
+    (None, [1, 2], False),
+    ({"source_id": 2, "adds": "a reason"}, [1, 3], False),
+    ({"source_id": 1, "adds": "a reason"}, [1], False),
+    ({"source_id": 9, "adds": "a reason"}, [1], False),
+])
+def test_digest_connects_only_the_evidence_selected_for_the_focus(link, ids, accepted):
+    payload = json.loads(draft(source_ids=ids))
+    payload["connection"] = link
+    result = parse_claims(json.dumps(payload), [row(), row(2), row(3)], timephrase.utcnow())
+    assert bool(result) is accepted
+
+
+def test_verbatim_focus_does_not_gain_extra_support_from_a_retelling():
+    sentence = "Noah reported a headache on November 5."
+    payload = json.loads(draft(text=sentence, source_ids=[1, 2]))
+    payload["connection"] = {"source_id": 2, "adds": "a retelling"}
+    sources = [row(text=sentence), row(2, "Noah recounted the same episode.")]
+    result = parse_claims(json.dumps(payload), sources, timephrase.utcnow())
+    assert result["claims"][0]["source_ids"] == [1]
 
 
 @pytest.mark.parametrize("payload,sources", [

@@ -9,14 +9,19 @@ from app.core.memory.claim_fidelity import refusal
 
 
 RULE = """
-Return {"claims":[{"text":"one complete short sentence", "source_ids":[ID],
+Decide the evidence first. Return {"connection":null, "claims":[{"source_ids":[ID],
+ "text":"one short sentence",
  "scope":"history|current_state|intention|reported_pattern|interpretation|world_knowledge",
  "subject":"user|aiko|relationship|world"}]} with zero, one or two claims.
 Use the source's subject for an individual report. "relationship" means
-something shared by the user and Aiko. Each claim cites one to four shown
-source IDs. Pick the few sources that
-directly establish the detail you want to recall. If a sentence would need
-more citations, narrow it to a specific supported detail. Distinguish historical episodes, a
+something shared by the user and Aiko. For a useful connection, set "connection"
+to {"source_id":ID,"adds":"what this record explains or changes about the focus"}.
+Otherwise keep it null. A separate fact you could append with "and" is not a
+reason or outcome of the focus. Only the cited claims are stored. Start with the
+focus ID. Include one other ID only if it supplies a reason, outcome, exception or correction
+for this focus. Write the sentence from the selected IDs alone. A completed
+action and the reason given for it are history, even if the reason describes
+its intended benefit. Distinguish historical episodes, a
 fresh explicit ongoing state, unresolved intentions and explicitly reported
 patterns. Many notes or promises do not establish recurrence. Do not describe
 old symptoms as an ongoing condition or ignore a later report of resolution.
@@ -27,7 +32,17 @@ applicability is unknown. No hidden extra digest text: only these clauses are st
 Keep advice, unaccepted offers, conditional arrangements and definite commitments
 distinct. The source must support who is expected to act and the relation asserted,
 not merely mention the same future action. Do not turn an interpretation into a
-reported event, or a suggested benefit into an observed outcome.
+reported event, or a suggested benefit into an observed outcome. When a later
+source reports a result, tell it as a result. Only attribute a motive when a
+source gives the person's reason.
+
+Example: focus 41 says Lee replaced a bag clasp. Source 52 says Lee explained
+the new clasp kept that bag shut on trains. Source 63 describes a coat clasp.
+The answer is {"connection":{"source_id":52,"adds":"why Lee replaced the bag clasp"},
+"claims":[{"source_ids":[41,52],"text":"Lee replaced the bag clasp to keep the bag
+shut on trains.","scope":"history","subject":"user"}]}. If source 52 merely
+retells the repair, the answer is {"connection":null,"claims":[{"source_ids":[41],
+"text":"Lee replaced the bag clasp.","scope":"history","subject":"user"}]}.
 """
 
 
@@ -51,13 +66,29 @@ def parse_claims(raw, rows, now):
         start, end = raw.index("{"), raw.rindex("}") + 1
         value = json.loads(raw[start:end])
         claims = value.get("claims")
-        if not isinstance(claims, list) or not 1 <= len(claims) <= 4:
+        if (not rows or not isinstance(claims, list) or not 1 <= len(claims) <= 2
+                or not all(claim_fields_valid(c) for c in claims)):
             return None
         offered = {int(row.id): row for row in rows}
+        focus = rows[0]
+        selected = {int(focus.id)}
+        link = value.get("connection")
+        if link is not None:
+            if (not isinstance(link, dict) or type(link.get("source_id")) is not int
+                    or not isinstance(link.get("adds"), str) or not link["adds"].strip()):
+                return None
+            companion = link["source_id"]
+            if companion in selected or companion not in offered:
+                return None
+            selected.add(companion)
+        if {mid for claim in claims for mid in claim["source_ids"]} != selected:
+            return None
+        # A verbatim focus sentence is supported by the focus alone. Check its
+        # scope against that source after removing the redundant citation.
+        if link and len(claims) == 1 and claims[0]["text"].strip() == focus.content.strip():
+            claims = [dict(claims[0], source_ids=[int(focus.id)])]
         result, validity = [], []
         for claim in claims:
-            if not claim_fields_valid(claim):
-                return None
             text, ids = claim["text"].strip(), claim["source_ids"]
             scope, subject = claim["scope"], claim["subject"]
             if any(mid not in offered for mid in ids):

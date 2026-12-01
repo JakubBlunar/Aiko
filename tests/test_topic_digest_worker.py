@@ -166,7 +166,7 @@ class _FakeOllama:
             if msg.get("role") == "system":
                 self.last_system = msg.get("content", "")
         packet = next(msg["content"] for msg in messages if msg["role"] == "user")
-        mid = int(re.search(r"ID (\d+)", packet).group(1))
+        mid = int(re.search(r"FOCUS MEMORY:\nID (\d+)", packet).group(1))
         first_line = next(line for line in packet.splitlines() if line.startswith(f"ID {mid} "))
         scope = "interpretation" if "source=interpretation" in first_line else "history"
         yield json.dumps({"claims": [{"text": self.digest, "source_ids": [mid],
