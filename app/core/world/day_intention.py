@@ -180,7 +180,7 @@ def _needs(items: list[Any], *, now: datetime) -> list[tuple[str, str]]:
             continue
         if total <= 0 or progress <= 0:
             continue
-        if total - progress <= _NEARLY_DONE_CHAPTERS:
+        if 0 < total - progress <= _NEARLY_DONE_CHAPTERS:
             title = str(state.get("title") or getattr(item, "name", "my book"))
             needs.append(("finish " + title, "read_book"))
             break

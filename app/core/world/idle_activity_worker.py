@@ -517,6 +517,9 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             "key": chain[0].key,
             "summary": summary,
         }
+        for effect in effects:
+            if "reading_spot_choice" in effect:
+                entry["reading_spot_choice"] = effect["reading_spot_choice"]
         if len(chain) > 1:
             entry["keys"] = [b.key for b in chain]
         journalled = append_journal(
@@ -632,6 +635,21 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             "started_at": beat.started_at,
             "interrupted": beat.interrupted,
         }
+        read = next((effect for effect in beat.effects if effect.get("read_at")), None)
+        if read and "reading_spot_choice" in read:
+            entry["reading_spot_choice"] = read["reading_spot_choice"]
+        used_id = beat.used_item_id
+        if read and used_id is not None:
+            book = self._world_store.get_item(used_id)
+            if (book is None or book.location_id != read["location_id"]
+                    or book.state.get("last_read_at") != read["read_at"]
+                    or getattr(book, "updated_at", None) != read.get("version")):
+                used_id = None  # Someone moved or changed it while her book was open.
+            elif beat.interrupted and not read.get("finished"):
+                entry["paused_book"] = {
+                    "id": used_id, "read_at": read["read_at"],
+                    "location_id": getattr(book, "home_location_id", None) or book.location_id,
+                }
         if not append_journal(
             self._kv_get, self._kv_set, entry, max_entries=self._journal_max,
         ):
@@ -641,9 +659,9 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         completed_at = _parse_iso(beat.started_at) or now
         self._note_pursuit(completed_at, chain, summary, beat.effects, closed, beat.choice_receipt)
         in_progress_beat.clear(self._kv_set)
-        self._restore_used_item(getattr(beat, "used_item_id", None))
+        self._restore_used_item(used_id)
         log.info(
-            "away_activity completed: key=%s resumed=%s",
+            "away_activity completed: key=%s interrupted=%s",
             beat.key, beat.interrupted,
         )
         return {
@@ -1266,7 +1284,13 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                     raise
 
         if plan.item_effect is not None:
-            return self._apply_item_effect(plan.item_effect)
+            receipt = self._apply_item_effect(plan.item_effect)
+            if receipt and plan.precomposed and plan.item_effect.action == EFFECT_ADVANCE_BOOK:
+                seats = {loc.id for loc in self._world_store.list_locations()
+                         if loc.slug in {"beanbag", "window_seat"}}
+                if len(seats) >= 2 and plan.aiko_location_id in seats:
+                    receipt["reading_spot_choice"] = plan.aiko_location_id
+            return receipt
         if plan.creation is not None:
             from app.core.world.idle_creations import save_draft
 
@@ -1348,7 +1372,10 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         if updated is None:
             return None
         self._broadcast({"item": updated.to_dict()})
-        result: dict[str, Any] = {"effect": EFFECT_ADVANCE_BOOK}
+        result: dict[str, Any] = {
+            "effect": EFFECT_ADVANCE_BOOK, "read_at": new_state["last_read_at"],
+            "location_id": updated.location_id, "version": getattr(updated, "updated_at", None),
+        }
         if finished:
             result["finished"] = finished
             append_idle_seed(

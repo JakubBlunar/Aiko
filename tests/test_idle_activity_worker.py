@@ -565,6 +565,40 @@ class InProgressBeatTests(unittest.TestCase):
         self.assertTrue(journal[0]["interrupted"])
         self.assertIn("before putting it aside", journal[0]["summary"])
 
+    def test_return_interest_tracks_the_actual_book_and_observed_spot(self):
+        kv = _FakeKV()
+        book = _FakeItem(4, "Driftwood", kind="book", location_id=2, home_location_id=2)
+        world = _FakeWorldStore(items=[book], locations=[
+            _FakeLoc(1, "desk", "desk"), _FakeLoc(2, "shelf", "bookshelf"),
+            _FakeLoc(3, "seat", "beanbag"),
+        ])
+        worker = _make_worker(world=world, kv=kv, cooldown=0, in_progress_ratio=1)
+        worker.force_activity("read_book")
+        worker.run()
+        now = datetime.now(timezone.utc)
+        in_progress_beat.mark_interrupted(kv.set, in_progress_beat.load(kv.get), now)
+        assert worker.run()["interrupted"]
+        assert worker._paused_book([book], now) is book
+        book.location_id = 1
+        assert worker._paused_book([book], now) is None
+        book.location_id = 2
+        assert worker._paused_book([book], now + timedelta(days=4)) is None
+        book.state["progress"] = len(book.state["chapters"])
+        assert worker._paused_book([book], now) is None
+
+    def test_reading_spot_requires_independent_model_choices_and_two_seats(self):
+        from app.core.world.idle_activity_worker import append_journal
+
+        kv = _FakeKV()
+        worker = _make_worker(world=_FakeWorldStore(), kv=kv)
+        seats = [_FakeLoc(2, "seat", "beanbag"), _FakeLoc(3, "window", "window_seat")]
+        for entry in ({"location_id": 3}, {"reading_spot_choice": 3}):
+            append_journal(kv.get, kv.set, entry, max_entries=8)
+        assert worker._usual_reading_spot(seats) is None
+        append_journal(kv.get, kv.set, {"reading_spot_choice": 3}, max_entries=8)
+        assert worker._usual_reading_spot(seats) == 3
+        assert worker._usual_reading_spot(seats[1:]) is None
+
     def test_the_debug_force_opens_a_beat_even_at_ratio_zero(self) -> None:
         # Catching this state by hand is otherwise mostly waiting: a
         # minority outcome whose window must still be open at assembly.

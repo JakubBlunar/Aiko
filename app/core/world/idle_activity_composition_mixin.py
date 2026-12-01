@@ -119,6 +119,9 @@ class ActivityCompositionMixin:
         # so it can write a beat *about* the dry pot or the half-read book
         # instead of inventing generic business around a noun.
         item_names = beat_detail.describe_items_for_prompt(items, now=_utcnow())
+        paused = self._paused_book(items, _utcnow())
+        if paused is not None:
+            item_names += f"\nYou recently set {paused.name} aside mid-read. Returning is optional."
         try:
             can_write = idle_creations.writes_on_day(
                 self._world_store.list_items(), _utcnow(),
@@ -210,7 +213,7 @@ class ActivityCompositionMixin:
             f"It's currently {period}. Your room's spots: {loc_lines}. "
             f"Things around: {item_names}. {home_context}"
             f"{intent_line}{hobby_line}{inspiration}"
-            f"Recently you did: {recent_line} — pick something different. "
+            f"Recently you did: {recent_line}. Variety or a deliberate return can both fit. "
             "You may also write an original short poem, fictional scene, character sketch "
             "or wordplay, or revise one of your own saved writings below. Choose your own "
             "subject; it need not involve the user. A quiet stretch or rest is also fine. "
@@ -223,7 +226,8 @@ class ActivityCompositionMixin:
             + "Choose one small, believable thing to do right now, grounded in "
             "what's actually in the room. Return a JSON object. "
             + "Choose exactly one activity from the listed values. A household choice already "
-            "specifies its target. Use changed_item only for a non-household item action.\n"
+            "specifies its target. For reading, set changed_item to the exact book name "
+            "whose next passage you choose to read. Thinking or resting needs no item.\n"
             '{"activity": "<' + "|".join([*menu, "thinking", "idle", "stretching", "reading",
                                          "making_tea", "watering_plants", "writing"]) + '>", '
             '"location_slug": "<one of the slugs above>", '

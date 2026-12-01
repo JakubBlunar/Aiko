@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.core.world import beat_detail
@@ -35,6 +35,35 @@ log = logging.getLogger("app.idle_activity_worker")
 
 class ActivityCandidatesMixin:
     """Builds the ``key -> ActivityPlan`` map for the current room."""
+
+    def _paused_book(self, books, now):
+        from app.core.world.idle_activity_worker import load_journal
+        from app.core.world.home_drinks import parse_at
+
+        for row in reversed(load_journal(self._kv_get)):
+            note = row.get("paused_book")
+            if not isinstance(note, dict):
+                continue
+            at = parse_at(note.get("read_at"))
+            if at is None or not timedelta(0) <= now - at <= timedelta(days=3):
+                return None
+            return next((book for book in books if book.id == note.get("id")
+                         and book.location_id == note.get("location_id")
+                         and book.state.get("last_read_at") == note.get("read_at")
+                         and available_book_step(book.state) is not None), None)
+        return None
+
+    def _usual_reading_spot(self, locations):
+        from app.core.world.idle_activity_worker import load_journal
+
+        spots = {loc.id for loc in locations if loc.slug in {"beanbag", "window_seat"}}
+        if len(spots) < 2:
+            return None
+        choices = [entry["reading_spot_choice"] for entry in load_journal(self._kv_get)
+                   if entry.get("reading_spot_choice") in spots]
+        if len(choices) >= 2 and choices[-1] == choices[-2]:
+            return choices[-1]
+        return None
 
     def _build_candidates(
         self, user_name: str, now: datetime,
@@ -97,7 +126,14 @@ class ActivityCandidatesMixin:
                     summary=action["summary"], aiko_location_id=action["location_id"],
                     home_action_token=action["token"],
                 )
-        self._add_book(candidates, items, loc_beanbag, loc_bookshelf)
+        self._add_book(candidates, items, loc_beanbag, loc_bookshelf, now)
+        reading = candidates.get("read_book")
+        usual = self._usual_reading_spot(locations) if reading else None
+        if usual and self._rng.random() < 0.6:
+            from dataclasses import replace
+
+            candidates["read_book"] = replace(reading, aiko_location_id=usual,
+                                              move_to_location_id=usual)
         self._add_pet(candidates, items, locations)
 
         # Window — look outside.
@@ -254,6 +290,7 @@ class ActivityCandidatesMixin:
         items: list[Any],
         loc_beanbag: Any,
         loc_bookshelf: Any,
+        now: datetime,
     ) -> None:
         """Curl up with a readable book, retaining its own progress."""
         books = [
@@ -265,7 +302,9 @@ class ActivityCandidatesMixin:
         ]
         if not books:
             return
-        book = books[0] if len(books) == 1 else self._rng.choice(books)
+        book = self._paused_book(books, now)
+        if book is None:
+            book = books[0] if len(books) == 1 else self._rng.choice(books)
         dest_id = (
             loc_beanbag.id if loc_beanbag
             else (loc_bookshelf.id if loc_bookshelf else None)

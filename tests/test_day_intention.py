@@ -77,6 +77,13 @@ class ProposeTests(unittest.TestCase):
         )
         self.assertIn("Welsh", intention.text)
 
+    def test_completed_book_does_not_create_another_finishing_intention(self) -> None:
+        for progress in (16, 17):
+            intention = day_intention.propose(
+                [_book(progress)], now=NOW, hobby="learning Welsh", rng=random.Random(0),
+            )
+            self.assertEqual(intention.beat_key, "hobby")
+
     def test_hobby_is_used_when_the_room_is_content(self) -> None:
         intention = day_intention.propose(
             [_plant("basil", days_dry=0.1)],

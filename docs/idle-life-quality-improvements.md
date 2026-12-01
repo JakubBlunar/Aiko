@@ -92,6 +92,12 @@ requires the actual final supplied passage. Completion phrasing avoids bare
 relative dates. Room maintenance refills an empty pot, replenishes low cookies
 and consolidates food; reading and drinking belong to explicit activities.
 
+An interrupted reading session leaves an optional return for up to three days
+in the existing activity journal. The offer follows the same book, reading
+progress and observed spot. Two independent model selections of the same
+reading seat, with both the window and beanbag available, can gently influence
+the weighted reading plan. Only a fresh reading action advances a passage.
+
 ### Access to her own garden
 
 After at least two hours of quiet absence, the garden worker can visit the known
