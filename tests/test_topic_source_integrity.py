@@ -84,7 +84,29 @@ def test_digest_refreshes_on_an_edit_even_when_cluster_size_is_unchanged(setup):
     assert worker.run()["reused"] == 2
 
 
-def test_cached_relative_age_is_suppressed_then_refreshed_in_place(setup):
+def test_recall_keeps_the_supported_part_of_an_old_digest(setup):
+    db, store, graph = setup
+    worker = _worker(db, graph, store, _FakeOllama("Mira packed the tiles."))
+    worker.run()
+    mid = worker.digest_for_cluster(graph.cluster_id_for(1))
+    row = store.get(mid)
+    receipt = row.metadata["summary_claims"]
+    first = receipt["claims"][0]
+    second = dict(first, text="Mira loaded a van because the tiles were packed.")
+    text = first["text"] + " " + second["text"]
+    revised = dict(receipt, claims=[first, second], text=text)
+    store.update(mid, content=text, metadata={"summary_claims": revised}, metadata_merge=True)
+    recalled = current_digest_text(store.get(mid), store, timephrase.utcnow())
+    assert first["text"] in recalled
+    assert second["text"] not in recalled
+
+
+@pytest.mark.parametrize("stale", [
+    "Mira packed the tiles eleven hours ago.",
+    "Mira packed the tiles because the window was open.",
+    "Mira packed the tiles, followed by loading the van.",
+])
+def test_stale_digest_is_suppressed_then_refreshed_in_place(setup, stale):
     db, store, graph = setup
     model = _FakeOllama("Mira packed the tiles.")
     worker = _worker(db, graph, store, model)
@@ -93,7 +115,6 @@ def test_cached_relative_age_is_suppressed_then_refreshed_in_place(setup):
     mid = worker.digest_for_cluster(cid)
     row = store.get(mid)
     # Simulate the old, accepted receipt with an unchanged source fingerprint.
-    stale = "Mira packed the tiles eleven hours ago."
     receipt = {**row.metadata["summary_claims"], "text": stale}
     receipt["claims"] = [dict(receipt["claims"][0], text=stale)]
     store.update(mid, content=stale, metadata={"summary_claims": receipt}, metadata_merge=True)

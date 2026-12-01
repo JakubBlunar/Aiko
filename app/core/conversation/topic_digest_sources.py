@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from app.core.concepts.concept_support import memory_revision, revision_hash
 from app.core.conversation.digest_fidelity import claim_fields_valid, current_state_fresh
+from app.core.conversation.digest_relations import grounded_relation, has_explicit_relation
 from app.core.conversation.topic_memory_policy import topic_member_eligible
 from app.core.infra import timephrase
 from app.core.memory import promise_lifecycle
@@ -106,6 +107,24 @@ def digest_expired(memory, now):
     return saved is not None and (until is None or until < now)
 
 
+def digest_relations_current(memory, sources):
+    """Revisit just cached digests with unsupported links on normal worker runs."""
+    receipt = (getattr(memory, "metadata", None) or {}).get("summary_claims") or {}
+    claims = receipt.get("claims") if isinstance(receipt, dict) else None
+    if not has_explicit_relation(memory.content) and not (
+        isinstance(claims, list) and any(isinstance(c, dict) and c.get("relation") for c in claims)
+    ):
+        return True
+    if not isinstance(claims, list) or not claims or receipt.get("text") != memory.content:
+        return False
+    rows = {r.id: r for r in sources.rows}
+    return all(
+        claim_fields_valid(c) and all(mid in rows for mid in c["source_ids"])
+        and grounded_relation(c, [rows[mid] for mid in c["source_ids"]])
+        for c in claims
+    )
+
+
 def current_digest_text(memory, store, now, *, source_allowed=None):
     """Project complete, currently supported clauses from the canonical receipt."""
     if getattr(memory, "kind", None) != "topic_digest" or not eligible(memory):
@@ -142,6 +161,8 @@ def current_digest_text(memory, store, now, *, source_allowed=None):
         scope = claim["scope"]
         rows = [sources[mid] for mid in ids]
         if not all(row is not None and _source_live(row, scope, now) for row in rows):
+            continue
+        if not grounded_relation(claim, rows):
             continue
         domains = ", ".join(sorted({memory_origin(row).domain for row in rows}))
         cited = ", ".join(str(mid) for mid in ids)

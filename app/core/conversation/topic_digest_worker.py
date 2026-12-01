@@ -58,7 +58,7 @@ from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
 from app.core.proactive.topic_match import content_words
 from app.core.session.session_text_utils import resolve_user_name
 from app.core.infra import timephrase
-from app.core.conversation.topic_digest_sources import capture_sources
+from app.core.conversation.topic_digest_sources import capture_sources, digest_relations_current
 
 if TYPE_CHECKING:
     from app.core.conversation.topic_graph import TopicGraph
@@ -118,9 +118,15 @@ _SYSTEM_PROMPT = _build_system_prompt()
 _USER_TEMPLATE = (
     "The focus is ID {focus_id}. OTHER RECORDS TO CHECK (some may only share a word):\n"
     "{context}\n\nFOCUS MEMORY:\n{anchor}\n\n"
-    "Summarize the focus in one sentence. Choose at most ONE companion record: "
-    "one that explains the focus, reports its result, or corrects it. Otherwise "
-    "use ONLY the focus. Hearing about an action twice gives no second action, "
+    "Summarize the focus. A companion earns its place only if its own wording "
+    "identifies the same particular action or object AND adds a stated purpose, "
+    "observed result, explicit event order, or correction. In connection.adds, "
+    "quote the words in that record that establish what it adds. Could you "
+    "identify the connection if the recording dates were hidden? A shared "
+    "noun or theme alone leaves two separate stories. "
+    "If the companion just adds 'and another thing', use the focus alone. "
+    "When the connection is supported, preserve the detail in the digest. "
+    "Hearing about an action twice gives no second action, "
     "outcome or confirmation that it continued. Retellings need only the focus ID. "
     "Leave unused records out "
     "of both the text and the citations. Write historical actions in history "
@@ -296,6 +302,7 @@ class TopicDigestWorker:
                 and cached.get("fingerprint") == sources.fingerprint
                 and (digest := self._get_digest(mem_id)) is not None
                 and not timephrase.has_relative_deictic(digest.content)
+                and digest_relations_current(digest, sources)
             ):
                 new_map[cid] = mem_id
                 reused += 1

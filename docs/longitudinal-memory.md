@@ -40,6 +40,17 @@ The writer can keep an event date or a duration. Recording ages such as “11 ho
 are filtered during storage and recall. A cached digest containing stale wording is
 eligible for replacement within the worker's normal batch and retry limits.
 
+An explicit cause or event sequence must be supported by the words of a cited
+account. A record's age dates its recording. Two separate recording dates do
+not establish what happened next. When a historical draft adds a bridge the
+sources do not state, the worker can store the brief, independently cited
+observations in their original wording. If those observations cannot stand alone,
+the existing retry policy applies. When the writer just repeats a companion note
+as its explanation, a shared topic word alone is insufficient to attach it to the
+focus. The focus can still stand on its own. Recall checks older claims against the same
+rule. Unsupported clauses drop out of recall and their digests become eligible
+for refresh on an ordinary worker pass.
+
 Run `python -m scripts.topic_digest_replay --seed 71` with the local worker model
 installed to exercise these rules on fictional clusters. It checks the stored
 citations, recalls the digest two weeks later, and checks reuse without another generation.

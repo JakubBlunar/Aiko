@@ -4,6 +4,9 @@ import re
 from datetime import timedelta
 
 from app.core.infra import timephrase
+from app.core.conversation.digest_relations import (
+    ground_draft_claims, repeats_unanchored_companion, standalone_observation,
+)
 from app.core.memory.memory_origin import memory_origin
 from app.core.memory.claim_fidelity import refusal
 
@@ -18,8 +21,8 @@ something shared by the user and Aiko. For a useful connection, set "connection"
 to {"source_id":ID,"adds":"what this record explains or changes about the focus"}.
 Otherwise keep it null. A separate fact you could append with "and" is not a
 reason or outcome of the focus. Only the cited claims are stored. Start with the
-focus ID. Include one other ID only if it supplies a reason, outcome, exception or correction
-for this focus. Write the sentence from the selected IDs alone. A completed
+focus ID. A companion may supply a purpose, observed outcome, explicit sequence,
+exception or correction for this focus. Write from the selected IDs alone. A completed
 action and the reason given for it are history, even if the reason describes
 its intended benefit. Distinguish historical episodes, a
 fresh explicit ongoing state, unresolved intentions and explicitly reported
@@ -36,11 +39,18 @@ reported event, or a suggested benefit into an observed outcome. When a later
 source reports a result, tell it as a result. Only attribute a motive when a
 source gives the person's reason.
 
-Example: focus 41 says Lee replaced a bag clasp. Source 52 says Lee explained
-the new clasp kept that bag shut on trains. Source 63 describes a coat clasp.
+Treat the link itself as a fact. Keep a stated reason or event order in the
+source's words. Co-occurrence leaves the reason open. Recording times and
+similar settings leave the sequence open. When a companion adds a useful
+detail, you can give each fact its own cited sentence without joining the events.
+If a claim asserts why, a causal effect, or what came next, include "relation":
+"cause" or "order" on that claim, even when the verb alone conveys the connection.
+
+Example: focus 41 says Lee replaced a bag clasp. Source 52 gives Lee's reason:
+"Lee replaced the bag clasp to keep the bag shut on trains." Source 63 describes a coat clasp.
 The answer is {"connection":{"source_id":52,"adds":"why Lee replaced the bag clasp"},
-"claims":[{"source_ids":[41,52],"text":"Lee replaced the bag clasp to keep the bag
-shut on trains.","scope":"history","subject":"user"}]}. If source 52 merely
+"claims":[{"source_ids":[41,52],"text":"Lee replaced the bag clasp to keep the bag shut on trains.",
+"relation":"cause","scope":"history","subject":"user"}]}. If source 52 merely
 retells the repair, the answer is {"connection":null,"claims":[{"source_ids":[41],
 "text":"Lee replaced the bag clasp.","scope":"history","subject":"user"}]}.
 """
@@ -52,6 +62,7 @@ def claim_fields_valid(claim):
     text, ids = claim.get("text"), claim.get("source_ids")
     scope, subject = claim.get("scope"), claim.get("subject")
     return (isinstance(text, str) and 8 <= len(text.strip()) <= 600
+            and claim.get("relation") in (None, "cause", "order")
             and not timephrase.has_relative_deictic(text)
             and isinstance(ids, list) and 1 <= len(ids) <= 4
             and all(type(mid) is int for mid in ids)
@@ -81,12 +92,23 @@ def parse_claims(raw, rows, now):
             if companion in selected or companion not in offered:
                 return None
             selected.add(companion)
-        if {mid for claim in claims for mid in claim["source_ids"]} != selected:
-            return None
         # A verbatim focus sentence is supported by the focus alone. Check its
         # scope against that source after removing the redundant citation.
-        if link and len(claims) == 1 and claims[0]["text"].strip() == focus.content.strip():
+        cited = {mid for claim in claims for mid in claim["source_ids"]}
+        if (link and len(claims) == 1 and int(focus.id) in cited and cited <= selected
+                and claims[0]["text"].strip() == focus.content.strip()):
             claims = [dict(claims[0], source_ids=[int(focus.id)])]
+        elif cited != selected:
+            return None
+        elif (link and all(c["scope"] == "history" for c in claims)
+              and repeats_unanchored_companion(link["adds"], focus, offered[link["source_id"]])):
+            standalone = standalone_observation(focus)
+            if not standalone:
+                return None
+            claims = [standalone]
+        claims = ground_draft_claims(claims, offered, focus)
+        if not claims or not all(claim_fields_valid(c) for c in claims):
+            return None
         result, validity = [], []
         for claim in claims:
             text, ids = claim["text"].strip(), claim["source_ids"]
@@ -139,6 +161,8 @@ def parse_claims(raw, rows, now):
                                 .isoformat() for row in sources)
             result.append({"text": text, "source_ids": sorted(set(ids)),
                            "scope": scope, "subject": subject})
+            if claim.get("relation"):
+                result[-1]["relation"] = claim["relation"]
         return {"version": 1, "claims": result, "valid_until": min(validity) if validity else None,
                 "text": " ".join(item["text"] for item in result)}
     except (ValueError, TypeError, AttributeError, KeyError):

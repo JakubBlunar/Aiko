@@ -75,6 +75,76 @@ def test_verbatim_focus_does_not_gain_extra_support_from_a_retelling():
     assert result["claims"][0]["source_ids"] == [1]
 
 
+@pytest.mark.parametrize(("claim", "account"), [
+    ("Noah closed the blinds because the radio was on.",
+     "Noah closed the blinds and noticed the radio was on."),
+    ("The radio prompted Noah to close the blinds.",
+     "Noah closed the blinds and noticed the radio was on."),
+    ("Noah changed seats because the bus was cold.",
+     "Noah said he did not change seats because the bus was cold."),
+    ("Noah sealed the parcel before weighing it.",
+     "Noah weighed the parcel before sealing it."),
+    ("The ink smudged, causing Noah to discard the print.",
+     "Noah discarded the print. The ink smudged because of a spill on another sheet."),
+])
+def test_digest_preserves_the_account_when_a_draft_changes_the_link(claim, account):
+    value = parse_claims(draft(text=claim), [row(text=account)], timephrase.utcnow())
+    assert value["text"] == account
+    assert value["claims"][0]["source_ids"] == [1]
+
+
+def test_recording_order_does_not_turn_two_events_into_one_sequence():
+    accounts = ["Noah posted a letter at the station.", "Noah bought a map at the station."]
+    sources = [row(1, accounts[0], age=600), row(2, accounts[1], age=1)]
+    payload = json.loads(draft(text="Noah posted a letter, followed by buying a map.",
+                               source_ids=[1, 2]))
+    payload["connection"] = {"source_id": 2, "adds": "what came next"}
+    value = parse_claims(json.dumps(payload), sources, timephrase.utcnow())
+    assert [(c["text"], c["source_ids"]) for c in value["claims"]] == [
+        (accounts[0], [1]), (accounts[1], [2]),
+    ]
+
+
+@pytest.mark.parametrize(("companion", "expected"), [
+    ("Noah bought a ticket to a drum workshop.", {1}),
+    ("The drum stopped rattling after Noah tightened that screw.", {1, 2}),
+    ("Noah tested the drum screw and heard a clean tone.", {1, 2}),
+])
+def test_quoting_a_companion_needs_a_connection_to_this_event(companion, expected):
+    focus = "Noah tightened a screw on his drum."
+    payload = json.loads(draft(text=focus))
+    payload["claims"].append(dict(payload["claims"][0], text=companion, source_ids=[2]))
+    payload["connection"] = {"source_id": 2, "adds": companion}
+    value = parse_claims(json.dumps(payload), [row(1, focus), row(2, companion)],
+                         timephrase.utcnow())
+    assert {mid for claim in value["claims"] for mid in claim["source_ids"]} == expected
+
+
+def test_declared_relation_is_checked_even_when_the_verb_alone_carries_it():
+    source = "Noah tested a felt pad and heard a quieter take."
+    raw = draft(text="The felt pad silenced the recorder.", relation="cause")
+    receipt = parse_claims(raw, [row(text=source)], timephrase.utcnow())
+    assert receipt["text"] == source
+    assert "relation" not in receipt["claims"][0]
+
+
+def test_fallback_requires_a_standalone_account():
+    raw = draft(text="Noah unplugged the cable because the lamp flickered.")
+    for source in ("I unplugged the cable.", "She unplugged the cable.",
+                   "Noah unplugged the cable yesterday."):
+        assert parse_claims(raw, [row(text=source)], timephrase.utcnow()) is None
+
+
+@pytest.mark.parametrize("account", [
+    "Noah closed the blinds because the glare hurt his eyes.",
+    "As a result of a downpour, Noah moved the chairs indoors.",
+    "Noah weighed the parcel, then sealed it.",
+])
+def test_explicit_cause_and_event_order_remain_available(account):
+    value = parse_claims(draft(text=account), [row(text=account)], timephrase.utcnow())
+    assert value["text"] == account
+
+
 @pytest.mark.parametrize("payload,sources", [
     (draft(source_ids=[99]), [row()]),
     (draft(subject="aiko"), [row()]),

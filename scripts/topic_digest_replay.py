@@ -23,8 +23,26 @@ MODEL = "baytout3/qwen3.5-uncensored:9b"
 NOW = datetime(2026, 12, 9, 18, tzinfo=timezone.utc)
 ANCHOR = "Mira clipped a card to the blue tin in her print drawer."
 # Each case declares what the summary needs and which records actually support it.
-# All were recorded eleven hours earlier. No event date was supplied.
+# Recording dates are independent of event dates. No event date was supplied.
 CASES = {
+    "stated_reason": (["Mira moved the reading lamp because the glare hid the pencil marks.",
+                       "Mira filed her pencil drawings.", "Mira lent a friend a lamp."],
+                      {1}, ("lamp", "glare"), ("lent", "filed")),
+    "coincidence": (["Mira moved the reading lamp and noticed pencil marks on the page.",
+                     "Mira filed her pencil drawings.", "Mira lent a friend a lamp."],
+                    {1}, ("lamp",), ("because", "due to", "in order to", "prompted",
+                                      "so that", "to see", "to read", "to inspect", "glare")),
+    "stated_order": (["Mira folded the paper map before sealing the envelope.",
+                      "Mira kept a spare envelope.", "Mira drew a map for a different walk."],
+                     {1}, ("map", "envelope"), ("spare", "different")),
+    "separate_occasions": (["Mira folded a map at the station.",
+                            "Mira sealed an envelope at the station.",
+                            "Mira described the station roof."],
+                           {1}, ("map",), ("envelope", "roof")),
+    "same_occasion": (["Mira folded a map at the station.",
+                       "Mira sealed the envelope after folding that map on the same station visit.",
+                       "Mira described the station roof."],
+                      {1, 2}, ("map", "envelope"), ("roof",)),
     "purpose": ([ANCHOR, "Mira said the card on her blue tin lists the ink mixes inside "
                  "so she can pick a mix without opening it.",
                  "Mira keeps a postcard in the same drawer."],
@@ -62,9 +80,14 @@ def replay(db_path, client, case, reverse_context):
         order = list(range(1, len(records) + 1))
         if reverse_context:
             order[1:] = reversed(order[1:])
-        with timephrase.scoped_now(lambda: NOW - timedelta(hours=11)):
-            ids = {i: store.add(records[i - 1], "event", vector, skip_dedupe=True).id
-                   for i in order}
+        ids = {}
+        for i in order:
+            age = timedelta(hours=11)
+            if ((case == "separate_occasions" and i == 1)
+                    or (case == "same_occasion" and i == 2)):
+                age = timedelta(days=35)
+            with timephrase.scoped_now(lambda age=age: NOW - age):
+                ids[i] = store.add(records[i - 1], "event", vector, skip_dedupe=True).id
         cluster = SimpleNamespace(cluster_id=1, representative_id=ids[1],
                                   size=len(ids), member_ids=list(ids.values()))
         worker = TopicDigestWorker(
@@ -91,12 +114,17 @@ def replay(db_path, client, case, reverse_context):
               and not any(w in body for w in unwanted)
               and all(c["scope"] == "history" and c["subject"] == "user" for c in claims)
               and (case != "duration" or re.search(r"\b(?:eleven|11) hours?\b", body))
+              and (case != "stated_reason" or "because the glare hid" in body)
+              and (case not in {"stated_order", "same_occasion"} or re.search(
+                  r"fold[^.]*\b(?:before|then|followed by)\b[^.]*seal|seal[^.]*after[^.]*fold",
+                  body))
               and not re.search(r"\b(?:ago|december|2026|earlier today)\b", body)
               and recalled and all(c["text"] in recalled for c in claims)
               and cached["reused"] == 1 and len(client.responses) == calls + 1
               and client.responses[-1][1] == "stop")
-        print(case, "PASS" if ok else "CHECK", sorted(cited),
-              row.content if ok else client.responses[-1], flush=True)
+        print(case, "PASS" if ok else "CHECK", sorted(cited), row.content, flush=True)
+        if not ok:
+            print("Model response:", client.responses[-1], flush=True)
         return bool(ok)
 
 
