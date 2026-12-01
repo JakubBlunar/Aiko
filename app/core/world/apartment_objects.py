@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import timedelta
+import hashlib
 import json
 from app.core.world.carry import CARRY_CAP, counts_toward_cap, is_portable
 from app.core.world.home_belongings import active_item, organizer, room_space
@@ -143,4 +144,8 @@ def apply_box_action(conn, action, items, at):
         box.update(last_seen=observed, observed_at=stamp)
         if box["open"]:
             details["contents"] = observed
+    if action.action in {"open_box", "read_card"}:
+        # A replay can start with an identical exterior and a different private interior.
+        observed_data = json.dumps(details, sort_keys=True, ensure_ascii=False).encode()
+        details["observation_sha256"] = hashlib.sha256(observed_data).hexdigest()
     return [item], details

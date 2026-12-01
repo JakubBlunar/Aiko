@@ -154,6 +154,29 @@ def test_recorded_home_executor_replays_only_compatible_snapshot(world, tmp_path
     assert result["reason"] == "snapshot_fingerprint_mismatch"
 
 
+def test_executor_replay_checks_the_actual_parcel_reveal(world, tmp_path):
+    store, db, trace = world
+    box = store.prepare_package({"name": "Paper parcel", "request_key": "test",
+                                 "location_id": store.get_location("desk").id,
+                                 "contents": [{"name": "Wooden rook", "kind": "toy"}]})["id"]
+    before = tmp_path / "before-opening.db"
+    backup(db, before)
+    worker = IdleAwayActivityWorker(world_store=store, kv_get=db.kv_get, kv_set=db.kv_set,
+                                    user_display_name_provider=lambda: "Mira", rng=random.Random(4))
+    worker.force_activity("home_open_box")
+    assert worker.run()["fired"] == 1
+    run_id = trace.history(kind="plan_ready")["events"][0]["run_id"]
+    manifest = replay_manifest(trace.decision(run_id)["events"], store)
+    path = tmp_path / "open.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert run_child(before, "--replay", str(path))["status"] == "matched"
+    with closing(sqlite3.connect(before)) as conn, conn:
+        conn.execute("UPDATE world_items SET name='Wooden hare' WHERE id IN "
+                     "(SELECT item_id FROM world_box_contents WHERE box_id=?)", (box,))
+    changed = run_child(before, "--replay", str(path))
+    assert changed["status"] == "diverged" and changed["field"] == "observation_sha256"
+
+
 def test_saved_writing_replay_checks_exact_revision_and_missing_work(world, tmp_path):
     store, db, trace = world
     before = tmp_path / "before-writing.db"

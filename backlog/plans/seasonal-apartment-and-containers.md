@@ -4,6 +4,8 @@ Implemented on 1 December 2026. The original design and acceptance cases follow.
 
 The [fictional replay](../../scripts/apartment_replay.py) compares available, moved and finished books, ordinary and shared openings, and invitations to share a saved passage. The [apartment integration tests](../../tests/test_seasonal_apartment.py) cover private authoring, observation, concurrent actions, scene travel, restart and seasonal rollover. Ordinary use across a real holiday remains an observation opportunity.
 
+On local `qwen3.5:9b` with seed 71, the final replay chose to open the ordinary parcel and arrange a decoration when the parcel was reserved for a shared opening. It chose tea when the book was in another scene or finished. It quoted the selected sentence on request and followed the festival story on the unrelated turn. The [recorded executor replay](../../tests/test_idle_life_simulation.py) also checks the actual discovery when two snapshots have identical wrapping.
+
 ## What the apartment already does
 
 | Existing behavior | Implication |
