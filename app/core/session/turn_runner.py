@@ -119,6 +119,11 @@ _RESPOND_DIRECTLY_SCHEMA: dict[str, Any] = {
 }
 
 
+def _tool_failure_content(detail: str) -> str:
+    """Keep the dispatch outcome visible to the model alongside any partial result."""
+    return json.dumps({"ok": False, "error": detail}, ensure_ascii=False)
+
+
 # Stable header fragments emitted by ``app.core.tasks.cue_render``. When
 # one is present in the system prompt a finished-task result is already
 # in front of the model, so we relax ``tool_choice`` from "required" to
@@ -1788,14 +1793,16 @@ class TurnRunner:
                     messages.append({
                         "role": "tool", "name": call.name,
                         "tool_call_id": tool_call_ids[idx],
-                        "content": argument_error,
+                        "content": _tool_failure_content(argument_error),
                     })
                     continue
                 if strict_allow and call.name not in (allow or set()):
                     messages.append({
                         "role": "tool", "name": call.name,
                         "tool_call_id": tool_call_ids[idx],
-                        "content": "Tool unavailable in this read-only recall pass.",
+                        "content": _tool_failure_content(
+                            "Tool unavailable in this read-only recall pass."
+                        ),
                     })
                     continue
                 if self._on_tool_call is not None:
@@ -1818,7 +1825,9 @@ class TurnRunner:
                     "role": "tool",
                     "tool_call_id": tool_call_ids[idx],
                     "name": result.name,
-                    "content": result.content,
+                    "content": (
+                        result.content if result.ok else _tool_failure_content(result.content)
+                    ),
                 }
                 messages.append(tool_msg)
                 log.info(

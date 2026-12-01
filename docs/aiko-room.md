@@ -425,7 +425,7 @@ documented under [Garden](#garden-living-plants-outside-the-apartment):
 | `move_to` | Walk to a different spot in the *current* scene. Fuzzy slug/name match. |
 | `go_to_scene` | Travel by saved slug or scene name. A unique spelling variant can omit apostrophes, spaces or separators. Ambiguous fragments leave Aiko where she is. Items stay put and carried items come along. |
 | `change_posture` | Change posture and/or activity (sitting → lying, watching_screens → reading). Both vocabularies are validated. |
-| `inspect_item` | Detailed read of one item (description, current state, quantity remaining). |
+| `inspect_item` | Returns the item's slug, description, recorded state, quantity where applicable, location and whether Aiko can reach it. A distant plant includes the call she can choose if she wants to walk over and water it. Inspection leaves her where she is. |
 | `consume_item` | Decrement a consumable's quantity. Refuses politely on non-consumables ("the lamp isn't something you can consume"). The row is deleted at quantity zero. |
 | `water_plant` / `plant_seed` / `harvest_plant` | The garden loop. Each takes a plant/seed name and is restricted to rows of that `kind`, so `lavender` can't resolve to the cooking sprigs in the kitchenette. |
 | `take_item` | Pick up one pocketable thing (food / book / toy / keepsake / seed). Cap 2 excluding seeds; furniture and gadgets stay put. |
@@ -436,6 +436,10 @@ documented under [Garden](#garden-living-plants-outside-the-apartment):
 
 Each tool description includes the same "only when natural" tonal
 nudge so Aiko doesn't spray tool calls.
+
+When a chat tool call fails, the next model pass receives `{"ok": false, "error": "..."}`.
+The error describes the outcome, including any completed movement, so Aiko can
+choose a corrected call if a tool round remains or explain what happened.
 
 ### How item names are resolved
 
@@ -731,7 +735,7 @@ Three new agent tools alongside the original five in
 
 | Tool | What it does |
 |---|---|
-| `water_plant` | Refreshes `state.last_watered_at` + clears `days_dry`. Requires Aiko to be in the same location as the target plant (so she can't water her basil from the bookshelf). Refuses non-plant items politely. |
+| `water_plant` | Refreshes `state.last_watered_at` and clears `days_dry` for a carried plant or one at Aiko's current spot. She can supply the plant's exact `location_slug` as `walk_to` to walk there and water in one call. This uses the ordinary room movement path and checks the plant is still there after she arrives. |
 | `plant_seed` | Consumes a `kind == "seed"` from inventory and creates a fresh `kind == "plant"` row at the chosen location (default `garden`), `stage="sprout"`, with `lifecycle` / `produce_species` pulled from `_SPECIES_CATALOG`. |
 | `harvest_plant` | Refuses unless `stage == "mature"`. Delegates to `WorldStore.harvest_plant(item.id)`: spawns a `kind == "food"` item with the species' produce name + a quantity from the species' range, location = `kitchenette` (or any other location / inventory as fallback). **Annual** plants are deleted and a fresh seed of the same species drops into inventory. **Perennial** plants reset to `stage="growing"` so the same plant bears another crop. |
 

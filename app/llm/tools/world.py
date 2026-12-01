@@ -51,7 +51,7 @@ from app.core.infra import timephrase
 
 if TYPE_CHECKING:
     from app.core.session.session_controller import SessionController
-    from app.core.world.world_store import Item, Location
+    from app.core.world.world_store import Item, Location, WorldStore
 
 
 log = logging.getLogger("app.tools.world")
@@ -61,6 +61,7 @@ _BOOK_PASSAGE_CHARS = 2000
 def _format_item(item: "Item") -> dict[str, Any]:
     payload: dict[str, Any] = {
         "name": item.name,
+        "slug": item.slug,
         "kind": item.kind,
         "description": item.description,
     }
@@ -150,6 +151,7 @@ def _not_found(
 def _format_location(loc: "Location", *, items: list["Item"]) -> dict[str, Any]:
     return {
         "name": loc.name,
+        "slug": loc.slug,
         "description": loc.description,
         "items": [_format_item(i) for i in items],
     }
@@ -482,9 +484,8 @@ class InspectItemTool:
                     "item": {
                         "type": "string",
                         "description": (
-                            "The item, e.g. 'cookies', 'plush blanket'. "
-                            "Fuzzy matched, so extra adjectives and "
-                            "plurals are fine."
+                            "Use the item's slug from your surroundings when known, "
+                            "or its short name."
                         ),
                     },
                     "passage": {
@@ -524,7 +525,14 @@ class InspectItemTool:
             else None
         )
         out = _format_item(item)
-        out["location"] = loc.name if loc is not None else "carried"
+        out["location"] = loc.name if loc is not None else None
+        if item.location_id is None:
+            out["location"] = "carried"
+        if loc is not None:
+            out["location_slug"] = loc.slug
+        out["within_reach"] = _within_reach(store, item)
+        if item.kind == "plant" and loc is not None and out["within_reach"] is False:
+            out["if_you_choose_to_water"] = _watering_call(loc, item)
         from app.core.world.home_sketches import inspect_sketch, sketchbook_state
 
         if sketchbook_state(item) is not None:
@@ -691,6 +699,21 @@ class ConsumeItemTool:
 # ── water_plant ─────────────────────────────────────────────────────────
 
 
+def _within_reach(store: "WorldStore", item: "Item") -> bool | None:
+    if item.location_id is None:
+        return True  # carried
+    try:
+        here = store.get_state().location_id
+    except Exception:
+        log.warning("Could not read Aiko's location for item reach", exc_info=True)
+        return None
+    return here == item.location_id if here is not None else None
+
+
+def _watering_call(loc: "Location", item: "Item") -> dict[str, Any]:
+    return {"name": "water_plant", "arguments": {"plant": item.slug, "walk_to": loc.slug}}
+
+
 class WaterPlantTool:
     """Refresh a plant's ``last_watered_at`` so growth stays on track."""
 
@@ -701,16 +724,19 @@ class WaterPlantTool:
         return ToolSchema(
             name="water_plant",
             description=(
-                "Water a specific plant you can see in your current "
-                "location. Use when the user mentions a plant, when you "
-                "noticed something looked dry, or when your reply "
-                "narrates watering. Refuses non-plant items politely. "
-                "Use sparingly — the garden worker already keeps things "
-                "alive during quiet windows."
+                "Water a plant you are carrying or standing beside when you intend "
+                "to water it. inspect_item can check its recorded condition from "
+                "any spot in this scene. To walk over and water it in one action, "
+                "pass its location_slug as walk_to. Omit walk_to to stay where you are. "
+                "The garden worker also tends plants during quiet windows."
             ),
             parameters={
                 "type": "object",
                 "properties": {
+                    "walk_to": {
+                        "type": "string", "minLength": 1,
+                        "description": "Optional exact spot slug in this scene to visit and water.",
+                    },
                     "plant": {
                         "type": "string",
                         "description": (
@@ -735,25 +761,54 @@ class WaterPlantTool:
             raise _not_found(
                 "water_plant", target, store, noun="plant", kinds=("plant",)
             )
-        # Aiko has to be in the same location as the plant. Carried
-        # plants (no location) are watered freely.
-        if item.location_id is not None:
-            try:
-                state = store.get_state()
-            except Exception:
-                state = None
-            if state is not None and state.location_id != item.location_id:
+        reachable = _within_reach(store, item)
+        if reachable is None:
+            raise ToolError("water_plant: couldn't verify your location. The plant wasn't watered.")
+        destination = arguments.get("walk_to")
+        loc = store.get_location_by_id(item.location_id) if item.location_id is not None else None
+        if destination is not None and (
+            loc is None or loc.slug != destination or loc.scene_id != store.current_scene_id()
+        ):
+            raise ToolError("water_plant: plant isn't at that spot. Inspect its current location.")
+        moved_to = None
+        if not reachable:
+            if loc is None:
+                raise ToolError("water_plant: can't locate the plant within this scene.")
+            if destination is None:
+                call = json.dumps(_watering_call(loc, item), ensure_ascii=False)
                 raise ToolError(
-                    f"water_plant: you aren't near {item.name} right now."
+                    f"water_plant: {item.name} is at {loc.name} and wasn't watered. "
+                    f"If you choose to walk over and water it, use {call}"
                 )
-        updated = store.water_plant(item.id)
+            if self._session.update_world_state(location_id=loc.id) is None:
+                raise ToolError("water_plant: move failed. The plant wasn't watered.")
+            moved_to = loc.slug
+        try:
+            if moved_to is not None:
+                current = store.find_item(item.slug, kinds=("plant",))
+                if (current is None or current.id != item.id or current.location_id != loc.id
+                        or not _within_reach(store, current)):
+                    raise ToolError(
+                        f"water_plant: moved to {moved_to}, but the plant is out of reach."
+                    )
+            updated = store.water_plant(item.id)
+        except ToolError:
+            raise
+        except Exception as exc:
+            if moved_to:
+                raise ToolError(
+                    f"water_plant: moved to {moved_to}, but couldn't confirm watering."
+                ) from exc
+            raise
         if updated is None:
-            raise ToolError(f"water_plant: failed to water {item.name}")
+            prefix = f"moved to {moved_to}, but " if moved_to else ""
+            raise ToolError(f"water_plant: {prefix}failed to water {item.name}")
         self._session._notify_world({"item": updated.to_dict()})
         return json.dumps(
             {
                 "ok": True,
                 "name": item.name,
+                **({"moved_to": moved_to} if moved_to else {}),
                 "stage": str((updated.state or {}).get("stage", "")),
             },
             ensure_ascii=False,

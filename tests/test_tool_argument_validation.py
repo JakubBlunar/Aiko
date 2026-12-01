@@ -1,5 +1,6 @@
 """Invalid model calls must be repairable without executing their tool."""
 
+import json
 from unittest.mock import MagicMock
 
 import pytest
@@ -98,6 +99,6 @@ def test_model_can_repair_invalid_call_and_execute_no_argument_tool_once():
     runner._maybe_run_tool_pass(messages, stop_requested=None, max_rounds=3)
     tool.run.assert_called_once_with({})
     results = [m for m in messages if m["role"] == "tool"]
-    assert [(m["tool_call_id"], m["content"]) for m in results] == [
-        ("bad", "Invalid JSON object."), ("repaired", "done"),
-    ]
+    assert [m["tool_call_id"] for m in results] == ["bad", "repaired"]
+    assert json.loads(results[0]["content"]) == {"ok": False, "error": "Invalid JSON object."}
+    assert results[1]["content"] == "done"

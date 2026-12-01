@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.world_store import WorldStore
@@ -333,6 +334,112 @@ class ConsumeItemTests(unittest.TestCase):
 
 
 class WaterPlantTests(unittest.TestCase):
+    def test_remote_inspection_can_lead_to_walking_and_watering_in_two_rounds(self) -> None:
+        from app.llm.chat_client import ChatResponse, ChatToolCall
+        from app.llm.tools.base import ToolRegistry
+        from tests.test_turn_runner_tool_pass import _build_runner
+
+        h = _Harness()
+        self.addCleanup(h.cleanup)
+        store = h._world_store
+        shelf = store.find_location("bookshelf")
+        plant, _ = store.add_item(name="pot of mint", slug="spearmint_pot", kind="plant",
+                                  location_id=shelf.id, state={"days_dry": 3})
+        registry = ToolRegistry()
+        for tool in (InspectItemTool(h), MoveToTool(h), WaterPlantTool(h)):
+            registry.register(tool)
+        runner, client, _ = _build_runner()
+        runner.set_tool_registry(registry)
+        client.tool_pass_round_limit = lambda _model: 2
+        messages = [{"role": "user", "content": "Check the mint and water it if it's dry."}]
+
+        def choose(history, **kwargs):
+            if history[-1]["role"] == "user":
+                return ChatResponse("", [ChatToolCall("inspect_item", {"item": plant.name})])
+            inspected = json.loads(history[-1]["content"])
+            self.assertFalse(inspected["within_reach"])
+            self.assertEqual(inspected["location_slug"], shelf.slug)
+            self.assertEqual(inspected["slug"], plant.slug)
+            self.assertEqual(store.get_item(plant.id).state["days_dry"], 3)
+            self.assertNotEqual(store.get_state().location_id, shelf.id)
+            return ChatResponse("", [ChatToolCall(**inspected["if_you_choose_to_water"])])
+
+        client.chat_with_tools.side_effect = choose
+        runner._maybe_run_tool_pass(messages, stop_requested=None)
+        outputs = [m for m in messages if m["role"] == "tool"]
+        self.assertEqual([m["name"] for m in outputs], ["inspect_item", "water_plant"])
+        self.assertTrue(json.loads(outputs[-1]["content"])["ok"])
+        self.assertEqual(json.loads(outputs[-1]["content"])["moved_to"], shelf.slug)
+        self.assertEqual(store.get_state().location_id, shelf.id)
+        self.assertEqual(store.get_item(plant.id).state["days_dry"], 0)
+        self.assertEqual(len(h.world_patches), 1)
+
+    def test_failed_watering_identifies_the_actual_destination_and_preserves_state(self) -> None:
+        from app.llm.tools.base import ToolError
+
+        h = _Harness()
+        self.addCleanup(h.cleanup)
+        store = h._world_store
+        plant = store.find_item("basil", kinds=("plant",))
+        original_state = dict(plant.state)
+        here = store.get_state().location_id
+        with self.assertRaisesRegex(ToolError, "wasn't watered") as error:
+            WaterPlantTool(h).run({"plant": plant.slug})
+        self.assertIn(store.get_location_by_id(plant.location_id).name, str(error.exception))
+        self.assertIn(plant.slug, str(error.exception))
+        with self.assertRaisesRegex(ToolError, "isn't at that spot"):
+            WaterPlantTool(h).run({"plant": plant.slug, "walk_to": "bookshelf"})
+        with patch.object(h, "update_world_state", return_value=None):
+            with self.assertRaisesRegex(ToolError, "move failed"):
+                WaterPlantTool(h).run({"plant": plant.slug, "walk_to": "garden"})
+        with (
+            patch.object(store, "find_item", return_value=plant),
+            patch.object(store, "get_state", side_effect=RuntimeError("unavailable")),
+        ):
+            with self.assertRaisesRegex(ToolError, "verify your location"):
+                WaterPlantTool(h).run({"plant": plant.slug})
+        self.assertEqual(store.get_item(plant.id).state, original_state)
+        self.assertEqual(store.get_state().location_id, here)
+        self.assertFalse(getattr(h, "world_patches", []))
+
+    def test_walk_reports_partial_result_if_plant_was_moved(self) -> None:
+        from app.llm.tools.base import ToolError
+
+        h = _Harness()
+        self.addCleanup(h.cleanup)
+        store = h._world_store
+        plant = store.find_item("basil", kinds=("plant",))
+        original_state = dict(plant.state)
+        start = store.get_state().location_id
+        destination = store.get_location_by_id(plant.location_id)
+        move = h.update_world_state
+
+        def move_while_plant_is_relocated(**kwargs):
+            arrived = move(**kwargs)
+            store.update_item(plant.id, location_id=start)
+            return arrived
+
+        with patch.object(h, "update_world_state", side_effect=move_while_plant_is_relocated):
+            with self.assertRaisesRegex(ToolError, f"moved to {destination.slug}"):
+                WaterPlantTool(h).run({"plant": plant.slug, "walk_to": destination.slug})
+        self.assertEqual(store.get_state().location_id, destination.id)
+        self.assertEqual(store.get_item(plant.id).state, original_state)
+
+    def test_walking_to_water_never_leaves_the_current_scene(self) -> None:
+        from app.llm.tools.base import ToolError
+
+        h = _Harness()
+        self.addCleanup(h.cleanup)
+        store = h._world_store
+        plant = store.find_item("basil", kinds=("plant",))
+        original_state = dict(plant.state)
+        room = store.add_scene(name="Mira's room")
+        GoToSceneTool(h).run({"scene": room.slug})
+        with self.assertRaisesRegex(ToolError, "no plant matching"):
+            WaterPlantTool(h).run({"plant": plant.slug, "walk_to": "garden"})
+        self.assertEqual(store.current_scene_id(), room.id)
+        self.assertEqual(store.get_item(plant.id).state, original_state)
+
     def test_water_plant_updates_state(self) -> None:
         h = _Harness()
         # seed_default already installs the garden so basil_seedling exists.
@@ -340,6 +447,9 @@ class WaterPlantTests(unittest.TestCase):
         # Move Aiko to the garden so the "must be in same location" check passes.
         garden = h._world_store.get_location("garden")
         h._world_store.set_state(location_id=garden.id)
+        inspected = json.loads(InspectItemTool(h).run({"item": "basil_seedling"}))
+        self.assertTrue(inspected["within_reach"])
+        self.assertNotIn("if_you_choose_to_water", inspected)
         result = json.loads(tool.run({"plant": "basil"}))
         self.assertTrue(result["ok"])
         plant = h._world_store.find_item("basil_seedling")

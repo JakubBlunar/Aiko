@@ -298,6 +298,8 @@ def test_room_visit_and_prose_retry_use_one_structured_move(destination, ok, rep
         if ok:
             assert json.loads(travel["content"])["slug"] == room.slug
         else:
-            assert "no unique scene" in travel["content"]
+            failure = json.loads(travel["content"])
+            assert failure["ok"] is False
+            assert "no unique scene" in failure["error"]
     finally:
         h.cleanup()
