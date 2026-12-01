@@ -94,9 +94,13 @@ def test_pending_legacy_question_acquires_scope_without_rewriting_it(tmp_path):
 @pytest.mark.parametrize("verdict,accepted", [(True, True), (False, False), (None, False),
                                             ("true", False), (1, False)])
 def test_scoped_research_must_pass_relevance_before_saving_or_resolving(verdict, accepted):
-    output = {"answer": "Use a shared horizon for the roof's vanishing points.",
-              "confidence": .9, "source_indices": [0], "project_relevant": verdict}
+    passage = "Use a shared horizon for the roof's vanishing points."
+    output = {"answer": passage, "supporting_quote": passage, "answers_question": True,
+              "claim_scope": "stable", "confidence": .9, "source_indices": [0],
+              "project_relevant": verdict}
     env = _build_world(answer_json=output)
+    env["web_search"].payload = {"results": [
+        {"title": "Sketching a roof", "url": "https://example.org/sketch", "snippet": passage}]}
     store = env["memory_store"]
     scope = {"artifact": "a skyline sketch", "description": "rooftop perspective",
              "kind": "making"}
