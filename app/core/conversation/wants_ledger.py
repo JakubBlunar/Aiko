@@ -619,6 +619,10 @@ def render_block(
         substance_first=substance_first,
     )
     if strongest is not None:
+        if strongest.source == "goal":
+            return (f"Something you've been wanting: {strongest.text}. "
+                    "Weigh what has changed and where the conversation is going. "
+                    "You can leave this in the background.")
         days = age_days(strongest, now)
         if days >= 2:
             since = f"for about {int(round(days))} days"

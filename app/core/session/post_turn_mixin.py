@@ -2231,6 +2231,9 @@ class PostTurnMixin(PostTurnHelpersMixin):
                                 )
                                 state = _wl.mark_acted(state, want_id, now)
                                 if want is not None:
+                                    if want.source == "goal":
+                                        chat_db.kv_set("goal_invitation.handled." + want.source_ref,
+                                                       now.isoformat())
                                     log.info(
                                         "wants-ledger acted: id=%s "
                                         "source=%s pressure=%.2f text=%s",
@@ -2293,6 +2296,10 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # stale pending stamp behind.
         pending_open = getattr(self, "_pending_thread_open", None)
         self._pending_thread_open = None
+        if pending_open and pending_open.get("goal_ref") and telemetry is not None:
+            block = "initiative_block" if pending_open["source"] == "initiative" else "wants_block"
+            if not (getattr(telemetry, "block_chars", None) or {}).get(block):
+                pending_open = None
         if (
             pending_open is not None
             and agent_settings is not None
@@ -2309,24 +2316,36 @@ class PostTurnMixin(PostTurnHelpersMixin):
                 if topic:
                     embedding = None
                     embedder = getattr(self, "_embedder", None)
-                    if embedder is not None:
+                    goal_ref = pending_open.get("goal_ref")
+                    if goal_ref:
+                        from app.core.goals.goal_conversation import goal_opening
+
+                        opening = goal_opening(self, pending_open, assistant_text or "")
+                        if opening is None:
+                            topic = ""
+                        else:
+                            topic, embedding = opening
+                    elif embedder is not None:
                         try:
                             embedding = embedder.embed(topic)
                         except Exception:
                             embedding = None
-                    self._owned_thread = _town.OwnedThread(
-                        topic=topic,
-                        source=str(
-                            pending_open.get("source") or "initiative"
-                        ),
-                        embedding=embedding,
-                    )
-                    log.info(
-                        "thread-ownership stamp: source=%s embedded=%s "
-                        "topic=%s",
-                        self._owned_thread.source,
-                        embedding is not None,
-                        topic[:80],
-                    )
+                    if topic:
+                        self._owned_thread = _town.OwnedThread(
+                            topic=topic,
+                            source=str(
+                                pending_open.get("source") or "initiative"
+                            ),
+                            embedding=embedding,
+                            goal_ref=goal_ref,
+                            want_id=pending_open.get("want_id"),
+                        )
+                        log.info(
+                            "thread-ownership stamp: source=%s embedded=%s "
+                            "topic=%s",
+                            self._owned_thread.source,
+                            embedding is not None,
+                            topic[:80],
+                        )
             except Exception:
                 log.debug("thread ownership stamp raised", exc_info=True)

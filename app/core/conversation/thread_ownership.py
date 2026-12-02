@@ -101,6 +101,8 @@ class OwnedThread:
     stake: float = 1.0
     returns_used: int = 0
     last_cosine: float | None = None
+    goal_ref: str | None = None
+    want_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

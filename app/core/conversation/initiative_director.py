@@ -160,6 +160,7 @@ def render_block(
     want_text: str | None,
     *,
     user_display_name: str = "them",
+    optional_goal: bool = False,
 ) -> str:
     """Format the one-turn directive.
 
@@ -169,6 +170,9 @@ def render_block(
     politely and asking a follow-up back is NOT enough this turn.
     """
     name = user_display_name or "them"
+    if optional_goal:
+        return (f"Something you care about: {want_text}. Follow {name}'s story. "
+                "If this gives you something specific to add, you can share it or act quietly.")
     if want_text:
         middle = (
             f"You have something queued that fits: {want_text}. Use this "

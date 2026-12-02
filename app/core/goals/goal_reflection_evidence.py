@@ -19,7 +19,12 @@ def context(goal, goal_store, session_key=None):
     recent = store.list_recent(limit=96)
     selected = [row for row in goal_store.list_progress(goal.id)[:4]
                 if (row.metadata or {}).get("source") != "worker"]
+    from app.core.goals.goal_progress_view import timely_source
+
+    now = timephrase.utcnow()
     for row in recent:
+        if not timely_source(row, now, goal.content):
+            continue
         if row.id == goal.id or row.kind in {
             "goal", "goal_progress", "reflection", "diary", "topic_digest", "pre_thought",
             "open_question", "knowledge_gap", "callback",

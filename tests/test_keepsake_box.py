@@ -150,6 +150,65 @@ def test_parallel_writes_remain_available_through_older_pages(room):
     assert older["next_before_id"] is None
 
 
+def test_chat_recognizes_an_existing_slip_and_can_keep_a_distinct_perspective(room):
+    store, _ = room
+    tool = LeaveKeepsakeNoteTool(MagicMock(_world_store=store))
+    line = "We drew the blue boat on the postcard while the soup cooled."
+    first = json.loads(tool.run({"text": line}))
+    same = json.loads(tool.run({"text": line.replace("the blue", "a blue")}))
+    assert not same["saved"] and same["distinct_from_note_id"] == first["note_id"]
+    different = line + " I loved the wobbly sail."
+    review = json.loads(tool.run({"text": different}))
+    assert review["status"] == "review_similar_note" and review["existing_note"] == line
+    assert json.loads(tool.run({"text": different,
+                                "distinct_from_note_id": first["note_id"]}))["saved"]
+    store.add_keepsake_note(line, author="user")
+    assert store.keepsake_note_counts() == {"total": 3, "aiko": 2, "user": 1}
+
+
+def test_goal_grounding_uses_the_world_and_only_an_active_invitation_opens_tools(room):
+    from types import SimpleNamespace
+    from app.core.goals.goal_conversation import BOX_OFFER, box_context
+    from app.core.session.tool_pass_gate import GateContext, select_active_tool_names
+    from app.core.session.tool_pass_gate import should_run_tool_pass
+
+    store, _ = room
+    host = SimpleNamespace(_world_store=store)
+    store.add_keepsake_note("The paper boat made it across.", author="aiko")
+    assert not box_context(host, "Learn pottery")
+    quiet = box_context(host, "Build shared memories together")
+    assert "box" in quiet and "paper boat" not in quiet and BOX_OFFER not in quiet
+    offered = box_context(host, "Build shared memories together", include_note=True)
+    assert BOX_OFFER in offered and "paper boat" in offered
+    tools = ["leave_keepsake_note", "read_keepsake_notes", "get_time"]
+    decision = should_run_tool_pass("That made me smile.", tools,
+                                    context=GateContext(keepsake_offer=True))
+    assert decision.reason == "keepsake_offer"
+    assert select_active_tool_names(decision, tools) == set(tools[:2])
+
+
+def test_saving_a_note_settles_only_its_goal_even_without_a_spoken_claim(room):
+    from types import SimpleNamespace
+    from app.core.conversation import wants_ledger as wl
+
+    world, path = room
+    db = ChatDatabase(path)
+    goals = [SimpleNamespace(id=1, content="Keep shared memories with Liv"),
+             SimpleNamespace(id=2, content="Learn to sail")]
+    host = SimpleNamespace(_world_store=world, _chat_db=db, _notify_world=lambda _: None,
+                           _goal_store=SimpleNamespace(list_active=lambda: goals))
+    state = wl.LedgerState()
+    for row in goals:
+        state, _ = wl.add_want(state, text=row.content, source="goal", source_ref=f"goal:{row.id}",
+                               kind="steer", now=NOW)
+    db.kv_set(wl.KV_WANTS_LEDGER, wl.serialize(state))
+    assert json.loads(LeaveKeepsakeNoteTool(host).run({"text": "The paper boat."}))["saved"]
+    assert [w.source_ref for w in wl.deserialize(db.kv_get(wl.KV_WANTS_LEDGER)).wants] == [
+        "goal:2"]
+    assert db.kv_get("goal_invitation.handled.goal:1")
+    db._get_conn().close()
+
+
 def test_followup_receipts_count_both_turns_without_opening_slips(room):
     store, _ = room
     session = MagicMock(_world_store=store)

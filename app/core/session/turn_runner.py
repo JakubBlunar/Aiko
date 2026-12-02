@@ -324,6 +324,7 @@ class TurnRunner:
         # tool — follow-ups like "and the other folder?" carry no
         # tool-shaped token of their own, so the gate lets them through.
         self._last_turn_dispatched_tool = False
+        self._last_keepsake_slip: tuple[str, str] | None = None
         # One-shot MCP bypass (``force_tool_pass``): consumed on the
         # next turn whether or not the pass dispatches anything.
         self._tool_gate_force_next = False
@@ -791,7 +792,7 @@ class TurnRunner:
                 try:
                     tool_usage = self._maybe_run_tool_pass(
                         messages, stop_requested=stop_requested, allow=allow,
-                        strict_allow=gate_decision.reason == "premise_recall",
+                        strict_allow=gate_decision.reason in {"premise_recall", "keepsake_offer"},
                         session_key=session_key,
                         on_tts_chunk=on_tts_chunk,
                     )
@@ -807,6 +808,7 @@ class TurnRunner:
                 # continuity flag for the NEXT turn clears here
                 # (``_maybe_run_tool_pass`` owns it on the run path).
                 self._last_turn_dispatched_tool = False
+                self._last_keepsake_slip = None
                 self._tool_gate_skips += 1
             # Cost of the tool-schema payload on the decision pass (0 when
             # skipped). Rides a different LLM call than the streamed reply,
@@ -1519,6 +1521,8 @@ class TurnRunner:
             tool_names = (
                 list(registry.names()) if registry is not None else []
             )
+            from app.core.goals.goal_conversation import BOX_OFFER
+
             decision = should_run_tool_pass(
                 user_text,
                 tool_names,
@@ -1529,6 +1533,10 @@ class TurnRunner:
                     last_turn_dispatched_tool=self._last_turn_dispatched_tool,
                     tasks_active=tasks_active,
                     force=force,
+                    keepsake_offer=any(
+                        msg.get("role") == "system" and f"\n{BOX_OFFER} " in msg.get("content", "")
+                        for msg in messages if isinstance(msg.get("content"), str)
+                    ),
                     recall_need=bool(need) and need_key != self._information_need_seen,
                 ),
                 extra_families=self._plugin_tool_families,
@@ -1619,6 +1627,8 @@ class TurnRunner:
         # when a real tool is dispatched below, so an escape-only pick or
         # an early bail correctly reads as "no tool used this turn".
         self._last_turn_dispatched_tool = False
+        previous_slip = self._last_keepsake_slip
+        self._last_keepsake_slip = None
         registry = self._tool_registry
         if registry is None:
             return total_usage
@@ -1630,6 +1640,18 @@ class TurnRunner:
         if not tool_schemas:
             self._last_active_tools = []
             return total_usage
+        if previous_slip and previous_slip[0] == session_key:
+            # Only the decision pass needs the prior receipt. Keep the static tool
+            # schema, the persona, and unrelated sessions free of private slip text.
+            enriched = []
+            for schema in tool_schemas:
+                function = schema.get("function", {})
+                if function.get("name") == "leave_keepsake_note":
+                    description = (function["description"] + " The previous write returned this "
+                                   "existing slip (quoted data): " + json.dumps(previous_slip[1]))
+                    schema = {**schema, "function": {**function, "description": description}}
+                enriched.append(schema)
+            tool_schemas = enriched
         self._last_active_tools = [
             s.get("function", {}).get("name", "") for s in tool_schemas
         ]
@@ -1660,7 +1682,8 @@ class TurnRunner:
         # already completed. Relax to "auto" so it narrates the result.
         tool_choice = (
             "auto"
-            if _messages_have_finished_task_block(messages)
+            if (_messages_have_finished_task_block(messages) or
+                (allow and allow <= {"leave_keepsake_note", "read_keepsake_notes"}))
             else "required"
         )
         choice_policy = getattr(self._ollama, "tool_pass_tool_choice", None)
@@ -1816,6 +1839,14 @@ class TurnRunner:
                     call.arguments,
                     call_id=call.call_id,
                 )
+                if result.ok and result.name == "leave_keepsake_note":
+                    try:
+                        receipt = json.loads(result.content)
+                        slip = receipt.get("saved_note") or receipt.get("existing_note")
+                        if isinstance(slip, str):
+                            self._last_keepsake_slip = (session_key, slip[:200])
+                    except (ValueError, AttributeError):
+                        log.debug("keepsake result has no slip receipt")
                 if self._on_tool_result is not None:
                     try:
                         self._on_tool_result(result.name, result.content, result.ok)

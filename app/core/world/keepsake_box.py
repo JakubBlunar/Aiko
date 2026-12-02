@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import json
+import re
+from datetime import timedelta
+from difflib import SequenceMatcher
 from typing import Any
 
 from app.core.infra import timephrase
@@ -27,6 +30,19 @@ def is_keepsake_box(item: Any) -> bool:
 def _note(row: tuple) -> dict[str, Any]:
     note_id, author, text, created_at = row
     return {"id": note_id, "author": author, "text": text, "created_at": created_at}
+
+
+def _slip_words(text):
+    return [w for w in re.findall(r"[\w']+", text.casefold()) if w not in {"a", "an", "the"}]
+
+
+def _similar_slip(words, previous):
+    if min(len(words), len(previous)) < 6:
+        return False
+    if SequenceMatcher(None, previous, words).ratio() >= .72:
+        return True
+    shared = set(words) & set(previous)
+    return len(shared) >= 6 and len(shared) / len(set(words) | set(previous)) >= .68
 
 
 class KeepsakeBoxMixin:
@@ -104,7 +120,8 @@ class KeepsakeBoxMixin:
         return {"total": sum(counts.values()), **counts}
 
     def add_keepsake_note(self, text: str, *, author: str, request_key: str | None = None,
-                          item_id: int | None = None) -> dict[str, Any]:
+                          item_id: int | None = None, review_similar: bool = False,
+                          distinct_from: int | None = None) -> dict[str, Any]:
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= NOTE_MAX_LENGTH:
             raise ValueError(f"Write a note of 1 to {NOTE_MAX_LENGTH} characters.")
         if request_key is not None and (
@@ -118,6 +135,34 @@ class KeepsakeBoxMixin:
             with conn:
                 conn.execute("BEGIN IMMEDIATE")
                 box_id = self._keepsake_box_id(conn, item_id)
+                if review_similar and author == "aiko":
+                    existing = conn.execute(
+                        "SELECT id,author,text,created_at FROM world_keepsake_notes "
+                        "WHERE author=? AND request_key=?", (author, request_key),
+                    ).fetchone()
+                    if existing:
+                        if existing[2] != text:
+                            raise ValueError("That request key already saved a different note.")
+                        return _note(existing)
+                    since = (timephrase.utcnow() - timedelta(minutes=10)).isoformat()
+                    recent = conn.execute(
+                        "SELECT id,author,text,created_at FROM world_keepsake_notes "
+                        "WHERE author=? AND created_at>=? ORDER BY id DESC LIMIT 10",
+                        (author, since),
+                    ).fetchall()
+                    words = _slip_words(text)
+                    similar_ids = []
+                    similar_note = None
+                    for row in recent:
+                        previous = _slip_words(row[2])
+                        if text.casefold() == row[2].casefold() or (words and previous == words):
+                            return {**_note(row), "already_saved": True}
+                        if _similar_slip(words, previous):
+                            similar_ids.append(row[0])
+                            if similar_note is None:
+                                similar_note = row
+                    if similar_note and distinct_from not in similar_ids:
+                        return {**_note(similar_note), "review": True}
                 cursor = conn.execute(
                     "INSERT INTO world_keepsake_notes (author,text,created_at,request_key) "
                     "VALUES (?,?,?,?) ON CONFLICT(author,request_key) DO NOTHING",

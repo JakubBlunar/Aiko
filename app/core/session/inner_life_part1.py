@@ -1276,11 +1276,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         direction into a chore or a chore into a personality trait.
 
         Lists up to ``agent.goals_max_rendered`` (default 3) active
-        goals as a bullet list, with a single sub-bullet showing the
-        most recent reflection note on the goal that was last
-        touched. Tonal nudge at the end tells Aiko these are her own
-        slow-burn anchors, not user-facing TODOs (the agenda block
-        carries those).
+        goal families with separately labelled evidence and reflections.
 
         Empty when the goals feature is disabled and when neither source
         has anything -- but *not* when only one does: aspirations render
@@ -1311,43 +1307,28 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 )
             ),
         )
-        # Pick the most-recently-reflected goal for the progress sub-bullet.
-        # ``last_reflected_at`` is ISO-8601 UTC so lexicographic compare
-        # is equivalent to chronological order; missing values sort to
-        # the empty string and never win.
-        recent_progress_goal_id: int | None = None
-        recent_progress_text: str = ""
-        recent_progress_at: str = ""
-        for goal in active:
-            meta = goal.metadata or {}
-            note = (meta.get("last_progress_note") or "").strip()
-            if not note:
-                continue
-            last_reflected_at = str(meta.get("last_reflected_at") or "")
-            if last_reflected_at > recent_progress_at:
-                recent_progress_at = last_reflected_at
-                recent_progress_goal_id = int(goal.id)
-                recent_progress_text = note
         lines: list[str] = [
             f"Aiko's quiet long-term goals ({self.user_display_name} hasn't "
             "asked her about these — these are her own):"
         ]
         lines.extend(aspirations)
-        for goal in active[:max_rendered]:
+        from app.core.goals.goal_conversation import box_context
+        from app.core.goals.goal_families import goal_families
+        from app.core.goals.goal_progress_view import progress_view
+
+        for family in goal_families(active)[:max_rendered]:
+            goal = family[0]
             meta = goal.metadata or {}
             summary = str(meta.get("summary") or goal.content or "").strip()
             if not summary:
                 continue
             lines.append(f"- {summary}")
-            if (
-                recent_progress_goal_id == int(goal.id)
-                and recent_progress_text
-            ):
-                # Trim the progress note to one short line so the block
-                # stays tight (the worker capped it at 280 chars already
-                # but we slice further so two newlines don't sneak in).
-                short_note = " ".join(recent_progress_text.split())[:200]
-                lines.append(f"  (recent: {short_note})")
+            context = box_context(self, summary)
+            if context:
+                lines.append(f"  {context}")
+            for stamp, label, note in progress_view(store, family, timephrase.utcnow()).values():
+                brief = " ".join(note.split())[:200]
+                lines.append(f"  {label} ({stamp.date()}): {brief}")
         if len(lines) == 1:
             # Defensive: a goal row whose summary fell through the
             # validation would leave us with just the header.

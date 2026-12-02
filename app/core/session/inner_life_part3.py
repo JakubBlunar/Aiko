@@ -1421,6 +1421,17 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
         # natural timing is carried by the matching hoisted handling section.
         return "Quiet curiosity:\n" + "\n".join(rendered)
 
+    def _current_goal_wants(self, state):
+        from app.core.goals.goal_families import invitations, project_goal_wants
+
+        store = getattr(self, "_goal_store", None)
+        if store is None or not any(w.source == "goal" for w in state.wants):
+            return state
+        offers = invitations(store, self._chat_db.kv_get, timephrase.utcnow(),
+                             getattr(self._settings.agent, "wants_max_age_days", 14.0),
+                             state.acted_map())
+        return project_goal_wants(state, offers)
+
     def _render_initiative_block(self, user_text: str) -> str:
         """K53: deterministic floor-taking directive.
 
@@ -1482,6 +1493,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                     from app.core.conversation.cue_wants import refresh_forward_wants
 
                     state = refresh_forward_wants(state, getattr(self, "_cue_store", None))
+                    from app.core.goals.goal_conversation import relevant_goal_wants
+
+                    state = relevant_goal_wants(self, self._current_goal_wants(state), user_text)
                     if state.wants:
                         substance_first = bool(
                             getattr(
@@ -1583,9 +1597,18 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             self._pending_thread_open = {
                 "source": "initiative",
                 "topic": want_text or None,
+                "goal_ref": pick.source_ref if want_text and pick.source == "goal" else None,
+                "want_id": pick.id if want_text else None,
             }
+            if want_text and pick.source == "goal":
+                from app.core.goals.goal_conversation import box_context
+
+                grounding = box_context(self, want_text, include_note=True)
+                if grounding:
+                    want_text += "\n" + grounding
             return _idir.render_block(
                 want_text,
+                optional_goal=bool(want_text and pick.source == "goal"),
                 user_display_name=self.user_display_name,
             )
         except Exception:
@@ -1611,6 +1634,11 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
         if not bool(
             getattr(self._settings.agent, "thread_ownership_enabled", True)
         ):
+            return ""
+        from app.core.session.surfacing_attempt import current_attempt
+
+        attempt = current_attempt.get()
+        if attempt is not None and attempt.preview:
             return ""
         thread = getattr(self, "_owned_thread", None)
         if thread is None:
@@ -1671,6 +1699,12 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 thread.returns_used,
                 thread.topic[:60],
             )
+            if (thread.goal_ref and verdict.cosine is not None
+                    and outcome.reason in {_town.RETIRE_SATISFIED, _town.RETIRE_MOVED_ON}):
+                from app.core.goals.goal_conversation import settle_invitation
+
+                settle_invitation(self._chat_db, thread.goal_ref, thread.want_id,
+                                  goal_store=getattr(self, "_goal_store", None))
             self._owned_thread = outcome.thread
             if not outcome.cue:
                 return ""
@@ -1750,10 +1784,17 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             from app.core.conversation.cue_wants import refresh_forward_wants
 
             matured = refresh_forward_wants(matured, getattr(self, "_cue_store", None))
+            matured = self._current_goal_wants(matured)
             try:
                 chat_db.kv_set(_wl.KV_WANTS_LEDGER, _wl.serialize(matured))
             except Exception:
                 log.debug("wants ledger persist failed", exc_info=True)
+            from app.core.session.surfacing_attempt import current_attempt
+            from app.core.goals.goal_conversation import relevant_goal_wants
+
+            attempt = current_attempt.get()
+            if attempt is not None:
+                matured = relevant_goal_wants(self, matured, attempt.user_text)
             threshold = float(
                 getattr(agent, "wants_imperative_threshold", 0.7)
             )
@@ -1803,10 +1844,18 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 self._pending_thread_open = {
                     "source": "want_imperative",
                     "topic": strongest.text,
+                    "goal_ref": strongest.source_ref if strongest.source == "goal" else None,
+                    "want_id": strongest.id,
                 }
                 # Post-turn charges this want unless the topic actually
                 # came up, so the directive can't repeat every turn.
                 self._pending_want_imperative = strongest.id
+                if strongest.source == "goal":
+                    from app.core.goals.goal_conversation import box_context
+
+                    grounding = box_context(self, strongest.text, include_note=True)
+                    if grounding:
+                        block += "\n" + grounding
             return block
         except Exception:
             log.debug("wants block render failed", exc_info=True)

@@ -318,8 +318,13 @@ class GoalStore:
             "last_reflected_at": meta["noted_at"],
             "last_reflection_id": int(progress.id),
             "last_progress_note": mirror_note,
+            "last_concrete_progress_id": self.concrete_progress_id(goal),
             "reflection_count": prior_count + 1,
         }
+        if reflection_receipt and reflection_receipt.get("note_kind") in {
+            "reported_step", "reported_outcome",
+        }:
+            merge_meta["last_concrete_progress_id"] = int(progress.id)
         try:
             self._memory_store.update(
                 int(goal.id),
@@ -433,6 +438,22 @@ class GoalStore:
             rows = [m for m in rows if not _is_archived(m)]
         rows.sort(key=lambda m: m.created_at, reverse=True)
         return rows
+
+    def concrete_progress_id(self, goal):
+        """Find the most recent typed step in journals written before the mirror existed."""
+        meta = goal.metadata or {}
+        if "last_concrete_progress_id" in meta:
+            return meta["last_concrete_progress_id"]
+        if not meta.get("last_reflection_id"):
+            return None
+        cache = getattr(self, "_legacy_concrete", {})
+        key = (goal.id, meta["last_reflection_id"])
+        if key not in cache:
+            cache[key] = next((row.id for row in self.list_progress(goal.id)
+                               if ((row.metadata or {}).get("reflective_derivation") or {})
+                               .get("note_kind") in {"reported_step", "reported_outcome"}), None)
+            self._legacy_concrete = cache
+        return cache[key]
 
     def list_progress(self, goal_id: int) -> list["Memory"]:
         """Progress rows for ``goal_id``, newest first."""
@@ -568,7 +589,9 @@ class GoalStore:
         rows.sort(key=lambda m: m.created_at)
         overflow = len(rows) - self._max_progress_per_goal
         pruned = 0
-        for victim in rows[:overflow]:
+        parent = self._memory_store.get(int(goal_id))
+        protected = self.concrete_progress_id(parent) if parent else None
+        for victim in [row for row in rows if row.id != protected][:overflow]:
             try:
                 if self._memory_store.delete(int(victim.id)):
                     pruned += 1

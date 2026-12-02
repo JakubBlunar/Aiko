@@ -124,3 +124,47 @@ def test_explicit_outcome_receipt_can_ground_a_reported_outcome():
     assert worker.run()["wrote"] == 1
     value = goals.list_progress(goal.id)[0].metadata["reflective_derivation"]
     assert value["note_kind"] == "reported_outcome" and value["cited_memory_ids"] == [row.id]
+
+
+def test_only_current_reported_progress_reopens_an_answered_direction():
+    from datetime import timedelta
+    from app.core.goals.goal_families import invitations
+    from app.core.goals.goal_progress_view import progress_view
+    from app.core.infra import timephrase
+
+    goals, worker, model, goal = setup({"note": ""})
+    store = goals._memory_store
+    before = timephrase.utcnow()
+    cooldown = {f"goal:{goal.id}": before.isoformat()}
+    kv = {"goal_invitation.handled." + ref: at for ref, at in cooldown.items()}
+    after = before + timedelta(hours=2)
+    with timephrase.scoped_now(lambda: after):
+        source = store.add("Noah tried a clear tool example.", "event", goal.embedding)
+        model.payload = json.dumps({"note": "Noah tried a clear tool example.",
+            "note_kind": "reported_step", "evidence_memory_ids": [source.id]})
+        assert worker.run()["wrote"] == 1
+        goals.add_progress(goal_id=goal.id, note="I am still curious.", source="tool")
+        view = progress_view(goals, goals.list_active(), after)
+        assert view["step"][1:] == ("Reported step", "Noah tried a clear tool example.")
+        assert view["thought"][1] == "Journal entry"
+        assert "Reported step" in invitations(goals, kv.get, after, 5, cooldown)[f"goal:{goal.id}"]
+        store.update(source.id, content="Noah corrected the account of the example.")
+        assert not invitations(goals, kv.get, after, 5, cooldown)
+
+
+def test_overdue_or_undated_promises_do_not_imply_someone_is_still_away():
+    from datetime import timedelta
+    from app.core.goals.goal_progress_view import timely_source
+    from app.core.infra import timephrase
+
+    goals, _, _, goal = setup({"note": ""})
+    row = goals._memory_store.add("Noah promised to return.", "promise", goal.embedding)
+    now = timephrase.utcnow()
+    assert not timely_source(row, now)
+    ink = goals._memory_store.add("Noah promised to bring linseed ink for printing.", "promise",
+                                  goal.embedding, skip_dedupe=True)
+    assert timely_source(ink, now, "Try printing with linseed ink")
+    for hours in (-1, 1):
+        row = goals._memory_store.update(row.id, metadata={
+            "promise_deadline": (now + timedelta(hours=hours)).isoformat()}, metadata_merge=True)
+        assert timely_source(row, now) == (hours > 0)

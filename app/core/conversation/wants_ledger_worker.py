@@ -195,7 +195,19 @@ class WantsLedgerWorker:
 
         added: list[tuple[str, str]] = []
         name = self._safe_name()
-        for text, kind, source, ref, pressure in self._candidates(name):
+        from app.core.goals.goal_families import invitations, project_goal_wants
+
+        offers = None
+        if self._goal_store is not None:
+            try:
+                offers = invitations(self._goal_store, self._kv_get_safe, now,
+                                     self._max_age_days, state.acted_map())
+            except Exception:
+                log.debug("goal invitation read failed", exc_info=True)
+        before = state
+        state = project_goal_wants(state, offers)
+        dropped.extend(w.id for w in before.wants if w not in state.wants)
+        for text, kind, source, ref, pressure in self._candidates(name, offers):
             state, ok = wants_ledger.add_want(
                 state,
                 text=text,
@@ -456,7 +468,7 @@ class WantsLedgerWorker:
 
     # ── candidate producers ──────────────────────────────────────────
 
-    def _candidates(self, name: str) -> list[tuple[str, str, str, str, float]]:
+    def _candidates(self, name: str, goal_offers=None) -> list[tuple[str, str, str, str, float]]:
         """Yield ``(text, kind, source, source_ref, initial_pressure)``."""
         out: list[tuple[str, str, str, str, float]] = []
 
@@ -533,24 +545,8 @@ class WantsLedgerWorker:
             ))
 
         # 3. Active goals (newest first, low starting pressure).
-        goals = self._goal_store
-        if goals is not None:
-            try:
-                rows = goals.list_active()
-            except Exception:
-                log.debug("wants: goal list failed", exc_info=True)
-                rows = []
-            for goal in rows[:_MAX_GOALS_PER_RUN]:
-                summary = (goal.content or "").strip()
-                if not summary:
-                    continue
-                out.append((
-                    f"steer toward something of yours: {_clip(summary)}",
-                    "steer",
-                    "goal",
-                    f"goal:{goal.id}",
-                    _GOAL_INITIAL_PRESSURE,
-                ))
+        for ref, summary in list((goal_offers or {}).items())[:_MAX_GOALS_PER_RUN]:
+            out.append((summary, "steer", "goal", ref, _GOAL_INITIAL_PRESSURE))
 
         # 4. K85e -- active pursuits, as the ledger's standing ``share``
         # want. Phrased as an offer of the concrete thing rather than

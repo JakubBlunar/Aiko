@@ -230,6 +230,21 @@ prompt block + worker), these let her *act* on goals mid-turn:
 | `archive_goal` | Retire a goal she's done with. |
 | `list_goals` | Review her current goals. |
 
+Related directions can share a conversational slot while each goal keeps its
+own ID and journal. The goal block distinguishes personal reflections and
+intentions from source-backed steps and outcomes. A goal can become a
+conversational invitation when it is new or has fresh reported progress and
+fits the turn. An answered opening or relevant completed action settles the
+invitation across restarts. Aiko can still discuss an older goal when asked.
+
+For keepsake goals the apartment supplies the actual box and latest slip ID.
+When an invitation about it is active, Aiko can consider the latest note or
+leave the moment unrecorded. Chat writes check the author's recent slips in
+the same transaction as the insert. A repeated slip returns the existing ID.
+For close wording the tool returns the existing text for comparison. A distinct
+thought can be saved with `distinct_from_note_id`. Notes entered directly by
+the user retain their normal write and retry behavior.
+
 ## Inspecting sources and completed work
 
 Use `inspect_memory` with a memory ID returned by recall or concept evidence.

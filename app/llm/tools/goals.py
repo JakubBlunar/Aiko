@@ -38,17 +38,26 @@ if TYPE_CHECKING:
 log = logging.getLogger("app.tools.goals")
 
 
-def _format_goal(mem: Any) -> dict[str, Any]:
+def _format_goal(mem: Any, session: Any) -> dict[str, Any]:
     """Pull the JSON-friendly fields off a goal :class:`Memory` row."""
     meta = getattr(mem, "metadata", None) or {}
     if not isinstance(meta, dict):
         meta = {}
+    from app.core.goals.goal_conversation import box_context
+    from app.core.goals.goal_progress_view import progress_view
+    from app.core.infra import timephrase
+
+    view = progress_view(session._goal_store, [mem], timephrase.utcnow())
+    latest = max(view.values(), default=None)
     return {
         "id": int(getattr(mem, "id", 0)),
         "summary": str(meta.get("summary") or getattr(mem, "content", "") or ""),
         "last_reflected_at": meta.get("last_reflected_at"),
         "reflection_count": int(meta.get("reflection_count", 0) or 0),
-        "last_progress_note": meta.get("last_progress_note"),
+        "last_progress_note": latest[2] if latest else None,
+        "progress": [{"kind": label, "recorded_at": at.isoformat(), "note": detail}
+                     for at, label, detail in view.values()],
+        "world_context": box_context(session, mem.content),
         "archived_at": meta.get("archived_at"),
         "source": meta.get("source"),
         "pinned": bool(getattr(mem, "pinned", False)),
@@ -131,7 +140,7 @@ class AddGoalTool:
             except Exception:
                 log.debug("add_goal notify_memory_added raised", exc_info=True)
         return json.dumps(
-            {"added": True, "goal": _format_goal(mem)},
+            {"added": True, "goal": _format_goal(mem, self._session)},
             ensure_ascii=False,
         )
 
@@ -210,6 +219,13 @@ class UpdateGoalProgressTool:
                 },
                 ensure_ascii=False,
             )
+        from app.core.goals.goal_conversation import settle_invitation
+
+        try:
+            settle_invitation(getattr(self._session, "_chat_db", None), f"goal:{goal_id}",
+                              goal_store=store)
+        except Exception:
+            log.debug("goal invitation settlement unavailable", exc_info=True)
         notify_added = getattr(self._session, "_notify_memory_added", None)
         if notify_added is not None:
             try:
@@ -243,7 +259,7 @@ class UpdateGoalProgressTool:
             "note": (progress.metadata or {}).get("note", note),
         }
         if refreshed_goal is not None:
-            payload["goal"] = _format_goal(refreshed_goal)
+            payload["goal"] = _format_goal(refreshed_goal, self._session)
         return json.dumps(payload, ensure_ascii=False)
 
 
@@ -318,7 +334,7 @@ class ArchiveGoalTool:
                 )
         payload: dict[str, Any] = {"archived": True, "goal_id": goal_id}
         if refreshed is not None:
-            payload["goal"] = _format_goal(refreshed)
+            payload["goal"] = _format_goal(refreshed, self._session)
         return json.dumps(payload, ensure_ascii=False)
 
 
@@ -355,7 +371,7 @@ class ListGoalsTool:
         except Exception as exc:
             raise ToolError(f"list_goals failed: {exc}") from exc
         return json.dumps(
-            {"goals": [_format_goal(mem) for mem in active]},
+            {"goals": [_format_goal(mem, self._session) for mem in active]},
             ensure_ascii=False,
         )
 

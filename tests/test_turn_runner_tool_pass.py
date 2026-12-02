@@ -103,6 +103,23 @@ def _build_runner(
 
 
 class ToolPassBudgetTests(unittest.TestCase):
+    def test_keepsake_receipt_reaches_only_next_decision_in_its_session(self):
+        for followup in ("same", "other"):
+            runner, client, registry = _build_runner(tool_calls=[_tool_call("leave_keepsake_note")])
+            schema = {"type": "function", "function": {"name": "leave_keepsake_note",
+                                                       "description": "Write a slip."}}
+            registry.to_ollama_tools.return_value = [schema]
+            registry.dispatch.return_value = types.SimpleNamespace(
+                name="leave_keepsake_note", ok=True, content='{"saved_note":"The paper boat."}')
+            runner._maybe_run_tool_pass([], stop_requested=None, session_key="same", max_rounds=1)
+            client.chat_with_tools.return_value.tool_calls = []
+            runner._maybe_run_tool_pass([], stop_requested=None, session_key=followup)
+            hinted = client.chat_with_tools.call_args.kwargs["tools"][0]["function"]["description"]
+            self.assertEqual("The paper boat." in hinted, followup == "same")
+            self.assertEqual(schema["function"]["description"], "Write a slip.")
+            runner._maybe_run_tool_pass([], stop_requested=None, session_key="same")
+            self.assertEqual(client.chat_with_tools.call_args.kwargs["tools"][0], schema)
+
     def test_premise_pass_rejects_out_of_schema_action(self) -> None:
         runner, _, registry = _build_runner(tool_calls=[_tool_call("move_to", call_id="bad")])
         registry.to_ollama_tools.return_value = [{

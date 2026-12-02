@@ -1,0 +1,105 @@
+"""Carry a goal invitation through the conversation that actually used it."""
+import json
+import re
+
+from app.core.conversation import wants_ledger
+from app.core.conversation.thread_ownership import _cosine
+from app.core.infra import timephrase
+
+
+BOX_OFFER = "Keepsake option for this moment:"
+BOX_CONTEXT = "Shared keepsake box on the apartment bookshelf."
+
+
+def keepsake_direction(summary):
+    return bool(re.search(r"\b(?:keepsakes?|shared memories|memories together|"
+                          r"(?:save|keep|record|collect|preserve) (?:our|shared) "
+                          r"(?:moments|memories))\b", summary, re.I))
+
+
+def box_context(session, summary, *, include_note=False):
+    if not keepsake_direction(summary):
+        return ""
+    world = getattr(session, "_world_store", None)
+    item = world.keepsake_box_item() if world is not None else None
+    if item is None:
+        return ""
+    context = BOX_CONTEXT
+    if item.state.get("keepsake_latest_note_id"):
+        context += f" Recorded step: slip #{item.state['keepsake_latest_note_id']} is in the box."
+    if include_note:
+        context = BOX_OFFER + " " + context
+        notes = world.read_keepsake_notes()["notes"]
+        if notes:
+            latest = notes[0]
+            excerpt = json.dumps(latest["text"][:200], ensure_ascii=False)
+            context += (f" Latest slip ({latest['author']}, {latest['created_at'][:10]}), "
+                        f"quoted as a record: {excerpt}.")
+        context += (" When you are enjoying or talking about a moment already on that slip, "
+                    "respond to the conversation. Write only for a new concrete detail you "
+                    "value or an explicit request for a distinct note.")
+    return context
+
+
+def goal_opening(session, pending, spoken):
+    """Verify the spoken opening against the selected goal's existing vector."""
+    ref = pending["goal_ref"]
+    goal = session._memory_store.get(int(ref.split(":")[1]))
+    if not goal or not spoken.strip():
+        return None
+    # The first paragraph can be an unrelated answer before Aiko opens her topic.
+    paragraphs = spoken.strip().split("\n\n", 1)
+    topic = paragraphs[-1].strip()
+    vector = session._embedder.embed(topic)
+    if (_cosine(vector, goal.embedding) or 0.) < .45:
+        return None
+    return topic, vector
+
+
+def relevant_goal_wants(session, state, user_text):
+    """Keep unsolicited goals off a turn about something else; the ledger stays intact."""
+    from dataclasses import replace
+
+    if not any(w.source == "goal" for w in state.wants):
+        return state
+    goals = getattr(session, "_memory_store", None)
+    embedder = getattr(session, "_embedder", None)
+    if goals is None or embedder is None:
+        return replace(state, wants=tuple(w for w in state.wants if w.source != "goal"))
+    vector = embedder.embed(user_text) if user_text.strip() else None
+    kept = []
+    for want in state.wants:
+        if want.source == "goal":
+            _, _, mid = want.source_ref.partition(":")
+            goal = goals.get(int(mid)) if mid.isdecimal() else None
+            if not goal or (_cosine(vector, goal.embedding) or 0.) < .45:
+                continue
+        kept.append(want)
+    return replace(state, wants=tuple(kept))
+
+
+def settle_invitation(db, ref, want_id=None, *, goal_store=None):
+    """Cool the invitation while preserving the original goal and its history."""
+    if db is None or not ref:
+        return
+    from app.core.goals.goal_families import goal_families
+
+    now = timephrase.utcnow()
+    refs = {ref}
+    if goal_store is not None:
+        for family in goal_families(goal_store.list_active()):
+            related = {f"goal:{g.id}" for g in family}
+            if ref in related:
+                refs = related
+                break
+    state = wants_ledger.deserialize(db.kv_get(wants_ledger.KV_WANTS_LEDGER))
+    if want_id and not any(w.id == want_id and w.source_ref in refs for w in state.wants):
+        return
+    for key in refs:
+        db.kv_set("goal_invitation.handled." + key, now.isoformat())
+    updated = state
+    for want in state.wants:
+        if want.source_ref in refs:
+            updated = wants_ledger.mark_acted(updated, want.id, now)
+    if updated != state:
+        db.kv_set(wants_ledger.KV_WANTS_LEDGER, wants_ledger.serialize(updated))

@@ -91,6 +91,7 @@ class GateContext:
     tasks_active: bool = False
     force: bool = False
     recall_need: bool = False
+    keepsake_offer: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -394,6 +395,8 @@ def select_active_tool_names(
     registered tool whose family is in ``decision.matched ∪ core_families``
     (core always included).
     """
+    if decision.reason == "keepsake_offer":
+        return {"leave_keepsake_note", "read_keepsake_notes"}.intersection(registered_tool_names)
     if decision.run and decision.reason == "premise_recall":
         return {name for name in registered_tool_names if _TOOL_FAMILY.get(name) == "recall"}
     if not router_enabled or not decision.run:
@@ -427,6 +430,7 @@ def should_run_tool_pass(
     tool → family mappings and family → regex patterns (see the fast-tool
     plugin capability) on top of the built-ins.
     """
+    registered_tool_names = tuple(registered_tool_names)
     patterns = (
         {**_FAMILY_PATTERNS, **extra_patterns}
         if extra_patterns
@@ -480,6 +484,9 @@ def should_run_tool_pass(
                     )
                 elif context.recall_need and "recall" in families:
                     decision = GateDecision(run=True, reason="premise_recall", matched=("recall",))
+                elif (context.keepsake_offer and "leave_keepsake_note" in registered_tool_names
+                      and not _closes_tool_followup(text)):
+                    decision = GateDecision(run=True, reason="keepsake_offer", matched=("world",))
                 else:
                     decision = GateDecision(run=False, reason="no_signal")
 

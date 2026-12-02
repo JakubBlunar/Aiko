@@ -2879,6 +2879,24 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 timing_name="idle_seeds",
             )
 
+        # K55: thread-ownership evaluation. NOT gated on aggressive
+        # mode — the provider consumes one-shot state (the opened
+        # thread), so skipping the call would silently lose the
+        # single granted return; it renders rarely (only on a pivot
+        # away from a thread Aiko opened in the previous turn).
+        thread_ownership_block = ""
+        if self._thread_ownership_provider is not None:
+            with _timed_phase(provider_ms, "thread_ownership"):
+                try:
+                    thread_ownership_block = (
+                        self._thread_ownership_provider(user_text) or ""
+                    )
+                except Exception:
+                    log.debug(
+                        "thread ownership provider raised", exc_info=True,
+                    )
+                    thread_ownership_block = ""
+
         # K52: wants ledger. Same aggressive-mode posture as the
         # curiosity seeds — a tight budget should focus on the
         # user's message, not on Aiko's agenda.
@@ -2990,24 +3008,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 except Exception:
                     log.debug("initiative provider raised", exc_info=True)
                     initiative_block = ""
-
-        # K55: thread-ownership evaluation. NOT gated on aggressive
-        # mode — the provider consumes one-shot state (the opened
-        # thread), so skipping the call would silently lose the
-        # single granted return; it renders rarely (only on a pivot
-        # away from a thread Aiko opened in the previous turn).
-        thread_ownership_block = ""
-        if self._thread_ownership_provider is not None:
-            with _timed_phase(provider_ms, "thread_ownership"):
-                try:
-                    thread_ownership_block = (
-                        self._thread_ownership_provider(user_text) or ""
-                    )
-                except Exception:
-                    log.debug(
-                        "thread ownership provider raised", exc_info=True,
-                    )
-                    thread_ownership_block = ""
 
         # K16: unified ambient grounding line. Always built (the
         # provider itself short-circuits to ``""`` when the mode is

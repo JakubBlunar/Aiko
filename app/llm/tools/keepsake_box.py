@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from hashlib import sha256
 from typing import Any
 
@@ -56,14 +57,24 @@ class LeaveKeepsakeNoteTool:
                 "Write a short paper note in your own words and put it in our shared keepsake "
                 "box on the apartment bookshelf. Synchronous. Use when you want to keep a "
                 "specific shared moment or when asked to add your perspective. Small moments "
-                "count. Each call saves a dated slip signed by you. Describe the moment "
-                "as it happened and use dates for any relative time references. "
+                "count. Appreciating a moment already saved is a reason to talk about it. "
+                "Before writing, identify the new detail that belongs on this slip. "
+                "Read the newest slips if this moment may already be there. Describe it "
+                "using only established details. If one fact is known, it can be the whole slip "
+                "(for example, 'We saw a train cross the bridge.'). Give personal reactions "
+                "in your own voice. "
+                "The box dates the slip automatically. Give an occasion date or time only "
+                "when it was actually supplied. Leave unknown times, sensory details and "
+                "the other person's feelings open. "
                 "Only say you left the note after the tool succeeds. A successful receipt "
                 "covers this slip; box_counts gives the current totals across turns. A "
-                "follow-up about a saved moment needs another slip only for a distinct note."
+                "follow-up about a saved moment needs another slip only for a distinct note. "
+                "If a similar slip is returned, leave it there unless your new perspective "
+                "adds something. To save that distinct thought, pass its distinct_from_note_id."
             ),
             parameters={"type": "object", "properties": {
                 "text": {"type": "string", "minLength": 1, "maxLength": NOTE_MAX_LENGTH},
+                "distinct_from_note_id": {"type": "integer", "minimum": 1},
             }, "required": ["text"]},
         )
 
@@ -78,11 +89,33 @@ class LeaveKeepsakeNoteTool:
             digest = sha256(text.strip().encode("utf-8")).hexdigest()
             request_key = f"{turn_id}:{digest}"
         try:
-            note = store.add_keepsake_note(text, author="aiko", request_key=request_key)
+            note = store.add_keepsake_note(text, author="aiko", request_key=request_key,
+                                          review_similar=True,
+                                          distinct_from=arguments.get("distinct_from_note_id"))
         except (ValueError, KeepsakeBoxUnavailable) as exc:
             raise ToolError(str(exc)) from exc
+        if note.get("review") or note.get("already_saved"):
+            return json.dumps({"saved": False, "existing_note": note["text"],
+                               "distinct_from_note_id": note["id"],
+                               "status": "already_saved" if note.get("already_saved")
+                               else "review_similar_note",
+                               "box_counts": store.keepsake_note_counts()})
+        # A committed slip is evidence of action on an existing keepsake goal.
+        # Remember the receipt without copying private note text into memory.
+        goals = getattr(self._session, "_goal_store", None)
+        if goals is not None:
+            from app.core.goals.goal_conversation import keepsake_direction, settle_invitation
+            from app.core.goals.goal_families import goal_families
+
+            try:
+                for family in goal_families(goals.list_active()):
+                    if keepsake_direction(family[0].content):
+                        settle_invitation(getattr(self._session, "_chat_db", None),
+                                          f"goal:{family[0].id}", goal_store=goals)
+            except Exception:
+                logging.getLogger(__name__).debug("goal receipt unavailable", exc_info=True)
         box = store.keepsake_box_item()
         if box is not None:
             self._session._notify_world({"item": box.to_dict()})
-        return json.dumps({"saved": True, "note_id": note["id"],
+        return json.dumps({"saved": True, "note_id": note["id"], "saved_note": note["text"],
                            "box_counts": store.keepsake_note_counts()})
