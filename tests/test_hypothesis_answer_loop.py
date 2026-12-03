@@ -286,6 +286,15 @@ class SettledVerdictTests(_Fixture):
         self.assertEqual(self._state(cue_id), STATE_USED)
         self.assertEqual(self._reload().distinct_source_count, 2)
 
+    def test_bare_agreement_cannot_choose_between_presented_questions(self):
+        cue = self._awaiting_cue()
+        self.cues.patch_payload(cue, {"competing_question": True})
+        host = self._host("CONFIRM")
+        host._resolve_concept_hypotheses(user_text="Definitely.")
+        self.assertEqual(host._maintenance_client.calls, 0)
+        self.assertEqual(self._state(cue), STATE_AWAITING)
+        self.assertEqual(self.memories.added, [])
+
     def test_a_deny_lowers_conviction_and_retires_the_cue(self) -> None:
         cue_id = self._awaiting_cue()
         host = self._host("DENY")

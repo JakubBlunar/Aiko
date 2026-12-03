@@ -240,17 +240,32 @@ class ProviderTests(unittest.TestCase):
         self.assertFalse(host._curiosity_pacing_active())
 
     def test_short_answer_uses_the_actual_previous_question(self):
+        from app.core.conversation.delivery import DeliveryLedger
         from app.core.session.surfacing_attempt import SurfaceAttempt, current_attempt
 
         host = _ProviderHost(suppress_remaining=2)
         host.session_key = "case"
-        history = [SimpleNamespace(role="assistant", content="What is the case lining made of?")]
+        history = [SimpleNamespace(id=21, role="assistant",
+                                   content="What is the case lining made of?")]
         host._chat_db = SimpleNamespace(get_messages=lambda session, limit: history)
+        ledger = DeliveryLedger(lambda: ("case", 1))
+        host.delivery_ledger = lambda: ledger
+        response = ledger.begin("case")
+        ledger.finish(response, 21)
         token = current_attempt.set(SurfaceAttempt(user_text="Velvet."))
         try:
+            self.assertNotIn("one brief statement", host._render_question_balance_block())
+            ledger.offer_text(21, "screen")
+            ledger.receipt(response, "text_presented", "screen", "screen")
             self.assertIn("one brief statement", host._render_question_balance_block())
             history[0].content = "When is the rehearsal?"
             self.assertNotIn("one brief statement", host._render_question_balance_block())
+            history[0].content = 'She asked, "What is the lining made of?" When is the rehearsal?'
+            self.assertNotIn("one brief statement", host._render_question_balance_block())
+            history[0].content = "What is the hat made of? What is the case made of?"
+            self.assertNotIn("one brief statement", host._render_question_balance_block())
+            history[0].content = "When is the rehearsal? What is the case made of?"
+            self.assertIn("one brief statement", host._render_question_balance_block())
         finally:
             current_attempt.reset(token)
 

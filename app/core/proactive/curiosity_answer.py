@@ -52,6 +52,18 @@ def _property(text):
     return next((kind for kind, pattern in _REQUESTS if pattern.search(text)), None)
 
 
+def competing_question(asked, reply, *, hunch=False):
+    """Whether another direct question asks for the same kind of short answer."""
+    from app.core.concepts.hypothesis_expression import direct_questions
+
+    questions = direct_questions(reply)
+    if hunch:
+        # A yes, denial or qualification could evaluate either proposal.
+        return len(questions) > 1
+    kind = _property(asked)
+    return sum(_property(span) == kind for span in questions) > 1
+
+
 def specific_ask(question, reply, *, subject=""):
     from app.core.concepts.hypothesis_expression import question_span
 

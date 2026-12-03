@@ -375,7 +375,9 @@ for another opening. Mentioning the object alone leaves the question open.
 Once Aiko actually asks a seed's question, she gives it one conversational
 turn. A short answer such as “velvet” can settle a verified material question
 whose text was presented or whose question audio played,
-even before “anyway” introduces a new story. If the user changes the subject,
+even before “anyway” introduces a new story. If Aiko asked about two materials,
+“velvet” alone leaves the object open. The pacing cue checks the direct questions
+in the last reply before describing one as settled. If the user changes the subject,
 declines, or gives a reply the matcher cannot substantiate, the cue expires
 unanswered. A want derived from the same seed also stops offering it. A want
 that outlives the passive expiry of an *unasked* seed can still hear an answer.

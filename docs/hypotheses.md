@@ -295,8 +295,10 @@ has any. See [`tools.md`](tools.md).
 A short reply such as “yes” can borrow its meaning from a verified question
 when the client reported presenting the reply text or playing the clips
 containing the question. If only a greeting played before an interruption,
-the hunch stays open. A substantive reply such as “Walking gives me thinking
-time” can supply its own evidence even after a restart or without a receipt.
+the hunch stays open. When a new ask shares a reply with another direct
+question, a bare agreement also leaves the hunch open. A substantive reply
+such as “Walking gives me thinking time” can supply its own evidence even
+after a restart or without a receipt.
 
 [`answer_adjudicator.py`](../app/core/concepts/answer_adjudicator.py) is
 **target-agnostic** — "did they agree?" does not depend on what kind of

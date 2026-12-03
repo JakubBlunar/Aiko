@@ -141,7 +141,9 @@ class HypothesisResolveMixin:
             # different question. Keep listening for independently meaningful evidence.
             delivery = question_delivery(self, row.payload.get("asked_message_id"), actual_question)
             presented = delivery.get("question_delivery") in QUESTION_RECEIPTS
-            question = actual_question if presented and not row.payload.get(_HOLD_COUNT_KEY) else ""
+            unambiguous = not (row.payload.get(_HOLD_COUNT_KEY)
+                               or row.payload.get("competing_question"))
+            question = actual_question if presented and unambiguous else ""
             verdict = adjudicate(
                 belief=belief,
                 reply=body,

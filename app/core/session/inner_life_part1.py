@@ -4004,42 +4004,52 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         )
 
         from app.core.session.surfacing_attempt import current_attempt
+        from app.core.concepts.hypothesis_expression import direct_questions
+        from app.core.conversation.delivery import QUESTION_RECEIPTS, question_delivery
         from app.core.proactive.curiosity_answer import opens_on_question, short_answer
 
         attempt = current_attempt.get()
         user_text = attempt.user_text if attempt is not None else ""
-        question = self._last_curiosity_question()
-        answered = bool(question and user_text and short_answer(question, user_text))
-        opening = opens_on_question(question, user_text)
+        previous, message_id = self._last_curiosity_question()
+        questions = direct_questions(previous)
+        candidates = [q for q in questions if user_text and short_answer(q, user_text)]
+        answered = False
+        if len(candidates) == 1:
+            receipt = question_delivery(self, message_id, candidates[0])
+            answered = receipt.get("question_delivery") in QUESTION_RECEIPTS
+        opening = any(opens_on_question(q, user_text) for q in questions)
         if (self._question_balance_suppressed()
-                and not (question and (answered or opening or yields_curiosity(user_text)))):
+                and not (previous and (answered or opening or yields_curiosity(user_text)))):
             return render_share_first_cue(self.user_display_name)
-        if question:
+        if previous:
             return render_curiosity_pacing_cue(
                 user_text, answered=answered, opens_on_question=opening,
             )
         return ""
 
     def _curiosity_pacing_active(self) -> bool:
-        return bool(self._last_curiosity_question())
+        previous, _ = self._last_curiosity_question()
+        return bool(previous)
 
-    def _last_curiosity_question(self) -> str:
+    def _last_curiosity_question(self) -> tuple[str, int | None]:
         """Give the answer to her last question room before a new subject."""
         agent = self._settings.agent
         if not bool(getattr(agent, "question_balance_enabled", True)):
-            return ""
+            return "", None
         if int(getattr(agent, "question_balance_suppress_turns", 2)) <= 0:
-            return ""
+            return "", None
         db = getattr(self, "_chat_db", None)
         if db is not None and hasattr(db, "get_messages"):
             from app.core.conversation.question_balance import is_question_turn
 
             for row in reversed(self._inner_life_recent_messages(2)):
                 if row.role == "assistant":
-                    return row.content if is_question_turn(row.content) else ""
-            return ""
+                    if is_question_turn(row.content):
+                        return row.content, getattr(row, "id", None)
+                    break
+            return "", None
         flags = getattr(self, "_question_turn_flags", ())
-        return "?" if flags and flags[-1] else ""
+        return ("?" if flags and flags[-1] else ""), None
 
     def _render_tease_rhythm_block(self) -> str:
         """K48: surface the pending banter-rhythm cue (ease off / one

@@ -200,6 +200,23 @@ class SurfacingTests(_Fixture):
         self.assertEqual(self.store.get(ident).payload["feedback"][-1]["state"],
                          "question_delivery_unknown")
 
+    def test_presented_questions_about_two_materials_do_not_share_one_answer(self):
+        from app.core.conversation.delivery import DeliveryLedger
+
+        question = "What is the cello carrier made of?"
+        ident = self._surface("curiosity_seed", "material of the cello carrier", question)
+        ledger = DeliveryLedger(lambda: ("s1", 1))
+        self.host.delivery_ledger = lambda: ledger
+        token = ledger.begin("s1")
+        ledger.finish(token, 8)
+        ledger.offer_text(8, "screen")
+        ledger.receipt(token, "text_presented", "screen", "screen")
+        self.host._settle_pool_cues(user_text="Both arrived.", assistant_message_id=8,
+                                    assistant_text=question + " What is the strap made of?")
+        self.assertTrue(self._row(ident).payload["competing_question"])
+        self.host._settle_awaiting_cues(user_text="Canvas.")
+        self.assertNotEqual(self._state(ident), STATE_USED)
+
     def test_assistant_speculation_cannot_answer_the_users_question(self):
         question = "What is the cello carrier made of?"
         ident = self.store.add("curiosity_seed", "material of the cello carrier", question)

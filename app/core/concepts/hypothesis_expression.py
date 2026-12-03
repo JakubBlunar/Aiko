@@ -51,6 +51,13 @@ def subject_words(text: str) -> set[str]:
     return result
 
 
+def direct_questions(reply: str) -> list[str]:
+    """Direct question spans for distinguishing possible referents of a short reply."""
+    masked = _QUOTED_PASSAGE.sub(_mark_passage, reply)
+    return [span.strip() for span in re.findall(r"[^.!?\n]+\?", masked)
+            if _QUOTE_MARK not in span and not _NON_REQUEST.search(span)]
+
+
 def question_span(belief: str, reply: str) -> str:
     """Return a grounded request verbatim; silence/ambiguity returns empty.
 

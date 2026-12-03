@@ -645,11 +645,16 @@ class CuePoolMixin:
             if policy.fulfilment == FULFILMENT_ANSWERED:
                 # She raised it. Whether that was worth anything depends on
                 # what the user says next -- stage B.
+                from app.core.proactive.curiosity_answer import competing_question
+
                 store.mark_asked(row.id, now=now)
                 store.patch_payload(row.id, {
                     "asked_message_id": assistant_message_id,
                     "asked_session_id": getattr(self, "session_key", None),
                     "asked_text": asked_text,
+                    "competing_question": competing_question(
+                        asked_text, assistant_text, hunch=row.cue_type == "concept_hypothesis",
+                    ),
                     "ask_verified": row.cue_type in {
                         "concept_hypothesis", "forward_curiosity", "curiosity_seed",
                     },
@@ -878,9 +883,10 @@ class CuePoolMixin:
                 question = str(row.payload.get("asked_text") or "")
                 matched = volunteered_answer(row.subject, question, user_text, verdict)
                 miss = "answer_unconfirmed"
-                if not matched and row.payload.get("ask_verified") and short_answer(
-                    question, user_text,
-                ):
+                clear_ask = row.payload.get("ask_verified") and not row.payload.get(
+                    "competing_question"
+                )
+                if not matched and clear_ask and short_answer(question, user_text):
                     delivery = question_delivery(
                         self, row.payload.get("asked_message_id"), question,
                     )
