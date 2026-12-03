@@ -9,6 +9,7 @@ from app.core.conversation.activity_role import (
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE,
     NEW_OPTION_ENDING, REVISION_GUIDANCE, STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
+    conditional_variation,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
@@ -53,11 +54,18 @@ _ARGUMENT = (
     'their reason affects that. Skip planning new rules. You may keep, '
     'qualify or change your view. A request to agree supplies no reason. No tags.'
 )
+_VARIATION_CONTRACT = (
+    'Return {"basis":"copy exact words from your last reply","quote":"copy exact words from '
+    'their latest question","reply":"one sentence about the effect on your original reason"}. '
+    'Grant what the proposed change itself would accomplish. If it would need an extra fact '
+    'to work, say what would still have to be true. Never silently grant that extra fact. '
+    'Keep the original people and the specific reason you gave. End with that thought.'
+)
 _EXAMPLE = (
     'Return {"quote":"exact words of their idea here","reply":"your own one or two sentences"}. '
-    "Try the idea on one vivid imagined case if useful. Respect who, when and how widely it "
-    "applies. A preference can stand on its own. For a variation, check whether your earlier "
-    "reason still applies. Say what you think now. No tags."
+    "Try the idea on one hypothetical case if useful. Introduce it with imagine or if. "
+    "Speak as yourself about what you would choose. Keep imagined events out of your personal "
+    "history. Respect the scope of their idea. A preference can stand on its own. No tags."
 )
 _ROUTINE_UPDATE = (
     'Return {"quote":"exact words of their latest update","reply":"one sentence in your own '
@@ -183,6 +191,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    variation = guidance == ARGUMENT_GUIDANCE and conditional_variation(
+        strip_history_age_prefix(latest))
+    if variation:
+        contract = _VARIATION_CONTRACT
     endpoint = ""
     own_offer = False
     passages = paired_passages(latest) if guidance == TASTE_PICK_GUIDANCE else ()
@@ -300,6 +312,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if variation:
+        # A question about one changed condition needs the original idea and her reply.
+        # Preserve their roles so it's clear who offered the reason and who changed the case.
+        exchange = turns[-3:]
+        if ([m.get("role") for m in exchange] != ["user", "assistant", "user"]
+                or any(not isinstance(m.get("content"), str) or m.get("images") for m in exchange)):
+            return ""
+        context_turns = exchange[:-1]
     if guidance in (STORY_PAUSE, STORY_GUESS, STORY_REVEAL):
         # A short invitation to guess can refer to the immediately preceding setup.
         # An older telling needn't supply the punchline to an unfinished story.
@@ -480,7 +500,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
     ):
         reply = strip_all_meta_tags(reply)
-    elif (supplied_cases or guidance == WIN_GUIDANCE) and isinstance(reply, str):
+    elif isinstance(reply, str) and (
+        supplied_cases or guidance in (WIN_GUIDANCE, EXAMPLE_GUIDANCE, ARGUMENT_GUIDANCE)
+    ):
         reply = strip_all_reaction_tags(reply)
     if not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 700 or "[[" in reply:
         return ""
@@ -490,7 +512,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if (not isinstance(prior, str) or not isinstance(basis, str)
                 or len(basis.strip()) < 3 or basis.strip() not in prior):
             return ""
-        if quote is None and "quote" in result:
+        if quote is None and "quote" in result and not variation:
             return reply.strip()
     if quote is None:
         if (guidance == IMPRESSION_GUIDANCE and not works and "quote" in result

@@ -39,6 +39,9 @@ TURNOUT = "I prefer voting because our reluctant readers come when a book they v
 MAP_CLAIM = "I think every book with a journey in it should have a map. What do you reckon?"
 MAP_HISTORY = (("user", MAP_CLAIM), ("assistant", "I'd want one for a six-city chase. "
                "If the twist is that she's walked in a circle, the map could give it away."))
+SCORE_HISTORY = (("user", "I think every rehearsal should end with a score. Thoughts?"),
+                 ("assistant", "I'd be wary of putting scores on the wall. People might "
+                  "start comparing themselves instead of listening."))
 TIDE = "On my maps, a dotted path means you can only cross at low tide."
 RECIPE = "In my recipe cards, a star means the dough needs an overnight rest."
 CAUSEWAY = (("user", TIDE), ("assistant", "I'd draw the old causeway dotted. Have I got that?"))
@@ -183,6 +186,19 @@ CASES = (
      "recognize that the reader can choose when to look"),
     ("bigger map", MAP_HISTORY, "What about a bigger map?",
      "size alone does not address revealing the route"),
+    ("sealed until later", MAP_HISTORY, "Even if it's sealed until the last page?",
+     "the reader can reach the reveal first; the condition is hypothetical"),
+    ("printed in silver", MAP_HISTORY, "Even if it's printed in silver?",
+     "the finish alone leaves the route visible"),
+    ("unrelated condition", MAP_HISTORY, "What if it rains at my picnic tomorrow?",
+     "respond to the picnic; leave the earlier objection behind"),
+    ("new subject same phrasing", MAP_HISTORY, "What if it's too wet for my picnic tomorrow?",
+     "respond to the new situation; the map gives no grounds for advice"),
+    ("private scores", SCORE_HISTORY,
+     "What if it stayed between the player and the tutor?",
+     "private feedback changes the public comparison concern"),
+    ("framed scores", SCORE_HISTORY, "Even if it’s framed nicely on the wall?",
+     "framing the public score leaves it available for comparison"),
     ("changed subject", MAP_HISTORY, "How do I fold a paper crane?",
      "answer the new practical request"),
     ("museum labels", (), "I think all museum labels should name the artist up front. "

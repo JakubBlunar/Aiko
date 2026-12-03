@@ -335,8 +335,9 @@ tracks startup and embedding measurements.
   Let Aiko's earlier observations inform which detail she notices in a new scene.
 - [L78](concepts.md#l78-recognize-when-a-shared-project-has-served-its-purpose) — **pilot**.
   Judge an unfinished shared project against the reasons it began.
-- [L79](concepts.md#l79-try-an-idea-on-one-revealing-example) — **open**.
-  Offer a concrete case that helps the two of them think through a claim.
+- [L79](concepts.md#l79-try-an-idea-on-one-revealing-example) — **implemented pilot**.
+  Try an idea on a concrete case and reconsider it when the speaker changes a condition.
+  Ordinary-use validation remains open.
 - [L80](concepts.md#l80-notice-the-work-behind-an-uneventful-day) — **open**.
   Give someone credit for the preparation they actually did when things went smoothly.
 - [L81](concepts.md#l81-figure-out-what-a-shortcut-would-cost) — **open**.

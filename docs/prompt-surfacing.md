@@ -351,6 +351,12 @@ speaker describes a replacement, the opinion reader can respond to the update
 in their latest words. A linked later correction also retires the older concern
 from this lookup.
 
+When the speaker asks for her view on an idea, Aiko can try it on an imagined
+case. An immediate follow-up such as “Even if it’s sealed?” can change that
+case without repeating its name. The opinion reader checks the proposed change
+against the speaker’s words and the earlier reason against Aiko’s own reply.
+She decides whether the change addresses what mattered to her.
+
 A standalone explanation of a personal convention can invite Aiko to try it.
 The opinion reader grounds her example in the speaker's wording. If they accept
 or correct her example and ask for another, the original convention still

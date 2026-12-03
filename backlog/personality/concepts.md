@@ -1912,6 +1912,20 @@ follow-ups used the same scripted earlier objection. At seed 73 the broad
 map claim fell back to ordinary chat after the reading included inline tags,
 and that reply introduced an unsupported personal anecdote.
 
+On 3 December the existing opinion reader also handled immediate conditional
+follow-ups that name the proposed change but call the object only “it”. In
+isolated Qwen 9B replays at seeds 71 and 73, sealing the map until the last
+page protected the reveal. Enlarging the map still exposed the route. Making
+rehearsal scores private reduced public comparison. Both picnic pivots took
+ordinary chat. A reaction tag alone can now be removed from a supported
+reading while the original quote checks still apply.
+
+The silver-ink replies described the feeling of the reveal without clearly
+deciding whether the ink would conceal the route. Both framed-score replies
+fell back to ordinary chat after a curly apostrophe changed in the quotation.
+One picnic reply also attributed a snack preference the speaker had never
+given. These are replay observations; ordinary-use validation remains open.
+
 ## L80. Notice the work behind an uneventful day
 
 **Implemented pilot. Ordinary-use check open.** Before a community supper, the

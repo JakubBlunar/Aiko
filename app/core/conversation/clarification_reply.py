@@ -84,6 +84,13 @@ _IDEA = re.compile(r"\b(?:should|ought to|every|always|never|would be better|"
 _SUGGESTION = re.compile(
     r"^\s*(?:(?:oh|well|maybe|then)[, ]+)?(?:what (?:if|about)|how about|we could|"
     r"it could|(?P<detail>an?\b[^.!?]{1,80}\b(?:you|we|that|with|without)))\b", re.I)
+# An immediate counterproposal can refer to the object solely as "it".
+# Limit this shortcut to a single condition about its state or treatment.
+_VARIATION = re.compile(
+    r"\s*(?:even if|what if|suppose)\s+(?:it|they)(?:(?:['’](?:s|re)|\s+(?:is|was|were|are))"
+    r"\s+(?:[a-z]+(?:ed|en)|kept|left|put|set|on|inside|behind|under)\b|"
+    r"\s+(?:stays?|stayed|remains?|remained)\b)"
+    r"[^.!?;\n]*[?!.]*\s*", re.I)
 EXAMPLE_GUIDANCE = (
     "Consider the idea at the scope the speaker gave it. If a particular imagined situation "
     "helps you find your own view, try it there. One concrete case can show what you like "
@@ -91,6 +98,10 @@ EXAMPLE_GUIDANCE = (
     "variation, think about what made your earlier case matter and whether the variation "
     "changes that. A change of subject gets a fresh response. Speak in your own words."
 )
+
+
+def conditional_variation(text):
+    return bool(_VARIATION.fullmatch(text))
 
 
 def _invited_idea(text):
@@ -142,12 +153,22 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if story := story_guidance(text, previous_user):
         return story
     if previous_assistant and _invited_idea(previous_user):
+        if re.match(r"\s*(?:even if|what if|suppose)\b", text, re.I):
+            parts = re.split(r"[.?!;]\s+", text, maxsplit=1)
+            if len(parts) == 2 and _STORY_TASK.search(parts[1]):
+                return CURRENT_REPLY_GUIDANCE
+        if conditional_variation(text):
+            return ARGUMENT_GUIDANCE
         suggestion = _SUGGESTION.match(text)
         # A proposed detail can introduce a new word for the solution. For other
         # proposals, look for continuity before asking the model to revisit a view.
         if suggestion and (suggestion["detail"] or
                            terms(text) & (terms(previous_assistant) | terms(previous_user))):
             return ARGUMENT_GUIDANCE
+        if re.fullmatch(r"\s*(?:even if|what if|suppose)\b[^.!?;\n]+[?!.]*\s*", text, re.I):
+            return ("Answer just the hypothetical in their latest question, in one or two "
+                    "sentences. Earlier words can identify a reference. Use only what they "
+                    "have told you about themselves. End with the answer to this question.")
     if "?" not in text and (NEW_OPTION_ENDING.search(text.strip()) or _RELIEF_ENDING.search(text)):
         return CHANGE_NEWS_GUIDANCE
     return CURRENT_REPLY_GUIDANCE

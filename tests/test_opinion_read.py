@@ -599,3 +599,72 @@ def test_invited_idea_and_its_variation_keep_the_current_speakers_scope():
     assert reply == data["reply"]
     assert not run_read(variation, {**data, "quote": "with a journey"}, guidance=ARGUMENT_GUIDANCE,
                         history=history)[0]
+
+
+@pytest.mark.parametrize("text,continues", [
+    ("Even if it’s sealed until the last page?", True),
+    ("What if it stayed between the player and the tutor?", True),
+    ("Suppose they were on the reverse?", True),
+    ("What if it rains at my picnic tomorrow?", False),
+    ("What if it's too wet for my picnic tomorrow?", False),
+    ("What if the museum is closed?", False),
+    ("Even if it's sealed? Can you write a blurb?", False),
+])
+def test_conditional_variation_needs_the_immediately_invited_idea(text, continues):
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE, ordinary_reply_guidance
+    from scripts.opinion_replay import MAP_CLAIM, MAP_HISTORY
+
+    earlier = MAP_HISTORY[-1][1]
+    assert (ordinary_reply_guidance(text, MAP_CLAIM, earlier) == ARGUMENT_GUIDANCE) == continues
+    assert ordinary_reply_guidance(text, "I bought a book.", earlier) != ARGUMENT_GUIDANCE
+    assert ordinary_reply_guidance(text, MAP_CLAIM, "") != ARGUMENT_GUIDANCE
+
+
+@pytest.mark.parametrize("opening", ["Even if it's sealed?", "What if the map is larger?"])
+def test_deliverable_after_a_hypothetical_keeps_ordinary_reply_guidance(opening):
+    from app.core.conversation.clarification_reply import (
+        CURRENT_REPLY_GUIDANCE, ordinary_reply_guidance,
+    )
+    from scripts.opinion_replay import MAP_CLAIM, MAP_HISTORY
+
+    text = opening + " Can you write a blurb?"
+    assert ordinary_reply_guidance(text, MAP_CLAIM, MAP_HISTORY[-1][1]) == CURRENT_REPLY_GUIDANCE
+
+
+@pytest.mark.parametrize("variation", [True, False])
+def test_cosmetic_reaction_does_not_discard_a_supported_opinion_or_bypass_its_sources(variation):
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE
+    from scripts.opinion_replay import MAP_CLAIM, MAP_HISTORY
+
+    reply = "I'd open it after the last page."
+    if variation:
+        guidance, text = ARGUMENT_GUIDANCE, "Even if it's sealed?"
+        reading = {"quote": "sealed", "basis": "give it away"}
+    else:
+        guidance, text = EXAMPLE_GUIDANCE, MAP_CLAIM
+        reading = {"quote": "every book"}
+    history = [dict(role=role, content=content) for role, content in MAP_HISTORY]
+
+    def check(**fields):
+        return run_read(text, {**reading, "reply": "[[reaction:thoughtful]] " + reply,
+                               **fields}, guidance=guidance, history=history)[0]
+
+    assert check() == reply
+    assert not check(quote="words nobody said")
+    assert not check(reply="[[reaction:thoughtful]]")
+    assert not check(reply=reply + " [[remember:self:I own that map]]")
+    if variation:
+        assert not check(basis="words she never said")
+        assert not check(quote=None)
+        assert not check(quote="every book")
+
+
+def test_conditional_read_requires_both_speakers_from_the_same_exchange():
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
+
+    client = Client({}, "stop")
+    messages = [{"role": "system", "content": ARGUMENT_GUIDANCE},
+                {"role": "assistant", "content": "I'd worry about the surprise."},
+                {"role": "user", "content": "Even if it's sealed?"}]
+    assert not read_opinion(client, messages, ARGUMENT_GUIDANCE, model="fake", options={},
+                            stop_event=Event())
