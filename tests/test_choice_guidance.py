@@ -3,7 +3,8 @@ from contextlib import closing
 import pytest
 
 from app.core.conversation.clarification_reply import (
-    COPY_QUESTION, CURRENT_REPLY_GUIDANCE, STORY_GUESS, STORY_PAUSE, STORY_REVEAL,
+    COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, STORY_GUESS, STORY_PAUSE,
+    STORY_REVEAL,
     answered_copy_question, choice_guidance,
     clarification_question, is_clarification_question, ordinary_reply_guidance,
 )
@@ -46,6 +47,20 @@ def test_general_choices_and_unrelated_turns():
     assert choice_guidance("The original canvas was red.") == ""
     assert choice_guidance("I backed up a different file yesterday.") == ""
     assert "different item" in choice_guidance("Correction: the backup was for another model.")
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("There's a gap in the new frame. What could we check first?", True),
+    ("The drawer sticks. What would you try first?", True),
+    ("The buckle is stiff. Could that approach work here too?", True),
+    ("Would the old cabinet repair help here?", True),
+    ("Would my old coat work for the wedding?", False),
+    ('Translate "What should I check first?" into Dutch.', False),
+    ("What did I try with the buckle?", False),
+    ("What should I check first? Then write a list of parts.", False),
+])
+def test_first_check_guidance_stays_with_a_current_practical_question(text, expected):
+    assert (choice_guidance(text) == PRACTICAL_CHECK_GUIDANCE) == expected
 
 
 def test_serious_request_can_end_a_bit_without_classifying_the_topic():

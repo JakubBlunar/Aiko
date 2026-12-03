@@ -477,6 +477,32 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_current_check_can_use_or_leave_out_a_previous_experience():
+    from app.core.conversation.clarification_reply import PRACTICAL_CHECK_GUIDANCE
+
+    text = "The new fountain pen skips. There's dried ink on the nib. What should I check first?"
+    old = "Cleaning the nib on my other pen got the ink flowing again."
+    check = "Check that bit of dried ink on the nib first."
+    comparison = "Your other pen suggests cleaning the nib is worth trying here."
+
+    def answer(quote, basis, note):
+        return run_read(text, {"quote": quote, "basis": basis, "reply": check, "comparison": note},
+                        guidance=PRACTICAL_CHECK_GUIDANCE,
+                        history=[{"role": "user", "content": old}])[0]
+
+    assert answer("pen skips", "symptom only", comparison) == check
+    assert answer("dried ink", "specific clue", None) == check
+    assert answer("dried ink", "specific clue", comparison) == f"{check} {comparison}"
+    assert answer("my other pen", "specific clue", comparison) == ""
+
+    question = "The nib is dry again. Would the earlier fix help?"
+    reply, prompt = run_read(question, {"quote": "nib is dry", "reply": comparison},
+                             guidance=PRACTICAL_CHECK_GUIDANCE,
+                             history=[{"role": "user", "content": old}])
+    assert "answering their comparison" in prompt
+    assert reply == comparison
+
+
 def test_shared_credit_requires_words_from_the_report_not_a_guess_in_the_question():
     from app.core.conversation.shared_item import SHARED_CREDIT
 

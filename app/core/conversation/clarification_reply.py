@@ -180,6 +180,21 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
 
 _ADVICE = re.compile(r"\b(?:should I|what (?:would|do) you (?:suggest|recommend)|"
                      r"what should I do|which (?:one|option) (?:would|should))\b", re.I)
+_PRACTICAL_CHECK = re.compile(
+    r"(?:^|[.!?;,]\s+)(?:what (?:(?:should|can|could) (?:i|we)|would you) "
+    r"(?:check|inspect|test|look at|try (?:first|next))\b|"
+    r"(?P<comparison>would|could) (?:the|that|my|our) (?:(?:old|earlier|previous|same) "
+    r"[^?!.;]{0,48}?)?(?:fix|repair|approach|check|test|method|trick) "
+    r"(?:help|work|apply|be useful)\b)[^?!;,.]*[?.]?$", re.I,
+)
+PRACTICAL_CHECK_GUIDANCE = (
+    "Give the person a brief first check for the problem in front of them. Start directly "
+    "with the check and why it fits the detail they reported. A shared symptom alone calls "
+    "for fresh advice; leave their past experience and skill unmentioned. You can draw on "
+    "a past repair silently. When a specific clue makes an earlier check useful to explain, "
+    "or they ask about it, decide what carries over. Offer it as a check. Only a new "
+    "observation could confirm the cause or the result here. Finish at that point."
+)
 _PERSONAL_PICK = re.compile(r"\bwhich (?:one )?(?:(?:do|would) you (?:personally )?"
                             r"(?:keep|prefer|like|pick)|is your favou?rite)\b", re.I)
 _CREATIVE_MATERIAL = re.compile(r"\b(?:openings?|lines?|drafts?|titles?|names?|designs?|"
@@ -245,6 +260,16 @@ def answered_copy_question(user_text, assistant_text):
                           assistant_text, re.I))
 
 
+def practical_check_request(text):
+    question = unquoted_text(text)
+    if question.count("?") > 1:
+        return ""
+    match = _PRACTICAL_CHECK.search(question)
+    if match is None:
+        return ""
+    return "comparison" if match["comparison"] else "first_check"
+
+
 def choice_guidance(user_text: str, recent_turns=()) -> str:
     """Spend a question on a missing fact only when its answer changes the advice."""
     if re.search(r"\b(?:correction|actually)\b", user_text, re.I) and re.search(
@@ -288,6 +313,8 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
     revisit = _REVISIT.search(user_text) and _COMPARISON.search(user_text)
     if single_question and not advice and (revisit or new_comparison) and any(recent_turns):
         return REVISION_GUIDANCE
+    if practical_check_request(user_text):
+        return PRACTICAL_CHECK_GUIDANCE
     if not advice:
         return ""
     return (

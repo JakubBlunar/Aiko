@@ -198,6 +198,13 @@ purifier?” can retrieve the action and corrected result. “Did that do the
 trick?” can use the preceding subject and carry the question through a
 clarification. An explicit question about someone else's result stays on
 the ordinary chat path for these phrasings.
+
+For a first-check question about a new problem, the reply reader can use an
+earlier experience quietly. It grounds its advice in words from the current
+message and decides whether a specific clue or an invitation makes a
+comparison worth saying aloud. A result from the earlier repair stays with
+that repair.
+
 Source checks exclude virtual, transient and other users' episodes. Restricted
 wording, missing retrieval candidates and unavailable sources can limit recall.
 

@@ -8,8 +8,9 @@ from app.core.conversation.activity_role import (
 )
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE,
-    NEW_OPTION_ENDING, REVISION_GUIDANCE, STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
-    conditional_variation,
+    NEW_OPTION_ENDING, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
+    STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
+    conditional_variation, practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
@@ -86,6 +87,14 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     PRACTICAL_CHECK_GUIDANCE: (
+                         'Return {"quote":"words copied from CURRENT MESSAGE","reply":"one '
+                         'safe first inspection of the current problem alone","basis":"symptom '
+                         'only|specific clue|comparison requested|none","comparison":null}. '
+                         'History is optional. Compare only an earlier action involving the same '
+                         'specific part or condition they observed, if explaining it helps. Put '
+                         'that in comparison. A symptom alone leaves comparison null. Leave the '
+                         'new result open. No tags.'),
                      SHARED_CREDIT: (
                          'Read the whole report, including relative clauses and the last '
                          'sentence. Who performed the creative act asked about? Return '
@@ -212,6 +221,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == PRACTICAL_CHECK_GUIDANCE:
+        current = strip_history_age_prefix(latest)
+        if practical_check_request(current) == "comparison":
+            contract = (
+                'Return {"quote":"exact current clue","reply":"one sentence answering their '
+                'comparison"}. Name the earlier item and say whether its approach suggests '
+                'a useful check given this clue. A check can be worth trying while the result '
+                'is still unknown. End the sentence there. No tags.'
+            )
+        latest = "CURRENT MESSAGE: " + json.dumps(current, ensure_ascii=False)
     variation = guidance == ARGUMENT_GUIDANCE and conditional_variation(
         strip_history_age_prefix(latest))
     if variation:
@@ -509,6 +528,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == PRACTICAL_CHECK_GUIDANCE and result.get("basis") in (
+        "specific clue", "comparison requested",
+    ):
+        comparison = result.get("comparison")
+        if isinstance(comparison, str) and comparison.strip() and isinstance(reply, str):
+            reply = f"{reply.strip()} {comparison.strip()}"
     if guidance == FALLBACK_GUIDANCE and qualified_offer:
         reply = fallback_reaction(result, followup)
     if timed_mark:
@@ -523,7 +548,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         else:
             return ""
     if isinstance(reply, str) and guidance in (
-        MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE, CHANGE_NEWS_GUIDANCE,
+        MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
+        CHANGE_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
         SHARED_NEWS, SHARED_CREDIT, PLANNED_ITEM,
         STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
@@ -626,7 +652,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if not cites_ritual_status(quote, update):
             return ""
         sources = [update]
-    elif guidance in (SHARED_NEWS, PLANNED_ITEM):
+    elif guidance in (SHARED_NEWS, PLANNED_ITEM, PRACTICAL_CHECK_GUIDANCE):
         sources = sources[-1:]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):

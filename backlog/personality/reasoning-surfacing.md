@@ -357,6 +357,19 @@ can still mention earlier repairs. All 16 normal-turn checks passed on seeds
 53 and 54 with the local 9B model, repository settings and disposable stores.
 Ordinary-use review remains open.
 
+**New problem after a similar repair.** The episode chat replay now keeps
+the old extractor repair visible in three ceiling-fan turns. The baseline
+recited both old fans on a shared rattle and suggested the ceiling fan might
+still hum when asked about the extractor repair. The first-check reader now
+grounds its advice in the current report. It can leave the earlier repair
+unspoken, use it when the same part or condition matters, or answer a direct
+comparison. Replay checks the symptom alone, a visibly backed-out mounting
+screw and an explicit invitation to compare. On seeds 53 and 54 all 18
+checks passed each time. Aiko left the old repair unspoken in the first
+two turns and connected the earlier screw tightening to the new clue when
+asked. Ordinary conversation remains the check on how often a comparison
+feels worth mentioning.
+
 ### RS4. Admit optional cues jointly with their handling
 
 **24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.

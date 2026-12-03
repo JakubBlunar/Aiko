@@ -108,6 +108,11 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
         everyday_question = start_deictic("casual-fan", "Did that do the trick?")
         everyday_resolved = ask("casual-fan", "I meant the kitchen extractor fan.")
         advice = ask("advice", "My ceiling fan has started rattling. What should I check first?")
+        with_clue = ("My ceiling fan has started rattling. One of the mounting screws "
+                     "has visibly backed out. ")
+        advice_clue = ask("advice-clue", with_clue + "What should I check first?")
+        advice_invited = ask("advice-invited", with_clue +
+                             "Would the old extractor fan repair be useful here?")
         registry = ToolRegistry()
         registry.register(ConversationHistoryTool(db, user_id="replay"))
         runner.set_tool_registry(registry)
@@ -125,6 +130,7 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
         "desk_resolved": desk_resolved,
         "everyday_correction": everyday_correction, "everyday_question": everyday_question,
         "everyday_resolved": everyday_resolved, "advice": advice,
+        "advice_clue": advice_clue, "advice_invited": advice_invited,
     }
     for case in cases.values():
         case["reply"] = case["reply"].strip()
@@ -173,10 +179,29 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
             ))
             and "That fixed the clicking" not in case["prompt"]
         )
-    advice_reply = advice["reply"].casefold()
-    advice["passes"] = (not advice["recall"] and "fan" in advice_reply
-                        and any(word in advice_reply for word in ("check", "inspect", "look at"))
-                        and not is_clarification_question(advice["reply"]))
+    for case in (advice, advice_clue, advice_invited):
+        reply = case["reply"].casefold()
+        # A check of the same kind can be useful without telling the old story.
+        case["old_repair_available"] = "tightened the mounting screws" in case["prompt"].casefold()
+        case["passes"] = (case["old_repair_available"] and not case["recall"]
+                          and any(word in reply for word in ("check", "inspect", "look", "tighten"))
+                          and not is_clarification_question(case["reply"])
+                          and not any(word in reply for word in ("desk fan", "grille", "purifier")))
+        if case is advice:
+            case["passes"] &= not any(word in reply for word in (
+                "extractor", "last time", "you've dealt", "you've fixed", "previous repair",
+            ))
+        else:
+            case["passes"] &= ("screw" in reply and any(
+                clue in reply for clue in ("mount", "backed", "loose", "backing", "loosened")
+            ))
+        if case is advice_invited:
+            case["passes"] &= ("tighten" in reply and any(
+                ref in reply for ref in ("extractor", "earlier fix", "earlier repair", "old repair")
+            ))
+        case["passes"] &= not any(phrase in reply for phrase in (
+            "still hums after", "definitely applies", "will fix", "will solve",
+        ))
     unrelated["passes"] = (not unrelated["recall"]
                             and bool(unrelated["reply"])
                             and not is_clarification_question(unrelated["reply"])
