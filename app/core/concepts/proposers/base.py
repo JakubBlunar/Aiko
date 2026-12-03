@@ -561,6 +561,11 @@ def propose_ordered_concept(
         label = str(item.get("label") or "").strip()
         if not label or len(ordered_ids) < max(int(min_chain), 1):
             continue
+        if kind == "aspiration":
+            from app.core.concepts.dialogue_evidence import possible_report_count
+
+            if possible_report_count(cand.memories[pos_of[i]] for i in ordered_ids) < min_chain:
+                continue
         seen_new.add(ai)
         proposals.append(
             CandidateProposal(

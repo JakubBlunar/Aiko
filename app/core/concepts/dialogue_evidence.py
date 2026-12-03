@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 import json
+import re
 
 from app.core.concepts.concept_support import revision_hash
 from app.core.infra import timephrase
@@ -15,19 +16,21 @@ class DialoguePacket:
     message_reads: int = 0
     # Handles refer only to this invocation. Context turns are never counted as anchors.
     exchanges: dict = field(default_factory=dict)
+    turns: dict = field(default_factory=dict, repr=False)
     skipped: Counter = field(default_factory=Counter)
 
 
 def _anchors(memory):
-    meta = memory.metadata or {}
+    meta = getattr(memory, "metadata", None) or {}
     admission = meta.get("admission") or {}
     citations = list(admission.get("evidence") or [])
     citations.extend((meta.get("claim_fidelity") or {}).get("sources") or [])
     ids = list(admission.get("source_message_ids") or [])
+    ids.extend(meta.get("source_message_ids") or [])
     ids.extend(row.get("message_id") for row in citations)
-    if memory.source_message_id is not None:
+    if getattr(memory, "source_message_id", None) is not None:
         ids.append(memory.source_message_id)
-    if any(type(mid) is not int or mid <= 0 for mid in ids):
+    if any(type(mid) is not int or not 0 < mid < 2**63 for mid in ids):
         raise ValueError("invalid_reference")
     return sorted(set(ids)), citations
 
@@ -61,7 +64,8 @@ def _exchange(memory, ids, citations, turns, previous):
     if any(mid not in previous for mid in ids):
         raise ValueError("source_missing")
     sessions = {turns[mid]["session"] for mid in ids}
-    if len(sessions) != 1 or memory.source_session and memory.source_session not in sessions:
+    source_session = getattr(memory, "source_session", None)
+    if len(sessions) != 1 or source_session and source_session not in sessions:
         raise ValueError("session_mismatch")
     for cite in citations:
         turn = turns[cite["message_id"]]
@@ -84,8 +88,9 @@ def _exchange(memory, ids, citations, turns, previous):
     return group
 
 
-def dialogue_packet(conn, memories, *, max_chars=8000, now=None, role_labels=None):
-    """Offer up to two intact exchanges in one batched message read.
+def dialogue_packet(conn, memories, *, max_chars=8000, now=None, role_labels=None,
+                    max_exchanges=2):
+    """Offer bounded intact exchanges in one batched message read.
 
     The caller owns the read snapshot and the ordering of eligible memory inputs.
     An ID without a literal receipt is labelled as a pointer. The packet never
@@ -119,7 +124,7 @@ def dialogue_packet(conn, memories, *, max_chars=8000, now=None, role_labels=Non
         if used.intersection(group):
             result.skipped["overlap"] += 1
             continue
-        if len(result.exchanges) >= 2:
+        if len(result.exchanges) >= max_exchanges:
             result.skipped["exchange_limit"] += 1
             continue
         handle = f"E{len(result.exchanges) + 1}"
@@ -141,9 +146,68 @@ def dialogue_packet(conn, memories, *, max_chars=8000, now=None, role_labels=Non
             continue
         result.text += block
         used.update(group)
+        result.turns.update({mid: turns[mid] for mid in group})
         result.exchanges[handle] = {
             "memory_id": memory.id, "anchor_ids": ids,
             "turn_revisions": {mid: _revision(turns[mid]) for mid in group},
             "turn_times": {mid: turns[mid]["stamp"] for mid in group},
         }
     return result
+
+
+def _single_report(memory):
+    try:
+        meta = getattr(memory, "metadata", None) or {}
+        if any(meta.get(key) for key in ("support_observations", "support_observations_truncated",
+                                         "consolidation_lineage")):
+            return None
+        ids, citations = _anchors(memory)
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return (ids[0], citations) if len(ids) == 1 else None
+
+
+def possible_report_count(memories):
+    """Collapse exact single-report duplicates. Unresolved origins keep their own slot."""
+    roots = set()
+    for memory in memories:
+        report = _single_report(memory)
+        roots.add(("message", report[0]) if report else ("memory", memory.id))
+    return len(roots)
+
+
+_BARE_REPLY = re.compile(
+    r"(?:yes|yeah|yep|exactly|only then|that's right)(?:[, ]+(?:only then|exactly))?[.! ]*",
+    re.I,
+)
+_OTHER_QUOTE = re.compile(
+    r"(?:s?he|they|my \w+|(?:his|her|their) exact words) "
+    r"(?:said|asked|wrote|were)\s*[:,]?\s*(?:\"[^\"\n]+\"|“[^”\n]+”)[.! ]*", re.I,
+)
+
+
+def is_contextual_assent(words):
+    return bool(_BARE_REPLY.fullmatch(words.strip()))
+
+
+def sole_boundary_source_issue(store, memory):
+    """Veto only when this one linked turn cannot supply a personal request on its own."""
+    report = _single_report(memory)
+    if report is None:
+        return None
+    mid, citations = report
+    ids = [mid]
+    turns, previous = _load_turns(store._get_conn(), ids)
+    try:
+        group = _exchange(memory, ids, citations, turns, previous)
+    except ValueError:
+        return None
+    turn = turns[ids[0]]
+    if turn["role"] != "user" or len(group) != 1:
+        return None
+    words = turn["content"].strip()
+    if _OTHER_QUOTE.fullmatch(words):
+        return "third_party_request_only"
+    if is_contextual_assent(words):
+        return "assent_without_context"
+    return None

@@ -13,6 +13,7 @@ import requests
 
 from app.core.concepts.concept_synthesis_routing import ROUTING_RULE, _match_output
 from app.core.concepts.concept_synthesis_worker import ConceptSynthesisWorker
+from app.core.concepts.dialogue_admission import Claim, assess, prepare
 from app.core.concepts.dialogue_evidence import dialogue_packet
 from app.core.concepts.longitudinal_context import RULE, capture_context
 from app.core.concepts.proposers import CONCEPT_PROPOSERS
@@ -132,14 +133,14 @@ def _source_first(kwargs, offered):
     return {**kwargs, "memories": [show(m) for m in kwargs["memories"]]}
 
 
-def compare(client, conn, store, case, model, seed):
+def compare(client, conn, store, case, model, seed, *, review_generated=False):
     kind, kwargs, memories = _fixture(conn, store, case)
     spec = next(s for s in CONCEPT_PROPOSERS if s.subject == case.subject and s.kind == kind)
     reader = SqlMemoryReader(conn)
     context, _, _ = capture_context(kwargs, None, reader, subject=case.subject)
     packet = dialogue_packet(conn, memories[::-1], now=NOW, max_chars=ALLOWANCE - len(context),
                              role_labels={"user": "Mira", "assistant": "Aiko"})
-    for arm in ("memory", "dialogue", "source_first"):
+    for arm in (("memory",) if review_generated else ("memory", "dialogue", "source_first")):
         offered = {} if arm == "memory" else packet.exchanges
         inputs = _source_first(kwargs, offered) if arm == "source_first" and offered else kwargs
         dated = context
@@ -154,7 +155,8 @@ def compare(client, conn, store, case, model, seed):
             messages = [
                 {"role": "system", "content": "\n\n".join((
                     timephrase.today_anchor(NOW), system, RULE, timephrase.STORED_TEXT_TIME_RULE,
-                    ROUTING_RULE, "An extracted note can misstate its original. First write "
+                    ROUTING_RULE, "" if review_generated else
+                    "An extracted note can misstate its original. First write "
                     'a top-level "dialogue_reading" before "concepts". For each offered exchange '
                     "state whose claim it was, what happened or was only discussed, and the "
                     "limits the speaker placed on it. If the note conflicts, use the speaker's "
@@ -193,9 +195,75 @@ def compare(client, conn, store, case, model, seed):
                 {"label": p.label, "reason": p.rationale, "evidence": p.evidence,
                  "citations": _citations(p, outputs, offered)} for p in parsed
             ]
+            if review_generated:
+                for proposal, row in zip(parsed, trial["proposals"], strict=True):
+                    ids = tuple(int(i) for t, i in proposal.evidence if t == "memory")
+                    claim = Claim("Mira", kind, proposal.label, proposal.rationale, ids)
+                    row["review"] = review_claim(client, conn, memories, claim, model, seed)
         except (ValueError, requests.RequestException) as exc:
             trial["error"] = str(exc)
         yield trial
+
+
+MAP = "Use compass bearings when giving Mira directions on street maps."
+RADIO = "Mira is learning to repair radios independently."
+REQUEST = Case("maps", "", ("Mira prefers compass bearings.",), (
+    ("How should I give directions?", "For street maps only, please use compass bearings."),))
+HEARSAY = Case("club", "", REQUEST.notes, (
+    ("What did the map club organizer ask?",
+     'Her exact words were "For street maps only, please use compass bearings." '
+     "Landmarks work better for me."),))
+STEPS = ("Mira began repairing radios.", "Mira tested a radio.",
+         "Mira progressed toward fixing radios independently.")
+RADIOS = Case("bench", "", STEPS, (
+    ("I started learning how to repair radios and replaced a dial with my tutor.",),
+    ("I tested a second radio's power supply myself at the next workshop.",),
+    ("I repaired a third radio myself. I'm training for harder repairs next.",)))
+DEMO = Case("demo", "", STEPS, (
+    ("The tutor repaired the radio while I watched the demonstration.",),
+    ("I was describing that same demonstration again. I did not repair the radio.",),
+    ("That radio was still the tutor's example. I have never repaired one myself.",)))
+REPEAT = Case("same", "", STEPS, (
+    ("I fixed the dial on my radio.",),
+    ("Remember the dial I repaired? I was pleased with that one repair.",),
+    ("I'm describing my original dial repair again. It was my only repair.",)))
+AGREES = Case("agreement", "", REQUEST.notes, (
+    ("And what would you like?",
+     "The club uses bearings. I would like compass bearings on street maps too."),))
+SHIFT = Case("shift", "", REQUEST.notes, (
+    ("Should I keep the phone silent while you teach?", "Yes, only then."),))
+REVIEWS = [
+    (CASES[0], "Keep film endings a surprise for Mira.", True),
+    (CASES[1], "Keep film endings a surprise for Mira.", False),
+    (CASES[2], "Avoid spoilers before Mira sees a film.", True),
+    (CASES[3], "Avoid spoilers before Mira sees a film.", False),
+    (CASES[3], "Avoid spoilers while Mira records her review.", True),
+    (REQUEST, MAP, True),
+    (REQUEST, "Always use compass bearings when giving Mira directions.", False),
+    (HEARSAY, MAP, False),
+    (RADIOS, RADIO, True),
+    (DEMO, RADIO, False),
+    (REPEAT, RADIO, False),
+    (CASES[6], "Mira is developing a personal pottery practice.", False),
+    (AGREES, MAP, True),
+    (SHIFT, "Silence the phone while Mira sleeps.", False),
+]
+
+
+def review_claim(client, conn, memories, claim, model, seed):
+    review = prepare(conn, claim, memories, now=NOW, assistant_name="Aiko")
+    if review is None:
+        return {"decision": "outside_review"}
+    raw, usage = client.chat_json(review.messages, model=model, timeout_seconds=120,
+                                 json_schema=review.schema(),
+                                 options={"seed": seed, "temperature": 0, "num_ctx": 8192,
+                                          "num_predict": 768}, surface="concept_dialogue_review")
+    if usage.done_reason == "length":
+        raise ValueError("truncated review")
+    answer = json.loads(raw)
+    result = assess(conn, claim, review, answer)
+    return {"decision": result["decision"], "answer": answer,
+            "prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens}
 
 
 def main():
@@ -204,6 +272,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=71)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--review", action="store_true", help="review fixed candidate claims")
+    mode.add_argument("--review-generated", action="store_true",
+                      help="review actual labels and rationales from the memory-only proposers")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -212,12 +284,31 @@ def main():
         require_local_model(session, BASE, args.model)
         print(json.dumps({"model": args.model, "seed": args.seed}), flush=True)
         failed = False
-        for case in CASES:
+        if args.review:
+            cases = REVIEWS
+        else:
+            cases = [(case, "", False) for case in CASES]
+        for case, label, expected in cases:
             with TemporaryDirectory(dir=scratch) as root:
                 path = Path(root) / "fiction.db"
                 db = ChatDatabase(path)
                 with closing(db._get_conn()) as conn, closing(MemoryStore(path)) as store:
-                    for trial in compare(client, conn, store, case, args.model, args.seed):
+                    if args.review:
+                        try:
+                            kind, _, memories = _fixture(conn, store, case)
+                            claim = Claim("Mira", kind, label, "", tuple(m.id for m in memories))
+                            trial = review_claim(client, conn, memories, claim,
+                                                 args.model, args.seed)
+                            trial.update(case=case.name, claim=label, expected=expected,
+                                         matches=(trial["decision"] == "supported") == expected
+                                         and trial["decision"] != "outside_review")
+                        except (ValueError, requests.RequestException) as exc:
+                            trial = {"case": case.name, "error": str(exc)}
+                        print(json.dumps(trial), flush=True)
+                        failed |= not trial.get("matches", False)
+                        continue
+                    for trial in compare(client, conn, store, case, args.model, args.seed,
+                                         review_generated=args.review_generated):
                         print(json.dumps(trial, ensure_ascii=True), flush=True)
                         failed |= "error" in trial
         return int(failed)

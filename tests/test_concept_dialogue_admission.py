@@ -1,0 +1,152 @@
+from contextlib import closing
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from app.core.concepts.dialogue_admission import Claim, assess, prepare
+from app.core.concepts.concept_store import ConceptStore
+from app.core.concepts.proposers.aspiration_user import propose_aspiration_user
+from app.core.concepts.proposers.base import CandidateProposal, NarrativeCandidate, ProposerContext
+from app.core.infra.chat_database import ChatDatabase
+from app.core.memory.memory_store import MemoryStore
+
+
+@pytest.fixture
+def history(tmp_path):
+    path = tmp_path / "source.db"
+    with closing(ChatDatabase(path)._get_conn()) as conn, closing(MemoryStore(path)) as store:
+        rows = [("assistant", "Speak quietly only during rehearsal?"), ("user", "Yes, only then."),
+                ("user", "I fitted a dial myself."), ("user", "I tested my first radio.")]
+        conn.executemany("INSERT INTO messages(session_id,role,content,created_at) VALUES "
+                         "('studio',?,?,'2026-11-18T12:00:00+00:00')", rows)
+        conn.commit()
+        memories = [store.add(f"Mira discussed studio activity {i}.", "fact", np.ones(3),
+                              source_session="studio",
+                              source_message_id=i, skip_dedupe=True) for i in [2, 3, 4]]
+        yield conn, memories
+
+
+def boundary(history):
+    conn, memories = history
+    claim = Claim("Mira", "boundary", "Speak quietly during rehearsal.", "", (memories[0].id,))
+    review = prepare(conn, claim, memories, assistant_name="Aiko")
+    answer = {"verdict": "supported", "sources": [
+        {"exchange": "E1", "use": "own_request", "quote": "Yes, only then.", "occasion": "",
+         "scope_quote": "during rehearsal", "claim_scope": "during rehearsal"}]}
+    return claim, review, answer
+
+
+def test_source_and_claim_scope_are_bound_to_this_proposal(history):
+    conn, _ = history
+    claim, review, answer = boundary(history)
+    result = assess(conn, claim, review, answer)
+    assert result["decision"] == "supported"
+    source, = result["sources"]
+    assert source["speaker_turn"] == 2 and source["scope"]["turn"] == 1
+    assert source["scope"]["label_start"] == claim.label.index("during rehearsal")
+    assert "rehearsal" not in repr(result)
+    assert assess(conn, replace(claim, rationale="a different motive"), review,
+                  answer)["decision"] == "claim_changed"
+    conn.execute("UPDATE messages SET content='Only while painting?' WHERE id=1")
+    assert assess(conn, claim, review, answer)["decision"] == "source_changed"
+
+
+@pytest.mark.parametrize("change", ["rewrite", "relink", "remove"])
+def test_accepted_span_cannot_survive_a_changed_memory_or_reply(history, change):
+    conn, memories = history
+    claim, review, answer = boundary(history)
+    if change == "rewrite":
+        conn.execute("UPDATE memories SET content='Different claim' WHERE id=?", (memories[0].id,))
+    elif change == "relink":
+        conn.execute("UPDATE memories SET source_message_id=3 WHERE id=?", (memories[0].id,))
+    else:
+        conn.execute("DELETE FROM messages WHERE id=2")
+    assert assess(conn, claim, review, answer)["decision"] == "source_changed"
+
+
+@pytest.mark.parametrize(("field", "value", "decision"), [
+    ("use", "other", "unsupported_speaker_or_act"),
+    ("quote", "Speak quietly only during rehearsal?", "unsupported_speaker_or_act"),
+    ("quote", "only then", "unsupported_speaker_or_act"),
+    ("exchange", "E2", "invalid_exchange"),
+    ("scope_quote", "in the studio", "unsupported_scope"),
+    ("claim_scope", "", "unsupported_scope"),
+])
+def test_mismatched_citations_cannot_certify_claims(history, field, value, decision):
+    claim, review, answer = boundary(history)
+    answer["sources"][0][field] = value
+    assert assess(history[0], claim, review, answer)["decision"] == decision
+
+
+def test_sequence_requires_every_step_and_separate_occasions(history):
+    conn, memories = history
+    conn.execute("UPDATE messages SET content='I soldered a loose contact myself.' WHERE id=2")
+    claim = Claim("Mira", "aspiration", "Learning radio repair", "", tuple(m.id for m in memories))
+    review = prepare(conn, claim, memories, assistant_name="Aiko")
+    sources = [
+        {"exchange": ref, "use": "own_action", "occasion": "one demonstration",
+         "quote": review.packet.turns[ex["anchor_ids"][0]]["content"]}
+        for ref, ex in review.packet.exchanges.items()
+    ]
+    assert assess(conn, claim, review, {"verdict": "supported",
+                  "sources": sources[:-1]})["decision"] == "incomplete"
+    assert assess(conn, claim, review, {"verdict": "supported",
+                  "sources": sources})["decision"] == "repeated_occasion"
+    for source, event in zip(sources, ("soldering", "dial fitting", "radio test"), strict=True):
+        source["occasion"] = event
+    result = assess(conn, claim, review, {"verdict": "supported", "sources": sources[::-1]})
+    assert [row["memory_id"] for row in result["sources"]] == list(claim.memory_ids)
+    assert prepare(conn, claim, memories[:-1], assistant_name="Aiko") is None
+
+
+def test_ordered_proposer_keeps_unknown_origins_and_folds_exact_repeat(history):
+    _, memories = history
+    ids = [m.id for m in memories]
+    ctx = ProposerContext(lambda *_: [{"arc_index": 0, "directional": True, "label": "Radio work",
+                                       "evidence_memory_ids": ids}], user_name="Mira")
+
+    def generate(rows):
+        return propose_aspiration_user(ctx, candidates=[NarrativeCandidate(0, "", "user", rows)])
+
+    assert generate(memories)
+    repeated = [replace(m, source_message_id=2) for m in memories]
+    assert not generate(repeated)
+    assert generate([replace(m, source_message_id=None) for m in memories])
+    assert generate([replace(m, metadata={"support_observations_truncated": True})
+                     for m in repeated])
+
+
+@pytest.mark.parametrize(("words", "question", "issue"), [
+    ('My sister asked, "Please keep the ending a surprise."', "", "third_party_request_only"),
+    ("Yes, only then.", "", "assent_without_context"),
+    ("Yes, only then.", "Should I keep quiet before you see a film?", None),
+    ('My sister said "No spoilers." I also want to avoid them.', "", None),
+    ('My sister said "No spoilers."', "Which of her requests should I follow for you too?", None),
+    ('I said "Please keep the ending a surprise."', "", None),
+])
+def test_normal_writer_checks_the_only_boundary_source(tmp_path, words, question, issue):
+    from test_concept_synthesis_worker import WorkerHarness
+
+    path = tmp_path / "writer.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()) as conn, closing(MemoryStore(path)) as store:
+        if question:
+            conn.execute("INSERT INTO messages(session_id,role,content,created_at) VALUES "
+                         "('chat','assistant',?,'2026-11-18')", (question,))
+        mid = conn.execute("INSERT INTO messages(session_id,role,content,created_at) VALUES "
+                           "('chat','user',?,'2026-11-18')", (words,)).lastrowid
+        conn.commit()
+        note = store.add("Mira asks to keep endings a surprise.", "self_tagged", np.ones(3),
+                         source_session="chat", source_message_id=mid)
+        worker = WorkerHarness(lambda *_: {"concepts": []}).worker
+        worker._memory_store = store
+        worker._concept_store = ConceptStore(db)
+        proposal = CandidateProposal("Keep endings a surprise for Mira", "", .8,
+                                     [("memory", str(note.id))], "boundary", "user")
+        stats = {"added": 0, "reinforced": 0, "by_subject": {}}
+        worker._persist(proposal, stats)
+        assert stats["added"] == int(issue is None)
+        assert len(worker._concept_store.all()) == stats["added"]
+        if issue:
+            assert stats["source_policy_refusals"] == {issue: 1}

@@ -218,3 +218,38 @@ a three-step story but cannot verify all three steps. Require new held-out cases
 to preserve both legitimate multi-step progress and abstention on a retelling
 before enabling message-backed admission. Measure scheduling cost in ordinary
 use once a worker integration exists.
+
+### Speaker, scope and distinct steps, 3 December 2026
+
+The claim reviewer receives one exact label, rationale and ordered list of
+memory IDs. The source packet can hold all three steps of a proposed aspiration.
+For a context-dependent reply it keeps the preceding assistant turn. Ollama
+chooses from the actual words and the server checks the chosen role, scope and
+turn revisions. The scope record points to positions in the turn and the label.
+The reviewer re-reads both the underlying memories and the exchange before
+returning a positive decision. The replay uses these records in memory.
+
+On the installed 9B model, fixed claims produced six admissions and eight
+withheld claims across 14 cases at both seeds 71 and 83, with temperature zero.
+This included an explicit request, a separately expressed agreement, different
+conditions for identical replies, a change from teaching to sleeping, and three
+distinct radio repairs compared with watching or retelling one repair. The
+model itself approved two misattributed requests. The server withheld both
+because the selected turn contained attributed speech and lacked a separately
+bound endorsement. This conservative rule can also withhold a valid request
+expressed in the same turn as a quotation. A second seed repeats these cases.
+
+On the nine original histories the memory-based proposers emitted nine actual
+labels and rationales. The reviewer admitted the explicit personal request,
+withheld the sister's quotation and both overly broad spoiler boundaries,
+and withheld all three pottery claims. For the real lessons it classified
+starting lessons as a request. The generated rationale also claimed intermediate
+mastery beyond the account. The unlinked note and the idle-action pursuit were
+outside the review. All calls in both final comparisons completed. Keep this
+semantic review on demand until it can distinguish a supported action clause
+inside a mixed account and bind such support throughout the ledger lifecycle.
+
+The live writer now withholds a sole isolated bare assent or an unambiguously
+third-party quotation as the basis for a user boundary. New aspiration proposals
+also collapse multiple single-message representations for their chain minimum.
+These checks use existing source links and add no model calls or background timer.

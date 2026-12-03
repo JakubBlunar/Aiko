@@ -72,6 +72,13 @@ class ConceptSourcePolicyMixin:
                           if memory is not None else "missing_memory")
                 if reason:
                     return reason
+                if (proposal.kind == "boundary" and proposal.subject == "user"
+                        and len(proposal.evidence) == 1 and node_type == "memory"):
+                    from app.core.concepts.dialogue_evidence import sole_boundary_source_issue
+
+                    issue = sole_boundary_source_issue(self._memory_store, memory)
+                    if issue:
+                        return issue
             elif node_type == "cluster":
                 cluster = next((c for c in self._topic_graph.topic_clusters()
                                 if int(c.representative_id) == int(raw_id)), None)

@@ -248,6 +248,23 @@ disposable databases and prints the proposed labels, rationales, citation checks
 and token usage for each arm. These two tools run
 on demand, outside the live synthesis worker.
 
+The synthesis writer checks a proposed user boundary whose only premise is one
+memory linked to one user turn. If that turn stands alone and consists entirely
+of a recognized third-party quotation or a bare assent, it cannot establish the
+user's own request. A paired exchange, an explicit endorsement or additional
+evidence can still go through the ordinary family checks. For a new aspiration,
+several cited memories known to come exclusively from the same message occupy
+one slot toward the existing minimum chain length. Notes of unknown origin
+retain their slots. Both checks run within normal synthesis without inference.
+
+Use `python -m scripts.concept_dialogue_replay --review` to test the separate
+speaker and scope reviewer on fixed fictional claims. Use `--review-generated`
+to check the actual labels and rationales from the memory-based proposers.
+The reviewer reads the source wording for a user boundary or a three-step user
+aspiration. It checks the speaker, linked turn, cited restrictions and current
+source revisions. The result is a replay decision; live concepts continue to
+use their existing dependency records.
+
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.
 `rendering_clipped` distinguishes final text clipping from selection pressure.
