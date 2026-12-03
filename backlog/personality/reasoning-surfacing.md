@@ -372,8 +372,11 @@ snapshots publish only for the accepted assembly. Isolated checks cover a
 clipped memory, identical memory wording, preview, overflow retry and an
 accepted empty region. The final region now fits complete entries, including
 their shared framing and supporting clauses, and skips oversized entries while
-continuing through the selection. Delivery through provider failure or
-interrupted speech remains open.
+continuing through the selection. Hunch and curiosity answer matching now
+separates reply-level delivery from presentation of the question itself.
+Tests cover a played greeting, an interrupted question, and a late receipt
+during a failing next turn. General item-level expression and delivery
+accounting across the rest of the retrieval sources remains open.
 
 **Priority: first foundation, before learned selection. Effort: medium. Owners:
 P43/G6, L37 and K99.**
