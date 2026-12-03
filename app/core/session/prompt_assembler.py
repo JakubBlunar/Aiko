@@ -55,6 +55,9 @@ from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.clock_reading import check_clock
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
+from app.core.conversation.lookup_request import (
+    LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
+)
 from app.core.conversation.clarification_reply import (
     CLARIFICATION_GUIDANCE, COPY_ANSWER_GUIDANCE, CURRENT_REPLY_GUIDANCE,
     answered_copy_question, argument_guidance, choice_guidance, is_clarification_question,
@@ -4450,6 +4453,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 "aggressive": bool(aggressive),
             },
             decision_reply=decision_reply,
+            lookup_sources=saved_lookup_passages(
+                knowledge_grounding_block, getattr(region, "recalled_public_bullets", {}) or {},
+                idle_seeds_block, attempt.claims.values(),
+            ) if (attempt and current_reply_guidance in (LOOKUP_GUIDANCE, CURRENT_REPLY_GUIDANCE)
+                  and asks_for_report_only(user_text or "")) else None,
             practical_reply_kind=practical_reply_kind,
             opinion_guidance=(opinion_guidance if opinion_guidance in OPINION_CONTRACTS else ""),
             album_sources=(album_reply_sources(media_context_block)

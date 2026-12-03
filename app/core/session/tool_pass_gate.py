@@ -39,6 +39,7 @@ import re
 from dataclasses import dataclass
 from typing import Iterable
 
+from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.turn_shape import brief_reply_kind
 
 log = logging.getLogger("app.core.session.tool_pass_gate")
@@ -472,7 +473,9 @@ def should_run_tool_pass(
             else:
                 matched = tuple(sorted(
                     family for family in families
-                    if family in patterns and patterns[family].search(text)
+                    if family in patterns and (
+                        patterns[family].search(text) or (family == "web" and asks_for_lookup(text))
+                    )
                 ))
                 if matched:
                     decision = GateDecision(

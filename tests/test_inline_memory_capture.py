@@ -76,6 +76,65 @@ def test_user_note_cannot_quote_assistant_or_fabricated_testimony(memory, quote)
     assert store.count() == 0
 
 
+def test_lookup_question_and_report_do_not_become_personal_notes(memory):
+    db, store, embedder = memory
+    preference = "I collect old maps."
+    question = "Did you find anything about the printer?"
+    report = "The catalogue names Green Press."
+    runner = _runner(db, report + " [[remember:The printer was Green Press.]] "
+                     + tag("Mira is interested in printers.", "about the printer")
+                     + tag("I found the printer.", report, self_note=True)
+                     + tag("Mira collects old maps.", preference))
+    runner._memory_store, runner._embedder = store, embedder
+    runner.run("s", preference + " " + question)
+    assert [row.content for row in store.list_recent()] == ["Mira collects old maps."]
+
+
+def test_extractor_checks_the_sentence_behind_a_short_lookup_quote(memory):
+    from app.core.memory.memory_admission import admit_source_note
+
+    db, _, _ = memory
+    personal = "I collect old maps."
+    mid = db.add_message("s", "user", personal + " Did you find anything about the printer?")
+    rows = [db.get_message_row(mid)]
+    for quote, text, expected in (
+        ("the printer", "Mira asked about the printer.", False),
+        (personal, "Mira collects old maps.", True),
+    ):
+        _, admission = admit_source_note(
+            {"content": text, "kind": "fact", "evidence": [{"message_id": mid, "quote": quote}]},
+            rows, session_key="s", writer="extractor",
+        )
+        assert admission.accepted is expected
+
+
+def test_lookup_preserves_a_separately_expressed_personal_taste(memory):
+    db, store, embedder = memory
+    taste = "I prefer hand-drawn maps."
+    raw = taste + " " + tag(taste, taste, self_note=True)
+    runner = _runner(db, raw)
+    runner._memory_store, runner._embedder = store, embedder
+    runner.run("s", "Did you find anything about this edition?")
+    assert [(row.kind, row.content) for row in store.list_recent()] == [("self", taste)]
+
+
+def test_relaying_a_source_preserves_the_quote_and_does_not_assign_firsthand_knowledge(memory):
+    from app.core.memory.memory_admission import admit_source_note
+
+    db, _, _ = memory
+    source = "The catalogue lists the printer as Green Press."
+    mid = db.add_message("s", "user", source)
+    db.add_message("s", "user", "Did you find anything about the printer?")
+    candidate, admission = admit_source_note(
+        {"content": "Mira knows who printed it.", "kind": "fact",
+         "evidence": [{"message_id": mid, "quote": "Green Press"}]},
+        db.get_messages("s"), session_key="s", writer="extractor",
+    )
+    assert admission.accepted and admission.source_message_id == mid
+    assert candidate["content"] == source
+    assert admission.metadata["source_note_fallback"] == "relayed_lookup_source"
+
+
 @pytest.mark.parametrize("wrong", ["missing", "other_session", "user_row"])
 def test_inline_capture_requires_the_owned_persisted_assistant_reply(memory, wrong):
     db, store, embedder = memory

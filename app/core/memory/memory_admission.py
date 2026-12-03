@@ -10,6 +10,13 @@ def _literal(text: str) -> str:
     return " ".join(str(text).casefold().split()).rstrip(".! ")
 
 
+_RELAYED_SOURCE = re.compile(
+    r"^(?:according to\b|(?:the|a|an) (?:[\w'-]+ ){0,3}"
+    r"(?:label|catalog(?:ue)?|excerpt|record|manual|guide|article|notice|report|plaque) "
+    r"(?:says?|said|shows?|lists?|dates?|describes?|credits?|identifies?|states?)\b)", re.I,
+)
+
+
 @dataclass(frozen=True)
 class MemoryAdmission:
     accepted: bool
@@ -19,8 +26,38 @@ class MemoryAdmission:
     metadata: dict
 
 
+def _lookup_only_evidence(candidate, evidence, rows, *, lookup_turn):
+    """A lookup question or Aiko's research report alone belongs outside personal memory."""
+    from app.core.conversation.lookup_request import asks_for_lookup
+    from app.core.memory.promise_evidence import ownership_refusal, source_clause
+
+    if not evidence:
+        return lookup_turn
+    by_id = {row.id: row for row in rows}
+    for item in evidence:
+        row = by_id[item["message_id"]]
+        quote = item["quote"]
+        if candidate.get("kind") == "self":
+            prior = next((r for r in reversed(rows) if r.id < row.id and r.role == "user"
+                          and r.session_id == row.session_id), None)
+            on_lookup = lookup_turn and row.id == rows[-1].id
+            if not on_lookup and not (prior and asks_for_lookup(prior.content)):
+                return False
+            if re.search(r"\bI (?:like|love|enjoy|prefer|value)\b", quote, re.I):
+                return False
+            if not ownership_refusal(quote, row.content, allow_conditional=True):
+                return False
+        else:
+            if not lookup_turn and not asks_for_lookup(row.content):
+                return False
+            clause = source_clause(quote, row.content)
+            if clause and not clause.endswith("?") and not asks_for_lookup(clause):
+                return False
+    return True
+
+
 def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
-                      proposal_message_id: int | None = None,
+                      proposal_message_id: int | None = None, lookup_turn=False,
                       context_rows=(), user_name="the user") -> tuple[dict, MemoryAdmission]:
     """Retain qualified testimony when a proposed paraphrase lost its condition.
 
@@ -30,7 +67,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     rows = list(rows)
     context_rows = tuple(context_rows)
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
-                             proposal_message_id=proposal_message_id, context_rows=context_rows)
+                             proposal_message_id=proposal_message_id, context_rows=context_rows,
+                             lookup_turn=lookup_turn)
     if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":
         from app.core.memory.claim_fidelity import unsupported_ownership_mixup
 
@@ -38,7 +76,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                                       admission.metadata["admission"]["evidence"], rows):
             return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                              {"claim_fidelity_refusal": "unsupported_role_mixup"})
-    if admission.metadata.get("claim_fidelity_refusal") != "lost_condition":
+    reason = admission.metadata.get("claim_fidelity_refusal")
+    if reason not in {"lost_condition", "relayed_lookup_source"}:
         return candidate, admission
     from app.core.infra import timephrase
     from app.core.memory.promise_evidence import source_clause
@@ -59,7 +98,9 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             citations.append({"message_id": row.id, "quote": match[0]})
     if not clauses:
         return candidate, admission
-    prefix = "I said: " if candidate.get("kind") == "self" else "The user said: "
+    prefix = "" if reason == "relayed_lookup_source" else (
+        "I said: " if candidate.get("kind") == "self" else "The user said: "
+    )
     text = prefix + " ".join(clauses)
     if len(text) > 2000 or timephrase.has_relative_deictic(text):
         return candidate, admission
@@ -73,23 +114,26 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     if candidate.get("observation") is not None:
         fallback["observation"] = candidate["observation"]
     supported = admit_memory(fallback, rows, session_key=session_key, writer=writer,
-                             proposal_message_id=proposal_message_id, context_rows=context_rows)
+                             proposal_message_id=proposal_message_id, context_rows=context_rows,
+                             lookup_turn=lookup_turn)
     if supported.metadata.get("claim_fidelity_refusal") == "unsupported_observation":
         # Recheck the literal note on its own when only the proposed facets failed.
         del fallback["observation"]
         supported = admit_memory(fallback, rows, session_key=session_key, writer=writer,
-                                 proposal_message_id=proposal_message_id, context_rows=context_rows)
+                                 proposal_message_id=proposal_message_id, context_rows=context_rows,
+                                 lookup_turn=lookup_turn)
     if supported.accepted:
-        supported.metadata["source_note_fallback"] = "lost_condition"
+        supported.metadata["source_note_fallback"] = reason
         return fallback, supported
     return candidate, admission
 
 
 def admit_memory(
     candidate: dict, rows, *, session_key: str, writer: str, proposal_message_id: int | None = None,
-    context_rows=(),
+    context_rows=(), lookup_turn=False,
 ) -> MemoryAdmission:
     content = str(candidate.get("content") or "").strip()
+    rows = tuple(rows)
     if writer == "extractor":
         from app.core.infra import timephrase
 
@@ -150,6 +194,11 @@ def admit_memory(
     if writer == "extractor" and accepted and not validated:
         return MemoryAdmission(False, "inferred", "scratchpad", None,
                                {"claim_fidelity_refusal": "missing_evidence"})
+    if (accepted and (lookup_turn or writer == "extractor") and _lookup_only_evidence(
+        candidate, validated, [*context_rows, *rows], lookup_turn=lookup_turn,
+    )):
+        return MemoryAdmission(False, "inferred", "scratchpad", None,
+                               {"claim_fidelity_refusal": "lookup_only"})
     if validated and accepted:
         from app.core.memory.claim_fidelity import refusal, event_support
         from app.core.memory.promise_evidence import source_clause
@@ -157,6 +206,17 @@ def admit_memory(
         basis = candidate.get("basis", "reported")
         clauses = [source_clause(item["quote"], source_rows[item["message_id"]].content)
                    for item in validated]
+        # Reporting a catalogue entry establishes what the person relayed. A
+        # paraphrase can quietly add that they read the original or believe it.
+        if (writer == "extractor" and subject == "user" and len(clauses) == 1
+                and _RELAYED_SOURCE.match(clauses[0])
+                and not re.search(r"\b(?:I|we|my|our|me|us)\b", clauses[0], re.I)
+                and _literal(content) != _literal(clauses[0])):
+            from app.core.conversation.lookup_request import asks_for_lookup
+
+            if any(row.role == "user" and asks_for_lookup(row.content) for row in rows):
+                return MemoryAdmission(False, "inferred", "scratchpad", None,
+                                       {"claim_fidelity_refusal": "relayed_lookup_source"})
         refused = refusal(content, clauses, basis)
         if refused:
             return MemoryAdmission(False, "inferred", "scratchpad", None,

@@ -78,6 +78,18 @@ def test_year_only_evidence_can_answer_the_year_but_leaves_country_open():
     assert not passage_covers_scope("The film premiered in Japan in 1988.", quote)
 
 
+def test_approximate_numbers_cannot_be_promoted_as_exact_even_from_a_shorter_quote():
+    from app.core.memory.research_evidence import admitted_passage
+
+    hits = [{"url": "https://museum.example", "snippet": "Around 300 copies were printed in 1912."}]
+    fact = {"text": "300 copies were printed.", "supporting_quote": "300 copies were printed",
+            "answers_question": True, "claim_scope": "stable"}
+    assert not admitted_passage(fact, hits, (0,))
+    assert admitted_passage({**fact, "text": "Roughly 300 copies were printed."}, hits, (0,))
+    assert admitted_passage({**fact, "text": "Copies were printed in 1912.",
+                             "supporting_quote": hits[0]["snippet"]}, hits, (0,))
+
+
 def test_promotion_requires_question_relevance_and_an_exact_supporting_passage():
     from app.core.memory.research_evidence import admitted_passage
 

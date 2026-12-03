@@ -111,10 +111,23 @@ rather than silently reinstating the slow HTML scrape that got this tool
 removed from the conversational lane in the first place.
 
 **What she keeps.** Each completed turn owns up to eight search receipts in call order.
+A direct question about what Aiko found can open the web tool pass for a historical
+fact as well as a recent one. For a factual lookup report, Aiko judges whether a
+returned excerpt, a visible saved finding or the user's own statement answers the
+specific question. The reply quotes the selected passage with its source. A related
+passage can be shared with the requested detail still open. An empty result, a
+failed lookup and a turn without a lookup have distinct replies.
+
 A speaking-window job compares the reply and its searches on the configured local or
 private-network worker. Saved findings carry the public question, quoted supporting
 passage, source URL, retrieval date and any supported edition, region or effective date.
 Before saving, the worker must also identify the passage in Aiko’s reply that used the answer.
+For a lookup report, only the web excerpt selected as an answer is eligible for
+that job. An unresolved detail stays out of public knowledge. A separate personal
+note on a lookup turn needs evidence of the person's own statement or Aiko's chosen
+practice. Asking a factual question alone supplies no lasting preference. When
+someone relays what a label or catalogue says, a personal note can retain their
+literal statement and its message ID. That preserves who supplied the wording.
 Empty searches, aborted turns and disabled chat history produce no knowledge writes.
 Workflow searches keep their evidence with the task. Settings → Memory → Knowledge
 shows searchable findings and controls `search.save_brain_searches`. Scheduled

@@ -97,7 +97,10 @@ class SpeakingWindowJobsMixin:
                 pass
 
     def _maybe_schedule_search_distill_job(self, receipts, reply: str) -> None:
-        if not receipts or not reply or not any(hits for _, hits in receipts.searches):
+        if not receipts or not reply:
+            return
+        searches = list(receipts.for_promotion())
+        if not searches:
             return
         worker = getattr(self, "_idle_knowledge", None)
 
@@ -109,14 +112,13 @@ class SpeakingWindowJobsMixin:
             return
 
         def job(stop):
-            for query, hits in receipts.searches:
+            for query, hits in searches:
                 if (stop and stop.is_set()) or not eligible():
                     return
-                if hits:
-                    worker.distil_and_store(
-                        query, hits, reply=reply,
-                        can_save=lambda: eligible() and not (stop and stop.is_set()),
-                    )
+                worker.distil_and_store(
+                    query, hits, reply=reply,
+                    can_save=lambda: eligible() and not (stop and stop.is_set()),
+                )
 
         from app.core.voice.speaking_window_scheduler import ScheduledJob
 

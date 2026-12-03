@@ -37,6 +37,7 @@ from app.core.voice.filler_injector import FillerInjector, pick_lookup_filler
 from app.core.voice.pause_stream import speech_prefix_with_pauses
 from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
 from app.llm.search.turn_receipts import SearchReceipts, active_searches
+from app.core.conversation.lookup_request import asks_for_lookup, lookup_report
 from app.core.session.prompt_assembler import (
     PromptAssembler,
     PromptTelemetry,
@@ -844,11 +845,20 @@ class TurnRunner:
         # string concatenation to linear, so the stream loop no longer pays
         # O(n^2) allocation churn on long replies (P18).
         tool_calls = sum(1 for m in messages if m.get("role") == "tool")
+        lookup_requested = asks_for_lookup(cleaned_user)
+        searched = any(m.get("role") == "tool" and m.get("name") == "web_search" for m in messages)
         # A dispatched tool may have supplied newer evidence or performed
         # another requested action. Let the model report its result normally.
         decision_reply = telemetry.decision_reply
         if tool_calls or not isinstance(decision_reply, str):
             decision_reply = ""
+        sources = getattr(telemetry, "lookup_sources", None)
+        report_lookup = (lookup_report(messages, sources)
+                         if (lookup_requested or searched) and not decision_reply
+                         and isinstance(sources, tuple) else None)
+        if report_lookup and not report_lookup.sources:
+            decision_reply = report_lookup.unresolved
+            telemetry.practical_reply_kind = "lookup_unresolved"
         full = body = ""
         mood: str | None = "neutral" if decision_reply else None
         ui_sent_chars = 0       # chars of meta-stripped body already sent to UI
@@ -872,7 +882,14 @@ class TurnRunner:
         try:
             report = getattr(telemetry, "comparison_report", None)
             assessment = ""
-            if not decision_reply and not tool_calls and isinstance(report, ComparisonReport):
+            if not decision_reply and report_lookup:
+                assessment = report_lookup.answer(
+                    self._ollama, cleaned_user, model=self._model, stop_event=self._stop,
+                    context_window=self._context_window,
+                )
+                aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+                mood = "neutral"
+            elif not decision_reply and not tool_calls and isinstance(report, ComparisonReport):
                 assessment = report.assess(
                     self._ollama, model=self._model, context_window=self._context_window,
                     stop_event=self._stop,
@@ -902,6 +919,10 @@ class TurnRunner:
                              if self._max_tokens > 0 else 320,
                              "prompt_cache_key": session_key}, stop_event=self._stop)
                 aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+            receipts = active_searches.get()
+            if report_lookup and receipts is not None:
+                source = report_lookup.answer_source
+                receipts.answer_sources = frozenset([source] if source else [])
             if aborted:
                 stream = ()
             elif decision_reply or assessment:
@@ -1241,6 +1262,7 @@ class TurnRunner:
                 full_raw,
                 session_key=session_key,
                 assistant_message_id=assistant_message_id,
+                lookup_turn=lookup_requested or searched,
             )
             self._extract_diary_memories(
                 full_raw,
@@ -1705,12 +1727,24 @@ class TurnRunner:
             except Exception:
                 log.debug("tool-pass round-limit provider failed", exc_info=True)
 
+        decision_messages = messages
+        if ("web_search" in self._last_active_tools and messages
+                and messages[-1].get("role") == "user"
+                and asks_for_lookup(messages[-1].get("content", ""))):
+            decision_messages = [*messages[:-1], {
+                "role": "system", "content": (
+                    "Choose a tool for the following lookup request. For a public question "
+                    "without a supplied source, call web_search with the public topic and the "
+                    "specific fact requested. Use local tools for private material. If the "
+                    "source already answers it, you can respond directly."
+                ),
+            }, messages[-1]]
         for round_idx in range(effective_rounds):
             if self._is_stop_requested(stop_requested) or self._stop.is_set():
                 return total_usage
             try:
                 response = self._ollama.chat_with_tools(
-                    messages,
+                    decision_messages if round_idx == 0 else messages,
                     options={
                         "temperature": self._temperature,
                         "num_ctx": self._context_window,
@@ -1958,6 +1992,7 @@ class TurnRunner:
 
     def _extract_self_tagged_memories(
         self, raw_text: str, *, session_key: str, assistant_message_id: int | None,
+        lookup_turn: bool = False,
     ) -> None:
         from app.core.memory.inline_memory import capture_inline_memories
 
@@ -1965,6 +2000,7 @@ class TurnRunner:
             raw_text, db=self._db, store=self._memory_store, embedder=self._embedder,
             session_key=session_key, assistant_message_id=assistant_message_id,
             salience=self._self_tagged_salience, notify=self._on_memory_added,
+            lookup_turn=lookup_turn,
         )
 
     def _extract_diary_memories(

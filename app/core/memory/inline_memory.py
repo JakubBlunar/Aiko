@@ -76,7 +76,7 @@ def _candidate(body: str, kind: str, rows) -> dict:
 
 
 def capture_inline_memories(raw_text, *, db, store, embedder, session_key,
-                            assistant_message_id, salience, notify=None):
+                            assistant_message_id, salience, notify=None, lookup_turn=False):
     if store is None or embedder is None or not raw_text or not assistant_message_id:
         return
     try:
@@ -105,7 +105,7 @@ def capture_inline_memories(raw_text, *, db, store, embedder, session_key,
             continue
         candidate, admission = admit_source_note(
             candidate, rows, session_key=session_key, writer="inline",
-            proposal_message_id=assistant_message_id,
+            proposal_message_id=assistant_message_id, lookup_turn=lookup_turn,
         )
         if not admission.accepted:
             log.info("inline memory refused: reason=%s",

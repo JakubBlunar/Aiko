@@ -378,15 +378,30 @@ subsequent accepted turn counted it once. An ordinary origami thought in
 the same idle slot carried no search guidance. This checks prompt admission
 and accounting. The broader natural-conversation review remains open.
 
-**Open follow-up for direct research questions.** In an isolated two-arm
+**Direct research questions, initial finding.** In an isolated two-arm
 chat replay (local 9B model, seed 71), Mira asked when a fictional bell was
 cast and how Aiko knew. Given the museum excerpt, Aiko used its 1846 date
 and attributed it to a search result. She also proposed remembering the date
 without its qualification. With the excerpt withheld, she invented 1892,
-a blacksmith and archival sources. The replay assembled the prompt and
-decoded chat directly. Revisit this through the normal turn runner with
-available, empty and unavailable lookup results, checking the spoken answer
-and any admitted memory against the source.
+a blacksmith and archival sources. That replay assembled the prompt and
+decoded chat directly.
+
+**Normal-turn follow-up.** `python -m scripts.search_answer_replay --seed 71 --no-extractor-thinking`
+uses the local 9B model for tool choice, the reply and extraction, with a
+fictional search provider and separate SQLite stores. Before the fix the
+registered search tool received zero queries, and the turn invented an
+1892 casting date and saved a personal interest. The corrected turn quoted
+the museum's 1846 excerpt. One knowledge row retained the passage and its
+source URL. A 1908 restoration record supported only the restoration and
+left the casting date open. The delayed extractor had also treated the
+lookup question itself as a personal event. Empty, failed and unavailable
+lookups now left both the casting date and personal memory store empty.
+With the tool disabled and an earlier label supplied by Mira, the reply
+credited Mira's message and her literal statement was traceable to that turn.
+An independent atlas question kept the catalogue's “probably” and “around
+1910” in the reply. A reasoning-enabled extraction on the failed-provider
+case hit its token limit. The replay checks the extractor's finish reason so
+a truncated proposal cannot count as a completed memory check.
 
 **3 Dec local chat replay.** `python -m scripts.optional_story_replay --seed 71`
 and seed 97 exercised the real assembler and cue pool with the local

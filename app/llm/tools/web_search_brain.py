@@ -71,8 +71,8 @@ class BrainWebSearchTool:
             description=(
                 "Look something up on the public web, synchronously, and get "
                 "the results back before you reply. Call this when you are "
-                "genuinely unsure about a fact that can be checked and that "
-                "may have changed since your training cutoff: a new anime "
+                "asked to find a public source, or genuinely unsure about a checkable "
+                "fact that may have changed since your training cutoff: a new anime "
                 "season or episode count, a release date, whether something "
                 "was announced, current events, prices, standings. Do NOT "
                 "call it for anything you already know, for anything about "
@@ -176,7 +176,7 @@ class BrainWebSearchTool:
             # is terminal for the turn. Surfaced as a ToolError so the
             # model narrates "I couldn't reach the web" instead of
             # inventing the answer it was about to look up.
-            raise ToolError(f"web_search failed: {exc}") from exc
+            raise ToolError(f"web_search failed: {exc}. This lookup supplied no source.") from exc
 
         results: list[dict[str, str]] = []
         for hit in hits:
@@ -200,8 +200,16 @@ class BrainWebSearchTool:
                 log.debug("web_search results sink failed", exc_info=True)
         if not results:
             count(route, "no_answer")
-            return json.dumps({"results": [], "note": "no results"})
-        return json.dumps({"results": results}, ensure_ascii=False)
+            return json.dumps({"results": [], "note": "No results. This lookup leaves the "
+                               "question open." if capture_results else "no results"})
+        payload = {"results": results}
+        if capture_results:
+            payload["note"] = (
+                "These are search excerpts. Attribute the supported answer to its source. "
+                "Keep any detail the excerpts leave unresolved open. Source-backed findings "
+                "are saved separately from personal conversation notes."
+            )
+        return json.dumps(payload, ensure_ascii=False)
 
 
 __all__ = ["BrainWebSearchTool"]

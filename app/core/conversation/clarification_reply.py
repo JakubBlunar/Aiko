@@ -5,6 +5,7 @@ import re
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.shared_item import shared_item_guidance
+from app.core.conversation.lookup_request import LOOKUP_GUIDANCE, asks_for_lookup
 
 
 CLARIFICATION_GUIDANCE = (
@@ -143,6 +144,8 @@ def story_guidance(text, previous_user):
 
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
+    if asks_for_lookup(text):
+        return LOOKUP_GUIDANCE
     if re.match(r"\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
                 r"on a serious note)[, .:!-]+(?:how (?:do|can|should)|"
                 r"can you help|what should)\b", text, re.I):

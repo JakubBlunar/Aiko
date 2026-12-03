@@ -62,6 +62,23 @@ _ALL_TOOLS = [
 _NO_CONTEXT = GateContext()
 
 
+def test_source_request_exposes_web_search_and_calls_for_grounding_without_tools():
+    from app.core.conversation.clarification_reply import ordinary_reply_guidance
+    from app.core.conversation.lookup_request import (
+        LOOKUP_GUIDANCE, asks_for_lookup, asks_for_report_only,
+    )
+
+    text = "Were you able to find anything about which press printed the atlas?"
+    decision = should_run_tool_pass(text, _ALL_TOOLS, context=_NO_CONTEXT)
+    assert "web_search" in select_active_tool_names(decision, _ALL_TOOLS, router_enabled=True)
+    assert ordinary_reply_guidance(text) == LOOKUP_GUIDANCE
+    assert asks_for_lookup("Could you look up the printer?")
+    assert not asks_for_lookup('Her line was "Did you find anything about the press?"')
+    assert not asks_for_lookup("I look up to the illustrator.")
+    assert not asks_for_lookup("Please don't look it up.")
+    assert not asks_for_report_only("Look it up and then write me a poem about it.")
+
+
 @pytest.mark.parametrize("text,tool", [
     ("Compare the prices of the two workshops I mentioned.", "start_workflow"),
     ("Where did you find that price?", "check_my_work"),

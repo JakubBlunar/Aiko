@@ -76,3 +76,18 @@ def test_empty_search_and_unowned_evidence_submit_nothing():
     receipts.searches.append(("a question", []))
     session._maybe_schedule_search_distill_job(receipts, "a reply")
     session._scheduler.submit.assert_not_called()
+
+
+def test_reviewed_answer_limits_promotion_to_the_selected_passage():
+    session = host()
+    receipts = owner("reviewed")
+    other = {**HITS[0], "snippet": "The collection was restored in 1910."}
+    receipts.searches.append(("opening hours", [other, *HITS]))
+    receipts.answer_sources = frozenset()
+    session._maybe_schedule_search_distill_job(receipts, "The opening hours are unknown.")
+    session._scheduler.submit.assert_not_called()
+    receipts.answer_sources = frozenset([(HITS[0]["url"], HITS[0]["snippet"])])
+    session._maybe_schedule_search_distill_job(receipts, "Open on Sundays.")
+    session._scheduler.submit.call_args.args[0].callable(Event())
+    assert session._idle_knowledge.distil_and_store.call_args.args == ("opening hours", HITS)
+    assert receipts.searches[0][1] == [other, *HITS]
