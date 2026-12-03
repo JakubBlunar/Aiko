@@ -10,7 +10,8 @@ from app.core.session.inner_life_shared import (
 from app.core.infra import timephrase
 from app.core.proactive.curiosity_subject import is_person_directed
 from app.core.session.debug_overrides import DebugOverridesHostMixin
-from app.core.session.concept_line_visibility import record_line_visibility, render_groups
+from app.core.infra.text_layout import render_groups, row_visibility
+from app.core.session.concept_line_visibility import record_line_visibility
 
 if TYPE_CHECKING:
     from app.core.session.context_budget_selector import RelevantContext
@@ -1536,6 +1537,12 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         self._last_hypothesis_lane_concept_ids = frozenset()
         self._last_hypothesis_lane_hypothesis_ids = frozenset()
 
+        rag = getattr(self, "_rag_retriever", None)
+        if rag is not None:
+            try:
+                rag.mark_surfaced([])
+            except Exception:
+                log.debug("relevant_context: reset memory exposure failed", exc_info=True)
         ms = self._memory_settings
         if not bool(getattr(ms, "context_budget_enabled", True)):
             return RelevantContext(reason="disabled")
@@ -1552,7 +1559,6 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             stage_ms[name] = (now - stage_started) * 1000.0
             stage_started = now
 
-        rag = getattr(self, "_rag_retriever", None)
         embedder = getattr(self, "_embedder", None)
         name = self.user_display_name
         from app.core.conversation.exchange_recall import DECISION_GUIDANCE, lookup_exchange
@@ -2483,14 +2489,18 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             selection.source("memory").chosen, key=lambda c: c.order,
         )
         chosen_hits = [c.payload for c in chosen_mem]
+        memory_spans = {}
+        memory_offset = sum(len(s) + 2 for s in sections)
         if chosen_hits and rag is not None:
             try:
-                mem_block = rag.format_hits(chosen_hits, user_display_name=name)
+                mem_block = rag.format_hits(chosen_hits, user_display_name=name, spans=memory_spans)
             except Exception:
                 log.debug("relevant_context: format_hits raised", exc_info=True)
                 mem_block = ""
             if mem_block:
                 sections.append(mem_block)
+            else:
+                memory_spans.clear()
 
         concept_pairs = [c.payload for c in sorted(
             selection.source("concept").chosen, key=lambda c: c.order,
@@ -2580,6 +2590,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             if note:
                 # The guard's strip removes any leading whitespace before the first block.
                 leading = len(text) - len(text.lstrip())
+                memory_offset -= leading
                 concept_offset -= leading
                 hyp_offset -= leading
                 text = f"{text}\n{note}".strip() if text else note
@@ -2594,11 +2605,27 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                                concept_offset, retained)
         record_line_visibility(hyp_trace, hyp_chosen, hyp_spans, hyp_offset, retained)
         self._claim_hypothesis_lines(hyp_trace["surfaced"])
+        memory_visibility = {
+            index: row_visibility(memory_spans.get(index), memory_offset, retained)
+            for index, hit in enumerate(chosen_hits) if hit.source == "memory"
+        }
+        concept_trace["memory_line_visibility"] = [
+            {"memory_id": chosen_hits[i].record.id, "status": status}
+            for i, status in memory_visibility.items()
+        ]
+        concept_trace["patterns"] = [
+            {"memory_id": chosen_hits[i].record.id, "kind": chosen_hits[i].record.kind,
+             "included": status == "full"}
+            for i, status in memory_visibility.items()
+            if getattr(chosen_hits[i], "memory_provenance", "") == "validated_pattern"
+        ]
+        visible_hits = [chosen_hits[i] for i, status in memory_visibility.items()
+                        if status == "full"]
         if archive_ids:
             concept_trace["original_exchange_message_ids"] = archive_ids
         reply_guidance = ""
         if episode_context is not None:
-            included = bool(episode_context.text and episode_context.text in text)
+            included = bool(episode_included and episode_context.text in text)
             concept_trace["episode_recall"] = {
                 "status": episode_context.status, "included": included,
             }
@@ -2608,12 +2635,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                     episode_context.episode.message_ids,
                 )
                 if episode_hit is not None:
-                    chosen_hits.append(episode_hit)
-        concept_trace["patterns"] = [
-            {"memory_id": hit.record.id, "kind": hit.record.kind, "included": hit.text in text}
-            for hit in chosen_hits
-            if getattr(hit, "memory_provenance", "") == "validated_pattern"
-        ]
+                    visible_hits.append(episode_hit)
         concept_trace["understanding_arcs"] = [
             {"concept_id": packet["concept_id"], "subject": packet["subject"],
              "event_ids": [s["learning_event_id"] for s in packet["steps"]],
@@ -2626,9 +2648,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         self._last_context_concept_ids = frozenset(visible_ids)
 
         # Mark only the budgeted memory subset used (recency / revival).
-        if rag is not None and chosen_hits:
+        if rag is not None and visible_hits:
             try:
-                rag.mark_surfaced(chosen_hits)
+                rag.mark_surfaced(visible_hits)
             except Exception:
                 log.debug("relevant_context: mark_surfaced raised", exc_info=True)
 
@@ -2663,6 +2685,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             self._last_surfaced_items = items_from_selection(
                 selection, score_components=score_components,
                 rendered_concepts=self._last_context_concept_ids,
+                rendered_memories={int(hit.record.id) for hit in visible_hits
+                                   if str(hit.record.id).isdecimal()},
             )
         except Exception:
             log.debug("relevant_context: surfaced stash failed", exc_info=True)

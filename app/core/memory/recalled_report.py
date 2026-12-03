@@ -86,10 +86,13 @@ def _stamp(value):
     return stamp.astimezone().strftime("%A %Y-%m-%d %H:%M") if stamp else ""
 
 
+REPORT_HEADER = "My recollection as Aiko, in my own perspective:"
+REPORT_GUIDANCE = ("Use the supported details. If asked to choose among possible owners "
+                   "or dates, acknowledge when the report leaves the answer open.")
+
+
 def report_section(lines):
-    return ("My recollection as Aiko, in my own perspective:\n" + "\n".join(lines)
-            + "\nUse the supported details. If asked to choose among possible owners "
-            "or dates, acknowledge when the report leaves the answer open.")
+    return "\n".join([REPORT_HEADER, *lines, REPORT_GUIDANCE])
 
 
 def recalled_message(record, db, focus):

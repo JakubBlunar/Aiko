@@ -660,6 +660,31 @@ class SurfacingStashTests(unittest.TestCase):
 
     _host = RegionBuilderTests._host
 
+    def test_only_visible_memory_occurrences_earn_use_and_outcome_credit(self):
+        for budget, expected in ((1040, ["full", "partial", "omitted"]), (4000, ["full"] * 3)):
+            with self.subTest(budget=budget):
+                host, store = self._host()
+                hits = [_mem_hit(mid, .95 - mid * .01) for mid in (1, 2, 3)]
+                for hit, words in zip(hits, ("the folded map", "fold by fold " * 220,
+                                             "the folded map"), strict=True):
+                    hit.record.content = words
+                rag = host._rag_retriever
+                rag.candidates = Mock(return_value=hits)
+                rag.time_window_guard_note = lambda: "date window " * 90
+                region = host.build_relevant_context(user_text="maps", recent_turns=[],
+                                                     session_key="s1", budget_tokens=budget)
+                self.assertEqual(region.concept_trace["memory_line_visibility"],
+                                 [{"memory_id": str(i), "status": status}
+                                  for i, status in enumerate(expected, 1)])
+                shown = [i for i, status in enumerate(expected, 1) if status == "full"]
+                self.assertEqual(store.mark_used_calls, [shown])
+                self.assertEqual(rag.last_surfaced_memory_ids, shown)
+                self.assertEqual([it.item_id for it in host._last_surfaced_items
+                                  if it.item_kind == "memory"], shown)
+                host.build_relevant_context(user_text="maps", recent_turns=[],
+                                            session_key="s1", budget_tokens=0)
+                self.assertEqual(rag.last_surfaced_memory_ids, [])
+
     def test_stash_carries_every_surfaced_source(self) -> None:
         host, _ = self._host()
         host.build_relevant_context(
@@ -726,7 +751,8 @@ class SurfacingStashTests(unittest.TestCase):
 
 class ConceptRenderSubjectTests(unittest.TestCase):
     def test_equal_bullets_in_the_head_gap_and_tail_keep_their_own_ids(self):
-        from app.core.session.concept_line_visibility import record_line_visibility, render_groups
+        from app.core.infra.text_layout import render_groups
+        from app.core.session.concept_line_visibility import record_line_visibility
         from app.core.session.prompt_support import clip_text_with_ranges
 
         spans = {}

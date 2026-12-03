@@ -7,9 +7,10 @@ from typing import TYPE_CHECKING
 
 from app.core.infra import timephrase
 from app.core.memory.recalled_report import (
-    STALE_REPORT, recalled_message, recalled_report, report_section,
+    REPORT_GUIDANCE, REPORT_HEADER, STALE_REPORT, recalled_message, recalled_report,
 )
-from app.core.rag.recall_semantics import recall_origin, recall_scope, recall_sections
+from app.core.infra.text_layout import render_groups
+from app.core.rag.recall_semantics import recall_groups, recall_origin, recall_scope
 
 if TYPE_CHECKING:
     from app.core.rag.rag_store import RagHit
@@ -246,6 +247,7 @@ def format_block(
     hits: list[RagHit],
     *,
     user_display_name: str = "the user",
+    spans: dict[int, tuple[int, int]] | None = None,
     memory_store=None,
     chat_db=None,
     memory_provenance_enabled: bool = True,
@@ -286,23 +288,23 @@ def format_block(
     """
     if not hits:
         return ""
-    memory_lines: dict[str, list[str]] = {}
-    report_lines: list[str] = []
+    memory_lines: dict[str, list[tuple[int, str]]] = {}
+    report_lines = []
     reported_messages = set()
     message_reports = {}
     message_lines = []
-    document_lines: list[str] = []
-    expansion_lines: list[str] = []
-    digest_lines: list[str] = []
+    document_lines = []
+    expansion_lines = []
+    digest_lines = []
     now = timephrase.utcnow()
-    for hit in hits:
+    for index, hit in enumerate(hits):
         text = (hit.text or "").strip()
         if (getattr(hit.record, "kind", "") in {"shared_term", "strategy"}
                 and getattr(hit, "memory_provenance", "") != "validated_pattern"):
             continue
         if getattr(hit.record, "kind", "") in {"shared_term", "strategy"}:
             memory_lines.setdefault("relationship", []).append(
-                "- [validated shared pattern] " + text
+                (index, "- [validated shared pattern] " + text)
             )
             continue
         if not text:
@@ -311,7 +313,8 @@ def format_block(
             kind = (getattr(hit.record, "kind", "") or "").lower()
             if kind == "topic_digest":
                 stamp = _recorded_suffix(getattr(hit.record, "created_at", None), now)
-                digest_lines.extend(f"- {clause}{stamp}" for clause in text.splitlines())
+                digest_lines.append((index, "\n".join(f"- {clause}{stamp}"
+                                                      for clause in text.splitlines())))
                 continue
             # Suffix tags. Order matters: "(uncertain)" first so
             # confidence reads before provenance.
@@ -437,7 +440,7 @@ def format_block(
                 if report is not None:
                     text = report.render(user_display_name, hit.report_time_focus)
                     lines = expansion_lines if getattr(hit, "expansion", False) else report_lines
-                    lines.append(f"- {text}{suffix}")
+                    lines.append((index, f"- {text}{suffix}"))
                     continue
             if getattr(hit, "expansion", False):
                 # Keep qualifications intact; the context selector can
@@ -445,11 +448,11 @@ def format_block(
                 if len(text) > 1200:
                     continue
                 line = f"- {scoped}{text}{suffix}{time_suffix}"
-                expansion_lines.append(line)
+                expansion_lines.append((index, line))
             else:
                 subject = recall_origin(hit).subject
                 memory_lines.setdefault(subject, []).append(
-                    f"- {scoped}{text}{suffix}{time_suffix}"
+                    (index, f"- {scoped}{text}{suffix}{time_suffix}")
                 )
         elif hit.source == "message":
             report = recalled_message(hit.record, chat_db, hit.report_time_focus)
@@ -458,7 +461,7 @@ def format_block(
             if report is not None:
                 key = (hit.record.session_id, hit.record.message_id)
                 body = report.render(user_display_name, hit.report_time_focus)
-                message_reports[key] = "- " + body
+                message_reports[key] = (index, "- " + body)
                 continue
             role = (getattr(hit.record, "role", "") or "").lower()
             speaker = (
@@ -473,38 +476,26 @@ def format_block(
             age = timephrase.age_prefix(getattr(hit.record, "created_at", None), now)
             stamp = f"[{age}] " if age else ""
             key = (getattr(hit.record, "session_id", None), getattr(hit.record, "message_id", None))
-            message_lines.append((key, f'- {stamp}{speaker}: "{_truncate(text, 200)}"'))
+            message_lines.append((key, (index, f'- {stamp}{speaker}: "{_truncate(text, 200)}"')))
         elif hit.source == "document":
             title = getattr(hit.record, "title", "")
             head = f"({title}) " if title else ""
-            document_lines.append(f"- {head}{_truncate(text, 240)}")
-    sections = recall_sections(memory_lines, user_display_name)
+            document_lines.append((index, f"- {head}{_truncate(text, 240)}"))
+    sections = recall_groups(memory_lines, user_display_name)
     report_lines.extend(line for key, line in message_reports.items()
                         if key not in reported_messages)
     if report_lines:
-        sections.append(report_section(report_lines))
+        sections.append((REPORT_HEADER, [*report_lines, (None, REPORT_GUIDANCE)]))
     snippets = [line for key, line in message_lines if key not in reported_messages]
     if snippets:
-        sections.append(
-            "Snippets you remembered from past chats:\n"
-            + "\n".join(snippets)
-        )
+        sections.append(("Snippets you remembered from past chats:", snippets))
     if document_lines:
-        sections.append("From your notes:\n" + "\n".join(document_lines))
+        sections.append(("From your notes:", document_lines))
     if digest_lines:
-        sections.append(
-            "Topic summaries (check the cited memories for details):\n"
-            + "\n".join(digest_lines)
-        )
+        sections.append(("Topic summaries (check the cited memories for details):", digest_lines))
     if expansion_lines:
-        sections.append(
-            "Related notes from the same topic (you've circled around this "
-            "before — lean on them only if they fit naturally):\n"
-            + "\n".join(expansion_lines)
-        )
+        sections.append(("Related notes from the same topic (you've circled around this "
+                         "before — lean on them only if they fit naturally):", expansion_lines))
     if not sections:
         return ""
-    today_line = _today_line()
-    if today_line:
-        sections.insert(0, today_line)
-    return "\n\n".join(sections)
+    return render_groups(sections, spans, preamble=_today_line())

@@ -203,6 +203,7 @@ def items_from_selection(
     *,
     score_components: dict[int, dict] | None = None,
     rendered_concepts: frozenset[int] | None = None,
+    rendered_memories: set[int] | None = None,
 ) -> list[SurfacedItem]:
     """Project a :class:`ContextSelection` into ledger rows.
 
@@ -260,7 +261,7 @@ def items_from_selection(
             mid = int(raw)
         except (TypeError, ValueError):
             continue
-        if mid <= 0:
+        if mid <= 0 or (rendered_memories is not None and mid not in rendered_memories):
             continue
         out.append(SurfacedItem(
             item_kind=ITEM_KIND_MEMORY,

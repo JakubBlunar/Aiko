@@ -41,7 +41,7 @@ flowchart TD
     SIZE --> SEL
     SEL -->|"floors + weighted relevance, fits surfacing_budget"| REGION["relevant_context region (T3, reserved)"]
     SEL --> TEL["PromptTelemetry.context_budget"]
-    REGION --> MARK["mark_surfaced(chosen memories only)"]
+    REGION --> MARK["mark_surfaced(fully rendered memories)"]
     REGION --> PACK["history packed into leftover; overflow -> squish history"]
 ```
 
@@ -245,7 +245,8 @@ a TTL keyed by normalised prefix.
 `build_relevant_context` consults it via `lookup_pool(user_text)` before doing any
 work: on a warm prefix match it reuses both the embedding and the pool (skipping
 the synchronous embed + retrieval); otherwise it embeds and gathers live. The
-memory subset that actually makes the budget is stamped used via `mark_surfaced`,
+memory subset whose complete rendered entries survive final clipping is stamped used via
+`mark_surfaced`. The turn trace records full, partial and omitted memory entries by source ID,
 so speculative pre-fetches never pollute `use_count` / `last_used_at` for
 memories that never surface. The hit/miss/skip outcome rides back on
 `RelevantContext.prefetch_event` into `PromptTelemetry.rag_prefetch_event`.

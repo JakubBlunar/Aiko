@@ -75,7 +75,7 @@ def recall_scope(hit) -> str:
     return f"[{label}] "
 
 
-def recall_sections(lines, user_display_name):
+def recall_groups(lines, user_display_name):
     headers = {
         "user": f"What you know about {user_display_name} (long-term memory):",
         "aiko": "Things you've shared / decided about yourself:",
@@ -83,5 +83,5 @@ def recall_sections(lines, user_display_name):
         "world": "Learned world knowledge (not personal user testimony):",
         "unknown": "Memories with unresolved subject or source (do not assume personal facts):",
     }
-    return [headers[subject] + "\n" + "\n".join(lines[subject])
+    return [(headers[subject], lines[subject])
             for subject in headers if lines.get(subject)]

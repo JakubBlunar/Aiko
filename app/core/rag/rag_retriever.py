@@ -2120,6 +2120,7 @@ class RagRetriever(RecallReadsMixin):
         hits: "list[RagHit]",
         *,
         user_display_name: str = "the user",
+        spans: dict[int, tuple[int, int]] | None = None,
     ) -> str:
         """Render an already-selected hit subset with this retriever's own
         configured hedging knobs.
@@ -2133,6 +2134,7 @@ class RagRetriever(RecallReadsMixin):
         return self.format_block(
             hits,
             user_display_name=user_display_name,
+            spans=spans,
             memory_store=self._memory_store,
             chat_db=self._chat_db,
             memory_provenance_enabled=self._memory_provenance_enabled,
