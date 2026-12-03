@@ -143,7 +143,8 @@ class ConceptContradictionDetector:
         self._similarity_max = float(similarity_max)
         self._max_candidates = max(1, int(max_candidates))
 
-    def detect(self, concept: "Concept", *, applicability=None) -> ContradictionVerdict | None:
+    def detect(self, concept: "Concept", *, applicability=None,
+               exclude_memory_ids: frozenset[int] = frozenset()) -> ContradictionVerdict | None:
         """Return the first confirmed contradiction for ``concept``, else
         ``None``. Does no writes; safe to call inside the L3 pass."""
         emb = getattr(concept, "embedding", None)
@@ -171,6 +172,8 @@ class ConceptContradictionDetector:
             if self._cancelled():
                 return None
             mem = hit.memory
+            if mem.id in exclude_memory_ids:
+                continue
             from app.core.memory.memory_origin import claim_source_refusal
 
             if claim_source_refusal(mem, subject=getattr(concept, "subject", "user"),

@@ -872,7 +872,7 @@ class _FakeDetector:
         self._target_ids = target_ids
         self.calls = 0
 
-    def detect(self, concept):
+    def detect(self, concept, *, applicability=None, exclude_memory_ids=frozenset()):
         from app.core.concepts.concept_contradiction import (
             ContradictionVerdict,
         )
@@ -898,7 +898,7 @@ class ContradictionTests(unittest.TestCase):
         calls = []
 
         class Detector:
-            def detect(self, concept, *, applicability=None):
+            def detect(self, concept, *, applicability=None, exclude_memory_ids=frozenset()):
                 calls.append(applicability)
                 return None
 

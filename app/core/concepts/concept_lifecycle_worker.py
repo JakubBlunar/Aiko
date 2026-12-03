@@ -793,9 +793,9 @@ class ConceptLifecycleWorker(RevivalMixin):
                 self._store.applicability.get(concept.concept_id)
                 if concept.kind == "communication_style" else None
             )
-            verdict = (
-                self._contradiction_detector.detect(concept, applicability=scope)
-                if scope else self._contradiction_detector.detect(concept)
+            applied = self._store.support.applied_disproof_ids(concept.concept_id)
+            verdict = self._contradiction_detector.detect(
+                concept, applicability=scope, exclude_memory_ids=applied,
             )
         except Exception:
             log.debug(
@@ -805,6 +805,8 @@ class ConceptLifecycleWorker(RevivalMixin):
             )
             return None
         if verdict is not None:
+            if verdict.memory_id <= 0 or verdict.memory_id in applied:
+                return None
             stats["contradiction_hits"] += 1
         return verdict
 

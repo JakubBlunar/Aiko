@@ -138,6 +138,14 @@ class SupportLedger:
         raw = self._db.kv_get(DISPROOF_PREFIX + str(int(concept_id)))
         return json.loads(raw) if raw else []
 
+    def applied_disproof_ids(self, concept_id: int) -> frozenset[int]:
+        """Include legacy edges and receipts retained when an edge disappeared."""
+        rows = self._db.execute_fetchall(
+            "SELECT dst_id FROM concept_edges WHERE src_type='concept' AND src_id=? "
+            "AND dst_type='memory' AND relation='contradicts'", (str(concept_id),),
+        )
+        return frozenset(self.disproof_ids(concept_id)).union(int(row[0]) for row in rows)
+
     def remember_disproof(self, concept_id: int, memory_id: int, *, support_at=None) -> None:
         ids = sorted(set(self.disproof_ids(concept_id)) | {int(memory_id)})[:7]
         self._db.kv_set(DISPROOF_PREFIX + str(int(concept_id)), json.dumps(ids))

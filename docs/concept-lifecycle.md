@@ -210,6 +210,15 @@ timeline's `revived` event can also describe `retired` returning to `dormant` or
 
 ### Re-adjudicating disproof
 
+An active concept can lose confidence once per counter-evidence memory ID.
+Before adjudicating nearby memories, the lifecycle worker reads its persisted
+contradiction edges and retained disproof IDs. It skips those memories before
+spending model budget and continues through the other retrieved candidates.
+Another report can change confidence again. Editing the same memory can
+affect the separate revival review of its current contents. This check covers
+repeated visits to one memory ID. Separate IDs can still derive from one
+original conversation.
+
 [`concept_revival.py`](../app/core/concepts/concept_revival.py) guards every
 inactive-to-active transition with recorded disproof, including a formerly
 contradicted belief that later retired. Ordinary numerical activation bars are

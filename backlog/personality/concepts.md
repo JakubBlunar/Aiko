@@ -984,6 +984,16 @@ greeting incurs no additional reasoning call. Bound calls, tokens and wall time.
 
 **Status: Partial.**
 
+Close the repeated-disproof slice for new lifecycle evaluations. Ordinary
+concept 14155 lost confidence three times to memory 4956. In the isolated
+four-tick replay, a fictional inventory correction reduced confidence from
+0.95 to 0.7625, its repeat and a compatible detail left it at 0.7625, and
+a separate correction reduced it to 0.575. Local Qwen 9B, seed 71, fixed
+candidate vectors, two recorded events. Check the first post-restart case
+with a repeated disproof against its actual source. The historical confidence
+and whether the original disproof was semantically justified remain separate
+review questions.
+
 **Implemented / available:** Structural support sets preserve complete alternative supports,
 invalidate revised/deleted premises and guard traversal/merges; lifecycle/retrieval enforce tracked
 viability.
