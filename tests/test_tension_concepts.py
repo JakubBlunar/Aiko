@@ -884,6 +884,38 @@ def _cue(at="2026-06-13T18:55:00+00:00", subject="user",
 
 
 class CueConsumerTests(unittest.TestCase):
+    def test_only_accepted_nonduplicate_prompt_spends_tension(self):
+        from app.core.session.context_budget_selector import RelevantContext
+        from tests.test_prompt_assembler import _TempDb, _make_assembler
+
+        host = _Host(cues=[_cue()])
+        host._last_context_concept_ids = {1}
+        trace = {"surfaced": [{"concept_id": 1}]}
+        with _TempDb() as db:
+            assembler = _make_assembler(db)
+            assembler.set_inner_life_providers(tension=host._render_tension_block)
+            assembler.set_relevant_context_provider(lambda **_: RelevantContext(
+                text="Evidence about rest", concept_trace=trace,
+            ))
+
+            def assemble(context_window=32768, **kwargs):
+                return assembler.assemble_with_budget(
+                    "s1", "I was thinking about the weekend", context_window=context_window,
+                    response_budget=512, **kwargs,
+                )[1]
+
+            self.assertEqual(assemble().block_chars["tension_block"], 0)
+            self.assertNotIn(_tc.KV_LAST_SURFACED_AT, host._chat_db.store)
+            trace["surfaced"] = [{"concept_id": 12}]
+            self.assertGreater(assemble(preview=True).block_chars["tension_block"], 0)
+            self.assertNotIn(_tc.per_concept_cooldown_key(1), host._chat_db.store)
+            self.assertTrue(assemble(context_window=1024).compaction_triggered)
+            self.assertNotIn(_tc.KV_LAST_SURFACED_AT, host._chat_db.store)
+            self.assertGreater(assemble(context_window=1024, aggressive=True)
+                               .block_chars["tension_block"], 0)
+            self.assertEqual(host._chat_db.kv_get(_tc.KV_LAST_SURFACED_AT), _cue()["at"])
+            self.assertEqual(host._chat_db.kv_get(_tc.per_concept_cooldown_key(1)), _cue()["at"])
+
     def test_fires_and_advances_watermark(self) -> None:
         host = _Host(cues=[_cue()])
         out = host._render_tension_block()

@@ -82,7 +82,6 @@ from app.core.session.prompt_support import (
     DEFAULT_PERSONA_PATH,
     _SAFETY_TOKENS,
     _MESSAGE_OVERHEAD,
-    clip_text_to_tokens,
     build_speech_grammar_addendum,
     build_learned_style_addendum,
     _TOUCH_GRAMMAR_ADDENDUM,
@@ -99,6 +98,7 @@ from app.core.session.prompt_assembler_helpers_mixin import (
     PromptAssemblerHelpersMixin,
 )
 from app.core.session.surfacing_attempt import current_attempt, trace_assembly
+from app.core.session.prompt_region import lookup_region
 
 log = logging.getLogger("app.prompt_assembler")
 
@@ -1477,7 +1477,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # turn was slow because of <provider>" without a custom log
         # dive.
         provider_ms = ProviderTimings()
-        rag_lookup_ms = 0.0
         assemble_started_at = time.perf_counter()
         # P22: new assembly -> invalidate the providers' shared
         # recent-history memo. Wraps at a large bound so it never grows
@@ -1639,7 +1638,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         decision_reply = ""
         comparison_report = None
         rag_prefetch_event = "skip"
-        rag_lookup_ms = 0.0
 
         summary_text = ""
         if summary and summary.summary.strip():
@@ -3611,6 +3609,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # provider's _gap_cue_surfaced guard ensures only one of the
             # three renders per return. One-shot.
             system_parts.append(forward_curiosity_block)
+        hypothesis_slot = len(system_parts)
         if concept_hypothesis_block:
             # L30b: "you've had this hunch and never checked it" — last of
             # the gap-cue family, and the only one that can also arrive on
@@ -3685,11 +3684,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # became theirs. Right after the ritual beat so both
             # "this is ours now" cues read as one thought.
             system_parts.append(inside_joke_block)
+        tension_slot = len(system_parts)
         if tension_block:
             # L12: rare, gentle "a friction worth sitting with" observation
             # over an active tension (meta) concept. Sits with the cue-producer
-            # family; strictly cooldowned one-shot and the ONLY surface for a
-            # tension (kept out of the relevant-context block).
+            # family. This slot can yield to complete evidence about the same tension.
             system_parts.append(tension_block)
         if upcoming_horizon_block:
             # K-time3: "coming up ..." with the relative times pre-resolved.
@@ -3916,72 +3915,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # Present-tense steer, not a fake user line. Lands before
             # handling notes so K92 sees INITIATE already has a provider.
             system_parts.append(live_talk_about_block)
-        if self._stance_admission_provider is not None:
-            offered = frozenset(name for name, text in _resolve_blocks(locals()) if text)
-            for block_name, block_text in (
-                ("interest_drift_block", interest_drift_block),
-                ("associative_wander_block", associative_wander_block),
-                ("second_thought_block", second_thought_block),
-                ("interest_continuation_block", interest_continuation_block),
-                ("calendar_anticipation_block", calendar_anticipation_block),
-            ):
-                if not block_text:
-                    continue
-                try:
-                    admitted = self._stance_admission_provider(offered, user_text or "", block_name)
-                except Exception:
-                    admitted = False
-                if not admitted:
-                    system_parts = ["" if part == block_text else part for part in system_parts]
-                    if block_name == "interest_drift_block":
-                        interest_drift_block = ""
-                    elif block_name == "second_thought_block":
-                        second_thought_block = ""
-                    elif block_name == "interest_continuation_block":
-                        interest_continuation_block = ""
-                    elif block_name == "calendar_anticipation_block":
-                        calendar_anticipation_block = ""
-                    else:
-                        associative_wander_block = ""
-
-        # K92 phase 3: check whether ASK can win before the seed provider
-        # marks one or two pool rows surfaced. Keep its place in the prompt
-        # by filling the slot reserved in the "things on Aiko's mind" cluster.
-        if not aggressive and self._curiosity_seeds_provider is not None:
-            admitted = True
-            if self._stance_admission_provider is not None:
-                offered = frozenset(
-                    name for name, text in _resolve_blocks(locals()) if text
-                )
-                try:
-                    admitted = self._stance_admission_provider(
-                        offered, user_text or "", "curiosity_seeds_block",
-                    )
-                except Exception:
-                    log.debug("stance admission raised", exc_info=True)
-            if admitted:
-                curiosity_seeds_block = _safe_provider(
-                    self._curiosity_seeds_provider,
-                    timing_sink=provider_ms, timing_name="curiosity_seeds",
-                )
-                system_parts[curiosity_seeds_slot] = curiosity_seeds_block
-        # Read off this frame's locals by the names the tier ladder
-        # registers -- the same resolution ``block_char_table`` uses, so
-        # adding a hoisted block needs no edit here. Must stay below every
-        # block that can claim a handling note.
-        handling_omissions = self._handling_bundle_omissions(locals())
-        if "interest_drift_block" in handling_omissions:
-            system_parts[interest_drift_slot] = ""
-            interest_drift_block = ""
-        if "associative_wander_block" in handling_omissions:
-            system_parts[associative_wander_slot] = ""
-            associative_wander_block = ""
-        if "second_thought_block" in handling_omissions:
-            system_parts[second_thought_slot] = ""
-            second_thought_block = ""
-        if "calendar_anticipation_block" in handling_omissions:
-            system_parts[calendar_anticipation_slot] = ""
-            calendar_anticipation_block = ""
         pursuit_answer = _safe_provider(
             lambda: pursuit_reply(user_text, history_msgs, self._pursuit_history_provider),
             timing_sink=provider_ms, timing_name="pursuit_history",
@@ -4137,6 +4070,98 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     f"remains unknown without guessing.\nPrior clarification: {question}"
                 )
             system_parts.append(current_reply_guidance)
+        budget_tokens = max(
+            512,
+            int(context_window) - int(response_budget) - _SAFETY_TOKENS,
+        )
+
+        def retrieve(parts):
+            return lookup_region(
+                system_base_chars=_joined_system_chars(parts), budget_tokens=budget_tokens,
+                context_window=context_window, user_text=user_text, history_msgs=history_msgs,
+                session_key=session_key, aggressive=aggressive,
+                size_budget=self._size_context_budget, provider=self._relevant_context_provider,
+            )
+
+        lookup = None
+        attempt = current_attempt.get()
+        if attempt is not None and attempt.cue_targets:
+            # Price the proposed cues and their handling before arbitration. Retrieval
+            # runs once; every later admission and stance sees the reconciled blocks.
+            lookup = retrieve([*system_parts, self._render_handling_notes(locals())])
+            repeated = attempt.repeated_cues(lookup.region)
+            if concept_hypothesis_block and "concept_hypothesis_block" in repeated:
+                concept_hypothesis_block = ""
+                system_parts[hypothesis_slot] = ""
+            if tension_block and "tension_block" in repeated:
+                tension_block = ""
+                system_parts[tension_slot] = ""
+        if self._stance_admission_provider is not None:
+            offered = frozenset(name for name, text in _resolve_blocks(locals()) if text)
+            for block_name, block_text in (
+                ("interest_drift_block", interest_drift_block),
+                ("associative_wander_block", associative_wander_block),
+                ("second_thought_block", second_thought_block),
+                ("interest_continuation_block", interest_continuation_block),
+                ("calendar_anticipation_block", calendar_anticipation_block),
+            ):
+                if not block_text:
+                    continue
+                try:
+                    admitted = self._stance_admission_provider(offered, user_text or "", block_name)
+                except Exception:
+                    admitted = False
+                if not admitted:
+                    system_parts = ["" if part == block_text else part for part in system_parts]
+                    if block_name == "interest_drift_block":
+                        interest_drift_block = ""
+                    elif block_name == "second_thought_block":
+                        second_thought_block = ""
+                    elif block_name == "interest_continuation_block":
+                        interest_continuation_block = ""
+                    elif block_name == "calendar_anticipation_block":
+                        calendar_anticipation_block = ""
+                    else:
+                        associative_wander_block = ""
+
+        # K92 phase 3: check whether ASK can win before the seed provider
+        # marks one or two pool rows surfaced. Keep its place in the prompt
+        # by filling the slot reserved in the "things on Aiko's mind" cluster.
+        if not aggressive and self._curiosity_seeds_provider is not None:
+            admitted = True
+            if self._stance_admission_provider is not None:
+                offered = frozenset(
+                    name for name, text in _resolve_blocks(locals()) if text
+                )
+                try:
+                    admitted = self._stance_admission_provider(
+                        offered, user_text or "", "curiosity_seeds_block",
+                    )
+                except Exception:
+                    log.debug("stance admission raised", exc_info=True)
+            if admitted:
+                curiosity_seeds_block = _safe_provider(
+                    self._curiosity_seeds_provider,
+                    timing_sink=provider_ms, timing_name="curiosity_seeds",
+                )
+                system_parts[curiosity_seeds_slot] = curiosity_seeds_block
+        # Read off this frame's locals by the names the tier ladder
+        # registers -- the same resolution ``block_char_table`` uses, so
+        # adding a hoisted block needs no edit here. Must stay below every
+        # block that can claim a handling note.
+        handling_omissions = self._handling_bundle_omissions(locals())
+        if "interest_drift_block" in handling_omissions:
+            system_parts[interest_drift_slot] = ""
+            interest_drift_block = ""
+        if "associative_wander_block" in handling_omissions:
+            system_parts[associative_wander_slot] = ""
+            associative_wander_block = ""
+        if "second_thought_block" in handling_omissions:
+            system_parts[second_thought_slot] = ""
+            second_thought_block = ""
+        if "calendar_anticipation_block" in handling_omissions:
+            system_parts[calendar_anticipation_slot] = ""
+            calendar_anticipation_block = ""
         handling_notes_block = self._render_handling_notes(locals())
         if handling_notes_block:
             # The persona's handling notes for the blocks that actually
@@ -4189,103 +4214,39 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if stance_block:
             system_parts.append(stance_block)
 
-        # ── T3 relevant_context: reserve the surfacing budget BEFORE
-        #    history is packed. Measure the system base (everything except
-        #    the not-yet-built region), then reserve a
-        #    context-window-relative slice for the region; history gets the
-        #    remainder. On overflow history is the pressure valve (squished
-        #    first); the region only degrades as a last resort.
-        system_base_chars = _joined_system_chars(system_parts)
-        system_base_tokens = (
-            estimate_tokens_for_chars(system_base_chars)
-            + (_MESSAGE_OVERHEAD if system_base_chars else 0)
-        )
-
-        # Budget for history = context_window - response_budget - safety -
-        # everything we already commit to (system block + region + user).
-        budget_tokens = max(
-            512,
-            int(context_window) - int(response_budget) - _SAFETY_TOKENS,
-        )
-
-        cleaned_user = (user_text or "").strip()
-        # Hardening: a single pathological user message (a pasted log / file
-        # dump) can be larger than the whole budget. Clip it to what the
-        # budget can afford after the system base, keeping a floor so a
-        # normal message is never touched.
-        if cleaned_user:
-            user_cap_tokens = max(
-                2048, budget_tokens - system_base_tokens - 512,
+        if lookup is None:
+            lookup = retrieve(system_parts)
+        region = lookup.region
+        cleaned_user, user_tokens = lookup.cleaned_user, lookup.user_tokens
+        region_reserved, region_degrade = lookup.reserved, lookup.degrade_level
+        pending_episode, rag_lookup_ms = lookup.pending_episode, lookup.elapsed_ms
+        if region is not None:
+            relevant_context_block = getattr(region, "text", "") or ""
+            decision_reply = getattr(region, "decision_reply", "")
+            comparison_report = getattr(region, "comparison_report", None)
+            sel = getattr(region, "selection", None)
+            if sel is not None:
+                try:
+                    context_budget_telemetry = sel.as_dict()
+                except Exception:
+                    context_budget_telemetry = {}
+            region_concept_trace = getattr(
+                region, "concept_trace", region_concept_trace,
             )
-            clipped_user = clip_text_to_tokens(cleaned_user, user_cap_tokens)
-            if clipped_user is not cleaned_user and len(clipped_user) < len(cleaned_user):
-                log.info(
-                    "clipped oversized user message: %d -> %d chars (cap=%d tokens)",
-                    len(cleaned_user), len(clipped_user), user_cap_tokens,
-                )
-                cleaned_user = clipped_user
-        user_tokens = (
-            estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD if cleaned_user else 0
-        )
-
-        surfacing_budget, region_degrade = self._size_context_budget(
-            context_window=int(context_window),
-            budget_tokens=budget_tokens,
-            system_base_tokens=system_base_tokens,
-            user_tokens=user_tokens,
-            aggressive=aggressive,
-        )
-        region_reserved = surfacing_budget
-        if surfacing_budget > 0 and self._relevant_context_provider is not None:
-            from app.core.memory.episode_recall import pending_episode_question
-
-            pending_episode = pending_episode_question(cleaned_user, history_msgs)
-            recent_turns = [
-                (row.content or "").strip()
-                for row in history_msgs[-3:]
-                if (row.content or "").strip()
-            ]
-            region_started = time.perf_counter()
-            try:
-                region = self._relevant_context_provider(
-                    user_text=user_text,
-                    recent_turns=recent_turns,
-                    session_key=session_key,
-                    budget_tokens=surfacing_budget,
-                    degrade_level=region_degrade,
-                    episode_question=pending_episode.text if pending_episode else "",
-                )
-            except Exception:
-                log.debug("relevant_context provider raised", exc_info=True)
-                region = None
-            rag_lookup_ms = (time.perf_counter() - region_started) * 1000.0
-            if region is not None:
-                relevant_context_block = getattr(region, "text", "") or ""
-                decision_reply = getattr(region, "decision_reply", "")
-                comparison_report = getattr(region, "comparison_report", None)
-                sel = getattr(region, "selection", None)
-                if sel is not None:
-                    try:
-                        context_budget_telemetry = sel.as_dict()
-                    except Exception:
-                        context_budget_telemetry = {}
-                region_concept_trace = getattr(
-                    region, "concept_trace", region_concept_trace,
-                )
-                # The region builder owns the speculative RAG pre-fetch reuse
-                # now (memory retrieval moved out of the assembler), so the
-                # hit/miss/skip event rides back on the region object.
-                rag_prefetch_event = getattr(region, "prefetch_event", "skip")
-                context_stage_ms = getattr(region, "stage_ms", {}) or {}
-                if current_reply_guidance and getattr(region, "reply_guidance", ""):
-                    current_reply_guidance = region.reply_guidance
-                    system_parts[reply_guidance_slot] = current_reply_guidance
-                if pending_episode and getattr(region, "episode_question_resolved", False):
-                    # Give the model the resolved request as one turn. The stored exchange
-                    # stays verbatim, and any history predating the clarification still fits.
-                    prompt_history = history_msgs[:pending_episode.history_index]
-                    cleaned_user = f"{cleaned_user}\n\n{pending_episode.text}"
-                    user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
+            # The region builder owns the speculative RAG pre-fetch reuse
+            # now (memory retrieval moved out of the assembler), so the
+            # hit/miss/skip event rides back on the region object.
+            rag_prefetch_event = getattr(region, "prefetch_event", "skip")
+            context_stage_ms = getattr(region, "stage_ms", {}) or {}
+            if current_reply_guidance and getattr(region, "reply_guidance", ""):
+                current_reply_guidance = region.reply_guidance
+                system_parts[reply_guidance_slot] = current_reply_guidance
+            if pending_episode and getattr(region, "episode_question_resolved", False):
+                # Give the model the resolved request as one turn. The stored exchange
+                # stays verbatim, and any history predating the clarification still fits.
+                prompt_history = history_msgs[:pending_episode.history_index]
+                cleaned_user = f"{cleaned_user}\n\n{pending_episode.text}"
+                user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
         if (pursuit_answer and current_reply_guidance == pursuit_guidance
                 and not decision_reply and comparison_report is None):
             decision_reply = pursuit_answer

@@ -18,6 +18,7 @@ from app.core.proactive.cue_accounting import (
     note_decline,
 )
 from app.core.session.debug_overrides import DebugOverridesHostMixin
+from app.core.session.surfacing_attempt import current_attempt
 
 
 log = logging.getLogger("app.session")
@@ -1687,11 +1688,8 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         a thought and costs the user nothing; this block exists to produce
         a question, so it belongs under the question budget.
 
-        Cross-lane guard: skips any belief the L30a lane already mused
-        about this assembly (``_last_hypothesis_lane_concept_ids``, plus
-        ``_last_hypothesis_lane_hypothesis_ids`` for Phase B's invented
-        rows), so a single turn never carries both "I half-wonder whether
-        X" at T3 and "ask about X" at T6.
+        The assembler checks this cue's source against complete evidence in
+        the same prompt before admitting a second invitation to ask about it.
 
         The cue is a private hint, never spoken verbatim -- Aiko phrases
         the question herself. MCP debug:
@@ -1749,6 +1747,9 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         }
 
         def _unclaimed(payload: dict[str, Any]) -> bool:
+            if current_attempt.get() is not None:
+                # The assembler compares this target with its final T3 lines.
+                return True
             target_type = str(payload.get("target_type") or "concept")
             try:
                 target_id = int(payload.get("target_id") or 0)
@@ -2321,12 +2322,11 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         except (TypeError, ValueError):
             concept_id = 0
 
-        # H10: the T3 concept lane assembles first and may already be
-        # carrying this exact friction. Left standing rather than consumed:
-        # the cue keeps its place in the ring and its watermark, so it gets
-        # said on a turn where it is the only voice raising it.
+        # Standalone providers can read an already-built region. The prompt
+        # assembler reconciles with the current region after the cue is proposed.
         claimed = getattr(self, "_last_context_concept_ids", None) or ()
-        if concept_id > 0 and concept_id in claimed:
+        attempt = current_attempt.get()
+        if attempt is None and concept_id > 0 and concept_id in claimed:
             log.debug(
                 "tension-cue yield: concept=%d already in relevant_context",
                 concept_id,
@@ -2350,29 +2350,34 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         if not line:
             return ""
 
-        try:
-            chat_db.kv_set(watermark_key, at)
-        except Exception:
-            log.debug("tension_cue watermark write failed", exc_info=True)
-
-        # The six-day per-tension cooldown is spent here, not at draft time:
-        # it paces how often she raises a given friction *out loud*, and a
-        # cue that never rendered was never raised. Stamping it in the
-        # producer silenced tensions she had not actually mentioned.
-        if concept_id > 0:
+        def commit():
             try:
-                chat_db.kv_set(
-                    _tc.per_concept_cooldown_key(concept_id), at
-                )
+                chat_db.kv_set(watermark_key, at)
             except Exception:
-                log.debug(
-                    "tension_cue cooldown write failed", exc_info=True
-                )
+                log.debug("tension_cue watermark write failed", exc_info=True)
 
-        log.info(
-            "tension-cue fire: at=%s subject=%s concept=%d",
-            at, subject, concept_id,
-        )
+            # A tension starts its cooldown when its cue reaches the accepted prompt.
+            if concept_id > 0:
+                try:
+                    chat_db.kv_set(
+                        _tc.per_concept_cooldown_key(concept_id), at
+                    )
+                except Exception:
+                    log.debug(
+                        "tension_cue cooldown write failed", exc_info=True
+                    )
+
+            log.info(
+                "tension-cue fire: at=%s subject=%s concept=%d",
+                at, subject, concept_id,
+            )
+
+        if attempt is None:
+            commit()
+        else:
+            attempt.commit_tension = commit
+            if concept_id > 0:
+                attempt.cue_targets["tension_block"] = ("concept", concept_id)
         return line
 
     def _render_self_callback_block(self) -> str:

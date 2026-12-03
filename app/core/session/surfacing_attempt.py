@@ -32,6 +32,8 @@ class SurfaceAttempt:
     optional_choice: dict = field(default_factory=dict)
     user_text: str = field(default="", repr=False)
     context_exposure: Callable[[], None] | None = field(default=None, repr=False)
+    cue_targets: dict[str, tuple[str, int]] = field(default_factory=dict)
+    commit_tension: Callable[[], None] | None = field(default=None, repr=False)
 
     def stage(self, owner: object, row, commit: Callable[[], None], *, block: str = "") -> None:
         claim = self.claims.setdefault(
@@ -39,6 +41,31 @@ class SurfaceAttempt:
         )
         claim.blocks.add(block)
         claim.source_revision = f"{row.created_at}:{row.surfaced_count}"
+        if block == "concept_hypothesis_block":
+            payload = row.payload
+            try:
+                target = int(payload.get("target_id") or 0)
+            except (TypeError, ValueError):
+                return
+            if target > 0:
+                self.cue_targets[block] = (str(payload.get("target_type") or "concept"), target)
+
+    def repeated_cues(self, region) -> set[str]:
+        """Only complete entries from this assembly can displace an optional cue."""
+        if not getattr(region, "text", ""):
+            return set()
+        trace = getattr(region, "concept_trace", {}) or {}
+        visible = {("concept", row["concept_id"]) for row in trace.get("surfaced", ())}
+        visible.update(("concept", row["concept_id"]) for row in trace.get("understanding_arcs", ())
+                       if row.get("included"))
+        for row in trace.get("hypotheses", {}).get("surfaced", ()):
+            if row.get("hypothesis_id"):
+                visible.add(("hypothesis", row["hypothesis_id"]))
+            else:
+                visible.add(("concept", row["concept_id"]))
+        repeated = {block for block, target in self.cue_targets.items() if target in visible}
+        self.declines.update(dict.fromkeys(repeated, "cross_lane"))
+        return repeated
 
     def record_transformation(self, block: str, original: str, rendered: str) -> None:
         """Bind a trusted assembly transformation to its staged source cue."""
@@ -52,6 +79,9 @@ class SurfaceAttempt:
         publish, self.context_exposure = self.context_exposure, None
         if publish is not None and not discarded:
             publish()
+        commit, self.commit_tension = self.commit_tension, None
+        if commit and not discarded and (included_blocks or {}).get("tension_block"):
+            commit()
         for claim in self.claims.values():
             if claim.state != "staged":
                 continue

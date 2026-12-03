@@ -694,6 +694,66 @@ class _ProviderFixture(unittest.TestCase):
 
 
 class TopicPathTests(_ProviderFixture):
+    def test_final_prompt_reconciles_real_evidence_before_deciding_to_ask(self):
+        from unittest.mock import Mock
+
+        from tests.test_context_budget import HypothesisLaneTests
+        from tests.test_prompt_assembler import _make_assembler
+
+        label = "Jacob walks to think"
+        cue_id = self._queue(label, concept_id=11)
+        cue_host = _Host(self.store, lane_claimed={11})
+        fixture = HypothesisLaneTests()
+        evidence = fixture._build([fixture._candidate(11, label)])
+        assembler = _make_assembler(self.store._db)
+        stance = Mock(return_value="")
+        assembler.set_inner_life_providers(
+            concept_hypothesis=cue_host._render_concept_hypothesis_block, stance=stance,
+        )
+        retrieve = Mock(side_effect=evidence.build_relevant_context)
+        assembler.set_relevant_context_provider(retrieve)
+
+        def assemble():
+            return assembler.assemble_with_budget(
+                "s1", "he walks everywhere", context_window=32768, response_budget=512,
+            )[1]
+
+        first = assemble()
+        self.assertEqual(first.system_prompt.count(label), 1)
+        self.assertEqual(first.block_chars["concept_hypothesis_block"], 0)
+        self.assertNotIn("concept_hypothesis_block", stance.call_args.args[0])
+        self.assertEqual(first.surfacing_trace[-1]["declines"]["concept_hypothesis_block"],
+                         "cross_lane")
+        self.assertEqual(self._state(cue_id), "pending")
+
+        # Same target, different turn. Force its evidence line beyond the actual
+        # clipping boundary; the previous turn's visible line cannot suppress it.
+        evidence._hypothesis_header = lambda *a, **kw: "Open questions " * 250
+        evidence._rag_retriever.time_window_guard_note = lambda: "date window " * 200
+        assembler.set_context_budget_sizing(max_tokens=700)
+        second = assemble()
+        self.assertEqual(second.system_prompt.count(label), 1)
+        self.assertEqual(second.concepts_surfaced["hypotheses"]["line_visibility"],
+                         [{"concept_id": 11, "status": "omitted"}])
+        self.assertGreater(second.block_chars["concept_hypothesis_block"], 0)
+        self.assertIn("concept_hypothesis_block", stance.call_args.args[0])
+        self.assertEqual(self._state(cue_id), "surfaced")
+        self.assertEqual(retrieve.call_count, 2)
+
+    def test_invented_and_grounded_sources_with_the_same_number_are_independent(self):
+        from app.core.session.context_budget_selector import RelevantContext
+        from app.core.session.surfacing_attempt import SurfaceAttempt
+
+        region = RelevantContext(text="An imagined explanation", concept_trace={
+            "hypotheses": {"surfaced": [{"concept_id": -8, "hypothesis_id": 8}]},
+        })
+        attempt = SurfaceAttempt(cue_targets={
+            "concept_hypothesis_block": ("hypothesis", 8), "tension_block": ("concept", 8),
+        })
+        self.assertEqual(attempt.repeated_cues(region), {"concept_hypothesis_block"})
+        region.concept_trace = {"understanding_arcs": [{"concept_id": 8, "included": True}]}
+        self.assertEqual(attempt.repeated_cues(region), {"tension_block"})
+
     def test_a_matching_message_raises_the_belief(self) -> None:
         cue_id = self._queue("Jacob walks to think")
         host = _Host(self.store)

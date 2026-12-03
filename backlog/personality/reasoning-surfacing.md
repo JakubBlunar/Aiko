@@ -358,14 +358,11 @@ spends no omitted cue. Reducing optional tail content demonstrably releases
 capacity for necessary evidence/history. A quiet turn can select no optional
 move. Compare expression/naturalness, not a target increase in cue consumption.
 
-**3 Dec follow-up from the assembler.** The hunch-question and tension providers
-read the session's most recent concept IDs before `assemble_with_budget` sizes
-and builds this turn's relevant context. Display order puts the evidence first,
-but the providers can compare against the previous turn. Reconcile by source
-ID after this turn's evidence and optional cues are both known. Exercise the
-real assembler with a hunch present on both lanes, a different hunch on the
-previous turn, and a clipped or absent evidence line. A duplicate should cost
-one prompt mention, and an omitted cue should remain available.
+**3 Dec follow-up implemented.** The real assembler reconciles hunch questions
+and tension cues against this turn's complete evidence by source ID before
+stance selection. In the two-turn walking example the complete hunch kept the
+question queued. Clipping the evidence on the next turn allowed that same
+question to surface. The broader RS4 admission pilot remains open.
 
 ### RS5. Commit T3 accounting from complete final evidence bundles
 

@@ -2493,13 +2493,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         concept_pairs = [c.payload for c in sorted(
             selection.source("concept").chosen, key=lambda c: c.order,
         )]
-        # H10: the same cross-block claim L39 makes from T0, one tier down.
-        # T3 assembles before T6, so a tension that won a slot here is
-        # already in the prompt by the time the ``tension_block`` cue looks
-        # for one -- and the cue's whole reason to exist is that a friction
-        # gets raised once, carefully. Stashed as ids rather than checked
-        # inline because the two blocks are assembled by different code
-        # paths and only share the controller.
+        # Track complete lines so the assembler can keep one mention when
+        # a proposed question or tension cue points at the same source.
         concept_spans = {}
         concept_offset = sum(len(s) + 2 for s in sections)
         concept_block, concept_trace = self._render_relevant_concepts(

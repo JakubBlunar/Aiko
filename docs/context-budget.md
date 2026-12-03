@@ -256,6 +256,14 @@ the list of sources for post-turn outcome tracking. A preview or a first draft
 discarded for budget leaves that state untouched. If the accepted prompt has
 no retrieval budget, it clears the previous turn's source list.
 
+When a proposed hunch question or tension cue names a source, the assembler
+prices the draft cue and its handling, then retrieves context once before
+choosing a conversational stance. A complete line about that same source
+leaves the cue available for another turn. A partial or missing line leaves
+the cue eligible. Invented hypotheses and grounded concepts have separate ID
+spaces. A tension starts its cooldown only when its cue reaches the accepted
+prompt.
+
 ## Observability
 
 `PromptTelemetry.context_budget` (surfaced on the last-prompt / system-prompt
