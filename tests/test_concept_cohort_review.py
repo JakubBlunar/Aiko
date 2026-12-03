@@ -2,7 +2,9 @@ import sqlite3
 
 import pytest
 
-from scripts.review_concept_cohort import _source, collect, score_annotations, select_sample
+from scripts.review_concept_cohort import (
+    _source, collect, compare_concepts, score_annotations, select_sample,
+)
 
 
 def test_sampling_is_reproducible_and_covers_subject_kind_status():
@@ -76,3 +78,32 @@ def test_cluster_edges_resolve_representative_ids_not_database_cluster_ids(tmp_p
     assert source["label"] == "shared coffee"
     assert source["representative"]["missing"] is True
     assert source["historical_membership"] == "not_reconstructed"
+
+
+def test_pair_review_compares_typed_direct_evidence_before_excerpt_limit(tmp_path):
+    from app.core.infra.chat_database import ChatDatabase
+
+    path = tmp_path / "pair.db"
+    db = ChatDatabase(path)
+    for ident in (1, 2):
+        db.execute_commit(
+            "INSERT INTO concepts(id,label,kind,subject,status,created_at,updated_at) "
+            "VALUES(?,'Packing for a trip','identity','user','active','2026-01-01','2026-01-01')",
+            (ident,),
+        )
+    with sqlite3.connect(path) as conn:
+        conn.row_factory = sqlite3.Row
+        edges = [("memory", str(i), "1", "evidence") for i in range(1, 13)]
+        edges += [("memory", "12", "2", "evidence"), ("cluster", "1", "2", "evidence"),
+                  ("memory", "3", "2", "depends_on")]
+        conn.executemany("INSERT INTO concept_edges(src_type,src_id,dst_type,dst_id,relation,"
+                         "created_at) VALUES(?,?,'concept',?,?,'2026-01-01')", edges)
+        result = compare_concepts(conn, 1, 2)
+        assert result["shared"]["examples"] == [{"type": "memory", "id": "12", "missing": True}]
+        assert result["left_only"]["count"] == 11
+        assert result["left_only"]["truncated"]
+        assert result["right_only"]["examples"][0]["type"] == "cluster"
+        with pytest.raises(ValueError, match="different"):
+            compare_concepts(conn, 2, 2)
+        with pytest.raises(ValueError, match="Unknown"):
+            compare_concepts(conn, 1, 3)

@@ -768,6 +768,13 @@ has demonstrated a benefit on fresh occasions and handles corrections.
 
 **Status: Validation remaining.**
 
+The 3 December pair-review slice is complete. Compare 13995 and 14095 with
+`review_concept_cohort --compare-concepts 13995 14095` alongside the usual
+cohort arguments. Two typed premises were shared, one belonged only to the
+earlier claim and five only to the later one. Their connection still needs
+a source meaning judgment. Review distinct claims about the same episode as
+a control before changing deduplication thresholds.
+
 **Implemented / available:** Delta-first routing, separate support/discovery, neighbor distinctions,
 bounded reconsideration and diagnostics exist. Refused reinforcement returned; it did not fall
 through to creation.

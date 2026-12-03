@@ -225,6 +225,12 @@ subjects, then among kinds and statuses within each subject. Eligible and
 sampled subject counts accompany the annotations. Use `--sampling legacy`
 with the original dates, limit and seed to reproduce the earlier ordering on
 the same snapshot. Keep the report local because it contains original dialogue.
+Add `--compare-concepts LEFT RIGHT` to inspect two suspected duplicates,
+including concepts outside the formation window. The report counts shared
+typed evidence references and references unique to each claim before limiting
+source excerpts to eight per group. Read the underlying observations before
+deciding whether the labels express different ideas. A cluster representative
+identifies an anchor, and its historical membership may be unknown.
 
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.

@@ -102,6 +102,33 @@ def score_annotations(sample, annotations):
     return report
 
 
+def compare_concepts(conn, left_id, right_id):
+    """Compare direct premises on the current snapshot before judging a possible duplicate."""
+    if left_id == right_id:
+        raise ValueError("Choose two different concept IDs")
+    concepts = []
+    supports = []
+    for ident in (left_id, right_id):
+        row = conn.execute(
+            "SELECT id,subject,kind,status,label,rationale,created_at,promoted_at "
+            "FROM concepts WHERE id=?", (ident,),
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Unknown concept ID: {ident}")
+        concepts.append(dict(row))
+        supports.append(set(tuple(r) for r in conn.execute(
+            "SELECT src_type,src_id FROM concept_edges WHERE dst_type='concept' "
+            "AND dst_id=? AND relation='evidence'", (str(ident),),
+        )))
+    left, right = supports
+    result = {"concepts": concepts, "scope": "current direct evidence edges"}
+    for name, refs in (("shared", left & right), ("left_only", left - right),
+                       ("right_only", right - left)):
+        result[name] = {"count": len(refs), "truncated": len(refs) > 8,
+                        "examples": [_source(conn, *ref) for ref in sorted(refs)[:8]]}
+    return result
+
+
 def collect(conn, *, since, until=None, limit=24, seed="ordinary-use-v1", annotations=None,
             sampling="subject-first"):
     until = until or timephrase.utcnow().isoformat()
@@ -150,6 +177,8 @@ def main():
     parser.add_argument("--limit", type=int, default=24)
     parser.add_argument("--seed", default="ordinary-use-v1")
     parser.add_argument("--sampling", choices=("subject-first", "legacy"), default="subject-first")
+    parser.add_argument("--compare-concepts", nargs=2, type=int, metavar=("LEFT", "RIGHT"),
+                        help="Also inspect the shared and separate evidence of two known claims")
     parser.add_argument("--annotations", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -160,13 +189,20 @@ def main():
     conn.row_factory = sqlite3.Row
     try:
         conn.execute("PRAGMA query_only=ON")
+        conn.execute("BEGIN")
         report = collect(conn, since=args.since, until=args.until,
                          limit=max(1, min(args.limit, 100)),
                          seed=args.seed, annotations=annotations, sampling=args.sampling)
+        if args.compare_concepts:
+            try:
+                report["comparison"] = compare_concepts(conn, *args.compare_concepts)
+            except ValueError as exc:
+                parser.error(str(exc))
     finally:
         conn.close()
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({k: v for k, v in report.items() if k != "sample"}, indent=2))
+    print(json.dumps({k: v for k, v in report.items() if k not in {"sample", "comparison"}},
+                     indent=2))
     return 0
 
 
