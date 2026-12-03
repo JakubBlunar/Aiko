@@ -50,6 +50,12 @@ Evidence test for a direction (apply before proposing OR reinforcing):
   describe the help. Finishing instruction establishes completion; leave the
   level of proficiency open. Stop after the evidence without a second
   interpretation about mastery, technical depth or commitment.
+- Form the short label from the later action: use its concrete verb, object
+  and relevant conditions. With one independent success at a harder task,
+  name the work they are starting to do on their own. Keep the question of
+  wider ability open. When a speaker reports consistently smooth performance
+  across attempts or variations, name that change within the activity they
+  demonstrated. A stated ambition can always be described as their aim.
 - Keep the narrow change actually supported. Do not add a hidden emotional
   function, a personality improvement, or a grander life trajectory.
 - If the evidence only repeats or waits, return {"concepts": []}. Abstention

@@ -167,18 +167,23 @@ def test_missing_action_finishes_without_a_claim_inference(history):
     assert trial["calls"] == client.chat_json.call_count == 1
 
 
-@pytest.mark.parametrize(("harder", "independent", "source_changed", "expected"), [
-    (False, True, False, "unsupported_label"), (True, False, False, "unsupported_rationale"),
-    (True, True, False, "supported"), (True, True, True, "source_changed"),
+@pytest.mark.parametrize(("harder", "independent", "scope", "source_changed", "expected"), [
+    (False, True, None, False, "unsupported_label"),
+    (True, False, None, False, "unsupported_rationale"),
+    (True, True, None, False, "supported"), (True, True, None, True, "source_changed"),
+    (True, True, "insufficient_evidence", False, "unsupported_label"),
+    (True, True, "overbroad_label", False, "unsupported_label"),
+    (True, True, "within_scope", True, "source_changed"),
 ])
 def test_comparison_checks_the_exact_claim_before_returning_support(
-    history, harder, independent, source_changed, expected,
+    history, harder, independent, scope, source_changed, expected,
 ):
     from scripts.concept_dialogue_replay import review_claim
 
     conn, memories = history
     conn.execute("UPDATE messages SET content='I tried a repair.' WHERE id=2")
-    claim = Claim("Mira", "aspiration", "Working on harder circuits", "She needed less help.",
+    label = "Proficient with harder circuits" if scope else "Working on harder circuits"
+    claim = Claim("Mira", "aspiration", label, "She needed less help.",
                   tuple(m.id for m in memories))
     refs = ("E1", "E2", "E3")
     acts = {ref + ".1": "own_action" for ref in refs}
@@ -186,8 +191,12 @@ def test_comparison_checks_the_exact_claim_before_returning_support(
     steps = {ref: {"clause": ref + ".1", "occasion": event, "relation": "direct_step"}
              for ref, event in zip(refs, ("repair", "dial fitting", "test"), strict=True)}
     answers = iter([acts, {"verdict": "supported", "rationale_checks": checks, "steps": steps},
-                    {"difference": "fixture", "harder": harder, "independent": independent},
-                    {"harder": "harder circuits", "independent": "less help"}])
+                    {"difference": "fixture", "harder": harder, "independent": independent,
+                     "proficiency": bool(scope) and scope != "insufficient_evidence"},
+                    {"harder": "harder circuits", "independent": "less help",
+                     "proficiency": "Proficient" if scope else None},
+                    {"demonstrated_activity": "testing",
+                     "outside_scope": "harder circuits" if scope == "overbroad_label" else None}])
     budgets = []
 
     def respond(messages, **kwargs):
@@ -198,8 +207,8 @@ def test_comparison_checks_the_exact_claim_before_returning_support(
         if len(budgets) == 4:
             assert claim.label in messages[1]["content"]
             assert "I tried a repair." not in messages[1]["content"]
-            if source_changed:
-                conn.execute("UPDATE messages SET content='I watched the repair.' WHERE id=2")
+        if source_changed and len(budgets) == (5 if scope else 4):
+            conn.execute("UPDATE messages SET content='I watched the repair.' WHERE id=2")
         usage = SimpleNamespace(prompt_tokens=160, completion_tokens=40, done_reason="stop")
         return json.dumps(next(answers)), usage
 
@@ -207,7 +216,8 @@ def test_comparison_checks_the_exact_claim_before_returning_support(
     client.chat_json.side_effect = respond
     trial = review_claim(client, conn, memories, claim, model="fixture", seed=71)
     assert trial["decision"] == expected
-    assert budgets == [384, 728, 160, 648]
+    inspected_scope = scope in ("within_scope", "overbroad_label")
+    assert budgets == [384, 728, 160, 648] + ([608] if inspected_scope else [])
 
 
 @pytest.mark.parametrize("claimed", [
@@ -220,6 +230,19 @@ def test_unbound_or_missing_comparison_is_a_review_error(claimed):
     claim = Claim("Mira", "aspiration", "Playing harder music", "Practising scales", ())
     with pytest.raises(ValueError):
         assess_comparisons(claim, {"harder": False, "independent": False}, claimed)
+
+
+@pytest.mark.parametrize(("label", "rationale", "is_aim"), [
+    ("Her goal is to read fluently", "She practised with a friend.", True),
+    ("Reading fluently", "Her goal is to take up painting.", False),
+    ("Developing fluency", "She hopes for fluency.", False),
+])
+def test_skill_review_keeps_the_goal_with_its_own_claim(history, label, rationale, is_aim):
+    conn, memories = history
+    claim = Claim("Mira", "aspiration", label, rationale, tuple(m.id for m in memories))
+    review = prepare(conn, claim, memories, assistant_name="Aiko")
+    word = "fluently" if "fluently" in label else "fluency"
+    assert review.proficiency_is_goal("label", word) is is_aim
 
 
 @pytest.mark.parametrize(("words", "question", "issue"), [

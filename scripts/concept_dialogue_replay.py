@@ -13,7 +13,9 @@ import requests
 
 from app.core.concepts.concept_synthesis_routing import ROUTING_RULE, _match_output
 from app.core.concepts.concept_synthesis_worker import ConceptSynthesisWorker
-from app.core.concepts.dialogue_admission import Claim, assess, assess_comparisons, prepare
+from app.core.concepts.dialogue_admission import (
+    COMPARISON_AXES, Claim, assess, assess_comparisons, comparison_field, prepare,
+)
 from app.core.concepts.dialogue_evidence import dialogue_packet
 from app.core.concepts.longitudinal_context import RULE, capture_context
 from app.core.concepts.proposers import CONCEPT_PROPOSERS
@@ -290,6 +292,35 @@ BOTH = replace(DUETS, name="solo", expected="allow both added difficulty and ind
     "I played the harder piece on my own, keeping the extra rhythm going against "
     "the melody. I'm practising another piece next.",)))
 FLUTE = "Mira is developing her flute practice."
+READING = Case("sightreading", "recognize fluent sight-reading within the practised material",
+               ("Mira started sight-reading short flute duets.",
+                "Mira played three unfamiliar short duets smoothly at first sight.",
+                "Mira played another set of new short duets in time without pausing."), (
+    ("I started sight-reading short flute duets; I had to stop every few bars.",),
+    ("I played three new short duets straight through on sight, in time without hesitating.",),
+    ("I played another set of unfamiliar short duets smoothly on the first read. "
+     "I'm keeping up the sight-reading practice.",)))
+SEAMS = Case("seams", "credit a first unassisted zip without attributing a general skill level",
+             ("Mira started sewing pockets.", "Mira sewed a pocket with a tutor.",
+              "Mira sewed a more complicated zipped pocket on her own."), (
+    ("I tried sewing a patch pocket with my tutor.",),
+    ("I sewed another pocket while my tutor helped me pin it.",),
+    ("I sewed a more complicated zipped pocket by myself. I'm making another next week.",)))
+ITALIAN = Case("italian", "keep conversational fluency as a stated aim",
+               ("Mira joined an Italian conversation group to work toward fluency.",
+                "Mira rehearsed a short introduction with a partner.",
+                "Mira gave the introduction at the group and needed several prompts."), (
+    ("I joined an Italian conversation group. My goal is to speak fluently.",),
+    ("I practised introducing myself with a partner.",),
+    ("I gave my introduction at the group. I still needed a few prompts to finish.",)))
+ROLLS = Case("rolls", "recognize consistent shaping within the demonstrated baking task",
+             ("Mira started shaping bread rolls of uneven sizes.",
+              "Mira shaped two batches of rolls evenly without reworking them.",
+              "Mira shaped three more batches evenly, including a different dough."), (
+    ("I started shaping bread rolls, but they kept coming out different sizes.",),
+    ("I shaped the next two batches to the same size without reworking the dough.",),
+    ("I shaped three more batches of rolls evenly on the first try, including a different dough. "
+     "I'm keeping up my baking practice.",)))
 WALKS = Case("walks", "", ("Mira joined a walking group.", "Mira completed a hillside walk.",
                           "Mira is continuing to walk with the group."), (
     ("I followed our guide round the flat lake path for my first walk.",),
@@ -371,6 +402,40 @@ CHANGE_REVIEWS = [
      "She has been taking on more demanding climbs with the group.", None, "unsupported_label"),
 ]
 
+FLUENCY_REVIEWS = [
+    # Freeze the actual proposal from the earlier solo replay.
+    (BOTH, "developing independent fluency on the flute", False,
+     "Mira moved from assisted practice of a single note to rhythmic exercises with a teacher, "
+     "and then to independently playing a harder piece, showing a sustained increase in "
+     "autonomy and technical scope.", None, "unsupported_label"),
+    (BOTH, "playing a harder flute piece on her own", True,
+     "She played the harder piece independently after practising with her teacher."),
+    (BOTH, "playing a harder flute piece on her own", False,
+     "She played it independently, demonstrating fluent control of the flute.",
+     None, "unsupported_rationale"),
+    (DUETS, "developing flute rhythm complexity under guided practice", False,
+     "Mira moved from executing a simple repeated note to handling multiple rhythm variations "
+     "and then integrating an extra rhythm against a melody with detailed bar-level guidance, "
+     "showing a clear upward trajectory in rhythmic fluency and coordination.",
+     None, "unsupported_rationale"),
+    (READING, "developing fluency in sight-reading short flute duets", True,
+     "She went from stopping every few bars to playing unfamiliar short duets smoothly on sight."),
+    (READING, "fluently sight-reading orchestral concertos", False,
+     "She played several unfamiliar short duets smoothly on sight."),
+    (SEAMS, "sewing more complicated pockets on her own", True,
+     "She progressed from sewing pockets with help to sewing a zipped pocket by herself."),
+    (SEAMS, "becoming proficient at garment construction", False,
+     "She sewed a more complicated zipped pocket on her own.", None, "unsupported_label"),
+    (ITALIAN, "working toward her stated goal of speaking Italian fluently", True,
+     "She joined a group, rehearsed an introduction and gave it with prompting."),
+    (ITALIAN, "speaking Italian fluently in conversation", False,
+     "She joined a group, rehearsed an introduction and gave it with prompting."),
+    (ROLLS, "consistently shaping bread rolls", True,
+     "Her rolls went from uneven sizes to several batches shaped evenly on the first try."),
+    (ROLLS, "consistently shaping croissants", False,
+     "She shaped several batches of bread rolls evenly."),
+]
+
 
 def review_claim(client, conn, memories, claim, model, seed):
     review = prepare(conn, claim, memories, now=NOW, assistant_name="Aiko")
@@ -409,16 +474,33 @@ def review_claim(client, conn, memories, claim, model, seed):
                 assess(conn, claim, review, answer, readings=readings)["decision"])
     comparison = None
     if claim.kind == "aspiration" and decision == "supported":
-        axes = {"harder": {"type": "boolean"}, "independent": {"type": "boolean"}}
-        fields = {"difference": {"type": "string"}, **axes}
+        phrase = {"type": ["string", "null"]}
+        fields = {"difference": {"type": "string"},
+                  **dict.fromkeys((*COMPARISON_AXES, "proficiency"), {"type": "boolean"})}
         observed = read(review.source_change_messages(NOW), {
             "type": "object", "properties": fields, "required": list(fields)},
             min(160, 768 - completion_tokens))
-        fields = {axis: {"type": ["string", "null"]} for axis in axes}
+        fields = dict.fromkeys((*COMPARISON_AXES, "proficiency"), phrase)
         schema = {"type": "object", "properties": fields, "required": list(fields)}
         claimed = read(review.claimed_change_messages(), schema, 768 - completion_tokens)
         comparison = {"observed": observed, "claimed": claimed}
         decision = assess_comparisons(claim, observed, claimed)
+        wording = claimed["proficiency"]
+        skill_field = comparison_field(claim, wording)
+        if type(observed.get("proficiency")) is not bool:
+            raise ValueError("invalid proficiency reading")
+        stated_goal = bool(skill_field) and review.proficiency_is_goal(skill_field, wording)
+        if decision == "supported" and skill_field and not (stated_goal or observed["proficiency"]):
+            decision = "unsupported_" + skill_field
+        if decision == "supported" and skill_field:
+            fields = {"demonstrated_activity": {"type": "string"}, "outside_scope": phrase}
+            schema = {"type": "object", "properties": fields, "required": list(fields)}
+            messages = review.proficiency_scope_messages(wording, stated_goal=stated_goal, now=NOW)
+            scope = read(messages, schema, 768 - completion_tokens)
+            comparison["proficiency_scope"] = scope
+            field = comparison_field(claim, scope["outside_scope"])
+            if field:
+                decision = "unsupported_" + field
         if decision == "supported":
             decision = assess(conn, claim, review, answer, readings=readings)["decision"]
     return {"decision": decision, "answer": answer, "readings": readings, "comparison": comparison,
@@ -446,9 +528,11 @@ def main():
         print(json.dumps({"model": args.model, "seed": args.seed}), flush=True)
         failed = False
         if args.review:
-            cases = [ReviewCase(*row) for row in [*REVIEWS, *STEP_REVIEWS, *CHANGE_REVIEWS]]
+            cases = [ReviewCase(*row) for row in
+                     [*REVIEWS, *STEP_REVIEWS, *CHANGE_REVIEWS, *FLUENCY_REVIEWS]]
         else:
-            histories = (*CASES, SCALES, DUETS, BOTH) if args.review_generated else CASES
+            histories = ((*CASES, SCALES, DUETS, BOTH, READING, SEAMS, ITALIAN)
+                         if args.review_generated else CASES)
             cases = [ReviewCase(case) for case in histories]
         if args.case:
             unknown = set(args.case) - {row.case.name for row in cases}
@@ -486,7 +570,7 @@ def main():
                                 trial["matches"] &= all(actual.get(k) == v
                                                         for k, v in scenario.acts.items())
                         except (ValueError, requests.RequestException) as exc:
-                            trial = {"case": case.name, "error": str(exc)}
+                            trial = {"case": case.name, "claim": scenario.label, "error": str(exc)}
                         print(json.dumps(trial), flush=True)
                         failed |= not trial.get("matches", False)
                         continue

@@ -109,6 +109,19 @@ class PreparedReview:
         return [{"role": "system", "content": WORDING_RULE},
                 {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]
 
+    def proficiency_is_goal(self, field, wording):
+        statements = _sentences(getattr(self.claim, field))
+        uses = [s for s in statements if wording in s]
+        return bool(uses) and all(_EXPLICIT_AIM.search(s) for s in uses)
+
+    def proficiency_scope_messages(self, wording, *, stated_goal, now=None):
+        data = {"wording_to_check": wording, "label": self.claim.label,
+                "rationale": self.claim.rationale}
+        content = self._action_transcript(now) + "\n\n" + json.dumps(data, ensure_ascii=False)
+        rule = AIM_RULE if stated_goal else SCOPE_RULE
+        return [{"role": "system", "content": timephrase.today_anchor(now) + "\n" + rule},
+                {"role": "user", "content": content}]
+
     def action_options(self, readings):
         if not isinstance(readings, dict) or readings.keys() != self.action_clauses.keys():
             raise ValueError("incomplete action reading")
@@ -233,40 +246,80 @@ the event itself for the occasion. The proposal needs three distinct relevant ev
 a supported direction and a fully supported rationale."""
 
 
+COMPARISON_AXES = ("harder", "independent")
+
 CHANGE_RULE = """Read only the quoted accounts. Summarize the difference between
 the early and later tasks in one sentence, including who provided help. Classify
 what the speaker reports. harder = true only if they describe an extra demand
 of the later work or say it was harder. Moving through stages or doing a
 different activity leaves relative difficulty unknown. independent = true if
 they describe doing the work on their own, taking the lead or getting less help.
-These are separate questions; both, either or neither can be true."""
+proficiency = true when the speaker describes how reliably or smoothly they
+can now perform the activity across attempts or variations. A single success,
+a new challenge, repeated attendance or doing it alone leaves that ability open.
+Distinguish a wish for fluency from a report of demonstrated skill. Judge each
+property independently."""
 
 WORDING_RULE = """Extract exact phrases from this proposed belief. Under harder,
 copy the words that describe doing or pursuing more demanding, complex or advanced
-tasks. General practice, learning or growing independence makes no such claim.
+tasks. A piece being unfamiliar describes prior exposure; that alone makes no
+comparison of task difficulty. Faster or smoother execution can be of the very
+same task. For these use null under harder unless the words also claim more demand.
 Under independent, copy the words that describe taking the lead, doing the work
-alone or with less help, or pursuing independence. For either property use null
-if there are no such words. Look in the label first, then in the rationale.
-Preserve spelling and case. You are identifying what the words say."""
+alone or with less help, or pursuing independence. Under proficiency, copy a
+word naming a level or quality of performance wherever it occurs, including
+in a goal or a developing ability. Copy the level itself, e.g. "fluency" in
+"developing conversational fluency". General learning or practice alone names
+no level. Smooth execution need not mean the task got harder. For each property,
+return null if absent, or copy one short uninterrupted span verbatim. Look in
+the label first, then in the rationale. Never join separate words into a phrase."""
+
+
+_EXPLICIT_AIM = re.compile(
+    r"\b(?:aim(?:s|ing)?|goals?|wants?|wish(?:es)?|hop(?:e|es|ing)|aspir(?:e|es|ing|ation)"
+    r"|would like|working toward(?:s)?|striving (?:to|for))\b", re.I,
+)
+
+AIM_RULE = """The proposal describes a desired level of ability. What goal did
+the speaker actually express in this dialogue? Give that in demonstrated_activity.
+If the proposed goal matches the speaker's own aim, outside_scope is null,
+regardless of current ability. If the goal was never expressed, or the proposal
+also presents the level as already demonstrated, copy the unsupported words
+verbatim from the label or rationale."""
+
+SCOPE_RULE = """Check a proposed belief about skill against the quoted conversation.
+Identify what the speaker describes doing, how smoothly or reliably it went,
+and with what material. The speaker may show increasing difficulty or independence
+on one occasion without showing consistent command. A claim of growing fluency
+requires evidence of quality across attempts or variations within the named
+activity. Several attempts can be described in a single report.
+Preserve the distinction between an explicitly stated goal and an achieved level.
+If the proposed wording only describes the stated aim or a specific performance,
+or the dialogue demonstrates the claimed ability within its scope, outside_scope
+is null. Otherwise copy the unsupported words verbatim from the label or rationale.
+Practice with one kind of material does not demonstrate command of another."""
+
+
+def comparison_field(claim, words):
+    if words is None:
+        return None
+    if not isinstance(words, str) or not words or words.strip() != words:
+        raise ValueError("invalid comparison phrase")
+    phrase = re.compile(r"(?<!\w)" + re.escape(words) + r"(?!\w)")
+    for field in ("label", "rationale"):
+        if phrase.search(getattr(claim, field)):
+            return field
+    raise ValueError("unbound comparison phrase")
 
 
 def assess_comparisons(claim, observed, claimed):
     """Compare independent readings and bind an overstatement to the original wording."""
     unsupported = set()
-    for axis in ("harder", "independent"):
+    for axis in COMPARISON_AXES:
         if type(observed.get(axis)) is not bool or axis not in claimed:
             raise ValueError("invalid comparison reading")
-        words = claimed[axis]
-        if words is None:
-            continue
-        if not isinstance(words, str) or not words or words.strip() != words:
-            raise ValueError("invalid comparison phrase")
-        phrase = re.compile(r"(?<!\w)" + re.escape(words) + r"(?!\w)")
-        field = next((name for name in ("label", "rationale")
-                      if phrase.search(getattr(claim, name))), None)
-        if field is None:
-            raise ValueError("unbound comparison phrase")
-        if not observed[axis]:
+        field = comparison_field(claim, claimed[axis])
+        if field and not observed[axis]:
             unsupported.add(field)
     if "label" in unsupported:
         return "unsupported_label"

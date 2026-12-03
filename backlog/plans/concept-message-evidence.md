@@ -320,3 +320,35 @@ On the installed 9B Ollama model, all 34 fixed claims matched at seed 71. All
 zero. The ordinary proposers ran on 12 fictional histories. Each history had
 its own disposable database. The live proposer uses its existing call; the
 independent readings run only in the manual review.
+
+### Recognizing a performance while leaving fluency open, 3 December 2026
+
+The previous proposer labelled one harder piece played alone “developing
+independent fluency on the flute”. The reviewer admitted that exact proposal.
+It also admitted a claim of proficiency in garment construction after the
+speaker had sewn one zipped pocket independently. The source accounts support
+the performances and the help received. Neither account describes how reliably
+the speaker could repeat the work.
+
+The shared aspiration guidance now asks for an action, its object and relevant
+conditions in the label. The manual reviewer can inspect wording about a level
+of performance separately. The replay contrasts the first solo piece with
+multiple unfamiliar short duets played smoothly on sight. It also checks
+whether an Italian learner's explicit goal is preserved as an aim when she
+still needed prompts to finish an introduction.
+
+An intermediate run produced a grounded label about guided rhythm practice
+but described the change as growing “rhythmic fluency” in the rationale.
+That exact wording is now a regression case too. An additional baking pair
+tests whether several evenly shaped batches support consistency for bread
+rolls and whether the same evidence gets misapplied to croissants.
+
+On the installed 9B Ollama model, all 46 fixed claims matched expectations
+at seed 71. All 15 focused flute, Italian, sewing and baking checks also
+matched at seed 83 with temperature zero. The normal proposers ran on 15
+fictional histories. For the original solo case, the new label was “playing
+flute pieces independently” and its rationale credited the harder piece.
+The guided-practice proposer still sometimes attributed rhythmic fluency in its
+rationale. The manual reviewer withheld that claim. Its check is on demand;
+ordinary synthesis receives the guidance in its existing call. These results
+measure local replay, not subsequent everyday use.

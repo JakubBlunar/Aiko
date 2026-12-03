@@ -262,6 +262,10 @@ explains its purpose or asks for help. Claims of proficiency require evidence
 for the level claimed. Both the label and rationale should name the change the
 evidence supports. Less help can show increasing independence. A change in task
 difficulty needs a reported comparison or a concrete difference in demands.
+A first independent success can support a direction toward doing the activity
+alone. A claim of growing proficiency needs evidence about the quality and
+consistency of performance within the activity named. A stated desire for
+fluency can still be recorded as an aim.
 
 Use `python -m scripts.concept_dialogue_replay --review` to test the separate
 speaker and scope reviewer on fixed fictional claims. Use `--review-generated`
@@ -275,13 +279,18 @@ When all three exchanges supply a possible action, a second call checks whether
 those specific actions support the exact proposed wording, including the
 rationale. An accepted step records its position in the original speaker turn.
 For an otherwise supported aspiration, two short readings check comparative
-wording. One sees only the original dialogue and assesses added difficulty and
-independence. The other sees only the proposed text and extracts its exact words
-for either claim. An unsupported comparison can occur in the label or rationale.
-A quoted phrase absent from both is a review error. All calls share the original
+wording. One sees only the original dialogue and assesses added difficulty,
+independence and evidence of consistent performance. The other sees only the
+proposed text and extracts its exact words for those claims and for any stated
+level of performance. An unsupported comparison can occur in the label or
+rationale. When the proposal claims proficiency, its scope is checked against
+the reported performances. An explicitly stated aim is checked against what
+the speaker wanted. A phrase absent from both the label and rationale is a
+review error. All calls share the original
 768-token output allowance. This reviewer runs on demand in replay. Ordinary
 synthesis uses its existing call and dependency records.
-Add `--case practice` to either review command to reproduce the pottery case.
+Add `--case practice` for pottery or `--case solo sightreading` for the
+contrast between a first independent performance and reliable sight-reading.
 
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.
