@@ -181,3 +181,40 @@ concepts by subject, family and availability of original messages, then examine
 what actually reached the final prompt and reply. Keep existing concepts readable.
 Review selected legacy claims when they matter; importing nearby messages in bulk
 would create an impressive citation count without recovering their original basis.
+
+### First measurement, 3 December 2026
+
+The read-only reviewer followed currently viable support sets of all 171 active
+or candidate concepts created from 28 November through 2 December UTC. Across
+18 subject/family combinations, 74 concepts yielded 115 exchange offers in 75
+batched message queries. Counts include reuse across concepts. Both relationship
+tensions reached dialogue through children. The single Aiko pursuit had no
+message link. Ten candidate groups had nonadjacent anchors and one had a changed
+citation. This measures availability under the present bounds. The earlier
+172-row historical scan used different eligibility and traversal rules.
+
+The local replay compared nine fictional histories on
+`baytout3/qwen3.5-uncensored:9b` (seed 71). Each arm used the real boundary,
+aspiration or pursuit proposer, an 8,192-token context window, a 512-token
+output cap and the same allowance for dated inputs. The source-first arm
+displayed an exchange reference in place of each linked note's wording.
+All three arms retained unlinked notes. The final 27 calls completed without
+truncation. Median durations were 1.78, 2.20 and 2.21 seconds respectively.
+Total prompt tokens were 15,244, 16,236 and 16,160. These are local replay
+measurements, including cache and load variation. Neither tool schedules work.
+
+| Fictional case | What the final comparison showed |
+| --- | --- |
+| Same “Yes, only then” after different questions | Summaries gave the same broad boundary both times. Source-first labels distinguished before viewing from while recording a review. Appending dialogue preserved only the first condition in this run. |
+| Sister quoted at film club | Appending dialogue identified the sister but still proposed a user boundary. Source-first invented an occasion when Mira might share her preference. |
+| Actual pottery lessons and firing | Appending dialogue retained the direction but cited a third exchange when only two were offered. Source-first abstained. The final action also leaves open whether the project continues. |
+| Imagining lessons or repeatedly describing one demonstration | Both dialogue treatments still proposed personal progress. A valid message ID alone cannot establish that the speaker performed an action. |
+| Explicit personal request, unlinked older note, and Aiko repairing music boxes on her own | The request survived in both dialogue arms. With no available dialogue the older note and the action-grounded pursuit kept their baseline labels in all three arms. |
+
+**Decision.** Keep generation and durable writes in the live worker on their
+current path. Next, bind a proposal to the exact speaker, clause and scope during
+parsing. Verify each required step of an ordered claim. Two exchanges can refute
+a three-step story but cannot verify all three steps. Require new held-out cases
+to preserve both legitimate multi-step progress and abstention on a retelling
+before enabling message-backed admission. Measure scheduling cost in ordinary
+use once a worker integration exists.

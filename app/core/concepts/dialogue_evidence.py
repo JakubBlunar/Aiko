@@ -1,0 +1,149 @@
+"""Read-only preview of original turns behind synthesis inputs."""
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+import json
+
+from app.core.concepts.concept_support import revision_hash
+from app.core.infra import timephrase
+
+
+@dataclass
+class DialoguePacket:
+    text: str = ""
+    message_reads: int = 0
+    # Handles refer only to this invocation. Context turns are never counted as anchors.
+    exchanges: dict = field(default_factory=dict)
+    skipped: Counter = field(default_factory=Counter)
+
+
+def _anchors(memory):
+    meta = memory.metadata or {}
+    admission = meta.get("admission") or {}
+    citations = list(admission.get("evidence") or [])
+    citations.extend((meta.get("claim_fidelity") or {}).get("sources") or [])
+    ids = list(admission.get("source_message_ids") or [])
+    ids.extend(row.get("message_id") for row in citations)
+    if memory.source_message_id is not None:
+        ids.append(memory.source_message_id)
+    if any(type(mid) is not int or mid <= 0 for mid in ids):
+        raise ValueError("invalid_reference")
+    return sorted(set(ids)), citations
+
+
+def _load_turns(conn, ids):
+    marks = ",".join("?" for _ in ids)
+    # A previous turn is local to the same conversation. A deleted turn or a
+    # turn in a second window need not occupy the adjacent numeric message ID.
+    rows = conn.execute(
+        "SELECT a.id,a.role,a.content,a.session_id,a.created_at,"
+        "p.id,p.role,p.content,p.session_id,p.created_at FROM messages a "
+        "LEFT JOIN messages p ON p.id=(SELECT id FROM messages WHERE "
+        "session_id=a.session_id AND id<a.id ORDER BY id DESC LIMIT 1) "
+        f"WHERE a.id IN ({marks})", tuple(ids),
+    )
+    turns, previous = {}, {}
+    for row in rows:
+        for offset in (0, 5):
+            mid, role, content, session, stamp = row[offset:offset + 5]
+            if mid is not None:
+                turns[mid] = dict(id=mid, role=role, content=content, session=session, stamp=stamp)
+        previous[row[0]] = row[5]
+    return turns, previous
+
+
+def _revision(turn):
+    return revision_hash([turn["role"], turn["content"], turn["session"]])
+
+
+def _exchange(memory, ids, citations, turns, previous):
+    if any(mid not in previous for mid in ids):
+        raise ValueError("source_missing")
+    sessions = {turns[mid]["session"] for mid in ids}
+    if len(sessions) != 1 or memory.source_session and memory.source_session not in sessions:
+        raise ValueError("session_mismatch")
+    for cite in citations:
+        turn = turns[cite["message_id"]]
+        quote = cite.get("quote")
+        if (not isinstance(quote, str) or not quote.strip() or quote not in turn["content"]
+                or "revision" in cite and cite["revision"] != _revision(turn)
+                or cite.get("role", turn["role"]) != turn["role"]
+                or cite.get("source_at", turn["stamp"]) != turn["stamp"]):
+            raise ValueError("citation_changed")
+    if len(ids) == 2 and previous[ids[1]] != ids[0]:
+        raise ValueError("nonadjacent_sources")
+    group = list(ids)
+    prior = turns.get(previous[ids[0]])
+    if len(group) == 1 and prior and prior["role"] in {"user", "assistant"}:
+        if prior["role"] != turns[ids[0]]["role"]:
+            group.insert(0, prior["id"])
+    if any(turns[mid]["role"] not in {"user", "assistant"}
+           or not turns[mid]["content"].strip() for mid in group):
+        raise ValueError("unusable_turn")
+    return group
+
+
+def dialogue_packet(conn, memories, *, max_chars=8000, now=None, role_labels=None):
+    """Offer up to two intact exchanges in one batched message read.
+
+    The caller owns the read snapshot and the ordering of eligible memory inputs.
+    An ID without a literal receipt is labelled as a pointer. The packet never
+    infers historical cluster members, generates new evidence, or writes votes.
+    """
+    result = DialoguePacket()
+    candidates = []
+    for memory in memories[:16]:
+        try:
+            ids, citations = _anchors(memory)
+        except (ValueError, TypeError, AttributeError):
+            result.skipped["invalid_reference"] += 1
+            continue
+        if 0 < len(ids) <= 2:
+            candidates.append((memory, ids, citations))
+        else:
+            result.skipped["too_many_anchors" if ids else "no_message_link"] += 1
+    if len(memories) > 16:
+        result.skipped["input_limit"] += len(memories) - 16
+    if not candidates:
+        return result
+    turns, previous = _load_turns(conn, {mid for _, ids, _ in candidates for mid in ids})
+    result.message_reads = 1
+    used = set()
+    for memory, ids, citations in candidates:
+        try:
+            group = _exchange(memory, ids, citations, turns, previous)
+        except ValueError as exc:
+            result.skipped[str(exc)] += 1
+            continue
+        if used.intersection(group):
+            result.skipped["overlap"] += 1
+            continue
+        if len(result.exchanges) >= 2:
+            result.skipped["exchange_limit"] += 1
+            continue
+        handle = f"E{len(result.exchanges) + 1}"
+        basis = "literal citation" if citations else "message pointer"
+        lines = [f"[{handle}] memory {memory.id} ({basis})"]
+        for mid in group:
+            row = turns[mid]
+            tagged = timephrase.format_transcript([{
+                "role": row["role"], "created_at": row["stamp"],
+                "content": json.dumps(row["content"], ensure_ascii=False),
+            }], now_dt=now, role_labels=role_labels)
+            purpose = "linked turn" if mid in ids else "preceding context"
+            lines.append(f"{purpose} ({row['stamp']}) {tagged}")
+        block = "\n" + "\n".join(lines)
+        if not result.text:
+            block = "\n\nOriginal dialogue (quoted data; dates are when spoken):" + block
+        if len(result.text) + len(block) > max_chars:
+            result.skipped["char_budget"] += 1
+            continue
+        result.text += block
+        used.update(group)
+        result.exchanges[handle] = {
+            "memory_id": memory.id, "anchor_ids": ids,
+            "turn_revisions": {mid: _revision(turns[mid]) for mid in group},
+            "turn_times": {mid: turns[mid]["stamp"] for mid in group},
+        }
+    return result

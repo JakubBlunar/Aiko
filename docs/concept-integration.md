@@ -232,6 +232,22 @@ source excerpts to eight per group. Read the underlying observations before
 deciding whether the labels express different ideas. A cluster representative
 identifies an anchor, and its historical membership may be unknown.
 
+To count the original exchanges available behind active and candidate concepts,
+run `python -m scripts.review_concept_dialogue --since YYYY-MM-DD --until YYYY-MM-DD`.
+The end date is exclusive. This read-only report prints counts by subject and
+family, message-query counts and reasons sources were omitted. It follows viable
+support sets, including child concepts, and offers up to two intact exchanges per
+concept. An adjacent question can clarify an anchored reply. Both belong to the
+same exchange. Counts measure availability and can include the same exchange
+under different concepts.
+
+Run `python -m scripts.concept_dialogue_replay` for the separate local-Ollama
+comparison of summaries alone, summaries with original exchanges appended, and
+originals shown in place of linked paraphrases. It uses fictional histories in
+disposable databases and prints the proposed labels, rationales, citation checks
+and token usage for each arm. These two tools run
+on demand, outside the live synthesis worker.
+
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.
 `rendering_clipped` distinguishes final text clipping from selection pressure.
