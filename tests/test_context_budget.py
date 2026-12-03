@@ -725,6 +725,22 @@ class SurfacingStashTests(unittest.TestCase):
 
 
 class ConceptRenderSubjectTests(unittest.TestCase):
+    def test_equal_bullets_in_the_head_gap_and_tail_keep_their_own_ids(self):
+        from app.core.session.concept_line_visibility import record_line_visibility, render_groups
+        from app.core.session.prompt_support import clip_text_with_ranges
+
+        spans = {}
+        rows = [(1, "- same"), (2, "x" * 250), (3, "- same"), (4, "y" * 250), (5, "- same")]
+        block = render_groups([("Opening", rows[:3]), ("Closing", rows[3:])], spans)
+        clipped, retained = clip_text_with_ranges(block, 35)
+        trace = {"surfaced": [{"concept_id": cid} for cid, _ in rows], "reason": "surfaced"}
+        selected = [SimpleNamespace(concept_id=cid) for cid, _ in rows]
+        record_line_visibility(trace, selected, spans, 0, retained)
+        self.assertEqual(clipped.count("- same"), 2)
+        self.assertEqual([r["status"] for r in trace["line_visibility"]],
+                         ["full", "partial", "omitted", "partial", "full"])
+        self.assertEqual([r["concept_id"] for r in trace["surfaced"]], [1, 5])
+
     """Subject-aware framing: aiko self-concepts read in the first person,
     not as things learned about the user."""
 
@@ -1005,6 +1021,42 @@ class HabituationWiringTests(unittest.TestCase):
         # Stamped at total_turns + 1 (the in-flight turn index).
         self.assertEqual(state.get(7), 4)
         self.assertIn(HABITUATION_KV_KEY, kv.store)
+
+    def test_only_complete_concept_lines_count_as_exposures(self):
+        from app.core.concepts.concept_surfacing import load_habituation
+
+        concepts = [
+            SimpleNamespace(concept_id=i, label=label, confidence=.95 - i * .02,
+                            plasticity=.5, kind="identity", subject="user", status="active",
+                            last_reinforced_at=None)
+            for i, label in enumerate(("plays duets", "collects sheet music", "folk songs"), 1)
+        ]
+        for budget, expected in ((300, ["full", "partial", "omitted"]), (4000, ["full"] * 3)):
+            with self.subTest(budget=budget):
+                kv = _FakeKV()
+                host = self._host(concepts, near_score=.8, tracker=_FakeTracker(3), kv=kv,
+                                  cluster_rows=[])
+                host._memory_settings.context_budget_core_cap = 3
+                host._memory_settings.context_budget_memory_cap = 0
+                host._concept_supporting_labels = lambda cid: [cid]
+                host._concept_grounding_phrase = lambda ids: " (score edition)" * (
+                    150 if ids == [2] else 0
+                )
+                host._rag_retriever.time_window_guard_note = lambda: "date window " * 100
+                region = host.build_relevant_context(user_text="music", recent_turns=[],
+                                                     session_key="s1", budget_tokens=budget)
+                self.assertEqual(region.concept_trace["line_visibility"], [
+                    {"concept_id": i, "status": status} for i, status in enumerate(expected, 1)
+                ])
+                full = {i for i, status in enumerate(expected, 1) if status == "full"}
+                self.assertEqual({r["concept_id"] for r in region.concept_trace["surfaced"]}, full)
+                self.assertEqual(host._last_context_concept_ids, full)
+                self.assertEqual(set(load_habituation(kv.kv_get)), full)
+                self.assertEqual({r.item_id for r in host._last_surfaced_items
+                                  if r.item_kind == "concept"}, full)
+                self.assertIn("plays duets", region.text)
+                self.assertIn("collects sheet music", region.text)
+                self.assertEqual("folk songs" in region.text, budget == 4000)
 
     def test_flex_concept_habituated_on_resurface(self) -> None:
         # A non-core (affective) concept that surfaces on the turn-relevant lane
@@ -1810,6 +1862,21 @@ class HypothesisLaneTests(unittest.TestCase):
         region = self._run(host)
         self.assertIn("Jacob is quietly burnt out", region.text)
         self.assertIn("Open questions", region.text)
+
+    def test_selected_but_omitted_hunch_stays_available_to_the_question_cue(self):
+        from app.core.concepts.concept_surfacing import load_habituation
+
+        host = self._build([self._candidate(11, "might enjoy playing duets")])
+        host._hypothesis_header = lambda *args, **kwargs: "Open questions " * 250
+        host._rag_retriever.time_window_guard_note = lambda: "date window " * 200
+        region = host.build_relevant_context(user_text="music", recent_turns=[], session_key="s1",
+                                             budget_tokens=700)
+        trace = region.concept_trace["hypotheses"]
+        self.assertEqual(trace["line_visibility"], [{"concept_id": 11, "status": "omitted"}])
+        self.assertEqual(trace["surfaced"], [])
+        self.assertNotIn("might enjoy playing duets", region.text)
+        self.assertNotIn(11, host._last_hypothesis_lane_concept_ids)
+        self.assertNotIn(11, load_habituation(host._chat_db.kv_get))
 
     def test_it_is_never_phrased_as_a_belief(self) -> None:
         # The failure this lane exists to avoid. Candidate confidence is

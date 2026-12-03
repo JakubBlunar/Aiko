@@ -308,6 +308,13 @@ contrast between a first independent performance and reliable sight-reading.
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.
 `rendering_clipped` distinguishes final text clipping from selection pressure.
+For each chosen concept or hypothesis, `line_visibility` records whether its
+whole bullet survived (`full`), a fragment survived (`partial`), or it was
+`omitted`. The `surfaced` list contains complete bullets. A cut bullet alone
+earns no exposure in the concept outcome ledger, starts no habituation cooldown
+and claims no later cue. A complete, independently rendered understanding arc
+can also account for an exposure. These records describe prompt contents;
+evaluating what Aiko said still requires the reply.
 Measure repeated high-quality omissions before enlarging caps; relevance misses,
 redundancy and estimator errors need different remedies. The latest live snapshot
 was about 18.4k system tokens with about 4k in the combined retrieval tier; it

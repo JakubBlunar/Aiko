@@ -135,6 +135,11 @@ L48 owns the overlapping plans in 13995/14095. L52 owns repeated use of
 counter-evidence on 14155. Keep the concrete premises for L46's equal-budget
 comparison when a viable higher-level candidate appears.
 
+The T3 full/partial/omitted-line check now runs on fictional contexts at
+tight and ample budgets. Exposure accounting uses the complete bullet or a
+separately included understanding arc. Earlier ledger rows retain their
+original selection-based meaning. The ordinary-use reply review stays open.
+
 The small-sample coverage slice is complete. On the 28 November–2 December
 cohort the old ten-row review selected ten Aiko claims. The subject-first
 review selected four Aiko, four user and both relationship claims. The

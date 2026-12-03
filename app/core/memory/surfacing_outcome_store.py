@@ -203,6 +203,7 @@ def items_from_selection(
     selection: object,
     *,
     score_components: dict[int, dict] | None = None,
+    rendered_concepts: frozenset[int] | None = None,
 ) -> list[SurfacedItem]:
     """Project a :class:`ContextSelection` into ledger rows.
 
@@ -237,7 +238,7 @@ def items_from_selection(
     for cand in _chosen("concept"):
         payload = getattr(cand, "payload", None)
         cid = int(getattr(payload, "concept_id", 0) or 0)
-        if cid <= 0:
+        if cid <= 0 or (rendered_concepts is not None and cid not in rendered_concepts):
             continue
         comp = comps.get(cid) or {}
         out.append(SurfacedItem(

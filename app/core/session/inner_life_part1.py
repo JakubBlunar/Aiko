@@ -10,6 +10,7 @@ from app.core.session.inner_life_shared import (
 from app.core.infra import timephrase
 from app.core.proactive.curiosity_subject import is_person_directed
 from app.core.session.debug_overrides import DebugOverridesHostMixin
+from app.core.session.concept_line_visibility import record_line_visibility, render_groups
 
 if TYPE_CHECKING:
     from app.core.session.context_budget_selector import RelevantContext
@@ -1522,7 +1523,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             SourceBudget,
         )
         from app.llm.token_utils import estimate_tokens
-        from app.core.session.prompt_support import clip_text_to_tokens
+        from app.core.session.prompt_support import clip_text_with_ranges
 
         # L37: clear the ledger stash up front, so an early return here can
         # never leave the previous turn's surfaced set behind to be credited a
@@ -1532,6 +1533,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         # -- a stale claim would silence the cue on a turn this lane never
         # even ran.
         self._last_context_concept_ids = frozenset()
+        self._last_hypothesis_lane_concept_ids = frozenset()
+        self._last_hypothesis_lane_hypothesis_ids = frozenset()
 
         ms = self._memory_settings
         if not bool(getattr(ms, "context_budget_enabled", True)):
@@ -2499,15 +2502,13 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         # gets raised once, carefully. Stashed as ids rather than checked
         # inline because the two blocks are assembled by different code
         # paths and only share the controller.
-        self._last_context_concept_ids = frozenset(
-            int(getattr(c, "concept_id", 0)) for c in concept_pairs
-            if int(getattr(c, "concept_id", 0)) != 0
-        )
+        concept_spans = {}
+        concept_offset = sum(len(s) + 2 for s in sections)
         concept_block, concept_trace = self._render_relevant_concepts(
             concept_pairs, pinned_ids=pinned_ids,
             score_components=score_components,
             style_states=style_states, style_scopes=style_scopes,
-            preference_ids=preferences.keys,
+            preference_ids=preferences.keys, spans=concept_spans,
         )
         # L39: record the dedupe so an empty concept lane is distinguishable
         # from a cold layer -- a claimed concept is still in the prompt via T0,
@@ -2551,8 +2552,10 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         hyp_chosen = [c.payload for c in sorted(
             selection.source("hypothesis").chosen, key=lambda c: c.order,
         )]
+        hyp_spans = {}
+        hyp_offset = sum(len(s) + 2 for s in sections if s)
         hyp_block, hyp_trace = self._render_hypothesis_concepts(
-            hyp_chosen, components=hyp_components,
+            hyp_chosen, components=hyp_components, spans=hyp_spans,
         )
         if hyp_block:
             sections.append(hyp_block)
@@ -2561,7 +2564,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         # side -- "what she believes" is only half the answer to why a turn
         # read the way it did. Recorded even when the lane rendered nothing,
         # since "considered 6, surfaced 0" is the interesting debug case.
-        if hyp_trace.get("surfaced") or hyp_components:
+        if hyp_chosen or hyp_components:
             hyp_trace["considered"] = len(hyp_components)
             concept_trace["hypotheses"] = hyp_trace
 
@@ -2575,14 +2578,22 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             except Exception:
                 note = None
             if note:
+                # The guard's strip removes any leading whitespace before the first block.
+                leading = len(text) - len(text.lstrip())
+                concept_offset -= leading
+                hyp_offset -= leading
                 text = f"{text}\n{note}".strip() if text else note
 
         # Hard ceiling: never exceed the reservation, whatever the per-item
         # estimates said.
-        if text:
-            original_length = len(text)
-            text = clip_text_to_tokens(text, budget_tokens)
+        original_length = len(text)
+        text, retained = clip_text_with_ranges(text, budget_tokens)
+        if original_length:
             concept_trace["rendering_clipped"] = len(text) < original_length
+        record_line_visibility(concept_trace, concept_pairs, concept_spans,
+                               concept_offset, retained)
+        record_line_visibility(hyp_trace, hyp_chosen, hyp_spans, hyp_offset, retained)
+        self._claim_hypothesis_lines(hyp_trace["surfaced"])
         if archive_ids:
             concept_trace["original_exchange_message_ids"] = archive_ids
         reply_guidance = ""
@@ -2609,6 +2620,10 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
              "included": block in text}
             for block, packet in selected_arcs
         ]
+        visible_ids = {row["concept_id"] for row in concept_trace["surfaced"]}
+        visible_ids.update(row["concept_id"] for row in concept_trace["understanding_arcs"]
+                           if row["included"])
+        self._last_context_concept_ids = frozenset(visible_ids)
 
         # Mark only the budgeted memory subset used (recency / revival).
         if rag is not None and chosen_hits:
@@ -2630,12 +2645,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             # its own habituation slot so the grounded and invented slots
             # rotate independently instead of one pool's freshness
             # suppressing the other's.
-            chosen_cids = [
-                int(getattr(c, "concept_id", 0))
-                for c in (concept_pairs + hyp_chosen)
-                if int(getattr(c, "concept_id", 0)) != 0
-            ]
-            self._write_concept_habituation(hab_state, chosen_cids, hab_turn)
+            visible_ids.update(row["concept_id"] for row in hyp_trace["surfaced"])
+            self._write_concept_habituation(hab_state, sorted(visible_ids - {0}), hab_turn)
 
         # L37: snapshot what actually reached the prompt for the outcome
         # ledger. Stashed rather than written, because a ledger row is keyed
@@ -2651,6 +2662,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             )
             self._last_surfaced_items = items_from_selection(
                 selection, score_components=score_components,
+                rendered_concepts=self._last_context_concept_ids,
             )
         except Exception:
             log.debug("relevant_context: surfaced stash failed", exc_info=True)
@@ -3060,7 +3072,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         score_components: "dict[int, dict] | None" = None,
         style_states: "dict[int, str] | None" = None,
         style_scopes: "dict[int, dict | None] | None" = None,
-        preference_ids=(),
+        preference_ids=(), spans=None,
     ) -> tuple[str, dict]:
         """Render the budget-chosen concepts as hedged impressions, reusing
         the L5 confidence hedging + evidence grounding. Returns
@@ -3108,7 +3120,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         # L10) render in a distinct voice from identity/trait concepts (the
         # *what*) instead of all sharing the "things you've come to
         # understand" header.
-        groups: dict[tuple[str, str], list[str]] = {}
+        groups: dict[tuple[str, str], list[tuple[int, str]]] = {}
         surfaced_trace: list[dict] = []
         for c in concepts:
             label = (getattr(c, "label", "") or "").strip()
@@ -3179,7 +3191,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 rationale_clause = ""
             else:
                 line = f"- {lead} {label}{grounding}{rationale_clause}"
-            groups.setdefault((subject, family), []).append(line)
+            groups.setdefault((subject, family), []).append((cid_int, line))
             entry = {
                 "concept_id": cid_int,
                 "label": label,
@@ -3209,7 +3221,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             if kind == "communication_style":
                 entry["applicability"] = (style_states or {}).get(cid_int, "unknown")
             surfaced_trace.append(entry)
-        sections: list[str] = []
+        sections = []
         for subject in ("user", "relationship", "aiko"):
             for family in (
                 "generalization", "trait", "value", "affective", "taste",
@@ -3223,12 +3235,12 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 header = ("Earlier preference notes (keep the stated scope):"
                           if family == "reported_preference"
                           else self._concept_group_header(subject, family, name))
-                sections.append(header + "\n" + "\n".join(lines))
+                sections.append((header, lines))
         if not sections:
             return "", {"surfaced": [], "reason": "no_eligible"}
-        if any(family != "reported_preference" for _, family in groups):
-            sections.insert(0, self._concept_stance_preamble(name))
-        return "\n\n".join(sections), {
+        preamble = (self._concept_stance_preamble(name)
+                    if any(family != "reported_preference" for _, family in groups) else "")
+        return render_groups(sections, spans, preamble=preamble), {
             "surfaced": surfaced_trace, "reason": "surfaced",
         }
 
@@ -3260,7 +3272,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
     )
 
     def _render_hypothesis_concepts(
-        self, concepts: list, *, components: "dict[int, dict] | None" = None,
+        self, concepts: list, *, components: "dict[int, dict] | None" = None, spans=None,
     ) -> tuple[str, dict]:
         """Render the budget-chosen open questions (L30a).
 
@@ -3303,8 +3315,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         # musing but drops its invitation to follow up. The thought costs
         # the user nothing; the question is what the budget governs.
         may_ask = not self._question_balance_suppressed()
-        groups: dict[str, list[str]] = {}
-        invented: list[str] = []
+        groups: dict[str, list[tuple[int, str]]] = {}
+        invented: list[tuple[int, str]] = []
         surfaced: list[dict] = []
         for c in concepts:
             label = (getattr(c, "label", "") or "").strip()
@@ -3342,9 +3354,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 context = motivation_lines(getattr(c, "quality", {}))
                 if context:
                     bullet += "\n  " + context.replace("\n", "\n  ")
-                invented.append(bullet)
+                invented.append((cid, bullet))
             else:
-                groups.setdefault(subject, []).append(bullet)
+                groups.setdefault(subject, []).append((cid, bullet))
             entry = {
                 "concept_id": cid,
                 "label": label,
@@ -3371,22 +3383,23 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 entry["score"] = comp
             surfaced.append(entry)
         sections = [
-            self._hypothesis_header(subject, name, may_ask=may_ask)
-            + "\n"
-            + "\n".join(lines)
+            (self._hypothesis_header(subject, name, may_ask=may_ask), lines)
             for subject in ("user", "relationship", "aiko")
             if (lines := groups.get(subject))
         ]
         if invented:
             # Last, after the grounded questions: the weakest thing in the
             # block should be the last thing read.
-            sections.append(
-                self._invented_header(may_ask=may_ask)
-                + "\n"
-                + "\n".join(invented)
-            )
+            sections.append((self._invented_header(may_ask=may_ask), invented))
         if not sections:
             return "", {"surfaced": [], "reason": "no_eligible"}
+        if spans is None:
+            self._claim_hypothesis_lines(surfaced)
+        return render_groups(sections, spans), {
+            "surfaced": surfaced, "reason": "surfaced",
+        }
+
+    def _claim_hypothesis_lines(self, surfaced):
         self._last_hypothesis_lane_concept_ids = frozenset(
             int(entry["concept_id"])
             for entry in surfaced
@@ -3397,9 +3410,6 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             for entry in surfaced
             if entry.get("hypothesis_id")
         )
-        return "\n\n".join(sections), {
-            "surfaced": surfaced, "reason": "surfaced",
-        }
 
     @staticmethod
     def _invented_header(*, may_ask: bool) -> str:

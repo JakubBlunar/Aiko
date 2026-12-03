@@ -878,11 +878,14 @@ _SAFETY_TOKENS = 256
 _MESSAGE_OVERHEAD = 4  # framing tokens per message (matches token_utils)
 
 
+_CLIP_MARKER = "\n\n[... truncated to fit context ...]\n\n"
+
+
 def clip_text_to_tokens(
     text: str,
     max_tokens: int,
     *,
-    marker: str = "\n\n[... truncated to fit context ...]\n\n",
+    marker: str = _CLIP_MARKER,
 ) -> str:
     """Clip ``text`` so its estimated token count fits ``max_tokens``.
 
@@ -891,19 +894,25 @@ def clip_text_to_tokens(
     for a pasted log / document dump where both ends carry signal. A no-op when
     the text already fits or ``max_tokens <= 0``.
     """
-    if max_tokens <= 0 or not text:
-        return text
-    if estimate_tokens(text) <= max_tokens:
-        return text
+    return clip_text_with_ranges(text, max_tokens, marker=marker)[0]
+
+
+def clip_text_with_ranges(
+    text: str, max_tokens: int, *, marker: str = _CLIP_MARKER,
+) -> tuple[str, tuple[tuple[int, int], ...]]:
+    """Return clipped text and the half-open ranges retained from its original."""
+    if max_tokens <= 0 or not text or estimate_tokens(text) <= max_tokens:
+        return text, ((0, len(text)),)
     budget_chars = max(1, int(max_tokens * chars_per_token()))
     if budget_chars <= len(marker):
-        return text[:budget_chars]
+        return text[:budget_chars], ((0, min(len(text), budget_chars)),)
     body_chars = budget_chars - len(marker)
     head_chars = int(body_chars * 0.75)
     tail_chars = body_chars - head_chars
     if tail_chars <= 0:
-        return text[:head_chars] + marker
-    return text[:head_chars] + marker + text[-tail_chars:]
+        return text[:head_chars] + marker, ((0, head_chars),)
+    return (text[:head_chars] + marker + text[-tail_chars:],
+            ((0, head_chars), (len(text) - tail_chars, len(text))))
 
 @dataclass(slots=True)
 class PromptTelemetry:
