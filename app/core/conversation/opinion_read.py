@@ -19,6 +19,9 @@ from app.core.conversation.shared_influence import (
     IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, acknowledge_endpoint, outcome_background,
     outcome_endpoint, preceding_observation, reported_trial_sentences, separate_trial_result,
 )
+from app.core.conversation.shared_item import (
+    PLANNED_ITEM, SHARED_CREDIT, SHARED_NEWS, handoff_without_credit, has_possible_credit,
+)
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer, fallback_reaction, qualified_fallback,
@@ -83,6 +86,24 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     SHARED_CREDIT: (
+                         'Read the whole report, including relative clauses and the last '
+                         'sentence. Who performed the creative act asked about? Return '
+                         '{"quote":"exact words assigning THAT act, or null if absent",'
+                         '"reply":"short answer naming that person if known"}. A sender '
+                         'can also be the maker if explicitly credited. Never use a '
+                         'handoff by itself as a maker credit. No tags.'),
+                     SHARED_NEWS: (
+                         'Return {"quote":"exact words about the event from their account",'
+                         '"reply":"your own natural response to that moment"}. Keep each '
+                         'participant in their role. A shared item already exists. Follow '
+                         'the news in a sentence or two; leave its production aside unless '
+                         'they bring that up as the point. No invented details or tags.'),
+                     PLANNED_ITEM: (
+                         'Return {"quote":"exact words about their plan","reply":"your own '
+                         'short reaction to what that would be like"}. Keep it hypothetical '
+                         'unless they say it happened. Leave the choice with the person '
+                         'who expressed the intention. No tags.'),
                      STORY_PAUSE: (
                          'Return {"quote":"exact words from their setup","reply":"a tiny '
                          'invitation to keep telling, like Go on! or Who was it?"}. Two to '
@@ -478,6 +499,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return grounded_album_reply(guidance, result, evidence if result is not None else ())
     if not isinstance(result, dict):
         return ""
+    if guidance == SHARED_CREDIT:
+        # A guessed name in the question is not evidence that the person made it.
+        sources = [span for s in sources if isinstance(s, str)
+                   for span in re.split(r"(?<=[.!?])\s+", strip_history_age_prefix(s))
+                   if not span.rstrip().endswith("?")]
+        if "quote" in result and result["quote"] is None:
+            return "" if has_possible_credit(sources) else "You haven't mentioned who made it."
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
@@ -497,6 +525,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if isinstance(reply, str) and guidance in (
         MISSED_GUIDANCE, PRACTICAL_FIRST, RITUAL_VIEW_GUIDANCE, CHANGE_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
+        SHARED_NEWS, SHARED_CREDIT, PLANNED_ITEM,
         STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
     ):
         reply = strip_all_meta_tags(reply)
@@ -597,6 +626,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if not cites_ritual_status(quote, update):
             return ""
         sources = [update]
+    elif guidance in (SHARED_NEWS, PLANNED_ITEM):
+        sources = sources[-1:]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):
             # The question itself can suggest a result. Only its preceding
@@ -611,6 +642,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         isinstance(s, str) and quote.strip() in s for s in sources
     ):
         return ""
+    if guidance == SHARED_CREDIT and handoff_without_credit(quote):
+        return "" if has_possible_credit(sources) else "You haven't mentioned who made it."
     if (guidance == REVISION_GUIDANCE and condition and result.get("weight") == "weaker"
             and condition[1].strip() in quote and "[[" not in condition[0]):
         # The model judged the evidence weaker. Keep its explanation tied to the actual

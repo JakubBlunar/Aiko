@@ -295,6 +295,14 @@ open. For a follow-up comparison the reader can use up to three preceding
 user turns, keeping intervening statements in order. Unrecognized evidence
 and broader wording use ordinary chat. See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
 
+Aiko can follow the news in a shared recording, photo or piece of writing while
+keeping track of who passed it along and who made it. A later credit question
+can use the preceding account, including an explicit creator. A plan to make
+something still leaves completion open. The existing reply reader checks a
+quote from the user's account and lets Aiko choose a response to the news.
+On a direct authorship question it distinguishes a creator credit from a
+handoff. An incomplete reading falls back to ordinary chat.
+
 An empty record can support a conclusion about the period it covered.
 For a recognized visitor log or feeder camera, Aiko checks whether recording
 was optional, continuous or interrupted. A reported visit during a gap can

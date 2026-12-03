@@ -4,6 +4,7 @@ import re
 
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
+from app.core.conversation.shared_item import shared_item_guidance
 
 
 CLARIFICATION_GUIDANCE = (
@@ -171,7 +172,7 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
                     "have told you about themselves. End with the answer to this question.")
     if "?" not in text and (NEW_OPTION_ENDING.search(text.strip()) or _RELIEF_ENDING.search(text)):
         return CHANGE_NEWS_GUIDANCE
-    return CURRENT_REPLY_GUIDANCE
+    return shared_item_guidance(text, previous_user) or CURRENT_REPLY_GUIDANCE
 
 
 _ADVICE = re.compile(r"\b(?:should I|what (?:would|do) you (?:suggest|recommend)|"

@@ -477,6 +477,30 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_shared_credit_requires_words_from_the_report_not_a_guess_in_the_question():
+    from app.core.conversation.shared_item import SHARED_CREDIT
+
+    history = [{"role": "user", "content": "Nell sent the photo. Ari took it."},
+               {"role": "assistant", "content": "I wondered whether Kit took it."}]
+    question = "Was it Kit who took the photo?"
+    for quote, expected in (("Ari took it", "Ari took it."), ("Kit who took", ""),
+                            ("Kit took it", "")):
+        data = {"quote": quote, "reply": "Ari took it."}
+        result, _ = run_read(question, data,
+                             guidance=SHARED_CREDIT, history=history)
+        assert result == expected
+    result, _ = run_read(question, {"quote": None, "reply": "Nell must have taken it."},
+                         guidance=SHARED_CREDIT, history=[
+                             {"role": "user", "content": "Nell sent the photo."}])
+    assert result == "You haven't mentioned who made it."
+    reply, _ = run_read(question, {"quote": "Nell sent the photo", "reply": "Nell took it."},
+                        guidance=SHARED_CREDIT, history=[
+                            {"role": "user", "content": "Nell sent the photo."}])
+    assert reply == "You haven't mentioned who made it."
+    assert not run_read(question, {"quote": "Nell sent the photo", "reply": "Nell took it."},
+                        guidance=SHARED_CREDIT, history=history)[0]
+
+
 def test_standalone_vote_is_set_aside_only_for_a_simple_personal_pick():
     pair = 'Two openings: "The gate closed." and "Alone, the bell rang." '
     vote = "I like the first. "

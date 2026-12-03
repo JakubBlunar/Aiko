@@ -382,6 +382,18 @@ was waiting for. Some pivot replies asked whether the sister filmed the event
 after Mira said she had sent a video. Its existence was established, its
 authorship was open. These are two decodes of one fictional occasion.
 
+**Shared-item follow-up.** The same replay's `--sharing` section now pairs
+missing and explicit credits. On local `baytout3/qwen3.5-uncensored:9b`,
+seeds 71 and 97 each completed nine fictional turns. All four video replies
+accepted the recording and followed the bird story. Neither reply to the
+sender-only account assigned the camera to the sister. All ten direct credit
+answers kept the photographer or recipe creator open when unnamed and used
+the explicit photographer, recipe creator or voice-note recorder when given.
+Both train replies treated the recording as prospective. Conversational
+embellishment still needs ordinary observation: one sketch reply introduced
+fish-shaped cookies, and one video reply shifted from the sister to “you.”
+The replay checks conversation, without writing the generated replies to memory.
+
 ### RS5. Commit T3 accounting from complete final evidence bundles
 
 **3 Dec: partially implemented.** Memory entries have source-specific clipping

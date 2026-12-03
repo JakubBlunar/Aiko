@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.shared_item import SHARED_CREDIT, shared_item_guidance
 from app.core.conversation.shared_retrospective import excerpt, original_rows
 from app.core.infra import timephrase
 
@@ -294,6 +295,10 @@ def check_influence(text, history, db, owner, session_key, current_id):
     # A generic follow-up can inherit a named shared activity from the last exchange.
     # Ordinary questions about trying a product stay on the normal chat path.
     family = match.re
+    if (family == _CREDIT and not _PROPOSAL.search(previous)
+            and not re.search(r"\b(?:our|we|between us)\b", text[match.start():], re.I)
+            and shared_item_guidance(text, previous) == SHARED_CREDIT):
+        return PracticalAnswer()
     general = bool(re.search(r"\bpick (?:anything|something) up from (?:you|me)\b", text, re.I))
     if family == _USE and not (general or _request(previous) or re.search(
             r"\b(?:idea|suggestion|method|approach|way)\b", text, re.I)):

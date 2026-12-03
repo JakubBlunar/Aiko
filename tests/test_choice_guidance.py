@@ -159,3 +159,25 @@ def test_followup_uses_the_clock_guidance_in_ordinary_prompt_assembly(tmp_path):
             context_window=8192, response_budget=200)
         assert telemetry.practical_reply_kind == "clock_reading"
         assert telemetry.decision_reply == "That's 11:08 PM."
+
+
+@pytest.mark.parametrize("current,previous", [
+    ("Translate 'Nell sent a photo' into French.", ""),
+    ("Please rewrite the letter I sent.", ""),
+    ("Who took the bus?", "Nell forwarded me a photo."),
+    ("Nell forwarded me a photo. Who took the bus?", ""),
+    ("Who wrote the song?", "Nell forwarded me a photo."),
+    ("I might make dinner.", ""),
+    ("We got lost looking for the map.", ""),
+    ("It started raining!", "Nell forwarded me a photo."),
+])
+def test_shared_items_leave_unrelated_news_and_requests_alone(current, previous):
+    assert ordinary_reply_guidance(current, previous) == CURRENT_REPLY_GUIDANCE
+
+
+def test_credit_can_follow_a_handoff_without_a_catalogued_item_name():
+    from app.core.conversation.shared_item import SHARED_CREDIT, SHARED_NEWS
+
+    story = "Uma passed along a stencil for the lanterns."
+    assert ordinary_reply_guidance(story) == SHARED_NEWS
+    assert ordinary_reply_guidance("Who designed it?", story) == SHARED_CREDIT
