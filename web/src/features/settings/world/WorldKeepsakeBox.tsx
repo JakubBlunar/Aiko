@@ -20,6 +20,7 @@ export function WorldKeepsakeBox({ item }: { item: WorldItem }) {
   const pending = useRef<{ text: string; key: string } | null>(null);
   const fieldId = useId();
   const latestNoteId = item.state.keepsake_latest_note_id;
+  const lastEdit = item.state.keepsake_last_edit;
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +32,7 @@ export function WorldKeepsakeBox({ item }: { item: WorldItem }) {
       () => { if (!controller.signal.aborted) setReadError(true); },
     );
     return () => controller.abort();
-  }, [open, item.id, latestNoteId, before, refresh]);
+  }, [open, item.id, latestNoteId, lastEdit, before, refresh]);
 
   async function saveNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

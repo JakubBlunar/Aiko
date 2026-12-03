@@ -290,6 +290,8 @@ _FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
         r"bookshelf", r"kitchenette", r"beanbag", r"mirror",
         r"(?:our(?: shared)?|keepsake|memory) box", r"shared box (?:for|of) notes",
         r"keepsake notes?",
+        r"(?:revise|amend|edit|update|correct)\b[^.!?\n]{0,32}"
+        r"\b(?:slip|keepsake|(?:your|last) note)",
         r"wrapped (?:gift|present|parcel)", r"unwrapp?\w*", r"unopened (?:box|parcel)",
         r"decorat(?:e|ions?|ing)", r"christmas tree", r"bookmarks?", r"marked passage",
         r"(?:open|close|pack|unpack|read)\b[^.!?\n]{0,40}\b(?:box|parcel|card|present)",

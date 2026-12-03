@@ -196,8 +196,10 @@ and automatic visual critique remain possible extensions, not current abilities.
 
 The apartment's bookshelf holds a shared keepsake box. Open it under
 **World → Belongings → Items → Bookshelf** to read the notes or leave one. Aiko can use
-`read_keepsake_notes` and `leave_keepsake_note` in chat. Each slip retains
-its text, author and saved date. Either of you can leave a note when a
+`read_keepsake_notes` and `leave_keepsake_note` in chat. Aiko can revise her
+latest signed slip as more of the story comes out, even if you have since
+added one of your own. The slip keeps its original date and place in the box.
+Either of you can leave a note when a
 moment feels worth keeping. Read and write receipts include the number of saved
 slips in the entire box and each author's count across turns. Aiko can request
 only these counts without opening the slips. Older pages stay available as the box fills.

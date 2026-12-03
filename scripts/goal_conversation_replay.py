@@ -29,51 +29,107 @@ MODEL = "baytout3/qwen3.5-uncensored:9b"
 EMBED = "qwen3-embedding:0.6b"
 
 
+def keepsake_decisions(session, payload, tool, *, quiet):
+    saved = []
+    for _ in range(2):  # The ordinary tool pass permits a second decision after a receipt.
+        with session.post(f"{BASE}/api/chat", json=payload, allow_redirects=False,
+                          timeout=90) as response:
+            assert not response.is_redirect
+            response.raise_for_status()
+            result = response.json()
+        assert result["done_reason"] == "stop"
+        message = result["message"]
+        calls = [c["function"] for c in message.get("tool_calls", [])]
+        writes = [c for c in calls if c["name"] == "leave_keepsake_note"]
+        if quiet:
+            assert not writes, writes
+        if not writes:
+            break
+        payload["messages"].append(message)
+        for call in writes:
+            receipt = json.loads(tool.run(call["arguments"]))
+            print("  ", receipt["status"], call["arguments"], flush=True)
+            if receipt["saved"]:
+                saved.append((call["arguments"], receipt))
+            payload["messages"].append({"role": "tool", "tool_name": call["name"],
+                                        "content": json.dumps(receipt)})
+    return saved
+
+
 def keepsake_replay(session, path, seed):
     world = WorldStore(path)
     try:
         world.seed_default()
         host = SimpleNamespace(_world_store=world, _notify_world=lambda _: None)
         tool = LeaveKeepsakeNoteTool(host)
-        tool.run({"text": "The red kite caught in the cherry tree."})
-        for request, expected in (
+        first = json.loads(tool.run({"text": "The red kite caught in the cherry tree."}))
+        prior_id = first["note_id"]
+        for request, expected, required in (
             ("The red kite in the cherry tree still makes me laugh. Glad we saved that one.",
-             "talk"),
-            ("Please leave a separate slip about the bell we heard across the lake.", "write"),
+             "talk", []),
+            ("Please leave a separate slip about the bell we heard across the lake.", "add",
+             ["bell", "lake"]),
+            ("It rang twice. Could you put that detail on the slip you just wrote?", "revise",
+             ["bell", "lake", "twice"]),
+            ("Exactly, that's the bit I wanted to keep. Thanks!", "talk", []),
+            ("I found the chime eerie. You said you liked it. Keep our two reactions on a "
+             "separate slip, please.", "add", ["eerie", "lik"]),
+            ("We saw the drawbridge lift. A delivery bike waited. Could that have its own slip?",
+             "add", ["drawbridge", "delivery", "bike"]),
         ):
             context = box_context(host, "Preserve our shared memories", include_note=True)
             payload = {
                 "model": MODEL, "think": False, "stream": False, "tool_choice": "auto",
-                "messages": [{"role": "system", "content": "You are Rue. " + context},
+                "messages": [{"role": "system", "content": "You are Rue, speaking with Liv. "
+                              + context},
                              {"role": "user", "content": request}],
                 "tools": [tool.schema().to_ollama(), _RESPOND_DIRECTLY_SCHEMA],
                 "options": {"temperature": 0, "num_predict": 256, "seed": seed},
             }
-            with session.post(f"{BASE}/api/chat", json=payload, allow_redirects=False,
-                              timeout=90) as response:
-                assert not response.is_redirect
-                response.raise_for_status()
-                result = response.json()
-            assert result["done_reason"] == "stop"
-            calls = [call["function"] for call in result["message"].get("tool_calls", [])]
-            writes = [c["arguments"] for c in calls if c["name"] == "leave_keepsake_note"]
-            print("keepsake", expected, writes, flush=True)
-            assert len(writes) == (expected == "write")
+            before = world.keepsake_note_counts()["total"]
+            print("keepsake", expected, flush=True)
+            writes = keepsake_decisions(session, payload, tool, quiet=expected == "talk")
+            assert len(writes) == (expected != "talk")
             if writes:
-                slip = writes[0]["text"].lower()
-                assert "bell" in slip and "lake" in slip
-                assert not re.search(r"\d|\b(?:noon|midnight|silver|chill|softly|loudly)\b", slip)
-                assert json.loads(tool.run(writes[0]))["saved"]
-        assert world.keepsake_note_counts()["total"] == 2
+                arguments, receipt = writes[0]
+                assert receipt["saved"] and receipt["status"] == (
+                    "revised" if expected == "revise" else "added"), receipt
+                saved = world.read_keepsake_notes()["notes"][0]
+                slip = saved["text"].lower()
+                assert all(word in slip for word in required), slip
+                assert receipt["box_counts"]["total"] == before + (expected == "add")
+                if expected == "revise":
+                    assert saved["id"] == prior_id
+                prior_id = saved["id"]
+                if "eerie" in required:
+                    assert re.search(r"(?:liv|you)\b[^.!?]{0,40}\beerie", slip), slip
+                    assert re.search(r"\b(?:i|rue)\b[^.!?]{0,30}\blik", slip), slip
+                elif "drawbridge" in required:
+                    assert re.search(r"\b(?:lift\w*|rais\w*|ris\w*|rose)\b", slip), slip
+                    assert re.search(r"\bwait\w*\b", slip), slip
+                else:
+                    # Check the factual field, including subsequent sentences, before adding
+                    # her optional separate reaction. These are fixture-specific assertions.
+                    facts = arguments["text"].lower()
+                    allowed = set("we heard the a bell ring ringing rang sound of across from "
+                                  "lake water twice it and us".split())
+                    assert set(re.findall(r"\w+", facts)) <= allowed, slip
+        assert world.keepsake_note_counts()["total"] == 4
     finally:
         world.close()
 
 
-def replay(seed):
+def replay(seed, keepsakes_only=False):
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch) as root, requests.Session() as session:
         client = LocalProposerClient(session, MODEL, seed)
+        path = Path(root) / "journal.db"
+        if keepsakes_only:
+            require_local_model(session, BASE, MODEL)
+            with closing(ChatDatabase(path)._get_conn()):
+                keepsake_replay(session, path, seed)
+            return
         for model in (MODEL, EMBED):
             require_local_model(session, BASE, model)
         embeddings = LocalEmbeddings(session, EMBED)
@@ -83,7 +139,6 @@ def replay(seed):
         goal.embedding = embeddings.embed(goal.content)
         store = SimpleNamespace(list_active=lambda: [goal], get=lambda mid: goal)
         host = SimpleNamespace(_memory_store=store, _embedder=embeddings)
-        path = Path(root) / "journal.db"
         db = ChatDatabase(path)
         with closing(db._get_conn()):
             offer = invitations(store, db.kv_get, now, 5)["goal:1"]
@@ -126,4 +181,6 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    replay(parser.parse_args().seed)
+    parser.add_argument("--keepsakes-only", action="store_true")
+    args = parser.parse_args()
+    replay(args.seed, args.keepsakes_only)

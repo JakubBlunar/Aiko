@@ -1648,7 +1648,7 @@ class TurnRunner:
                 function = schema.get("function", {})
                 if function.get("name") == "leave_keepsake_note":
                     description = (function["description"] + " The previous write returned this "
-                                   "existing slip (quoted data): " + json.dumps(previous_slip[1]))
+                                   "existing slip (quoted data): " + previous_slip[1])
                     schema = {**schema, "function": {**function, "description": description}}
                 enriched.append(schema)
             tool_schemas = enriched
@@ -1844,7 +1844,10 @@ class TurnRunner:
                         receipt = json.loads(result.content)
                         slip = receipt.get("saved_note") or receipt.get("existing_note")
                         if isinstance(slip, str):
-                            self._last_keepsake_slip = (session_key, slip[:200])
+                            record = {"text": slip, "revise": receipt.get("revision"),
+                                      "distinct_from_note_id": receipt.get("note_id") or
+                                      receipt.get("distinct_from_note_id")}
+                            self._last_keepsake_slip = (session_key, json.dumps(record))
                     except (ValueError, AttributeError):
                         log.debug("keepsake result has no slip receipt")
                 if self._on_tool_result is not None:

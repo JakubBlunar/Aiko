@@ -25,6 +25,7 @@ Three contracts are pinned here:
 """
 from __future__ import annotations
 
+import json
 import types
 import unittest
 from typing import Any
@@ -110,12 +111,16 @@ class ToolPassBudgetTests(unittest.TestCase):
                                                        "description": "Write a slip."}}
             registry.to_ollama_tools.return_value = [schema]
             registry.dispatch.return_value = types.SimpleNamespace(
-                name="leave_keepsake_note", ok=True, content='{"saved_note":"The paper boat."}')
+                name="leave_keepsake_note", ok=True, content=json.dumps({
+                    "saved_note": "The paper boat.", "note_id": 8, "revision": "8-aabbccddee00",
+                }))
             runner._maybe_run_tool_pass([], stop_requested=None, session_key="same", max_rounds=1)
             client.chat_with_tools.return_value.tool_calls = []
             runner._maybe_run_tool_pass([], stop_requested=None, session_key=followup)
             hinted = client.chat_with_tools.call_args.kwargs["tools"][0]["function"]["description"]
             self.assertEqual("The paper boat." in hinted, followup == "same")
+            self.assertEqual("8-aabbccddee00" in hinted, followup == "same")
+            self.assertEqual('"distinct_from_note_id": 8' in hinted, followup == "same")
             self.assertEqual(schema["function"]["description"], "Write a slip.")
             runner._maybe_run_tool_pass([], stop_requested=None, session_key="same")
             self.assertEqual(client.chat_with_tools.call_args.kwargs["tools"][0], schema)

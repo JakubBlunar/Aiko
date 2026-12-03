@@ -5,6 +5,7 @@ import re
 from app.core.conversation import wants_ledger
 from app.core.conversation.thread_ownership import _cosine
 from app.core.infra import timephrase
+from app.core.world.keepsake_box import slip_revision
 
 
 BOX_OFFER = "Keepsake option for this moment:"
@@ -32,12 +33,15 @@ def box_context(session, summary, *, include_note=False):
         notes = world.read_keepsake_notes()["notes"]
         if notes:
             latest = notes[0]
-            excerpt = json.dumps(latest["text"][:200], ensure_ascii=False)
+            excerpt = json.dumps(latest["text"], ensure_ascii=False)
+            if latest["author"] == "aiko":
+                context += (f" To amend this slip use revise={slip_revision(latest)}. "
+                            f"For a separate slip use distinct_from_note_id={latest['id']}.")
             context += (f" Latest slip ({latest['author']}, {latest['created_at'][:10]}), "
                         f"quoted as a record: {excerpt}.")
         context += (" When you are enjoying or talking about a moment already on that slip, "
-                    "respond to the conversation. Write only for a new concrete detail you "
-                    "value or an explicit request for a distinct note.")
+                    "respond to the conversation. If a new detail belongs to the same moment, "
+                    "you can revise your own latest slip. A separate occasion can have its own.")
     return context
 
 

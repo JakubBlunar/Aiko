@@ -1,10 +1,11 @@
-"""The shared keepsake box and its append-only paper notes."""
+"""The shared keepsake box and its signed paper notes."""
 from __future__ import annotations
 
 import json
 import re
 from datetime import timedelta
 from difflib import SequenceMatcher
+from hashlib import sha256
 from typing import Any
 
 from app.core.infra import timephrase
@@ -30,6 +31,17 @@ def is_keepsake_box(item: Any) -> bool:
 def _note(row: tuple) -> dict[str, Any]:
     note_id, author, text, created_at = row
     return {"id": note_id, "author": author, "text": text, "created_at": created_at}
+
+
+def slip_revision(note: dict) -> str:
+    digest = sha256(note["text"].encode("utf-8")).hexdigest()[:12]
+    return f"{note['id']}-{digest}"
+
+
+def _validated_text(text):
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= NOTE_MAX_LENGTH:
+        raise ValueError(f"Write a note of 1 to {NOTE_MAX_LENGTH} characters.")
+    return text.strip()
 
 
 def _slip_words(text):
@@ -119,16 +131,51 @@ class KeepsakeBoxMixin:
         ).fetchall())
         return {"total": sum(counts.values()), **counts}
 
+    def revise_latest_aiko_note(self, text: str, revision: str) -> dict[str, Any]:
+        """Replace only the last slip she signed, provided she saw this wording."""
+        text = _validated_text(text)
+        if not isinstance(revision, str) or not re.fullmatch(
+            r"[1-9]\d{0,18}-[a-f0-9]{12}", revision
+        ):
+            raise ValueError("Read the latest Aiko slip and use its revision to edit it.")
+        conn = self._get_conn()
+        with self._home_action_lock:
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                box_id = self._keepsake_box_id(conn, None)
+                latest = conn.execute(
+                    "SELECT id,author,text,created_at FROM world_keepsake_notes "
+                    "WHERE author='aiko' ORDER BY id DESC LIMIT 1"
+                ).fetchone()
+                if latest is None or str(latest[0]) != revision.partition("-")[0]:
+                    raise ValueError("Only your latest signed slip can be revised. Read the box.")
+                note = _note(latest)
+                if note["text"] == text:
+                    return {**note, "already_saved": True}
+                if slip_revision(note) != revision:
+                    raise ValueError("That slip has changed. Read it again before revising.")
+                conn.execute("UPDATE world_keepsake_notes SET text=? WHERE id=?",
+                             (text, note["id"]))
+                at = timephrase.utcnow().isoformat()
+                conn.execute("UPDATE world_items SET updated_at=?, state_json=json_set("
+                             "state_json,'$.keepsake_last_edit',?,'$.keepsake_edited_note_id',?) "
+                             "WHERE id=?", (at, at, note["id"], box_id))
+            with self._lock:
+                box = self._items.get(box_id)
+                if box is not None:
+                    box.state = {**box.state, "keepsake_last_edit": at,
+                                 "keepsake_edited_note_id": note["id"]}
+                    box.updated_at = at
+        return {**note, "text": text, "revised": True}
+
     def add_keepsake_note(self, text: str, *, author: str, request_key: str | None = None,
                           item_id: int | None = None, review_similar: bool = False,
                           distinct_from: int | None = None) -> dict[str, Any]:
-        if not isinstance(text, str) or not 1 <= len(text.strip()) <= NOTE_MAX_LENGTH:
-            raise ValueError(f"Write a note of 1 to {NOTE_MAX_LENGTH} characters.")
+        text = _validated_text(text)
         if request_key is not None and (
             not isinstance(request_key, str) or not 1 <= len(request_key) <= 128
         ):
             raise ValueError("Invalid note request key.")
-        text = text.strip()
         at = timephrase.utcnow().isoformat()
         conn = self._get_conn()
         with self._home_action_lock:
@@ -142,27 +189,31 @@ class KeepsakeBoxMixin:
                     ).fetchone()
                     if existing:
                         if existing[2] != text:
-                            raise ValueError("That request key already saved a different note.")
+                            # Chat keys include the hash of the original inscription.
+                            # An old retry must not undo a subsequent edit.
+                            digest = sha256(text.encode("utf-8")).hexdigest()
+                            if not request_key.endswith(":" + digest):
+                                raise ValueError("That request key already saved a different note.")
+                            return {**_note(existing), "already_saved": True}
                         return _note(existing)
                     since = (timephrase.utcnow() - timedelta(minutes=10)).isoformat()
                     recent = conn.execute(
                         "SELECT id,author,text,created_at FROM world_keepsake_notes "
-                        "WHERE author=? AND created_at>=? ORDER BY id DESC LIMIT 10",
-                        (author, since),
+                        "WHERE author=? AND (created_at>=? OR id=("
+                        "SELECT json_extract(state_json,'$.keepsake_edited_note_id') "
+                        "FROM world_items WHERE id=? AND json_extract("
+                        "state_json,'$.keepsake_last_edit')>=?)) ORDER BY id DESC LIMIT 10",
+                        (author, since, box_id, since),
                     ).fetchall()
                     words = _slip_words(text)
-                    similar_ids = []
-                    similar_note = None
                     for row in recent:
                         previous = _slip_words(row[2])
                         if text.casefold() == row[2].casefold() or (words and previous == words):
                             return {**_note(row), "already_saved": True}
-                        if _similar_slip(words, previous):
-                            similar_ids.append(row[0])
-                            if similar_note is None:
-                                similar_note = row
-                    if similar_note and distinct_from not in similar_ids:
-                        return {**_note(similar_note), "review": True}
+                    if recent and distinct_from != recent[0][0]:
+                        similar = _similar_slip(words, _slip_words(recent[0][2]))
+                        return {**_note(recent[0]), "review": (
+                            "review_similar_note" if similar else "review_recent_note")}
                 cursor = conn.execute(
                     "INSERT INTO world_keepsake_notes (author,text,created_at,request_key) "
                     "VALUES (?,?,?,?) ON CONFLICT(author,request_key) DO NOTHING",

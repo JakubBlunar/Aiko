@@ -239,11 +239,20 @@ invitation across restarts. Aiko can still discuss an older goal when asked.
 
 For keepsake goals the apartment supplies the actual box and latest slip ID.
 When an invitation about it is active, Aiko can consider the latest note or
-leave the moment unrecorded. Chat writes check the author's recent slips in
-the same transaction as the insert. A repeated slip returns the existing ID.
-For close wording the tool returns the existing text for comparison. A distinct
-thought can be saved with `distinct_from_note_id`. Notes entered directly by
-the user retain their normal write and retry behavior.
+leave the moment unrecorded. Aiko can amend her latest signed slip when the
+same occasion gains a detail or needs a correction. Read and write receipts
+provide a revision reference for `leave_keepsake_note(revise=…, text=…)`.
+The tool checks the author, latest slip and observed wording in the write
+transaction. The edit preserves the slip's ID and original date. An open box
+refreshes on an edit. Aiko can include a personal reaction alongside the
+reported facts.
+
+For ten minutes after a chat write, another addition requires identifying
+the latest Aiko slip with `distinct_from_note_id`. Without it the tool returns
+the existing text and revision, including when a paraphrase shares few words.
+An exact recent repeat returns the existing slip. Aiko can simply keep talking,
+revise the slip, or choose a separate one for a different occasion. Notes
+entered directly by the user retain their normal write and retry behavior.
 
 ## Inspecting sources and completed work
 

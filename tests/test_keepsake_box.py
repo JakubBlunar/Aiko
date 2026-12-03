@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import pytest
@@ -185,6 +185,78 @@ def test_goal_grounding_uses_the_world_and_only_an_active_invitation_opens_tools
                                     context=GateContext(keepsake_offer=True))
     assert decision.reason == "keepsake_offer"
     assert select_active_tool_names(decision, tools) == set(tools[:2])
+    edit = should_run_tool_pass("Can you amend your last slip?", tools, context=GateContext())
+    assert "world" in edit.matched
+
+
+def test_only_latest_own_slip_can_be_revised_and_stale_edits_never_append(room):
+    from app.llm.tools.base import ToolError
+
+    store, path = room
+    session = MagicMock(_world_store=store)
+    write = LeaveKeepsakeNoteTool(session)
+    token = set_turn_id("bridge")
+    try:
+        original = {"text": "We crossed the bridge."}
+        first = json.loads(write.run(original))
+        signed = store.add_keepsake_note("My side of the story.", author="user")
+        update = {"text": "We crossed the bridge twice.", "revise": first["revision"]}
+        edited = json.loads(write.run(update))
+        assert edited["status"] == "revised" and edited["note_id"] == first["note_id"]
+        assert edited["box_counts"] == {"total": 2, "user": 1, "aiko": 1}
+        assert json.loads(write.run(update))["status"] == "already_saved"
+        assert json.loads(write.run(original))["existing_note"] == update["text"]
+        with pytest.raises(ToolError, match="changed"):
+            write.run({**update, "text": "A competing update."})
+        with pytest.raises(ToolError, match="latest"):
+            write.run({**update, "revise": f"{signed['id']}-123456789abc"})
+        reopened = WorldStore(path)
+        try:
+            user, aiko = reopened.read_keepsake_notes()["notes"]
+            assert user == signed
+            assert aiko["created_at"] == NOW.isoformat() and aiko["text"] == update["text"]
+        finally:
+            reopened.close()
+        read = json.loads(ReadKeepsakeNotesTool(session).run({}))["notes"]
+        assert "revision" not in read[0] and read[1]["revision"] == edited["revision"]
+        attempt = {"text": "That crossing is one I want to keep."}
+        review = json.loads(write.run(attempt))
+        assert review["status"] == "review_recent_note" and review["revision"] == edited["revision"]
+        separate = json.loads(write.run({**attempt, "distinct_from_note_id": edited["note_id"]}))
+        assert separate["saved"] and separate["box_counts"]["total"] == 3
+        with pytest.raises(ToolError, match="latest"):
+            write.run({"text": "Older slip.", "revise": edited["revision"]})
+    finally:
+        reset_turn_id(token)
+
+
+def test_concurrent_amendments_to_an_older_slip_require_the_current_wording(room, monkeypatch):
+    from app.llm.tools.base import ToolError
+
+    store, _ = room
+    tool = LeaveKeepsakeNoteTool(MagicMock(_world_store=store))
+    first = json.loads(tool.run({"text": "We folded a paper fox."}))
+    later = NOW + timedelta(days=2)
+    monkeypatch.setattr(timephrase, "utcnow", lambda: later)
+
+    def amend(colour):
+        try:
+            return json.loads(tool.run({"text": f"We folded a {colour} paper fox.",
+                                        "revise": first["revision"]}))["status"]
+        except ToolError as exc:
+            assert "changed" in str(exc)
+            return "stale"
+        finally:
+            store.close()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(amend, ["red", "blue"])) == ["revised", "stale"]
+    # Writing again after an edit also compares against the existing slip,
+    # even when the box dates the occasion to an earlier day.
+    further = {"text": "My favourite fold was the ear."}
+    assert json.loads(tool.run(further))["status"] == "review_recent_note"
+    monkeypatch.setattr(timephrase, "utcnow", lambda: later + timedelta(hours=1))
+    assert json.loads(tool.run(further))["status"] == "added"
 
 
 def test_saving_a_note_settles_only_its_goal_even_without_a_spoken_claim(room):
@@ -214,11 +286,15 @@ def test_followup_receipts_count_both_turns_without_opening_slips(room):
     session = MagicMock(_world_store=store)
     write = LeaveKeepsakeNoteTool(session)
     read = ReadKeepsakeNotesTool(session)
+    receipt = {}
     for turn, slips in (("first", ["Harbor"]), ("second", ["Railway", "Lantern", "Lantern"])):
         token = set_turn_id(turn)
         try:
             for text in slips:
-                receipt = json.loads(write.run({"text": text}))
+                args = {"text": text}
+                if receipt:
+                    args["distinct_from_note_id"] = receipt["note_id"]
+                receipt = json.loads(write.run(args))
         finally:
             reset_turn_id(token)
     assert receipt["box_counts"] == {"total": 3, "aiko": 3, "user": 0}
