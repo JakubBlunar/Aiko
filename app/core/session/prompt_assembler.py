@@ -68,6 +68,7 @@ from app.core.conversation.opinion_read import OPINION_CONTRACTS
 from app.core.conversation.media_thread import album_reply_guidance, album_reply_sources
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.memory.public_knowledge import without_rendered_claims
 from app.core.session.prompt_prefix_telemetry import (
     PrefixDivergence,
     PrefixSnapshot,
@@ -4268,8 +4269,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_reply_kind = practical_kind
         if relevant_context_block:
             if knowledge_grounding_block and attempt is not None:
-                from app.core.memory.public_knowledge import without_rendered_claims
-
                 knowledge_grounding_block = without_rendered_claims(
                     knowledge_grounding_block, attempt.grounding_bullets,
                     getattr(region, "recalled_public_bullets", {}),

@@ -128,8 +128,12 @@ def recalled_public_bullets(hits, visibility, spans, block):
     return bullets
 
 
-def without_rendered_claims(block, grounding, recalled):
+def without_rendered_claims(block, grounding, recalled=None):
     """Suppress only the same record rendered with the same claim and qualifications."""
+    # Older assemblers pass just the rendered context as the second argument.
+    # Without record identities, keep the qualified source in the prompt.
+    if not recalled:
+        return block
     duplicates = {line for mid, line in grounding.items() if recalled.get(mid) == line}
     if not duplicates:
         return block

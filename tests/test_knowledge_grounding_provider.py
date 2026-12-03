@@ -121,6 +121,14 @@ def _embedder() -> _DictEmbedder:
 
 
 class KnowledgeGroundingProviderTests(unittest.TestCase):
+    def test_legacy_prompt_with_only_recall_text_keeps_qualified_grounding(self) -> None:
+        from app.core.memory.public_knowledge import without_rendered_claims
+
+        bullet = "- The gallery opens at nine except on Sundays. [URL only, gallery.example]"
+        block = "Public knowledge:\n" + bullet
+        # A running two-argument assembler can first import the helper after an update.
+        self.assertEqual(without_rendered_claims(block, bullet), block)
+
     def test_recalled_quotes_do_not_displace_public_grounding(self) -> None:
         from contextlib import closing
         from pathlib import Path
