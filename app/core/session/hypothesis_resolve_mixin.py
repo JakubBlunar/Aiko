@@ -21,6 +21,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from app.core.conversation.delivery import QUESTION_RECEIPTS, question_delivery
 from app.core.infra import timephrase
 from app.core.session.answer_event import capture_answer_event, current_answer_event
 
@@ -108,7 +109,7 @@ class HypothesisResolveMixin:
         if not rows:
             return
 
-        from app.core.concepts.answer_adjudicator import UNCLEAR, adjudicate
+        from app.core.concepts.answer_adjudicator import UNCLEAR, adjudicate, looks_like_an_answer
 
         body = (user_text or "").strip()
         reply_vec = _embed_or_none(getattr(self, "_embedder", None), body)
@@ -124,10 +125,6 @@ class HypothesisResolveMixin:
             asked_session = row.payload.get("asked_session_id")
             if asked_session and asked_session != event.get("session_id"):
                 continue
-            delivery = {"status": "unknown"}
-            ledger_provider = getattr(self, "delivery_ledger", None)
-            if ledger_provider is not None:
-                delivery = ledger_provider().evidence_for(row.payload.get("asked_message_id"))
             belief = str(row.payload.get("label") or "") or row.subject
             from app.core.concepts.hypothesis_expression import hypothesis_question
 
@@ -142,7 +139,9 @@ class HypothesisResolveMixin:
                 continue
             # Once another user turn has passed, a bare answer can refer to a
             # different question. Keep listening for independently meaningful evidence.
-            question = "" if row.payload.get(_HOLD_COUNT_KEY) else actual_question
+            delivery = question_delivery(self, row.payload.get("asked_message_id"), actual_question)
+            presented = delivery.get("question_delivery") in QUESTION_RECEIPTS
+            question = actual_question if presented and not row.payload.get(_HOLD_COUNT_KEY) else ""
             verdict = adjudicate(
                 belief=belief,
                 reply=body,
@@ -163,6 +162,10 @@ class HypothesisResolveMixin:
                     if verdict.reason in {"no_client", "unparsed", "unsupported_evidence"}
                     else "no_accepted_answer"
                 )
+                if (verdict.reason == "off_subject" and not presented
+                        and not row.payload.get(_HOLD_COUNT_KEY)
+                        and looks_like_an_answer(belief, body, question=actual_question)):
+                    stage = "question_delivery_unknown"
                 store.record_feedback(
                     row.id, stage, **event, reason=verdict.reason[:80], delivery=delivery,
                 )

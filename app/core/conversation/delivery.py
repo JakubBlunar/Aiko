@@ -5,10 +5,13 @@ import threading
 import uuid
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from itertools import groupby
 from typing import Callable
 
 
 current_delivery_id: ContextVar[str] = ContextVar("current_delivery_id", default="")
+_MAX_QUESTION_CHARS = 1000
+QUESTION_RECEIPTS = frozenset({"text_presented", "audio_played"})
 
 
 @dataclass
@@ -32,6 +35,26 @@ class ResponseDelivery:
     acknowledged: bool = False
     audio_incomplete: bool = False
     clips: list[AudioDelivery] = field(default_factory=list)
+
+
+def question_delivery(host, message_id: int | None, question: str) -> dict:
+    ledger = getattr(host, "delivery_ledger", None)
+    if ledger is None:
+        return {"status": "unknown", "question_delivery": "unknown"}
+    return ledger().evidence_for(message_id, question=question)
+
+
+def _played_question(clips: list[AudioDelivery], question: str) -> bool:
+    target = " ".join(question.casefold().split())
+    if not target or len(target) > _MAX_QUESTION_CHARS:
+        return False
+    def playable(clip):
+        return clip.status == "played" and len(clip.text) <= _MAX_QUESTION_CHARS
+
+    for played, run in groupby(clips, key=playable):
+        if played and f" {target} " in " " + " ".join(c.text.casefold() for c in run) + " ":
+            return True
+    return False
 
 
 class DeliveryLedger:
@@ -62,7 +85,7 @@ class DeliveryLedger:
 
     def set_spoken_context(self, token: str, text: str) -> None:
         with self._lock:
-            self._spoken = (token, " ".join(text.split())[:120])
+            self._spoken = (token, " ".join(text.split())[:_MAX_QUESTION_CHARS + 1])
 
     def offer_audio(self, owner: str) -> str:
         with self._lock:
@@ -134,7 +157,7 @@ class DeliveryLedger:
                 if record.scope == self._scope() and record.message_id == message_id:
                     record.acknowledged = True
 
-    def evidence_for(self, message_id: int | None) -> dict:
+    def evidence_for(self, message_id: int | None, *, question: str = "") -> dict:
         with self._lock:
             for record in self._responses.values():
                 if (
@@ -142,7 +165,7 @@ class DeliveryLedger:
                     or record.scope != self._scope()
                 ):
                     continue
-                return {
+                evidence = {
                     "status": "reported" if record.text_presented or any(
                         clip.status == "played" for clip in record.clips
                     ) else "unknown",
@@ -151,7 +174,14 @@ class DeliveryLedger:
                     "audio_offered": len(record.clips),
                     "aborted": record.aborted,
                 }
-            return {"status": "unknown"}
+                if question:
+                    evidence["question_delivery"] = (
+                        "text_presented" if record.text_presented else
+                        "audio_played" if _played_question(record.clips, question) else "unknown"
+                    )
+                return evidence
+            return ({"status": "unknown", "question_delivery": "unknown"}
+                    if question else {"status": "unknown"})
 
     def render(self) -> str:
         with self._lock:
@@ -180,7 +210,7 @@ class DeliveryLedger:
                 if record.audio_incomplete:
                     lines.append("Additional audio delivery is unknown.")
                 lines.extend(
-                    f"Clip {index + 1} ({clip.status}): {clip.text}"
+                    f"Clip {index + 1} ({clip.status}): {clip.text[:120]}"
                     for index, clip in enumerate(record.clips[:3])
                 )
             if not lines:

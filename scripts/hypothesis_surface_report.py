@@ -100,7 +100,8 @@ def collect(conn):
         feedback = [entry for entry in feedback if isinstance(entry, dict)]
         stages = {entry["state"] for entry in feedback if isinstance(entry.get("state"), str)}
         for stage in ("not_asked", "unrelated_answer", "adjudicator_failure", "accepted_answer",
-                      "update_applied", "update_not_applied", "unverified_ask"):
+                      "update_applied", "update_not_applied", "unverified_ask",
+                      "question_delivery_unknown"):
             metrics["cues_with_" + stage] += stage in stages
         metrics["accepted_answers_with_unverified_ask"] += bool(
             "accepted_answer" in stages and not verified
@@ -110,6 +111,12 @@ def collect(conn):
                                 for entry in feedback)
         metrics["cues_with_reported_delivery"] += delivery_reported
         metrics["cues_without_reported_delivery"] += not delivery_reported
+        question_receipts = {entry["delivery"].get("question_delivery") for entry in feedback
+                             if isinstance(entry.get("delivery"), dict)
+                             and isinstance(entry["delivery"].get("question_delivery"), str)}
+        for state in ("text_presented", "audio_played", "unknown"):
+            metrics["cues_with_question_receipt_" + state] += state in question_receipts
+        metrics["cues_without_question_delivery_evidence"] += not bool(question_receipts)
         counts["feedback_entries_retained"] += len(feedback)
         rows.append({"cue_id": cue_id, "family": family,
                      "asked_message_id": asked, "verified_ask": verified,

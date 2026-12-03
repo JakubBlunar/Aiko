@@ -172,12 +172,33 @@ class SurfacingTests(_Fixture):
         self.assertFalse(refresh_forward_wants(wants, self.store).wants)
 
     def test_specific_question_waits_for_an_answer_after_verified_ask(self):
+        from app.core.conversation.delivery import DeliveryLedger
+
         question = "What is the cello carrier made of?"
         ident = self._surface("curiosity_seed", "material of the cello carrier", question)
-        self.host._settle_pool_cues(user_text="The carrier arrived.", assistant_text=question)
+        ledger = DeliveryLedger(lambda: ("s1", 1))
+        self.host.delivery_ledger = lambda: ledger
+        token = ledger.begin("s1")
+        ledger.set_spoken_context(token, question)
+        clip = ledger.offer_audio("speaker")
+        ledger.end_audio(clip)
+        ledger.receipt(clip, "played", "speaker", "speaker")
+        ledger.finish(token, 8)
+        self.host._settle_pool_cues(user_text="The carrier arrived.", assistant_text=question,
+                                    assistant_message_id=8)
         self.assertEqual(self._state(ident), STATE_AWAITING)
         self.host._settle_awaiting_cues(user_text="Canvas.")
         self.assertEqual(self._state(ident), STATE_USED)
+
+    def test_unconfirmed_question_cannot_supply_the_subject_of_a_one_word_answer(self):
+        question = "What is the cello carrier made of?"
+        ident = self._surface("curiosity_seed", "material of the cello carrier", question)
+        self.host._settle_pool_cues(user_text="The carrier arrived.", assistant_text=question,
+                                    assistant_message_id=8)
+        self.host._settle_awaiting_cues(user_text="Canvas.")
+        self.assertNotEqual(self._state(ident), STATE_USED)
+        self.assertEqual(self.store.get(ident).payload["feedback"][-1]["state"],
+                         "question_delivery_unknown")
 
     def test_assistant_speculation_cannot_answer_the_users_question(self):
         question = "What is the cello carrier made of?"

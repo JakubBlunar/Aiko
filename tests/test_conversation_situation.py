@@ -268,6 +268,26 @@ def test_delivery_receipts_require_clip_owner_scope_and_send_completion() -> Non
     assert ledger.render() == ""
 
 
+def test_question_receipt_requires_complete_contiguous_playback_or_presented_text() -> None:
+    ledger = DeliveryLedger(lambda: ("main", 1))
+    token = ledger.begin("main")
+    question = "You walk to think. Is that right?"
+    for words, state in (("You walk to think.", "played"), ("Is that right?", "played"),
+                         ("Or is it the scenery?", "interrupted")):
+        ledger.set_spoken_context(token, words)
+        clip = ledger.offer_audio("speaker")
+        ledger.end_audio(clip)
+        ledger.receipt(clip, state, "speaker", "speaker")
+    ledger.finish(token, 31)
+    assert ledger.evidence_for(31, question=question)["question_delivery"] == "audio_played"
+    other = "Or is it the scenery?"
+    assert ledger.evidence_for(31, question=other)["question_delivery"] == "unknown"
+    ledger.offer_text(31, "screen")
+    ledger.receipt(token, "text_presented", "screen", "screen")
+    assert ledger.evidence_for(31, question=other)["question_delivery"] == "text_presented"
+    assert ledger.evidence_for(32, question=question)["question_delivery"] == "unknown"
+
+
 def test_text_delivery_and_explicit_acknowledgement_are_distinct() -> None:
     ledger = DeliveryLedger(lambda: ("main", 1))
     response = ledger.begin("main")

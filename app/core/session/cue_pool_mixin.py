@@ -870,17 +870,26 @@ class CuePoolMixin:
             )
             matched = verdict.echoed
             miss = "unrelated_answer"
+            feedback = {}
             if row.cue_type == "curiosity_seed":
+                from app.core.conversation.delivery import QUESTION_RECEIPTS, question_delivery
                 from app.core.proactive.curiosity_answer import short_answer, volunteered_answer
 
                 question = str(row.payload.get("asked_text") or "")
-                matched = volunteered_answer(row.subject, question, user_text, verdict) or (
-                    row.payload.get("ask_verified") and short_answer(question, user_text)
-                )
+                matched = volunteered_answer(row.subject, question, user_text, verdict)
                 miss = "answer_unconfirmed"
+                if not matched and row.payload.get("ask_verified") and short_answer(
+                    question, user_text,
+                ):
+                    delivery = question_delivery(
+                        self, row.payload.get("asked_message_id"), question,
+                    )
+                    feedback["delivery"] = delivery
+                    matched = delivery.get("question_delivery") in QUESTION_RECEIPTS
+                    miss = "question_delivery_unknown"
             store.record_feedback(
                 row.id, "answer_matched" if matched else miss,
-                user_message_id=user_message_id, observed_at=now.isoformat(),
+                user_message_id=user_message_id, observed_at=now.isoformat(), **feedback,
             )
             if matched:
                 self._mark_cue_used(

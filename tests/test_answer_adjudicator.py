@@ -267,6 +267,13 @@ class EchoGateTests(unittest.TestCase):
             _BELIEF, "yeah, kind of", question="Does walking help you think?",
         ))
 
+    def test_an_unrelated_yes_inside_a_topical_reply_is_not_independent_evidence(self):
+        body = "Yes. Walking and thinking are the subjects of the book on the counter."
+        verdict, model = _run(json.dumps({"verdict": "CONFIRM", "evidence": "Yes."}),
+                              reply=body, question="")
+        self.assertTrue(model.calls)
+        self.assertEqual(verdict.reason, "unsupported_evidence")
+
     def test_a_long_unrelated_reply_is_gated_out(self) -> None:
         essay = (
             "So the deployment finally went through last night after we "

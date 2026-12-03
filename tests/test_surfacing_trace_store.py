@@ -130,9 +130,24 @@ def test_read_only_report_joins_verified_ask_to_final_commit_and_keeps_unknowns(
     assert report["families"]["concept"]["unverified_ask_receipts"] == 1
     assert report["families"]["hypothesis"]["accepted_answers_with_unverified_ask"] == 0
     assert report["families"]["hypothesis"]["cues_without_reported_delivery"] == 1
+    assert report["families"]["hypothesis"]["cues_without_question_delivery_evidence"] == 1
     assert report["families"]["concept"]["cues_without_final_trace"] == 1
     assert len(report["cues"][0]["final_claims"]) == 1
     assert "Walking" not in json.dumps(report)
+
+
+def test_report_distinguishes_played_opening_from_played_question(db):
+    conn = db._get_conn()
+    payload = {"target_type": "concept", "feedback": [{"state": "question_delivery_unknown",
+               "delivery": {"status": "reported", "question_delivery": "unknown"}}]}
+    conn.execute("INSERT INTO cue_pool VALUES (14, 'concept_hypothesis', '', ?)",
+                 (json.dumps(payload),))
+    family = collect(conn)["families"]["concept"]
+    assert family["cues_with_reported_delivery"] == 1
+    assert family["cues_with_question_delivery_unknown"] == 1
+    assert family["cues_with_question_receipt_unknown"] == 1
+    assert family["cues_with_question_receipt_audio_played"] == 0
+    assert family["cues_without_question_delivery_evidence"] == 0
 
 
 def test_corrupt_receipts_and_unknown_versions_are_visible(db):

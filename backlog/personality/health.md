@@ -42,6 +42,11 @@ Queued questions recheck the grounded target's evidence before delivery. Verifie
 the target before adjudication and before writing evidence.
 See [Hypotheses](../../docs/hypotheses.md#reading-the-reply).
 
+**3 Dec read-only check.** Across 128 retained turn traces there were 100
+retained hunch cues and eight stored ask receipts. One ask passed the current
+wording check. None joined to its final prompt claim. These retention windows
+span deployments and do not yet establish ordinary ask-to-update accuracy.
+
 **Remaining:** Sample verified ask -> actual answer -> resolver reason -> applied update on a
 consistent deployment, including fictional/quoted/unclear negatives. An unscored ask does not prove
 an answer was missed.

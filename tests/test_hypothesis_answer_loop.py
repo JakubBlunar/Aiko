@@ -139,6 +139,14 @@ class _Fixture(unittest.TestCase):
         self.concepts = ConceptStore(self.db)
         self.events = ConceptEventStore(self.db)
         self.memories = _FakeMemoryStore()
+        from app.core.conversation.delivery import DeliveryLedger
+
+        self.delivery = DeliveryLedger(lambda: ("s1", 1))
+        token = self.delivery.begin("s1")
+        self.ask_id = self.db.add_message("s1", "assistant", "Does walking help you think?")
+        self.delivery.finish(token, self.ask_id)
+        self.delivery.offer_text(self.ask_id, "screen")
+        self.assertTrue(self.delivery.receipt(token, "text_presented", "screen", "screen"))
 
         self.concept = Concept(
             label=self.LABEL,
@@ -167,7 +175,7 @@ class _Fixture(unittest.TestCase):
         )
 
     def _host(self, *verdicts: str, reason: str = "r", **kw: Any) -> _Host:
-        return _Host(
+        host = _Host(
             cue_store=self.cues,
             concept_store=self.concepts,
             event_store=self.events,
@@ -175,6 +183,8 @@ class _Fixture(unittest.TestCase):
             memory_store=self.memories,
             **kw,
         )
+        host.delivery_ledger = lambda: self.delivery
+        return host
 
     def _awaiting_cue(self, *, target_id: int | None = None) -> int:
         cue_id = self.cues.add(
@@ -188,6 +198,7 @@ class _Fixture(unittest.TestCase):
                 ),
                 "label": self.LABEL,
                 "ask_verified": True,
+                "asked_message_id": self.ask_id,
                 "asked_text": "Does walking help you think?",
                 "kind": "pattern",
                 "subject": "user",
@@ -223,17 +234,49 @@ class SettledVerdictTests(_Fixture):
     def test_answer_feedback_preserves_original_event_with_unknown_delivery(self) -> None:
         cue_id = self._awaiting_cue()
         host = self._host("CONFIRM")
+        host.delivery_ledger = None
         event = {
             "session_id": "s1", "user_message_id": 41,
             "observed_at": "2026-09-01T10:00:00+00:00",
         }
-        host._resolve_concept_hypotheses(user_text="yes, definitely", answer_event=event)
+        host._resolve_concept_hypotheses(user_text="Walking gives me thinking time.",
+                                         answer_event=event)
         feedback = self.cues.get(cue_id).payload["feedback"]
         self.assertEqual(feedback[-2]["state"], "accepted_answer")
-        self.assertEqual(feedback[-2]["delivery"], {"status": "unknown"})
+        self.assertEqual(feedback[-2]["delivery"],
+                         {"status": "unknown", "question_delivery": "unknown"})
         self.assertEqual(feedback[-1]["state"], "update_applied")
         self.assertEqual(feedback[-1]["observed_at"], event["observed_at"])
         self.assertEqual(feedback[-1]["user_message_id"], 41)
+
+    def test_played_greeting_cannot_make_yes_confirm_an_interrupted_question(self):
+        from app.core.conversation.delivery import DeliveryLedger
+
+        cue_id = self._awaiting_cue()
+        host = self._host("CONFIRM")
+        self.delivery = DeliveryLedger(lambda: ("s1", 1))
+        token = self.delivery.begin("s1")
+        self.delivery.set_spoken_context(token, "It's good to see you.")
+        greeting = self.delivery.offer_audio("speaker")
+        self.delivery.end_audio(greeting)
+        self.delivery.receipt(greeting, "played", "speaker", "speaker")
+        self.delivery.set_spoken_context(token, "Does walking help you think?")
+        self.delivery.offer_audio("speaker")
+        self.delivery.cancel_audio()
+        self.delivery.finish(token, self.ask_id, aborted=True)
+
+        host._resolve_concept_hypotheses(user_text="Yes.")
+        self.assertEqual(host._maintenance_client.calls, 0)
+        self.assertEqual(self.memories.added, [])
+        self.assertEqual(self._state(cue_id), STATE_AWAITING)
+        feedback = self.cues.get(cue_id).payload["feedback"][-1]
+        self.assertEqual(feedback["state"], "question_delivery_unknown")
+        self.assertEqual(feedback["delivery"]["status"], "reported")
+        self.assertEqual(feedback["delivery"]["question_delivery"], "unknown")
+
+        host._resolve_concept_hypotheses(user_text="Walking gives me thinking time.")
+        self.assertEqual(self._state(cue_id), STATE_USED)
+        self.assertEqual(self._reload().distinct_source_count, 2)
 
     def test_a_confirm_grounds_the_belief_and_retires_the_cue(self) -> None:
         cue_id = self._awaiting_cue()
@@ -632,6 +675,7 @@ class AmbientListenTests(_Fixture):
                 "target_id": row.hypothesis_id,
                 "label": self.STATEMENT,
                 "ask_verified": True,
+                "asked_message_id": self.ask_id,
                 "asked_text": "Does walking help you think?",
             },
             embedding=_BELIEF_VEC,

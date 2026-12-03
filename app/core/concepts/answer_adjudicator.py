@@ -300,6 +300,10 @@ def adjudicate(
     verdict, restated, reason, evidence = parsed
     if verdict != UNCLEAR and (not evidence or evidence not in body):
         return AnswerVerdict(reason="unsupported_evidence", used_llm=True)
+    if (verdict != UNCLEAR and not question and _DIRECT_ANSWER.match(evidence)
+            and len(evidence) <= _SHORT_REPLY_CHARS
+            and not looks_like_an_answer(statement, evidence)):
+        return AnswerVerdict(reason="unsupported_evidence", used_llm=True)
     if verdict == CORRECT and _DIRECT_ANSWER.fullmatch(evidence.rstrip(".!? ").strip()):
         return AnswerVerdict(reason="unsupported_evidence", used_llm=True)
     if verdict == CONFIRM and _definitely_opposed(statement, body):
