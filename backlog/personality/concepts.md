@@ -797,6 +797,11 @@ retained for links, not as a verified mechanism; do not raise the evidence cap o
 
 ## L49. Independent evidence and protection against self-confirmation
 
+The [original-message integration design](../plans/concept-message-evidence.md)
+maps all synthesis populations and the separate hypothesis writers. L49 owns
+observation identity and overlap. L52 owns grouped support and source revision.
+L46 owns validation of what inherited dialogue adds to an abstraction.
+
 **Status: Partial.**
 
 **Implemented / available:** Shadow lineage accounting and frozen-source manifests cover selected paths.
