@@ -256,6 +256,11 @@ evidence can still go through the ordinary family checks. For a new aspiration,
 several cited memories known to come exclusively from the same message occupy
 one slot toward the existing minimum chain length. Notes of unknown origin
 retain their slots. Both checks run within normal synthesis without inference.
+The user-boundary proposer distinguishes a person's plan, a request for this
+occasion and a reusable guide. When its rationale cites numbered sources,
+the proposed evidence must include them, including on reinforcement. A sole
+verified user source that explicitly limits a pause to one occasion also
+prevents that pause becoming a standing guide at write time.
 The aspiration proposer asks for the specific change in practice in its
 rationale. A reported start can count as a step even when the speaker also
 explains its purpose or asks for help. Claims of proficiency require evidence

@@ -316,6 +316,32 @@ def _clusters(*reps):
 
 
 class ProposerCompositionTests(unittest.TestCase):
+    def test_local_scope_cannot_create_or_reinforce_a_boundary(self) -> None:
+        note = MemStub(500, "Leave this one for later.", "self_tagged", 0.9)
+        for action in ({"label": "Let the topic rest"}, {"reinforces_id": 42}):
+            for scope in ("personal_plan", "one_occasion"):
+                item = {**action, "evidence_memory_ids": [500], "interaction_scope": scope}
+                ctx, _ = _ctx(lambda *_args, item=item: {"concepts": [item]})
+                out = propose_boundary_user(
+                    ctx, memories=[note], existing=[ExistingConcept(42, "Let it rest")],
+                )
+                self.assertEqual(out, [])
+
+    def test_rationale_cannot_borrow_a_premise_missing_from_its_edges(self) -> None:
+        note = MemStub(500, "Give me room when exploring patterns.", "self_tagged", 0.9)
+        for rationale, accepted in (
+            ("Cluster [100] and note [500] support this.", True),
+            ("Notes [500, 9745] support this.", False),
+            ("Cluster [500] supports this.", False),
+            ("Cluster [100] and [501] support this.", False),
+        ):
+            with self.subTest(rationale=rationale):
+                item = {"label": "Give Mira room to explore patterns.", "rationale": rationale,
+                        "evidence_memory_ids": [500], "evidence_cluster_reps": [100]}
+                ctx, _ = _ctx(lambda *_args, item=item: {"concepts": [item]})
+                out = propose_boundary_user(ctx, cluster_index=_clusters(100), memories=[note])
+                self.assertEqual(bool(out), accepted)
+
     def test_single_anchor_accepted(self) -> None:
         def responder(system, user):
             return {"concepts": [{

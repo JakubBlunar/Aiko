@@ -64,6 +64,15 @@ def _system(user_name: str, assistant_name: str) -> str:
         "(that is an identity concept, not a boundary).\n"
         "- Be SPECIFIC and FALSIFIABLE. No boundary true of everyone ('be "
         "kind'). Say something these clusters/notes actually show.\n"
+        "- Ask what the person communicated about how to treat them. A plan to "
+        "pause or return later describes their activity. A request about this "
+        "occasion applies here. Either can guide the next reply without a saved "
+        "boundary. Save a guide when a stated preference or distinct interactions "
+        "support using it again, and keep the original conditions. Unfinished "
+        "activities in other domains add no evidence about how to treat them. "
+        "Apply this check to reinforcement too.\n"
+        "- Cite every premise you rely on in the matching evidence array. Use "
+        "'cluster [id]' or 'memory [id]' for any numbered source in the rationale.\n"
         "- Grounding: a NEW boundary needs EITHER one id from NOTABLE "
         "REMEMBERED NOTES (a single deliberate note is enough) OR at least "
         "TWO ids in total across 'evidence_cluster_reps' and "
@@ -76,11 +85,19 @@ def _system(user_name: str, assistant_name: str) -> str:
         "- Only cite ids present in the provided lists, and only reinforce ids "
         "present in the known list. If nothing genuine stands out, return an "
         "empty list. Do not invent.\n\n"
-        'Return JSON only: {"concepts": [ '
-        '{"label": str, "evidence_cluster_reps": [int, ...], '
+        'Return JSON only. Before naming a boundary, classify its source: '
+        '"personal_plan" describes what he will do, "one_occasion" asks for something '
+        'in this situation only, "reusable" guides comparable future interactions. '
+        'Use that value for interaction_scope, including when a known boundary is offered. '
+        'First write "source_scope": one short factual sentence about whether and when '
+        'the person wants this treatment again. If nothing supplies that scope, '
+        'write "none" and leave concepts empty. Then write the proposals. '
+        '{"source_scope": str, "concepts": [ '
+        '{"interaction_scope": str, "label": str, "evidence_cluster_reps": [int, ...], '
         '"evidence_memory_ids": [int, ...], "rationale": str, '
         '"confidence": number 0..1}  '
-        'OR  {"reinforces_id": int, "evidence_cluster_reps": [int, ...], '
+        'OR  {"interaction_scope": str, "reinforces_id": int, '
+        '"evidence_cluster_reps": [int, ...], '
         '"evidence_memory_ids": [int, ...], "rationale": str} ]}'
     )
 

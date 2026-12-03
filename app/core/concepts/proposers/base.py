@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import Any
 
 from app.core.infra import timephrase
+from app.core.concepts.proposers.grounding import boundary_citations_match
 
 MIN_SOURCES = 2
 AIKO_SELF_KINDS: tuple[str, ...] = ("self", "reflection", "diary")
@@ -715,6 +716,16 @@ def propose_boundary(
         "rep ids in 'evidence_cluster_reps' and/or remembered-note ids in "
         "'evidence_memory_ids'), or reinforce a known one by id."
     )
+    if subject == "user":
+        sections.append(
+            "First identify the scope of each possible interaction preference: "
+            "personal_plan, one_occasion, or reusable. Only reusable belongs in concepts. "
+            "A one-off request remains one_occasion even if respecting requests in general "
+            "would be considerate. A promise to return later is personal_plan. "
+            "If no source establishes how to act again, return {\"concepts\": []}. "
+            "For a reusable preference, keep the activity and condition in the label. "
+            "A deliberately saved note is still only evidence for what it actually says."
+        )
     user = "\n\n".join(sections)
 
     raw = ctx.call_llm(system, user)
@@ -741,6 +752,11 @@ def propose_boundary(
         evidence = [("cluster", str(r)) for r in reps]
         evidence += [("memory", str(i)) for i in mids]
         rationale = str(item.get("rationale") or "").strip()
+        if subject == "user":
+            if item.get("interaction_scope", "reusable") != "reusable":
+                continue
+            if not boundary_citations_match(rationale, reps, mids):
+                continue
 
         reinforces = resolve_reinforces(item.get("reinforces_id"), existing_ids)
         if reinforces is not None:

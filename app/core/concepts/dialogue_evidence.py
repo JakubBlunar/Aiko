@@ -190,6 +190,27 @@ def is_contextual_assent(words):
     return bool(_BARE_REPLY.fullmatch(words.strip()))
 
 
+_ONE_OCCASION = re.compile(
+    r"(?:^|[,.!?]\s*|\s+)(?:just this once|only this time|this time only|"
+    r"for this occasion only|just for (?:today|tonight|this evening))[.! ]*$", re.I,
+)
+
+
+def _limited_to_this_occasion(words):
+    # A qualifier on one clause cannot settle a separate standing request.
+    if re.search(r"""["“”]|\b(?:not|but|always|usually|whenever|every|generally|normally)\b""",
+                 words, re.I):
+        return False
+    clauses = [s for s in re.split(r"[.!?;]+", words) if s.strip()]
+    if len(clauses) == 2 and clauses[-1].strip().casefold() == "just this one":
+        return bool(re.search(r"\b(?:another time|for now|until later|until tomorrow|"
+                              r"for (?:the|this) evening)\b", clauses[0], re.I))
+    if len(clauses) > 1 and not (len(clauses) == 2 and
+                                 _ONE_OCCASION.fullmatch(clauses[-1].strip())):
+        return False
+    return bool(_ONE_OCCASION.search(words))
+
+
 def sole_boundary_source_issue(store, memory):
     """Veto only when this one linked turn cannot supply a personal request on its own."""
     report = _single_report(memory)
@@ -203,9 +224,13 @@ def sole_boundary_source_issue(store, memory):
     except ValueError:
         return None
     turn = turns[ids[0]]
-    if turn["role"] != "user" or len(group) != 1:
+    if turn["role"] != "user":
         return None
     words = turn["content"].strip()
+    if _limited_to_this_occasion(words):
+        return "one_occasion_only"
+    if len(group) != 1:
+        return None
     if _OTHER_QUOTE.fullmatch(words):
         return "third_party_request_only"
     if is_contextual_assent(words):

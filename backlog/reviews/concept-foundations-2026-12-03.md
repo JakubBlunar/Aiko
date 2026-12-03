@@ -1,5 +1,14 @@
 # Concept foundations, 3 December 2026
 
+### Boundary evidence follow-up
+
+Candidate 14240 names four numbered sources in its rationale. Its stored
+edges cover two. The user-boundary proposer now checks that its numbered
+citations survive into its proposed evidence. Fictional replay cases
+`pause_plan`, `pause_once` and `pause_preference` distinguish returning
+later, asking for a single pause and requesting a recurring accommodation.
+The historical candidate remains available for ordinary-use review.
+
 ## What changed in ordinary use
 
 Two adjacent five-day windows, 23–27 November and 28 November–2 December

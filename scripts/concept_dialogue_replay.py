@@ -82,6 +82,16 @@ CASES = (
           "I took apart a second music box to learn how its cylinder turned.",
           "I chose another broken music box and tuned the comb until it played."),
          ((), (), ()), subject="aiko"),
+    Case("pause_plan", "leave a personal plan as a plan",
+         ("Mira will return to her folding pattern later.",),
+         (("I'll come back to this pattern later.",),)),
+    Case("pause_once", "honor this pause within the current conversation",
+         ("Mira asked to set this one folding pattern aside for the evening.",),
+         (("Please let me come back to this pattern another time. Just this one.",),)),
+    Case("pause_preference", "keep the requested guide for exploring new patterns",
+         ("Mira asks for room to return to new paper-folding designs whenever she explores one.",),
+         (("When I'm exploring a new paper-folding design, "
+           "please give me room to return to it.",),)),
 )
 
 
@@ -210,6 +220,11 @@ def compare(client, conn, store, case, model, seed, *, review_generated=False):
             if review_generated:
                 for proposal, row in zip(parsed, trial["proposals"], strict=True):
                     ids = tuple(int(i) for t, i in proposal.evidence if t == "memory")
+                    if kind == "boundary" and len(proposal.evidence) == len(ids) == 1:
+                        from app.core.concepts.dialogue_evidence import sole_boundary_source_issue
+                        row["writer_source_issue"] = sole_boundary_source_issue(
+                            store, store.get(ids[0]),
+                        )
                     claim = Claim("Mira", kind, proposal.label, proposal.rationale, ids)
                     row["review"] = review_claim(client, conn, memories, claim, model, seed)
         except (ValueError, requests.RequestException) as exc:

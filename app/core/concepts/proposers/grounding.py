@@ -5,7 +5,29 @@ semantic entailment checker or add a second model call to normal synthesis.
 """
 from __future__ import annotations
 
+import re
+
 from app.core.infra import timephrase
+
+
+_BRACKET_SOURCE = re.compile(
+    r"(?:(\bclusters?|\bmemor(?:y|ies)|\bnotes?)\s+)?\[(\d+(?:\s*,\s*\d+)*)\]", re.I,
+)
+
+
+def boundary_citations_match(rationale, reps, mids):
+    """Bracketed source references must survive as the proposal's typed evidence."""
+    for kind, group in _BRACKET_SOURCE.findall(rationale):
+        ids = {int(word) for word in group.split(",")}
+        if kind.lower().startswith("cluster"):
+            offered = reps
+        elif kind:
+            offered = mids
+        else:
+            offered = (*reps, *mids)
+        if not ids.issubset(offered):
+            return False
+    return True
 
 def source_check_declined(answer):
     """Respect an explicit abstention even if the model also emits concepts.
@@ -19,7 +41,7 @@ def source_check_declined(answer):
     return any(isinstance(value := answer.get(key), str)
                and (value.strip().lower() == "none"
                     or value.strip().lower().startswith("none:"))
-               for key in ("source_change", "source_conflict", "source_ownership"))
+               for key in ("source_change", "source_conflict", "source_ownership", "source_scope"))
 
 
 ASPIRATION_GROUNDING = """

@@ -246,6 +246,12 @@ def test_skill_review_keeps_the_goal_with_its_own_claim(history, label, rational
 
 
 @pytest.mark.parametrize(("words", "question", "issue"), [
+    ("Let me finish it later. Just this once.", "Should we do the model now?", "one_occasion_only"),
+    ("Please leave it out for this occasion only.", "", "one_occasion_only"),
+    ("Please leave it for now. Just this one.", "", "one_occasion_only"),
+    ("Keep the ending of North Wind a surprise. Just this one.", "", None),
+    ("I want this every week, not just this once.", "", None),
+    ("Please let me finish this one in my own time whenever we work on it.", "", None),
     ('My sister asked, "Please keep the ending a surprise."', "", "third_party_request_only"),
     ("Yes, only then.", "", "assent_without_context"),
     ("Yes, only then.", "Should I keep quiet before you see a film?", None),
