@@ -288,6 +288,35 @@ def test_question_receipt_requires_complete_contiguous_playback_or_presented_tex
     assert ledger.evidence_for(32, question=question)["question_delivery"] == "unknown"
 
 
+def test_late_receipts_report_delivery_without_reinterpreting_an_earlier_answer() -> None:
+    question = "Was the bridge open?"
+    ledger = DeliveryLedger(lambda: ("main", 1))
+    token = ledger.begin("main")
+    ledger.set_spoken_context(token, question)
+    clip = ledger.offer_audio("speaker")
+    ledger.end_audio(clip)
+    ledger.finish(token, 12)
+    ledger.offer_text(12, "screen")
+    ledger.begin("main", user_turn=True)
+    assert ledger.receipt(clip, "played", "speaker", "speaker")
+    assert ledger.receipt(token, "text_presented", "screen", "screen")
+    ledger.begin("main", user_turn=True)
+    evidence = ledger.evidence_for(12, question=question)
+    assert (evidence["text_presented"], evidence["audio_played"]) == (True, 1)
+    assert evidence["question_delivery"] == "unknown"
+
+
+def test_autonomous_output_leaves_the_question_receipt_window_open() -> None:
+    ledger = DeliveryLedger(lambda: ("main", 1))
+    token = ledger.begin("main")
+    ledger.finish(token, 12)
+    ledger.offer_text(12, "screen")
+    ledger.begin("main")
+    assert ledger.receipt(token, "text_presented", "screen", "screen")
+    ledger.begin("main", user_turn=True)
+    assert ledger.evidence_for(12, question="How many?")["question_delivery"] == "text_presented"
+
+
 def test_text_delivery_and_explicit_acknowledgement_are_distinct() -> None:
     ledger = DeliveryLedger(lambda: ("main", 1))
     response = ledger.begin("main")

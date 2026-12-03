@@ -35,6 +35,7 @@ class ResponseDelivery:
     acknowledged: bool = False
     audio_incomplete: bool = False
     clips: list[AudioDelivery] = field(default_factory=list)
+    receipts_before_answer: frozenset[str] | None = None
 
 
 def question_delivery(host, message_id: int | None, question: str) -> dict:
@@ -44,14 +45,16 @@ def question_delivery(host, message_id: int | None, question: str) -> dict:
     return ledger().evidence_for(message_id, question=question)
 
 
-def _played_question(clips: list[AudioDelivery], question: str) -> bool:
+def _played_question(record: ResponseDelivery, question: str) -> bool:
     target = " ".join(question.casefold().split())
     if not target or len(target) > _MAX_QUESTION_CHARS:
         return False
     def playable(clip):
-        return clip.status == "played" and len(clip.text) <= _MAX_QUESTION_CHARS
+        cutoff = record.receipts_before_answer
+        return (clip.status == "played" and len(clip.text) <= _MAX_QUESTION_CHARS
+                and (cutoff is None or clip.token in cutoff))
 
-    for played, run in groupby(clips, key=playable):
+    for played, run in groupby(record.clips, key=playable):
         if played and f" {target} " in " " + " ".join(c.text.casefold() for c in run) + " ":
             return True
     return False
@@ -64,11 +67,20 @@ class DeliveryLedger:
         self._responses: dict[str, ResponseDelivery] = {}
         self._spoken: tuple[str, str] = ("", "")
 
-    def begin(self, session_key: str) -> str:
+    def begin(self, session_key: str, *, user_turn: bool = False) -> str:
         with self._lock:
             scope = self._scope()
             if scope[0] != session_key:
                 return ""
+            if user_turn:
+                # Playback and viewport callbacks can arrive while a reply is
+                # being adjudicated. Preserve what was reported at turn start.
+                for prior in self._responses.values():
+                    if prior.scope == scope and prior.receipts_before_answer is None:
+                        received = {clip.token for clip in prior.clips if clip.status == "played"}
+                        if prior.text_presented:
+                            received.add(prior.token)
+                        prior.receipts_before_answer = frozenset(received)
             token = uuid.uuid4().hex
             self._responses[token] = ResponseDelivery(token, scope)
             while len(self._responses) > 4:
@@ -175,9 +187,11 @@ class DeliveryLedger:
                     "aborted": record.aborted,
                 }
                 if question:
+                    cutoff = record.receipts_before_answer
+                    presented = record.text_presented and (cutoff is None or record.token in cutoff)
                     evidence["question_delivery"] = (
-                        "text_presented" if record.text_presented else
-                        "audio_played" if _played_question(record.clips, question) else "unknown"
+                        "text_presented" if presented else
+                        "audio_played" if _played_question(record, question) else "unknown"
                     )
                 return evidence
             return ({"status": "unknown", "question_delivery": "unknown"}

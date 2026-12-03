@@ -88,6 +88,30 @@ def test_cancel_when_client_exits_without_another_delta_is_not_completion(databa
     assert database.get_turn_outcomes("s")[0]["status"] == "cancelled"
 
 
+def test_user_turn_freezes_prior_question_delivery_before_the_provider_runs(database):
+    from app.core.conversation.delivery import DeliveryLedger
+
+    question = "Was the bridge open?"
+    ledger = DeliveryLedger(lambda: ("s", 1))
+    first = _runner(database, question)
+    first._delivery_provider = lambda: ledger
+    message_id = first.run("s", "Ask about the bridge.").assistant_message_id
+    token = ledger.offer_text(message_id, "screen")
+    second = _runner(database)
+    second._delivery_provider = lambda: ledger
+
+    def failed_call(*args, **kwargs):
+        assert ledger.receipt(token, "text_presented", "screen", "screen")
+        raise ProviderOutcomeError("Synthetic failure", outcome="incomplete")
+
+    second._ollama.chat_stream.side_effect = failed_call
+    with pytest.raises(ProviderOutcomeError):
+        second.run("s", "Yes.")
+    evidence = ledger.evidence_for(message_id, question=question)
+    assert evidence["text_presented"] is True
+    assert evidence["question_delivery"] == "unknown"
+
+
 @pytest.mark.parametrize("status", ["provider_blocked", "budget_exhausted", "incomplete"])
 def test_provider_error_records_outcome_and_keeps_original_user_message(database, status):
     runner = _runner(database)

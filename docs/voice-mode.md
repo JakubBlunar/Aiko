@@ -97,6 +97,12 @@ client, session and mode generation. Duplicates cannot promote interrupted
 audio to completed. The old `playback_drained` event remains a floor signal,
 is audio-owner gated, and never constitutes common-ground evidence.
 
+At the start of the next user turn the ledger snapshots the presentation and
+playback receipts available for interpreting that answer. Later receipts can
+still report completed playback or a visible message. Only receipts available
+at that cutoff can supply the question behind an elliptical answer. An
+autonomous message leaves the window open.
+
 Typed and voice turns finish with the same `turn_done` event. Typed turns
 include their session key. When a reply is saved, `assistant_message_id`
 enables reactions on its finished bubble and `delivery_id` identifies the

@@ -578,7 +578,8 @@ class TurnRunner:
         from app.core.conversation.delivery import current_delivery_id
 
         ledger = self._delivery_provider() if self._delivery_provider is not None else None
-        delivery_id = ledger.begin(session_key) if ledger is not None else ""
+        delivery_id = (ledger.begin(session_key, user_turn=bool((user_text or "").strip()))
+                       if ledger is not None else "")
         delivery_context = current_delivery_id.set(delivery_id)
         delivery_finished = False
         # P1 (perf backlog): start the per-turn embed counters on this
