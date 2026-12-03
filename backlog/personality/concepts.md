@@ -1746,6 +1746,15 @@ Seven paired fictional chats exercised a first guess, an edit, a hint and a
 later comparison. An early hint gave away the answer. In the final crossword
 trial the hint pointed to a word in the clue and its letter count.
 
+3 December follow-up: seven paired fictional chats on local Qwen 9B (seeds
+67 and 83) checked a next-turn nudge, an invitation to guess after a hint,
+time to think, a cooking question, a different puzzle, and a second riddle.
+Earlier replies sometimes interpreted “nudge” as touch or gave away an answer.
+The activity-role path now uses the supplied clue for a bounded hint and can
+carry the puzzle across one short role change. Hint wording on recognized
+clues is assembled directly. The model still writes its own guess and its
+acknowledgment when the speaker wants a moment.
+
 Early in a fictional crossword streak, the user asks Aiko to walk
 them through the clues. Weeks later they bring a puzzle they wrote and say,
 “Try this one. I want to see where you get stuck.” The subject is familiar.

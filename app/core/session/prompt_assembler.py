@@ -3999,7 +3999,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance:
             practical = check_activity_role(user_text, previous_user, self._db,
                                             self._continuity_owner, session_key,
-                                            current_user_message_id)
+                                            current_user_message_id, older_users=recent_users[1:2])
             practical_kind = "activity_role"
         if not practical.guidance:
             practical = check_hindsight(user_text, previous_user, self._db, self._continuity_owner,

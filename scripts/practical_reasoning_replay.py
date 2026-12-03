@@ -96,8 +96,9 @@ def replay(cases, route_name, seed, model, *, marker=""):
         with closing(db._get_conn()):
             for case, history, question, expected in cases:
                 for prior in history:
-                    db.add_message(case, "user", prior)
-                    db.add_message(case, "assistant", "Go on.")
+                    utterance, response = (prior, "Go on.") if isinstance(prior, str) else prior
+                    db.add_message(case, "user", utterance)
+                    db.add_message(case, "assistant", response)
                 mid = db.add_message(case, "user", question)
                 for arm in ("baseline", "candidate"):
                     assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)

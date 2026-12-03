@@ -351,6 +351,13 @@ speaker describes a replacement, the opinion reader can respond to the update
 in their latest words. A linked later correction also retires the older concern
 from this lookup.
 
+During a shared puzzle, a short request such as “Just a nudge” can use the
+clue from the preceding turn. For a recognized clue the hint draws on its
+wording. A crossword can also use its supplied length and crossing letters.
+If the speaker asks for time, Aiko gives them the floor. An explicit invitation
+to guess can switch her role one turn after a hint. These invitations are local
+to the exchange.
+
 When the speaker asks for her view on an idea, Aiko can try it on an imagined
 case. An immediate follow-up such as “Even if it’s sealed?” can change that
 case without repeating its name. The opinion reader checks the proposed change

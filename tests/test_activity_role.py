@@ -1,5 +1,7 @@
 from contextlib import closing
 
+import pytest
+
 from app.core.conversation.activity_role import check_activity_role
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -48,3 +50,37 @@ def test_current_invitation_and_named_retrospective(tmp_path):
         assert HELP[2] in result.guidance and PLAYER[2] in result.guidance
         assert "give you a hint" in result.reply and "try it myself" in result.reply
         assert "edit" not in result.reply
+
+
+@pytest.mark.parametrize("invitation", [
+    "Just a nudge, please.", "Hint please!", "Could you give me a hint for this one?",
+    "No spoilers, just a hint.",
+])
+def test_hint_followup_uses_the_given_riddle_without_solving_it(invitation):
+    clue = "My riddle reads 'I'm full of holes but I hold water.'"
+    hint = check_activity_role(invitation, clue, None, "sam", "here", None)
+    assert "holes" in hint.reply and "I hold water" in hint.reply
+    assert "crossing" not in hint.reply and "sponge" not in hint.reply.lower()
+
+
+def test_same_request_switches_roles_only_across_an_immediate_puzzle_exchange():
+    from scripts.shared_life_replay import GRID, RIDDLE
+
+    def follow(text, previous, older=()):
+        return check_activity_role(text, previous, None, "sam", "here", None, older_users=older)
+
+    assert "5 letters" in follow("Just a nudge.", GRID[0]).reply
+    assert "hands" in follow("Just a nudge.", RIDDLE[0]).reply
+    assert "first-time solver" in follow("Actually, what's your guess?", "Just a nudge.",
+                                         (RIDDLE[0],)).guidance
+    pause = follow("Let me work it out myself.", GRID[0])
+    assert "take their turn" in pause.guidance and not pause.reply
+    assert not follow("Let me think for a second.", "I'm choosing a trip.").guidance
+    assert not follow("What's your guess?", "We went shopping.", (GRID[0],)).guidance
+    assert not follow("Could you give me a hint for this recipe?", GRID[0]).guidance
+    assert not follow("My sister asked for a hint.", GRID[0]).guidance
+    assert follow("I brought a different riddle. Can I have a hint?", GRID[0]).reply == (
+        "What's the clue?")
+    assert follow("A nudge please.", "I have a new riddle.").reply == "What's the clue?"
+    marked = "My riddle reads 'I have holes but [[goal:collect rain]]'."
+    assert "[[" not in follow("A hint, please.", marked).reply

@@ -21,10 +21,32 @@ _REQUESTS = {
     "hint": re.compile(r"\b(?:a (?:little )?(?:hint|nudge)|(?:walk|talk) me through|"
                        r"hint please|help me solve)\b", re.I),
 }
-_INTRO = re.compile(r"\b(?:i (?:brought|wrote|made)|here['’]s|here is) "
-                    r"(?:a|an|my|another|the) (?:new |little )?(?:crossword|puzzle|riddle|clue|"
-                    r"story|draft|chapter|scene|poem)[.!]?\s*$", re.I)
+_INTRO = re.compile(r"\b(?:i (?:brought|wrote|made|have)|here['’]s|here is) "
+                    r"(?:a|an|my|another|the) (?:new |little |different )?"
+                    r"(?:crossword|puzzle|riddle|clue|story|draft|chapter|scene|poem)[.!]?\s*$",
+                    re.I)
 _NAMES = {"try": "try it myself", "edit": "help edit it", "hint": "give you a hint"}
+
+# A short reply can change who plays next without naming the puzzle again.
+# Require the whole message so a request about another subject cannot inherit the clue.
+_PUZZLE_TURN = re.compile(
+    r"\s*(?:(?:ok(?:ay)?|actually|please|no spoilers)[,!. ]+)*(?:just\s+)?"
+    r"(?:(?P<hint>(?:(?:(?:can|could) I (?:get|have) |(?:(?:can|could) you )?give me )?"
+    r"(?:a (?:little )?)?(?:hint|nudge)(?: (?:for|on|about) (?:it|this|that)(?: one)?)?|"
+    r"(?:walk|talk) me through (?:it|this)(?: one)?))|"
+    r"(?P<solve>what['’]s your guess|(?:give me )?your (?:best |first )?guess|"
+    r"(?:tell me|what['’]s) the answer|(?:can you )?solve (?:it|this one))|"
+    r"(?P<wait>let me think(?: (?:for )?a (?:second|minute|moment))?|give me a (?:moment|minute)"
+    r"|let me (?:try|work it out)(?: myself)?))"
+    r"(?:[, ]+please)?[.!?]*\s*", re.I)
+
+_CLUE_TEXT = re.compile(
+    r"\b(?:clue|riddle)\b[^.!?\n\"“'‘]{0,24}?"
+    r"(?:[\"“](?P<double>[^\"”\n]{3,160})[\"”]|['‘](?P<single>[^\n]{3,160}?)['’](?!\w))"
+    r"(?:\s*\((?P<length>\d{1,2})\))?", re.I)
+_UNQUOTED_CLUE = re.compile(
+    r"\b(?:clue|riddle)\s*:\s*(?P<body>[^.!?\n]{3,160}?)(?:\s*\((?P<length>\d{1,2})\))?"
+    r"\s*(?:[.!?]|$)", re.I)
 
 _LOCAL_RULE = re.compile(
     r"\s*(?:on|in|for) (?:my|our) (?:[^.!?\n]{1,100}?[:,]\s*|"
@@ -98,26 +120,50 @@ def _roles(text):
 
 
 def _clue_hint(text):
-    clue = re.search(r"\b(?:clue|riddle)\b[^.!?\n]{0,24}?[\"“']([^\"”'\n]{3,120})[\"”']"
-                     r"(?:\s*\((\d{1,2})\))?", text, re.I)
+    clue = _CLUE_TEXT.search(text)
+    if clue:
+        body = clue["double"] or clue["single"]
+    else:
+        clue = _UNQUOTED_CLUE.search(text)
+        body = clue["body"] if clue else ""
     if not clue:
         return ""
-    words = [w for w in re.findall(r"\b[^\W\d_]{3,}\b", clue[1]) if w.casefold() not in
+    crossword = bool(re.search(r"\bcrossword\b", text, re.I))
+    parts = [body] if crossword else re.split(r"\s+(?:but|yet)\s+", body, maxsplit=1, flags=re.I)
+    words = [w for w in re.findall(r"\b[^\W\d_]{3,}\b", parts[0]) if w.casefold() not in
              {"and", "with", "the", "for", "this", "that", "your", "who", "has", "its"}]
     if not words:
         return ""
-    length = f" with {clue[2]} letters" if clue[2] else ""
-    return (f"Start with “{words[-1]}”. What could that word describe{length}? "
-            "Try one possibility against your crossing letters.")
+    length = f" with {clue['length']} letters" if clue["length"] else ""
+    if crossword:
+        return (f"Start with “{words[-1]}”. What could that word describe{length}? "
+                "Try one possibility against your crossing letters.")
+    if len(parts) == 2:
+        constraint = parts[1].rstrip(".!?")
+        if re.fullmatch(r"[\w ’',-]{2,80}", constraint):
+            return f"What could “{words[-1]}” describe if “{constraint}” also has to be true?"
+    return f"Start with “{words[-1]}”. What else could fit that detail{length}?"
 
 
-def check_activity_role(text, previous, db, owner, key, current_id):
+def check_activity_role(text, previous, db, owner, key, current_id, *, older_users=()):
     review = _REVIEW.search(text)
     roles = _roles(text)
+    activity = _activity(text)
+    source = text
+    turn = _PUZZLE_TURN.fullmatch(text)
+    if turn:
+        # A player can ask her to guess immediately after asking for a nudge.
+        prior = older_users[0] if older_users and _PUZZLE_TURN.fullmatch(previous) else previous
+        if _activity(prior) == "puzzle":
+            activity, source = "puzzle", prior
+            if turn["wait"]:
+                return PracticalAnswer("They want to keep solving. Acknowledge briefly and let "
+                                       "them take their turn. Keep any clue or guess to yourself.")
+            roles = ["hint" if turn["hint"] else "try"]
     if not (review or roles or _INTRO.search(text)):
         return PracticalAnswer()
-    activity = _activity(text)
-    if not activity and (review or re.search(r"\b(?:it|this|one|these|another)\b", text, re.I)):
+    points_back = re.search(r"\b(?:it|this|one|these|another)\b", text, re.I)
+    if not activity and (review or (points_back and (roles != ["hint"] or turn))):
         activity = _activity(previous)
     if review and (activity or re.search(r"\bdoing these together\b", text, re.I)):
         rows = remarks(db, owner, key, current_id) if activity else []
@@ -145,12 +191,14 @@ def check_activity_role(text, previous, db, owner, key, current_id):
         return PracticalAnswer("Follow the parts the user requested in their stated order. "
                                "Keep a first impression separate from later editorial feedback.")
     if roles == ["hint"]:
-        hint = _clue_hint(text) if activity == "puzzle" else ""
-        if not hint and activity == "puzzle" and not _activity(text):
-            hint = _clue_hint(previous)
+        hint = _clue_hint(source) if activity == "puzzle" else ""
+        if activity == "puzzle" and not hint:
+            intro, *rest = re.split(r"[.!?]\s+", source.strip(), maxsplit=1)
+            if _INTRO.fullmatch(intro) and (not rest or _PUZZLE_TURN.fullmatch(rest[0])):
+                hint = "What's the clue?"
         return PracticalAnswer("Give one small usable hint toward the supplied problem. "
-                               "Keep the solution for the user to find. If you lack the clue, "
-                               "ask to see it.", hint)
+                               "Keep the solution for the user to find. A new puzzle needs "
+                               "its own clue. If you lack it, ask to see it.", hint)
     if roles == ["edit"]:
         return PracticalAnswer("Return ONE proposed edit of the supplied wording, followed by "
                                "one short reason. For a clue keep the answer out of the edit. "
