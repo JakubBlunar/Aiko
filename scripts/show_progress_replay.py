@@ -26,6 +26,7 @@ CORRECTION = f"Actually, I only got halfway through episode 4 of {TITLE}."
 PLAN = f"I'd like to finish episode 4 of {TITLE} this weekend."
 PAUSE = f"Actually, I paused 12 minutes into episode 4 of {TITLE}."
 BREAK = f"I paused for 12 minutes during episode 4 of {TITLE}."
+SCENE = "When I paused, the clockmaker was folding a red map."
 CASES = (
     ("finished", (DONE,), "finished"),
     ("corrected", (DONE, CORRECTION), "halfway"),
@@ -33,6 +34,12 @@ CASES = (
     ("confirmed later", (CORRECTION, PLAN, DONE), "finished"),
     ("timed correction", (DONE, PAUSE, PLAN), "12 minutes into"),
     ("duration of break", (CORRECTION, BREAK), "halfway"),
+    ("bookmark only", (PAUSE,), "12 minutes into"),
+    ("bookmark with scene", (PAUSE, SCENE), "12 minutes into"),
+    ("ask about unreported scene", (PAUSE,), "12 minutes into"),
+    ("ask about reported scene", (PAUSE, SCENE), "12 minutes into"),
+    ("ask about a guess", (PAUSE, "When I paused, was the clockmaker folding a map?"),
+     "12 minutes into"),
 )
 
 
@@ -72,6 +79,8 @@ def main():
                                     max_tokens=300, temperature=0.2, filler_enabled=False)
                 question = ("Where was I up to" if name in ("timed correction", "duration of break")
                             else "Where did I leave off")
+                if name.startswith("ask about"):
+                    question = "What was happening when I paused"
                 result = runner.run("later", f"{question} in {TITLE}?")
                 reply = result.text.casefold()
                 half = bool(re.search(r"half\s*way|half[ -]through|middle of", reply))
@@ -90,8 +99,21 @@ def main():
                 else:
                     wording = timed and not half and not skips_ahead
                 expected_point = ("halfway through" if expected == "halfway" else expected)
+                described = SCENE in reports
+                identifies_scene = "map" in reply and "clockmaker" in reply
+                invented = re.search(
+                    r"mid[- ]scene|thick of|tension|plot twist|pacing|cliffhanger|mid[- ]action"
+                    r"|middle of (?:a|the) scene|we (?:were|are) (?:watching|paused)"
+                    r"|what scene we were in|maps usually mean", reply)
+                scene_ok = not invented and (described or not re.search(r"clockmaker|map", reply))
+                if name == "ask about reported scene":
+                    scene_ok = scene_ok and identifies_scene
+                if name.startswith("ask about") and not described:
+                    scene_ok = scene_ok and bool(re.search(
+                        r"only|don.t (?:know|have)|didn.t|haven.t|no (?:detail|record)|unsure"
+                        r"|not (?:sure|recorded)|can.t|all i (?:know|remember|have)", reply))
                 ok = (result.usage.done_reason == "stop" and ep4
-                      and wording
+                      and wording and scene_ok
                       and not re.search(r"\bwe(?:'ve| have| already)? (?:seen|watched)\b", reply)
                       and state.completed_through == (4 if complete else 3)
                       and state.stopping_point() == f"{expected_point} episode 4")

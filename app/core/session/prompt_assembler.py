@@ -65,7 +65,9 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
-from app.core.conversation.media_thread import album_reply_guidance, album_reply_sources
+from app.core.conversation.media_thread import (
+    album_reply_guidance, album_reply_sources, bookmark_reply_guidance,
+)
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.public_knowledge import without_rendered_claims
@@ -4014,6 +4016,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_kind = "clock_reading"
             current_reply_guidance = (
                 practical.guidance
+                or bookmark_reply_guidance(media_context_block, user_text)
                 or album_reply_guidance(media_context_block, user_text, previous_user)
                 or ordinary_reply_guidance(user_text, previous_user, prior_assistant)
             )

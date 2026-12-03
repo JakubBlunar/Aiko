@@ -351,7 +351,16 @@ episode leaves the prior bookmark intact. The show replay covers both
 histories alongside the four earlier ones. All twelve replies and stored
 positions matched on seeds 71 and 97 with the local 9B model. Some replies
 still described being mid-scene or suggested rising tension without scene
-evidence. Keep that wording and ordinary-use quality open for review.
+evidence.
+
+**Scene at a bookmark.** The show replay now asks both where the viewer
+paused and what was happening there. With the timestamp alone, Aiko gave
+the position and acknowledged the missing scene when asked. With the
+viewer’s follow-up about a clockmaker folding a red map, she recalled both
+the bookmark and that event. A follow-up asking whether the clockmaker was
+folding a map left the event open. All eleven cases passed on each of seeds
+71 and 97 in disposable chats with the local 9B model. Ordinary use remains
+open for review.
 
 **Everyday repair questions.** The episode chat replay also asks “Do you
 remember how it turned out with the bedroom air purifier?” Before the

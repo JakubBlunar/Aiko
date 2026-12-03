@@ -480,6 +480,12 @@ later leaves that point in place. A direct “Where did I leave off?” question
 that names the work uses the person's last reported position. Older records
 still supply their existing progress boundary and discussion.
 
+A show or book bookmark also points back to the person's progress message.
+Aiko can use an event described there or in their immediately following
+message explicitly about the pause. A later correction moves the bookmark
+and its evidence together. When asked what was happening, she can recall a
+described event or say that the position is all she knows.
+
 ## Gates, arbitration and assembly effects
 
 ### Cue admission and consumption

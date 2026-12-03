@@ -150,6 +150,44 @@ def test_timed_pause_keeps_the_reported_point_across_chats(tmp_path) -> None:
     assert "finished episode 4" in later.render(question)
 
 
+def test_bookmark_keeps_the_users_report_after_the_discussion_moves_on(tmp_path) -> None:
+    from app.core.conversation.media_thread import MediaThreadStore
+
+    db = ChatDatabase(tmp_path / "chat.db")
+    store = MediaThreadStore(db, "first", user_id="mira")
+    uid = db.add_message("first", "user", "I paused 8 minutes into episode 3 of Amber Bay.")
+    aid = db.add_message("first", "assistant", "I bet a storm was brewing.")
+    store.record(uid, aid)
+    detail = "When I paused, the porter was counting the keys."
+    store.record(db.add_message("first", "user", detail))
+    for _ in range(5):
+        store.record(db.add_message("first", "user", "I like the title Amber Bay."))
+    later = MediaThreadStore(db, "later", user_id="mira")
+    question = "What was happening when I paused in Amber Bay?"
+    block = later.render(question)
+    assert "8 minutes into episode 3" in block and detail in block
+    assert "storm" not in block and "I like the title" not in block
+    correction = "I stopped halfway through episode 4 of Amber Bay."
+    later.record(db.add_message("later", "user", correction))
+    assert "halfway through episode 4" in later.render(question)
+    assert "porter" not in later.render(question)
+
+
+def test_same_message_scene_uses_the_named_work_and_stopping_point(tmp_path) -> None:
+    from app.core.conversation.media_thread import MediaThreadStore
+
+    db = ChatDatabase(tmp_path / "books.db")
+    store = MediaThreadStore(db, "first", user_id="mira")
+    report = "I stopped halfway through chapter 3 of Tin Houses, just as the kiln went cold."
+    store.record(db.add_message("first", "user", report))
+    store.record(db.add_message("first", "user", "I tried a new game."))
+    store.record(db.add_message("first", "user", "When I paused, the bridge was down."))
+    block = store.render("Where did I pause in Tin Houses?")
+    assert report in block and "halfway through chapter 3" in block
+    assert "bridge" not in block
+    assert not store.render("What was happening when I paused in Tin Houses Abroad?")
+
+
 def test_album_progress_tracks_only_confirmed_contiguous_listening(tmp_path) -> None:
     from app.core.conversation.media_thread import MediaThreadStore
 

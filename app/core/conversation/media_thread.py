@@ -23,8 +23,21 @@ _PARTIAL_PROGRESS = re.compile(
     r"(?P<body>[^\n.!?]{1,160})(?:[.!]|$)", re.I,
 )
 _STOPPING_POINT = re.compile(
-    r"^(?:where did i (?:leave off|stop)|how far did i get|where was i up to) (?:in|with) "
+    r"^(?:where did i (?:leave off|stop|pause)|how far did i get|where was i up to"
+    r"|what was happening when i (?:paused|stopped)) (?:in|with) "
     r"(?P<title>[^\n.!?]{2,82}?)[?.!]*$", re.I,
+)
+_PAUSE_CLAUSE = re.compile(r",\s+(?=(?:(?:just|right) )?(?:when|as)\s)", re.I)
+_PAUSE_FOLLOWUP = re.compile(
+    r"^(?:(?:right )?(?:when|where) i (?:paused|stopped|left off)|at (?:that|my) "
+    r"(?:bookmark|stopping point))\s*[,—:-]\s*\S", re.I,
+)
+_BOOKMARK_HEADER = "[Reported media bookmark]"
+BOOKMARK_GUIDANCE = (
+    "Answer in one sentence, addressing the person who paused as 'you'. Give their reported "
+    "position. You may include an event they described at that exact point. If they ask what "
+    "was happening and only gave a position, say that is all you know. Stick to what they "
+    "said. Leave the event's significance, the next beat and who was with them open."
 )
 _UNIT_FIRST = re.compile(
     r"^(?P<unit>episode|ep\.?|chapter|track)\s*(?P<number>\d+)"
@@ -71,6 +84,17 @@ PROGRESS_QUESTION = (
     "does not establish continuous listening. If the stopping point is missing, leave it "
     "open. The artist's name adds nothing to a progress answer."
 )
+
+
+def bookmark_reply_guidance(block: str, question: str) -> str:
+    if not block.startswith(_BOOKMARK_HEADER + "\n"):
+        return ""
+    if question.strip().casefold().startswith("what was happening"):
+        return ("They asked what was happening. Use the event in their own account of the "
+                "pause, if given. Otherwise tell them that you remember their position and "
+                "don't know what was happening there. Include the position either way. "
+                "Address them as 'you'. One sentence is enough.")
+    return BOOKMARK_GUIDANCE
 
 
 def album_reply_guidance(block: str, question: str = "", previous_user: str = "") -> str:
@@ -154,6 +178,8 @@ class MediaThread:
     # Older records carry only a spoiler ceiling and their recent discussion.
     reported_position: str = ""
     minutes_into: int | None = None
+    bookmark_message_id: int | None = None
+    bookmark_session_id: str = ""
 
     def stopping_point(self) -> str:
         if self.reported_position == "finished":
@@ -184,9 +210,8 @@ def project_thread(
     match = partial or _PROGRESS.match(text)
     if match is None:
         return previous
-    body = re.sub(
-        r"\s+(?:today|tonight|yesterday|just now)$", "", match["body"], flags=re.I,
-    )
+    body = _PAUSE_CLAUSE.split(match["body"], maxsplit=1)[0] if partial else match["body"]
+    body = re.sub(r"\s+(?:today|tonight|yesterday|just now)$", "", body, flags=re.I)
     progress = _UNIT_FIRST.fullmatch(body) or _TITLE_FIRST.fullmatch(body)
     if progress is None:
         return previous
@@ -290,6 +315,9 @@ class MediaThreadStore:
                 or type(thread.source_message_id) is not int
                 or type(thread.active) is not bool
                 or not isinstance(thread.source_session_id, str)
+                or not isinstance(thread.bookmark_session_id, str)
+                or (thread.bookmark_message_id is not None
+                    and type(thread.bookmark_message_id) is not int)
                 or thread.reported_position not in ("", "finished", "started", "halfway", "partway")
                 or (thread.reported_position and thread.unit == "track")
                 or (thread.minutes_into is not None and (
@@ -330,6 +358,9 @@ class MediaThreadStore:
         if thread is None:
             return
         changed = thread != previous
+        if changed and thread.active and thread.unit != "track":
+            thread = replace(thread, bookmark_message_id=user_message_id,
+                             bookmark_session_id=self.session_id)
         if not changed and not relevant(thread, user.content):
             return
         if thread.active:
@@ -362,6 +393,32 @@ class MediaThreadStore:
         thread = replace(thread, source_session_id=self.session_id)
         self.db.kv_set(self.key, json.dumps(asdict(thread)))
 
+    def _bookmark_account(self, thread: MediaThread) -> str:
+        # A legacy source can be an unrelated discussion turn. Use it only when
+        # it independently identifies the same work and position.
+        message_id = thread.bookmark_message_id or thread.source_message_id
+        session_id = thread.bookmark_session_id or thread.source_session_id or self.session_id
+        row = self.db.get_message_row(message_id)
+        if not row or row.role != "user" or row.session_id != session_id:
+            return ""
+        # A pinned report may use the implicit title the writer resolved then.
+        context = replace(thread, source_message_id=row.id) if thread.bookmark_message_id else None
+        reported = project_thread(context, row.content, row.id)
+        if (reported is context or not reported.active
+                or reported.title.casefold() != thread.title.casefold()
+                or reported.stopping_point() != thread.stopping_point()):
+            return ""
+        rows = [row]
+        following = self.db.get_messages_after(session_id, after_id=row.id, limit=2)
+        if following and following[0].role == "assistant":
+            following = following[1:]
+        if following and following[0].role == "user":
+            detail = following[0].content.strip()
+            if _PAUSE_FOLLOWUP.match(detail) and "?" not in detail:
+                rows.append(following[0])
+        return timephrase.format_transcript(
+            [r for r in rows if len(r.content) <= 500], role_labels={"user": "Their report"})
+
     def render(self, user_text: str) -> str:
         previous = self.load()
         next_id = previous.source_message_id + 1 if previous is not None else 0
@@ -383,12 +440,10 @@ class MediaThreadStore:
                 return ""
             point = thread.stopping_point()
             if point:
-                return ("[Shared media context]\n" + timephrase.today_anchor() +
-                        f"\nLast reported progress for {thread.title}: {point}. "
-                        "Answer this bookmark question briefly with their reported position. "
-                        "A pause inside a part puts the bookmark inside that same part. "
-                        "Their next viewing or reading choice is theirs. Save suggestions, "
-                        "recaps and discussion questions for when they ask for those.")
+                account = self._bookmark_account(thread)
+                return (f"{_BOOKMARK_HEADER}\n" + timephrase.today_anchor() +
+                        f"\nLast reported progress for {thread.title}: {point}.\n"
+                        + (account + "\n" if account else "") + BOOKMARK_GUIDANCE)
         if (thread is None or not thread.active
                 or (thread == previous and not relevant(thread, user_text))):
             # A sample does not create a progress record. The ordinary reply may
