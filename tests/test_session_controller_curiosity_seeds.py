@@ -22,6 +22,7 @@ import numpy as np
 from app.core.infra.chat_database import ChatDatabase
 from app.core.proactive.cue_store import STATE_PENDING, STATE_USED, CueStore
 from app.core.session.cue_pool_mixin import CuePoolMixin
+from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.session_controller import SessionController
 
 
@@ -59,7 +60,8 @@ class _Base(unittest.TestCase):
     def setUp(self) -> None:
         tmp = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
-        self.store = CueStore(ChatDatabase(Path(tmp.name) / "chat.db"))
+        self.db = ChatDatabase(Path(tmp.name) / "chat.db")
+        self.store = CueStore(self.db)
 
     def _seed(self, subject: str, **kw) -> int:
         return self.store.add("curiosity_seed", subject, subject, **kw)
@@ -77,6 +79,34 @@ class _Base(unittest.TestCase):
 
 
 class RenderBlockTests(_Base):
+    def test_seed_pair_stays_available_until_its_handling_fits(self) -> None:
+        fixture = _Fixture(self.store)
+        subjects = ("Quiet spaces in station sketches", "Reflections in tram windows")
+        ids = [self._seed(subject) for subject in subjects]
+        assembler = PromptAssembler(
+            self.db, persona_path=Path("data/persona/aiko_companion.txt"), recent_window=20,
+        )
+        assembler.set_inner_life_providers(curiosity_seeds=lambda: self._render(fixture))
+        for budget, preview, included, counts in (
+            (500, True, True, [0, 0]),
+            (30, False, False, [0, 0]),
+            (500, False, True, [1, 1]),
+        ):
+            assembler._handling_notes_budget_chars = budget
+            _, telemetry = assembler.assemble_with_budget(
+                "sketchbook", "I spent the afternoon sketching.", context_window=32000,
+                response_budget=512, preview=preview,
+            )
+            for subject in subjects:
+                self.assertEqual(telemetry.system_prompt.count(subject.lower()), int(included),
+                                 (subject, telemetry.surfacing_trace[-1]["claims"],
+                                  telemetry.provider_outcomes.get("curiosity_seeds")))
+            self.assertEqual("Let their new story lead" in telemetry.system_prompt, included)
+            self.assertEqual([self.store.get(cue_id).surfaced_count for cue_id in ids], counts)
+            if not included:
+                self.assertEqual(telemetry.surfacing_trace[-1]["declines"]["curiosity_seeds_block"],
+                                 "handling_budget")
+
     def test_empty_when_disabled(self) -> None:
         self._seed("tea ritual")
         self.assertEqual(

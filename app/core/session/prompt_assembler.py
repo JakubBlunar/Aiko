@@ -4152,6 +4152,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # adding a hoisted block needs no edit here. Must stay below every
         # block that can claim a handling note.
         handling_omissions = self._handling_bundle_omissions(locals())
+        if "curiosity_seeds_block" in handling_omissions:
+            system_parts[curiosity_seeds_slot] = ""
+            curiosity_seeds_block = ""
         if "interest_drift_block" in handling_omissions:
             system_parts[interest_drift_slot] = ""
             interest_drift_block = ""

@@ -1065,6 +1065,10 @@ CUE_POLICIES: dict[str, CuePolicy] = {
             ttl_hours=336.0,
             handling_section="Quiet curiosity:",
             block="curiosity_seeds_block",
+            essential_handling=(
+                "Let their new story lead. Bring up a curiosity only if it adds something "
+                "and its premise still holds. Leave answered questions alone."
+            ),
         ),
     )
 }

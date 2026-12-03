@@ -67,6 +67,10 @@ class SurfaceAttempt:
         self.declines.update(dict.fromkeys(repeated, "cross_lane"))
         return repeated
 
+    def claim_for_block(self, owner: object, cue_id: int, block: str) -> SurfaceClaim | None:
+        claim = self.claims.get((id(owner), cue_id))
+        return claim if claim and block in claim.blocks else None
+
     def record_transformation(self, block: str, original: str, rendered: str) -> None:
         """Bind a trusted assembly transformation to its staged source cue."""
         for claim in self.claims.values():

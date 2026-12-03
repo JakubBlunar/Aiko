@@ -1381,7 +1381,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
         if self._question_balance_suppressed():
             return ""
         from app.core.proactive.cue_quality import seed_usable
+        from app.core.session.surfacing_attempt import current_attempt
 
+        attempt = current_attempt.get()
         rendered: list[str] = []
         for _ in range(2):
             row = self.take_pool_cue(
@@ -1414,6 +1416,11 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                         line += f"\n  Connection: {why}"
             if isinstance(value, str) and value:
                 line += f"\n  What it could add: {value}"
+            if attempt is not None:
+                claim = attempt.claim_for_block(self, row.id, "curiosity_seeds_block")
+                if claim is not None:
+                    # The displayed topic is normalized and may also be shortened.
+                    claim.rendered_blocks["curiosity_seeds_block"] = line
             rendered.append(line)
         if not rendered:
             return ""

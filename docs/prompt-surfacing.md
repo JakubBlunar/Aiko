@@ -551,7 +551,11 @@ override companion-file versions; changes to either file invalidate the split.
 
 P50's default is 5,000 characters. The pilot reserves compact correction,
 repair and delivery constraints, plus `CuePolicy.essential_handling` for the
-two topical-share types. Optional long notes drop first. A pilot cue whose
+topical-share types, second thoughts, calendar anticipation and quiet curiosity.
+Quiet curiosity can offer two distinct seeds. They share one handling note,
+and both stay available if the note cannot fit. Each seed's formatted line
+retains its own cue ID even when its topic changes case or is shortened.
+Optional long notes drop first. A pilot cue whose
 essential note cannot fit is omitted without spending its pooled claim.
 Protected constraints may exceed a deliberately tiny budget. Other notes keep
 the existing largest-first policy, including its final-note floor; the lead-in

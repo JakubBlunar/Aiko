@@ -287,6 +287,12 @@ class CuePoolMixin:
             # Relevance only chooses among admissible moves. A cosine (or debug
             # force) must not override source validity or conversational eligibility.
             nonlocal eligibility_filtered
+            if cue_type == "curiosity_seed" and attempt is not None and cue_id is None:
+                # The seed renderer draws twice. A staged first pick is still pending
+                # in SQLite until the final prompt commits. Keep other routes eligible.
+                if attempt.claim_for_block(self, row.id, "curiosity_seeds_block"):
+                    eligibility_filtered += 1
+                    return False
             if cue_type == "curiosity_seed" and seed_turn:
                 from app.core.proactive.curiosity_answer import hold_seed_for_turn
 
