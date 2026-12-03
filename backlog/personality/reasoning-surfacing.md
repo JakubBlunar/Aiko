@@ -370,6 +370,18 @@ handling space, an unrelated preview, a real topic change, and a declined cue
 whose text matches a correction. Ordinary conversation can still tell us whether
 the admitted suggestions sound natural.
 
+**3 Dec local chat replay.** `python -m scripts.optional_story_replay --seed 71`
+and seed 97 exercised the real assembler and cue pool with the local
+`baytout3/qwen3.5-uncensored:9b` model and fictional SQLite histories. All six
+pivot replies followed Mira's news about her sister's pigeon. The shared-interest
+cue expired on a clean pivot, while the two mixed handoffs still admitted it
+because the opening sentence mentioned the theatre. Neither mixed reply used
+the cue. The four stay replies added a visual or narrative idea for the boat
+scene. One suggested a distant silhouette and another considered what the boat
+was waiting for. Some pivot replies asked whether the sister filmed the event
+after Mira said she had sent a video. Its existence was established, its
+authorship was open. These are two decodes of one fictional occasion.
+
 ### RS5. Commit T3 accounting from complete final evidence bundles
 
 **3 Dec: partially implemented.** Memory entries have source-specific clipping
