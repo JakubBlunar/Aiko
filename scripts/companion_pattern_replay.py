@@ -363,9 +363,10 @@ def main():
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--embedding", default="qwen3-embedding:0.6b")
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--section", choices=("all", "preferences", "curiosity", "extraction",
-                                              "occasions", "occasion-links", "shorthand"),
-                        default="all")
+    parser.add_argument("--section", default="all", choices=(
+        "all", "preferences", "curiosity", "extraction", "occasions", "occasion-links",
+        "shorthand", "rituals",
+    ))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -378,6 +379,10 @@ def main():
         moment = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
         with timephrase.scoped_now(lambda: moment):
             report = {"model": args.model, "embedding": args.embedding, "seed": args.seed}
+            if args.section in {"all", "rituals"}:
+                from scripts.ritual_feedback_replay import ritual_replay
+
+                report["rituals"] = ritual_replay(root, client, embeddings)
             if args.section in {"all", "shorthand"}:
                 report["shorthand"] = shorthand_replay(root, client, embeddings)
             if args.section in {"all", "preferences"}:

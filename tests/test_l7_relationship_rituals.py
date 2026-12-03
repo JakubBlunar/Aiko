@@ -352,6 +352,39 @@ def _group(member_ids, *, vibe="playful", weekday="Friday"):
 
 
 class ProposerTests(unittest.TestCase):
+    def test_scoped_invitation_recognizes_the_occasion_without_naming_the_gesture(self):
+        from app.core.concepts.concept_applicability import applicability_state, current_contexts
+
+        scope = {"version": 1, "occasion": True,
+                 "contexts": [{"name": "paper boat launch"}, {"name": "boat launch"}]}
+        for turn, fits in (
+            ("The paper boat is ready. Here goes the launch!", True),
+            ("Launching the boat in three, two, one!", True),
+            ("Want to look at the new recipe book?", False),
+            ("I'm not launching the boat.", False),
+            ("Imagine we held a paper boat launch.", False),
+        ):
+            actual = applicability_state(scope, current_contexts(turn, scope=scope))
+            self.assertEqual(actual == "matched", fits, turn)
+
+    def test_invitations_require_citations_on_three_days_for_creation_and_reinforcement(self):
+        from app.core.concepts.proposers import ExistingConcept
+
+        days = ["2026-01-03", "2026-01-03", "2026-01-05", "2026-01-08", "2026-01-10"]
+        members = tuple(rg.MomentLite(i, "A small request", "warm", None, day, "At rehearsal")
+                        for i, day in enumerate(days, 1))
+        group = rg.RitualGroup((1, 2, 3, 4, 5), "warm", None, members, True)
+        for action in ({"label": "A welcome send-off"}, {"reinforces_id": 42}):
+            for ids, expected in (([], []), ([1, 2, 3], []), ([1, 3, 99], []),
+                                  ([1, 3, 4], ["1", "3", "4"])):
+                item = {**action, "group_index": 0, "evidence_memory_ids": ids,
+                        "occasion_terms": ["rehearsal"]}
+                ctx, _ = _ctx(lambda system, user, proposal=item: {"concepts": [proposal]})
+                out = propose_relationship_ritual(
+                    ctx, groups=[group], existing=[ExistingConcept(id=42, label="A send-off")],
+                )
+                self.assertEqual([mid for c in out for _, mid in c.evidence], expected)
+
     def test_prompt_shows_group_annotation(self) -> None:
         ctx, calls = _ctx(_ritual_responder)
         out = propose_relationship_ritual(ctx, groups=[_group([11, 12, 13])])

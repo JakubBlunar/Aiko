@@ -394,6 +394,7 @@ class SynthesisRoutingMixin:
                 }
                 output = _match_output(proposal, outputs)
                 if (proposal.kind != "communication_style"
+                        and not (proposal.applicability or {}).get("occasion")
                         and output.get("applicability") is not None):
                     from app.core.concepts.concept_applicability import parse_applicability
 
@@ -558,6 +559,16 @@ class SynthesisRoutingMixin:
                 raise ValueError("evidence source vanished")
             if "$memory" in value:
                 return row
+            from app.core.concepts.ritual_grouping import feedback_member
+            from app.core.memory.observation_receipts import receipt_sources_current
+
+            if (row.metadata or {}).get("interaction_feedback_id"):
+                feedback = feedback_member(row)
+                if feedback is None or not receipt_sources_current(
+                    row.metadata.get("moment_evidence"), self._memory_store,
+                ):
+                    raise ValueError("interaction feedback no longer current")
+                return feedback
             moment = moment_from_memory(row)
             if moment is None:
                 raise ValueError("evidence is no longer a shared moment")

@@ -77,6 +77,20 @@ class MomentSignalForwardingTests(unittest.TestCase):
         self.assertFalse(seen["gift_signal"])
         self.assertFalse(seen["promise_kept_signal"])
 
+    def test_user_feedback_can_open_review_without_an_assistant_reaction(self) -> None:
+        host = _Host()
+        for text, expected in (
+            ("I really like when you hum while we pack up.", True),
+            ("You forgot the wave before rehearsal.", True),
+            ("I still did not get my little send-off.", True),
+            ("The conductor forgot her baton.", False),
+            ("Time for our rehearsal.", False),
+        ):
+            host._maybe_schedule_moment_llm_job(
+                user_text=text, assistant_text="Okay", raw_assistant_text="Okay", milestone=None,
+            )
+            self.assertEqual(host._moment_detector.should_run_kwargs["feedback_signal"], expected)
+
     def test_does_not_read_instance_flags(self) -> None:
         # Even if the (already-cleared) instance flags are False, an
         # explicit True kwarg must win — proving the scheduler no longer

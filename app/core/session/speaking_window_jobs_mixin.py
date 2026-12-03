@@ -392,13 +392,17 @@ class SpeakingWindowJobsMixin:
             return
 
         try:
-            from app.core.relationship.shared_moment_extractor import detect_moment_reaction_tags
+            from app.core.relationship.shared_moment_extractor import (
+                detect_moment_reaction_tags, interaction_feedback,
+            )
 
             reaction_signal = bool(
                 detect_moment_reaction_tags(raw_assistant_text or "")
             )
+            feedback_signal = interaction_feedback(user_text)
         except Exception:
             reaction_signal = False
+            feedback_signal = False
 
         gift_signal = bool(gift_signal)
         promise_kept_signal = bool(promise_kept_signal)
@@ -407,6 +411,7 @@ class SpeakingWindowJobsMixin:
         try:
             should = detector.should_run_llm(
                 reaction_signal=reaction_signal,
+                feedback_signal=feedback_signal,
                 milestone_signal=milestone_signal,
                 gift_signal=gift_signal,
                 promise_kept_signal=promise_kept_signal,
@@ -421,21 +426,19 @@ class SpeakingWindowJobsMixin:
         session_key = self.session_key
         history_window = 10
 
-        def _history_provider() -> list[Any]:
-            try:
-                rows = self._chat_db.get_messages(session_key, limit=history_window)
-            except Exception:
-                return []
-            return [r for r in rows if r.role in ("user", "assistant")]
+        # A queued job may run after the conversation has moved on.
+        rows = self._chat_db.get_messages(session_key, limit=history_window)
+        history = [r for r in rows if r.role in ("user", "assistant")]
 
         def _job(_stop_flag: Any) -> None:
             if _stop_flag is not None and _stop_flag.is_set():
                 return
             try:
                 detector.maybe_run_llm(
-                    history_provider=_history_provider,
+                    history_provider=lambda: history,
                     now_monotonic=time.monotonic(),
                     reaction_signal=reaction_signal,
+                    feedback_signal=feedback_signal,
                     milestone_signal=milestone_signal,
                     gift_signal=gift_signal,
                     promise_kept_signal=promise_kept_signal,

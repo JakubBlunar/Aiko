@@ -260,6 +260,15 @@ def current_contexts(user_text: str, snapshot: Any = None, *, scope: Any = None)
     ):
         return set()
     direct = context_names(user_text, names=names)
+    if scope and scope.get("occasion") and not _NONASSERTION.search(user_text or ""):
+        # A learned activity can be phrased in a different order ("the rehearsal
+        # is about to start" vs "start of rehearsal"). Require all its content words.
+        words = occasion_words(user_text)
+        if not re.search(r"\b(?:not|never|no longer|instead of)\b", user_text or "", re.I):
+            for name in names:
+                anchors = occasion_words(name)
+                if anchors and anchors <= words:
+                    direct.add(name)
     if any(re.search(r"\b(?:not|stop|done|finished|no longer)\b[^.!?]{0,35}\b"
                      + re.escape(name) + r"\b", user_text or "", re.I) for name in names):
         return set()
@@ -280,6 +289,16 @@ def current_contexts(user_text: str, snapshot: Any = None, *, scope: Any = None)
     return context_names(str(getattr(state, "shared_activity", "") or ""), names=names)
 
 
+def occasion_words(text):
+    from app.core.memory.echo_detector import STOPWORDS
+
+    return {word.removesuffix("ing") if len(word) > 5 and word.endswith("ing")
+            else word.removesuffix("s") for word in re.findall(r"[a-z]{3,}", (text or "").lower())
+            if word not in STOPWORDS and word not in {
+                "before", "after", "during", "while", "together", "each", "every", "going",
+            }}
+
+
 def scope_sources_valid(scope: Any, memories: Any) -> bool:
     """A deleted or edited qualifier cannot keep authorizing a scoped rule."""
     if not scope_key(scope) or memories is None:
@@ -295,6 +314,12 @@ def scope_sources_valid(scope: Any, memories: Any) -> bool:
                 or (citation.get("source_revision")
                     and citation["source_revision"] != memory_revision(row))):
             return False
+        if scope.get("occasion"):
+            from app.core.memory.observation_receipts import receipt_sources_current
+
+            evidence = (row.metadata or {}).get("moment_evidence")
+            if not evidence or not receipt_sources_current(evidence, memories):
+                return False
     return True
 
 
@@ -309,10 +334,12 @@ def applicability_state(scope: Any, contexts: set[str], *, sources_valid: bool =
         return "outside_validity"
     if not sources_valid:
         return "source_changed"
-    if len(contexts) != 1:
-        return "unknown_context"
     applies = {item["name"] for item in scope.get("contexts", [])}
     excludes = {item["name"] for item in scope.get("exceptions", [])}
+    if scope.get("occasion") and contexts & applies and not contexts & excludes:
+        return "matched"
+    if len(contexts) != 1:
+        return "unknown_context"
     if contexts & excludes:
         return "exception"
     return "matched" if contexts <= applies else "other_context"
@@ -329,4 +356,23 @@ def scope_hint(scope: Any) -> str:
         hint += "; from " + start
     if end:
         hint += "; before " + end
+    if scope.get("occasion_example"):
+        hint += ". " + scope["occasion_example"]
     return hint
+
+
+def occasion_example(scope, memories):
+    """Keep the original direction of an invitation when a short label loses it."""
+    for citation in scope["contexts"]:
+        row = memories.get(citation["memory_id"])
+        if row is None:
+            continue
+        meta = row.metadata or {}
+        for source in (meta.get("moment_evidence") or {}).get("sources", []):
+            quote = source.get("quote", "")
+            if (source.get("message_id") == meta.get("interaction_feedback_id")
+                    and source.get("role") == "user" and 4 <= len(quote) <= 200):
+                stamp = timephrase.parse_iso(source.get("source_at"))
+                if stamp:
+                    return f'On {stamp.astimezone().date()} they told you: “{quote}”'
+    return ""

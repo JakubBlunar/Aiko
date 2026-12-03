@@ -2112,7 +2112,9 @@ class ConceptSynthesisWorker(
 
         rows = self._memory_store.iter_by_kind("shared_moment")
         count = len(rows)
-        if count < self._ritual_min_moments:
+        feedback_rows = ([m for m in rows if (m.metadata or {}).get("interaction_feedback_id")]
+                         if spec.kind == "ritual" else [])
+        if count < self._ritual_min_moments and len(feedback_rows) < self._ritual_group_min_size:
             stats[dirty_key] = False
             return []
         max_id = max((int(m.id) for m in rows), default=0)
@@ -2132,6 +2134,21 @@ class ConceptSynthesisWorker(
         if not is_dirty:
             return []
 
+        feedback = None
+        feedback_max = max((m.id for m in feedback_rows), default=0)
+        if feedback_rows:
+            from app.core.memory.observation_receipts import receipt_sources_current
+            from app.core.memory.recall_records import owned
+
+            owner = self._user_id_provider() if self._user_id_provider else ""
+            rows = [m for m in rows if not (m.metadata or {}).get("interaction_feedback_id")]
+            if force or feedback_max != (prev or {}).get("feedback_max"):
+                recent = sorted((m for m in feedback_rows if owned(m.source_session, owner)),
+                                key=lambda m: m.id, reverse=True)[:64]
+                current = [m for m in recent if m.metadata.get("moment_evidence")
+                           and receipt_sources_current(m.metadata["moment_evidence"],
+                                                       self._memory_store)]
+                feedback = _rg.feedback_group(current, self._ritual_group_min_size)
         moments = [
             mi
             for mi in (_rg.moment_from_memory(m) for m in rows)
@@ -2142,19 +2159,19 @@ class ConceptSynthesisWorker(
             min_size=self._ritual_group_min_size,
             similarity=self._ritual_group_similarity,
         )[: self._max_ritual_groups]
+        if feedback is not None:
+            groups = [feedback, *groups][:self._max_ritual_groups]
 
         # Always advance the watermark, even when nothing grouped: otherwise an
         # unchanged, ungroupable corpus would re-run (and re-call the LLM)
         # every idle tick.
-        self._save_sigs(sig_key, {"count": count, "max_id": max_id})
-        if not groups:
-            return []
-
-        return spec.propose(
+        proposals = spec.propose(
             ctx,
             groups=groups,
             existing=self._existing_for(spec),
-        )
+        ) if groups else []
+        self._save_sigs(sig_key, {"count": count, "max_id": max_id, "feedback_max": feedback_max})
+        return proposals
 
     # ── shared-arc pass (L29a) ──────────────────────────────────────────
 

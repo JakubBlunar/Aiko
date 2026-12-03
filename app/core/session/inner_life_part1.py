@@ -2030,9 +2030,19 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 contexts = current_contexts(user_text, snapshot, scope=scope)
                 state = applicability_state(scope, contexts)
                 memory_store = getattr(self, "_memory_store", None)
+                if scope and scope.get("occasion") and (
+                    state != "matched" or memory_store is None
+                ):
+                    return False
                 if (scope and memory_store is not None
                         and not scope_sources_valid(scope, memory_store)):
                     state = "source_changed"
+                if scope and scope.get("occasion"):
+                    if state == "source_changed":
+                        return False
+                    from app.core.concepts.concept_applicability import occasion_example
+
+                    scope = {**scope, "occasion_example": occasion_example(scope, memory_store)}
                 style_states[cid] = state
                 style_scopes[cid] = scope
                 if cid in preferences.keys and state == "other_context":
@@ -3690,9 +3700,10 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             )
         return (
             f"Rituals and little patterns you and {name} have fallen into over "
-            "time — the recurring things the two of you do together (let them "
-            "warm your tone when one comes around; lean into them naturally, "
-            "never announce them as a fact, and let them keep evolving):"
+            "time. When the occasion is actually happening, a small response they "
+            "have welcomed is yours to offer, vary or leave quiet. Their earlier "
+            "wish tells you what mattered to them on that occasion. Call it a "
+            "promise only if you actually promised. Follow what they want now:"
         )
 
     @staticmethod

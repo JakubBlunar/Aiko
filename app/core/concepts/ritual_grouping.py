@@ -82,6 +82,9 @@ class MomentLite:
     text: str
     vibe: str
     weekday: str | None
+    feedback_day: str = ""
+    summary: str = ""
+    source_revision: str = ""
 
 
 @dataclass(slots=True, frozen=True)
@@ -92,10 +95,51 @@ class RitualGroup:
     dominant_vibe: str
     weekday_hint: str | None
     members: tuple[MomentLite, ...]
+    invitations: bool = False
 
     @property
     def size(self) -> int:
         return len(self.member_ids)
+
+
+def feedback_member(row: Any) -> MomentLite | None:
+    """Only dated, cited user feedback can support a recurring invitation."""
+    meta = row.metadata or {}
+    if not meta.get("interaction_feedback_id") or meta.get("when_basis") != "cited_exchange_time":
+        return None
+    from app.core.infra import timephrase
+    from app.core.concepts.concept_support import memory_revision
+
+    receipt = next((s for s in (meta.get("moment_evidence") or {}).get("sources", [])
+                    if s.get("message_id") == meta["interaction_feedback_id"]
+                    and s.get("role") == "user"), None)
+    if not receipt:
+        return None
+    stamp = timephrase.parse_iso(receipt.get("source_at"))
+    if stamp is None:
+        return None
+    line = timephrase.format_memory_line(row) + f' | speaker=user: "{receipt["quote"]}"'
+    return MomentLite(row.id, line, meta.get("vibe", "general"), None,
+                      stamp.astimezone().date().isoformat(), meta["what"], memory_revision(row))
+
+
+def feedback_group(rows, min_days: int) -> RitualGroup | None:
+    # A small comparison set, not evidence that every wish is the same. The
+    # proposer has to select specific matching occurrences from what it sees.
+    members = sorted((m for row in rows if (m := feedback_member(row))),
+                     key=lambda m: (m.feedback_day, m.id), reverse=True)
+    chosen = []
+    seen_days = set()
+    for member in members:
+        if member.feedback_day not in seen_days:
+            chosen.append(member)
+            seen_days.add(member.feedback_day)
+        if len(chosen) == 8:
+            break
+    if len(chosen) < max(3, min_days):
+        return None
+    chosen.extend([m for m in members if m not in chosen][:8 - len(chosen)])
+    return RitualGroup(tuple(m.id for m in chosen), "general", None, tuple(chosen), True)
 
 
 def moment_from_memory(mem: Any) -> MomentInput | None:

@@ -17,6 +17,7 @@ evening never becomes a "ritual".
 from __future__ import annotations
 
 from collections.abc import Sequence
+import re
 
 from app.core.concepts.proposers.base import (
     CandidateProposal,
@@ -24,6 +25,7 @@ from app.core.concepts.proposers.base import (
     ProposerContext,
     ProposerSpec,
     clamp01,
+    coerce_id_list,
     format_existing,
     resolve_reinforces,
 )
@@ -56,6 +58,18 @@ def _system(user_name: str, assistant_name: str) -> str:
         "genuinely recurs. Only propose a ritual when the moments really are "
         "the same recurring thing; if a group is just unrelated moments that "
         "happen to cluster, skip it.\n"
+        "- For a group marked USER FEEDBACK, compare the occasions separately. "
+        "Look for the same welcome response in the same situation on separate days. "
+        f"In the label write who welcomed what from whom and on what occasion, "
+        f"using both names ({user_name} and {assistant_name}). A title naming only "
+        "the activity loses who might initiate it. Frame it as an open possibility. "
+        "A wish is evidence of what was wanted even if it did not happen. "
+        "A bare time of day, reversed roles, a retelling or a one-off exception "
+        "does not establish this pattern. If later feedback withdraws it, abstain. "
+        "Cite only the matching member IDs in evidence_memory_ids. In occasion_terms "
+        "copy one to three short activity or situation phrases from their summaries "
+        "that could identify the occasion even without mentioning the gesture. "
+        "Choose a distinctive noun or activity like 'rehearsal', not 'before' or 'together'.\n"
         "- These are warm impressions of the relationship, held lightly -- "
         "not stated facts. Do not name something you would announce ('we "
         "always do X').\n"
@@ -68,13 +82,19 @@ def _system(user_name: str, assistant_name: str) -> str:
         "- If no group is a genuine recurring ritual, return an empty list. "
         "Do not invent.\n\n"
         'Return JSON only: {"concepts": [ '
-        '{"label": str, "group_index": int, "rationale": str, '
+        '{"label": str, "group_index": int, "occasion_terms": [str], '
+        '"evidence_memory_ids": [int,...], "rationale": str, '
         '"confidence": number 0..1}  '
-        'OR  {"reinforces_id": int, "group_index": int, "rationale": str} ]}'
+        'OR  {"reinforces_id": int, "group_index": int, "occasion_terms": [str], '
+        '"evidence_memory_ids": [int,...], '
+        '"rationale": str} ]}'
     )
 
 
 def _group_block(index: int, group: RitualGroup) -> str:
+    if group.invitations:
+        return (f"GROUP [{index}] USER FEEDBACK (separate exchanges, compare before linking):\n"
+                + "\n".join(f"  - [{m.id}] {m.feedback_day} | {m.text}" for m in group.members))
     bits = [f"vibe: {group.dominant_vibe}"]
     if group.weekday_hint:
         bits.append(f"usually {group.weekday_hint}")
@@ -86,6 +106,30 @@ def _group_block(index: int, group: RitualGroup) -> str:
     if group.size > _MAX_MEMBERS_SHOWN:
         lines.append(f"  ... and {group.size - _MAX_MEMBERS_SHOWN} more")
     return head + "\n" + "\n".join(lines)
+
+
+def _invitation_scope(terms, members, cited):
+    from app.core.concepts.concept_applicability import occasion_words, scope_key
+
+    if not isinstance(terms, list) or not 1 <= len(terms) <= 3:
+        return None
+    contexts = {}
+    for term in terms:
+        if not isinstance(term, str) or not occasion_words(term):
+            continue
+        name = term.strip().lower()
+        if not 3 <= len(name) <= 60:
+            continue
+        for member in members:
+            if member.id not in cited:
+                continue
+            match = re.search(r"\b" + re.escape(name) + r"\b", member.summary, re.I)
+            if match:
+                contexts[name] = {"name": name, "quote": match[0], "memory_id": member.id,
+                                  "source_revision": member.source_revision}
+                break
+    scope = {"version": 1, "occasion": True, "contexts": list(contexts.values())}
+    return scope if scope_key(scope) else None
 
 
 def propose_relationship_ritual(
@@ -122,7 +166,20 @@ def propose_relationship_ritual(
         group = by_index.get(gi)
         if group is None:
             continue
-        evidence = [("memory", str(mid)) for mid in group.member_ids]
+        member_ids = group.member_ids
+        scope = None
+        if group.invitations:
+            cited = set(coerce_id_list(item.get("evidence_memory_ids")))
+            if not cited.issubset(member_ids):
+                continue
+            days = {m.feedback_day for m in group.members if m.id in cited and m.feedback_day}
+            if len(days) < max(3, ctx.min_sources):
+                continue
+            scope = _invitation_scope(item.get("occasion_terms"), group.members, cited)
+            if scope is None:
+                continue
+            member_ids = tuple(mid for mid in member_ids if mid in cited)
+        evidence = [("memory", str(mid)) for mid in member_ids]
 
         rationale = str(item.get("rationale") or "").strip()
         reinforces = resolve_reinforces(item.get("reinforces_id"), existing_ids)
@@ -137,6 +194,7 @@ def propose_relationship_ritual(
                     subject="relationship",
                     evidence_model="set",
                     reinforces_id=reinforces,
+                    applicability=scope,
                 )
             )
             continue
@@ -158,6 +216,7 @@ def propose_relationship_ritual(
                 kind="ritual",
                 subject="relationship",
                 evidence_model="set",
+                applicability=scope,
             )
         )
     return proposals

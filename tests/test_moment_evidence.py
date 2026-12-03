@@ -12,6 +12,7 @@ from app.core.relationship.moment_evidence import admit
 from app.core.relationship.shared_moment_extractor import SharedMomentCandidate
 from app.core.relationship.shared_moments import SharedMomentsStore
 from app.core.relationship.anniversary import pick_anniversary
+from app.core.concepts.ritual_grouping import feedback_group
 
 
 @pytest.fixture
@@ -31,6 +32,68 @@ def candidate(mid, text="The cookie jar joke made me laugh.", scope="exchange"):
         "claims": [{"text": "We laughed about the cookie jar.",
                     "evidence": [{"message_id": mid, "quote": text}]}], "event_scope": scope,
     })
+
+
+def test_reminders_are_distinct_by_source_and_recurrence_needs_separate_days(setup):
+    db, store, moments, _, _ = setup
+    words = "I was hoping for your wave before rehearsal."
+    for day in (1, 1, 2, 3):
+        mid = db.add_message("robin:stage", "user", words)
+        db.execute_commit("UPDATE messages SET created_at=? WHERE id=?",
+                          (f"2026-01-{day:02d}T12:00:00+00:00", mid))
+        value = candidate(mid, words)
+        value.evidence["claims"][0]["text"] = "Robin was hoping for a wave before rehearsal."
+        assert admit(value, [db.get_message_row(mid)])
+        saved = moments.add_from_candidate(value, source_session="robin:another-window")
+        assert saved is not None
+        assert store.get(saved.id).source_session == "robin:stage"
+        assert moments.add_from_candidate(value) is None
+        group = feedback_group(store.iter_by_kind("shared_moment"), 3)
+        assert (group is not None) == (day == 3)
+    assert len(group.members) == 4
+    assert all(words in m.text for m in group.members)
+
+
+def test_worker_admits_feedback_with_occasion_and_current_dependencies(setup, monkeypatch):
+    from app.core.concepts import concept_synthesis_worker as synthesis
+    from app.core.concepts.concept_store import ConceptStore
+    from app.core.concepts.proposers.relationship_ritual import SPEC
+    from tests.test_concept_synthesis_worker import WorkerHarness
+
+    db, store, moments, _, _ = setup
+    ids = []
+    words = "You forgot the little wave before rehearsal."
+    for day in (4, 6, 8):
+        mid = db.add_message("robin:stage", "user", words)
+        db.execute_commit("UPDATE messages SET created_at=? WHERE id=?",
+                          (f"2026-01-{day:02d}T12:00:00+00:00", mid))
+        value = candidate(mid, words)
+        value.evidence["claims"][0]["text"] = "Robin missed the wave before rehearsal."
+        assert admit(value, [db.get_message_row(mid)])
+        ids.append(moments.add_from_candidate(value).id)
+    proposal = {"label": "Robin has welcomed a wave from Aiko before rehearsal",
+                "group_index": 0, "confidence": 0.8, "evidence_memory_ids": ids,
+                "occasion_terms": ["rehearsal"]}
+    h = WorkerHarness(lambda *_: {"concepts": [proposal]}, clusters=[], self_memories=[],
+                      user_id_provider=lambda: "robin")
+    concepts = ConceptStore(db)
+    h.worker._memory_store = store
+    h.worker._concept_store = concepts
+    monkeypatch.setattr(synthesis, "CONCEPT_PROPOSERS", (SPEC,))
+    stats = h.worker.run()
+    assert stats["added"] == 1, stats
+    learned, = concepts.list_by(kind="ritual", subject="relationship")
+    scope = concepts.applicability.get(learned.concept_id)
+    assert scope["contexts"][0]["name"] == "rehearsal"
+    assert {e.src_id for e in concepts.evidence_of(learned.concept_id)} == set(map(str, ids))
+    assert not h.worker.run()["ritual_dirty"]
+    from app.core.concepts.concept_applicability import occasion_example, scope_sources_valid
+
+    assert scope_sources_valid(scope, store)
+    assert words in occasion_example(scope, store)
+    anchor = store.get(scope["contexts"][0]["memory_id"]).metadata["interaction_feedback_id"]
+    assert db.update_message_content(anchor, "I meant to wave to my neighbor.")
+    assert not scope_sources_valid(scope, store)
 
 
 def test_only_supporting_lines_establish_exchange_time_and_stored_claims(setup):

@@ -44,6 +44,7 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 from app.core.relationship.shared_moment_extractor import (
     SharedMomentCandidate,
+    interaction_feedback,
     normalise_vibe,
 )
 from app.core.infra import timephrase
@@ -227,8 +228,20 @@ class SharedMomentsStore:
 
             if not receipt_sources_current(moment_evidence, self._memory_store):
                 return None
+            receipts = moment_evidence["sources"]
+            sessions = {s["session_id"] for s in receipts}
+            if len(sessions) != 1:
+                return None
+            source_session = sessions.pop()
             meta["moment_evidence"] = moment_evidence
             meta["when_basis"] = moment_evidence["when_basis"]
+            feedback_ids = [s["message_id"] for s in receipts
+                            if s["role"] == "user" and interaction_feedback(s["quote"])]
+            if feedback_ids and meta["when_basis"] == "cited_exchange_time":
+                # Similar wishes on separate occasions are independent evidence. A retry
+                # citing the same user turn is still just one observation.
+                meta["interaction_feedback_id"] = min(feedback_ids)
+                meta["admission_key"] = f"shared_moment:feedback:{min(feedback_ids)}"
             if moment_evidence.get("event_scope") == "shared_virtual":
                 meta["memory_origin"] = {"version": 1, "subject": "relationship",
                     "mode": "virtual_event", "writer": "moment_detector", "domain": "virtual"}
@@ -246,7 +259,7 @@ class SharedMomentsStore:
             # earlier moment doesn't silently absorb the new one. The LLM
             # detector still goes through normal dedupe because it can fire
             # multiple times in a single warm conversation.
-            skip_dedupe=source in {"manual", "tag"},
+            skip_dedupe=source in {"manual", "tag"} or "interaction_feedback_id" in meta,
             # Schema v8: shared moments are deliberate relational
             # anchors (manual / inline tag / LLM-detector). Anchor in
             # long_term so anniversaries can fire years later. Pinned

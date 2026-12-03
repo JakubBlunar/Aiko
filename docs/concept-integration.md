@@ -17,6 +17,19 @@ subject. Rephrasings of the same source and scope contribute one preference
 note. Its wording comes from the current user receipts, or from the stored
 note for older memories with a literal activity qualifier.
 
+The shared-moment detector can review a user's reminder about a missed or
+welcomed response under its usual turn and cooldown limits. A saved exchange
+keeps the original speaker, quote and occasion. Reprocessing the same cited
+reminder has one admission key. Similar reminders on later days can each
+supply their own evidence. During relationship-ritual synthesis, Aiko can
+compare up to eight such exchanges and cite a matching subset spanning at
+least three days. A wish can establish what someone welcomed while leaving
+open whether the gesture happened. Active ritual concepts enter ordinary
+chat through topical selection when the conversation matches an occasion
+phrase grounded in a cited memory. A short dated quote can remind her who
+welcomed the response and who initiated it. Aiko decides whether a familiar gesture
+fits the current invitation, including when someone changes their mind.
+
 Every deriver / background worker / prompt-time consumer reads concepts
 through a single facade — [`ConceptView`](../app/core/concepts/concept_view.py)
 — never through `ConceptStore` directly, and never by re-resolving evidence

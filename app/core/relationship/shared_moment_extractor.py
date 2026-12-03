@@ -188,7 +188,10 @@ def _build_llm_prompt(user_display_name: str = "the user") -> str:
         f"{name} (her user). Decide whether this turn contains a genuine "
         '"shared moment" worth remembering: a flash of laughter, tenderness, '
         "pride, a small victory, something tender that mattered. Casual "
-        "chat is NOT a shared moment.\n"
+        "chat is NOT a shared moment. A reminder can show what someone welcomed or "
+        "missed in this exchange. Keep the occasion, who wanted whom to do what, and "
+        "whether it happened. Leave frequency open. A logistical oversight alone "
+        "does not make a shared moment.\n"
         "\n"
         "Return ONE JSON object on a single line:\n"
         "{\n"
@@ -196,7 +199,10 @@ def _build_llm_prompt(user_display_name: str = "the user") -> str:
         f"    \"summary\": \"<short prose, under 25 words, written about *you and {name}*>\",\n"
         "    \"vibe\": \"<one of: warm | playful | tender | proud | silly | "
         "milestone | gift | comfort | victory | creative | vulnerable | "
-        "general>\"\n"
+        "general>\",\n"
+        '    "event_scope": "exchange|shared_virtual|recalled_event",\n'
+        '    "claims": [{"text": "<supported clause>", "evidence": '
+        '[{"message_id": 1, "quote": "<exact words>"}]}]\n'
         "  }\n"
         "}\n"
         "\n"
@@ -310,6 +316,19 @@ _MOMENT_REACTION_TAGS: frozenset[str] = frozenset({
 
 _REACTION_TAG_RE = re.compile(r"\[\[reaction:([a-z][a-z0-9_]{0,30})\]\]", re.IGNORECASE)
 
+# Expressions of a missed or welcomed response are invitations to *review*
+# the exchange. Its meaning and whether to save it still belong to the detector.
+_INTERACTION_FEEDBACK = re.compile(
+    r"\b(?:you (?:forgot|skipped|missed)|please stop|let's skip|I don't want you to|"
+    r"I (?:was hoping (?:for|you)|"
+    r"(?:really )?(?:like|love|miss) (?:it )?when you|still (?:haven't|didn't|did not) get))\b",
+    re.I,
+)
+
+
+def interaction_feedback(text: str) -> bool:
+    return bool(_INTERACTION_FEEDBACK.search((text or "").replace("’", "'")))
+
 
 def detect_moment_reaction_tags(text: str) -> set[str]:
     """Return the set of moment-candidate reaction tags found in ``text``.
@@ -407,6 +426,7 @@ class MomentDetector:
         gift_signal: bool,
         promise_kept_signal: bool,
         now_monotonic: float,
+        feedback_signal: bool = False,
     ) -> bool:
         """Cheap gate before scheduling the LLM call."""
         # Cadence: at least ``min_turn_gap`` user turns since last run.
@@ -424,6 +444,7 @@ class MomentDetector:
         # At least one moment-worthy signal must be present.
         if not (
             reaction_signal
+            or feedback_signal
             or milestone_signal
             or gift_signal
             or promise_kept_signal
@@ -440,10 +461,12 @@ class MomentDetector:
         milestone_signal: bool,
         gift_signal: bool,
         promise_kept_signal: bool,
+        feedback_signal: bool = False,
     ) -> SharedMomentCandidate | None:
         """Run the LLM call if gates pass. Returns the candidate (or None)."""
         if not self.should_run_llm(
             reaction_signal=reaction_signal,
+            feedback_signal=feedback_signal,
             milestone_signal=milestone_signal,
             gift_signal=gift_signal,
             promise_kept_signal=promise_kept_signal,
@@ -508,6 +531,15 @@ class MomentDetector:
                         + "\n\n"
                         + timephrase.STORED_TEXT_TIME_RULE
                         + "\n" + RULE
+                        + ("\nThe recent user turn may tell you a particular response "
+                           "mattered to them. If so, preserve that one exchange, including a "
+                           "welcome gesture even if nobody performed it. Use one short claim "
+                           "naming who wanted what from whom and on what occasion. In its "
+                           "evidence copy the user's whole feedback clause, including the "
+                           "words expressing the wish. If the occasion was named in a nearby "
+                           "turn, cite that turn too. Skip generic thanks and unrelated "
+                           "oversights. Put event_scope and claims INSIDE moment."
+                           if feedback_signal else "")
                     ),
                 },
                 {"role": "user", "content": block},

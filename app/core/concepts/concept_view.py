@@ -572,11 +572,14 @@ class ConceptView:
         return not scope or (applicability_state(scope, set()) not in NONCURRENT_SCOPE_STATES
                              and scope_sources_valid(scope, self._memory_store))
 
-    def _scoped_user_style(self, concept: Concept) -> bool:
+    def _requires_current_occasion(self, concept: Concept) -> bool:
+        kind = getattr(concept, "kind", "")
+        scoped_style = kind == "communication_style" and getattr(concept, "subject", "") == "user"
+        if not scoped_style and kind != "ritual":
+            return False
         ledger = getattr(self._store, "applicability", None)
-        return (getattr(concept, "kind", "") == "communication_style"
-                and getattr(concept, "subject", "") == "user"
-                and ledger is not None and bool(ledger.get(concept.concept_id)))
+        scope = ledger.get(concept.concept_id) if ledger is not None else None
+        return bool(scope and (scoped_style or scope.get("occasion")))
 
     def hypotheses(
         self,
@@ -629,7 +632,7 @@ class ConceptView:
         floor = float(min_sim)
         out: list[tuple["Concept", float]] = []
         for concept, sim in pairs:
-            if float(sim) < floor or self._scoped_user_style(concept):
+            if float(sim) < floor or self._requires_current_occasion(concept):
                 continue
             sources = int(getattr(concept, "distinct_source_count", 0) or 0)
             if sources < int(min_sources):
@@ -692,7 +695,7 @@ class ConceptView:
 
         scored: list[tuple["Concept", float]] = []
         for concept in rows:
-            if self._scoped_user_style(concept):
+            if self._requires_current_occasion(concept):
                 continue
             sources = int(getattr(concept, "distinct_source_count", 0) or 0)
             if sources < int(min_sources):
