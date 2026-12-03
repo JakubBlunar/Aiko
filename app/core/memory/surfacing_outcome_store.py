@@ -74,9 +74,8 @@ log = logging.getLogger("app.surfacing_outcome_store")
 ITEM_KIND_CONCEPT = "concept"
 ITEM_KIND_MEMORY = "memory"
 ITEM_KIND_CLUSTER = "cluster"
-# G4. Identified by NAME rather than row id -- there is no integer cue
-# registry anywhere in the codebase. Cue rows carry ``item_id = 0`` and a
-# non-NULL ``item_key``; see the schema comment in ``chat_database.py``.
+# G4. item_key names the cue family. A confirmed pool row supplies item_id;
+# zero preserves historical and family-only exposures without an item join.
 ITEM_KIND_CUE = "cue"
 
 # The engagement label that counts as "this landed". K14's other buckets

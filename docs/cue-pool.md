@@ -395,6 +395,11 @@ actually present.
 
 ## Cues chosen at render time (the surface-time ledger)
 
+In the conversation outcome ledger, `item_key` identifies the cue family.
+When the final prompt commits a pooled cue, `item_id` identifies that pool
+row. Family-only and historical exposures use zero. A settled engagement
+label describes the next turn. It does not establish that Aiko voiced the cue.
+
 Everything above assumes a worker drafted the cue in advance and the
 prompt merely claims one. The gap-return family cannot work that way.
 Their arming event carries no content — `_pending_turning_over_seconds`

@@ -2263,8 +2263,8 @@ class PostTurnHelpersMixin(HypothesisResolveMixin, DebugOverridesHostMixin):
         have been settled -- unsettled forever, in the one column the
         feature exists to fill.
 
-        Cues are name-keyed (``item_key``); there is no integer cue registry
-        anywhere in the codebase. No echo verdict is attached: a cue is an
+        The family is name-keyed (``item_key``). A final committed pool claim
+        also identifies its row. No echo verdict is attached: a cue is an
         instruction to Aiko ("you can ask how it went"), not a remembered
         item she might quote, so echo has no meaning and NULL reads
         correctly as "not applicable".
@@ -2283,12 +2283,13 @@ class PostTurnHelpersMixin(HypothesisResolveMixin, DebugOverridesHostMixin):
             carry.extend(
                 SurfacedItem(
                     item_kind=ITEM_KIND_CUE,
-                    item_id=0,
+                    item_id=row_id,
                     item_key=str(cue),
                     lane="cue",
                     surface_reason="cue",
                 )
                 for cue in sorted(decisions.surfaced)
+                for row_id in sorted(decisions.pool_ids.get(cue) or {0})
             )
             self._last_surfaced_items = carry
         except Exception:

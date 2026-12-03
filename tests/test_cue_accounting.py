@@ -1126,6 +1126,28 @@ class WiringTests(unittest.TestCase):
         )
         self.assertEqual(self.fx.ledger.count(), 0)
 
+    def test_only_final_committed_pool_ids_join_the_outcome_rows(self):
+        host = _Host(self.fx, _pending_turning_over_seconds=60.0)
+        host._snapshot_armed_cues()
+        def claim(row_id, state="committed", block="initiative_block"):
+            return dict(cue_type="forward_curiosity", cue_id=row_id, state=state, blocks=[block])
+
+        telemetry = SimpleNamespace(
+            block_chars={"initiative_block": 80, "turning_over_block": 42},
+            surfacing_trace=[{"claims": [claim(7)]}, {"claims": [
+                claim(8, "omitted"), claim(9), claim(9), claim(10), claim(12, block="absent"),
+            ]}],
+        )
+        host._record_cue_decisions(assistant_message_id=11, telemetry=telemetry)
+        self.fx.ledger.add_many(11, host._last_surfaced_items)
+        rows = self.fx.db._get_conn().execute(
+            "SELECT item_key, item_id, echoed FROM surfacing_outcomes ORDER BY item_key, item_id"
+        )
+        self.assertEqual([tuple(row) for row in rows], [
+            ("forward_curiosity", 9, None), ("forward_curiosity", 10, None),
+            ("turning_over", 0, None),
+        ])
+
     def test_a_cue_only_turn_still_settles(self) -> None:
         # The regression the carry ordering exists to prevent: on a turn
         # with a cue but no concepts or memories, a direct second insert

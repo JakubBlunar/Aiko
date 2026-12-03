@@ -1301,6 +1301,8 @@ class CueTurnDecisions:
     surfaced: set[str] = field(default_factory=set)
     # cue -> reason, for armed cues that did not surface.
     declined: dict[str, str] = field(default_factory=dict)
+    # A family may have more than one committed pool row on this turn.
+    pool_ids: dict[str, set[int]] = field(default_factory=dict)
 
     def rows(self) -> list[tuple[str, str, str]]:
         """``(cue, outcome, reason)`` for every armed cue.
@@ -1369,11 +1371,17 @@ def decisions_from_block_chars(
     direct = {cue for cue in CUE_SPECS if _rendered(cue)}
     claims = final_claims or []
     tracked = {claim.get("cue_type") for claim in claims}
-    committed = {
-        claim.get("cue_type") for claim in claims
-        if claim.get("state") == "committed"
-        and any(chars.get(block, 0) > 0 for block in claim.get("blocks", []))
-    } & set(CUE_SPECS)
+    committed = set()
+    pool_ids: dict[str, set[int]] = {}
+    for claim in claims:
+        cue = claim.get("cue_type")
+        if (cue not in CUE_SPECS or claim.get("state") != "committed"
+                or not any(chars.get(block, 0) > 0 for block in claim.get("blocks", []))):
+            continue
+        committed.add(cue)
+        row_id = claim.get("cue_id")
+        if type(row_id) is int and row_id > 0:
+            pool_ids.setdefault(cue, set()).add(row_id)
     surfaced = (direct - tracked) | committed
     gap_winner = next(
         (cue for cue in GAP_CUE_ORDER if cue in surfaced & direct), "",
@@ -1415,6 +1423,7 @@ def decisions_from_block_chars(
         armed=set(armed) | surfaced,
         surfaced=surfaced,
         declined=declined,
+        pool_ids=pool_ids,
     )
 
 
