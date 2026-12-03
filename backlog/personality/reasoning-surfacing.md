@@ -364,6 +364,12 @@ stance selection. In the two-turn walking example the complete hunch kept the
 question queued. Clipping the evidence on the next turn allowed that same
 question to surface. The broader RS4 admission pilot remains open.
 
+The same pilot now covers quiet curiosity and follow-ups to an answered shared
+interest. Isolated prompt tests cover two distinct curiosity seeds, insufficient
+handling space, an unrelated preview, a real topic change, and a declined cue
+whose text matches a correction. Ordinary conversation can still tell us whether
+the admitted suggestions sound natural.
+
 ### RS5. Commit T3 accounting from complete final evidence bundles
 
 **3 Dec: partially implemented.** Memory entries have source-specific clipping

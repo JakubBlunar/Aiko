@@ -777,6 +777,10 @@ CUE_POLICIES: dict[str, CuePolicy] = {
             handling_section="When an answer advances a shared interest:",
             block="interest_continuation_block",
             substance=2,
+            essential_handling=(
+                "Their answer stands. Share what it changes only if it adds to the subject "
+                "they are still exploring. You can leave the thought unspoken."
+            ),
         ),
         CuePolicy(
             "calendar_anticipation", inventory_target=2, ttl_hours=48.0,

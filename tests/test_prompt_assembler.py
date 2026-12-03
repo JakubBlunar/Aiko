@@ -165,6 +165,69 @@ class ProviderOutcomeTests(unittest.TestCase):
             self.assertEqual(_BLOCK_TIER_OF["media_context_block"], "T6_detectors")
             self.assertNotIn("media_context_block", OPTIONAL_OFFER_BLOCKS)
 
+    def test_shared_interest_respects_the_current_story_in_preview_and_on_commit(self) -> None:
+        from app.core.proactive.cue_store import CueStore
+        from app.core.session.conversation_situation_mixin import ConversationSituationMixin
+        from app.core.session.cue_pool_mixin import CuePoolMixin
+
+        with _TempDb() as db:
+            store = CueStore(db)
+
+            class Host(ConversationSituationMixin, CuePoolMixin):
+                _cue_store = store
+                session_key = "studio"
+
+                def _topic_rank_inputs(self, user_text):
+                    return [1.0, 0.0], 0.5
+
+            host = Host()
+            cue = "The smaller room makes the shorter portrait lens worth considering."
+            cue_id = store.add("interest_continuation", "portrait lenses", cue,
+                               payload={"session_id": host.session_key})
+            foreign = "A thought from the other conversation."
+            foreign_id = store.add("interest_continuation", "portrait lens framing", foreign,
+                                   payload={"session_id": "other"}, embedding=[1.0, 0.0])
+            assembler = _make_assembler(db, persona_text="Persona.")
+            assembler.set_inner_life_providers(
+                interest_continuation=host._render_interest_continuation_block,
+            )
+            for text, budget, preview, included, count in (
+                ("I got tickets to the festival!", 500, True, False, 0),
+                ("Back to portrait lenses.", 30, False, False, 0),
+                ("Back to portrait lenses.", 500, True, True, 0),
+                ("Back to portrait lenses.", 500, False, True, 1),
+            ):
+                assembler._handling_notes_budget_chars = budget
+                _, telemetry = assembler.assemble_with_budget(
+                    host.session_key, text, context_window=32000, response_budget=512,
+                    preview=preview,
+                )
+                self.assertEqual(cue in telemetry.system_prompt, included)
+                self.assertNotIn(foreign, telemetry.system_prompt)
+                self.assertIsNotNone(store.available(foreign_id))
+                self.assertEqual("Their answer stands" in telemetry.system_prompt, included)
+                self.assertEqual(store.get(cue_id).surfaced_count, count)
+                if count == 0:
+                    self.assertIsNotNone(store.available(cue_id))
+                if budget == 30:
+                    self.assertEqual(telemetry.surfacing_trace[-1]["declines"][
+                        "interest_continuation_block"], "handling_budget")
+
+            next_id = store.add("interest_continuation", "camera framing", "A different angle.",
+                                payload={"session_id": host.session_key})
+            assembler.assemble_with_budget(host.session_key, "I got tickets to the festival!",
+                                           context_window=32000, response_budget=512)
+            self.assertEqual(store.get(next_id).state, "expired")
+            refused_id = store.add("interest_continuation", "print sizes", "Try a larger print.",
+                                   payload={"session_id": host.session_key})
+            _, telemetry = assembler.assemble_with_budget(
+                host.session_key, "Let's drop the print sizes.", context_window=32000,
+                response_budget=512,
+            )
+            self.assertNotIn("Try a larger print.", telemetry.system_prompt)
+            self.assertEqual(store.get(refused_id).state, "expired")
+            self.assertIsNotNone(store.available(foreign_id))
+
     def test_completion_defers_optional_providers_before_consumption(self) -> None:
         with _TempDb() as db:
             calls = []

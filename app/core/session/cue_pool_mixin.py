@@ -166,6 +166,7 @@ class CuePoolMixin:
 
         attempt = current_attempt.get()
         seed_turn = user_text or (attempt.user_text if attempt is not None else "")
+        continuation_fits = None
         if cue_type == "interest_continuation" and store is not None:
             from app.core.conversation.conversation_situation import declines_interest
             from app.core.proactive.topic_match import topical
@@ -180,19 +181,17 @@ class CuePoolMixin:
             if not user_text:
                 return None
             session_key = str(getattr(self, "session_key", ""))
-            for candidate in store.pending(cue_type, limit=8):
-                if candidate.payload.get("session_id") != session_key:
-                    continue
-                if declines_interest(user_text) or not topical(candidate.subject, user_text)[0]:
-                    store.expire(candidate.id, evidence="interest_declined_or_topic_changed")
-            base_relevant = relevant
+            declined = declines_interest(user_text)
 
-            def relevant(payload):
-                return (
-                    payload.get("session_id") == session_key
-                    and (base_relevant is None or base_relevant(payload))
-                )
+            def continuation_fits(row):
+                return (row.payload.get("session_id") == session_key and not declined
+                        and topical(row.subject, user_text)[0])
 
+            if attempt is None or not attempt.preview:
+                for candidate in store.pending(cue_type, limit=8):
+                    if (candidate.payload.get("session_id") == session_key
+                            and not continuation_fits(candidate)):
+                        store.expire(candidate.id, evidence="interest_declined_or_topic_changed")
             force = False
         if cue_type == "forward_curiosity":
             original_source_valid = still_valid
@@ -287,6 +286,9 @@ class CuePoolMixin:
             # Relevance only chooses among admissible moves. A cosine (or debug
             # force) must not override source validity or conversational eligibility.
             nonlocal eligibility_filtered
+            if continuation_fits is not None and not continuation_fits(row):
+                eligibility_filtered += 1
+                return False
             if cue_type == "curiosity_seed" and attempt is not None and cue_id is None:
                 # The seed renderer draws twice. A staged first pick is still pending
                 # in SQLite until the final prompt commits. Keep other routes eligible.

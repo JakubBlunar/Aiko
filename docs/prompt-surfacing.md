@@ -551,7 +551,10 @@ override companion-file versions; changes to either file invalidate the split.
 
 P50's default is 5,000 characters. The pilot reserves compact correction,
 repair and delivery constraints, plus `CuePolicy.essential_handling` for the
-topical-share types, second thoughts, calendar anticipation and quiet curiosity.
+topical-share types, second thoughts, calendar anticipation, shared-interest
+follow-ups and quiet curiosity. A shared-interest follow-up can offer something
+the answer changes while the same conversation stays on that subject. A preview
+can withhold that follow-up. An actual pivot or refusal retires it.
 Quiet curiosity can offer two distinct seeds. They share one handling note,
 and both stay available if the note cannot fit. Each seed's formatted line
 retains its own cue ID even when its topic changes case or is shortened.
