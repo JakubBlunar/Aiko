@@ -13,15 +13,7 @@ import sys
 import threading
 import time
 
-from app.core.infra.crash_logging import (
-    configure_logging_full,
-    install_global_exception_hooks,
-    log_native_runtime_inventory,
-)
-from app.core.session.session_controller import SessionController
-from app.core.infra.settings import load_settings
-from app.web.runner import WebServerRunner
-from app.web.server import create_web_app
+from app.web.backend_source import pin_backend_source
 
 
 log = logging.getLogger("app.web")
@@ -93,6 +85,17 @@ def _apply_env_overrides(settings) -> None:
 
 
 def main() -> int:
+    pin_backend_source()
+    from app.core.infra.crash_logging import (
+        configure_logging_full,
+        install_global_exception_hooks,
+        log_native_runtime_inventory,
+    )
+    from app.core.infra.settings import load_settings
+    from app.core.session.session_controller import SessionController
+    from app.web.runner import WebServerRunner
+    from app.web.server import create_web_app
+
     install_global_exception_hooks()
     settings = load_settings()
     _apply_env_overrides(settings)

@@ -189,6 +189,11 @@ python -m app.web
 # (then open http://127.0.0.1:6275)
 ```
 
+The backend reads the Python source under `app/` once at startup. You can edit
+that code while Aiko is running. Chat and workers continue using the version
+they started with, including helpers first used later in a conversation.
+Restart the backend when you want those edits to take effect.
+
 The Python process boots:
 
 - The `SessionController` (chat, memory, RAG, tools).
