@@ -15,7 +15,24 @@ BOX_CONTEXT = "Shared keepsake box on the apartment bookshelf."
 def keepsake_direction(summary):
     return bool(re.search(r"\b(?:keepsakes?|shared memories|memories together|"
                           r"(?:save|keep|record|collect|preserve) (?:our|shared) "
-                          r"(?:moments|memories))\b", summary, re.I))
+                          r"(?:moments|memories)|(?:save|record|write down|preserve|"
+                          r"keep a (?:written )?record of) (?:the )?"
+                          r"(?:moments|memories|occasions) (?:that )?we(?:'ve)? "
+                          r"share(?:d)?)\b", summary, re.I))
+
+
+def selected_goal_box_context(session, want, *, include_note=False):
+    """Resolve the selected goal itself. Progress wording can mention any object."""
+    if want.source != "goal":
+        return ""
+    prefix, _, mid = want.source_ref.partition(":")
+    store = getattr(session, "_memory_store", None)
+    if prefix != "goal" or not mid.isdecimal() or store is None:
+        return ""
+    goal = store.get(int(mid))
+    if goal is None or goal.kind != "goal":
+        return ""
+    return box_context(session, goal.content, include_note=include_note)
 
 
 def box_context(session, summary, *, include_note=False):
@@ -30,15 +47,32 @@ def box_context(session, summary, *, include_note=False):
         context += f" Recorded step: slip #{item.state['keepsake_latest_note_id']} is in the box."
     if include_note:
         context = BOX_OFFER + " " + context
-        notes = world.read_keepsake_notes()["notes"]
+        page = world.read_keepsake_notes()
+        notes = page["notes"]
         if notes:
             latest = notes[0]
             excerpt = json.dumps(latest["text"], ensure_ascii=False)
             if latest["author"] == "aiko":
                 context += (f" To amend this slip use revise={slip_revision(latest)}. "
                             f"For a separate slip use distinct_from_note_id={latest['id']}.")
-            context += (f" Latest slip ({latest['author']}, {latest['created_at'][:10]}), "
-                        f"quoted as a record: {excerpt}.")
+                context += (f" Latest slip ({latest['author']}, {latest['created_at'][:10]}), "
+                            f"quoted as a record: {excerpt}.")
+            else:
+                author = getattr(session, "user_display_name", None) or "Your companion"
+                if len(notes) == 1 and page["next_before_id"] is None:
+                    return (f"{BOX_OFFER} {BOX_CONTEXT} The goal is a wish. The box already "
+                            f"contains exactly one note: {excerpt}, written by {author}. "
+                            "Where is the note just quoted? Inside the shared keepsake box "
+                            "on the apartment bookshelf. That is its complete location. "
+                            "You can leave it there and enjoy the conversation.")
+                inventory = ""
+                if page["next_before_id"] is None:
+                    inventory = f"Slips in the whole box: {len(notes)}."
+                return (f"{BOX_OFFER} {BOX_CONTEXT} You can simply enjoy a saved moment. "
+                        f"{inventory} {author}'s signed slip #{latest['id']}, dated "
+                        f"{latest['created_at'][:10]}, is inside that box and reads: {excerpt}. "
+                        "Inside the box on the bookshelf is its full known location. "
+                        "What sits beside it is unknown.")
         context += (" When you are enjoying or talking about a moment already on that slip, "
                     "respond to the conversation. If a new detail belongs to the same moment, "
                     "you can revise your own latest slip. A separate occasion can have its own.")

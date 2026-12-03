@@ -273,6 +273,27 @@ class _Host(InnerLifeProvidersMixin):
 
 
 class ProviderTests(unittest.TestCase):
+    def test_selected_goal_can_offer_a_topic_without_opening_its_box(self):
+        from app.core.goals.goal_conversation import BOX_CONTEXT, BOX_OFFER
+
+        now = datetime.now(timezone.utc)
+        goal = SimpleNamespace(id=7, kind="goal", content="Record the moments we share",
+                               metadata={}, created_at=now.isoformat())
+        state, _ = wl.add_want(wl.LedgerState(), text="Old wording", source="goal",
+                               source_ref="goal:7", kind="share", now=now, initial_pressure=.6)
+        host = _Host()
+        kv = {wl.KV_WANTS_LEDGER: wl.serialize(state)}
+        host._chat_db.kv_get = kv.get
+        host._goal_store = SimpleNamespace(list_active=lambda: [goal])
+        host._memory_store = SimpleNamespace(get=lambda mid: goal if mid == 7 else None)
+        host._world_store = SimpleNamespace(keepsake_box_item=lambda: SimpleNamespace(state={}))
+        block = host._render_topic_appetite_block()
+        self.assertIn(BOX_CONTEXT, block)
+        self.assertNotIn(BOX_OFFER, block)
+        host._topic_appetite_fired = False
+        kv["goal_invitation.handled.goal:7"] = now.isoformat()
+        self.assertEqual(host._render_topic_appetite_block(), "")
+
     def test_fires_once_then_latches(self) -> None:
         host = _Host()
         block = host._render_topic_appetite_block()

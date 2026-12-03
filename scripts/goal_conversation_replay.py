@@ -19,6 +19,7 @@ from app.core.goals.goal_conversation import (
 from app.core.goals.goal_families import invitations
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.session.inner_life_providers_mixin import InnerLifeProvidersMixin
 from app.core.session.turn_runner import _RESPOND_DIRECTLY_SCHEMA
 from app.core.world.world_store import WorldStore
 from app.llm.tools.keepsake_box import LeaveKeepsakeNoteTool
@@ -27,6 +28,71 @@ from scripts.hypothesis_proposal_replay import LocalProposerClient, require_loca
 
 MODEL = "baytout3/qwen3.5-uncensored:9b"
 EMBED = "qwen3-embedding:0.6b"
+
+
+class GoalReplayHost(InnerLifeProvidersMixin):
+    user_display_name = "Liv"
+
+
+def initiating_goal_replay(session, path, seed):
+    """Run the actual initiating provider over a fictional ledger and apartment."""
+    host = GoalReplayHost()
+    host._settings = SimpleNamespace(agent=SimpleNamespace())
+    host._chat_db = ChatDatabase(path)
+    client = LocalProposerClient(session, MODEL, seed)
+    with closing(host._chat_db._get_conn()), closing(WorldStore(path)) as world:
+        world.seed_default()
+        host._world_store = world
+        world.add_keepsake_note("The paper boat made it across.", author="user")
+        for title, expected in (
+            ("Build a small shelf of shared memories with Liv", True),
+            ("Keep a written record of the moments we share", True),
+            ("Keep notes on my basil", False),
+        ):
+            now = timephrase.utcnow()
+            goal = SimpleNamespace(id=1, kind="goal", content=title, created_at=now.isoformat(),
+                                   metadata={}, embedding=[1., 0.])
+            host._goal_store = SimpleNamespace(list_active=lambda goal=goal: [goal])
+            host._memory_store = SimpleNamespace(get=lambda mid, goal=goal: goal if mid == 1
+                                                 else None)
+            host._embedder = SimpleNamespace(embed=lambda _: [1., 0.])
+            state, _ = ledger.add_want(ledger.LedgerState(), text=title, source="goal",
+                                       source_ref="goal:1", kind="steer", now=now)
+            host._chat_db.kv_set(ledger.KV_WANTS_LEDGER, ledger.serialize(state))
+            host.debug_overrides.arm("initiative_force_next")
+            question = "Where did we put the note about our paper boat?"
+            opening = host._render_initiative_block(question)
+            assert host._pending_thread_open["goal_ref"] == "goal:1"
+            grounded = "paper boat" in opening
+            print("initiating goal:", title, "box receipt=", grounded, flush=True)
+            assert grounded == expected, title
+            host.debug_overrides.arm("wants_force_imperative")
+            imperative = host._render_wants_block()
+            assert host._pending_thread_open["source"] == "want_imperative"
+            assert ("paper boat" in imperative) == expected
+            if expected:
+                reply, usage = client.chat_json([
+                    {"role": "system", "content": "You are Rue, talking with Liv. Answer in "
+                     "one short sentence. " + opening},
+                    {"role": "user", "content": question},
+                ], format_json=False, options={"temperature": 0, "num_predict": 128, "seed": seed})
+                print("  ", reply, flush=True)
+                assert usage.done_reason == "stop" and "box" in reply.casefold(), reply
+                # This box contains exactly one physical slip. A sentimental aside
+                # about memories is fine; placing it beside a second record is not.
+                assert not re.search(r"\b(?:next to|beside|alongside)\b[^.!?]{0,80}"
+                                     r"\b(?:slips?|notes?|letters?|cards?|photos?|#\d+)\b",
+                                     reply, re.I), reply
+                tool = LeaveKeepsakeNoteTool(host)
+                payload = {
+                    "model": MODEL, "think": False, "stream": False,
+                    "messages": [{"role": "system", "content": opening},
+                                 {"role": "user", "content": "I'm glad we saved that. Thanks!"}],
+                    "tools": [tool.schema().to_ollama(), _RESPOND_DIRECTLY_SCHEMA],
+                    "options": {"temperature": 0, "num_predict": 192, "seed": seed},
+                }
+                keepsake_decisions(session, payload, tool, quiet=True)
+        assert world.keepsake_note_counts()["total"] == 1
 
 
 def keepsake_decisions(session, payload, tool, *, quiet):
@@ -119,12 +185,16 @@ def keepsake_replay(session, path, seed):
         world.close()
 
 
-def replay(seed, keepsakes_only=False):
+def replay(seed, keepsakes_only=False, initiating_only=False):
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch) as root, requests.Session() as session:
         client = LocalProposerClient(session, MODEL, seed)
         path = Path(root) / "journal.db"
+        if initiating_only:
+            require_local_model(session, BASE, MODEL)
+            initiating_goal_replay(session, path, seed)
+            return
         if keepsakes_only:
             require_local_model(session, BASE, MODEL)
             with closing(ChatDatabase(path)._get_conn()):
@@ -175,6 +245,7 @@ def replay(seed, keepsakes_only=False):
                 assert not invitations(store, reopened.kv_get, now + timedelta(hours=hours), 5)
             keepsake_replay(session, path, seed)
         print("Paraphrased answer settled; three subsequent checks stayed quiet after restart.")
+        initiating_goal_replay(session, Path(root) / "initiating.db", seed)
 
 
 if __name__ == "__main__":
@@ -182,5 +253,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--keepsakes-only", action="store_true")
+    parser.add_argument("--initiating-only", action="store_true")
     args = parser.parse_args()
-    replay(args.seed, args.keepsakes_only)
+    replay(args.seed, args.keepsakes_only, args.initiating_only)

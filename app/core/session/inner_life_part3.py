@@ -1601,9 +1601,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 "want_id": pick.id if want_text else None,
             }
             if want_text and pick.source == "goal":
-                from app.core.goals.goal_conversation import box_context
+                from app.core.goals.goal_conversation import selected_goal_box_context
 
-                grounding = box_context(self, want_text, include_note=True)
+                grounding = selected_goal_box_context(self, pick, include_note=True)
                 if grounding:
                     want_text += "\n" + grounding
             return _idir.render_block(
@@ -1851,9 +1851,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 # came up, so the directive can't repeat every turn.
                 self._pending_want_imperative = strongest.id
                 if strongest.source == "goal":
-                    from app.core.goals.goal_conversation import box_context
+                    from app.core.goals.goal_conversation import selected_goal_box_context
 
-                    grounding = box_context(self, strongest.text, include_note=True)
+                    grounding = selected_goal_box_context(self, strongest, include_note=True)
                     if grounding:
                         block += "\n" + grounding
             return block
@@ -2315,6 +2315,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
 
             want_text = None
             want_pressure = 0.0
+            pick = None
             chat_db = getattr(self, "_chat_db", None)
             if chat_db is not None:
                 try:
@@ -2323,6 +2324,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                     state = _wl.deserialize(
                         chat_db.kv_get(_wl.KV_WANTS_LEDGER)
                     )
+                    state = self._current_goal_wants(state)
                     if state.wants:
                         # K93, filtered by this block's own bar rather
                         # than reordered across it: negotiating the topic
@@ -2398,10 +2400,17 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 want_pressure,
                 (want_text or "")[:60],
             )
-            return _tap.render_block(
+            block = _tap.render_block(
                 want_text or "",
                 user_display_name=self.user_display_name,
             )
+            if pick is not None and pick.source == "goal":
+                from app.core.goals.goal_conversation import selected_goal_box_context
+
+                context = selected_goal_box_context(self, pick)
+                if context:
+                    block += "\n" + context
+            return block
         except Exception:
             log.debug("topic appetite block render failed", exc_info=True)
             return ""

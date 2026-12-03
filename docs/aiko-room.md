@@ -204,6 +204,14 @@ moment feels worth keeping. Read and write receipts include the number of saved
 slips in the entire box and each author's count across turns. Aiko can request
 only these counts without opening the slips. Older pages stay available as the box fills.
 
+When Aiko opens a conversation from a goal about recording shared moments,
+the goal points her to the existing box and its latest slip. A progress entry
+that mentions the box in passing does not give a different goal access to
+that slip. When she is only offering a possible change of topic, she gets
+the box's location and can leave the slip closed.
+For a latest slip signed by her companion, the initiating context names its
+author and reports a total when the returned page contains the whole box.
+
 Existing apartments get the box the next time the backend starts. The
 box stays on the bookshelf and can't be stored, discarded, or removed
 through the World controls. A room reset restores the box with its notes.

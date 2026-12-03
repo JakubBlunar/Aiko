@@ -19,6 +19,21 @@ completed story with an unrelated viewing detour and an explicit comparison
 whose outcome is the viewer's choice. Check future ordinary proposals for
 missed links where titles, aliases or pronouns need earlier dialogue.
 
+### Initiating goal and the existing box
+
+The original shared-memory wording already finds the bookshelf box in the
+current initiating provider. A fictional paraphrase about keeping a written
+record of shared moments missed it. A drawing goal could also acquire the
+box context merely by naming it in a progress note. The two initiating paths
+now resolve the selected goal's own record. A possible topic change checks
+current goal eligibility and carries a location without opening a slip.
+The 11986 trace identifies the rendered blocks by name and size. It cannot
+establish which goal was selected or what Aiko saw inside those blocks.
+In local replay both shared-moment goals found the existing box, thanking her
+caused no write and the basil goal received no slip. One location reply added
+“right where I left it.” The signed note establishes its author and location.
+It supplies no separate evidence of Aiko personally putting it there.
+
 ## What changed in ordinary use
 
 Two adjacent five-day windows, 23–27 November and 28 November–2 December

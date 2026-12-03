@@ -180,6 +180,13 @@ def test_goal_grounding_uses_the_world_and_only_an_active_invitation_opens_tools
     assert "box" in quiet and "paper boat" not in quiet and BOX_OFFER not in quiet
     offered = box_context(host, "Build shared memories together", include_note=True)
     assert BOX_OFFER in offered and "paper boat" in offered
+    store.add_keepsake_note("The paper boat was blue.", author="user")
+    signed = box_context(host, "Build shared memories together", include_note=True)
+    assert "Slips in the whole box: 2." in signed and "boat was blue" in signed
+    for n in range(10):
+        store.add_keepsake_note(f"Record {n}", author="user")
+    paged = box_context(host, "Build shared memories together", include_note=True)
+    assert "Slips in the whole box" not in paged and "Record 9" in paged
     tools = ["leave_keepsake_note", "read_keepsake_notes", "get_time"]
     decision = should_run_tool_pass("That made me smile.", tools,
                                     context=GateContext(keepsake_offer=True))
@@ -187,6 +194,27 @@ def test_goal_grounding_uses_the_world_and_only_an_active_invitation_opens_tools
     assert select_active_tool_names(decision, tools) == set(tools[:2])
     edit = should_run_tool_pass("Can you amend your last slip?", tools, context=GateContext())
     assert "world" in edit.matched
+
+
+def test_selected_goal_resolves_its_own_object_before_reading_a_slip(room):
+    from types import SimpleNamespace
+    from app.core.goals.goal_conversation import selected_goal_box_context
+
+    world, _ = room
+    world.add_keepsake_note("The paper boat made it across.", author="user")
+    rows = {1: SimpleNamespace(kind="goal", content="Write down the occasions that we shared"),
+            2: SimpleNamespace(kind="goal", content="Finish the bookshelf drawing")}
+    host = SimpleNamespace(_world_store=world, _memory_store=SimpleNamespace(get=rows.get))
+    for ref, text, expect in (
+        ("goal:1", "A different way to remember it", True),
+        ("goal:2", "Reported step: sketched the shared keepsake box", False),
+        ("goal:3", "Keep shared memories", False),
+        ("seed:1", "Keep shared memories", False),
+    ):
+        want = SimpleNamespace(source="goal", source_ref=ref, text=text)
+        context = selected_goal_box_context(host, want, include_note=True)
+        assert ("paper boat" in context) == expect
+        assert ("exactly one note" in context) == expect
 
 
 def test_only_latest_own_slip_can_be_revised_and_stale_edits_never_append(room):
