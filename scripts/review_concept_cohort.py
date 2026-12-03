@@ -9,7 +9,8 @@ import argparse
 import hashlib
 import json
 import sqlite3
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
+from itertools import islice
 from pathlib import Path
 
 from app.core.infra import timephrase
@@ -17,21 +18,35 @@ from app.core.infra import timephrase
 FIELDS = ("supported", "distinct", "scope_correct", "natural_register")
 
 
-def select_sample(rows, *, limit=24, seed="ordinary-use-v1"):
+def _interleave(groups):
+    remaining = deque(iter(group) for group in groups)
+    while remaining:
+        group = remaining.popleft()
+        try:
+            row = next(group)
+        except StopIteration:
+            continue
+        yield row
+        remaining.append(group)
+
+
+def select_sample(rows, *, limit=24, seed="ordinary-use-v1", sampling="subject-first"):
     groups = defaultdict(list)
     for row in rows:
         groups[(row["subject"], row["kind"], row["status"])].append(dict(row))
     for group in groups.values():
         group.sort(key=lambda row: hashlib.sha256(f"{seed}:{row['id']}".encode()).hexdigest())
-    result = []
-    while groups and len(result) < limit:
-        for key in sorted(list(groups)):
-            result.append(groups[key].pop(0))
-            if not groups[key]:
-                del groups[key]
-            if len(result) >= limit:
-                break
-    return result
+    strata = sorted(groups)
+    if sampling == "legacy":
+        stream = _interleave(groups[key] for key in strata)
+    elif sampling == "subject-first":
+        by_subject = defaultdict(list)
+        for key in strata:
+            by_subject[key[0]].append(groups[key])
+        stream = _interleave(_interleave(group) for group in by_subject.values())
+    else:
+        raise ValueError(f"Unknown sampling method: {sampling}")
+    return list(islice(stream, max(0, limit)))
 
 
 def _source(conn, kind, ident):
@@ -87,7 +102,8 @@ def score_annotations(sample, annotations):
     return report
 
 
-def collect(conn, *, since, until=None, limit=24, seed="ordinary-use-v1", annotations=None):
+def collect(conn, *, since, until=None, limit=24, seed="ordinary-use-v1", annotations=None,
+            sampling="subject-first"):
     until = until or timephrase.utcnow().isoformat()
     rows = conn.execute(
         "SELECT id,label,rationale,subject,kind,status,created_at,promoted_at,"
@@ -96,7 +112,7 @@ def collect(conn, *, since, until=None, limit=24, seed="ordinary-use-v1", annota
         "AND status IN ('active','candidate')",
         (since, until),
     ).fetchall()
-    sample = select_sample(rows, limit=limit, seed=seed)
+    sample = select_sample(rows, limit=limit, seed=seed, sampling=sampling)
     for row in sample:
         edges = conn.execute(
             "SELECT src_type,src_id FROM concept_edges WHERE dst_type='concept' "
@@ -115,7 +131,10 @@ def collect(conn, *, since, until=None, limit=24, seed="ordinary-use-v1", annota
         "since": since, "until": until, "seed": seed,
         "eligible": len(rows), "sampled": len(sample),
         "strata": dict(Counter(f"{r['subject']}/{r['kind']}/{r['status']}" for r in sample)),
-        "selection": "deterministic round-robin by subject/kind/status; not prevalence-weighted",
+        "sampling": sampling,
+        "eligible_subjects": dict(Counter(r["subject"] for r in rows)),
+        "sampled_subjects": dict(Counter(r["subject"] for r in sample)),
+        "selection": "deterministic stratified sample; not prevalence-weighted",
         "scoreboard": score_annotations(sample, annotations or {}),
         "limits": "Direct evidence only; excerpts and cluster labels are not proof of entailment "
                   "or independent support. No unjudged item is scored as correct.",
@@ -130,6 +149,7 @@ def main():
     parser.add_argument("--until")
     parser.add_argument("--limit", type=int, default=24)
     parser.add_argument("--seed", default="ordinary-use-v1")
+    parser.add_argument("--sampling", choices=("subject-first", "legacy"), default="subject-first")
     parser.add_argument("--annotations", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -142,7 +162,7 @@ def main():
         conn.execute("PRAGMA query_only=ON")
         report = collect(conn, since=args.since, until=args.until,
                          limit=max(1, min(args.limit, 100)),
-                         seed=args.seed, annotations=annotations)
+                         seed=args.seed, annotations=annotations, sampling=args.sampling)
     finally:
         conn.close()
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

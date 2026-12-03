@@ -218,6 +218,14 @@ and same-episode support audits remain open. No live memory was repaired.
 
 ### Surfacing pressure diagnostics
 
+For a source-linked sample by formation date, run
+`python -m scripts.review_concept_cohort --since YYYY-MM-DD --until YYYY-MM-DD --output PATH`.
+Use an end timestamp to include a full final day. The default rotates among
+subjects, then among kinds and statuses within each subject. Eligible and
+sampled subject counts accompany the annotations. Use `--sampling legacy`
+with the original dates, limit and seed to reproduce the earlier ordering on
+the same snapshot. Keep the report local because it contains original dialogue.
+
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.
 `rendering_clipped` distinguishes final text clipping from selection pressure.

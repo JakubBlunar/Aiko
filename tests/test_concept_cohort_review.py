@@ -24,6 +24,19 @@ def test_unjudged_or_outside_sample_annotations_do_not_inflate_quality():
         score_annotations([{"id": 1}], {"1": {"supported": "yes"}})
 
 
+def test_small_review_covers_each_subject_before_repeating_one():
+    rows = [{"id": i, "subject": subject, "kind": kind, "status": "active"}
+            for i, (subject, kind) in enumerate([
+                ("aiko", "identity"), ("aiko", "value"), ("aiko", "boundary"),
+                ("relationship", "tension"), ("user", "identity"), ("user", "identity"),
+            ])]
+    picked = select_sample(rows, limit=3)
+    assert [row["subject"] for row in picked] == ["aiko", "relationship", "user"]
+    assert select_sample(rows[::-1], limit=3) == picked
+    assert [r["id"] for r in select_sample(rows, limit=3, sampling="legacy")] == [2, 0, 1]
+    assert len({r["id"] for r in select_sample(rows, limit=10)}) == len(rows)
+
+
 def test_review_keeps_claim_and_original_speaker_separate_and_never_writes(tmp_path):
     from app.core.infra.chat_database import ChatDatabase
 

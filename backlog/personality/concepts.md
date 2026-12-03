@@ -135,6 +135,12 @@ L48 owns the overlapping plans in 13995/14095. L52 owns repeated use of
 counter-evidence on 14155. Keep the concrete premises for L46's equal-budget
 comparison when a viable higher-level candidate appears.
 
+The small-sample coverage slice is complete. On the 28 November–2 December
+cohort the old ten-row review selected ten Aiko claims. The subject-first
+review selected four Aiko, four user and both relationship claims. The
+171 eligible rows were otherwise identical. Precision still requires source
+judgment for each sampled claim.
+
 **Status: Open.** The
 [18 November review](../reviews/grounded-cognition-review-2026-11-18.md#3-check-what-the-concept-actually-adds)
 found active concepts with viable source IDs whose underlying text still added
