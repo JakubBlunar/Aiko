@@ -557,6 +557,9 @@ Protected constraints may exceed a deliberately tiny budget. Other notes keep
 the existing largest-first policy, including its final-note floor; the lead-in
 is additional. This is not yet mandatory-note coverage for every provider.
 
+Stance admission removes only the declined provider's prompt slot. A correction
+or selected cue keeps its place even when its wording matches a declined cue.
+
 ### Empty, replaced and retried are different
 
 - Disabled provider, missing store, stale source, no match, cadence hold,

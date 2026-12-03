@@ -4098,12 +4098,14 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 system_parts[tension_slot] = ""
         if self._stance_admission_provider is not None:
             offered = frozenset(name for name, text in _resolve_blocks(locals()) if text)
-            for block_name, block_text in (
-                ("interest_drift_block", interest_drift_block),
-                ("associative_wander_block", associative_wander_block),
-                ("second_thought_block", second_thought_block),
-                ("interest_continuation_block", interest_continuation_block),
-                ("calendar_anticipation_block", calendar_anticipation_block),
+            for block_name, block_text, slot in (
+                ("interest_drift_block", interest_drift_block, interest_drift_slot),
+                ("associative_wander_block", associative_wander_block, associative_wander_slot),
+                ("second_thought_block", second_thought_block, second_thought_slot),
+                ("interest_continuation_block", interest_continuation_block,
+                 interest_continuation_slot),
+                ("calendar_anticipation_block", calendar_anticipation_block,
+                 calendar_anticipation_slot),
             ):
                 if not block_text:
                     continue
@@ -4112,7 +4114,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 except Exception:
                     admitted = False
                 if not admitted:
-                    system_parts = ["" if part == block_text else part for part in system_parts]
+                    system_parts[slot] = ""
                     if block_name == "interest_drift_block":
                         interest_drift_block = ""
                     elif block_name == "second_thought_block":

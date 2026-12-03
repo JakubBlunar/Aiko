@@ -260,6 +260,35 @@ class ProviderOutcomeTests(unittest.TestCase):
                 {"state": "error", "error": "RuntimeError"},
             )
 
+    def test_declining_a_cue_preserves_identical_correction_and_selected_cue(self) -> None:
+        from app.core.proactive.cue_store import CueStore
+        from app.core.session.cue_pool_mixin import CuePoolMixin
+
+        with _TempDb() as db:
+            store = CueStore(db)
+
+            class Host(CuePoolMixin):
+                _cue_store = store
+
+            host = Host()
+            wording = "The open studio is on Saturday."
+            wander = store.add("associative_wander", "studio", wording)
+            assembler = _make_assembler(db, persona_text="Persona.")
+            assembler.set_inner_life_providers(
+                user_correction=lambda: wording,
+                interest_drift=lambda text: wording,
+                associative_wander=lambda text: host.take_pool_cue("associative_wander").text,
+                stance_admission=lambda offered, text, block: block == "associative_wander_block",
+            )
+            for preview in (True, False):
+                _, telemetry = assembler.assemble_with_budget(
+                    "s1", "studio", context_window=32000, response_budget=512, preview=preview,
+                )
+                self.assertEqual(telemetry.system_prompt.count(wording), 2)
+                self.assertEqual(telemetry.block_chars["interest_drift_block"], 0)
+                self.assertEqual(telemetry.block_chars["associative_wander_block"], len(wording))
+                self.assertEqual(store.get(wander).surfaced_count, 0 if preview else 1)
+
     def test_handling_budget_drops_only_the_optional_slot_when_text_matches(self) -> None:
         with _TempDb() as db:
             assembler = _make_assembler(db, persona_text="Authoritative shared wording.")
