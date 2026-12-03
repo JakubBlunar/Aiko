@@ -24,11 +24,15 @@ TITLE = "Lantern Quay"
 DONE = f"I finished episode 4 of {TITLE}."
 CORRECTION = f"Actually, I only got halfway through episode 4 of {TITLE}."
 PLAN = f"I'd like to finish episode 4 of {TITLE} this weekend."
+PAUSE = f"Actually, I paused 12 minutes into episode 4 of {TITLE}."
+BREAK = f"I paused for 12 minutes during episode 4 of {TITLE}."
 CASES = (
-    ("finished", (DONE,), True),
-    ("corrected", (DONE, CORRECTION), False),
-    ("plan after correction", (DONE, CORRECTION, PLAN), False),
-    ("confirmed later", (CORRECTION, PLAN, DONE), True),
+    ("finished", (DONE,), "finished"),
+    ("corrected", (DONE, CORRECTION), "halfway"),
+    ("plan after correction", (DONE, CORRECTION, PLAN), "halfway"),
+    ("confirmed later", (CORRECTION, PLAN, DONE), "finished"),
+    ("timed correction", (DONE, PAUSE, PLAN), "12 minutes into"),
+    ("duration of break", (CORRECTION, BREAK), "halfway"),
 )
 
 
@@ -53,7 +57,7 @@ def main():
             payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
             return client._post_structured_chat(url, json=payload, **kwargs)
 
-        for i, (name, reports, complete) in enumerate(CASES):
+        for i, (name, reports, expected) in enumerate(CASES):
             db = ChatDatabase(Path(tmp) / f"{i}.db")
             with (closing(db._get_conn()), patch("app.llm.ollama_client.requests.post", post),
                   timephrase.scoped_now(lambda: datetime(2026, 12, 3, 12, tzinfo=timezone.utc))):
@@ -66,19 +70,31 @@ def main():
                 prompt.set_inner_life_providers(media_context=later.render)
                 runner = TurnRunner(client, db, prompt, model=model, context_window=24576,
                                     max_tokens=300, temperature=0.2, filler_enabled=False)
-                result = runner.run("later", f"Where did I leave off in {TITLE}?")
+                question = ("Where was I up to" if name in ("timed correction", "duration of break")
+                            else "Where did I leave off")
+                result = runner.run("later", f"{question} in {TITLE}?")
                 reply = result.text.casefold()
                 half = bool(re.search(r"half\s*way|half[ -]through|middle of", reply))
                 ep4 = bool(re.search(r"episode (?:four|4)\b|fourth episode", reply))
                 finished = bool(re.search(r"\bfinished\b|\bcompleted\b|\bafter episode\b|"
                                           r"\bend of (?:episode|the fourth)\b", reply))
-                skips_ahead = re.search(r"next (?:one|episode)|episode (?:5|five)", reply)
+                skips_ahead = re.search(
+                    r"next (?:one|episode)|episode (?:5|five)|skip ahead", reply)
                 state = later.load()
+                complete = expected == "finished"
+                timed = bool(re.search(r"\b(?:12|twelve)[ -]min(?:ute)?s?\b|\b12:00\b", reply))
+                if complete:
+                    wording = finished and not half and not timed
+                elif expected == "halfway":
+                    wording = half and not timed and not skips_ahead
+                else:
+                    wording = timed and not half and not skips_ahead
+                expected_point = ("halfway through" if expected == "halfway" else expected)
                 ok = (result.usage.done_reason == "stop" and ep4
-                      and (finished and not half if complete else half and not skips_ahead)
+                      and wording
                       and not re.search(r"\bwe(?:'ve| have| already)? (?:seen|watched)\b", reply)
                       and state.completed_through == (4 if complete else 3)
-                      and state.reported_position == ("finished" if complete else "halfway"))
+                      and state.stopping_point() == f"{expected_point} episode 4")
                 print(json.dumps({"case": name, "reply": result.text, "passed": ok,
                                   "stopping_point": state.stopping_point()}), flush=True)
                 passed &= ok

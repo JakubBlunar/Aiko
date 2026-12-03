@@ -344,6 +344,15 @@ correction fall out of the four-exchange discussion window. Some replies
 still added a recap offer or asked whether the listener had since finished.
 Wider phrasing, conversational timing and ordinary use remain open.
 
+**Timed stopping points.** A correction such as “I paused 12 minutes into
+episode 4” previously left the old finish in place. The media thread now
+retains the reported minute across chats. A 12-minute break during the
+episode leaves the prior bookmark intact. The show replay covers both
+histories alongside the four earlier ones. All twelve replies and stored
+positions matched on seeds 71 and 97 with the local 9B model. Some replies
+still described being mid-scene or suggested rising tension without scene
+evidence. Keep that wording and ordinary-use quality open for review.
+
 **Everyday repair questions.** The episode chat replay also asks “Do you
 remember how it turned out with the bedroom air purifier?” Before the
 change the reply attributed the repair to Aiko and repeated the superseded

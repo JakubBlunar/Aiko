@@ -70,6 +70,7 @@ def test_media_thread_progress_correction_and_start_are_bounded() -> None:
 @pytest.mark.parametrize(("unit", "correction", "position"), [
     ("episode", "Actually, I only got halfway through", "halfway"),
     ("chapter", "I'm partway into", "partway"),
+    ("chapter", "I had to stop in the middle of", "partway"),
 ])
 def test_media_stopping_point_survives_correction_and_discussion(
     tmp_path, unit, correction, position,
@@ -126,6 +127,27 @@ def test_partial_media_report_needs_a_first_person_statement_and_matching_unit()
         "I'm halfway through track 2 of Amber Bay.",
     ), 2):
         assert project_thread(thread, text, i) == thread
+
+
+def test_timed_pause_keeps_the_reported_point_across_chats(tmp_path) -> None:
+    from app.core.conversation.media_thread import MediaThreadStore
+
+    db = ChatDatabase(tmp_path / "chat.db")
+    store = MediaThreadStore(db, "first", user_id="mira")
+    for text in ("I finished episode 4 of Amber Bay.",
+                 "Actually, I paused 12 minutes into episode 4 of Amber Bay.",
+                 "I might stop 23 minutes into episode 4 of Amber Bay.",
+                 "I paused for 30 minutes during episode 4 of Amber Bay.",
+                 "My sister paused 17 minutes into episode 4 of Amber Bay."):
+        store.record(db.add_message("first", "user", text))
+    later = MediaThreadStore(db, "later", user_id="mira")
+    question = "Where was I up to in Amber Bay?"
+    assert later.load().completed_through == 3
+    assert "12 minutes into episode 4" in later.render(question)
+    assert not later.render("Where was I up to in Amber Bay Nights?")
+    later.record(db.add_message("later", "user", "I finished episode 4 of Amber Bay."))
+    assert later.load().minutes_into is None
+    assert "finished episode 4" in later.render(question)
 
 
 def test_album_progress_tracks_only_confirmed_contiguous_listening(tmp_path) -> None:

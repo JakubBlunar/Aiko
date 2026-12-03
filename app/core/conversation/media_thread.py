@@ -17,12 +17,13 @@ _PROGRESS = re.compile(
     r"(?P<body>[^\n.!?]{1,160})(?:[.!?]|$)", re.IGNORECASE,
 )
 _PARTIAL_PROGRESS = re.compile(
-    r"^(?:actually[, ]+)?(?:i (?:only |just )?(?:got|stopped|made it|was|am)|i'm) "
-    r"(?:only |just )?(?P<position>halfway|partway) (?:through|into) "
+    r"^(?:actually[, ]+)?(?:i (?:only |just )?(?:got|stopped|paused|had to stop|made it|was|am)"
+    r"|i'm) (?:only |just )?(?:(?P<position>halfway|partway) (?:through|into)"
+    r"|in the middle of|(?P<minutes>[1-9]\d{0,2}) (?:minutes?|mins?) into) "
     r"(?P<body>[^\n.!?]{1,160})(?:[.!]|$)", re.I,
 )
 _STOPPING_POINT = re.compile(
-    r"^(?:where did i (?:leave off|stop) (?:in|with)|how far did i get (?:in|with)) "
+    r"^(?:where did i (?:leave off|stop)|how far did i get|where was i up to) (?:in|with) "
     r"(?P<title>[^\n.!?]{2,82}?)[?.!]*$", re.I,
 )
 _UNIT_FIRST = re.compile(
@@ -152,12 +153,16 @@ class MediaThread:
     source_session_id: str = ""
     # Older records carry only a spoiler ceiling and their recent discussion.
     reported_position: str = ""
+    minutes_into: int | None = None
 
     def stopping_point(self) -> str:
         if self.reported_position == "finished":
             return f"finished {self.unit} {self.completed_through}"
         if not self.reported_position:
             return ""
+        if self.minutes_into is not None:
+            minutes = "minute" if self.minutes_into == 1 else "minutes"
+            return f"{self.minutes_into} {minutes} into {self.unit} {self.completed_through + 1}"
         position = ("started" if self.reported_position == "started"
                     else f"{self.reported_position} through")
         return f"{position} {self.unit} {self.completed_through + 1}"
@@ -210,10 +215,16 @@ def project_thread(
         if same and previous.unit == unit else ()
     )
     position = "finished" if complete else "started"
+    minutes_into = None
     if partial:
-        position = partial["position"].lower()
+        if partial["minutes"]:
+            minutes_into = int(partial["minutes"])
+            position = "partway"
+        else:
+            position = (partial["position"] or "partway").lower()
     return MediaThread(title, unit, ceiling, source_message_id, exchanges=exchanges,
-                       reported_position=position if unit != "track" else "")
+                       reported_position=position if unit != "track" else "",
+                       minutes_into=minutes_into)
 
 
 def relevant(thread: MediaThread | None, user_text: str) -> bool:
@@ -281,6 +292,9 @@ class MediaThreadStore:
                 or not isinstance(thread.source_session_id, str)
                 or thread.reported_position not in ("", "finished", "started", "halfway", "partway")
                 or (thread.reported_position and thread.unit == "track")
+                or (thread.minutes_into is not None and (
+                    thread.reported_position != "partway" or type(thread.minutes_into) is not int
+                    or not 1 <= thread.minutes_into <= 999))
                 or any(
                     type(item.user_id) is not int or item.user_id <= 0
                     or (item.assistant_id is not None and type(item.assistant_id) is not int)
@@ -371,9 +385,10 @@ class MediaThreadStore:
             if point:
                 return ("[Shared media context]\n" + timephrase.today_anchor() +
                         f"\nLast reported progress for {thread.title}: {point}. "
-                        "Answer their direct question with the reported point. If they paused "
-                        "inside a part, that same part is where they could resume. Leave the "
-                        "next choice to them. Only their own experience is established here.")
+                        "Answer this bookmark question briefly with their reported position. "
+                        "A pause inside a part puts the bookmark inside that same part. "
+                        "Their next viewing or reading choice is theirs. Save suggestions, "
+                        "recaps and discussion questions for when they ask for those.")
         if (thread is None or not thread.active
                 or (thread == previous and not relevant(thread, user_text))):
             # A sample does not create a progress record. The ordinary reply may
