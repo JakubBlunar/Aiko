@@ -568,6 +568,10 @@ and both stay available if the note cannot fit. Each seed's formatted line
 retains its own cue ID even when its topic changes case or is shortened.
 Optional long notes drop first. A pilot cue whose
 essential note cannot fit is omitted without spending its pooled claim.
+This includes idle research excerpts and Aiko's dated reflections on her own
+feelings. The idle slot also carries thoughts from her activities. Only a
+pooled research excerpt brings the search-source guidance. Each distinct
+note costs its rendered length, including the blank line between notes.
 Protected constraints may exceed a deliberately tiny budget. Other notes keep
 the existing largest-first policy, including its final-note floor; the lead-in
 is additional. This is not yet mandatory-note coverage for every provider.

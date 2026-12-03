@@ -3620,12 +3620,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # how it went". Time-anchored, independent of the gap-cue
             # family, watermark-gated one-shot.
             system_parts.append(follow_up_block)
-        if growth_witness_block:
-            # K70: rare "you've grown since we met" cue. Sits right after
-            # the follow_up cue — both are watermark-gated cue-producer
-            # surfaces. NOT in the K16 suppression set (the grounding
-            # line carries no longitudinal-growth signal).
-            system_parts.append(growth_witness_block)
+        growth_witness_slot = len(system_parts)
+        system_parts.append(growth_witness_block)
         if self_callback_block:
             # K71: rare "close the loop on my own past" cue. Sits right
             # after the K70 growth-witness cue — both are watermark-gated
@@ -3848,11 +3844,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             system_parts.append(tease_ledger_block)
         curiosity_seeds_slot = len(system_parts)
         system_parts.append(curiosity_seeds_block)
-        if idle_seeds_block:
-            # H17: a thought sparked by her own idle life. Clusters right
-            # after the curiosity seeds — both are "things Aiko's been
-            # mulling on her own time" she can bring up if it fits.
-            system_parts.append(idle_seeds_block)
+        idle_seeds_slot = len(system_parts)
+        system_parts.append(idle_seeds_block)
         if knowledge_gaps_block:
             # F2: surface one "wondering about" bullet right after
             # agenda. Keeps the "things on Aiko's mind" cluster
@@ -4153,6 +4146,12 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # adding a hoisted block needs no edit here. Must stay below every
         # block that can claim a handling note.
         handling_omissions = self._handling_bundle_omissions(locals())
+        if "growth_witness_block" in handling_omissions:
+            system_parts[growth_witness_slot] = ""
+            growth_witness_block = ""
+        if "idle_seeds_block" in handling_omissions:
+            system_parts[idle_seeds_slot] = ""
+            idle_seeds_block = ""
         if "interest_continuation_block" in handling_omissions:
             system_parts[interest_continuation_slot] = ""
             interest_continuation_block = ""

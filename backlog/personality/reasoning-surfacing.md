@@ -370,6 +370,24 @@ handling space, an unrelated preview, a real topic change, and a declined cue
 whose text matches a correction. Ordinary conversation can still tell us whether
 the admitted suggestions sound natural.
 
+**3 Dec budget follow-up.** A pooled search excerpt or dated personal
+reflection now waits when its source guidance cannot fit alongside a
+correction. With one character less than required, the fictional assembly
+kept the cue queued. At the exact fit, a preview showed the cue and a
+subsequent accepted turn counted it once. An ordinary origami thought in
+the same idle slot carried no search guidance. This checks prompt admission
+and accounting. The broader natural-conversation review remains open.
+
+**Open follow-up for direct research questions.** In an isolated two-arm
+chat replay (local 9B model, seed 71), Mira asked when a fictional bell was
+cast and how Aiko knew. Given the museum excerpt, Aiko used its 1846 date
+and attributed it to a search result. She also proposed remembering the date
+without its qualification. With the excerpt withheld, she invented 1892,
+a blacksmith and archival sources. The replay assembled the prompt and
+decoded chat directly. Revisit this through the normal turn runner with
+available, empty and unavailable lookup results, checking the spoken answer
+and any admitted memory against the source.
+
 **3 Dec local chat replay.** `python -m scripts.optional_story_replay --seed 71`
 and seed 97 exercised the real assembler and cue pool with the local
 `baytout3/qwen3.5-uncensored:9b` model and fictional SQLite histories. All six

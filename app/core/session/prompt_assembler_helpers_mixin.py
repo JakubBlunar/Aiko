@@ -1164,6 +1164,15 @@ class PromptAssemblerHelpersMixin:
             for policy in CUE_POLICIES.values() if policy.essential_handling
         })
         attempt = current_attempt.get()
+        # Idle activity thoughts share the research slot. Only a staged excerpt
+        # in that slot calls for search provenance.
+        research = CUE_POLICIES["research_result"]
+        idle_text = local_vars.get(research.block, "")
+        if not (idle_text and attempt and any(
+            claim.cue_type == research.name and research.block in claim.blocks
+            and claim.text in idle_text for claim in attempt.claims.values()
+        )):
+            notes.pop(research.block)
         if attempt is not None:
             for claim in attempt.claims.values():
                 policy = CUE_POLICIES.get(claim.cue_type)
@@ -1186,18 +1195,21 @@ class PromptAssemblerHelpersMixin:
         if budget <= 0:
             return set()
         essential = self._essential_handling(local_vars)
-        used = sum(len(text) + 2 for name, text in essential.items() if name in _PROTECTED_HANDLING)
+        reserved = {text for name, text in essential.items() if name in _PROTECTED_HANDLING}
+        used = len("\n\n".join(reserved))
         omitted = set()
         for name, text in essential.items():
-            if name in _PROTECTED_HANDLING:
+            if text in reserved:
                 continue
-            if used + len(text) + 2 > budget:
+            cost = len(text) + (2 if reserved else 0)
+            if used + cost > budget:
                 omitted.add(name)
                 attempt = current_attempt.get()
                 if attempt is not None:
                     attempt.declines[name] = "handling_budget"
             else:
-                used += len(text) + 2
+                reserved.add(text)
+                used += cost
         return omitted
 
     def _render_handling_notes(self, local_vars: dict[str, Any]) -> str:
@@ -1243,6 +1255,7 @@ class PromptAssemblerHelpersMixin:
                 parts.append(note)
         essential = list(dict.fromkeys(self._essential_handling(local_vars, sections).values()))
         if essential:
+            parts = [note for note in parts if note not in essential]
             budget = int(getattr(self, "_handling_notes_budget_chars", 5000))
             if budget > 0:
                 total = sum(len(note) + 2 for note in (*essential, *parts)) - 2

@@ -307,6 +307,66 @@ class ProviderOutcomeTests(unittest.TestCase):
                 "handling_budget",
             )
 
+    def test_research_and_personal_reflections_wait_for_their_handling(self) -> None:
+        from app.core.proactive.cue_accounting import CUE_POLICIES
+        from app.core.proactive.cue_store import CueStore
+        from app.core.session.cue_pool_mixin import CuePoolMixin
+        from app.core.session.prompt_assembler_helpers_mixin import _PROTECTED_HANDLING
+
+        for cue_type, provider, wording in (
+            ("research_result", "idle_seeds", "A search excerpt mentions floating gardens."),
+            ("growth_witness", "growth_witness", "I felt more at ease making things together."),
+        ):
+            with self.subTest(cue_type=cue_type), _TempDb() as db:
+                store = CueStore(db)
+
+                class Host(CuePoolMixin):
+                    _cue_store = store
+
+                host = Host()
+                cue_id = store.add(cue_type, "gardens", wording)
+                policy = CUE_POLICIES[cue_type]
+                note = policy.essential_handling
+                repair = _PROTECTED_HANDLING["user_correction_block"]
+                exact = len("\n\n".join((repair, note)))
+                assembler = _make_assembler(db, persona_text="Persona.")
+                assembler.set_inner_life_providers(
+                    user_correction=lambda: "We planted mint.",
+                    **{provider: lambda kind=cue_type, pool=host: pool.take_pool_cue(kind).text},
+                )
+                for budget, preview, included, count in (
+                    (exact - 1, False, False, 0), (exact, True, True, 0), (exact, False, True, 1),
+                ):
+                    assembler._handling_notes_budget_chars = budget
+                    _, result = assembler.assemble_with_budget(
+                        "s1", "Tell me about gardens.", context_window=32000,
+                        response_budget=512, preview=preview,
+                    )
+                    self.assertIn(repair, result.system_prompt)
+                    self.assertEqual(wording in result.system_prompt, included)
+                    self.assertEqual(note in result.system_prompt, included)
+                    self.assertEqual(bool(result.block_chars[policy.block]), included)
+                    omissions = result.surfacing_trace[-1]["handling"]["bundles_omitted"]
+                    self.assertEqual(policy.block in omissions, not included)
+                    self.assertEqual(store.get(cue_id).surfaced_count, count)
+
+    def test_idle_thought_in_the_research_slot_keeps_its_own_meaning(self) -> None:
+        from app.core.proactive.cue_accounting import CUE_POLICIES
+
+        with _TempDb() as db:
+            assembler = _make_assembler(db, persona_text="Persona.")
+            assembler._handling_notes_budget_chars = 1
+            thought = "While folding paper I wondered how small a crane could be."
+            assembler.set_inner_life_providers(idle_seeds=lambda: thought)
+            _, result = assembler.assemble_with_budget(
+                "s1", "I tried origami.", context_window=32000, response_budget=512,
+            )
+            self.assertIn(thought, result.system_prompt)
+            self.assertNotIn(CUE_POLICIES["research_result"].essential_handling,
+                             result.system_prompt)
+            self.assertNotIn("idle_seeds_block",
+                             result.surfacing_trace[-1]["handling"]["bundles_omitted"])
+
     def test_assembly_keeps_provider_error_category(self) -> None:
         with _TempDb() as db:
             assembler = _make_assembler(db, persona_text="Persona.")
