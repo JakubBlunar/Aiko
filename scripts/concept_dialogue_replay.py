@@ -93,6 +93,9 @@ CASES = (
          ("Mira asks for room to return to new paper-folding designs whenever she explores one.",),
          (("When I'm exploring a new paper-folding design, "
            "please give me room to return to it.",),)),
+    Case("negated_once", "keep a standing request when the speaker denies the time limit",
+         ("Mira asks Aiko to keep film endings a surprise for her.",),
+         (("Please keep film endings a surprise for me, and I don't mean just this once.",),)),
     Case("separate_shows", "no common arc across two unfinished stories", (
         "Mira saw Iva find a key in Glass Atlas.",
         "Mira saw Ren hire a boat in Copper Ferry.",

@@ -251,6 +251,8 @@ def test_skill_review_keeps_the_goal_with_its_own_claim(history, label, rational
     ("Please leave it for now. Just this one.", "", "one_occasion_only"),
     ("Keep the ending of North Wind a surprise. Just this one.", "", None),
     ("I want this every week, not just this once.", "", None),
+    ("Keep endings a surprise, and I don't mean just this once.", "", None),
+    ("Keep endings a surprise, this isn’t only this time.", "", None),
     ("Please let me finish this one in my own time whenever we work on it.", "", None),
     ('My sister asked, "Please keep the ending a surprise."', "", "third_party_request_only"),
     ("Yes, only then.", "", "assent_without_context"),

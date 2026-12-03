@@ -201,6 +201,9 @@ def _limited_to_this_occasion(words):
     if re.search(r"""["“”]|\b(?:not|but|always|usually|whenever|every|generally|normally)\b""",
                  words, re.I):
         return False
+    # "I don't mean just this once" explicitly denies the time limit.
+    if re.search(r"n['’]t\s+(?:(?:mean|want|apply|be)\s+)?(?:just|only)\b", words, re.I):
+        return False
     clauses = [s for s in re.split(r"[.!?;]+", words) if s.strip()]
     if len(clauses) == 2 and clauses[-1].strip().casefold() == "just this one":
         return bool(re.search(r"\b(?:another time|for now|until later|until tomorrow|"
