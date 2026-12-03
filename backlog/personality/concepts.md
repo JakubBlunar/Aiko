@@ -301,6 +301,10 @@ using the same criteria while keeping depth capped at two.
 
 **Status: Partial; live validation remains (28 Oct 2026).**
 
+The [3 December checkpoint](../reviews/concept-foundations-2026-12-03.md#health-and-closure-decisions)
+found fresh source receipts for 261 changes and no qualifying retrospective
+request in 171 user turns. Check a connected sequence when the question arises.
+
 **Implemented / available:** Bounded temporal paths through recorded concept changes cover user,
 Aiko and relationship subjects. Connected labels, alias resolution, lifecycle receipts and source
 revision/deletion checks gate rendering. Read-only arcs reach explicit retrospective requests in
@@ -2133,6 +2137,10 @@ the quality of the inference drawn from that phrase remain open.
 
 On 29–30 November the seed block appeared on 21 turns. The newest stored
 seed still predated the revised prompt. [Generation and delivery check](../reviews/ordinary-use-checkpoints-2026-11-30.md#g9-h44-and-l87-proposals-confirmations-and-curiosity)
+
+Close the wait for post-revision generation. Two seeds arrived on 2 December
+after the last user turn. Neither demonstrates a source-backed exception or
+its conversational use. [Ordinary-use checkpoint](../reviews/concept-foundations-2026-12-03.md#health-and-closure-decisions)
 
 In an isolated replay on `baytout3/qwen3.5-uncensored:9b` at seed 71, both a
 ferry log timed by a bell and a theatre ticket asking people to bring chairs

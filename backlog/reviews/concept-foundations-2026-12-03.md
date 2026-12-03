@@ -20,6 +20,17 @@ retained memory carried the new participant observation at inspection. The
 and conversation changes postdate the last retained conversation. None of
 these comparisons establishes a gain in ordinary concept precision.
 
+Direct source coverage did improve in these cohorts. Among user identity
+concepts, 1/4 earlier and 6/8 later claims had an evidence memory or cluster
+representative linked to at least one original user message. For user
+narratives the counts were 1/2 and 5/9. Across all eligible user kinds they
+were 3/10 and 17/38. Five later claims led only to assistant messages in the
+exported evidence, and 16 led to no message. The cohort reviewer inspects up
+to eight direct edges per claim and four message IDs per memory. Three later
+user claims hit the edge limit, including two narratives. These numbers
+measure inspectability. The wrong-series example below is among the cases
+with a user anchor.
+
 We inspected selected contrasts from both windows using direct evidence
 edges, the cited memory and its linked message where available, then read the
 surrounding dialogue when the subject was ambiguous. Examples are diagnostic
@@ -103,6 +114,36 @@ remains open. A playful reply to 11995 does not exercise L82's invented rule
 and practical pivot. Keep L22, L46, L48, L49 and L52 open for the grounding,
 duplicate, independence and revision cases above. The evidence supports no
 new whole-item health closure.
+
+Three near-identical goodnight requests give H11 a matched-context check.
+At replies 11650, 11797 and 11974 the boundary/affective selection counts
+were 3/2, 4/9 and 4/2. Their complete T3 regions measured 18,805, 18,323
+and 18,373 characters, respectively. Affective 8578 was worded as a commitment
+and boundary 4246 described a habit. Kind counts alone would misclassify
+these two. One reply introduced a goal, one offered a short farewell and
+one described settling in. These are all post-fix contexts, with no matched
+pre-fix prompt text from which to establish a register improvement.
+
+For H17, 6/28 earlier and 56/171 later assistant replies were shorter than
+the default 160 characters. Median lengths were 240.5 and 189. The runtime
+combines a rolling six-reply share with lull, relationship and available-want
+gates. A corpus-wide length shift cannot establish how often Aiko had an
+opportunity to change subject. For H20, the 13 fresh memories of kind
+`fact` produced zero candidate spans under the current extractor. Their
+contents described personal observations, including a viewer's opinions.
+This is a privacy control. Coverage of independently checkable sentences
+and actual search cost still need a suitable cohort.
+
+**L29b and L87.** All 261 learning events in the later window had an arc
+source receipt. Of 24 relabels, ten receipts were marked complete at capture,
+and of eight successions, five were complete. None of the 171 user turns
+passed the production retrospective-request predicate. Receipt availability
+has progressed, while connected chronology and natural narration remain
+open. Two curiosity seeds were created at 00:20 UTC on 2 December, after the
+last retained user turn at 00:12. One wondered about an uneven contribution
+to a shared collection and the other about imagined sensory detail. Neither
+record identifies a specific exception phrase, and neither was surfaced.
+Close the wait for any fresh seed. Keep the exception and delivery checks.
 
 To reproduce, open SQLite with `mode=ro` and `PRAGMA query_only=ON`.
 Group `concepts.created_at` by UTC window and current status. Join evidence
