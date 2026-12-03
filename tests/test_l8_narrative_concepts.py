@@ -313,6 +313,29 @@ def _candidate(ids, *, subject="user", label="the saga"):
 
 
 class ProposerTests(unittest.TestCase):
+    def test_explicit_comparison_can_refer_back_to_two_separate_shows(self):
+        from app.core.concepts.proposers.narrative_sources import narrative_sources
+
+        source = _candidate([11, 12, 13], label="evening viewing")
+        ctx, _ = _ctx(None)
+        notes = ("Jacob watched Glass Atlas.", "Jacob watched Copper Ferry.",
+                 "Jacob compared the two and preferred the first ending.")
+        for memory, note in zip(source.memories, notes, strict=True):
+            memory.content = note
+        self.assertEqual(narrative_sources(source, ctx, 12), [source])
+        source.memories[-1].content = "Jacob preferred Glass Atlas to the other show."
+        self.assertEqual(narrative_sources(source, ctx, 12), [source])
+
+    def test_outside_beat_cannot_create_or_reinforce_a_story(self):
+        for extra in ({}, {"reinforces_id": 42}):
+            item = {"arc_index": 0, "evidence_memory_ids": [11, 12, 13, 14],
+                    "closed": True, "label": "The missing key", **extra}
+            ctx, _ = _ctx(lambda system, user, item=item: {"concepts": [item]})
+            self.assertEqual(propose_narrative_user(
+                ctx, candidates=[_candidate([11, 12, 13])],
+                existing=[ExistingConcept(id=42, label="The missing key")],
+            ), [])
+
     def test_prompt_ordered_and_evidence_follows_candidate(self) -> None:
         def responder(system, user):
             return {"concepts": [{

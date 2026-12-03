@@ -53,11 +53,6 @@ def _system(user_name: str, assistant_name: str) -> str:
         "in the known list.\n"
         "- If no arc is a genuine closed story, return an empty list. Do not "
         "invent.\n\n"
-        'Return JSON only: {"concepts": [ '
-        '{"label": str, "arc_index": int, "evidence_memory_ids": [int], '
-        '"closed": bool, "rationale": str, "confidence": number 0..1}  '
-        'OR  {"reinforces_id": int, "arc_index": int, '
-        '"evidence_memory_ids": [int], "rationale": str} ]}'
     )
 
 

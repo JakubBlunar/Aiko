@@ -29,6 +29,7 @@ def boundary_citations_match(rationale, reps, mids):
             return False
     return True
 
+
 def source_check_declined(answer):
     """Respect an explicit abstention even if the model also emits concepts.
 

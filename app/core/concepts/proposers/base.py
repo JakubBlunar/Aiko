@@ -533,6 +533,9 @@ def propose_ordered_concept(
         ordered_ids = sorted(dict.fromkeys(cited), key=lambda i: pos_of[i])
         if not ordered_ids:
             continue
+        if kind == "narrative" and any(mid not in pos_of for mid in
+                                       coerce_id_list(item.get("evidence_memory_ids"))):
+            continue
         evidence = [("memory", str(i)) for i in ordered_ids]
         rationale = str(item.get("rationale") or "").strip()
 
@@ -595,6 +598,28 @@ def propose_narrative(
 ) -> list[CandidateProposal]:
     """L8 narrative body -- a thin wrapper over :func:`propose_ordered_concept`
     fixing the narrative vocabulary (a *closed* arc)."""
+    from app.core.concepts.proposers.narrative_sources import narrative_sources
+
+    candidates = [
+        part for candidate in candidates
+        for part in narrative_sources(candidate, ctx, _MAX_STEPS_SHOWN)
+        if existing or len(part.memories) >= min_chain
+    ]
+    system += (
+        "\nBefore naming or reinforcing a narrative, trace each beat to its own "
+        "person, object, project or work. Where did the question arise and where "
+        "was it answered? A similar object, a common theme or an evening spent "
+        "discussing both cannot make the outcome in one story resolve the other. "
+        "Use only beats from the same story, unless the memories report the "
+        "person making a connection, such as comparing two endings and choosing "
+        "one. Then tell the person's comparison and keep each event with its "
+        "own work. Distinguish what the viewer noticed from what a character did. "
+        "Preserve the medium when known and leave it open otherwise. "
+        "Leave out unrelated beats; if too few remain, skip the arc.\n"
+        'Return JSON only: {"concepts":[{"arc_index":int,"evidence_memory_ids":[int],'
+        '"closed":bool,"label":str,"rationale":str,"confidence":number}]}. For reinforcement '
+        "include reinforces_id instead of a new label."
+    )
     return propose_ordered_concept(
         ctx,
         candidates=candidates,

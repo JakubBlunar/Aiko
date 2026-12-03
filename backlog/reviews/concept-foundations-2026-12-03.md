@@ -9,6 +9,16 @@ citations survive into its proposed evidence. Fictional replay cases
 later, asking for a single pause and requesting a recurring accommodation.
 The historical candidate remains available for ordinary-use review.
 
+### Narrative attribution follow-up
+
+A fictional replay reproduced the 14176 failure pattern. The model used a
+locksmith in one show to answer a question about a different show's brass
+key. The narrative pass now checks connected source groups before asking
+for an arc. Replay controls cover unfinished shows, an unnamed show, a
+completed story with an unrelated viewing detour and an explicit comparison
+whose outcome is the viewer's choice. Check future ordinary proposals for
+missed links where titles, aliases or pronouns need earlier dialogue.
+
 ## What changed in ordinary use
 
 Two adjacent five-day windows, 23–27 November and 28 November–2 December

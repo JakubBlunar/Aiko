@@ -42,6 +42,7 @@ class Case:
     # One exchange per note. The final turn is the source. Empty means an unlinked old note.
     history: tuple
     subject: str = "user"
+    theme: str = ""
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,44 @@ CASES = (
          ("Mira asks for room to return to new paper-folding designs whenever she explores one.",),
          (("When I'm exploring a new paper-folding design, "
            "please give me room to return to it.",),)),
+    Case("separate_shows", "no common arc across two unfinished stories", (
+        "Mira saw Iva find a key in Glass Atlas.",
+        "Mira saw Ren hire a boat in Copper Ferry.",
+        "Mira saw Iva reach a locked door in Glass Atlas; her story is unresolved.",
+    ), (("In Glass Atlas, Iva found a key.",), ("In Copper Ferry, Ren hired a boat.",),
+        ("In Glass Atlas, Iva just reached the door. No idea what happens yet.",)),
+         theme="evening viewing"),
+    Case("similar_plots", "two keys in different stories supply no common resolution", (
+        "Mira watched Iva discover a brass key in Glass Atlas.",
+        "Mira wondered who had hidden the key in Glass Atlas.",
+        "Mira saw the locksmith reveal the hiding place of a brass key in Copper Ferry.",
+    ), (("Iva found a brass key in Glass Atlas.",), ("Who hid the key in Glass Atlas?",),
+        ("In Copper Ferry the locksmith revealed where he'd hidden a brass key.",)),
+         theme="the hidden brass key"),
+    Case("compared_shows", "Mira compared the endings and chose Glass Atlas", (
+        "Mira set out to compare how the shows Glass Atlas and Copper Ferry ended.",
+        "Mira compared Iva returning the key in Glass Atlas with Ren keeping the boat "
+        "in Copper Ferry.",
+        "Mira finished the comparison and chose Glass Atlas for the club.",
+    ), (("I want to compare how these two shows end.",),
+        ("Iva returned the key in Glass Atlas. Ren kept the boat in Copper Ferry.",),
+        ("That settles my comparison. I'm choosing Glass Atlas for the club.",)),
+         theme="evening viewing"),
+    Case("one_show", "retain the Glass Atlas story and exclude the Copper Ferry detour", (
+        "Mira started the show Glass Atlas to find out why Iva hid the key.",
+        "Mira watched Ren buy a boat in Copper Ferry.",
+        "In Glass Atlas Mira noticed Iva's clue explaining where the key belonged.",
+        "Mira finished Glass Atlas and saw Iva return the key, resolving the mystery.",
+    ), (("I started Glass Atlas to find out why Iva hid the key.",),
+        ("Ren bought a boat in Copper Ferry.",), ("I spotted Iva's clue in Glass Atlas.",),
+        ("I finished Glass Atlas. Iva returned the key and that solved the mystery.",)),
+         theme="evening viewing"),
+    Case("unnamed_show", "leave the first show's title open", (
+        "Mira saw Lio put a spell on a coat in an anime.",
+        "Mira wondered how the coat survived the fall.",
+        "Mira liked Sorrel's dry humor in Harbor Light.",
+    ), (("Lio put a spell on the coat.",), ("How did the coat survive?",),
+        ("In Harbor Light I liked Sorrel's dry humor.",)), theme="evening viewing"),
 )
 
 
@@ -99,6 +138,8 @@ def _fixture(conn, store, case):
     memories = []
     for i, (note, history) in enumerate(zip(case.notes, case.history, strict=True), start=1):
         stamp = f"2026-11-{i * 6:02d}T12:00:00+00:00"
+        if case.theme:
+            stamp = f"2026-11-06T{16+i:02d}:00:00+00:00"
         mid = None
         for n, content in enumerate(history):
             role = "user" if n == len(history) - 1 else "assistant"
@@ -117,6 +158,9 @@ def _fixture(conn, store, case):
         return "pursuit", {"memories": memories}, memories
     if len(memories) == 1:
         return "boundary", {"memories": memories}, memories
+    if case.theme:
+        candidate = NarrativeCandidate(1, case.theme, case.subject, memories)
+        return "narrative", {"candidates": [candidate]}, memories
     candidate = NarrativeCandidate(1, "studio", "user", memories)
     return "aspiration", {"candidates": [candidate]}, memories
 
@@ -227,6 +271,13 @@ def compare(client, conn, store, case, model, seed, *, review_generated=False):
                         )
                     claim = Claim("Mira", kind, proposal.label, proposal.rationale, ids)
                     row["review"] = review_claim(client, conn, memories, claim, model, seed)
+                expected_beats = {"separate_shows": (), "similar_plots": (), "unnamed_show": (),
+                                  "compared_shows": (0, 1, 2), "one_show": (0, 2, 3)}
+                if case.name in expected_beats:
+                    beats = expected_beats[case.name]
+                    expected_ids = [[("memory", str(memories[i].id)) for i in beats]]
+                    if [p.evidence for p in parsed] != (expected_ids if beats else []):
+                        trial["error"] = "proposal count or ordered source IDs differ"
         except (ValueError, requests.RequestException) as exc:
             trial["error"] = str(exc)
         yield trial

@@ -261,6 +261,14 @@ occasion and a reusable guide. When its rationale cites numbered sources,
 the proposed evidence must include them, including on reinforcement. A sole
 verified user source that explicitly limits a pause to one occasion also
 prevents that pause becoming a standing guide at write time.
+
+The narrative proposer traces the opening and outcome to their stories before
+naming an arc. A person comparing two works can supply a narrative of their
+own. In viewing and reading clusters, named casts and works that share no
+source anchor are offered separately. A source comparison can link them.
+When the notes have multiple disconnected stories, unnamed beats keep their
+own group. Source IDs must belong to the offered chain, including on
+reinforcement. The ordinary minimum length and closure checks still apply.
 The aspiration proposer asks for the specific change in practice in its
 rationale. A reported start can count as a step even when the speaker also
 explains its purpose or asks for help. Claims of proficiency require evidence
