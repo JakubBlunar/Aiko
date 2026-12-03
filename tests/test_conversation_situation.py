@@ -67,6 +67,67 @@ def test_media_thread_progress_correction_and_start_are_bounded() -> None:
     assert switched.title == "North Station" and switched.exchanges == ()
 
 
+@pytest.mark.parametrize(("unit", "correction", "position"), [
+    ("episode", "Actually, I only got halfway through", "halfway"),
+    ("chapter", "I'm partway into", "partway"),
+])
+def test_media_stopping_point_survives_correction_and_discussion(
+    tmp_path, unit, correction, position,
+) -> None:
+    from app.core.conversation.media_thread import MediaThreadStore
+
+    db = ChatDatabase(tmp_path / "progress.db")
+    first = MediaThreadStore(db, "first", user_id="reader")
+    part = f"{unit} 6 of Amber Bay"
+    first.record(db.add_message("first", "user", f"I finished {part}."))
+    first.record(db.add_message("first", "user", f"{correction} {part}."))
+    for text in ("I want to finish Amber Bay.",) * 5:
+        first.record(db.add_message("first", "user", text))
+    later = MediaThreadStore(db, "later", user_id="reader")
+    assert later.load().completed_through == 5
+    expected = f"{position} through {unit} 6"
+    assert expected in later.render("What about Amber Bay?")
+    where = 'Where did I leave off in "Amber Bay"?'
+    assert expected in later.render(where)
+    assert "want to finish" not in later.render(where)
+    assert later.render("Where did I leave off in Amber Bay and the Lighthouse?") == ""
+    assert later.render("Let's talk about lunch.") == ""
+    later.record(db.add_message("later", "user", f"I finished {part}."))
+    assert f"finished {unit} 6" in later.render(where)
+    assert expected not in later.render(where)
+
+
+def test_legacy_media_stopping_point_keeps_user_evidence(tmp_path) -> None:
+    from app.core.conversation.media_thread import MediaThreadStore
+
+    db = ChatDatabase(tmp_path / "legacy.db")
+    store = MediaThreadStore(db, "first", user_id="mira")
+    account = "I started episode 1 of Amber Bay."
+    store.record(db.add_message("first", "user", account))
+    question = "Where did I leave off in Amber Bay?"
+    assert "started episode 1" in store.render(question)
+    old = json.loads(db.kv_get(store.key))
+    del old["reported_position"]
+    db.kv_set(store.key, json.dumps(old))
+    assert account in store.render(question)
+
+
+def test_partial_media_report_needs_a_first_person_statement_and_matching_unit() -> None:
+    from app.core.conversation.media_thread import project_thread
+
+    thread = project_thread(None, "I'm halfway through episode 1 of Amber Bay.", 1)
+    assert thread.completed_through == 0
+    assert thread.stopping_point() == "halfway through episode 1"
+    for i, text in enumerate((
+        "I might get halfway through episode 2 of Amber Bay.",
+        "You stopped halfway through episode 2 of Amber Bay.",
+        "I got halfway through episode 2 of Amber Bay?",
+        "I'm partway through chapter 2.",
+        "I'm halfway through track 2 of Amber Bay.",
+    ), 2):
+        assert project_thread(thread, text, i) == thread
+
+
 def test_album_progress_tracks_only_confirmed_contiguous_listening(tmp_path) -> None:
     from app.core.conversation.media_thread import MediaThreadStore
 

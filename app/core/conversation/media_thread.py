@@ -16,6 +16,15 @@ _PROGRESS = re.compile(
     r"(?P<verb>listened through|finished|completed|watched|read|started|am watching|am reading)\s+"
     r"(?P<body>[^\n.!?]{1,160})(?:[.!?]|$)", re.IGNORECASE,
 )
+_PARTIAL_PROGRESS = re.compile(
+    r"^(?:actually[, ]+)?(?:i (?:only |just )?(?:got|stopped|made it|was|am)|i'm) "
+    r"(?:only |just )?(?P<position>halfway|partway) (?:through|into) "
+    r"(?P<body>[^\n.!?]{1,160})(?:[.!]|$)", re.I,
+)
+_STOPPING_POINT = re.compile(
+    r"^(?:where did i (?:leave off|stop) (?:in|with)|how far did i get (?:in|with)) "
+    r"(?P<title>[^\n.!?]{2,82}?)[?.!]*$", re.I,
+)
 _UNIT_FIRST = re.compile(
     r"^(?P<unit>episode|ep\.?|chapter|track)\s*(?P<number>\d+)"
     r"(?:\s+of\s+(?P<title>.{1,80}))?$", re.IGNORECASE,
@@ -141,6 +150,17 @@ class MediaThread:
     active: bool = True
     exchanges: tuple[MediaExchange, ...] = ()
     source_session_id: str = ""
+    # Older records carry only a spoiler ceiling and their recent discussion.
+    reported_position: str = ""
+
+    def stopping_point(self) -> str:
+        if self.reported_position == "finished":
+            return f"finished {self.unit} {self.completed_through}"
+        if not self.reported_position:
+            return ""
+        position = ("started" if self.reported_position == "started"
+                    else f"{self.reported_position} through")
+        return f"{position} {self.unit} {self.completed_through + 1}"
 
 
 def project_thread(
@@ -155,7 +175,8 @@ def project_thread(
         "media thread", _MEDIUM[previous.unit],
     ):
         return replace(previous, active=False, exchanges=(), source_message_id=source_message_id)
-    match = _PROGRESS.match(text)
+    partial = _PARTIAL_PROGRESS.match(text)
+    match = partial or _PROGRESS.match(text)
     if match is None:
         return previous
     body = re.sub(
@@ -167,7 +188,7 @@ def project_thread(
     unit = progress["unit"].lower()
     if unit.startswith("ep"):
         unit = "episode"
-    verb = match["verb"].lower()
+    verb = "" if partial else match["verb"].lower()
     # Only an explicit listening boundary establishes a contiguous run of tracks.
     if (unit == "track") != (verb == "listened through"):
         return previous
@@ -188,7 +209,11 @@ def project_thread(
         tuple(item for item in previous.exchanges if item.ceiling <= ceiling)
         if same and previous.unit == unit else ()
     )
-    return MediaThread(title, unit, ceiling, source_message_id, exchanges=exchanges)
+    position = "finished" if complete else "started"
+    if partial:
+        position = partial["position"].lower()
+    return MediaThread(title, unit, ceiling, source_message_id, exchanges=exchanges,
+                       reported_position=position if unit != "track" else "")
 
 
 def relevant(thread: MediaThread | None, user_text: str) -> bool:
@@ -254,6 +279,8 @@ class MediaThreadStore:
                 or type(thread.source_message_id) is not int
                 or type(thread.active) is not bool
                 or not isinstance(thread.source_session_id, str)
+                or thread.reported_position not in ("", "finished", "started", "halfway", "partway")
+                or (thread.reported_position and thread.unit == "track")
                 or any(
                     type(item.user_id) is not int or item.user_id <= 0
                     or (item.assistant_id is not None and type(item.assistant_id) is not int)
@@ -334,6 +361,19 @@ class MediaThreadStore:
             question, re.I))
         credit_question = single and _CREDIT_QUESTION.match(question)
         progress_question = single and _LISTENING_RECALL.search(question)
+        stopping_point = _STOPPING_POINT.fullmatch(question) if single else None
+        if stopping_point and thread and thread.active and thread.unit in ("episode", "chapter"):
+            target = stopping_point["title"].strip(" \"'“”")
+            if target.casefold() != thread.title.casefold():
+                # A title prefix can belong to a different work.
+                return ""
+            point = thread.stopping_point()
+            if point:
+                return ("[Shared media context]\n" + timephrase.today_anchor() +
+                        f"\nLast reported progress for {thread.title}: {point}. "
+                        "Answer their direct question with the reported point. If they paused "
+                        "inside a part, that same part is where they could resume. Leave the "
+                        "next choice to them. Only their own experience is established here.")
         if (thread is None or not thread.active
                 or (thread == previous and not relevant(thread, user_text))):
             # A sample does not create a progress record. The ordinary reply may
@@ -387,10 +427,13 @@ class MediaThreadStore:
             "bring up a later track when they reach it. " + _ALBUM_GROUNDING
             if thread.unit == "track" else "; nothing beyond that is established as experienced."
         )
+        progress_line = f"Confirmed completed through {thread.unit} {thread.completed_through}"
+        if thread.reported_position in ("halfway", "partway"):
+            progress_line = f"Last reported point: {thread.stopping_point()}"
+            boundary = ". Finishing it remains unconfirmed."
         return (
             "[Shared media context]\n" + timephrase.today_anchor() + "\n"
-            f"Title: {thread.title}. Confirmed completed through {thread.unit} "
-            f"{thread.completed_through}{boundary} "
+            f"Title: {thread.title}. {progress_line}{boundary} "
             "Starting a part is not finishing it. Discuss only details the user has supplied "
             "within this boundary; do not introduce later plot facts, hints or outside summaries. "
             "If progress or a detail is uncertain, stay nonspecific. Earlier assistant opinions "

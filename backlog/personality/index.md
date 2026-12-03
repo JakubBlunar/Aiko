@@ -738,8 +738,8 @@ tracks startup and embedding measurements.
   [RS2](reasoning-surfacing.md#rs2-preserve-evidence-identity-through-concept-recall-and-compact-context)
   — **open**: Preserve evidence identity through concept recall and compact context
 - [RS3](reasoning-surfacing.md#rs3-select-a-sufficient-working-set-for-the-current-question) —
-  **partial**. Episode clarification works in the local chat replay. Check wider phrasing,
-  show progress and source selection in ordinary conversation.
+  **partial**. Local chat replays cover episode clarification and corrected show progress.
+  Check wider phrasing and source selection in ordinary conversation.
 - [RS4](reasoning-surfacing.md#rs4-admit-optional-cues-jointly-with-their-handling) — **open**:
   Admit optional cues jointly with their handling
 - [RS5](reasoning-surfacing.md#rs5-commit-t3-accounting-from-complete-final-evidence-bundles) —

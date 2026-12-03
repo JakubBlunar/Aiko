@@ -332,6 +332,18 @@ match. The expanded replay checks both fan outcomes and an identification that
 still leaves the reference ambiguous. All 12 checks passed on each of seeds
 53, 54 and 55 with the same local 9B model and disposable data.
 
+**3 December show-progress follow-up.** Before the change, Aiko could quote a
+halfway correction while the media thread still marked the episode finished.
+The thread now retains the stated position across chats. The isolated
+[show replay](../../scripts/show_progress_replay.py) checks four histories
+through the normal reply path, with the local 9B model and seeds 71 and 97.
+All eight replies and saved positions matched the reported finish, halfway
+correction, later plan or later confirmed finish. The unfinished cases kept
+the resume point inside that episode. A storage test also lets the original
+correction fall out of the four-exchange discussion window. Some replies
+still added a recap offer or asked whether the listener had since finished.
+Wider phrasing, conversational timing and ordinary use remain open.
+
 ### RS4. Admit optional cues jointly with their handling
 
 **24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.

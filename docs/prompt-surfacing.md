@@ -471,6 +471,13 @@ progress question. A performer needs a credit on that recording. An earlier
 guess from Aiko or a name attached to a different release leaves the artist
 open. Ordinary discussion of the music keeps its conversational reply path.
 
+For a named show or book, the same media thread can retain a stopping point
+such as “partway through chapter 6.” A correction replaces an earlier finish,
+even after the correction leaves the recent discussion window. A plan to finish
+later leaves that point in place. A direct “Where did I leave off?” question
+that names the work uses the person's last reported position. Older records
+still supply their existing progress boundary and discussion.
+
 ## Gates, arbitration and assembly effects
 
 ### Cue admission and consumption
