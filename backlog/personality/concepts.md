@@ -128,6 +128,13 @@ References: [time/data-quality implementation](../../docs/memory-time-quality.md
 
 ### L22 follow-up. Review what surfaced concepts actually add
 
+The [3 December checkpoint](../reviews/concept-foundations-2026-12-03.md)
+compares two formation cohorts, follows a missed keepsake through the next
+reply and gives the T3 renderer a full/partial/omitted-line acceptance case.
+L48 owns the overlapping plans in 13995/14095. L52 owns repeated use of
+counter-evidence on 14155. Keep the concrete premises for L46's equal-budget
+comparison when a viable higher-level candidate appears.
+
 **Status: Open.** The
 [18 November review](../reviews/grounded-cognition-review-2026-11-18.md#3-check-what-the-concept-actually-adds)
 found active concepts with viable source IDs whose underlying text still added

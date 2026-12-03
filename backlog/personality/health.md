@@ -7,6 +7,9 @@ audit](shipped/audit-2026-10-24.md).
 
 <a id="status-index"></a>
 
+The [3 December health checkpoint](../reviews/concept-foundations-2026-12-03.md#health-and-closure-decisions)
+records the post-fix cohorts, remaining controls and deferred decisions.
+
 Closed historical H entries: [health archive](shipped/health.md). H2/H8 were retired in this review.
 [Recurring failure patterns](shipped/health-patterns.md#recurring-shapes) are reference material.
 This H-series is distinct from immersion H numbers.

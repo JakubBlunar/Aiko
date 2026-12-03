@@ -338,19 +338,19 @@ tracks startup and embedding measurements.
 - [L79](concepts.md#l79-try-an-idea-on-one-revealing-example) — **implemented pilot**.
   Try an idea on a concrete case and reconsider it when the speaker changes a condition.
   Ordinary-use validation remains open.
-- [L80](concepts.md#l80-notice-the-work-behind-an-uneventful-day) — **open**.
+- [L80](concepts.md#l80-notice-the-work-behind-an-uneventful-day) — **implemented pilot; ordinary-use check open**.
   Give someone credit for the preparation they actually did when things went smoothly.
-- [L81](concepts.md#l81-figure-out-what-a-shortcut-would-cost) — **open**.
+- [L81](concepts.md#l81-figure-out-what-a-shortcut-would-cost) — **implemented pilot; ordinary-use check open**.
   Notice when removing a chore would also remove something the user values.
-- [L82](concepts.md#l82-follow-the-logic-of-a-joke-for-one-more-turn) — **open**.
+- [L82](concepts.md#l82-follow-the-logic-of-a-joke-for-one-more-turn) — **implemented pilot; ordinary-use check open**.
   Build on the particular premise of a fresh joke and follow the user when they move on.
-- [L83](concepts.md#l83-form-a-first-impression-from-the-thing-itself) — **open**.
+- [L83](concepts.md#l83-form-a-first-impression-from-the-thing-itself) — **implemented pilot; ordinary-use check open**.
   Discover a preference by attending to concrete details in something new.
-- [L84](concepts.md#l84-let-a-good-argument-change-what-she-values-in-a-choice) — **open**.
+- [L84](concepts.md#l84-let-a-good-argument-change-what-she-values-in-a-choice) — **implemented pilot; ordinary-use check open**.
   Weigh a reason someone offers and decide how much it matters to her.
-- [L85](concepts.md#l85-loosen-an-opinion-when-its-supporting-example-falls-apart) — **open**.
+- [L85](concepts.md#l85-loosen-an-opinion-when-its-supporting-example-falls-apart) — **implemented pilot; ordinary-use check open**.
   Reconsider how much one example can tell her while the answer is still open.
-- [L86](concepts.md#l86-remember-whose-observation-changed-her-reading) — **open**.
+- [L86](concepts.md#l86-remember-whose-observation-changed-her-reading) — **implemented pilot; ordinary-use check open**.
   Recall what brought her around and who first pointed it out.
 - [L87](concepts.md#l87-wonder-about-the-exception-in-a-familiar-pattern) — **pilot**.
   Let an unusual detail spark a question and bring it up when the conversation has room.
