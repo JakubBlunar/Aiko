@@ -201,6 +201,7 @@ def items_from_selection(
     score_components: dict[int, dict] | None = None,
     rendered_concepts: frozenset[int] | None = None,
     rendered_memories: set[int] | None = None,
+    rendered_clusters: set[int] | None = None,
 ) -> list[SurfacedItem]:
     """Project a :class:`ContextSelection` into ledger rows.
 
@@ -273,7 +274,9 @@ def items_from_selection(
             cluster_id = int(payload[0])
         except (TypeError, ValueError, IndexError, KeyError):
             continue
-        if cluster_id <= 0:
+        if cluster_id <= 0 or (
+            rendered_clusters is not None and cluster_id not in rendered_clusters
+        ):
             continue
         out.append(SurfacedItem(
             item_kind=ITEM_KIND_CLUSTER,

@@ -92,9 +92,13 @@ history_budget = avail - surfacing        # packed by the existing _fit_history
 - **`min_tokens`** floors surfacing on small windows, but only when the history
   floor still fits (it never overrides `hi`).
 
-The region text is also **hard-clipped** to `surfacing_budget` as a final safety
-net after rendering, so per-item token estimation error can never let the region
-exceed its reservation.
+After rendering, the region checks the actual text against its reservation.
+On overflow it fits complete entries in display order. Each retained memory,
+concept or hunch keeps its group heading, shared guidance and qualifications.
+An oversized entry can give way to a shorter one later in the same selection.
+The date-window warning takes precedence when a retrospective search found
+no matching memory. Archive exchanges, understanding arcs and the topic-cluster
+paragraph each fit as a whole.
 
 ## Degradation ladder (overflow -> squish history first)
 
@@ -245,8 +249,8 @@ a TTL keyed by normalised prefix.
 `build_relevant_context` consults it via `lookup_pool(user_text)` before doing any
 work: on a warm prefix match it reuses both the embedding and the pool (skipping
 the synchronous embed + retrieval); otherwise it embeds and gathers live. The
-memory subset whose complete rendered entries survive final clipping is stamped used via
-`mark_surfaced`. The turn trace records full, partial and omitted memory entries by source ID,
+memory subset whose complete rendered entries fit is stamped used via
+`mark_surfaced`. The turn trace records full and omitted memory entries by source ID,
 so speculative pre-fetches never pollute `use_count` / `last_used_at` for
 memories that never surface. The hit/miss/skip outcome rides back on
 `RelevantContext.prefetch_event` into `PromptTelemetry.rag_prefetch_event`.
@@ -259,7 +263,7 @@ no retrieval budget, it clears the previous turn's source list.
 When a proposed hunch question or tension cue names a source, the assembler
 prices the draft cue and its handling, then retrieves context once before
 choosing a conversational stance. A complete line about that same source
-leaves the cue available for another turn. A partial or missing line leaves
+leaves the cue available for another turn. An omitted line leaves
 the cue eligible. Invented hypotheses and grounded concepts have separate ID
 spaces. A tension starts its cooldown only when its cue reaches the accepted
 prompt.

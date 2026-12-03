@@ -370,8 +370,10 @@ question to surface. The broader RS4 admission pilot remains open.
 receipts. Memory use, concept and hypothesis habituation, and post-turn source
 snapshots publish only for the accepted assembly. Isolated checks cover a
 clipped memory, identical memory wording, preview, overflow retry and an
-accepted empty region. Complete-bundle packing and delivery through provider
-failure or interrupted speech remain open.
+accepted empty region. The final region now fits complete entries, including
+their shared framing and supporting clauses, and skips oversized entries while
+continuing through the selection. Delivery through provider failure or
+interrupted speech remains open.
 
 **Priority: first foundation, before learned selection. Effort: medium. Owners:
 P43/G6, L37 and K99.**

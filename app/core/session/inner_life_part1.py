@@ -10,7 +10,7 @@ from app.core.session.inner_life_shared import (
 from app.core.infra import timephrase
 from app.core.proactive.curiosity_subject import is_person_directed
 from app.core.session.debug_overrides import DebugOverridesHostMixin
-from app.core.infra.text_layout import render_groups, row_visibility
+from app.core.infra.text_layout import GroupLayout, render_groups, row_visibility
 from app.core.session.concept_line_visibility import record_line_visibility
 
 if TYPE_CHECKING:
@@ -1524,7 +1524,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             SourceBudget,
         )
         from app.llm.token_utils import estimate_tokens
-        from app.core.session.prompt_support import clip_text_with_ranges
+        from app.core.session.evidence_packing import pack_evidence
 
         from app.core.session.surfacing_attempt import publish_context_on_accept
 
@@ -2477,7 +2477,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             selection.source("memory").chosen, key=lambda c: c.order,
         )
         chosen_hits = [c.payload for c in chosen_mem]
-        memory_spans = {}
+        memory_spans = GroupLayout()
         memory_offset = sum(len(s) + 2 for s in sections)
         if chosen_hits and rag is not None:
             try:
@@ -2495,7 +2495,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         )]
         # Track complete lines so the assembler can keep one mention when
         # a proposed question or tension cue points at the same source.
-        concept_spans = {}
+        concept_spans = GroupLayout()
         concept_offset = sum(len(s) + 2 for s in sections)
         concept_block, concept_trace = self._render_relevant_concepts(
             concept_pairs, pinned_ids=pinned_ids,
@@ -2531,7 +2531,12 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             sections.append(concept_block)
         selected_arcs = [arc_blocks[c.concept_id] for c in concept_pairs
                          if c.concept_id in arc_blocks]
-        sections.extend(block for block, _packet in selected_arcs)
+        arc_offsets = []
+        cluster_offset = sum(len(s) + 2 for s in sections)
+        for block, _packet in selected_arcs:
+            arc_offsets.append(cluster_offset)
+            sections.append(block)
+            cluster_offset += len(block) + 2
 
         cluster_rows = [c.payload for c in sorted(
             selection.source("cluster").chosen, key=lambda c: c.order,
@@ -2545,7 +2550,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         hyp_chosen = [c.payload for c in sorted(
             selection.source("hypothesis").chosen, key=lambda c: c.order,
         )]
-        hyp_spans = {}
+        hyp_spans = GroupLayout()
         hyp_offset = sum(len(s) + 2 for s in sections if s)
         hyp_block, hyp_trace = self._render_hypothesis_concepts(
             hyp_chosen, components=hyp_components, spans=hyp_spans,
@@ -2561,29 +2566,20 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             hyp_trace["considered"] = len(hyp_components)
             concept_trace["hypotheses"] = hyp_trace
 
-        text = "\n\n".join(s for s in sections if s)
-
         # K-time2 anti-confabulation guard for an empty retrospective window
         # (candidates() stamps the parsed window even without mark_used).
+        note = None
         if rag is not None:
             try:
                 note = rag.time_window_guard_note()
             except Exception:
                 note = None
-            if note:
-                # The guard's strip removes any leading whitespace before the first block.
-                leading = len(text) - len(text.lstrip())
-                memory_offset -= leading
-                concept_offset -= leading
-                hyp_offset -= leading
-                text = f"{text}\n{note}".strip() if text else note
-
-        # Hard ceiling: never exceed the reservation, whatever the per-item
-        # estimates said.
-        original_length = len(text)
-        text, retained = clip_text_with_ranges(text, budget_tokens)
-        if original_length:
-            concept_trace["rendering_clipped"] = len(text) < original_length
+        layouts = {offset: layout for offset, layout in (
+            (memory_offset, memory_spans), (concept_offset, concept_spans), (hyp_offset, hyp_spans),
+        ) if layout}
+        text, retained, clipped = pack_evidence(sections, layouts, note, budget_tokens)
+        if sections or note:
+            concept_trace["rendering_clipped"] = clipped
         record_line_visibility(concept_trace, concept_pairs, concept_spans,
                                concept_offset, retained)
         record_line_visibility(hyp_trace, hyp_chosen, hyp_spans, hyp_offset, retained)
@@ -2603,11 +2599,13 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         ]
         visible_hits = [chosen_hits[i] for i, status in memory_visibility.items()
                         if status == "full"]
-        if archive_ids:
+        archive_visible = bool(archive_text and
+                               row_visibility((0, len(archive_text)), 0, retained) == "full")
+        if archive_ids and archive_visible:
             concept_trace["original_exchange_message_ids"] = archive_ids
         reply_guidance = ""
         if episode_context is not None:
-            included = bool(episode_included and episode_context.text in text)
+            included = episode_included and archive_visible
             concept_trace["episode_recall"] = {
                 "status": episode_context.status, "included": included,
             }
@@ -2621,14 +2619,17 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         concept_trace["understanding_arcs"] = [
             {"concept_id": packet["concept_id"], "subject": packet["subject"],
              "event_ids": [s["learning_event_id"] for s in packet["steps"]],
-             "included": block in text}
-            for block, packet in selected_arcs
+             "included": row_visibility((0, len(block)), offset, retained) == "full"}
+            for (block, packet), offset in zip(selected_arcs, arc_offsets, strict=True)
         ]
         visible_ids = {row["concept_id"] for row in concept_trace["surfaced"]}
         visible_ids.update(row["concept_id"] for row in concept_trace["understanding_arcs"]
                            if row["included"])
         concept_ids = frozenset(visible_ids)
         visible_ids.update(row["concept_id"] for row in hyp_trace["surfaced"])
+        cluster_visible = bool(cluster_block and row_visibility(
+            (0, len(cluster_block)), cluster_offset, retained,
+        ) == "full")
 
         # L37: snapshot what actually reached the prompt for the outcome
         # ledger. Stashed rather than written, because a ledger row is keyed
@@ -2643,6 +2644,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             surfaced_items = items_from_selection(
                 selection, score_components=score_components,
                 rendered_concepts=concept_ids,
+                rendered_clusters={cid for cid, _, _ in cluster_rows} if cluster_visible else set(),
                 rendered_memories={int(hit.record.id) for hit in visible_hits
                                    if str(hit.record.id).isdecimal()},
             )

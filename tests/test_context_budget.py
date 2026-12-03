@@ -661,12 +661,14 @@ class SurfacingStashTests(unittest.TestCase):
     _host = RegionBuilderTests._host
 
     def test_only_visible_memory_occurrences_earn_use_and_outcome_credit(self):
-        for budget, expected in ((1040, ["full", "partial", "omitted"]), (4000, ["full"] * 3)):
+        for budget, expected in ((1040, ["full", "omitted", "full"]), (4000, ["full"] * 3)):
             with self.subTest(budget=budget):
                 host, store = self._host()
                 hits = [_mem_hit(mid, .95 - mid * .01) for mid in (1, 2, 3)]
-                for hit, words in zip(hits, ("the folded map", "fold by fold " * 220,
-                                             "the folded map"), strict=True):
+                long_digest = "fold by fold " * 215 + "\nThe owner is still unknown."
+                for hit, words in zip(hits, ("the folded map", long_digest, "the folded map"),
+                                      strict=True):
+                    hit.record.kind = "topic_digest"
                     hit.record.content = words
                 rag = host._rag_retriever
                 rag.candidates = Mock(return_value=hits)
@@ -676,6 +678,9 @@ class SurfacingStashTests(unittest.TestCase):
                 self.assertEqual(region.concept_trace["memory_line_visibility"],
                                  [{"memory_id": str(i), "status": status}
                                   for i, status in enumerate(expected, 1)])
+                self.assertEqual(region.text.count("the folded map"), 2)
+                self.assertEqual("fold by fold" in region.text, budget == 4000)
+                self.assertEqual("The owner is still unknown." in region.text, budget == 4000)
                 shown = [i for i, status in enumerate(expected, 1) if status == "full"]
                 self.assertEqual(store.mark_used_calls, [shown])
                 self.assertEqual(rag.last_surfaced_memory_ids, shown)
@@ -702,6 +707,15 @@ class SurfacingStashTests(unittest.TestCase):
         # diagnostic rather than just a per-item counter.
         self.assertTrue(by_kind["concept"][0].lane)
         self.assertGreater(by_kind["memory"][0].score, 0.0)
+
+    def test_oversized_cluster_does_not_earn_an_outcome_row(self):
+        host, _ = self._host()
+        host._render_relevant_clusters = lambda rows: "Cluster labels " * 1000
+        region = host.build_relevant_context(user_text="hiking", recent_turns=[], session_key="s1",
+                                             budget_tokens=2000)
+        self.assertTrue(region.selection.source("cluster").chosen)
+        self.assertNotIn("Cluster labels", region.text)
+        self.assertFalse(any(row.item_kind == "cluster" for row in host._last_surfaced_items))
 
     def test_stash_matches_what_was_rendered(self) -> None:
         """A stash wider than the prompt would credit items Aiko never
@@ -747,6 +761,45 @@ class SurfacingStashTests(unittest.TestCase):
             budget_tokens=0, degrade_level=0,
         )
         self.assertEqual(host._last_surfaced_items, [])
+
+
+class EvidencePackingTests(unittest.TestCase):
+    def test_identical_rows_need_their_own_group_framing_to_fit(self):
+        from app.core.infra.text_layout import GroupLayout, render_groups, row_visibility
+        from app.core.session.evidence_packing import pack_evidence
+
+        spans = GroupLayout()
+        line = "She brought the parcel."
+        block = render_groups([
+            ("An old report " * 60, [(1, line)]),
+            ("Mina said:", [(2, line)]),
+        ], spans)
+        text, retained, _ = pack_evidence([block], {0: spans}, "", 50)
+        self.assertEqual(text, "Mina said:\n" + line)
+        self.assertEqual(row_visibility(spans[1], 0, retained), "omitted")
+        self.assertEqual(row_visibility(spans[2], 0, retained), "full")
+
+    def test_report_and_its_framing_survive_or_drop_together_at_every_budget(self):
+        from app.core.infra.text_layout import GroupLayout, render_groups, row_visibility
+        from app.core.session.evidence_packing import pack_evidence
+        from app.llm.token_utils import estimate_tokens
+
+        anchor, header = "Recorded on Monday.", "What Mina reported:"
+        guard = "No matching memory surfaced for Sunday."
+        guide = "Leave who owned it open."
+        rows = [(1, "The list of errands " * 50), (2, "She carried the basket."), (None, guide)]
+        spans = GroupLayout()
+        block = render_groups([(header, rows)], spans, preamble=anchor)
+        for budget in range(1, estimate_tokens(block + "\n" + guard) + 2):
+            text, retained, _ = pack_evidence([block], {0: spans}, guard, budget)
+            self.assertLessEqual(estimate_tokens(text), budget)
+            shown = [line for key, line in rows if key and
+                     row_visibility(spans[key], 0, retained) == "full"]
+            if shown:
+                self.assertEqual(text, anchor + "\n\n" + header + "\n" + "\n".join(shown)
+                                 + "\n" + guide + "\n" + guard)
+            else:
+                self.assertIn(text, ("", guard))
 
 
 class ConceptRenderSubjectTests(unittest.TestCase):
@@ -1111,7 +1164,7 @@ class HabituationWiringTests(unittest.TestCase):
                             last_reinforced_at=None)
             for i, label in enumerate(("plays duets", "collects sheet music", "folk songs"), 1)
         ]
-        for budget, expected in ((300, ["full", "partial", "omitted"]), (4000, ["full"] * 3)):
+        for budget, expected in ((300, ["full", "omitted", "full"]), (4000, ["full"] * 3)):
             with self.subTest(budget=budget):
                 kv = _FakeKV()
                 host = self._host(concepts, near_score=.8, tracker=_FakeTracker(3), kv=kv,
@@ -1135,8 +1188,9 @@ class HabituationWiringTests(unittest.TestCase):
                 self.assertEqual({r.item_id for r in host._last_surfaced_items
                                   if r.item_kind == "concept"}, full)
                 self.assertIn("plays duets", region.text)
-                self.assertIn("collects sheet music", region.text)
-                self.assertEqual("folk songs" in region.text, budget == 4000)
+                self.assertEqual("collects sheet music" in region.text, budget == 4000)
+                self.assertEqual("score edition" in region.text, budget == 4000)
+                self.assertIn("folk songs", region.text)
 
     def test_flex_concept_habituated_on_resurface(self) -> None:
         # A non-core (affective) concept that surfaces on the turn-relevant lane
