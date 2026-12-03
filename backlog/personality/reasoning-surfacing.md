@@ -358,9 +358,23 @@ spends no omitted cue. Reducing optional tail content demonstrably releases
 capacity for necessary evidence/history. A quiet turn can select no optional
 move. Compare expression/naturalness, not a target increase in cue consumption.
 
+**3 Dec follow-up from the assembler.** The hunch-question and tension providers
+read the session's most recent concept IDs before `assemble_with_budget` sizes
+and builds this turn's relevant context. Display order puts the evidence first,
+but the providers can compare against the previous turn. Reconcile by source
+ID after this turn's evidence and optional cues are both known. Exercise the
+real assembler with a hunch present on both lanes, a different hunch on the
+previous turn, and a clipped or absent evidence line. A duplicate should cost
+one prompt mention, and an omitted cue should remain available.
+
 ### RS5. Commit T3 accounting from complete final evidence bundles
 
-**24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.
+**3 Dec: partially implemented.** Memory entries have source-specific clipping
+receipts. Memory use, concept and hypothesis habituation, and post-turn source
+snapshots publish only for the accepted assembly. Isolated checks cover a
+clipped memory, identical memory wording, preview, overflow retry and an
+accepted empty region. Complete-bundle packing and delivery through provider
+failure or interrupted speech remain open.
 
 **Priority: first foundation, before learned selection. Effort: medium. Owners:
 P43/G6, L37 and K99.**

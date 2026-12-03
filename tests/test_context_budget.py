@@ -1048,6 +1048,60 @@ class HabituationWiringTests(unittest.TestCase):
         self.assertEqual(state.get(7), 4)
         self.assertIn(HABITUATION_KV_KEY, kv.store)
 
+    def test_preview_and_rejected_assembly_preserve_last_accepted_context(self):
+        from app.core.concepts.concept_surfacing import load_habituation
+        from app.core.session.surfacing_attempt import trace_assembly
+
+        concept = SimpleNamespace(concept_id=7, label="enjoys lino prints", confidence=.85,
+                                  plasticity=.5, kind="identity", subject="user", status="active",
+                                  last_reinforced_at=None)
+        kv = _FakeKV()
+        host = self._host([concept], near_score=.7, tracker=_FakeTracker(3), kv=kv)
+        rag = host._rag_retriever
+        hit = _mem_hit(11, .96)
+        rag.candidates = Mock(return_value=[hit])
+        store = rag._memory_store
+        host._last_surfaced_items = ["previous accepted turn"]
+        host._last_context_concept_ids = frozenset({21})
+        host._last_hypothesis_lane_concept_ids = frozenset({22})
+        rag.mark_surfaced([_mem_hit(99, .9)])
+
+        class Assembler:
+            _empty_context_exposure = staticmethod(host._clear_context_exposure)
+
+            @trace_assembly
+            def assemble(self, session, user_text, *, aggressive=False, budget=2000):
+                text = ""
+                if budget:
+                    region = host.build_relevant_context(user_text=user_text, recent_turns=[],
+                                                         session_key=session, budget_tokens=budget)
+                    text = region.text
+                return [], SimpleNamespace(
+                    system_prompt=text, provider_outcomes={}, block_chars={},
+                    compaction_triggered=bool(budget),
+                )
+
+        assembler = Assembler()
+        for kwargs in ({"preview": True}, {}, {"preview": True, "budget": 0}):
+            assembler.assemble("s1", "printing", **kwargs)
+            self.assertEqual(host._last_surfaced_items, ["previous accepted turn"])
+            self.assertEqual(host._last_context_concept_ids, {21})
+            self.assertEqual(host._last_hypothesis_lane_concept_ids, {22})
+            self.assertEqual(rag.last_surfaced_memory_ids, [99])
+            self.assertEqual(store.mark_used_calls, [[99]])
+            self.assertEqual(load_habituation(kv.kv_get), {})
+
+        assembler.assemble("s1", "printing", aggressive=True)
+        self.assertEqual(host._last_context_concept_ids, {7})
+        self.assertEqual(rag.last_surfaced_memory_ids, [11])
+        self.assertEqual(store.mark_used_calls, [[99], [11]])
+        self.assertEqual(load_habituation(kv.kv_get), {7: 4})
+        assembler.assemble("s1", "okay", budget=0)
+        self.assertEqual(host._last_surfaced_items, [])
+        self.assertFalse(host._last_context_concept_ids)
+        self.assertFalse(rag.last_surfaced_memory_ids)
+        self.assertEqual(store.mark_used_calls, [[99], [11]])
+
     def test_only_complete_concept_lines_count_as_exposures(self):
         from app.core.concepts.concept_surfacing import load_habituation
 

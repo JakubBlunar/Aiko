@@ -251,6 +251,11 @@ so speculative pre-fetches never pollute `use_count` / `last_used_at` for
 memories that never surface. The hit/miss/skip outcome rides back on
 `RelevantContext.prefetch_event` into `PromptTelemetry.rag_prefetch_event`.
 
+The accepted prompt publishes memory use, concept and hypothesis cooldowns, and
+the list of sources for post-turn outcome tracking. A preview or a first draft
+discarded for budget leaves that state untouched. If the accepted prompt has
+no retrieval budget, it clears the previous turn's source list.
+
 ## Observability
 
 `PromptTelemetry.context_budget` (surfaced on the last-prompt / system-prompt

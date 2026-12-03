@@ -1526,23 +1526,11 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         from app.llm.token_utils import estimate_tokens
         from app.core.session.prompt_support import clip_text_with_ranges
 
-        # L37: clear the ledger stash up front, so an early return here can
-        # never leave the previous turn's surfaced set behind to be credited a
-        # second time against this turn's reply.
-        self._last_surfaced_items = []
-        # H10: same reasoning for the concept claim the T6 tension cue reads
-        # -- a stale claim would silence the cue on a turn this lane never
-        # even ran.
-        self._last_context_concept_ids = frozenset()
-        self._last_hypothesis_lane_concept_ids = frozenset()
-        self._last_hypothesis_lane_hypothesis_ids = frozenset()
+        from app.core.session.surfacing_attempt import publish_context_on_accept
+
+        publish_context_on_accept(self._clear_context_exposure)
 
         rag = getattr(self, "_rag_retriever", None)
-        if rag is not None:
-            try:
-                rag.mark_surfaced([])
-            except Exception:
-                log.debug("relevant_context: reset memory exposure failed", exc_info=True)
         ms = self._memory_settings
         if not bool(getattr(ms, "context_budget_enabled", True)):
             return RelevantContext(reason="disabled")
@@ -2604,7 +2592,6 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         record_line_visibility(concept_trace, concept_pairs, concept_spans,
                                concept_offset, retained)
         record_line_visibility(hyp_trace, hyp_chosen, hyp_spans, hyp_offset, retained)
-        self._claim_hypothesis_lines(hyp_trace["surfaced"])
         memory_visibility = {
             index: row_visibility(memory_spans.get(index), memory_offset, retained)
             for index, hit in enumerate(chosen_hits) if hit.source == "memory"
@@ -2645,56 +2632,40 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         visible_ids = {row["concept_id"] for row in concept_trace["surfaced"]}
         visible_ids.update(row["concept_id"] for row in concept_trace["understanding_arcs"]
                            if row["included"])
-        self._last_context_concept_ids = frozenset(visible_ids)
-
-        # Mark only the budgeted memory subset used (recency / revival).
-        if rag is not None and visible_hits:
-            try:
-                rag.mark_surfaced(visible_hits)
-            except Exception:
-                log.debug("relevant_context: mark_surfaced raised", exc_info=True)
-
-        # L23: stamp the habituation clock for the concepts that actually made
-        # it into the prompt (the sole write on this read path, mirroring
-        # ``rag.mark_surfaced``) so they step aside on the next few turns.
-        if hab_enabled and hab_turn > 0:
-            # L30a rides the same clock. The eligible hypothesis pool is far
-            # smaller than the active graph, so without this the same open
-            # question would lead every single turn and read as a fixation
-            # rather than a passing wonder.
-            # Non-zero rather than positive: an invented row's lane key is
-            # ``-hypothesis_id`` (see ``hypothesis_lane``), and it needs
-            # its own habituation slot so the grounded and invented slots
-            # rotate independently instead of one pool's freshness
-            # suppressing the other's.
-            visible_ids.update(row["concept_id"] for row in hyp_trace["surfaced"])
-            self._write_concept_habituation(hab_state, sorted(visible_ids - {0}), hab_turn)
+        concept_ids = frozenset(visible_ids)
+        visible_ids.update(row["concept_id"] for row in hyp_trace["surfaced"])
 
         # L37: snapshot what actually reached the prompt for the outcome
         # ledger. Stashed rather than written, because a ledger row is keyed
         # by the ``assistant_message_id`` of the reply these items shaped and
         # that id doesn't exist until the reply is persisted -- post-turn owns
-        # the insert. Mirrors ``rag.mark_surfaced`` snapshotting
-        # ``last_surfaced_memory_ids`` here for the post-turn revival check,
-        # and carries the same caveat: the golden-line regression path
-        # perturbs it, so that must only run while the session is idle.
+        # the insert. Publish alongside the memory snapshot used by the
+        # post-turn revival check once the prompt is accepted.
         try:
             from app.core.memory.surfacing_outcome_store import (
                 items_from_selection,
             )
-            self._last_surfaced_items = items_from_selection(
+            surfaced_items = items_from_selection(
                 selection, score_components=score_components,
-                rendered_concepts=self._last_context_concept_ids,
+                rendered_concepts=concept_ids,
                 rendered_memories={int(hit.record.id) for hit in visible_hits
                                    if str(hit.record.id).isdecimal()},
             )
         except Exception:
             log.debug("relevant_context: surfaced stash failed", exc_info=True)
-            self._last_surfaced_items = []
+            surfaced_items = []
+
+        def publish_exposure():
+            self._last_surfaced_items = surfaced_items
+            self._last_context_concept_ids = concept_ids
+            self._claim_hypothesis_lines(hyp_trace["surfaced"])
+            self._mark_visible_memories(visible_hits)
+            if hab_enabled and hab_turn > 0:
+                self._write_concept_habituation(hab_state, sorted(visible_ids - {0}), hab_turn)
 
         record_stage("render_and_account")
         report_provider = getattr(self, "reported_comparison", None)
-        return RelevantContext(
+        region = RelevantContext(
             text=text,
             comparison_report=report_provider(user_text) if callable(report_provider) else None,
             reply_guidance=reply_guidance,
@@ -2705,6 +2676,22 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             prefetch_event=prefetch_event,
             stage_ms=stage_ms,
         )
+        publish_context_on_accept(publish_exposure)
+        return region
+
+    def _mark_visible_memories(self, hits):
+        rag = getattr(self, "_rag_retriever", None)
+        if rag is not None:
+            try:
+                rag.mark_surfaced(hits)
+            except Exception:
+                log.debug("relevant_context: mark_surfaced raised", exc_info=True)
+
+    def _clear_context_exposure(self):
+        self._last_surfaced_items = []
+        self._last_context_concept_ids = frozenset()
+        self._claim_hypothesis_lines([])
+        self._mark_visible_memories([])
 
     def _render_relevant_clusters(
         self, rows: list[tuple[int, str, float]],
@@ -3327,8 +3314,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         ``_last_hypothesis_lane_hypothesis_ids``, since the ask cue for an
         invention carries the hypothesis id rather than a concept id.
         """
-        self._last_hypothesis_lane_concept_ids = frozenset()
-        self._last_hypothesis_lane_hypothesis_ids = frozenset()
+        if spans is None:
+            self._claim_hypothesis_lines([])
         if not concepts:
             return "", {"surfaced": [], "reason": "no_eligible"}
         from app.core.concepts.hypothesis_lane import ORIGIN_INVENTED

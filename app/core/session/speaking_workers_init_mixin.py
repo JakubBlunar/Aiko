@@ -849,7 +849,7 @@ class SpeakingWorkersInitMixin:
         # budget; the assembler reserves that budget before packing history.
         try:
             self._prompt_assembler.set_relevant_context_provider(
-                self.build_relevant_context,
+                self.build_relevant_context, on_empty_exposure=self._clear_context_exposure,
             )
             _ms = getattr(self, "_memory_settings", None)
             if _ms is not None:

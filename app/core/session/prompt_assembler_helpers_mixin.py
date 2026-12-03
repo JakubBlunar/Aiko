@@ -67,7 +67,8 @@ class PromptAssemblerHelpersMixin:
         self._rag_retriever = retriever
 
     def set_relevant_context_provider(
-        self, provider: "Callable[..., Any] | None",
+        self, provider: "Callable[..., Any] | None", *,
+        on_empty_exposure: "Callable[[], None] | None" = None,
     ) -> None:
         """Wire the unified context-budget region builder.
 
@@ -80,6 +81,9 @@ class PromptAssemblerHelpersMixin:
         (memories / clusters / concepts simply don't surface).
         """
         self._relevant_context_provider = provider
+        # A zero reservation skips the provider entirely. A final empty turn
+        # must still replace the previous turn's exposure snapshot.
+        self._empty_context_exposure = on_empty_exposure
 
     def set_context_budget_sizing(
         self,

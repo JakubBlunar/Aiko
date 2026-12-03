@@ -31,6 +31,7 @@ class SurfaceAttempt:
     decision: dict[str, str] = field(default_factory=dict)
     optional_choice: dict = field(default_factory=dict)
     user_text: str = field(default="", repr=False)
+    context_exposure: Callable[[], None] | None = field(default=None, repr=False)
 
     def stage(self, owner: object, row, commit: Callable[[], None], *, block: str = "") -> None:
         claim = self.claims.setdefault(
@@ -48,6 +49,9 @@ class SurfaceAttempt:
     def finish(
         self, text: str, *, discarded: str = "", included_blocks: dict | None = None,
     ) -> None:
+        publish, self.context_exposure = self.context_exposure, None
+        if publish is not None and not discarded:
+            publish()
         for claim in self.claims.values():
             if claim.state != "staged":
                 continue
@@ -90,6 +94,15 @@ current_attempt: ContextVar[SurfaceAttempt | None] = ContextVar(
 )
 
 
+def publish_context_on_accept(publish: Callable[[], None]) -> None:
+    """Direct region builds are final. During assembly only the accepted build publishes."""
+    attempt = current_attempt.get()
+    if attempt is None:
+        publish()
+    else:
+        attempt.context_exposure = publish
+
+
 def guard_optional_provider(provider, block: str):
     if getattr(provider, "_completion_guarded", False) is True:
         return provider
@@ -115,13 +128,15 @@ def trace_assembly(assemble):
             user_text=user_text or "",
             preview=preview,
             completed_exchange=brief_reply_kind(user_text) == "completion",
+            context_exposure=getattr(self, "_empty_context_exposure", None),
         )
         token = current_attempt.set(attempt)
         try:
             messages, telemetry = assemble(self, *args, **kwargs)
-            discarded = "preview" if preview else (
-                "overflow_retry" if telemetry.compaction_triggered else ""
-            )
+            # TurnRunner retries the initial estimate exactly once. The
+            # aggressive prompt is the one sent even if its estimate stays high.
+            retrying = telemetry.compaction_triggered and not kwargs.get("aggressive", False)
+            discarded = "preview" if preview else ("overflow_retry" if retrying else "")
             attempt.finish(
                 telemetry.system_prompt, discarded=discarded, included_blocks=telemetry.block_chars,
             )
