@@ -121,6 +121,48 @@ def _embedder() -> _DictEmbedder:
 
 
 class KnowledgeGroundingProviderTests(unittest.TestCase):
+    def test_recalled_quotes_do_not_displace_public_grounding(self) -> None:
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from app.core.infra.chat_database import ChatDatabase
+        from app.core.session.context_budget_selector import RelevantContext
+        from app.core.session.prompt_assembler import PromptAssembler
+
+        row = _FakeMemory("The gallery opens at nine except on Sundays.", "knowledge", _NEAR)
+        row.id = 7
+        row.metadata = {"source_url": "https://gallery.example/hours"}
+        question = "When does the gallery open?"
+        host = _Host(memory_store=_FakeMemoryStore({"knowledge": [row]}),
+                     embedder=_DictEmbedder({question: _NEAR}))
+        grounding = host._render_knowledge_grounding_block(question)
+        bullet = grounding.splitlines()[-1]
+        with TemporaryDirectory() as tmp:
+            persona = Path(tmp) / "persona.txt"
+            persona.write_text(grounding, encoding="utf-8")
+            db = ChatDatabase(Path(tmp) / "test.db")
+            with closing(db._get_conn()):
+                assembler = PromptAssembler(db, persona_path=persona)
+                assembler.set_inner_life_providers(
+                    knowledge_grounding=host._render_knowledge_grounding_block,
+                )
+                for recalled, should_keep in (
+                    ({}, True), ({"8": bullet}, True),
+                    ({"7": bullet.replace("URL only", "untraced")}, True), ({"7": bullet}, False),
+                ):
+                    context = (next(iter(recalled.values())) if recalled
+                               else f'Mira doubted the claim: "{row.content}"')
+                    region = RelevantContext(text=context,
+                                             recalled_public_bullets=recalled)
+                    assembler.set_relevant_context_provider(lambda region=region, **kw: region)
+                    _, tel = assembler.assemble_with_budget(
+                        "gallery", question, context_window=8192, response_budget=256,
+                    )
+                    self.assertTrue(tel.system_prompt.startswith(grounding))
+                    self.assertEqual(tel.system_prompt.count(grounding), 1 + int(should_keep))
+                    self.assertEqual(bool(tel.block_chars["knowledge_grounding_block"]),
+                                     should_keep)
+
     def test_shortlist_keeps_strongest_duplicate_and_stable_ties(self) -> None:
         from app.core.memory.knowledge_grounding import rank_knowledge
 

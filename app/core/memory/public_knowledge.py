@@ -111,12 +111,32 @@ def rows(store):
     return chain.from_iterable(store.iter_by_kind(kind) for kind in KINDS)
 
 
-def without_rendered_claims(block, context):
-    """Avoid repeating whole grounding bullets already present in the selected RAG text."""
+def recalled_public_bullets(hits, visibility, spans, block):
+    """Recover equivalent grounding bullets only from each public record's own rendered span."""
+    from app.core.rag.recall_semantics import recall_scope
+
+    bullets = {}
+    for index, state in visibility.items():
+        hit = hits[index]
+        if state != "full" or getattr(hit.record, "kind", "") not in KINDS:
+            continue
+        content = hit.record.content
+        label = getattr(hit, "memory_context", "")
+        start, end = spans[index]
+        if content and label and block[start:end].startswith(f"- {recall_scope(hit)}{content}"):
+            bullets[str(hit.record.id)] = f"- {content} [{label}]"
+    return bullets
+
+
+def without_rendered_claims(block, grounding, recalled):
+    """Suppress only the same record rendered with the same claim and qualifications."""
+    duplicates = {line for mid, line in grounding.items() if recalled.get(mid) == line}
+    if not duplicates:
+        return block
     head, *lines = block.splitlines()
     if not lines or not all(line.startswith("- ") for line in lines):
         return block
-    kept = [line for line in lines if line[2:].rsplit(" [", 1)[0] not in context]
+    kept = [line for line in lines if line not in duplicates]
     return "\n".join([head, *kept]) if kept else ""
 
 

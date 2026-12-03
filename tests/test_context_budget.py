@@ -660,6 +660,23 @@ class SurfacingStashTests(unittest.TestCase):
 
     _host = RegionBuilderTests._host
 
+    def test_only_complete_public_rows_carry_grounding_receipts(self):
+        host, _ = self._host()
+        claim = "The gallery opens at nine except on Sundays."
+        label = "URL only, gallery.example"
+        hits = [_mem_hit(mid, .95 - mid * .01) for mid in (1, 2, 3)]
+        for hit in hits:
+            hit.record.content = claim
+            hit.memory_context = label
+        for hit in hits[1:]:
+            hit.record.kind = "knowledge"
+        hits[2].record.content = "The timetable lists " + "nine o'clock " * 400 + "with exceptions."
+        host._rag_retriever.candidates = Mock(return_value=hits)
+        region = host.build_relevant_context(user_text="gallery hours", recent_turns=[],
+                                             session_key="s1", budget_tokens=400)
+        self.assertIn(claim, region.text)
+        self.assertEqual(region.recalled_public_bullets, {"2": f"- {claim} [{label}]"})
+
     def test_only_visible_memory_occurrences_earn_use_and_outcome_credit(self):
         for budget, expected in ((1040, ["full", "omitted", "full"]), (4000, ["full"] * 3)):
             with self.subTest(budget=budget):

@@ -33,6 +33,7 @@ class SurfaceAttempt:
     user_text: str = field(default="", repr=False)
     context_exposure: Callable[[], None] | None = field(default=None, repr=False)
     cue_targets: dict[str, tuple[str, int]] = field(default_factory=dict)
+    grounding_bullets: dict[str, str] = field(default_factory=dict, repr=False)
     commit_tension: Callable[[], None] | None = field(default=None, repr=False)
 
     def stage(self, owner: object, row, commit: Callable[[], None], *, block: str = "") -> None:

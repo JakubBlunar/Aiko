@@ -396,6 +396,11 @@ Tests cover a played greeting, an interrupted question, and a late receipt
 during a failing next turn. General item-level expression and delivery
 accounting across the rest of the retrieval sources remains open.
 
+Public knowledge now uses the complete memory entry's identity and source
+qualification when reconciling retrieval with the separate grounding prompt.
+A similar chat quote, another record with the same wording, a different source
+label, and an entry omitted during packing all preserve the grounding bullet.
+
 **Priority: first foundation, before learned selection. Effort: medium. Owners:
 P43/G6, L37 and K99.**
 

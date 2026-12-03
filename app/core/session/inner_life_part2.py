@@ -214,7 +214,15 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         from app.llm.search.diagnostics import count
 
         count("grounding", "retrieved", len(scored))
-        bullets = [f"- {prompt_line(row)}" for _, row in scored]
+        from app.core.session.surfacing_attempt import current_attempt
+
+        attempt = current_attempt.get()
+        bullets = []
+        for _, row in scored:
+            bullet = f"- {prompt_line(row)}"
+            bullets.append(bullet)
+            if attempt is not None and getattr(row, "id", None) is not None:
+                attempt.grounding_bullets[str(row.id)] = bullet
 
         log.info(
             "knowledge-grounding fire: candidates=%d surfaced=%d top=%.3f",

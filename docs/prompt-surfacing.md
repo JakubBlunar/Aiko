@@ -567,6 +567,11 @@ is additional. This is not yet mandatory-note coverage for every provider.
 Stance admission removes only the declined provider's prompt slot. A correction
 or selected cue keeps its place even when its wording matches a declined cue.
 
+On informational turns a public-knowledge bullet yields to retrieved memory
+only when the complete entry for the same memory ID already carries its claim
+and source qualification. A quote in chat can repeat the claim while leaving
+the public source worth showing. Only the grounding slot is shortened.
+
 ### Empty, replaced and retried are different
 
 - Disabled provider, missing store, stale source, no match, cadence hold,

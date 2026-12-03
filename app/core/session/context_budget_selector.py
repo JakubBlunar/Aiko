@@ -185,6 +185,7 @@ class RelevantContext:
     episode_question_resolved: bool = False
     decision_reply: str = ""
     comparison_report: ComparisonReport | None = None
+    recalled_public_bullets: dict[str, str] = field(default_factory=dict, repr=False)
 
 
 class ContextBudgetSelector:

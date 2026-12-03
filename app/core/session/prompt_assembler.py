@@ -3858,6 +3858,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # agenda. Keeps the "things on Aiko's mind" cluster
             # together in the system prompt.
             system_parts.append(knowledge_gaps_block)
+        knowledge_grounding_slot = len(system_parts)
         if knowledge_grounding_block:
             # K61: informational-turn steer toward learned specifics.
             # Sits right after the knowledge-gap line so the "what Aiko
@@ -4264,13 +4265,14 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             decision_reply = practical.reply
             practical_reply_kind = practical_kind
         if relevant_context_block:
-            if knowledge_grounding_block and knowledge_grounding_block in system_parts:
+            if knowledge_grounding_block and attempt is not None:
                 from app.core.memory.public_knowledge import without_rendered_claims
 
-                slot = system_parts.index(knowledge_grounding_block)
                 knowledge_grounding_block = without_rendered_claims(
-                    knowledge_grounding_block, relevant_context_block)
-                system_parts[slot] = knowledge_grounding_block
+                    knowledge_grounding_block, attempt.grounding_bullets,
+                    getattr(region, "recalled_public_bullets", {}),
+                )
+                system_parts[knowledge_grounding_slot] = knowledge_grounding_block
             system_parts.insert(t3_insert_index, relevant_context_block)
 
         system_prompt = _SYSTEM_PART_SEPARATOR.join(p for p in system_parts if p)

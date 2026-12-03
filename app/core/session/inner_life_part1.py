@@ -2478,6 +2478,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         )
         chosen_hits = [c.payload for c in chosen_mem]
         memory_spans = GroupLayout()
+        mem_block = ""
         memory_offset = sum(len(s) + 2 for s in sections)
         if chosen_hits and rag is not None:
             try:
@@ -2661,9 +2662,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 self._write_concept_habituation(hab_state, sorted(visible_ids - {0}), hab_turn)
 
         record_stage("render_and_account")
+        from app.core.memory.public_knowledge import recalled_public_bullets
+
         report_provider = getattr(self, "reported_comparison", None)
         region = RelevantContext(
             text=text,
+            recalled_public_bullets=recalled_public_bullets(
+                chosen_hits, memory_visibility, memory_spans, mem_block,
+            ),
             comparison_report=report_provider(user_text) if callable(report_provider) else None,
             reply_guidance=reply_guidance,
             episode_question_resolved=bool(episode_question and reply_guidance),
