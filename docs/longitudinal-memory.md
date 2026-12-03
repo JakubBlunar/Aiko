@@ -193,6 +193,11 @@ original question is in recent history. The transcript retains the original
 messages.
 
 Episode recall reuses the existing retrieval candidates and context budget.
+An everyday question such as “Do you remember how it went with the air
+purifier?” can retrieve the action and corrected result. “Did that do the
+trick?” can use the preceding subject and carry the question through a
+clarification. An explicit question about someone else's result stays on
+the ordinary chat path for these phrasings.
 Source checks exclude virtual, transient and other users' episodes. Restricted
 wording, missing retrieval candidates and unavailable sources can limit recall.
 

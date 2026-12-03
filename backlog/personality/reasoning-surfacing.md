@@ -344,6 +344,19 @@ correction fall out of the four-exchange discussion window. Some replies
 still added a recap offer or asked whether the listener had since finished.
 Wider phrasing, conversational timing and ordinary use remain open.
 
+**Everyday repair questions.** The episode chat replay also asks “Do you
+remember how it turned out with the bedroom air purifier?” Before the
+change the reply attributed the repair to Aiko and repeated the superseded
+result. On “Did that do the trick?” it chose one of two rattling fans and
+invented how long it stayed quiet. The same retrieval path now uses the
+named subject for the first question and carries the second question through
+clarification. The replay checks the source message IDs as well as the
+corrected clicking report and the extractor fan's remaining hum. A new
+ceiling-fan advice question stays on the ordinary reply path. That reply
+can still mention earlier repairs. All 16 normal-turn checks passed on seeds
+53 and 54 with the local 9B model, repository settings and disposable stores.
+Ordinary-use review remains open.
+
 ### RS4. Admit optional cues jointly with their handling
 
 **24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.

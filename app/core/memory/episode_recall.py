@@ -18,6 +18,18 @@ _RECALL = re.compile(
     re.I,
 )
 _OTHER_REQUEST = re.compile(r"\b(?:can you|could you|please|would you|tell me)\b", re.I)
+_RECALL_LEAD = re.compile(
+    r"^(?:do you remember|(?:can you |could you |would you )?(?:please )?remind me)\s+", re.I,
+)
+_OUTCOME_QUESTION = re.compile(
+    r"(?:how did (?:it|things) (?:turn out|go)|(?P<embedded>how (?:it|things) (?:turned out|went))|"
+    r"(?P<deictic>did (?:that|it|this) do the trick))"
+    r"(?: (?:with|when|after) (?P<subject>[^?!.;\n]+?))?[?!.]*", re.I,
+)
+_EXTRA_ASK = re.compile(
+    r"\b(?:and(?: then)?|then)\s+(?:what|why|how|should|can|could|would|give|set|write|"
+    r"explain|suggest|recommend)\b", re.I,
+)
 _FOLLOW_UP = re.compile(r"^(?:i mean(?:t)?(?:\s|,)|(?:the|my|our) )", re.I)
 _STOP = frozenset(
     "what happened when after where did do fix help solve work worked try change changed "
@@ -43,6 +55,26 @@ def _terms(text):
     return words(text) - _STOP
 
 
+def _recall_subject(text):
+    """None means another request; an empty subject can refer to the preceding turn."""
+    body = _RECALL_LEAD.sub("", text)
+    if _OTHER_REQUEST.search(body) or _EXTRA_ASK.search(body):
+        return None
+    outcome = _OUTCOME_QUESTION.fullmatch(body)
+    if outcome and (not outcome["embedded"] or body != text):
+        subject = outcome["subject"] or ""
+        # These packets contain the user's actions. A question about someone
+        # else's experience, or an untethered "how did it go?", stays in chat.
+        if re.search(r"\b(?:you|your|he|his|she|her|they|their)\b|\w['’]s\b", subject, re.I):
+            return None
+        if _terms(subject):
+            return subject
+        return "" if outcome["deictic"] else None
+    if _RECALL.match(body):
+        return body if len(_terms(body)) >= 2 else ""
+    return None
+
+
 def _is_identification(text):
     return (len(text) <= 100 and _FOLLOW_UP.match(text) is not None
             and "?" not in text and _OTHER_REQUEST.search(text) is None)
@@ -64,7 +96,7 @@ def pending_episode_question(user_text, history):
                 or clarification.content.strip() != REFERENCE_QUESTION):
             break
         text = question.content.strip()
-        if _RECALL.match(text) and len(text) <= 240 and not _OTHER_REQUEST.search(text):
+        if len(text) <= 240 and _recall_subject(text) is not None:
             return PendingEpisodeQuestion(text, index - 1)
         if not _is_identification(text):
             break
@@ -75,13 +107,12 @@ def requested_episode(user_text, recent_turns, *, pending_question=""):
     """Recognize a past-action question or the immediate answer to its clarification."""
     text = user_text.strip()
     recent = recent_turns or ()
-    if _OTHER_REQUEST.search(text):
-        return ""
     if pending_question:
-        return text
-    if _RECALL.match(text):
-        if len(_terms(text)) >= 2:
-            return text
+        return "" if _OTHER_REQUEST.search(text) else text
+    subject = _recall_subject(text)
+    if subject is not None:
+        if subject:
+            return subject
         return next((turn for turn in reversed(recent) if len(_terms(turn)) >= 2), "")
     return ""
 

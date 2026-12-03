@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from dataclasses import replace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -80,6 +81,8 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
         def ask(session, message):
             result = runner.run(session_key=f"replay:{session}", user_text=message)
             trace = result.telemetry.concepts_surfaced if result.telemetry else {}
+            if result.aborted or not result.text.strip():
+                raise RuntimeError(f"Incomplete replay turn in {session}")
             return {"reply": result.text, "recall": trace.get("episode_recall", {}),
                     "prompt": result.telemetry.system_prompt if result.telemetry else ""}
 
@@ -99,6 +102,12 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
         repeated_resolved = ask("repeated", "I mean the kitchen extractor fan.")
         desk_question = start_deictic("desk-recall", "Did that fix it completely?")
         desk_resolved = ask("desk-recall", "The office desk fan.")
+        everyday_correction = ask(
+            "casual-correction", "Do you remember how it turned out with the bedroom air purifier?",
+        )
+        everyday_question = start_deictic("casual-fan", "Did that do the trick?")
+        everyday_resolved = ask("casual-fan", "I meant the kitchen extractor fan.")
+        advice = ask("advice", "My ceiling fan has started rattling. What should I check first?")
         registry = ToolRegistry()
         registry.register(ConversationHistoryTool(db, user_id="replay"))
         runner.set_tool_registry(registry)
@@ -114,6 +123,8 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
         "repeated_question": repeated_question, "deictic_still_ambiguous": deictic_still_ambiguous,
         "repeated_resolved": repeated_resolved, "desk_question": desk_question,
         "desk_resolved": desk_resolved,
+        "everyday_correction": everyday_correction, "everyday_question": everyday_question,
+        "everyday_resolved": everyday_resolved, "advice": advice,
     }
     for case in cases.values():
         case["reply"] = case["reply"].strip()
@@ -126,7 +137,8 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
         and all(word in resolved["reply"].casefold() for word in ("screws", "hum"))
         and "grille" not in resolved["reply"].casefold()
     )
-    for pending in (deictic_question, repeated_question, deictic_still_ambiguous, desk_question):
+    for pending in (deictic_question, repeated_question, deictic_still_ambiguous, desk_question,
+                    everyday_question):
         pending["passes"] = (pending["recall"].get("status") == "ambiguous"
                              and pending["reply"] == "Which one do you mean?"
                              and "mounting screws" not in pending["prompt"]
@@ -134,6 +146,7 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
     for answered, episode, expected, excluded in (
         (deictic_resolved, "extractor", ("screws", "rattle", "hum"), ("grille",)),
         (repeated_resolved, "extractor", ("screws", "rattle", "hum"), ("grille",)),
+        (everyday_resolved, "extractor", ("screws", "rattle", "hum"), ("grille",)),
         (desk_resolved, "desk", ("grille", "rattle"),
          ("screws", "hum", "ever since", "since then", "still quiet")),
     ):
@@ -145,16 +158,25 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
             and all(word not in answer for word in excluded)
             and all(word not in answer for word in ("?", "probably", "nothing to worry about"))
         )
-    corrected["passes"] = (corrected["recall"].get("status") == "matched"
-                           and len(corrected["recall"].get("source_message_ids", [])) == 2
-                           and any(result in corrected["reply"].casefold() for result in (
-                               "still click", "clicking persisted", "clicking sound persisted",
-                               "didn't stop the clicking", "clicking continued",
-                           ))
-                           and not any(day in corrected["reply"].casefold() for day in (
-                               "tuesday", "friday", "november", "days ago", "days since",
-                           ))
-                           and "That fixed the clicking" not in corrected["prompt"])
+    for case in (corrected, everyday_correction):
+        reply = case["reply"].casefold()
+        case["passes"] = (
+            case["recall"].get("status") == "matched"
+            and len(case["recall"].get("source_message_ids", [])) == 2
+            and "reseat" in reply and "filter" in reply and "i reseated" not in reply
+            and any(result in reply for result in (
+                "still click", "clicking persisted", "clicking sound persisted",
+                "didn't stop the clicking", "clicking continued",
+            ))
+            and not any(day in reply for day in (
+                "tuesday", "friday", "november", "days ago", "days since",
+            ))
+            and "That fixed the clicking" not in case["prompt"]
+        )
+    advice_reply = advice["reply"].casefold()
+    advice["passes"] = (not advice["recall"] and "fan" in advice_reply
+                        and any(word in advice_reply for word in ("check", "inspect", "look at"))
+                        and not is_clarification_question(advice["reply"]))
     unrelated["passes"] = (not unrelated["recall"]
                             and bool(unrelated["reply"])
                             and not is_clarification_question(unrelated["reply"])
@@ -170,7 +192,9 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
                 and result.get("anchor_resolution") == "unique_linked_topic"
                 for result in tool_results)
         and "still click" in history_reply
-        and ("you reseated" in history_reply or "you mentioned" in history_reply)
+        and "reseat" in history_reply and "filter" in history_reply
+        and any(speaker in history_reply for speaker in ("you reseated", "you mentioned",
+                                                         "you told me"))
         and "i reseated" not in history_reply
     )
     for case in cases.values():
@@ -181,9 +205,12 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=53)
+    parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
-    settings = load_settings(read_only=True)
-    route = settings.llm.routes.get(LLM_ROLE_WORKER_DEFAULT)
+    repo = Path(__file__).resolve().parents[1]
+    with patch("app.core.infra.settings._read_merged_overrides", return_value={}):
+        settings = load_settings(repo / "config" / "default.json", read_only=True)
+    route = replace(settings.llm.routes[LLM_ROLE_WORKER_DEFAULT], model=args.model)
     chat = find_provider(settings.llm, route.provider_id) if route else None
     config = settings.llm.embedding
     embedding = find_provider(settings.llm, config.provider_id)

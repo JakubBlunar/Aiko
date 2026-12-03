@@ -10,7 +10,7 @@ import pytest
 from app.core.conversation.clarification_reply import REFERENCE_QUESTION
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
-from app.core.memory.episode_recall import pending_episode_question
+from app.core.memory.episode_recall import pending_episode_question, requested_episode
 from app.core.memory.memory_store import MemoryStore
 from app.core.rag.rag_retriever import RagRetriever
 from app.core.session.prompt_assembler import PromptAssembler
@@ -159,3 +159,29 @@ def test_episode_selection_in_ordinary_retrieval(tmp_path):
 def test_pending_episode_question_requires_same_unresolved_exchange(latest, history):
     turns = [SimpleNamespace(role=role, content=content) for role, content in history]
     assert not pending_episode_question(latest, turns)
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("How did things turn out with the cracked teapot?", "the cracked teapot"),
+    ("Could you remind me how it went with the cracked teapot?", "the cracked teapot"),
+    ("How did things go with pottery?", "pottery"),
+    ("Did that do the trick?", "We talked about the dripping tap."),
+    ("How it went with the tap was a surprise.", ""),
+    ("How did it go?", ""),
+    ("How did things turn out with your cracked teapot?", ""),
+    ("Do you remember how things went with Ana's dripping tap?", ""),
+    ("Do you remember how to repair the cracked teapot?", ""),
+    ("Please remind me to check the teapot tomorrow.", ""),
+    ("How did it go with the tap, and what should I try next?", ""),
+    ("Do you remember how it went with the tap? Can you write it down?", ""),
+])
+def test_everyday_result_questions_keep_their_subject_and_scope(question, expected):
+    assert requested_episode(question, ["We talked about the dripping tap."]) == expected
+
+
+def test_idiom_survives_reference_clarification():
+    turns = [SimpleNamespace(role="user", content="Did that do the trick?"),
+             SimpleNamespace(role="assistant", content=REFERENCE_QUESTION)]
+    pending = pending_episode_question("The studio tap.", turns)
+    assert pending.text == turns[0].content
+    assert requested_episode(pending.text, []) == ""
