@@ -287,3 +287,36 @@ rationale by explaining the increase in autonomy. Those are different claims,
 and the dialogue establishes autonomy more clearly than technical difficulty.
 Keep the semantic reviewer on demand while evaluating that distinction on new
 examples. The live proposer guidance adds no scheduled inference.
+
+### Distinguishing independence from difficulty, 3 December 2026
+
+The previous reviewer admitted the actual pottery rationale's phrase “executing
+more advanced, independent technical tasks”. In a new control it also admitted
+a label about moving on to harder flute pieces when the speaker described
+playing the same scale with progressively less help. Asking the reviewer to
+explain both comparisons in a single answer could produce a correct explanation
+paired with an incorrect verdict.
+
+The on-demand reviewer now reads the dialogue and the proposed comparative
+wording independently after the earlier checks pass. On the fixed pottery
+proposal, the dialogue supported independence and left difficulty open. The
+wording check located “executing more advanced” in the rationale. For flute,
+the controls varied the assistance, the rhythmic demands and then both. For
+walking, increasing elevation supported more strenuous walks while following a
+guide throughout left leading a hike unsupported. These checks accept added
+demands the speaker actually describes without requiring the word “harder”.
+
+In the ordinary proposer replay, asking for one short rationale drawn from the
+earlier and later facts kept the pottery proposal about firing her own cups.
+For flute, the three rationales distinguished practising a scale with less
+help, playing more demanding rhythms with detailed guidance, and playing a
+harder piece alone. Labels can still imply a level of proficiency. In particular,
+“developing independent fluency” goes beyond the one independently played piece.
+The comparison checks cover help and difficulty; broader proficiency still
+needs separate evidence. Keep these checks in replay while reviewing that gap.
+
+On the installed 9B Ollama model, all 34 fixed claims matched at seed 71. All
+13 pottery, flute and walking claims matched again at seed 83 with temperature
+zero. The ordinary proposers ran on 12 fictional histories. Each history had
+its own disposable database. The live proposer uses its existing call; the
+independent readings run only in the manual review.

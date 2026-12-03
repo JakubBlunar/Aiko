@@ -100,6 +100,15 @@ class PreparedReview:
                 for key in self.action_clauses}
         return {"type": "object", "properties": acts, "required": list(acts)}
 
+    def source_change_messages(self, now=None):
+        return [{"role": "system", "content": timephrase.today_anchor(now) + "\n" + CHANGE_RULE},
+                {"role": "user", "content": self._action_transcript(now)}]
+
+    def claimed_change_messages(self):
+        data = {"label": self.claim.label, "rationale": self.claim.rationale}
+        return [{"role": "system", "content": WORDING_RULE},
+                {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]
+
     def action_options(self, readings):
         if not isinstance(readings, dict) or readings.keys() != self.action_clauses.keys():
             raise ValueError("incomplete action reading")
@@ -222,6 +231,48 @@ relation on its own merits. Recalling, discussing or reacting to an earlier resu
 not a new step toward the direction. Requests and plans cannot fill a missing action. Name
 the event itself for the occasion. The proposal needs three distinct relevant events,
 a supported direction and a fully supported rationale."""
+
+
+CHANGE_RULE = """Read only the quoted accounts. Summarize the difference between
+the early and later tasks in one sentence, including who provided help. Classify
+what the speaker reports. harder = true only if they describe an extra demand
+of the later work or say it was harder. Moving through stages or doing a
+different activity leaves relative difficulty unknown. independent = true if
+they describe doing the work on their own, taking the lead or getting less help.
+These are separate questions; both, either or neither can be true."""
+
+WORDING_RULE = """Extract exact phrases from this proposed belief. Under harder,
+copy the words that describe doing or pursuing more demanding, complex or advanced
+tasks. General practice, learning or growing independence makes no such claim.
+Under independent, copy the words that describe taking the lead, doing the work
+alone or with less help, or pursuing independence. For either property use null
+if there are no such words. Look in the label first, then in the rationale.
+Preserve spelling and case. You are identifying what the words say."""
+
+
+def assess_comparisons(claim, observed, claimed):
+    """Compare independent readings and bind an overstatement to the original wording."""
+    unsupported = set()
+    for axis in ("harder", "independent"):
+        if type(observed.get(axis)) is not bool or axis not in claimed:
+            raise ValueError("invalid comparison reading")
+        words = claimed[axis]
+        if words is None:
+            continue
+        if not isinstance(words, str) or not words or words.strip() != words:
+            raise ValueError("invalid comparison phrase")
+        phrase = re.compile(r"(?<!\w)" + re.escape(words) + r"(?!\w)")
+        field = next((name for name in ("label", "rationale")
+                      if phrase.search(getattr(claim, name))), None)
+        if field is None:
+            raise ValueError("unbound comparison phrase")
+        if not observed[axis]:
+            unsupported.add(field)
+    if "label" in unsupported:
+        return "unsupported_label"
+    if "rationale" in unsupported:
+        return "unsupported_rationale"
+    return "supported"
 
 
 def prepare(conn, claim, memories, *, now=None, assistant_name):

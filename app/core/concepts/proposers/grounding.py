@@ -43,6 +43,13 @@ Evidence test for a direction (apply before proposing OR reinforcing):
   Keep the action they took and its purpose distinct. In the rationale, name
   the concrete changes. Attribute a level of proficiency or a qualification
   only when the evidence establishes that level.
+- Write the rationale as one short sentence using the earlier and later facts
+  from source_change. Keep the activity and any equipment as specific as the
+  memories make them. Describe who helped and what the task required separately.
+  Keep an added demand when the notes show it. When only the help changed,
+  describe the help. Finishing instruction establishes completion; leave the
+  level of proficiency open. Stop after the evidence without a second
+  interpretation about mastery, technical depth or commitment.
 - Keep the narrow change actually supported. Do not add a hidden emotional
   function, a personality improvement, or a grander life trajectory.
 - If the evidence only repeats or waits, return {"concepts": []}. Abstention

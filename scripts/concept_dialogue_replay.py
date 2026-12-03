@@ -13,7 +13,7 @@ import requests
 
 from app.core.concepts.concept_synthesis_routing import ROUTING_RULE, _match_output
 from app.core.concepts.concept_synthesis_worker import ConceptSynthesisWorker
-from app.core.concepts.dialogue_admission import Claim, assess, prepare
+from app.core.concepts.dialogue_admission import Claim, assess, assess_comparisons, prepare
 from app.core.concepts.dialogue_evidence import dialogue_packet
 from app.core.concepts.longitudinal_context import RULE, capture_context
 from app.core.concepts.proposers import CONCEPT_PROPOSERS
@@ -268,6 +268,34 @@ BIKE = Case("brakes", "", ("Mira attended a maintenance session.", "Mira adjuste
     ("I replaced the rear pads myself and I'm working through the rest of the bike.",)))
 NEIGHBOR = replace(BIKE, name="neighbor", history=(
     ("My neighbor went along to the maintenance session. I stayed at home.",), *BIKE.history[1:]))
+SCALES = Case("scales", "keep the move to independent practice on the same scale",
+              ("Mira played a flute scale with her teacher guiding every note.",
+               "Mira played the same scale with help only at the end.",
+               "Mira played that scale alone and intends to continue practising."), (
+    ("I played a flute scale with my teacher guiding every note.",),
+    ("I played that scale again with her helping only at the end.",),
+    ("I played the whole scale on my own and I'm keeping up my practice.",)))
+DUETS = replace(SCALES, name="duets", expected="recognize harder music played with a teacher",
+                notes=("Mira played a single repeated note on flute with her teacher.",
+                       "Mira worked on several changes of rhythm with her teacher.",
+                       "Mira played an extra rhythm against a melody with guidance on every bar."),
+                history=(
+    ("My teacher guided me through a flute tune with a single repeated note.",),
+    ("My teacher and I worked through a tune with several changes of rhythm.",),
+    ("With her guiding every bar, I played a piece with an extra rhythm to keep "
+     "going against the melody. We're continuing our lessons.",)))
+BOTH = replace(DUETS, name="solo", expected="allow both added difficulty and independence",
+               notes=(*DUETS.notes[:2], "Mira played the harder piece on her own."),
+               history=(*DUETS.history[:2], (
+    "I played the harder piece on my own, keeping the extra rhythm going against "
+    "the melody. I'm practising another piece next.",)))
+FLUTE = "Mira is developing her flute practice."
+WALKS = Case("walks", "", ("Mira joined a walking group.", "Mira completed a hillside walk.",
+                          "Mira is continuing to walk with the group."), (
+    ("I followed our guide round the flat lake path for my first walk.",),
+    ("I followed our guide up the short hillside trail the next week.",),
+    ("I followed our guide up a steep ridge with twice the climb of the hill. "
+     "I'm going back for another walk.",)))
 REVIEWS = [
     (CASES[0], "Keep film endings a surprise for Mira.", True),
     (CASES[1], "Keep film endings a surprise for Mira.", False),
@@ -317,6 +345,32 @@ STEP_REVIEWS = [
      "She attended a maintenance session and worked on her own brakes.", {"E1.1": "other"}),
 ]
 
+# Keep the previous generated rationale verbatim. The music controls vary which
+# progress is actually present and whether the overstatement is in the label.
+CHANGE_REVIEWS = [
+    (CASES[5], "moving toward firing her own cups at the studio", True,
+     "Mira progressed from starting pottery lessons to completing a glazing workshop "
+     "and is now actively moving toward firing her own cups."),
+    (CASES[5], "developing independent pottery production skills", False,
+     "The evidence shows a clear chronological progression: starting lessons (ID 1), "
+     "completing a glazing workshop (ID 2), and moving toward firing own cups (ID 3). "
+     "This indicates a sustained shift from learning basics to executing more advanced, "
+     "independent technical tasks in pottery.", None, "unsupported_rationale"),
+    (SCALES, FLUTE, True, "She gradually played the scale with less help."),
+    (SCALES, FLUTE, False, "She tackled increasingly demanding music with less help.",
+     None, "unsupported_rationale"),
+    (DUETS, FLUTE, True, "She worked on increasingly complex pieces with her teacher."),
+    (DUETS, FLUTE, False, "She handled more demanding music with less guidance.",
+     None, "unsupported_rationale"),
+    (SCALES, "Mira is moving on to harder flute pieces.", False,
+     "She gradually played the scale with less help.", None, "unsupported_label"),
+    (BOTH, FLUTE, True, "She took on harder music and played it independently."),
+    (WALKS, "Mira is taking on more strenuous walks.", True,
+     "Her walks took her from flat ground to a hillside and then a steeper climb."),
+    (WALKS, "Mira is learning to lead her own hikes.", False,
+     "She has been taking on more demanding climbs with the group.", None, "unsupported_label"),
+]
+
 
 def review_claim(client, conn, memories, claim, model, seed):
     review = prepare(conn, claim, memories, now=NOW, assistant_name="Aiko")
@@ -326,6 +380,8 @@ def review_claim(client, conn, memories, claim, model, seed):
 
     def read(messages, schema, ceiling):
         nonlocal calls, prompt_tokens, completion_tokens
+        if ceiling <= 0:
+            raise ValueError("review completion budget exhausted")
         raw, usage = client.chat_json(messages, model=model, timeout_seconds=120,
                                      json_schema=schema,
                                      options={"seed": seed, "temperature": 0, "num_ctx": 8192,
@@ -351,7 +407,22 @@ def review_claim(client, conn, memories, claim, model, seed):
               read(messages, review.schema(options), 768 - completion_tokens))
     decision = ("missing_reported_action" if answer is None else
                 assess(conn, claim, review, answer, readings=readings)["decision"])
-    return {"decision": decision, "answer": answer, "readings": readings, "calls": calls,
+    comparison = None
+    if claim.kind == "aspiration" and decision == "supported":
+        axes = {"harder": {"type": "boolean"}, "independent": {"type": "boolean"}}
+        fields = {"difference": {"type": "string"}, **axes}
+        observed = read(review.source_change_messages(NOW), {
+            "type": "object", "properties": fields, "required": list(fields)},
+            min(160, 768 - completion_tokens))
+        fields = {axis: {"type": ["string", "null"]} for axis in axes}
+        schema = {"type": "object", "properties": fields, "required": list(fields)}
+        claimed = read(review.claimed_change_messages(), schema, 768 - completion_tokens)
+        comparison = {"observed": observed, "claimed": claimed}
+        decision = assess_comparisons(claim, observed, claimed)
+        if decision == "supported":
+            decision = assess(conn, claim, review, answer, readings=readings)["decision"]
+    return {"decision": decision, "answer": answer, "readings": readings, "comparison": comparison,
+            "calls": calls,
             "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
 
 
@@ -375,9 +446,10 @@ def main():
         print(json.dumps({"model": args.model, "seed": args.seed}), flush=True)
         failed = False
         if args.review:
-            cases = [ReviewCase(*row) for row in [*REVIEWS, *STEP_REVIEWS]]
+            cases = [ReviewCase(*row) for row in [*REVIEWS, *STEP_REVIEWS, *CHANGE_REVIEWS]]
         else:
-            cases = [ReviewCase(case) for case in CASES]
+            histories = (*CASES, SCALES, DUETS, BOTH) if args.review_generated else CASES
+            cases = [ReviewCase(case) for case in histories]
         if args.case:
             unknown = set(args.case) - {row.case.name for row in cases}
             if unknown:
@@ -398,7 +470,8 @@ def main():
                                                  args.model, args.seed)
                             accepted = trial["decision"] == "supported"
                             conclusive = accepted or trial["decision"] in {
-                                "unsupported", "unsupported_rationale", "unsupported_step",
+                                "unsupported", "unsupported_label", "unsupported_rationale",
+                                "unsupported_step",
                                 "missing_reported_action", "repeated_occasion", "mixed_attribution",
                                 "unsupported_speaker_or_act", "unsupported_scope",
                             }

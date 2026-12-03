@@ -8,7 +8,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from app.core.concepts.dialogue_admission import Claim, assess, prepare
+from app.core.concepts.dialogue_admission import Claim, assess, assess_comparisons, prepare
 from app.core.concepts.concept_store import ConceptStore
 from app.core.concepts.proposers.aspiration_user import propose_aspiration_user
 from app.core.concepts.proposers.base import CandidateProposal, NarrativeCandidate, ProposerContext
@@ -165,6 +165,61 @@ def test_missing_action_finishes_without_a_claim_inference(history):
     assert trial["decision"] == "missing_reported_action"
     assert trial["readings"] == acts and trial["answer"] is None
     assert trial["calls"] == client.chat_json.call_count == 1
+
+
+@pytest.mark.parametrize(("harder", "independent", "source_changed", "expected"), [
+    (False, True, False, "unsupported_label"), (True, False, False, "unsupported_rationale"),
+    (True, True, False, "supported"), (True, True, True, "source_changed"),
+])
+def test_comparison_checks_the_exact_claim_before_returning_support(
+    history, harder, independent, source_changed, expected,
+):
+    from scripts.concept_dialogue_replay import review_claim
+
+    conn, memories = history
+    conn.execute("UPDATE messages SET content='I tried a repair.' WHERE id=2")
+    claim = Claim("Mira", "aspiration", "Working on harder circuits", "She needed less help.",
+                  tuple(m.id for m in memories))
+    refs = ("E1", "E2", "E3")
+    acts = {ref + ".1": "own_action" for ref in refs}
+    checks = {"R1": {"statement": claim.rationale, "fully_supported": True}}
+    steps = {ref: {"clause": ref + ".1", "occasion": event, "relation": "direct_step"}
+             for ref, event in zip(refs, ("repair", "dial fitting", "test"), strict=True)}
+    answers = iter([acts, {"verdict": "supported", "rationale_checks": checks, "steps": steps},
+                    {"difference": "fixture", "harder": harder, "independent": independent},
+                    {"harder": "harder circuits", "independent": "less help"}])
+    budgets = []
+
+    def respond(messages, **kwargs):
+        budgets.append(kwargs["options"]["num_predict"])
+        if len(budgets) == 3:
+            assert claim.label not in messages[1]["content"]
+            assert "I tried a repair." in messages[1]["content"]
+        if len(budgets) == 4:
+            assert claim.label in messages[1]["content"]
+            assert "I tried a repair." not in messages[1]["content"]
+            if source_changed:
+                conn.execute("UPDATE messages SET content='I watched the repair.' WHERE id=2")
+        usage = SimpleNamespace(prompt_tokens=160, completion_tokens=40, done_reason="stop")
+        return json.dumps(next(answers)), usage
+
+    client = Mock()
+    client.chat_json.side_effect = respond
+    trial = review_claim(client, conn, memories, claim, model="fixture", seed=71)
+    assert trial["decision"] == expected
+    assert budgets == [384, 728, 160, 648]
+
+
+@pytest.mark.parametrize("claimed", [
+    {"harder": "advanced", "independent": None},
+    {"harder": "hard", "independent": None},
+    {"harder": "harder", "independent": "not in either field"},
+    {"harder": None},
+])
+def test_unbound_or_missing_comparison_is_a_review_error(claimed):
+    claim = Claim("Mira", "aspiration", "Playing harder music", "Practising scales", ())
+    with pytest.raises(ValueError):
+        assess_comparisons(claim, {"harder": False, "independent": False}, claimed)
 
 
 @pytest.mark.parametrize(("words", "question", "issue"), [

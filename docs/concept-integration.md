@@ -259,7 +259,9 @@ retain their slots. Both checks run within normal synthesis without inference.
 The aspiration proposer asks for the specific change in practice in its
 rationale. A reported start can count as a step even when the speaker also
 explains its purpose or asks for help. Claims of proficiency require evidence
-for the level claimed.
+for the level claimed. Both the label and rationale should name the change the
+evidence supports. Less help can show increasing independence. A change in task
+difficulty needs a reported comparison or a concrete difference in demands.
 
 Use `python -m scripts.concept_dialogue_replay --review` to test the separate
 speaker and scope reviewer on fixed fictional claims. Use `--review-generated`
@@ -272,8 +274,13 @@ numbered clause so a speaker can report an action and ask for help in one turn.
 When all three exchanges supply a possible action, a second call checks whether
 those specific actions support the exact proposed wording, including the
 rationale. An accepted step records its position in the original speaker turn.
-Both calls share the original 768-token output allowance. The result is a replay
-decision; live concepts continue to use their existing dependency records.
+For an otherwise supported aspiration, two short readings check comparative
+wording. One sees only the original dialogue and assesses added difficulty and
+independence. The other sees only the proposed text and extracts its exact words
+for either claim. An unsupported comparison can occur in the label or rationale.
+A quoted phrase absent from both is a review error. All calls share the original
+768-token output allowance. This reviewer runs on demand in replay. Ordinary
+synthesis uses its existing call and dependency records.
 Add `--case practice` to either review command to reproduce the pottery case.
 
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
