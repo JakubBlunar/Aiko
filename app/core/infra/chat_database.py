@@ -756,16 +756,9 @@ CREATE INDEX IF NOT EXISTS idx_concept_events_concept_created
 -- rather than broken: silence after a goodbye is not disengagement, so
 -- ``settled_at IS NULL`` doubles as the health metric.
 --
--- Schema v28 (G4) adds ``item_key`` for kinds identified by NAME rather
--- than by row id. Worker cues are the case: a cue is ``"turning_over"``,
--- and there is no integer cue registry anywhere in the codebase (block
--- names are strings in ``_PROMPT_BLOCK_TIERS``; ``kv_meta`` journals are
--- JSON inside one string-keyed row). Cue rows therefore carry
--- ``item_id = 0`` and a non-NULL ``item_key``; every other kind keeps its
--- integer id and leaves ``item_key`` NULL. Hashing a name into ``item_id``
--- was the alternative and was rejected: collisions would silently merge
--- two cues' histories, and the raw table would stop being readable, which
--- is most of what a diagnostic ledger is for.
+-- Cue rows use item_key for the family and item_id for a confirmed pool
+-- row. Historical and family-only exposures have item_id = 0. Other
+-- kinds keep their integer id and leave item_key NULL.
 --
 -- Note what does NOT live here: a cue that was armed and then declined.
 -- Every aggregate over this table means "of the times this reached the

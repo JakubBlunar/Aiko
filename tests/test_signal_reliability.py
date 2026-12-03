@@ -10,7 +10,9 @@ where the answer is the thing in question.
 from __future__ import annotations
 
 import random
+import sqlite3
 import unittest
+from contextlib import closing
 
 from app.core.memory.signal_reliability import (
     MIN_EXCESS_SPREAD,
@@ -26,6 +28,25 @@ from app.core.memory.signal_reliability import (
     split_half,
     sweep,
 )
+
+
+def test_cue_engagement_counts_each_family_once_per_reply():
+    from scripts.signal_reliability_report import _series
+
+    with closing(sqlite3.connect(":memory:")) as conn:
+        conn.execute("CREATE TABLE surfacing_outcomes "
+                     "(item_kind, item_id, item_key, assistant_message_id, engagement_label)")
+        conn.executemany("INSERT INTO surfacing_outcomes VALUES ('cue', ?, ?, ?, ?)", [
+            (7, "curiosity", 101, "engaged"), (8, "curiosity", 101, "engaged"),
+            (9, "hunch", 101, "engaged"), (0, "curiosity", 102, "neutral"),
+            (10, "hunch", 103, None),
+        ])
+        series, turns, labels = _series(conn, "cue", "engaged")
+    assert series == {"curiosity": [1, 0], "hunch": [1]}
+    assert set(turns[101]) == {"curiosity", "hunch"}
+    assert len(turns[101]) == 2
+    assert turns[102] == ["curiosity"]
+    assert labels == {101: True, 102: False}
 
 
 def _per_item_signal(

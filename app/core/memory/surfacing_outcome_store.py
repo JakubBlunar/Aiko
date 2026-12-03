@@ -106,10 +106,7 @@ class SurfacedItem:
     surface_reason: str = ""
     score: float = 0.0
     rank: int = 0
-    # G4: set instead of ``item_id`` for name-keyed kinds (cues). The two
-    # are mutually exclusive by convention, not by constraint -- a CHECK
-    # would have to be added by table rebuild, and the store is the only
-    # writer.
+    # Cue family, alongside the pool row id when one is known.
     item_key: str = ""
 
 

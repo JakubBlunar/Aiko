@@ -73,7 +73,7 @@ SIGNALS: tuple[tuple[str, str, str], ...] = (
     ("memory", "echoed", "L38 earned standing (since H18)"),
     ("cluster", "engaged", "K81 taste affinity, L42 neglect"),
     ("cluster", "echoed", "nothing - clusters get no echo test"),
-    ("cue", "engaged", "nothing - stats_for skips item_id = 0"),
+    ("cue", "engaged", "diagnostic only"),
 )
 
 
@@ -88,10 +88,8 @@ def _series(
 ) -> tuple[dict[str, list[int]], dict[int, list[str]], dict[int, bool]]:
     """Per-item observations, plus the per-turn view the null needs.
 
-    Cues are keyed on ``item_key`` rather than ``item_id`` because they
-    carry ``item_id = 0`` by design (G4: there is no integer cue
-    registry), so keying them the usual way collapses every cue in the
-    system into a single row.
+    Cue reliability is measured by family. Several committed pool rows
+    of one family can share a turn and its single engagement label.
     """
     def engaged_hit(value: Any) -> bool:
         return str(value) == "engaged"
@@ -101,8 +99,9 @@ def _series(
 
     key = "COALESCE(item_key, '')" if item_kind == "cue" else "item_id"
     if measure == "engaged":
+        distinct = "DISTINCT " if item_kind == "cue" else ""
         rows = conn.execute(
-            f"SELECT {key}, assistant_message_id, engagement_label "
+            f"SELECT {distinct}{key}, assistant_message_id, engagement_label "
             "FROM surfacing_outcomes WHERE item_kind = ? "
             "AND engagement_label IS NOT NULL AND engagement_label != ''",
             (item_kind,),

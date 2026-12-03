@@ -399,6 +399,8 @@ In the conversation outcome ledger, `item_key` identifies the cue family.
 When the final prompt commits a pooled cue, `item_id` identifies that pool
 row. Family-only and historical exposures use zero. A settled engagement
 label describes the next turn. It does not establish that Aiko voiced the cue.
+The reliability report counts that label once per family in a turn, even
+when two distinct pool rows from the same family reached the prompt.
 
 Everything above assumes a worker drafted the cue in advance and the
 prompt merely claims one. The gap-return family cannot work that way.
