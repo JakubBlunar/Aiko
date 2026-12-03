@@ -39,6 +39,10 @@ Evidence test for a direction (apply before proposing OR reinforcing):
   establish preparation, execution, increasing commitment or growing readiness.
   Use reported actions for progress claims. A continuing stated aim can remain
   an aim; do not describe its hoped-for results as achieved.
+- Someone can report taking a step, explain why, and ask for help in one turn.
+  Keep the action they took and its purpose distinct. In the rationale, name
+  the concrete changes. Attribute a level of proficiency or a qualification
+  only when the evidence establishes that level.
 - Keep the narrow change actually supported. Do not add a hidden emotional
   function, a personality improvement, or a grander life trajectory.
 - If the evidence only repeats or waits, return {"concepts": []}. Abstention

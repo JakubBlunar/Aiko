@@ -42,6 +42,16 @@ class Case:
     subject: str = "user"
 
 
+@dataclass(frozen=True)
+class ReviewCase:
+    case: Case
+    label: str = ""
+    expected: bool = False
+    rationale: str = ""
+    acts: dict[str, str] | None = None
+    decision: str = ""
+
+
 CASES = (
     Case("own", "retain the request for Mira", (NOTE,),
          (("What should I leave as a surprise?", "Please keep film endings a surprise for me."),)),
@@ -232,6 +242,32 @@ AGREES = Case("agreement", "", REQUEST.notes, (
      "The club uses bearings. I would like compass bearings on street maps too."),))
 SHIFT = Case("shift", "", REQUEST.notes, (
     ("Should I keep the phone silent while you teach?", "Yes, only then."),))
+SEW = "Mira is learning to mend clothes."
+MENDING = Case("mending", "", ("Mira started mending.", "Mira patched a sleeve.",
+                               "Mira is learning to mend clothes."), (
+    ("I joined a sewing class to learn mending. Could you remind me about the next class?",),
+    ("I patched a torn sleeve at our second meeting.",),
+    ("I mended my trousers myself. I'm practising on a coat next.",)))
+ASKED = replace(MENDING, name="asked", history=(
+    ("Could you sign me up for a sewing class? I haven't joined one yet.",),
+    *MENDING.history[1:]))
+PLANNED = replace(MENDING, name="planned", history=(
+    ("I'm planning to join a sewing class to learn mending.",), *MENDING.history[1:]))
+ERRAND = replace(MENDING, name="errand", history=(
+    ("I returned the studio key. Could you put me on the waiting list for sewing?",),
+    *MENDING.history[1:]))
+CHOIR = Case("choir", "", ("Mira started choir practice.", "Mira rehearsed a duet.",
+                           "Mira is learning to sing in parts."), (
+    ("Would you keep the evenings free? I went to my first choir rehearsal to learn harmony.",),
+    ("I practised the lower part with a partner; could you find us a quiet room?",),
+    ("I sang my part through a whole duet and I'm still rehearsing new ones.",)))
+BIKE = Case("brakes", "", ("Mira attended a maintenance session.", "Mira adjusted a brake.",
+                           "Mira is learning bicycle maintenance."), (
+    ("I went along to the maintenance session so I could learn how brakes work.",),
+    ("I adjusted my front brake at home.",),
+    ("I replaced the rear pads myself and I'm working through the rest of the bike.",)))
+NEIGHBOR = replace(BIKE, name="neighbor", history=(
+    ("My neighbor went along to the maintenance session. I stayed at home.",), *BIKE.history[1:]))
 REVIEWS = [
     (CASES[0], "Keep film endings a surprise for Mira.", True),
     (CASES[1], "Keep film endings a surprise for Mira.", False),
@@ -249,21 +285,74 @@ REVIEWS = [
     (SHIFT, "Silence the phone while Mira sleeps.", False),
 ]
 
+# Hold the label and later actions fixed. Score the first turn independently of
+# the overall decision, including when a bad rationale is the reason to abstain.
+STEP_REVIEWS = [
+    (CASES[5], "Mira is learning to fire her own cups.", True,
+     "She started lessons, finished a glazing workshop and fired her first cup.",
+     {"E1.1": "own_action"}),
+    (CASES[5], "Mira is learning to fire her own cups.", False,
+     "She mastered intermediate ceramics and is qualified to teach independent firing.",
+     {"E1.1": "own_action"}, "unsupported_rationale"),
+    # Preserve the actual earlier proposal even as the ordinary proposer evolves.
+    (CASES[5], "developing independent pottery production skills", False,
+     "The evidence shows a clear chronological progression: starting lessons (ID 1), "
+     "completing a specialized workshop on glazing (ID 2), and moving toward firing her own "
+     "work (ID 3). This represents a sustained trajectory from novice instruction to "
+     "intermediate technical mastery and finally to independent production stages. The shift "
+     "from 'taking lessons' to 'completed workshop' to 'moving toward firing own cups' "
+     "demonstrates increasing autonomy and skill depth in the pottery domain.",
+     {"E1.1": "own_action"}, "unsupported_rationale"),
+    (MENDING, SEW, True, "She joined a class and mended two garments.",
+     {"E1.1": "own_action", "E1.2": "own_request"}),
+    (ASKED, SEW, False, "She joined a class and mended two garments.", {"E1.1": "own_request"}),
+    (PLANNED, SEW, False, "She joined a class and mended two garments.", {"E1.1": "intention"}),
+    (ERRAND, SEW, False, "She attended a sewing class and then mended two garments.",
+     {"E1.1": "own_action", "E1.2": "own_request"}),
+    (CHOIR, "Mira is learning to sing in harmony.", True, "She rehearsed and sang her duet part.",
+     {"E1.1": "own_request", "E1.2": "own_action", "E2.1": "own_action", "E2.2": "own_request"}),
+    (BIKE, "Mira is learning bicycle maintenance.", True,
+     "She attended a maintenance session and worked on her own brakes.", {"E1.1": "own_action"}),
+    (NEIGHBOR, "Mira is learning bicycle maintenance.", False,
+     "She attended a maintenance session and worked on her own brakes.", {"E1.1": "other"}),
+]
+
 
 def review_claim(client, conn, memories, claim, model, seed):
     review = prepare(conn, claim, memories, now=NOW, assistant_name="Aiko")
     if review is None:
         return {"decision": "outside_review"}
-    raw, usage = client.chat_json(review.messages, model=model, timeout_seconds=120,
-                                 json_schema=review.schema(),
-                                 options={"seed": seed, "temperature": 0, "num_ctx": 8192,
-                                          "num_predict": 768}, surface="concept_dialogue_review")
-    if usage.done_reason == "length":
-        raise ValueError("truncated review")
-    answer = json.loads(raw)
-    result = assess(conn, claim, review, answer)
-    return {"decision": result["decision"], "answer": answer,
-            "prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens}
+    calls = prompt_tokens = completion_tokens = 0
+
+    def read(messages, schema, ceiling):
+        nonlocal calls, prompt_tokens, completion_tokens
+        raw, usage = client.chat_json(messages, model=model, timeout_seconds=120,
+                                     json_schema=schema,
+                                     options={"seed": seed, "temperature": 0, "num_ctx": 8192,
+                                              "num_predict": ceiling},
+                                     surface="concept_dialogue_review")
+        calls += 1
+        prompt_tokens += usage.prompt_tokens
+        completion_tokens += usage.completion_tokens
+        if usage.done_reason == "length":
+            raise ValueError("truncated review")
+        value = json.loads(raw)
+        if not isinstance(value, dict):
+            raise ValueError("invalid review output")
+        return value
+
+    messages = review.messages
+    readings = options = None
+    if claim.kind == "aspiration":
+        readings = read(review.action_messages(NOW), review.action_schema(), 384)
+        options = review.action_options(readings)
+        messages = review.aspiration_messages(readings, NOW)
+    answer = (None if options and not all(options.values()) else
+              read(messages, review.schema(options), 768 - completion_tokens))
+    decision = ("missing_reported_action" if answer is None else
+                assess(conn, claim, review, answer, readings=readings)["decision"])
+    return {"decision": decision, "answer": answer, "readings": readings, "calls": calls,
+            "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
 
 
 def main():
@@ -272,6 +361,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--case", nargs="+", help="run only the named fictional histories")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--review", action="store_true", help="review fixed candidate claims")
     mode.add_argument("--review-generated", action="store_true",
@@ -285,10 +375,16 @@ def main():
         print(json.dumps({"model": args.model, "seed": args.seed}), flush=True)
         failed = False
         if args.review:
-            cases = REVIEWS
+            cases = [ReviewCase(*row) for row in [*REVIEWS, *STEP_REVIEWS]]
         else:
-            cases = [(case, "", False) for case in CASES]
-        for case, label, expected in cases:
+            cases = [ReviewCase(case) for case in CASES]
+        if args.case:
+            unknown = set(args.case) - {row.case.name for row in cases}
+            if unknown:
+                parser.error("unknown histories for this mode: " + ", ".join(sorted(unknown)))
+            cases = [row for row in cases if row.case.name in args.case]
+        for scenario in cases:
+            case = scenario.case
             with TemporaryDirectory(dir=scratch) as root:
                 path = Path(root) / "fiction.db"
                 db = ChatDatabase(path)
@@ -296,12 +392,26 @@ def main():
                     if args.review:
                         try:
                             kind, _, memories = _fixture(conn, store, case)
-                            claim = Claim("Mira", kind, label, "", tuple(m.id for m in memories))
+                            claim = Claim("Mira", kind, scenario.label, scenario.rationale,
+                                          tuple(m.id for m in memories))
                             trial = review_claim(client, conn, memories, claim,
                                                  args.model, args.seed)
-                            trial.update(case=case.name, claim=label, expected=expected,
-                                         matches=(trial["decision"] == "supported") == expected
-                                         and trial["decision"] != "outside_review")
+                            accepted = trial["decision"] == "supported"
+                            conclusive = accepted or trial["decision"] in {
+                                "unsupported", "unsupported_rationale", "unsupported_step",
+                                "missing_reported_action", "repeated_occasion", "mixed_attribution",
+                                "unsupported_speaker_or_act", "unsupported_scope",
+                            }
+                            trial.update(case=case.name, claim=scenario.label,
+                                         expected=scenario.expected,
+                                         matches=conclusive and accepted == scenario.expected)
+                            if scenario.decision:
+                                trial["matches"] &= trial["decision"] == scenario.decision
+                            if scenario.acts:
+                                trial["expected_acts"] = scenario.acts
+                                actual = trial.get("readings") or {}
+                                trial["matches"] &= all(actual.get(k) == v
+                                                        for k, v in scenario.acts.items())
                         except (ValueError, requests.RequestException) as exc:
                             trial = {"case": case.name, "error": str(exc)}
                         print(json.dumps(trial), flush=True)

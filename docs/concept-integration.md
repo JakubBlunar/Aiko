@@ -256,14 +256,25 @@ evidence can still go through the ordinary family checks. For a new aspiration,
 several cited memories known to come exclusively from the same message occupy
 one slot toward the existing minimum chain length. Notes of unknown origin
 retain their slots. Both checks run within normal synthesis without inference.
+The aspiration proposer asks for the specific change in practice in its
+rationale. A reported start can count as a step even when the speaker also
+explains its purpose or asks for help. Claims of proficiency require evidence
+for the level claimed.
 
 Use `python -m scripts.concept_dialogue_replay --review` to test the separate
 speaker and scope reviewer on fixed fictional claims. Use `--review-generated`
 to check the actual labels and rationales from the memory-based proposers.
 The reviewer reads the source wording for a user boundary or a three-step user
 aspiration. It checks the speaker, linked turn, cited restrictions and current
-source revisions. The result is a replay decision; live concepts continue to
-use their existing dependency records.
+source revisions. For an aspiration the first local call reads the original
+exchanges without seeing the proposed label or rationale. It classifies each
+numbered clause so a speaker can report an action and ask for help in one turn.
+When all three exchanges supply a possible action, a second call checks whether
+those specific actions support the exact proposed wording, including the
+rationale. An accepted step records its position in the original speaker turn.
+Both calls share the original 768-token output allowance. The result is a replay
+decision; live concepts continue to use their existing dependency records.
+Add `--case practice` to either review command to reproduce the pottery case.
 
 The concept trace includes `selection_pressure`: chosen/pinned counts, estimated
 tokens and drops for relevance, item caps and shared token budget per lane.

@@ -1,5 +1,9 @@
 from contextlib import closing
 from dataclasses import replace
+from datetime import datetime, timezone
+import json
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -81,22 +85,52 @@ def test_mismatched_citations_cannot_certify_claims(history, field, value, decis
 
 def test_sequence_requires_every_step_and_separate_occasions(history):
     conn, memories = history
-    conn.execute("UPDATE messages SET content='I soldered a loose contact myself.' WHERE id=2")
-    claim = Claim("Mira", "aspiration", "Learning radio repair", "", tuple(m.id for m in memories))
+    step = "I soldered a loose contact myself."
+    conn.execute("UPDATE messages SET content=? WHERE id=2", (step + " could you pass the dial?",))
+    rationale = "Mira fitted a dial."
+    claim = Claim("Mira", "aspiration", "Learning radio repair", rationale,
+                  tuple(m.id for m in memories))
     review = prepare(conn, claim, memories, assistant_name="Aiko")
-    sources = [
-        {"exchange": ref, "use": "own_action", "occasion": "one demonstration",
-         "quote": review.packet.turns[ex["anchor_ids"][0]]["content"]}
-        for ref, ex in review.packet.exchanges.items()
-    ]
-    assert assess(conn, claim, review, {"verdict": "supported",
-                  "sources": sources[:-1]})["decision"] == "incomplete"
-    assert assess(conn, claim, review, {"verdict": "supported",
-                  "sources": sources})["decision"] == "repeated_occasion"
-    for source, event in zip(sources, ("soldering", "dial fitting", "radio test"), strict=True):
-        source["occasion"] = event
-    result = assess(conn, claim, review, {"verdict": "supported", "sources": sources[::-1]})
+    stronger = replace(claim, rationale="Mira mastered radio restoration.")
+    second = prepare(conn, stronger, memories, assistant_name="Aiko")
+    now = datetime(2026, 11, 25, tzinfo=timezone.utc)
+    assert review.action_messages(now) == second.action_messages(now)
+    assert review.action_schema() == second.action_schema()
+    assert review.messages != second.messages
+    readings = {"E1.1": "own_action", "E1.2": "own_request", "E2.1": "own_action",
+                "E3.1": "own_action"}
+    assert review.action_clauses["E1.2"] == ("E1", 2, "could you pass the dial?")
+    assert review.action_options(readings)["E1"] == ["E1.1"]
+    steps = {ref: {"clause": ref + ".1", "occasion": "one demonstration", "relation": "direct_step"}
+             for ref in reversed(review.packet.exchanges)}
+    checks = {"R1": {"statement": rationale, "fully_supported": True}}
+    answer = {"verdict": "supported", "rationale_checks": checks, "steps": steps}
+
+    def judge(**overrides):
+        return assess(conn, claim, review, {**answer, **overrides}, readings=readings)
+
+    assert judge(steps={"E1": steps["E1"]})["decision"] == "incomplete"
+    assert judge()["decision"] == "repeated_occasion"
+    for ref, event in zip(("E1", "E2", "E3"), ("soldering", "dial fitting", "test"), strict=True):
+        steps[ref]["occasion"] = event
+    assert judge(steps={**steps, "E1": {**steps["E1"], "occasion": "2026-11-18"}})[
+        "decision"] == "missing_occasion"
+    result = judge()
     assert [row["memory_id"] for row in result["sources"]] == list(claim.memory_ids)
+    assert result["sources"][0]["step"] == {"start": 0, "length": len(step)}
+    assert judge(rationale_checks={"R1": {"statement": rationale, "fully_supported": False}})[
+        "decision"] == "unsupported_rationale"
+    assert judge(rationale_checks={})["decision"] == "invalid_rationale_check"
+    assert judge(steps={**steps, "E1": {**steps["E1"], "relation": "unrelated"}})[
+        "decision"] == "unsupported_step"
+    for invalid in ("E1.2", "E2.1", "E1.99"):
+        assert judge(steps={**steps, "E1": {"clause": invalid}})[
+            "decision"] == "unsupported_action_clause"
+    assert assess(conn, claim, review, answer)["decision"] == "invalid_action_reading"
+    assert assess(conn, claim, review, answer, readings={**readings, "E1.1": "intention"})[
+        "decision"] == "missing_reported_action"
+    conn.execute("UPDATE messages SET content=? WHERE id=2", (step + " That's what I imagined.",))
+    assert judge()["decision"] == "source_changed"
     assert prepare(conn, claim, memories[:-1], assistant_name="Aiko") is None
 
 
@@ -115,6 +149,22 @@ def test_ordered_proposer_keeps_unknown_origins_and_folds_exact_repeat(history):
     assert generate([replace(m, source_message_id=None) for m in memories])
     assert generate([replace(m, metadata={"support_observations_truncated": True})
                      for m in repeated])
+
+
+def test_missing_action_finishes_without_a_claim_inference(history):
+    from scripts.concept_dialogue_replay import review_claim
+
+    conn, memories = history
+    claim = Claim("Mira", "aspiration", "Mira is learning to repair radios.", "",
+                  tuple(m.id for m in memories))
+    client = Mock()
+    acts = {"E1.1": "other", "E2.1": "own_action", "E3.1": "own_action"}
+    usage = SimpleNamespace(prompt_tokens=160, completion_tokens=25, done_reason="stop")
+    client.chat_json.return_value = (json.dumps(acts), usage)
+    trial = review_claim(client, conn, memories, claim, model="fixture", seed=71)
+    assert trial["decision"] == "missing_reported_action"
+    assert trial["readings"] == acts and trial["answer"] is None
+    assert trial["calls"] == client.chat_json.call_count == 1
 
 
 @pytest.mark.parametrize(("words", "question", "issue"), [

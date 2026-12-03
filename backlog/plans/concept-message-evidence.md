@@ -253,3 +253,37 @@ The live writer now withholds a sole isolated bare assent or an unambiguously
 third-party quotation as the basis for a user boundary. New aspiration proposals
 also collapse multiple single-message representations for their chain minimum.
 These checks use existing source links and add no model calls or background timer.
+
+### Recognizing a performed step in a mixed turn, 3 December 2026
+
+The previous reviewer classified starting pottery lessons as a request. It also
+missed joining a sewing class when the speaker immediately asked for a reminder.
+The revised reviewer first reads the original speaker's clauses without the
+proposed belief. It then tests the exact direction and each sentence of the
+rationale against the actions it found. A missing action ends the review early.
+The ordinary aspiration proposer now asks for concrete changes and evidence for
+any claimed skill level within its existing call.
+
+In the fictional pottery history Mira started lessons, finished a glazing
+workshop and fired her first cup herself. The reviewer credited all three
+steps. It accepted the claim that she is learning to fire her own cups and
+withheld the earlier generated rationale's claim of intermediate technical
+mastery. It also withheld a claim that she qualified to teach. In the radio
+control, feeling pleased about a repair and describing it again supplied no
+additional steps.
+
+All 24 fixed claims matched the expected result at both seeds 71 and 83 on
+`baytout3/qwen3.5-uncensored:9b` with temperature zero. The ten added checks
+also scored individual clause readings. They include requests before and after
+a reported action, a plan, an unrelated errand followed by a relevant request,
+and bicycle maintenance performed by the speaker or by her neighbor. Both runs
+used the same fictional histories. They measure repeatability on one local model.
+
+The regular proposers also ran on the nine original histories. The new pottery
+rationale described increasing independence and omitted the earlier mastery
+claim. The reviewer admitted it and withheld the imagined and retold pottery
+histories. One nuance remains: it accepted “more advanced” in the new
+rationale by explaining the increase in autonomy. Those are different claims,
+and the dialogue establishes autonomy more clearly than technical difficulty.
+Keep the semantic reviewer on demand while evaluating that distinction on new
+examples. The live proposer guidance adds no scheduled inference.

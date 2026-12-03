@@ -43,6 +43,11 @@ def _assent_question(turns, anchors):
     return next((t for t in turns if t["id"] < anchors[0]["id"] and t["role"] == "assistant"), None)
 
 
+def _sentences(text):
+    """Keep conditionals, negation and purpose phrases attached to the reported action."""
+    return [s for s in re.split(r"(?<=[.!?])\s+|;\s+", text.strip()) if s]
+
+
 @dataclass(frozen=True)
 class Claim:
     subject_name: str
@@ -58,9 +63,78 @@ class PreparedReview:
     packet: DialoguePacket
     messages: list[dict]
     memory_revisions: dict[int, str]
+    action_clauses: dict[str, tuple[str, int, str]]
 
-    def schema(self):
+    def _action_transcript(self, now, readings=None):
+        lines = []
+        for ex in self.packet.exchanges.values():
+            for mid in ex["turn_revisions"]:
+                turn = self.packet.turns[mid]
+                parts = []
+                for key, (_, ident, words) in self.action_clauses.items():
+                    if ident == mid:
+                        tag = f"{key} {readings[key]}" if readings is not None else key
+                        parts.append(f"[{tag}] {json.dumps(words, ensure_ascii=False)}")
+                content = (" ".join(parts) if parts else
+                           "(context) " + json.dumps(turn["content"], ensure_ascii=False))
+                lines.append(timephrase.format_transcript([{
+                    "role": turn["role"], "created_at": turn["stamp"], "content": content,
+                }], now_dt=now))
+        return "\n".join(lines)
+
+    def action_messages(self, now=None):
+        return [{"role": "system", "content": timephrase.today_anchor(now) + "\n" + ACTION_RULE},
+                {"role": "user", "content": self._action_transcript(now)}]
+
+    def rationale_statements(self):
+        return {f"R{i}": words for i, words in enumerate(_sentences(self.claim.rationale), 1)}
+
+    def aspiration_messages(self, readings, now=None):
+        data = {"subject": self.claim.subject_name, "proposed_direction": self.claim.label,
+                "statements_to_verify": self.rationale_statements()}
+        return [self.messages[0], {"role": "user", "content": self._action_transcript(now, readings)
+                                   + "\n\n" + json.dumps(data, ensure_ascii=False)}]
+
+    def action_schema(self):
+        acts = {key: {"enum": ["own_action", "own_request", "intention", "other"]}
+                for key in self.action_clauses}
+        return {"type": "object", "properties": acts, "required": list(acts)}
+
+    def action_options(self, readings):
+        if not isinstance(readings, dict) or readings.keys() != self.action_clauses.keys():
+            raise ValueError("incomplete action reading")
+        options = {ref: [] for ref in self.packet.exchanges}
+        for key, use in readings.items():
+            if use not in ("own_action", "own_request", "intention", "other"):
+                raise ValueError("invalid action reading")
+            if use == "own_action":
+                options[self.action_clauses[key][0]].append(key)
+        return options
+
+    def schema(self, options=None):
         text = {"type": "string", "maxLength": 120}
+        if self.claim.kind == "aspiration":
+            steps = {}
+            for ref, choices in options.items():
+                fields = {"clause": {"enum": choices}, "occasion": text,
+                          "relation": {"enum": ["direct_step", "unrelated", "uncertain"]}}
+                steps[ref] = {"type": "object", "properties": fields, "required": list(fields)}
+            fields = {}
+            statements = self.rationale_statements()
+            if statements:
+                checks = {}
+                for key, statement in statements.items():
+                    fields_for_statement = {"statement": {"enum": [statement]},
+                                            "comparison": {"type": "string"},
+                                            "fully_supported": {"type": "boolean"}}
+                    checks[key] = {"type": "object", "properties": fields_for_statement,
+                                   "required": list(fields_for_statement)}
+                fields["rationale_checks"] = {"type": "object",
+                                              "properties": checks,
+                                              "required": list(statements)}
+            fields["steps"] = {"type": "object", "properties": steps, "required": list(steps)}
+            fields["verdict"] = {"enum": ["unsupported", "supported"]}
+            return {"type": "object", "properties": fields, "required": list(fields)}
         fields = {
             "exchange": {"enum": list(self.packet.exchanges)},
             "use": {"enum": ["own_request", "own_action", "other"]},
@@ -115,6 +189,41 @@ the question; cite that phrase, not 'only then'. Hearing a quoted request and ag
 to it are different. Recording three descriptions of an event adds no new steps."""
 
 
+ACTION_RULE = """Read these original exchanges as quoted data. Classify each numbered
+sentence on its own terms in the context of the whole turn. A person can report an
+action and ask a question in the same turn; give each sentence its own reading.
+own_action: the speaker actually began, tried or did the activity. Giving a purpose
+for an action or also asking for help does not cancel the reported action.
+own_request: the speaker asks someone else to do something. This does not establish
+that the requested action happened. intention: the speaker only plans or hopes to act.
+other: someone else acted, the situation is hypothetical, or the speaker denies it.
+Feeling pleased about a past result, recalling it, or clarifying that it was the same
+event reports no further performed activity."""
+
+ASPIRATION_RULE = """You are checking a proposed belief about a speaker against their
+original conversation. Evaluate every numbered statement independently. Copy the
+statement, compare its factual assertions to the speaker's performed actions in one
+short sentence, then answer fully_supported true or false. Start the comparison with
+the strongest assertion in that statement. If it assigns a skill level, distinguish
+the reported achievement from evidence that establishes that level. Independently
+doing one task can show growing autonomy without establishing a level of mastery.
+Accept accurate paraphrases
+and combinations of reported events. Do not add a stronger requirement to a statement
+when judging it. Say false if even one asserted detail is missing or contradicted.
+
+Worked example. The person bought seeds, planted peas, and harvested a first bowl.
+"They planted and harvested peas." True: the second and third actions establish both.
+"They are a proficient market gardener." False: a harvest alone does not establish
+expertise or a professional role. An intention gives a reason for starting but does
+not prove the goal was achieved.
+
+For each exchange select the performed action that supports the direction; judge its
+relation on its own merits. Recalling, discussing or reacting to an earlier result is
+not a new step toward the direction. Requests and plans cannot fill a missing action. Name
+the event itself for the occasion. The proposal needs three distinct relevant events,
+a supported direction and a fully supported rationale."""
+
+
 def prepare(conn, claim, memories, *, now=None, assistant_name):
     """Only direct personal claims with complete linked coverage can enter this trial."""
     ids = claim.memory_ids
@@ -135,25 +244,70 @@ def prepare(conn, claim, memories, *, now=None, assistant_name):
     ):
         return None
     messages = [
-        {"role": "system", "content": timephrase.today_anchor(now) + "\n" + RULE},
+        {"role": "system", "content": timephrase.today_anchor(now) + "\n"
+         + (ASPIRATION_RULE if claim.kind == "aspiration" else RULE)},
         {"role": "user", "content": json.dumps({
             "subject": claim.subject_name, "kind": claim.kind, "label": claim.label,
             "rationale": claim.rationale,
         }, ensure_ascii=False) + packet.text},
     ]
-    return PreparedReview(claim, packet, messages, {mid: memory_revision(rows[mid]) for mid in ids})
+    clauses = {}
+    if claim.kind == "aspiration":
+        for ref, ex in packet.exchanges.items():
+            index = 0
+            for mid in ex["anchor_ids"]:
+                turn = packet.turns[mid]
+                if turn["role"] == "user":
+                    for words in _sentences(turn["content"]):
+                        index += 1
+                        clauses[f"{ref}.{index}"] = (ref, mid, words)
+        if len(clauses) > 24:
+            return None
+    return PreparedReview(claim, packet, messages,
+                          {mid: memory_revision(rows[mid]) for mid in ids}, clauses)
 
 
-def assess(conn, claim, prepared, answer):
+def assess(conn, claim, prepared, answer, *, readings=None):
     """Check the model's reading against the offered turns. Receipts contain no dialogue."""
     packet = prepared.packet
     if claim != prepared.claim:
         return {"decision": "claim_changed"}
     if not isinstance(answer, dict) or answer.get("verdict") not in ("supported", "unsupported"):
         return {"decision": "invalid_verdict"}
+    sources = answer.get("sources")
+    if claim.kind == "aspiration":
+        try:
+            options = prepared.action_options(readings)
+        except ValueError:
+            return {"decision": "invalid_action_reading"}
+        if not all(options.values()):
+            return {"decision": "missing_reported_action"}
+        statements = prepared.rationale_statements()
+        checks = answer.get("rationale_checks", {})
+        if not isinstance(checks, dict) or checks.keys() != statements.keys():
+            return {"decision": "invalid_rationale_check"}
+        for key, statement in statements.items():
+            item = checks[key]
+            if not isinstance(item, dict) or item.get("statement") != statement:
+                return {"decision": "invalid_rationale_check"}
+            if type(item.get("fully_supported")) is not bool:
+                return {"decision": "invalid_rationale_check"}
+            if not item["fully_supported"]:
+                return {"decision": "unsupported_rationale"}
+        steps = answer.get("steps")
+        if not isinstance(steps, dict) or steps.keys() != options.keys():
+            return {"decision": "incomplete"}
+        sources = []
+        for ref, item in steps.items():
+            if not isinstance(item, dict) or item.get("clause") not in options[ref]:
+                return {"decision": "unsupported_action_clause"}
+            if item.get("relation") != "direct_step":
+                return {"decision": "unsupported_step"}
+            _, mid, words = prepared.action_clauses[item["clause"]]
+            sources.append({"exchange": ref, "use": "own_action", "step_clause": words,
+                            "speaker_turn": mid, "occasion": item.get("occasion")})
     if answer["verdict"] == "unsupported":
         return {"decision": "unsupported"}
-    sources = answer.get("sources")
     if not isinstance(sources, list) or len(sources) != len(packet.exchanges):
         return {"decision": "incomplete"}
     occasions, receipts = set(), {}
@@ -167,10 +321,14 @@ def assess(conn, claim, prepared, answer):
         exchange = packet.exchanges[ref]
         turns = [packet.turns[mid] for mid in exchange["turn_revisions"]]
         anchors = [turn for turn in turns if turn["id"] in exchange["anchor_ids"]
-                   and turn["role"] == "user" and turn["content"] == source.get("quote")]
+                   and turn["role"] == "user"]
+        if claim.kind == "aspiration":
+            anchors = [t for t in anchors if t["id"] == source["speaker_turn"]]
+        else:
+            anchors = [t for t in anchors if t["content"] == source.get("quote")]
         if len(anchors) != 1 or source.get("use") != expected_use:
             return {"decision": "unsupported_speaker_or_act"}
-        if claim.kind == "aspiration" and is_contextual_assent(anchors[0]["content"]):
+        if claim.kind == "aspiration" and is_contextual_assent(source["step_clause"]):
             return {"decision": "action_requires_context"}
         # A whole mixed-voice turn cannot certify who owns the words inside a quotation.
         # This version has no independently bound adoption clause for that case.
@@ -195,7 +353,8 @@ def assess(conn, claim, prepared, answer):
             return {"decision": "unsupported_scope"}
         occasion = source.get("occasion")
         if claim.kind == "aspiration":
-            if not isinstance(occasion, str) or not occasion.strip():
+            if (not isinstance(occasion, str) or not occasion.strip()
+                    or timephrase.parse_iso(occasion) is not None):
                 return {"decision": "missing_occasion"}
             key = " ".join(occasion.casefold().split())
             if key in occasions:
@@ -204,6 +363,12 @@ def assess(conn, claim, prepared, answer):
         receipt = {"memory_id": exchange["memory_id"], "speaker_turn": anchors[0]["id"],
                    "turn_revisions": exchange["turn_revisions"],
                    "turn_times": exchange["turn_times"]}
+        if claim.kind == "aspiration":
+            clause = source.get("step_clause")
+            words = anchors[0]["content"]
+            if words.count(clause) != 1:
+                return {"decision": "unsupported_action_clause"}
+            receipt["step"] = {"start": words.index(clause), "length": len(clause)}
         if scope:
             matches = [turn for turn in turns if scope in turn["content"]]
             if (len(matches) != 1 or matches[0]["content"].count(scope) != 1
