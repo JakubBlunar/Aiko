@@ -500,9 +500,8 @@ latest measured delays, completed checks and storage counts.
   scheduled onset by IDs. Respect clock mapping, count failures/underruns and compare p50/p95
   useful-answer onset rather than filler.
 - [P24c](perf.md#p24c-make-endpointing-responsive-without-cutting-off-thinking-pauses) —
-  **partial**: Separate voiced evidence from elapsed capture time, derive thresholds from frame
-  duration and replay short answers/negations/hesitations/noise against premature cuts, not just
-  faster endpoint time.
+  **partial**. Pause thresholds use actual audio duration. Evaluate voiced evidence for
+  short answers, negations, hesitations and noise before changing the minimum-start policy.
 - [P24d](perf.md#p24d-finalize-the-already-fed-audio-once-keep-speculation-reversible) —
   **partial**: Validate PTT/concurrent-interim cancellation and cache
   freshness. In-memory finalization and speculative drafting remain experiments; provisional audio

@@ -303,6 +303,10 @@ speaking gaze, and voice capture and speech admission use their usual rules.
 
 ## Interrupting a spoken reply
 
+Live listening checks pauses at audio-block boundaries. A 350 ms silence setting with
+100 ms blocks takes effect at 400 ms. The same timing rule applies to the start grace
+and minimum capture window.
+
 With barge-in enabled, the live session can yield during generation or while
 the browser is playing buffered audio. The default minimum is 0.7 seconds
 of detected speech (`endpointing.barge_in_min_speech_seconds`). Listening

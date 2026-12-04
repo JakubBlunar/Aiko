@@ -22,6 +22,7 @@ from __future__ import annotations
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -137,7 +138,7 @@ class CaptureLoopTests(unittest.TestCase):
                 min_speech_seconds_before_stop=kwargs.pop(
                     "min_speech_seconds_before_stop", 0.3
                 ),
-                speech_start_grace_seconds=0.0,
+                speech_start_grace_seconds=kwargs.pop("speech_start_grace_seconds", 0.0),
                 on_chunk=_on_chunk,
                 endpoint_check=endpoint_check,
                 **kwargs,
@@ -179,6 +180,31 @@ class CaptureLoopTests(unittest.TestCase):
         samples, _, _ = self._run(chunks, on_speech_progress=progress.append)
         self.assertIsNotNone(samples)
         self.assertEqual(progress, [200.0])
+
+    def test_silence_cutoff_uses_captured_duration_at_both_block_sizes(self) -> None:
+        for block_seconds, expected_blocks in ((0.1, 4), (0.05, 7)):
+            with self.subTest(block_seconds=block_seconds), \
+                    patch.object(ClientMicSource, "_CHUNK_SECONDS", block_seconds):
+                _, _, calls = self._run(
+                    [_speech_chunk()] * 6 + [_silence_chunk()] * 8,
+                    silence_seconds_to_stop=0.35,
+                    min_speech_seconds_before_stop=0,
+                    endpoint_check=lambda *_: "wait",
+                )
+                silent = [seconds for seconds, _ in calls if seconds > 0]
+                self.assertEqual(len(silent), expected_blocks)
+                self.assertAlmostEqual(silent[-1], expected_blocks * block_seconds)
+
+    def test_first_endpoint_check_respects_grace_and_minimum_capture_duration(self) -> None:
+        for grace, minimum in ((0.35, 0), (0, 0.35)):
+            with self.subTest(grace=grace, minimum=minimum):
+                _, _, calls = self._run(
+                    [_speech_chunk()] * 2 + [_silence_chunk()] * 8,
+                    min_speech_seconds_before_stop=minimum,
+                    speech_start_grace_seconds=grace,
+                    endpoint_check=lambda *_: "commit",
+                )
+                self.assertEqual(calls, [(0.4, 4)])
 
     def test_on_chunk_replays_pre_roll_then_streams_speech(self) -> None:
         chunks = (

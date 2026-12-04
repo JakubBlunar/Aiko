@@ -542,9 +542,9 @@ class ClientMicSource:
         chunk_frames = int(sample_rate * self._CHUNK_SECONDS)
         pre_roll_chunks = 12
 
-        silence_chunks_to_stop = max(1, int(silence_seconds_to_stop / 0.1))
-        min_speech_chunks_before_stop = max(1, int(min_speech_seconds_before_stop / 0.1))
-        speech_start_grace_chunks = max(0, int(speech_start_grace_seconds / 0.1))
+        # Both gates start when speech is confirmed. Compare audio durations
+        # directly so a fractional block cannot shorten either configured window.
+        minimum_capture_seconds = max(min_speech_seconds_before_stop, speech_start_grace_seconds)
         silence_level_threshold = (
             float(end_level_threshold)
             if end_level_threshold is not None
@@ -657,26 +657,20 @@ class ClientMicSource:
                         if on_speech_progress and level >= silence_level_threshold:
                             voiced_frames += len(chunk)
                             on_speech_progress(1000.0 * voiced_frames / sample_rate)
-                    if spoken_chunks < speech_start_grace_chunks:
+                    if spoken_chunks * chunk_frames / sample_rate < minimum_capture_seconds:
                         continue
-                    if (
-                        endpoint_check is not None
-                        and spoken_chunks >= min_speech_chunks_before_stop
-                    ):
+                    silence_seconds = silence_chunks * chunk_frames / sample_rate
+                    if endpoint_check is not None:
                         try:
-                            decision = endpoint_check(
-                                silence_chunks * 0.1, spoken_chunks
-                            )
+                            decision = endpoint_check(silence_seconds, spoken_chunks)
                         except Exception:
                             decision = "wait"
                         if decision == "commit":
                             break
                         elif decision == "extend":
                             silence_chunks = 0
-                    if (
-                        silence_chunks >= silence_chunks_to_stop
-                        and spoken_chunks >= min_speech_chunks_before_stop
-                    ):
+                            continue
+                    if silence_chunks and silence_seconds >= silence_seconds_to_stop:
                         break
 
         if not speech_started or not captured:

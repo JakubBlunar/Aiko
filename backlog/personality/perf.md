@@ -456,9 +456,13 @@ the scripted microphone capture closed after 1 second to detect the hesitation p
 to continue. Resumed speech earned a fresh extension on the next pause. A revised complete
 partial still closed at the fast threshold. Physical microphone behavior remains unmeasured.
 
-**Remaining:** Progress reporting already counts voiced frames. Separate voiced evidence
-from elapsed time in the stopping decision, derive thresholds from frame duration, and
-validate short answers, negations, hesitations and noise against premature cuts and endpoint time.
+Silence, the start grace and the minimum capture window now use the duration of the audio
+blocks actually read. A 350 ms silence threshold closes on the fourth 100 ms block or
+the seventh 50 ms block. The old loop closed on the third block in both cases.
+
+**Remaining:** Progress reporting already counts voiced frames. Evaluate using voiced evidence
+in the stopping decision with short answers, negations, hesitations and noise. Measure premature
+cuts and endpoint time before changing the minimum-start policy.
 
 **Source check:** [realtime_stt_service.py](../../app/stt/realtime_stt_service.py),
 [voice_capture_mixin.py](../../app/core/session/voice_capture_mixin.py),
