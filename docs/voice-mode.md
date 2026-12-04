@@ -261,6 +261,9 @@ Tests: `tests/test_web_server_audio_owner.py` (`AudioOwnerElectionTests`
 
 ## Server side
 
+- Speech recognition loads its recorder on first use or when voice prewarms. If the
+  service retires during that load, shutdown takes ownership of the recorder as soon
+  as construction finishes and closes it once.
 - `app/audio/client_mic_source.py` — replaces the old
   `MicrophoneCapture`. Exposes the same surface
   (`capture_phrase`, `read_chunk`, ...) but reads from an internal

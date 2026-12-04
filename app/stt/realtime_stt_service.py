@@ -125,14 +125,18 @@ class RealtimeSttService:
         latches into ``_last_error`` so a broken install doesn't retry the
         multi-second import on every audio chunk.
         """
+        if self._shut_down:
+            return None
         rec = self._recorder
         if rec is not None:
             return rec
-        if not _engine_installed() or self._last_error or self._shut_down:
+        if not _engine_installed() or self._last_error:
             return None
         if not self.enabled:
             return None
         with self._lock:
+            if self._shut_down:
+                return None
             if self._recorder is not None:
                 return self._recorder
             if self._last_error:
@@ -150,6 +154,9 @@ class RealtimeSttService:
                     (self._loaded_device or self._settings.device),
                     exc,
                 )
+                return None
+            if self._shut_down:
+                # Shutdown is waiting on this lock to take the newly created recorder.
                 return None
             log.info(
                 "STT engine ready: model=%s language=%s device=%s init_ms=%.0f",
@@ -391,15 +398,13 @@ class RealtimeSttService:
         ``is_shut_down`` flag, and we null our reference so a second call
         (or any concurrent ``feed_audio`` / ``text``) is a no-op.
         """
-        rec = self._recorder
-        # Drop the reference first so ``is_available`` flips False and any
-        # concurrent feed/text call short-circuits instead of racing the
-        # subprocess teardown. The latch matters more now that the load is
-        # lazy: without it, a feed arriving during shutdown would helpfully
-        # reload the model we are trying to tear down.
+        # Retire immediately, then take ownership of any in-flight construction.
+        # The slow subprocess join happens outside the construction lock.
         self._shut_down = True
-        self._recorder = None
-        self._context_active = False
+        with self._lock:
+            rec = self._recorder
+            self._recorder = None
+            self._context_active = False
         if rec is None:
             return
         shutdown = getattr(rec, "shutdown", None)

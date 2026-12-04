@@ -15,6 +15,9 @@ Whisper.
 from __future__ import annotations
 
 import unittest
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest import mock
 from pathlib import Path
@@ -271,6 +274,35 @@ class DeferredImportTests(unittest.TestCase):
 
 
 class ShutdownTests(_Base):
+    def test_shutdown_during_prewarm_releases_the_inflight_recorder(self) -> None:
+        svc = self.service()
+        loading = threading.Event()
+        create = svc._create_recorder
+
+        def finish_loading_during_shutdown():
+            loading.set()
+            deadline = time.monotonic() + 5
+            while svc.is_available:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("shutdown did not retire the service")
+                time.sleep(0.005)
+            return create()
+
+        with mock.patch.object(svc, "_create_recorder", finish_loading_during_shutdown):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                prewarm = pool.submit(svc.prewarm)
+                self.assertTrue(loading.wait(5))
+                svc.shutdown()
+                self.assertFalse(prewarm.result(timeout=5))
+
+        self.assertEqual(_FakeRecorder.instances[0].shut_down, 1)
+        svc.shutdown()
+        svc.feed_audio(b"sample")
+        self.assertFalse(svc.is_loaded)
+        self.assertEqual(len(_FakeRecorder.instances), 1)
+        self.assertEqual(_FakeRecorder.instances[0].shut_down, 1)
+        self.assertEqual(_FakeRecorder.instances[0].fed, [])
+
     def test_shutdown_stops_a_loaded_recorder(self) -> None:
         svc = self.service()
         svc.prewarm()

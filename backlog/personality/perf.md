@@ -432,6 +432,8 @@ the historical 620 ms is open. P7 owns typed-draft prewarming.
 
 **Implemented / available:** Callback-fed nonblocking partial_text and per-service shutdown/phrase
 reuse exist.
+Shutdown now retires a service during prewarm and releases its in-flight recorder once.
+A threaded fixture covers shutdown during construction, repeated cleanup and a late audio feed.
 
 **Remaining:** Add phrase/generation/revision/audio-coverage identity, bound/cancel
 finalization and check microphone behavior. The two-phrase real-recorder fixture and
