@@ -1282,6 +1282,35 @@ class McpReportTests(unittest.TestCase):
         self.assertEqual(report["rows_total"], 0)
         self.assertIn("No rows yet", report["hint"])
 
+    def test_cue_outcomes_count_each_showing_with_its_own_latest_feedback(self):
+        from app.core.proactive.cue_store import CueStore
+
+        pool = CueStore(self.f.db, user_id="replay")
+        family = "forward_curiosity"
+        cid = pool.add(family, "poster", "Ask about the poster.")
+        item = SurfacedItem("cue", cid, item_key=family)
+        for mid in (101, 102, 103):
+            self.f.store.add_many(mid, [item])
+        self.f.store.settle(101, "engaged")
+        pool.record_feedback(cid, "not_asked", assistant_message_id=101)
+        pool.record_feedback(cid, "no_answer_yet", assistant_message_id=103)
+        pool.record_feedback(cid, "answer_matched", assistant_message_id=103, user_message_id=104)
+        pool.mark_used(cid, evidence="answered")
+        self.f.store.add_many(105, [SurfacedItem("cue", 0, item_key=family),
+                                    SurfacedItem("cue", cid, item_key="another_family"),
+                                    SurfacedItem("cluster", cid)])
+        rows = self._report(_Host(self.f.store))["cue_outcomes"]
+        counts = {(r["family"], r["current_pool_state"], r["last_turn_feedback"]):
+                  (r["surfaced"], r["engagement_settled"], r["echo_judged"]) for r in rows}
+        self.assertEqual(counts, {
+            (family, "used", "not_asked"): (1, 1, 0), (family, "used", None): (1, 0, 0),
+            (family, "used", "answer_matched"): (1, 0, 0), (family, None, None): (1, 0, 0),
+            ("another_family", None, None): (1, 0, 0),
+        })
+        self.f.db._get_conn().execute(
+            "UPDATE surfacing_outcomes SET created_at='2000-01-01' WHERE assistant_message_id=101")
+        self.assertEqual(sum(r["surfaced"] for r in self.f.store.cue_outcomes(window_days=7)), 4)
+
     def test_an_all_unsettled_ledger_explains_the_empty_board(self) -> None:
         host = _Host(self.f.store)
         host.turn(

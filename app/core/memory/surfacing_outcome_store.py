@@ -608,6 +608,36 @@ class SurfacingOutcomeStore:
             })
         return out
 
+    def cue_outcomes(self, *, window_days: int | None = None) -> list[dict]:
+        """One count per showing. Pool state follows the cue across all its retries."""
+        cutoff = ""
+        params = [ITEM_KIND_CUE]
+        if window_days is not None:
+            cutoff = " AND s.created_at >= ?"
+            params.append((timephrase.utcnow() - timedelta(days=max(0, window_days))).isoformat())
+        rows = self._db._get_conn().execute(
+            """
+            SELECT s.item_key AS family, p.state AS current_pool_state,
+                   (SELECT json_extract(f.value, '$.state')
+                    FROM json_each(CASE WHEN json_valid(p.payload) THEN p.payload END,
+                                   '$.feedback') AS f
+                    WHERE CASE WHEN f.type = 'object'
+                               THEN json_extract(f.value, '$.assistant_message_id') END
+                          = s.assistant_message_id
+                    ORDER BY f.key DESC LIMIT 1) AS last_turn_feedback,
+                   COUNT(*) AS surfaced, COUNT(s.settled_at) AS engagement_settled,
+                   COUNT(s.echoed) AS echo_judged
+            FROM surfacing_outcomes AS s
+            LEFT JOIN cue_pool AS p ON p.id = s.item_id AND p.cue_type = s.item_key
+            WHERE s.item_kind = ?
+            """ + cutoff + """
+            GROUP BY family, current_pool_state, last_turn_feedback
+            ORDER BY family, current_pool_state, last_turn_feedback
+            """, params,
+        )
+        fields = [column[0] for column in rows.description]
+        return [dict(zip(fields, row, strict=True)) for row in rows]
+
     def lane_breakdown(self, *, window_days: int | None = None) -> list[dict]:
         """Engaged rate grouped by ``(item_kind, lane)``.
 

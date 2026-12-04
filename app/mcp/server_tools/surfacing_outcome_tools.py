@@ -59,6 +59,7 @@ def build_report(
             getattr(session, "_prev_surfacing_message_id", 0) or 0
         ),
         "by_lane": store.lane_breakdown(window_days=window_days),
+        "cue_outcomes": store.cue_outcomes(window_days=window_days),
         "by_echo_kind": store.echo_breakdown(window_days=window_days),
         "semantic_floor_replay": store.semantic_floor_candidates(
             window_days=window_days,
@@ -95,21 +96,15 @@ def build_report(
         "asks a different question: did Aiko use the item at all, "
         "regardless of how the user reacted. That one IS attributable to "
         "the item (reliability 0.60), which is why L38 standing reads it. "
-        "High echo with low engaged means she takes the "
-        "bait and the user doesn't. rows_unsettled is expected to hold "
+        "Cluster scores describe selection affinity. Cluster echo is unmeasured. "
+        "cue_outcomes counts showings. current_pool_state spans the cue's entire life. "
+        "last_turn_feedback is the latest retained feedback linked to that exact showing. "
+        "A null field means that link is unavailable. rows_unsettled is expected to hold "
         "roughly one turn's worth per session, since the label comes from "
         "the following message; a number growing in step with rows_total "
         "means settling has stopped. "
-        "by_echo_kind and semantic_floor_replay answer F12's deferred "
-        "question: a semantic echo currently earns less memory-retention "
-        "credit than a quoted one, on the theory that surfaced items were "
-        "already picked for topical similarity so cosine here partly "
-        "measures 'was on topic' rather than 'she used it'. If semantic "
-        "rows engage about as often as lexical ones, that discount is "
-        "unjustified; if they engage no better than rows with no echo, it "
-        "was right. semantic_floor_replay re-runs each candidate floor "
-        "over the recorded cosines (misses included) -- a floor whose "
-        "engaged_rate is flat all the way up is measuring topic, not use."
+        "by_echo_kind and semantic_floor_replay compare shared turn engagement across "
+        "echo judgments and thresholds. Item-level usefulness needs separate evidence."
     )
     return report
 

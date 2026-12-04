@@ -145,6 +145,15 @@ in one ledger query. Each threshold counts only settled, non-lexical rows
 with a recorded score at or above the threshold.
 The report's unsettled count uses an index containing only pending rows.
 
+The `cue_outcomes` section counts cue showings. Each row groups a cue family,
+the current pool state and the latest retained feedback linked to the exact
+assistant message. A cue can be recorded as unasked on one turn and answered
+on a later retry. Family-only records and pruned pool entries keep their
+showing count with a null pool state. Missing turn feedback also stays null.
+The engagement denominator counts showings with a following-turn label and
+the echo denominator counts showings with an echo judgment. A cluster's
+selection score describes topic affinity. Cluster echo remains unmeasured.
+
 `get_cue_outcomes` builds reach and decline reasons from one grouped read
 of the requested time window. Filtering by cue narrows the decline reasons
 while reach still covers every cue in that window.

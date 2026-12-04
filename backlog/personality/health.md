@@ -128,13 +128,12 @@ controls; coordinate F12/RS9. Reweighting two unsuitable signals does not solve 
 
 ## H35. A third of the surfacing ledger cannot be scored by either signal
 
-**Status: Partial.**
-
-**Implemented / available:** Memory/concept echo and cue usage settlement exist; bounded traces
-improve joins.
-
-**Remaining:** Join cue settlement with ledger views and define cluster echo or explicitly label
-affinity as weaker evidence. Correct judged/surfaced/settled denominators must survive any change.
+**Status: Closed 5 December.** The surfacing report joins cue showings to their
+pool row and the last feedback for that assistant message. A later successful
+retry preserves the earlier showing's outcome. Unknown links remain visible.
+Cluster affinity is labelled as a selection signal. The isolated ledger test
+covers retries, missing links, date windows, and distinct surfaced, engagement
+and echo counts. [Current report](../../docs/prompt-surfacing.md).
 
 [Implemented slice](shipped/audit-2026-10-24.md#health-h35).
 

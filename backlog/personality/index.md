@@ -536,8 +536,8 @@ latest measured delays, completed checks and storage counts.
   Establish an item-level user outcome/reaction signal with message-length/confound controls;
   coordinate F12/RS9. Reweighting two unsuitable signals does not solve attribution.
 - [H35](health.md#h35-a-third-of-the-surfacing-ledger-cannot-be-scored-by-either-signal) —
-  **partial**: Join cue settlement with ledger views and define cluster echo or explicitly label
-  affinity as weaker evidence. Correct judged/surfaced/settled denominators must survive any change.
+  **closed**. The report distinguishes per-showing cue feedback, current pool state and
+  cluster affinity, including counts for showings without a traceable outcome.
 - [H44](health.md#h44-validate-graduation-evidence-after-the-loop-repairs) — **validation**: Verify
   source-linked independent confirmations and a valid graduated/merged result. A recorded exit alone
   cannot close this: an earlier audit found unrelated confirmations. Keep H7 evidence review and

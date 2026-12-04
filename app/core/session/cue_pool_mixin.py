@@ -579,7 +579,9 @@ class CuePoolMixin:
 
                 if (not record_ask(self, row, assistant_message_id)
                         and (saved := store.get(row.id)) and saved.state == "surfaced"):
-                    store.expire(row.id, evidence="repair_not_asked")
+                    if store.expire(row.id, evidence="repair_not_asked") and assistant_message_id:
+                        store.record_feedback(row.id, "not_asked",
+                                              assistant_message_id=assistant_message_id)
                 continue
             whole_turn = policy.match_scope == MATCH_SCOPE_TURN
             if whole_turn and row.embedding is not None and turn_vec_provider is not None:
@@ -886,6 +888,11 @@ class CuePoolMixin:
                     self._mark_cue_used(store, row, evidence="memory_repaired")
                 else:
                     store.expire(row.id, evidence="repair_left_open")
+                saved = store.get(row.id)
+                if saved and saved.state in {"used", "expired"}:
+                    store.record_feedback(row.id, saved.used_evidence,
+                                          assistant_message_id=row.payload["asked_message_id"],
+                                          user_message_id=user_message_id)
                 continue
             if row.cue_type == "concept_hypothesis":
                 # H7: the hypothesis resolver owns this type for the whole
@@ -920,6 +927,7 @@ class CuePoolMixin:
                     miss = "question_delivery_unknown"
             store.record_feedback(
                 row.id, "answer_matched" if matched else miss,
+                assistant_message_id=row.payload.get("asked_message_id"),
                 user_message_id=user_message_id, observed_at=now.isoformat(), **feedback,
             )
             if matched:
