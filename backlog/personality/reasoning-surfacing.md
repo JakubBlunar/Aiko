@@ -236,6 +236,21 @@ pass and lifecycle between exchanges, with five local tools available for the
 later turn. Corrections arriving before the original is learned, implicit
 changes, and ordinary use with the installed configuration remain open.
 
+**Immediate corrections, 4 Dec.** The [replay](../../scripts/concept_replacement_replay.py)
+also accepts `--immediate`. Both exchanges reach the same extraction batch
+before the communication-style or lifecycle worker runs. An empty-store
+baseline merged the old piano detail into a request to hum, and treated
+describing and tracing an outline as interchangeable. The revised path keeps
+one current request with both original messages. The isolated local 9B replay
+checks the stored concept, the two quotes returned by the tool, and the reply
+in a fresh chat three simulated days later. At seeds 71 and 72 Aiko chose
+concept recall for all six changes, including a polite question that revised
+the request. When printing lyrics was an addition, an empty concept lookup
+pointed her to the original messages. She chose ordinary recall and named
+both requests. All eight replies preserved the
+distinction between what the user asked for and what Aiko had actually done.
+Longer correction chains, ambiguous topic changes, and ordinary use remain open.
+
 **Priority: first. Effort: medium. Owners: L24/L49/L50/L52 and existing recall.**
 
 Introduce a bounded, read-only evidence projection, starting with

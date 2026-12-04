@@ -347,10 +347,12 @@ class RecallConceptToolTests(unittest.TestCase):
         self.assertTrue(rag.calls[0]["all_evidence"])
 
     def test_empty_when_no_concept(self) -> None:
-        tool = RecallConceptTool(_FakeRag(None))
-        out = json.loads(tool.run({"query": "q"}))
-        self.assertIsNone(out["concept"])
-        self.assertIn("note", out)
+        for empty in (None, {"concept": None, "status": "no_match"}):
+            with self.subTest(empty=empty):
+                tool = RecallConceptTool(_FakeRag(empty))
+                out = json.loads(tool.run({"query": "q"}))
+                self.assertIsNone(out["concept"])
+                self.assertIn("use recall", out["note"])
 
     def test_requires_query(self) -> None:
         tool = RecallConceptTool(_FakeRag(None))

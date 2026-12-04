@@ -58,7 +58,8 @@ def _lookup_only_evidence(candidate, evidence, rows, *, lookup_turn):
 
 def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                       proposal_message_id: int | None = None, lookup_turn=False,
-                      context_rows=(), user_name="the user") -> tuple[dict, MemoryAdmission]:
+                      context_rows=(), user_name="the user", immediate_changes=None
+                      ) -> tuple[dict, MemoryAdmission]:
     """Retain qualified testimony when a proposed paraphrase lost its condition.
 
     The rejected interpretation is discarded. This fallback is a bounded,
@@ -66,15 +67,25 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     """
     rows = list(rows)
     context_rows = tuple(context_rows)
+    pair = None
     if writer == "extractor":
-        from app.core.memory.request_wording import original_change_wording
+        from app.core.memory.request_wording import cited_change, original_change_wording
 
         quote = original_change_wording(candidate, rows, session_key)
         if quote:
             candidate = {**candidate, "content": f"{user_name} asked: {quote}"}
+        pair = cited_change(candidate, immediate_changes or {})
+        if pair:
+            earlier, later = pair
+            qualifier = earlier.content.partition(",")[0]
+            candidate = {**candidate, "content": f"{qualifier}, {user_name} revised the request: "
+                         + later.content, "evidence": [
+                             {"message_id": row.id, "quote": row.content} for row in pair]}
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,
                              lookup_turn=lookup_turn)
+    if pair and admission.accepted:
+        admission.metadata["request_change"] = {"earlier": earlier.id, "replacement": later.id}
     if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":
         from app.core.memory.claim_fidelity import unsupported_ownership_mixup
 

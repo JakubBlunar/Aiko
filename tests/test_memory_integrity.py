@@ -61,6 +61,20 @@ def test_changed_preference_survives_similarity_and_repeat(store):
     assert store.count() == 2
 
 
+def test_identical_replacement_words_keep_their_own_original_request(store):
+    def remember(earlier_id, later_id):
+        memory = {"request_change": {"earlier": earlier_id, "replacement": later_id},
+                  "claim_fidelity": {"basis": "reported", "sources": [
+                      {"session_id": "u:s", "message_id": mid, "role": "user", "quote": quote,
+                       "revision": str(mid)} for mid, quote in (
+                          (earlier_id, "For reading, please say the word."),
+                          (later_id, "Actually, please print it instead."))]}}
+        return add(store, "Robin asked to print it instead.", kind="preference", metadata=memory)
+
+    assert remember(1, 3).id != remember(5, 7).id
+    assert remember(5, 7) is None
+
+
 @pytest.mark.parametrize(("first", "second", "count"), [
     ("Robin repairs Aiko's violin case.", "Aiko repairs Robin’s violin case.", 2),
     ("Robin sent Jules a card.", "Jules sent Robin a card.", 2),

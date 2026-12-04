@@ -33,6 +33,8 @@ def _request_source(citation, memories, db, user_id):
     else:
         candidates = [(memory.source_message_id, memory.content)]
     for mid, text in candidates:
+        if "message_id" in citation and citation["message_id"] != mid:
+            continue
         if not mid or quote not in text or len(text) > 400:
             continue
         row = db.get_message_row(mid)
@@ -56,6 +58,28 @@ def previous_request(concepts, memories, db, current, bundle, user_id):
     ledger = concepts.applicability
     ids = ledger.predecessors(current.concept_id)
     if not ids:
+        from app.core.concepts.request_evidence import immediate_sources
+
+        supported = _supporting_memories(concepts, current)
+        paired = []
+        for context in scope["contexts"]:
+            mid = context["memory_id"]
+            memory = memories.get(mid) if mid in supported else None
+            if memory and (memory.metadata or {}).get("request_change"):
+                pair = immediate_sources(memory)
+                if not pair:
+                    return unknown
+                quotes = [_request_source({**s, "memory_id": mid}, memories,
+                                          db, user_id or current.user_id) for s in pair]
+                if not all(quotes):
+                    return unknown
+                paired.append(quotes)
+        if len(paired) == 1:
+            return {"status": "directly_replaced", "earlier": paired[0][0],
+                    "replacement": paired[0][1], "coverage": "Two requests in one exchange, "
+                    "in order. Whether either action happened is unknown."}
+        if paired:
+            return unknown
         return None
     if len(ids) != 1 or ids[0] == current.concept_id:
         return unknown
@@ -70,7 +94,10 @@ def previous_request(concepts, memories, db, current, bundle, user_id):
             or applicability_state(old_scope, set()) != "superseded"
             or not scope_sources_valid(old_scope, memories)):
         return unknown
-    if ledger.predecessors(prior.concept_id):
+    if (ledger.predecessors(prior.concept_id) or any(
+        (getattr(memories.get(c["memory_id"]), "metadata", None) or {}).get("request_change")
+        for c in old_scope["contexts"]
+    )):
         # A single-step receipt cannot establish which request began a longer chain.
         return unknown
     correction = _request_source(old_scope.get("supersession"), memories, db, owner)

@@ -339,11 +339,11 @@ class RecallConceptTool:
                     query, limit=limit, all_evidence=all_evidence, **options)
         except Exception as exc:
             raise ToolError(f"recall_concept failed: {exc}") from exc
-        if not bundle:
-            return json.dumps(
-                {"concept": None, "note": "no matching concept"},
-                ensure_ascii=False,
-            )
+        if not bundle or bundle.get("status") == "no_match":
+            bundle = {**(bundle or {"concept": None}), "note": (
+                "No matching concept. For what the user said or asked for, use recall "
+                "with the activity as your query to search their original messages."
+            )}
         return json.dumps(bundle, ensure_ascii=False)
 
 

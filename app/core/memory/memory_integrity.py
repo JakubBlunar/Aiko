@@ -7,7 +7,7 @@ from app.core.memory.memory_origin import MemoryOrigin, memory_origin
 from app.core.memory.participant_observation import (
     participant_source_current, participants_allow_merge,
 )
-from app.core.memory.request_wording import CHANGE
+from app.core.memory.request_wording import ADDITION, CHANGE, request_activity
 
 
 def merge_source_key(memory):
@@ -37,16 +37,21 @@ def participant_survivor_current(store, memory_id, committed_key):
 def _preference_change(memory):
     if getattr(memory, "kind", "") != "preference":
         return ()
-    fidelity = (getattr(memory, "metadata", None) or {}).get("claim_fidelity") or {}
+    metadata = getattr(memory, "metadata", None) or {}
+    fidelity = metadata.get("claim_fidelity") or {}
     if not isinstance(fidelity, dict) or fidelity.get("basis") != "reported":
         return ()
     sources = fidelity.get("sources")
     if not isinstance(sources, list):
         return ()
+    if metadata.get("request_change"):
+        return tuple((s.get("session_id"), s.get("message_id"), s.get("revision"))
+                     for s in sources if isinstance(s, dict))
     return tuple(s["quote"].strip().casefold() for s in sources
                  if isinstance(s, dict) and s.get("role") == "user"
                  and isinstance(s.get("quote"), str)
-                 and CHANGE.search(s["quote"]))
+                 and (CHANGE.search(s["quote"])
+                      or ADDITION.search(s["quote"]) and request_activity(s["quote"])))
 
 
 def compatible_memories(first, second, *, consolidation=False):

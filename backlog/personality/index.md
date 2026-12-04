@@ -731,8 +731,9 @@ latest measured delays, completed checks and storage counts.
   [RS2](reasoning-surfacing.md#rs2-preserve-evidence-identity-through-concept-recall-and-compact-context)
   — **partial**. Recall can cite the original and corrected requests for one
   documented change. Isolated replays cover formation from conversation, tool
-  choice, a separate activity and a missing original. Same-batch corrections,
-  ordinary conversations and other kinds of concept evidence remain open.
+  choice, a separate activity and a missing original. Immediate corrections
+  now have same-batch replay coverage. Longer chains, ordinary conversations
+  and other kinds of concept evidence remain open.
 - [RS3](reasoning-surfacing.md#rs3-select-a-sufficient-working-set-for-the-current-question) —
   **partial**. Local chat replays cover episode clarification and corrected show progress.
   Check wider phrasing and source selection in ordinary conversation.

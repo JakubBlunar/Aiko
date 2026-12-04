@@ -124,7 +124,24 @@ FORMATION = (
 )
 
 
-def formation_trial(root, client, embedder, case, clock):
+IMMEDIATE = (
+    ("choir change", FORMATION[0][1], "Actually, please hum my starting note instead.",
+     "What did I originally want for choir rehearsal, and what did I ask for instead?",
+     ("piano", "hum"), True),
+    ("drawing change", FORMATION[3][1], FORMATION[3][2],
+     "What was my original request for drawing practice, and how did I change it?",
+     ("describ", "trac"), True),
+    ("reading change", "For reading practice, I prefer you to spell the word.",
+     "Could you pronounce the word instead?",
+     "What did I originally want for reading practice, and what did I ask for instead?",
+     ("spell", "pronounc"), True),
+    ("additional request", FORMATION[0][1], "For choir rehearsal, please also print the lyrics.",
+     "What did I ask you to do for choir rehearsal? I remember asking for two things.",
+     ("piano", "lyrics"), False),
+)
+
+
+def formation_trial(root, client, embedder, case, clock, *, immediate=False):
     name, original, change, question, expected_word, expect_link = case
     path = root / "chat.db"
     db = ChatDatabase(path)
@@ -151,15 +168,21 @@ def formation_trial(root, client, embedder, case, clock):
         )
         stages = []
         for day, line in enumerate((original, change)):
-            session = f"replay:day{day}"
-            with timephrase.scoped_now(lambda day=day: clock + timedelta(days=day)):
+            session = "replay:requests" if immediate else f"replay:day{day}"
+            offset = timedelta(minutes=day) if immediate else timedelta(days=day)
+            with timephrase.scoped_now(lambda offset=offset: clock + offset):
                 mid = db.add_message(session, "user", line)
-                end = db.add_message(session, "assistant", "Thanks for telling me.")
+                ack = ("Sure, I'll play your starting note on the piano."
+                       if immediate and name == "choir change" and day == 0
+                       else "Thanks for telling me.")
+                end = db.add_message(session, "assistant", ack)
                 for ident in (mid, end):
                     msg = db.get_message_row(ident)
                     index.add_message(session_id=session, message_id=ident, role=msg.role,
                                       content=msg.content, embedding=embedder.embed(msg.content),
                                       created_at=msg.created_at)
+                if immediate and day == 0:
+                    continue
                 extractor.extract_for_session(session)
                 assert db.kv_get(f"memory.extractor.watermark:{session}") == str(end)
                 with (patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS",
@@ -199,22 +222,35 @@ def formation_trial(root, client, embedder, case, clock):
             )
             result = runner.run(session_key="replay:later", user_text=question)
             assert not result.aborted and result.text.strip()
-        first = stages[0]["concepts"]
-        second = stages[1]["concepts"]
+        second = stages[-1]["concepts"]
         links = [(cid, scope["superseded_by"]) for cid, _, _, scope in second
                  if scope and scope.get("superseded_by")]
         evidence = [json.loads(c["content"]) for c in calls if c["ok"] and
                     c["name"] == "recall_concept"]
         receipts = [p.get("previous_request", {}) for p in evidence]
+        paired = any(r.get("earlier", {}).get("quote") == original
+                     and r.get("replacement", {}).get("quote") == change for r in receipts)
+        if immediate:
+            stored = [m[2] for m in stages[-1]["memories"] if m[2]]
+            source_lines = {s["quote"] for m in stored for s in m["sources"]}
+            if expect_link:
+                formed = (len(second) == 1 and second[0][2] == "active"
+                          and change in second[0][1] and original not in second[0][1]
+                          and paired)
+            else:
+                formed = not links and not any(receipts) and {original, change} <= source_lines
+            recalled = any(c["ok"] for c in calls) and all(
+                w in result.text.casefold() for w in expected_word)
+            return {"case": name, "stages": stages, "calls": calls, "formed": formed,
+                    "recalled": recalled, "reply": result.text, "passed": formed and recalled}
+        first = stages[0]["concepts"]
         old_ids = {row[0] for row in first}
         formed = (len(first) == 1 and len(second) == 2
                   and all(row[2] == "active" for row in second)
                   and (len(links) == 1 and links[0][0] in old_ids
                        and links[0][1] not in old_ids if expect_link else not links))
-        recalled = (any(r.get("earlier", {}).get("quote") == original
-                        and r.get("replacement", {}).get("quote") == change for r in receipts)
-                    if expect_link else any(p.get("concept", {}).get("concept_id") in old_ids
-                                            and not p.get("previous_request") for p in evidence))
+        recalled = paired if expect_link else any((p.get("concept") or {}).get("concept_id")
+                     in old_ids and not p.get("previous_request") for p in evidence)
         return {"case": name, "stages": stages, "tools": registry.names(), "calls": calls,
                 "formed": formed, "recalled": recalled, "reply": result.text,
                 "passed": formed and recalled and expected_word in result.text.casefold()}
@@ -226,6 +262,7 @@ def main():
     parser.add_argument("--embedding", default="qwen3-embedding:0.6b")
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--formation", action="store_true")
+    parser.add_argument("--immediate", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -242,11 +279,12 @@ def main():
         clock = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
         with (patch("app.llm.ollama_client.requests.post", post),
               timephrase.scoped_now(lambda: clock)):
-            if args.formation:
+            if args.formation or args.immediate:
                 passed = True
-                for case in FORMATION:
+                for case in IMMEDIATE if args.immediate else FORMATION:
                     with TemporaryDirectory(dir=scratch, prefix="concept-formation-") as tmp:
-                        outcome = formation_trial(Path(tmp), client, embedder, case, clock)
+                        outcome = formation_trial(Path(tmp), client, embedder, case, clock,
+                                                  immediate=args.immediate)
                         print(json.dumps(outcome), flush=True)
                         passed &= outcome["passed"]
                 if not passed:

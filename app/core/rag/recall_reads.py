@@ -23,6 +23,14 @@ class RecallReadsMixin:
         concept = self._concept_store.get(bundle["concept"]["concept_id"])
         if user_id and getattr(concept, "user_id", None) not in (None, user_id):
             return {"status": "no_match", "concept": None}
+        # A scoped label can quote the speaker verbatim, including on legacy
+        # concepts without a user_id. Filtering its evidence list alone leaks it.
+        if user_id and self._memory_store and concept and concept.subject == "user":
+            scope = bundle.get("applicability") or {}
+            if any(not owned(row.source_session, user_id)
+                   for c in (*scope.get("contexts", []), *scope.get("exceptions", []))
+                   if (row := self._memory_store.get(c.get("memory_id"))) is not None):
+                return {"status": "no_match", "concept": None}
         evidence = []
         for item in bundle["evidence"]:
             row = self._memory_store.get(item["memory_id"]) if self._memory_store else None

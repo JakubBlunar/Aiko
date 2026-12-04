@@ -355,6 +355,48 @@ def test_similar_plans_do_not_establish_a_replacement(env):
     assert history()["status"] == "insufficient_evidence" and "earlier" not in history()
 
 
+@pytest.mark.parametrize("edit", ["earlier", "replacement"])
+def test_immediate_request_uses_both_owned_messages_and_detects_edits(env, edit):
+    from app.core.concepts.concept_store import ConceptEdge
+    from app.core.concepts.request_evidence import literal_request
+    from app.core.memory.memory_admission import admit_source_note
+    from app.core.memory.request_wording import immediate_changes
+
+    db, store, _, _ = env
+    original = "For packing, I prefer you to read the list."
+    change = "Actually, please print the list instead."
+    rows = [db.get_message_row(db.add_message("u:s", role, line)) for role, line in (
+        ("user", original), ("assistant", "Got it."), ("user", change))]
+    evidence = [{"message_id": row.id, "quote": row.content} for row in reversed(rows[::2])]
+    draft = {"kind": "preference", "content": "Robin likes printed lists read aloud.",
+             "basis": "reported", "evidence": evidence}
+    fixed, decision = admit_source_note(
+        draft, rows, session_key="u:s", writer="extractor", user_name="Robin",
+        immediate_changes=immediate_changes(rows))
+    assert decision.accepted and decision.source_message_id == rows[-1].id
+    assert "read" not in fixed["content"] and change in fixed["content"]
+    memory = store.add(fixed["content"], "preference", np.array([1., 0.]), source_session="u:s",
+                       source_message_id=decision.source_message_id, metadata=decision.metadata)
+    quote, scope = literal_request(memory)
+    assert quote == change and scope["contexts"][0]["name"] == "packing"
+    concepts = ConceptStore(db)
+    cid = concepts.add(Concept(fixed["content"], subject="user", kind="communication_style",
+                               status="active", embedding=np.array([1., 0.])))
+    concepts.add_edge(ConceptEdge("memory", str(memory.id), "concept", str(cid), "evidence"))
+    concepts.applicability.record(cid, scope)
+    rag = retriever(store, db, [])
+    rag.set_concept_store(concepts)
+    packet = rag.recall_concept_packet("packing", user_id="u", concept_id=cid)
+    pair = packet["previous_request"]
+    assert [pair[k]["message_id"] for k in ("earlier", "replacement")] == [rows[0].id, rows[-1].id]
+    assert [pair[k]["quote"] for k in ("earlier", "replacement")] == [original, change]
+    assert rag.recall_concept_packet("packing", user_id="other", concept_id=cid) == {
+        "status": "no_match", "concept": None}
+    db.update_message_content(pair[edit]["message_id"], "Something else.")
+    packet = rag.recall_concept_packet("packing", user_id="u", concept_id=cid)
+    assert not packet["applicability_sources_valid"] and "previous_request" not in packet
+
+
 def test_failed_memory_hydration_preserves_available_message_results(env):
     from app.core.rag.rag_store import MessageRecord, RagHit
 

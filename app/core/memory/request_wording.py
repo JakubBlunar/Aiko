@@ -5,6 +5,7 @@ from app.core.infra import timephrase
 
 
 CHANGE = re.compile(r"\b(?:instead|no longer|changed my mind|changed preference)\b", re.I)
+ADDITION = re.compile(r"\b(?:also|as well|too)\b", re.I)
 _REQUEST = re.compile(
     r"(?:for|during|while|when) ([a-z][a-z -]{1,55}),\s*"
     r"(?:please |I (?:prefer|want|would like) (?:you to|it when you) )([^.!?;]+)[.!]?", re.I,
@@ -37,3 +38,104 @@ def original_change_wording(candidate, rows, session_key):
            and row.session_id == session_key and row.content == quote for row in rows):
         return quote
     return None
+
+
+_REVISED = re.compile(
+    r"(?:(?:actually|on second thought)[, ]+(?:please )?|please |"
+    r"(?:actually[, ]+)?(?:could|would) you (?:please )?|I(?:'d| would) (?:like|prefer) you to )"
+    r"([a-z][^.!?;]{2,100}?) instead[.!?]?", re.I,
+)
+_ACK = re.compile(r"(?:ok(?:ay)?|sure|understood|got it|thanks for (?:telling|letting) me"
+                  r"(?: know)?|sounds good|all right|of course|I['’]ll do that)[.!]?", re.I)
+
+
+def _acknowledges(original, reply):
+    if _ACK.fullmatch(reply.strip()):
+        return True
+    requested = _REQUEST.fullmatch(original)
+    echo = re.fullmatch(r"(?:(?:sure|okay|of course)[, ]+)?I(?:['’]ll| will) (.+?)[.!]?",
+                        reply.strip(), re.I)
+    if not requested or not echo:
+        return False
+    action = re.sub(r"\bmy\b", "your", requested[2].casefold())
+    return action == echo[1].casefold()
+
+
+def immediate_changes(rows):
+    """Offer adjacent user requests with an explicit replacement, within this new batch."""
+    pairs = {}
+    prior = None
+    for row in rows:
+        if row.role != "user":
+            if (not prior or row.role != "assistant" or row.session_id != prior.session_id
+                    or not _acknowledges(prior.content, row.content)):
+                prior = None
+            continue
+        if (prior and row.session_id == prior.session_id and row.id > prior.id
+                and change_in_activity(prior.content, row.content)):
+            pairs[row.id] = (prior, row)
+        prior = row
+    return pairs
+
+
+def change_in_activity(original, later):
+    activity = request_activity(original)
+    if not activity or CHANGE.search(original) or not CHANGE.search(later):
+        return None
+    if (len(later) > 160 or ADDITION.search(later)
+            or re.search(r"\b(?:maybe|might|not|never)\b|[\"“”]", later, re.I)):
+        return None
+    if request_activity(later) == activity:
+        return activity
+    # Ellipsis can inherit the immediately preceding activity. A fresh scope,
+    # condition, question or report cannot be silently folded into that request.
+    match = _REVISED.fullmatch(later)
+    if match and not re.search(r"\b(?:please|you|I)\b", later[:match.start(1)], re.I):
+        if not re.match(r"[a-z]+ (?:it|that|them|the|my|a|an)\b", match[1], re.I):
+            return None
+    if (match and not _COMPLEX.search(later) and not timephrase.has_relative_deictic(later)
+            and not re.search(r"\b(?:for|during|while|when|I|he|she|they|we|you|said|says|"
+                              r"could|would|maybe|only|provided|pretend|imagine|apparently)\b|,",
+                              match[1], re.I)):
+        return activity
+    return None
+
+
+def cited_change(candidate, pairs):
+    if (candidate.get("kind") != "preference" or candidate.get("basis") != "reported"
+            or candidate.get("destination", "memory") != "memory"):
+        return None
+    evidence = candidate.get("evidence")
+    if not isinstance(evidence, list) or len(evidence) != 2:
+        return None
+    if any(not isinstance(s, dict) or type(s.get("message_id")) is not int
+           or not isinstance(s.get("quote"), str) for s in evidence):
+        return None
+    cited = {s["message_id"]: s["quote"] for s in evidence}
+    pair = pairs.get(max(cited))
+    if pair and all(cited.get(row.id) == row.content for row in pair):
+        return pair
+    return None
+
+
+def prepare_changes(candidates, pairs):
+    """The extractor may cite the two requests together or as two separate proposals."""
+    singles = {}
+    for candidate in candidates:
+        evidence = candidate.get("evidence")
+        if (candidate.get("kind") == "preference" and candidate.get("basis") == "reported"
+                and candidate.get("destination", "memory") == "memory"
+                and isinstance(evidence, list) and len(evidence) == 1
+                and isinstance(evidence[0], dict) and type(evidence[0].get("message_id")) is int):
+            singles[evidence[0]["message_id"]] = candidate
+    prepared = []
+    for candidate in candidates:
+        for earlier, later in pairs.values():
+            old = singles.get(earlier.id)
+            if (old and singles.get(later.id) is candidate
+                    and old["evidence"][0].get("quote") == earlier.content
+                    and candidate["evidence"][0].get("quote") == later.content):
+                candidate = {**candidate, "evidence": old["evidence"] + candidate["evidence"]}
+                break
+        prepared.append(candidate)
+    return sorted(prepared, key=lambda c: not cited_change(c, pairs))

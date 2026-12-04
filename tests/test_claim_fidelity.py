@@ -55,6 +55,36 @@ def test_corrected_request_keeps_user_wording_when_the_paraphrase_borrows_an_old
     assert decision.metadata["claim_fidelity"]["sources"][0]["quote"] == line
 
 
+@pytest.mark.parametrize("answer,reply,linked", [
+    ("Sounds good!", "Could you pronounce the word instead?", True),
+    ("Sure, I'll spell the word.", "Actually, pronounce it instead.", True),
+    ("Okay.", "During reading practice, please pronounce the word instead.", True),
+    ("Okay.", "During reading practice, please also print the word.", False),
+    ("Okay.", "For singing practice, please pronounce the word instead.", False),
+    ("Okay.", "Maybe you could pronounce the word instead.", False),
+    ("Okay.", "Actually, could he pronounce the word instead?", False),
+    ("Okay.", "Actually, the band played instead.", False),
+    ("Okay.", "Actually, please pronounce the word instead if I get stuck.", False),
+    ("Shall I record it?", "Actually, please pronounce the word instead.", False),
+])
+def test_capture_links_only_complete_neighboring_requests(answer, reply, linked):
+    from app.core.memory.request_wording import cited_change, immediate_changes, prepare_changes
+
+    lines = ["For reading practice, I prefer you to spell the word.", answer, reply]
+    rows = [SimpleNamespace(id=i, session_id="s", role="assistant" if i == 2 else "user",
+                            content=line) for i, line in enumerate(lines, 1)]
+    pairs = immediate_changes(rows)
+    assert bool(pairs) == linked
+    drafts = [{"kind": "preference", "basis": "reported",
+               "evidence": [{"message_id": r.id, "quote": r.content}]} for r in rows[::2]]
+    ordered = prepare_changes(drafts, pairs)
+    assert bool(cited_change(ordered[0], pairs)) == linked
+    assert not cited_change(drafts[0], pairs)
+    assert not cited_change(drafts[1], pairs)
+    rows[-1].session_id = "other"
+    assert not immediate_changes(rows)
+
+
 @pytest.mark.parametrize(("source", "quote", "content", "accepted"), [
     ("My case? That was yours. I fixed your clasp.", "My case? That was yours.",
      "Robin previously confused whose case it was.", False),

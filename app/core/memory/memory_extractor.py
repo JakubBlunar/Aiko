@@ -62,6 +62,7 @@ from app.core.proactive.worker_prompt_budget import (
     pack_worker_prompt, report_worker_prompt,
 )
 from app.core.memory.memory_admission import admit_source_note
+from app.core.memory.request_wording import immediate_changes, prepare_changes
 
 
 log = logging.getLogger("app.memory_extractor")
@@ -557,6 +558,7 @@ class MemoryExtractor:
         output_tokens = self._max_tokens
         if self._think:
             output_tokens += max(0, int(getattr(self._ollama, "_think_headroom", 0)))
+        changes = immediate_changes(rows)
         packed = None
         selected_context: list[MessageRow] = []
         selected_existing = False
@@ -589,6 +591,13 @@ class MemoryExtractor:
                     if compact and offer_strategies:
                         parts.append("Fill approaches with source spans for the reported method, "
                                      "result and explicit constraints. Otherwise use [].")
+                    if changes and any(row.id in changes for row in selected):
+                        parts.append(
+                            "If one user request immediately replaces another, keep one preference "
+                            "for the revision. Cite BOTH complete user messages in evidence, "
+                            "original then revision. Only the revised action applies. Keep "
+                            "additions as separate instructions."
+                        )
                     parts.append("Return the JSON now.")
                     instructions = compact_system if compact else system_content
                     return [
@@ -718,6 +727,11 @@ class MemoryExtractor:
             return 0
 
         admitted = []
+        # A redundant proposal for the first wording must not spend the write
+        # allowance before the candidate that cites its correction.
+        if changes:
+            candidates = prepare_changes(candidates, changes)
+        historical_ids = set()
         for cand in candidates:
             # Rejected proposals do not spend the write allowance and hide a
             # later valid memory. The prompt/output budget still bounds reading.
@@ -768,11 +782,16 @@ class MemoryExtractor:
             cand, admission = admit_source_note(
                 cand, rows, session_key=session_key, writer="extractor",
                 proposal_message_id=rows[-1].id, context_rows=context_rows, user_name=user_name,
+                immediate_changes=changes,
             )
             if not admission.accepted:
                 reason = admission.metadata.get("claim_fidelity_refusal")
                 if reason:
                     log.info("extractor refused memory: reason=%s", reason)
+                continue
+            if (cand["kind"] == "preference" and admission.source_message_id in historical_ids
+                    and admission.metadata["admission"]["source_message_ids"]
+                    == [admission.source_message_id]):
                 continue
             if "claim_fidelity" in admission.metadata:
                 cand["event_time"] = admission.metadata["claim_fidelity"]["event_time"]
@@ -808,6 +827,8 @@ class MemoryExtractor:
                 "source_message_id": admission.source_message_id,
                 "metadata": admission.metadata,
             })
+            if "request_change" in admission.metadata:
+                historical_ids.add(admission.metadata["request_change"]["earlier"])
         batch = {
             "through": rows[-1].id, "created_at": now.isoformat(),
             "candidates": admitted, "budget_backlog": has_more,

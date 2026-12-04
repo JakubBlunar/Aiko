@@ -496,6 +496,18 @@ coexist. Partial quotes, multi-clause conditions and dated rules still use
 the proposer's usual evidence and applicability checks. Memory deduplication
 also preserves a distinct reported correction when the two notes sound alike.
 
+If the user revises a request before extraction runs, the extractor can keep
+one preference with two dated user-message receipts. The first message names
+the activity. The second explicitly changes the instruction and can leave the
+activity implicit. A brief acknowledgment or a direct restatement from Aiko
+can come between them. The synthesizer can learn the revised instruction, and
+concept recall can quote what the user originally wanted and what they asked
+for instead. Both receipts refer to the same memory and can be verified
+independently against the transcript. A question that introduces another plan,
+a different activity, or an additive request leaves this link unset. When a
+concept lookup finds no match, its result tells Aiko she can search the
+original messages with ordinary recall.
+
 Tests cover admission, actual budget selection/rendering, consolidation refusal,
 drift preservation, lifecycle detector wiring, explicit correction, future start
 and expiry, and eight deterministic corpus contrasts. They are not model-level
