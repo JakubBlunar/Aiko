@@ -1034,6 +1034,70 @@ class ConceptView:
             max_nodes=max_nodes,
         )
 
+    def selection_evidence(self, ids):
+        """Direct source identities for an already bounded shortlist."""
+        return self._store.evidence_for(ids)
+
+    def selection_revision(self, concept, edges):
+        """Allow carry only when every direct source has a checkable revision."""
+        from app.core.concepts.concept_support import memory_revision, revision_hash
+
+        if not edges or len(edges) > 12 or not self._store.is_assertable(concept.concept_id):
+            return None
+        memory_ids = set()
+        message_ids = set()
+        parts = []
+        for edge in edges:
+            src = int(edge.src_id) if str(edge.src_id).isdecimal() else None
+            if not src:
+                return None
+            members = ()
+            if edge.src_type == "cluster" and self._topic_graph:
+                cluster = self._topic_graph.cluster_id_for(src)
+                if cluster is None:
+                    return None
+                members = self._topic_graph.cluster_member_ids(cluster)
+                if src not in members or len(members) > 12:
+                    return None
+                memory_ids.update(members)
+            elif edge.src_type in ("moment", "memory"):
+                memory_ids.add(src)
+            elif edge.src_type == "message":
+                message_ids.add(src)
+            else:
+                return None
+            parts.append((edge.src_type, src, edge.polarity, members))
+        if len(memory_ids) + len(message_ids) > 12:
+            return None
+        memories = (self._memory_store.get_many(memory_ids)
+                    if memory_ids and self._memory_store else {})
+        if memory_ids != memories.keys():
+            return None
+        message_ids.update(m.source_message_id for m in memories.values() if m.source_message_id)
+        if len(memory_ids) + len(message_ids) > 12:
+            return None
+        messages = [self._store._db.get_message_row(i) for i in sorted(message_ids)]
+        if any(m is None for m in messages):
+            return None
+        return revision_hash([
+            concept.label, concept.kind, concept.subject, concept.rationale,
+            self._store.applicability.get(concept.concept_id), sorted(parts),
+            sorted((mid, memory_revision(m)) for mid, m in memories.items()),
+            [(m.id, m.role, m.session_id, m.content) for m in messages],
+        ])
+
+    def selection_extra(self, cid, owner):
+        """A conservative subset for shadow candidates outside the normal filtered pool."""
+        from app.core.concepts.concept_kinds import renders_in_static_block
+
+        concept = self._store.get(cid)
+        if (concept and concept.user_id in (None, owner) and self._store.is_assertable(cid)
+                and renders_in_static_block(concept.kind)
+                and concept.kind not in {"communication_style", "boundary", "ritual"}
+                and not self._store.applicability.get(cid)):
+            return concept
+        return None
+
     def evidence_labels(
         self, concept_id: int, *, limit: int | None = 2,
     ) -> list[str]:

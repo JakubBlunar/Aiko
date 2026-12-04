@@ -7,6 +7,52 @@ raw derivation only when the concept layer is sparse/immature. This file
 is the contract: the one read path, the routing rules, and the
 direction-of-truth table.
 
+## Reviewing the T3 concept selection pilot
+
+Ordinary chat records a local comparison after a completed reply when
+`memory.concept_selection_shadow_enabled` is enabled (default). The live
+selector, rendered messages, exposure accounting and recall gate keep their
+existing paths. The final assembly passes private candidate data to post-turn
+diagnostics. Previews and discarded assemblies cannot publish a comparison.
+The experiment uses the existing turn embedding and local graph reads. It has
+no worker, model call or embedding request of its own.
+
+Run `python -m scripts.review_concept_shadow --limit 100 --examples 5` from
+the checkout. The report opens the chat database read-only. Add `--session`
+to focus on a chat, or `--examples 0` for counts alone. SQLite keeps the
+latest 512 receipts keyed to the actual user and assistant messages.
+Deleting either message removes its receipt. Completed turns without a
+candidate pool appear under their skip reason.
+
+Read each sequence of flexible concept IDs from left to right:
+
+1. **Live** records the production picks in render order. `visible` separately
+   identifies concepts that survived final region packing, including pinned items.
+2. **Ranked** compares the current eligible pool against the same flexible
+   slot count and estimated token spend. It favors matched scope and concrete
+   details, protects selected boundaries, and can leave a slot empty when
+   another concept adds no new detail beyond covered direct evidence.
+3. **Seeded** draws the same number of starting concepts from the eligible
+   core shortlist already fetched before the pinned cut. It ranks them by their
+   connection to active clusters, turn wording and the existing embedding.
+   One additional bounded graph walk runs after the reply only when the seed
+   membership changes. New neighbors compete conservatively; scoped preferences
+   and generalizations outside the production pool await ordinary admission.
+4. **Combined** lets an adjacent short follow-up reuse an eligible concept by
+   ID, including one outside the new shortlist. Carry requires the same
+   session and owner, a gap of at most 15 minutes, compatible context and
+   an unchanged, checkable source revision. Missing, large or indirect-only
+   evidence sets receive no continuity boost. An explicit correction or topic
+   switch clears the boost. Continuing concepts retain their relative order.
+
+Use the actual reply, saved concept labels and winner reasons to judge whether
+a different selection supplied a missing premise, repeated one, or pulled
+attention away from the new story. Check unchanged examples too. Selection
+disagreements measure opportunities. The adjacent-turn count compares how
+many leading flexible concept IDs repeat in each sequence. It is an ordering
+measure. Alternate wording, provider cache hits
+and better replies require a separate replay or active trial.
+
 ## The one read path: `ConceptView`
 
 In ordinary chat, user boundary and communication-style candidates backed

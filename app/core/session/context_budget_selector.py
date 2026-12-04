@@ -186,6 +186,7 @@ class RelevantContext:
     decision_reply: str = ""
     comparison_report: ComparisonReport | None = None
     recalled_public_bullets: dict[str, str] = field(default_factory=dict, repr=False)
+    concept_shadow: Any = field(default=None, repr=False)
 
 
 class ContextBudgetSelector:

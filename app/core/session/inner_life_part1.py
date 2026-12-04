@@ -1883,6 +1883,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         )
         claimed_skips: set[int] = set()
 
+        shadow_enabled = getattr(ms, "concept_selection_shadow_enabled", False) is True
+        seed_candidates = []
         pinned_ids: set[int] = set()
         if mature and view is not None:
             core_cap = max(0, int(getattr(ms, "context_budget_core_cap", 2)))
@@ -1963,6 +1965,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                         # the core_cap slots -- the next candidate fills it.
                         claimed_skips.add(cid)
                         continue
+                    if shadow_enabled:
+                        seed_candidates.append(concept)
                     hab = _habituation(cid, hab_core_floor)
                     (fresh if hab >= 0.999 else stale).append(
                         (concept, cid, label, hab)
@@ -2160,12 +2164,13 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 log.debug("concept surfacing: cluster read failed", exc_info=True)
 
         activation_map: dict[int, tuple] = {}
+        seeds: list[int] = []
+        hot_reps: list[int] = []
         act_enabled = bool(
             getattr(ms, "concept_surfacing_activation_enabled", True)
         )
         act_max = max(0, int(getattr(ms, "concept_surfacing_activation_max", 4)))
         if act_enabled and mature and view is not None and act_max > 0:
-            hot_reps: list[int] = []
             if cluster_cands and topic_clusters:
                 rep_by_cid = {
                     int(c.cluster_id): int(c.representative_id)
@@ -2689,6 +2694,25 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             prefetch_event=prefetch_event,
             stage_ms=stage_ms,
         )
+        if mature and view is not None and shadow_enabled:
+            from app.core.concepts.selection_shadow import ShadowPool
+
+            region.concept_shadow = ShadowPool(
+                session=session_key, owner=owner, candidates=concept_cands,
+                chosen=sorted(selection.source("concept").chosen, key=lambda c: c.order),
+                visible=concept_ids, memory_ids={int(h.record.id) for h in visible_hits
+                                                if h.source == "memory"
+                                                and str(h.record.id).isdecimal()},
+                blocked=claimed_ids | seen_concept_ids | set(activation_map)
+                        | {c.concept_id for c, _ in pairs},
+                scope_states=style_states, contexts=style_contexts, seeds=seeds, hot=hot_reps,
+                seed_candidates=seed_candidates,
+                neighbors=list(activation_map), activation_limit=act_max if act_enabled else 0,
+                minimum=float(getattr(ms, "context_budget_concept_min_relevance", 0.30)),
+                embedding=embedding,
+                memory_text="\n".join(mem_block[slice(*memory_spans[i])] for i, status
+                                      in memory_visibility.items() if status == "full"),
+            )
         publish_context_on_accept(publish_exposure)
         return region
 

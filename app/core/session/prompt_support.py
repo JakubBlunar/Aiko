@@ -1027,6 +1027,7 @@ class PromptTelemetry:
     # reflect what actually went into the prompt rather than a fresh
     # recompute.
     concepts_surfaced: dict[str, Any] = field(default_factory=dict)
+    concept_shadow: Any = field(default=None, repr=False)
     decision_reply: str = field(default="", repr=False)
     practical_reply_kind: str = ""
     opinion_guidance: str = field(default="", repr=False)

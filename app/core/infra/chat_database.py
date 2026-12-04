@@ -474,6 +474,12 @@ CREATE TABLE IF NOT EXISTS kv_meta (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS concept_selection_shadow (
+    assistant_id INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+    user_message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    receipt TEXT NOT NULL
+);
+
 -- Schema v20: persisted K9 topic graph. The graph used to be a fully
 -- in-memory, recomputed-on-read cosine clustering over every memory
 -- (O(n^2) every rebuild, nothing surviving a restart). It is now

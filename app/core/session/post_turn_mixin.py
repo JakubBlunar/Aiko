@@ -156,6 +156,15 @@ class PostTurnMixin(PostTurnHelpersMixin):
             return
         if stage_ms is None:
             stage_ms = {}
+        if (telemetry is not None and
+                getattr(getattr(self, "_memory_settings", None),
+                        "concept_selection_shadow_enabled", False) is True):
+            try:
+                from app.core.concepts.selection_shadow import record_completed
+
+                record_completed(self, telemetry, user_message_id, assistant_message_id, user_text)
+            except Exception:
+                log.warning("Concept selection shadow unavailable", exc_info=True)
         answer_event = {
             "session_id": self.session_key,
             "user_message_id": user_message_id,

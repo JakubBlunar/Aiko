@@ -237,6 +237,13 @@ The default T3 token budget must not grow to accommodate the new representation.
 
 ### RS3. Select a sufficient working set for the current question
 
+**December concept shadow pilot, awaiting ordinary conversations.** The
+[concept integration guide](../../docs/concept-integration.md#reviewing-the-t3-concept-selection-pilot)
+covers the live-pool rerank, graph-seed comparison and RS7 follow-up reuse
+trial. Review changed and unchanged turns under the same flexible budget
+before considering a production change. A shadow selection never counts as
+an exposure or as evidence that the actual reply would have improved.
+
 **24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.
 
 **Priority: second. Effort: medium-large. Owners: L23/L51, K97/K101, P43/P52.**

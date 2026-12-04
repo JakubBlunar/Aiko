@@ -4386,6 +4386,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction
         telemetry = PromptTelemetry(
+            concept_shadow=getattr(region, "concept_shadow", None),
             context_window=int(context_window),
             budget_tokens=budget_tokens,
             persona_tokens=persona_tokens,

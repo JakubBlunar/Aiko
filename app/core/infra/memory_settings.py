@@ -1203,6 +1203,7 @@ class MemorySettings:
     # discussed can surface even at low direct cosine. ``_seed_cap`` bounds how
     # many seed concepts expand; ``_max`` caps the activated neighbours added.
     concept_surfacing_activation_enabled: bool = True
+    concept_selection_shadow_enabled: bool = True
     concept_surfacing_activation_seed_cap: int = 4
     concept_surfacing_activation_max: int = 4
     # L32 concept importance -- the second strength axis, distinct from
@@ -4069,6 +4070,9 @@ def parse_memory_settings(memory_raw: dict[str, Any]) -> "MemorySettings":
             ),
             concept_surfacing_activation_enabled=bool(
                 memory_raw.get("concept_surfacing_activation_enabled", True)
+            ),
+            concept_selection_shadow_enabled=bool(
+                memory_raw.get("concept_selection_shadow_enabled", True)
             ),
             concept_surfacing_activation_seed_cap=max(
                 0,
