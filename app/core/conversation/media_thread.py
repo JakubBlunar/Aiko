@@ -6,6 +6,7 @@ import re
 import threading
 from dataclasses import asdict, dataclass, replace
 
+from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra import timephrase
 
 _WRITE_LOCK = threading.RLock()
@@ -14,7 +15,13 @@ _WRITE_LOCK = threading.RLock()
 _PROGRESS = re.compile(
     r"^(?:actually[, ]+)?i(?:'ve| have)? (?:only |just )?"
     r"(?P<verb>listened through|finished|completed|watched|read|started|am watching|am reading)\s+"
-    r"(?P<body>[^\n.!?]{1,160})(?:[.!?]|$)", re.IGNORECASE,
+    r"(?P<body>[^\n.!?]{1,160})(?:[.!]|$)", re.IGNORECASE,
+)
+_COMPLETION_CHECK = re.compile(
+    r"^(?:(?:did i (?:already )?(?:finish|complete|watch|read))|"
+    r"(?:(?:have i|i(?:'ve| have)?) (?:already )?(?:finished|completed|watched|read))) "
+    r"(?P<body>[^\n.!?]{1,160}?)"
+    r"(?:,?\s+(?:right|correct|didn['’]t i|haven['’]t i))?\s*\?+$", re.I,
 )
 _PARTIAL_PROGRESS = re.compile(
     r"^(?:actually[, ]+)?(?:i (?:only |just )?(?:got|stopped|paused|had to stop|made it|was|am)"
@@ -33,6 +40,7 @@ _PAUSE_FOLLOWUP = re.compile(
     r"(?:bookmark|stopping point))\s*[,—:-]\s*\S", re.I,
 )
 _BOOKMARK_HEADER = "[Reported media bookmark]"
+_COMPLETION_HEADER = "[Media completion question]"
 BOOKMARK_GUIDANCE = (
     "Answer in one sentence, addressing the person who paused as 'you'. Give their reported "
     "position. You may include an event they described at that exact point. If they ask what "
@@ -192,6 +200,49 @@ class MediaThread:
         position = ("started" if self.reported_position == "started"
                     else f"{self.reported_position} through")
         return f"{position} {self.unit} {self.completed_through + 1}"
+
+
+def _completion_point(thread: MediaThread, part) -> str:
+    unit = "episode" if part["unit"].lower().startswith("ep") else "chapter"
+    title = (part["title"] or "").strip(" \"'“”")
+    number = (thread.completed_through if thread.reported_position == "finished"
+              else thread.completed_through + 1)
+    if (thread.active and thread.unit == unit and int(part["number"]) == number
+            and (not title or title.casefold() == thread.title.casefold())):
+        return thread.stopping_point()
+    return ""
+
+
+def _completion_part(question: str):
+    check = _COMPLETION_CHECK.fullmatch(question.strip())
+    if check and "," not in check["body"]:
+        return _UNIT_FIRST.fullmatch(check["body"]) or _TITLE_FIRST.fullmatch(check["body"])
+    return None
+
+
+def check_media_completion(block: str, question: str, recent_users) -> PracticalAnswer:
+    if not block.startswith(_COMPLETION_HEADER + "\n"):
+        return PracticalAnswer()
+    point = block.split("\n", 1)[1].removeprefix("Reported position: ")
+    if point == "No matching bookmark.":
+        point = ""
+        part = _completion_part(question)
+        if part and part["title"]:
+            prior = None
+            title = part["title"].strip(" \"'“”").casefold()
+            # Rebuild in order so an implicit correction can revise a named report.
+            for index, text in enumerate(reversed(recent_users)):
+                prior = project_thread(prior, text, index)
+                if prior and prior.title.casefold() == title:
+                    point = _completion_point(prior, part)
+    if point.startswith("finished "):
+        answer = f"Yes, you told me you {point}."
+    elif point:
+        report = f"you'd {point}" if point.startswith("started ") else f"you were {point}"
+        answer = f"Last you told me, {report}. I don't know if you finished it after that."
+    else:
+        answer = "I don't have a confirmed finish for that one."
+    return PracticalAnswer("Answer the completion question from the reported bookmark.", answer)
 
 
 def project_thread(
@@ -433,6 +484,13 @@ class MediaThreadStore:
         credit_question = single and _CREDIT_QUESTION.match(question)
         progress_question = single and _LISTENING_RECALL.search(question)
         stopping_point = _STOPPING_POINT.fullmatch(question) if single else None
+        part = _completion_part(question) if single else None
+        if part and part["unit"].lower() != "track":
+            local = thread and thread.active and thread.source_session_id in ("", self.session_id)
+            if part["title"] or local:
+                point = _completion_point(thread, part) if thread else ""
+                evidence = f"Reported position: {point}" if point else "No matching bookmark."
+                return f"{_COMPLETION_HEADER}\n{evidence}"
         if stopping_point and thread and thread.active and thread.unit in ("episode", "chapter"):
             target = stopping_point["title"].strip(" \"'“”")
             if target.casefold() != thread.title.casefold():

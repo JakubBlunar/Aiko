@@ -486,6 +486,12 @@ message explicitly about the pause. A later correction moves the bookmark
 and its evidence together. When asked what was happening, she can recall a
 described event or say that the position is all she knows.
 
+A completion question such as “I finished episode 4, right?” leaves the saved
+bookmark in place. For a direct check about a particular episode or chapter,
+the practical-answer path can confirm a reported finish, give the last partial
+position, or acknowledge that Aiko has no confirmation. If the bookmark has
+no matching entry, a recent explicit user report about that work can supply it.
+
 ## Gates, arbitration and assembly effects
 
 ### Cue admission and consumption

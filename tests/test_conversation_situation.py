@@ -129,6 +129,40 @@ def test_partial_media_report_needs_a_first_person_statement_and_matching_unit()
         assert project_thread(thread, text, i) == thread
 
 
+def test_progress_question_preserves_bookmark_and_uses_matching_part(tmp_path) -> None:
+    from app.core.conversation.media_thread import MediaThreadStore, check_media_completion
+
+    db = ChatDatabase(tmp_path / "reading.db")
+    first = MediaThreadStore(db, "first", user_id="mira")
+    question = "I finished chapter 4 of Paper Lanterns, right?"
+    first.record(db.add_message("first", "user", question))
+    assert first.load() is None
+    missing = first.render(question)
+    assert "don't have" in check_media_completion(missing, question, (question,)).reply
+    earlier = "I finished chapter 4 of Paper Lanterns."
+    assert "you finished chapter 4" in check_media_completion(missing, question, (earlier,)).reply
+    revision = "Actually, I stopped halfway through chapter 4."
+    assert "halfway through" in check_media_completion(missing, question, (revision, earlier)).reply
+    report = "I stopped halfway through chapter 4 of Paper Lanterns."
+    pause = db.add_message("first", "user", report)
+    first.record(pause)
+    later = MediaThreadStore(db, "later", user_id="mira")
+    for other in ("Did I finish episode 4 of Paper Lanterns?", "Did I finish chapter 4?",
+                  "Did I finish chapter 5 of Paper Lanterns?",
+                  "Did I finish chapter 4 of Paper Lanterns Abroad?"):
+        assert "halfway through" not in later.render(other)
+    for check in (question, "I already finished chapter 4 of Paper Lanterns?",
+                  "Have I read Paper Lanterns chapter 4?"):
+        block = later.render(check)
+        assert "halfway through chapter 4" in check_media_completion(block, check, ()).reply
+        later.record(db.add_message("later", "user", check))
+        assert later.load().bookmark_message_id == pause
+        assert later.load().stopping_point() == "halfway through chapter 4"
+    report = "I finished chapter 4 of Paper Lanterns. Want to hear my favorite line?"
+    later.record(db.add_message("later", "user", report))
+    assert "finished chapter 4" in later.render(question)
+
+
 def test_timed_pause_keeps_the_reported_point_across_chats(tmp_path) -> None:
     from app.core.conversation.media_thread import MediaThreadStore
 

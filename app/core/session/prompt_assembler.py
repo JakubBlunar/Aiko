@@ -66,7 +66,7 @@ from app.core.conversation.clarification_reply import (
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
 from app.core.conversation.media_thread import (
-    album_reply_guidance, album_reply_sources, bookmark_reply_guidance,
+    album_reply_guidance, album_reply_sources, bookmark_reply_guidance, check_media_completion,
 )
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -4003,6 +4003,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical = check_shortcut(user_text, previous_user, self._db, self._continuity_owner,
                                        session_key, current_user_message_id)
             practical_kind = "routine_shortcut"
+        if not practical.guidance and not pursuit_guidance:
+            practical = check_media_completion(media_context_block, user_text, recent_users)
+            practical_kind = "media_completion"
         prior_assistant = (history_msgs[-1].content if history_msgs and
                            history_msgs[-1].role == "assistant" else "")
         current_reply_guidance = ((pursuit_guidance

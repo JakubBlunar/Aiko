@@ -362,6 +362,15 @@ folding a map left the event open. All eleven cases passed on each of seeds
 71 and 97 in disposable chats with the local 9B model. Ordinary use remains
 open for review.
 
+**Checking a possible finish.** A first-person question could overwrite a
+partial bookmark. Even after preserving the bookmark, the local model could
+agree with the suggested finish. Direct checks about a particular episode or
+chapter now use the existing practical-answer path. In the show replay the
+same question elicited the last partial position, confirmation of a finish,
+or an acknowledgment that no finish was recorded. A subsequent chat kept the
+minute mark after the question. All fifteen cases passed on seeds 71 and 97.
+The three direct checks read the record without another model call.
+
 **Everyday repair questions.** The episode chat replay also asks “Do you
 remember how it turned out with the bedroom air purifier?” Before the
 change the reply attributed the repair to Aiko and repeated the superseded

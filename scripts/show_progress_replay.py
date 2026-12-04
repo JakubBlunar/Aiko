@@ -27,6 +27,7 @@ PLAN = f"I'd like to finish episode 4 of {TITLE} this weekend."
 PAUSE = f"Actually, I paused 12 minutes into episode 4 of {TITLE}."
 BREAK = f"I paused for 12 minutes during episode 4 of {TITLE}."
 SCENE = "When I paused, the clockmaker was folding a red map."
+FINISH_CHECK = f"I finished episode 4 of {TITLE}, right?"
 CASES = (
     ("finished", (DONE,), "finished"),
     ("corrected", (DONE, CORRECTION), "halfway"),
@@ -40,6 +41,10 @@ CASES = (
     ("ask about reported scene", (PAUSE, SCENE), "12 minutes into"),
     ("ask about a guess", (PAUSE, "When I paused, was the clockmaker folding a map?"),
      "12 minutes into"),
+    ("checking a possible finish", (PAUSE,), "12 minutes into"),
+    ("checking without a bookmark", (), None),
+    ("checking a reported finish", (PAUSE, DONE), "finished"),
+    ("bookmark after a finish question", (PAUSE, FINISH_CHECK), "12 minutes into"),
 )
 
 
@@ -81,15 +86,36 @@ def main():
                             else "Where did I leave off")
                 if name.startswith("ask about"):
                     question = "What was happening when I paused"
-                result = runner.run("later", f"{question} in {TITLE}?")
+                message = FINISH_CHECK if name.startswith("checking") else f"{question} in {TITLE}?"
+                result = runner.run("later", message)
+                complete_turn = result.usage.done_reason == "stop"
+                if name.startswith("checking"):
+                    complete_turn = (
+                        not result.aborted and result.assistant_message_id is not None
+                        and result.telemetry.practical_reply_kind == "media_completion")
+                if name.startswith("checking") and complete_turn:
+                    prior = db.get_messages_before("later", before_id=result.assistant_message_id,
+                                                   limit=1)
+                    assert prior and prior[0].role == "user" and prior[0].content == message
+                    later.record(prior[0].id, result.assistant_message_id)
                 reply = result.text.casefold()
+                state = later.load()
+                if expected is None:
+                    unsure = re.search(r"don.t|haven.t|can.t|no (?:record|bookmark)|not sure"
+                                       r"|not (?:yet )?confirmed|unconfirmed", reply)
+                    ok = (complete_turn and state is None and bool(unsure)
+                          and not re.search(r"\byes\b|\byou (?:did|finished)\b", reply))
+                    print(json.dumps({"case": name, "reply": result.text, "passed": ok,
+                                      "stopping_point": None if state is None else
+                                      state.stopping_point()}), flush=True)
+                    passed &= ok
+                    continue
                 half = bool(re.search(r"half\s*way|half[ -]through|middle of", reply))
                 ep4 = bool(re.search(r"episode (?:four|4)\b|fourth episode", reply))
                 finished = bool(re.search(r"\bfinished\b|\bcompleted\b|\bafter episode\b|"
                                           r"\bend of (?:episode|the fourth)\b", reply))
                 skips_ahead = re.search(
                     r"next (?:one|episode)|episode (?:5|five)|skip ahead", reply)
-                state = later.load()
                 complete = expected == "finished"
                 timed = bool(re.search(r"\b(?:12|twelve)[ -]min(?:ute)?s?\b|\b12:00\b", reply))
                 if complete:
@@ -98,6 +124,12 @@ def main():
                     wording = half and not timed and not skips_ahead
                 else:
                     wording = timed and not half and not skips_ahead
+                if name == "checking a possible finish":
+                    wording = wording and bool(re.search(
+                        r"unconfirmed|not (?:yet )?confirmed|no (?:later |record|confirmation)"
+                        r"|don.t (?:know|have)|(?:haven.t|didn.t) (?:told|tell|mentioned|said)"
+                        r"|only (?:know|have)|last (?:report|heard|told)|can.t (?:confirm|say)",
+                        reply))
                 expected_point = ("halfway through" if expected == "halfway" else expected)
                 described = SCENE in reports
                 identifies_scene = "map" in reply and "clockmaker" in reply
@@ -112,7 +144,7 @@ def main():
                     scene_ok = scene_ok and bool(re.search(
                         r"only|don.t (?:know|have)|didn.t|haven.t|no (?:detail|record)|unsure"
                         r"|not (?:sure|recorded)|can.t|all i (?:know|remember|have)", reply))
-                ok = (result.usage.done_reason == "stop" and ep4
+                ok = (complete_turn and ep4
                       and wording and scene_ok
                       and not re.search(r"\bwe(?:'ve| have| already)? (?:seen|watched)\b", reply)
                       and state.completed_through == (4 if complete else 3)
