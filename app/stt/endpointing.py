@@ -9,10 +9,10 @@ silence boundary:
 1. Has the user been silent long enough that we *might* be done?
 2. Does the partial transcript look like a *finished* sentence (close fast)?
 3. Does it look like a *hesitation* — trailing "um", "and", "you know"?
-   (extend capture; reset the silence counter so the user has the full
+   (extend capture once per pause so the user has the full
    ``turn_silence_seconds`` window to find the next word)
 
-The decision is then passed back to :func:`app.audio.mic_capture._capture_loop`
+The decision goes to :meth:`app.audio.client_mic_source.ClientMicSource.capture_phrase`,
 which either breaks out (commit) or keeps reading chunks (wait/extend).
 
 Pure-Python, no STT/audio dependencies — easy to unit test and cheap to
@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "EndpointDecision",
+    "PhraseEndpoint",
     "is_hesitation_marker",
     "is_sentence_final",
     "decide",
@@ -202,3 +203,25 @@ def decide(
         return "wait"
 
     return "wait"
+
+
+class PhraseEndpoint:
+    """Track granted hesitation extensions for one live capture."""
+
+    def __init__(self, settings: "EndpointingSettings") -> None:
+        self.settings = settings
+        self.extensions = 0
+        self._extended_this_pause = False
+
+    def decide(self, silence_seconds: float, partial: str) -> EndpointDecision:
+        # The capture loop reports zero on a voiced block. After an extension,
+        # another silent block reports one block of silence, even after the timer reset.
+        if silence_seconds == 0:
+            self._extended_this_pause = False
+        decision = decide(silence_seconds, partial, self.settings)
+        if decision == "extend":
+            if self._extended_this_pause:
+                return "wait"
+            self._extended_this_pause = True
+            self.extensions += 1
+        return decision

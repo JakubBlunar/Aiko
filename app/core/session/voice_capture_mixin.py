@@ -138,7 +138,7 @@ class VoiceCaptureMixin:
         # transcript. Avoids carry-over from previous phrases that the
         # recorder may still be decoding.
         partial_baseline = [""]
-        extension_count = [0]
+        phrase_endpoint = _endpointing.PhraseEndpoint(endpointing_cfg)
         last_partial_chars = [0]
         # Debounce / dedup state for the listening-window prefetch hook
         # (Phase 1 of the listening_window_prefetch plan). We feed
@@ -243,9 +243,7 @@ class VoiceCaptureMixin:
                 last_seen_partial[0] = partial
                 # Bridge to listening-window machinery (debounced inside).
                 _maybe_feed_partial(partial)
-            decision = _endpointing.decide(silence_s, partial, endpointing_cfg)
-            if decision == "extend":
-                extension_count[0] += 1
+            decision = phrase_endpoint.decide(silence_s, partial)
             # Throttle DEBUG noise: only emit when we've actually crossed a
             # tier OR when we have a non-trivial decision. The decide()
             # call itself is cheap; the log line carries the trace.
@@ -259,7 +257,7 @@ class VoiceCaptureMixin:
                     "1" if _endpointing.is_hesitation_marker(partial) else "0",
                     "1" if _endpointing.is_sentence_final(partial) else "0",
                     decision,
-                    extension_count[0],
+                    phrase_endpoint.extensions,
                 )
             return decision
 
@@ -318,11 +316,11 @@ class VoiceCaptureMixin:
             self._last_live_partial[self.session_key] = last_seen_partial[0]
         else:
             self._last_live_partial.pop(self.session_key, None)
-        self._last_listen_extensions = int(extension_count[0])
-        if extension_count[0] > 0:
+        self._last_listen_extensions = phrase_endpoint.extensions
+        if phrase_endpoint.extensions:
             log.info(
                 "live phrase: extensions=%d capture_ms=%.0f",
-                extension_count[0], capture_ms,
+                phrase_endpoint.extensions, capture_ms,
             )
         return wav_path, capture_ms
 

@@ -616,8 +616,8 @@ class EndpointingSettings:
     See :mod:`app.stt.endpointing` for the semantics. With defaults, a
     finished sentence ("…thanks.") closes ~0.6 s after the last spoken
     chunk, an ambiguous pause closes at ~3 s, and a hesitation marker
-    ("…and uh") resets the silence counter so the user has a fresh ~3 s
-    window to find the next word — bounded by ``turn_silence_seconds``.
+    ("…and uh") resets the silence counter once per pause so the user has
+    a fresh ~3 s window to find the next word.
 
     ``barge_in_min_speech_seconds`` is the minimum amount of speech a
     capture must contain before it is allowed to interrupt Aiko's TTS

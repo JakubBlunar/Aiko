@@ -450,6 +450,11 @@ compare p50/p95 useful-answer onset rather than filler.
 **Implemented / available:** Tiered endpointing exists; capture still uses a 1.5-second
 minimum-start window and 100 ms blocks.
 
+A persistent hesitation now grants one extension per continuous pause. With default thresholds,
+the scripted microphone capture closed after 1 second to detect the hesitation plus 3 seconds
+to continue. Resumed speech earned a fresh extension on the next pause. A revised complete
+partial still closed at the fast threshold. Physical microphone behavior remains unmeasured.
+
 **Remaining:** Progress reporting already counts voiced frames. Separate voiced evidence
 from elapsed time in the stopping decision, derive thresholds from frame duration, and
 validate short answers, negations, hesitations and noise against premature cuts and endpoint time.

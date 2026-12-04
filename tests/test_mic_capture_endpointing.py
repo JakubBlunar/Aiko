@@ -26,7 +26,8 @@ import unittest
 import numpy as np
 
 from app.audio.client_mic_source import ClientMicSource
-from app.core.infra.settings import AudioSettings
+from app.core.infra.settings import AudioSettings, EndpointingSettings
+from app.stt.endpointing import PhraseEndpoint
 
 
 SAMPLE_RATE = 16000
@@ -277,6 +278,42 @@ class CaptureLoopTests(unittest.TestCase):
         # Hard cap is 0.5s; the check is consulted but never short-circuits.
         max_silence_seen = max(s for s, _ in endpoint_calls)
         self.assertLessEqual(max_silence_seen, 0.6)
+
+    def test_persistent_hesitation_grants_one_fresh_window_per_spoken_passage(self) -> None:
+        settings = EndpointingSettings()
+        for resumed in (False, True):
+            with self.subTest(resumed=resumed):
+                endpoint = PhraseEndpoint(settings)
+                chunks = [_speech_chunk()] * 10
+                if resumed:
+                    # Resume inside the first extension, then pause on the same word.
+                    chunks += [_silence_chunk()] * 15 + [_speech_chunk()] * 4
+                chunks += [_silence_chunk()] * 45
+                _, _, calls = self._run(
+                    chunks,
+                    silence_seconds_to_stop=settings.turn_silence_seconds,
+                    endpoint_check=lambda silence, _, ep=endpoint: ep.decide(silence, "and um"),
+                )
+                self.assertEqual(endpoint.extensions, 2 if resumed else 1)
+                last_voice = max(i for i, (silence, _) in enumerate(calls) if silence == 0)
+                # 1 s to the hesitation boundary, then a single fresh 3 s window.
+                self.assertEqual(len(calls) - last_voice - 1, 40)
+
+    def test_completed_partial_can_close_during_a_hesitation_extension(self) -> None:
+        settings = EndpointingSettings()
+        endpoint = PhraseEndpoint(settings)
+
+        def check(silence, _):
+            partial = "and um" if not endpoint.extensions else "No, thanks."
+            return endpoint.decide(silence, partial)
+
+        _, _, calls = self._run(
+            [_speech_chunk()] * 10 + [_silence_chunk()] * 30,
+            silence_seconds_to_stop=settings.turn_silence_seconds,
+            endpoint_check=check,
+        )
+        self.assertEqual(endpoint.extensions, 1)
+        self.assertAlmostEqual(calls[-1][0], settings.fast_close_silence_seconds)
 
     def test_endpoint_check_exception_is_swallowed(self) -> None:
         # A misbehaving callback must not abort the capture; the loop
