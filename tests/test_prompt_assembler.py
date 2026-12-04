@@ -4890,6 +4890,33 @@ class GrammarAddendumTests(unittest.TestCase):
     falling back to italic prose stage directions.
     """
 
+    def test_avatar_providers_and_block_costs_follow_persona_presence(self) -> None:
+        from unittest.mock import Mock
+
+        flags = {"has_wink": True, "has_pajamas": True}
+        grammar = {
+            "overlay_grammar_block": _build_overlay_grammar_addendum(flags),
+            "outfit_grammar_block": _build_outfit_grammar_addendum(flags),
+            "motion_grammar_block": _build_motion_grammar_addendum(["wave"]),
+        }
+        for persona in ("", "A test persona."):
+            with self.subTest(persona=persona), _TempDb() as db:
+                assembler = _make_assembler(db, persona_text=persona)
+                capabilities = Mock(return_value=flags)
+                motions = Mock(return_value=["wave"])
+                assembler.set_inner_life_providers(
+                    avatar_capabilities=capabilities, motion_names=motions,
+                )
+                messages, telemetry = assembler.assemble_with_budget(
+                    "s1", "Hello", context_window=32000, response_budget=512,
+                )
+                self.assertEqual((capabilities.call_count, motions.call_count),
+                                 (1, 1) if persona else (0, 0))
+                for block, text in grammar.items():
+                    self.assertTrue(text)
+                    self.assertEqual(text in messages[0]["content"], bool(persona))
+                    self.assertEqual(telemetry.block_chars[block], len(text) if persona else 0)
+
     def test_overlay_addendum_includes_both_winks_under_has_wink(self) -> None:
         # ``has_wink`` is the single capability flag covering both
         # eyes; the gesture grammar advertises ``wink_left`` AND

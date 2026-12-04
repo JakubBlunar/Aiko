@@ -3060,28 +3060,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 # that ``split`` preserves.
                 mood_shell_block = ""
 
-        # Alexia bundle: capability lookup is *not* a string provider —
-        # it returns the raw flags so we can build the overlay /
-        # outfit grammar dynamically per-prompt. Defensive: swallow
-        # any provider error.
-        capabilities: dict[str, bool] | None = None
-        if self._avatar_capabilities_provider is not None:
-            try:
-                capabilities = self._avatar_capabilities_provider()
-            except Exception:
-                log.debug("avatar capabilities provider raised", exc_info=True)
-                capabilities = None
-        overlay_grammar_block = _build_overlay_grammar_addendum(capabilities)
-        outfit_grammar_block = _build_outfit_grammar_addendum(capabilities)
-        motion_names: list[str] = []
-        if self._motion_names_provider is not None:
-            try:
-                motion_names = list(self._motion_names_provider() or [])
-            except Exception:
-                log.debug("motion names provider raised", exc_info=True)
-                motion_names = []
-        motion_grammar_block = _build_motion_grammar_addendum(motion_names)
-
         # K51 — cue-register rotation. Every producer emits the literal
         # ``Heads-up: ...`` (single audit point); here, at the last
         # moment before layout, the prefix is rotated across a few
@@ -3202,6 +3180,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # petname + catchphrase. THIS IS THE CACHE PREFIX — adding any
         # per-turn content above this point invalidates the prefix and
         # collapses the OpenAI cache hit-rate to ~0.
+        overlay_grammar_block = outfit_grammar_block = motion_grammar_block = ""
         if persona:
             system_parts.append(persona)
             # Phase 1c: speech grammar addendum sits immediately after the
@@ -3213,6 +3192,21 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 self._resolve_user_display_name(),
             )
             system_parts.append(speech_grammar_addendum)
+            capabilities: dict[str, bool] | None = None
+            if self._avatar_capabilities_provider is not None:
+                try:
+                    capabilities = self._avatar_capabilities_provider()
+                except Exception:
+                    log.debug("avatar capabilities provider raised", exc_info=True)
+            overlay_grammar_block = _build_overlay_grammar_addendum(capabilities)
+            outfit_grammar_block = _build_outfit_grammar_addendum(capabilities)
+            motion_names: list[str] = []
+            if self._motion_names_provider is not None:
+                try:
+                    motion_names = list(self._motion_names_provider() or [])
+                except Exception:
+                    log.debug("motion names provider raised", exc_info=True)
+            motion_grammar_block = _build_motion_grammar_addendum(motion_names)
             if overlay_grammar_block:
                 system_parts.append(overlay_grammar_block)
             if outfit_grammar_block:

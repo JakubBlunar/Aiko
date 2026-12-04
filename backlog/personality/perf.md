@@ -266,6 +266,9 @@ preservation/deletion semantics.
 content-free assembly/final-claim traces exist, plus offline hypothesis reporting.
 The pilot removes or moves the selected cue by its prompt slot so identical wording in another
 block remains in place. Handling-budget omissions stay visible in the trace.
+When the persona is empty, the assembler now skips both avatar lookups and records zero
+characters for overlay, outfit and motion grammar. A paired test checks provider calls,
+the outgoing system message and per-block costs with and without a persona.
 
 **Remaining:** Cover eager providers, protect owed/authoritative blocks and extend joint
 admission beyond the tested cue families. Complete-entry packing and accepted-only memory
