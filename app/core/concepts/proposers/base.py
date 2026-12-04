@@ -749,7 +749,15 @@ def propose_boundary(
             "would be considerate. A promise to return later is personal_plan. "
             "If no source establishes how to act again, return {\"concepts\": []}. "
             "For a reusable preference, keep the activity and condition in the label. "
-            "A deliberately saved note is still only evidence for what it actually says."
+            f"In source_scope identify who asked for what. If {ctx.user_name} is only "
+            "reporting someone else's request, write 'none' and leave concepts empty. "
+            "Where two notes establish the current rule together, put both IDs in "
+            "evidence_memory_ids, including the later adoption or correction. "
+            "For a clarified rule, build the label from the two source clauses: "
+            f"name {ctx.user_name} as the speaker and quote their operative words "
+            "under the applicable conditions if paraphrasing could swap the actors. "
+            "Keep a reported speaker's role out of the person's own guide. Give a motive "
+            "only if the speaker supplied one."
         )
     user = "\n\n".join(sections)
 

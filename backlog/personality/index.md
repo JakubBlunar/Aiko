@@ -456,7 +456,8 @@ latest measured delays, completed checks and storage counts.
   prefetch.
 - [P11](perf.md#p11-measure-worker-reasoning-token-overhead-on-the-actual-route) — **partial**:
   Paired concept replay supports keeping reasoning off. Inspect the next ordinary-use cap
-  with stream accounting and follow up on quoted requests and correction evidence.
+  with stream accounting. [Boundary follow-up](../reviews/performance-2026-12-04.md#boundary-attribution-follow-up)
+  records the remaining action-direction issue.
 - [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**: Cue settlement
   skips unused embeddings. Attribute the remaining time outside the measured slow-turn stages.
 - [P24](perf.md#p24-remaining-speech-latency-contracts-and-benchmarks) — **partial**: Complete the

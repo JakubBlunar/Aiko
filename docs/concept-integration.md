@@ -339,6 +339,19 @@ alone. A claim of growing proficiency needs evidence about the quality and
 consistency of performance within the activity named. A stated desire for
 fluency can still be recorded as an aim.
 
+User-boundary synthesis distinguishes the speaker reporting a request from the
+person who wants that treatment. Aiko can learn the preference when the speaker
+also adopts it. The proposer is asked to cite the adoption or later correction
+alongside the earlier note when both establish the rule. A single linked user
+turn consisting of an indirect request and an explicit quotation attribution
+can also be refused by the writer, including when a preceding turn is present.
+The source checks still apply to every cited memory.
+
+Use `python -m scripts.concept_worker_reasoning_replay --grounding` to inspect
+the proposed and stored boundaries for fictional reports, adoptions and
+corrections. The exit status checks completion, storage and required memory
+edges. Read the stored label and rationale to check who initiates an action.
+
 Use `python -m scripts.concept_dialogue_replay --review` to test the separate
 speaker and scope reviewer on fixed fictional claims. Use `--review-generated`
 to check the actual labels and rationales from the memory-based proposers.

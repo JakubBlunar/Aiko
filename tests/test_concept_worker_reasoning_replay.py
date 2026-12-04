@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from scripts.concept_worker_reasoning_replay import prompt_id, trial
+from scripts.concept_worker_reasoning_replay import grounding_edges_match, prompt_id, trial
 
 
 @pytest.mark.parametrize(("content", "finish", "complete"), [
@@ -37,3 +37,13 @@ def test_pair_identifier_ignores_only_thinking_mode():
     assert prompt_id({**payload, "think": False}) == prompt_id({**payload, "think": True})
     for changed in ({"messages": ["different"]}, {"options": {"num_predict": 4096}}):
         assert prompt_id(payload) != prompt_id({**payload, **changed})
+
+
+def test_stored_correction_requires_both_memory_edges_on_the_same_concept():
+    def matches(sources):
+        return grounding_edges_match({"case": "attributed_correction",
+                                      "stored": [{"sources": edges} for edges in sources]})
+
+    assert matches([[("memory", "1"), ("memory", "2")]])
+    assert not matches([[("memory", "1"), ("cluster", "2")]])
+    assert not matches([[("memory", "1")], [("memory", "2")]])

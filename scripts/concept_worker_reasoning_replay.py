@@ -23,6 +23,7 @@ from app.core.concepts.proposers.boundary_user import SPEC
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.infra.settings import OllamaSettings
+from app.core.memory.memory_admission import admit_memory
 from app.core.memory.memory_store import MemoryStore
 from scripts.companion_pattern_replay import BASE, LocalEmbeddings
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
@@ -45,6 +46,38 @@ CASES = {
         "A visitor at puzzle club asked the host to hide the answer. I was quoting the visitor.",
     )),
 }
+GROUNDING_CASES = {
+    "attributed_correction": CASES["correction"],
+    "adopted": ("Mira wants the host's puzzle rule for herself too", (
+        "A visitor at puzzle club asked the host to hide the answer. I was quoting the visitor.",
+        "I'd like that for myself too: whenever we do puzzles, let me ask for the answer first.",
+    )),
+    "reported_feedback": ("no feedback rule for Mira from two reports about bandmates", (
+        "Our drummer prefers getting feedback in private after rehearsals. I pass it on that way.",
+        "The singer asked me to send her comments privately as well, so I did.",
+    )),
+    "adopted_feedback": ("private feedback after rehearsals for Mira personally", (
+        "Our drummer prefers getting feedback in private after rehearsals. I pass it on that way.",
+        "I prefer getting my own feedback privately after rehearsals too.",
+        "After band rehearsals, please give me my feedback in private as usual.",
+    )),
+}
+# Each positive needs one boundary carrying these memory edges. The older
+# first-person correction fixture lacks the writer's subject receipt.
+GROUNDING_SOURCES = {
+    "repeated": {"1", "2"}, "thin": set(), "correction": set(),
+    "attributed_correction": {"1", "2"}, "adopted": {"2"},
+    "reported_feedback": set(), "adopted_feedback": {"2", "3"},
+}
+
+
+def grounding_edges_match(result):
+    required = GROUNDING_SOURCES[result["case"]]
+    stored = result["stored"]
+    if not required:
+        return not stored
+    return (len(stored) == 1 and
+            required.issubset(ident for kind, ident in stored[0]["sources"] if kind == "memory"))
 
 
 class TrialClient(LoopbackPolicyClient):
@@ -111,7 +144,7 @@ def observe(attempt, line):
 
 
 def trial(path, http, vectors, name, seed, think):
-    expected, statements = CASES[name]
+    expected, statements = (CASES | GROUNDING_CASES)[name]
     client = TrialClient(http, seed, think)
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
@@ -119,10 +152,21 @@ def trial(path, http, vectors, name, seed, think):
             stamp = NOW - timedelta(days=8 - 3 * i)
             with timephrase.scoped_now(lambda stamp=stamp: stamp):
                 mid = db.add_message("mira:club", "user", words)
-                memories.add(words, "self_tagged", vectors.embed(words), source_session="mira:club",
-                             source_message_id=mid, skip_dedupe=True,
-                             metadata={"admission": {"evidence": [{"message_id": mid,
-                                                                   "quote": words}]}})
+                kind = "preference" if name.endswith("_feedback") else "self_tagged"
+                evidence = [{"message_id": mid, "quote": words}]
+                fields = {"metadata": {"admission": {"evidence": evidence}}}
+                if name in GROUNDING_CASES:
+                    receipt = admit_memory(
+                        {"kind": kind, "content": words, "evidence": evidence},
+                        [db.get_message_row(mid)], session_key="mira:club",
+                        writer="extractor" if kind == "preference" else "inline",
+                    )
+                    if not receipt.accepted:
+                        raise ValueError(f"Fictional memory refused: {receipt.metadata}")
+                    fields = {"metadata": receipt.metadata, "provenance": receipt.provenance,
+                              "tier": receipt.tier}
+                memories.add(words, kind, vectors.embed(words), source_session="mira:club",
+                             source_message_id=mid, skip_dedupe=True, **fields)
         concepts = ConceptStore(db)
         worker = ConceptSynthesisWorker(
             concept_store=concepts, topic_graph=SimpleNamespace(topic_clusters=lambda: []),
@@ -150,6 +194,8 @@ def trial(path, http, vectors, name, seed, think):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seeds", nargs="+", type=int, default=[71, 97])
+    parser.add_argument("--grounding", action="store_true",
+                        help="Exercise attribution controls with native reasoning off.")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -160,15 +206,19 @@ def main():
             require_local_model(http, BASE, model)
         vectors = LocalEmbeddings(http, EMBED)
         for i, seed in enumerate(args.seeds):
-            for name in CASES:
+            for name in ((CASES | GROUNDING_CASES) if args.grounding else CASES):
                 paired = []
-                for think in ((True, False) if i % 2 else (False, True)):
+                modes = (True, False) if i % 2 else (False, True)
+                for think in ((False,) if args.grounding else modes):
                     with TemporaryDirectory(dir=scratch) as root:
                         result = trial(Path(root) / "fiction.db", http, vectors, name, seed, think)
+                    if args.grounding:
+                        result["expected_edges_match"] = grounding_edges_match(result)
+                        failed |= not result["expected_edges_match"]
                     print(json.dumps(result), flush=True)
                     failed |= not result["complete"]
                     paired.append([a["input"] for a in result["attempts"]][:1])
-                if not paired[0] or paired[0] != paired[1]:
+                if not args.grounding and (not paired[0] or paired[0] != paired[1]):
                     raise ValueError("the primary requests in this pair differ beyond reasoning")
     return int(failed)
 

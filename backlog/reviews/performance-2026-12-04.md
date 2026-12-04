@@ -97,6 +97,29 @@ request should stay with its speaker, an explicitly adopted request should survi
 a narrowed rule should cite the correction that makes its scope true. Repeat with a
 new domain and ordinary memory kinds before changing admission broadly.
 
+### Boundary attribution follow-up
+
+With the same 9B model, native reasoning off and seeds 71 and 97, all fourteen
+worker runs completed with parseable JSON. The assertions on stored rows and
+source IDs passed. The two report-only cases (the visitor at puzzle club and
+two bandmates asking for private feedback) yielded zero personal boundaries
+in four trials. The four adoption trials each stored the personal preference
+and cited Mira's own request. The ordinary feedback memories went through
+extractor admission. Both repeated-request controls retained the two notes.
+
+The original first-person correction fixture lacks an admission subject. Both
+runs proposed citing the correction and the writer declined the ambiguous
+source. Passing the same words through inline memory admission identified the
+speaker. Both resulting concepts cited the original and the correction, limited
+the rule to crosswords and allowed immediate riddle answers.
+
+**Open wording issue.** Both corrected labels still said to ask Mira before
+revealing the solution. Mira asked to initiate that exchange herself. One
+rationale also treated respecting the drummer's request as support for Mira's
+own preference, although Mira's two personal notes independently supported the
+guide. Check action direction and the role of context in the rationale on a
+fresh domain before treating source links as a measure of wording fidelity.
+
 ## Corpus growth and retention
 
 These are read-only SQLite counts. The middle column counts surviving rows

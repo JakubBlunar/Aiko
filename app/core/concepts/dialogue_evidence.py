@@ -184,6 +184,26 @@ _OTHER_QUOTE = re.compile(
     r"(?:s?he|they|my \w+|(?:his|her|their) exact words) "
     r"(?:said|asked|wrote|were)\s*[:,]?\s*(?:\"[^\"\n]+\"|“[^”\n]+”)[.! ]*", re.I,
 )
+_ATTRIBUTION = re.compile(
+    r"I (?:was |am )?(?:(?:just|only) )?quot(?:ing|ed) "
+    r"(?:them|her|him|(?:the|my|our|a) [\w-]+)[.!]?", re.I,
+)
+_REPORTED_REQUEST = re.compile(
+    r"(?:(?:the|an?|my|our)\s+(?:[\w-]+\s+){1,6}|(?:she|he|they)\s+)"
+    r"(?:asked|requested|said|wrote)\s+(?P<request>[^,;:.!?]+)[.!?]", re.I,
+)
+
+
+def _explicit_report(words):
+    # A complete reported request followed solely by attribution. Leave mixed
+    # turns (including adoptions in the same sentence) to the proposer.
+    parts = re.split(r"(?<=[.!?])\s+", words, maxsplit=1)
+    if len(parts) != 2 or not _ATTRIBUTION.fullmatch(parts[1]):
+        return False
+    report = _REPORTED_REQUEST.fullmatch(parts[0])
+    if not report or re.search(r"\b(?:I|we|and|but)\b", parts[0], re.I):
+        return False
+    return not re.search(r"\b(?:me|us|my|our|mine|ours)\b", report["request"], re.I)
 
 
 def is_contextual_assent(words):
@@ -232,6 +252,8 @@ def sole_boundary_source_issue(store, memory):
     words = turn["content"].strip()
     if _limited_to_this_occasion(words):
         return "one_occasion_only"
+    if _explicit_report(words):
+        return "third_party_request_only"
     if len(group) != 1:
         return None
     if _OTHER_QUOTE.fullmatch(words):
