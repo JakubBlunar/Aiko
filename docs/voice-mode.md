@@ -157,6 +157,10 @@ cannot deliver clip N's last PCM after clip N+1's `audio_start`; lipsync
 `audio_amplitude` JSON still broadcasts so a hidden persona can keep
 animating its mouth).
 
+On desktop, Tauri and mobile, the unmuted playback window drives the mouth from
+its Web Audio analyser. Other windows use the broadcast level, as does a client
+without a playback meter. Mute and ownership changes apply on the next sample.
+
 The election (`_Hub._elect_audio_owner_locked`) is **most-recently-active
 wins**:
 

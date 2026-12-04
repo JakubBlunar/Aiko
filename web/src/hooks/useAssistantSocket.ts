@@ -10,7 +10,7 @@ import { addBreadcrumb } from "../crashBreadcrumbs";
 import { desktop } from "../desktop/commands";
 import { backendBase } from "../desktop/runtime";
 import { playDone, playThinking } from "../earcons";
-import { isMobileViewport } from "./useIsMobile";
+import { playsAudioHere, usesPlaybackMeter } from "../audio/playbackRouting";
 import { debugLog } from "../log";
 import { useAssistantStore } from "../store";
 import { useCuePoolStore } from "../stores/useCuePoolStore";
@@ -86,18 +86,11 @@ export function useAssistantSocket(): {
     audioOutputRef.current = new AudioOutputManager({
       sinkId: getStoredOutputDeviceId(),
     });
-    // Drive lipsync from the real playback amplitude on the mobile window
-    // that plays audio. The listener only writes the store when this
-    // window both is phone-sized and owns playback; otherwise the
-    // server's broadcast ``audio_amplitude`` keeps the mouth moving
-    // (desktop, or a silent non-owner persona window). The analyser tap
-    // can't drift from the buffered audio the way the paced server events
-    // do on mobile.
+    // Recheck on each sample so a queued frame respects a mute or handoff.
     audioOutputRef.current.setLipsyncListener((level) => {
-      const { audioOwnerId, clientId } = useAssistantStore.getState();
-      const playsAudioHere = !audioOwnerId || audioOwnerId === clientId;
-      if (isMobileViewport() && playsAudioHere) {
-        useAssistantStore.getState().setAudioAmplitude(level);
+      const state = useAssistantStore.getState();
+      if (usesPlaybackMeter(state, audioOutputRef.current?.hasPlaybackMeter ?? false)) {
+        state.setAudioAmplitude(level);
       }
     });
   }
@@ -715,16 +708,7 @@ export function useAssistantSocket(): {
         break;
 
       case "audio_amplitude": {
-        // On the mobile window that actually plays audio, lipsync is
-        // driven from the real playback output (see the
-        // ``setLipsyncListener`` wiring below) because the server's paced
-        // amplitude lands ahead of the buffered audio there — the mouth
-        // would run visibly ahead of the sound. Every other case
-        // (desktop, or a window that doesn't own playback and animates
-        // its mouth silently) uses the broadcast value as before.
-        const playsAudioHere =
-          !store.audioOwnerId || store.audioOwnerId === store.clientId;
-        if (!(isMobileViewport() && playsAudioHere)) {
+        if (!usesPlaybackMeter(store, audioOutputRef.current?.hasPlaybackMeter ?? false)) {
           store.setAudioAmplitude(evt.level);
         }
         break;
@@ -821,22 +805,6 @@ export function useAssistantSocket(): {
     }
   }, []);
 
-  // Gate for incoming TTS / earcon PCM. The server already targets the
-  // elected owner, so in practice a non-owner never receives audio
-  // frames — but this is a cheap belt-and-suspenders check so a stray
-  // broadcast (or a future code path that forgets to target) can't make
-  // two windows play the same clip. Play when the server hasn't elected
-  // anyone yet (single-client boot) or when we are the owner.
-  const shouldPlayAudio = useCallback((): boolean => {
-    const { audioOwnerId, clientId, audioMuted } = useAssistantStore.getState();
-    // Muted here: never play, regardless of ownership. The server also
-    // drops a muted client from the election, but this local gate closes
-    // the brief window between toggling mute and the re-election landing.
-    if (audioMuted) return false;
-    if (!audioOwnerId) return true;
-    return audioOwnerId === clientId;
-  }, []);
-
   const connect = useCallback(() => {
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) {
       return;
@@ -895,7 +863,7 @@ export function useAssistantSocket(): {
       // the audio output manager. Text frames are JSON envelopes.
       if (event.data instanceof ArrayBuffer) {
         const out = audioOutputRef.current;
-        if (out && shouldPlayAudio()) {
+        if (out && playsAudioHere(useAssistantStore.getState())) {
           out.handleFrame(event.data);
         }
         return;
@@ -991,7 +959,7 @@ export function useAssistantSocket(): {
         lastError: hasEverConnected.current ? "websocket error" : null,
       });
     });
-  }, [handleEvent, setConnection, shouldPlayAudio]);
+  }, [handleEvent, setConnection]);
 
   useEffect(() => {
     closedByUser.current = false;

@@ -197,6 +197,10 @@ export class AudioOutputManager {
     return this._ctx ? this._ctx.state : "suspended";
   }
 
+  get hasPlaybackMeter(): boolean {
+    return this._analyser !== null && typeof requestAnimationFrame === "function";
+  }
+
   /**
    * Subscribe to AudioContext state transitions (running / suspended /
    * interrupted / closed). Fires once immediately with the current
@@ -227,9 +231,6 @@ export class AudioOutputManager {
   /**
    * Register a callback that receives the lip-sync amplitude (``[0, 1]``)
    * derived from the real playback output, ~60 Hz. Pass ``null`` to stop.
-   * Callers that prefer the server's broadcast ``audio_amplitude`` (e.g.
-   * windows that don't play audio, or desktop where buffering is
-   * negligible) simply never register here.
    */
   setLipsyncListener(listener: ((level: number) => void) | null): void {
     this._lipListener = listener;

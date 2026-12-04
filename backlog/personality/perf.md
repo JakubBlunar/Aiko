@@ -123,10 +123,11 @@ here.
 
 **Status: Partial.**
 
-**Implemented / available:** The client playback analyser drives mobile audio-owner lip-sync.
+**Implemented / available:** Desktop, Tauri and mobile share the playback owner's analyser.
+Muted clients, other windows and clients without a meter follow the broadcast amplitude.
+Scripted playback covers owner handoff and mute while samples are arriving.
 
-**Remaining:** Extend the same path to desktop/Tauri audio owners, keep WS metering for non-owners
-and retune smoothing with measured lag.
+**Remaining:** Measure audible-to-visible lag on devices before retuning smoothing.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p26).
 

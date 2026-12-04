@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AudioOutputManager } from "./AudioOutputManager";
+import { playsAudioHere, usesPlaybackMeter } from "./playbackRouting";
 import {
   FRAME_AUDIO_CANCEL,
   FRAME_AUDIO_END,
@@ -883,6 +884,43 @@ describe("AudioOutputManager — lipsync loop lifecycle", () => {
     // It closes the mouth on the way out instead of leaving it wherever
     // the last syllable landed.
     expect(levels[levels.length - 1]).toBe(0);
+  });
+
+  it("uses the rendered level only where the current owner plays audio", async () => {
+    class MeteredContext extends FakeAudioContext {
+      createAnalyser() {
+        return {
+          connect() {},
+          getFloatTimeDomainData(samples: Float32Array) { samples.fill(0.25); },
+        };
+      }
+    }
+    Object.assign(window, { AudioContext: MeteredContext });
+    const mgr = new AudioOutputManager();
+    const state = { audioMuted: false, audioOwnerId: null as string | null, clientId: "desktop" };
+    const levels: number[] = [];
+    mgr.setLipsyncListener(level => {
+      if (usesPlaybackMeter(state, mgr.hasPlaybackMeter)) levels.push(level);
+    });
+    expect(playsAudioHere(state)).toBe(true);
+    expect(usesPlaybackMeter(state, mgr.hasPlaybackMeter)).toBe(false);
+    mgr.handleFrame(ttsStartFrame(16000));
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+    step(1);
+    expect(levels[0]).toBeGreaterThan(0);
+    state.audioOwnerId = "phone";
+    step(1);
+    expect(levels).toHaveLength(1);
+    expect(playsAudioHere(state)).toBe(false);
+    state.audioOwnerId = "desktop";
+    step(1);
+    expect(levels).toHaveLength(2);
+    state.audioMuted = true;
+    step(1);
+    expect(levels).toHaveLength(2);
+    expect(playsAudioHere(state)).toBe(false);
+    expect(usesPlaybackMeter({ ...state, audioMuted: false }, false)).toBe(false);
   });
 
   it("wakes up again when a clip is scheduled", async () => {
