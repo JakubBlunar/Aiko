@@ -277,6 +277,10 @@ class SignalFamilyTests(unittest.TestCase):
     def test_recall_did_i_tell_signal(self) -> None:
         self._assert_runs("did I tell you about the interview?", "recall")
 
+    def test_questions_about_a_prior_request_expose_recall(self) -> None:
+        self._assert_runs("How did I ask you to introduce the speaker?", "recall")
+        self._assert_runs("What did I originally want you to bring?", "recall")
+
     def test_world_signal(self) -> None:
         self._assert_runs("go sit by the window", "world")
 

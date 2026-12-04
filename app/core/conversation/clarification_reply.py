@@ -328,6 +328,7 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
 _START = re.compile(r"\s*\[\[clarify:", re.IGNORECASE)
 REFERENCE_QUESTION = "Which one do you mean?"
 _QUESTIONS = {
+    "earlier_request": "I remember that you changed the plan. What did you originally ask for?",
     "restore_copy": COPY_QUESTION,
     "reference": REFERENCE_QUESTION,
     "goal": "What would you like to achieve?",

@@ -236,6 +236,16 @@ class ApplicabilityLedger:
         if self.get(concept_id) is None:
             self._db.kv_set(SCOPE_PREFIX + str(int(concept_id)), json.dumps(scope))
 
+    def predecessors(self, concept_id: int) -> list[int]:
+        """Find a direct replacement link, retaining a second hit to detect ambiguity."""
+        rows = self._db.execute_fetchall(
+            "SELECT key FROM kv_meta WHERE key GLOB ? AND "
+            "CASE WHEN json_valid(value) THEN json_extract(value, '$.superseded_by') END = ? "
+            "LIMIT 2", (SCOPE_PREFIX + "*", concept_id),
+        )
+        return [int(key[len(SCOPE_PREFIX):]) for (key,) in rows
+                if key[len(SCOPE_PREFIX):].isdecimal()]
+
     def supersede(self, old_id: int, new_id: int, citation: dict[str, Any]) -> None:
         scope = self.get(old_id)
         if scope is not None and not scope.get("superseded_by"):

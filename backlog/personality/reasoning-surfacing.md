@@ -210,6 +210,18 @@ inspection retains the evidence and reports supersession, date validity or a
 changed qualifier source. The regression advances an isolated clock and edits a
 scratch source to exercise the same selection on a warm concept matrix.
 
+**4 Dec 2026.** A topic lookup can now recover the two user messages behind one
+explicitly replaced request. The [local replay](../../scripts/concept_replacement_replay.py)
+seeded fictional choir and book-club corrections in separate stores. In 12
+normal turns (two activities, three questions or evidence conditions, two
+seeds), the local model gave the current request four times, recalled the
+original four times, and asked for the original all four times its message was
+missing. The seeds produced identical replies. In both current book-club
+turns Aiko also volunteered to write the card. The replay exercised retrieval
+and reply generation with the links already stored and only concept recall
+available. Ordinary tool selection, formation of those links in conversation
+and broader support for other kinds of concept evidence remain open.
+
 **Priority: first. Effort: medium. Owners: L24/L49/L50/L52 and existing recall.**
 
 Introduce a bounded, read-only evidence projection, starting with

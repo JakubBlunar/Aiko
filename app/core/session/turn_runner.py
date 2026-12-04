@@ -1895,13 +1895,21 @@ class TurnRunner:
                         self._on_tool_result(result.name, result.content, result.ok)
                     except Exception:
                         log.exception("on_tool_result listener failed")
+                reply_content = (
+                    result.content if result.ok else _tool_failure_content(result.content)
+                )
+                if result.ok and result.name == "recall_concept":
+                    from app.core.concepts.replacement_evidence import for_reply
+
+                    question = next((m["content"] for m in reversed(messages)
+                                     if m.get("role") == "user"), "")
+                    if isinstance(question, str):
+                        reply_content = for_reply(reply_content, question)
                 tool_msg: dict[str, Any] = {
                     "role": "tool",
                     "tool_call_id": tool_call_ids[idx],
                     "name": result.name,
-                    "content": (
-                        result.content if result.ok else _tool_failure_content(result.content)
-                    ),
+                    "content": reply_content,
                 }
                 messages.append(tool_msg)
                 log.info(

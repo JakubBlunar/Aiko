@@ -31,6 +31,20 @@ class RecallReadsMixin:
                 continue
             evidence.append(item)
         bundle.update(status="ok", evidence=evidence)
+        if bundle.get("applicability_sources_valid") and concept and concept.subject == "user":
+            from app.core.concepts.replacement_evidence import previous_request
+
+            history = previous_request(
+                self._concept_store, self._memory_store, self._chat_db, concept, bundle, user_id,
+            )
+            if history:
+                bundle = {"previous_request": history, **bundle}
+                bundle["concept"]["applies_to"] = "the later request"
+                if history["status"] == "insufficient_evidence":
+                    bundle["uncertainty"] = (
+                        "I can recall the later request. I don't know what the request was "
+                        "before the change. If asked about the earlier plan, say that directly."
+                    )
         return bundle
 
     def recall_packet(self, query, *, limit=6, user_id=None):

@@ -1,0 +1,129 @@
+"""Read a directly replaced request from its cited user messages."""
+from __future__ import annotations
+
+import json
+import re
+
+from app.core.concepts.concept_applicability import (
+    applicability_state, reported_preference_current, reported_preference_receipt,
+    scope_key, scope_sources_valid,
+)
+from app.core.concepts.concept_support import memory_revision
+from app.core.infra import timephrase
+from app.core.memory.recall_records import owned, source_state
+
+
+def _request_source(citation, memories, db, user_id):
+    if not isinstance(citation, dict) or type(citation.get("memory_id")) is not int:
+        return None
+    memory = memories.get(citation["memory_id"])
+    quote = citation.get("quote")
+    if (memory is None or not isinstance(quote, str) or not quote.strip()
+            or quote not in memory.content or not owned(memory.source_session, user_id)):
+        return None
+    if source_state(memory, memories, db, user_id) not in {"receipts_present", "untracked"}:
+        return None
+    # A qualifier can be just "during rehearsal". Recover the speaker's full
+    # statement so a condition or negation outside that span survives the read.
+    receipt = reported_preference_receipt(memory)
+    if receipt:
+        if not reported_preference_current(memory, memories, db, user_id):
+            return None
+        candidates = [(s["message_id"], s["quote"]) for s in receipt["sources"]]
+    else:
+        candidates = [(memory.source_message_id, memory.content)]
+    for mid, text in candidates:
+        if not mid or quote not in text or len(text) > 400:
+            continue
+        row = db.get_message_row(mid)
+        if (row and row.session_id == memory.source_session and row.role == "user"
+                and len(row.content.strip()) <= 400
+                and (receipt or row.content.strip() == text.strip())):
+            return {"memory_id": memory.id, "revision": memory_revision(memory),
+                    "message_id": mid, "said_at": row.created_at, "quote": row.content.strip()}
+    return None
+
+
+def previous_request(concepts, memories, db, current, bundle, user_id):
+    """Project one explicit, effective replacement. Similarity establishes no chronology."""
+    unknown = {"status": "insufficient_evidence",
+               "meaning": "The selected concept is the later request. "
+                          "The earlier request cannot be verified; leave it open."}
+    scope = bundle.get("applicability")
+    if (bundle.get("applicability_state") != "unknown_context" or current.status != "active"
+            or not bundle["support_validity"].get("viable") or memories is None or db is None):
+        return None
+    ledger = concepts.applicability
+    ids = ledger.predecessors(current.concept_id)
+    if not ids:
+        return None
+    if len(ids) != 1 or ids[0] == current.concept_id:
+        return unknown
+    prior = concepts.get(ids[0])
+    old_scope = ledger.get(ids[0])
+    owner = user_id or current.user_id
+    if not prior or (owner and prior.user_id not in (None, owner)):
+        return None
+    if (prior.subject != current.subject or prior.kind != current.kind
+            or not old_scope or old_scope.get("superseded_by") != current.concept_id
+            or scope_key(old_scope)[:2] != scope_key(scope)[:2]
+            or applicability_state(old_scope, set()) != "superseded"
+            or not scope_sources_valid(old_scope, memories)):
+        return unknown
+    if ledger.predecessors(prior.concept_id):
+        # A single-step receipt cannot establish which request began a longer chain.
+        return unknown
+    correction = _request_source(old_scope.get("supersession"), memories, db, owner)
+    if not correction or correction["memory_id"] not in _supporting_memories(concepts, current):
+        return unknown
+    correction_at = timephrase.parse_iso(correction["said_at"])
+    supported = _supporting_memories(concepts, prior)
+    for citation in old_scope["contexts"]:
+        if citation.get("memory_id") not in supported:
+            continue
+        earlier = _request_source(citation, memories, db, owner)
+        earlier_at = timephrase.parse_iso(earlier["said_at"]) if earlier else None
+        if (earlier_at and correction_at and (earlier_at, earlier["message_id"])
+                < (correction_at, correction["message_id"])):
+            return {"status": "directly_replaced", "previous_concept_id": prior.concept_id,
+                    "coverage": "One documented change. The selected concept is the later "
+                                "request. Carrying out either plan is unconfirmed.",
+                    "earlier": earlier, "replacement": correction}
+    return unknown
+
+
+def _supporting_memories(concepts, concept):
+    return {int(edge.src_id) for edge in concepts.evidence_of(concept.concept_id)[:64]
+            if edge.src_type == "memory" and str(edge.src_id).isdecimal()
+            and edge.polarity > 0 and edge.strength > 0}
+
+
+_EARLIER = re.compile(
+    r"\b(?:original(?:ly)?|initial(?:ly)?|used to|before (?:I|we) "
+    r"(?:changed|switched|revised)|prior to the change|at first)\b", re.I,
+)
+_ALSO_CURRENT = re.compile(
+    r"\b(?:now|current(?:ly)?|new|latest|both|compare|after(?:ward)?|this time|"
+    r"what changed|(?:and|or) (?:what|how|which)|switch(?:ed)? to|what .{0,30}instead)\b", re.I,
+)
+
+
+def for_reply(content, question):
+    """Keep the replacement out of a historical-only answer with no earlier source."""
+    if not _EARLIER.search(question) or _ALSO_CURRENT.search(question):
+        return content
+    try:
+        packet = json.loads(content)
+    except (ValueError, TypeError):
+        return content
+    if not isinstance(packet, dict):
+        return content
+    history = packet.get("previous_request")
+    if not isinstance(history, dict) or history.get("status") != "insufficient_evidence":
+        return content
+    return json.dumps({"status": "insufficient_evidence", "earlier_request": None,
+                       "coverage": "The activity is clear. I remember a change, but I don't "
+                                   "have the original request to tell you what it was.",
+                       "clarification": "If asking for the missing request, use "
+                                        "[[clarify:earlier_request]].",
+                       "later_concept_id": (packet.get("concept") or {}).get("concept_id")})

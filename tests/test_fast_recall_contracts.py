@@ -234,6 +234,10 @@ def test_concept_subject_and_exact_id_with_no_embedding_call(env):
 def test_concept_recall_filters_inactive_scopes_before_ranking(env, monkeypatch):
     from app.core.concepts.concept_applicability import parse_applicability
     from app.core.concepts.concept_store import ConceptEdge
+    from app.core.concepts.replacement_evidence import for_reply
+    from app.core.conversation.clarification_reply import (
+        clarification_question, is_clarification_question,
+    )
     from app.core.infra import timephrase
 
     db, store, _, _ = env
@@ -241,7 +245,9 @@ def test_concept_recall_filters_inactive_scopes_before_ranking(env, monkeypatch)
 
     def scoped(label, vector, *, time_phrase=None, validity=None):
         content = f"When troubleshooting, {label}."
-        row = save(store, f"{content} {time_phrase}" if validity else content)
+        line = f"{content} {time_phrase}" if validity else content
+        message_id = db.add_message("u:s", "user", line)
+        row = save(store, line, source_message_id=message_id)
         payload = {"contexts": [{"name": "troubleshooting", "memory_id": row.id,
                                  "quote": "When troubleshooting"}]}
         if validity:
@@ -250,10 +256,11 @@ def test_concept_recall_filters_inactive_scopes_before_ranking(env, monkeypatch)
         assert scope is not None
         cid = concepts.add(Concept(label, kind="communication_style", subject="user",
                                    status="active", embedding=np.array(vector)))
+        concepts.add_edge(ConceptEdge("memory", str(row.id), "concept", str(cid), "evidence"))
         concepts.applicability.record(cid, scope)
         return cid, row
 
-    old, _ = scoped("give one step at a time", [1., 0.])
+    old, old_source = scoped("give one step at a time", [1., 0.])
     expired, _ = scoped("use only bullet points", [.96, .28], time_phrase="Until 2026-10-06",
                         validity={"until": "2026-10-06"})
     new, new_source = scoped("give me a checklist instead", [.8, .6],
@@ -270,6 +277,7 @@ def test_concept_recall_filters_inactive_scopes_before_ranking(env, monkeypatch)
 
     monkeypatch.setattr(timephrase, "now", lambda: timephrase.parse_iso("2026-10-05"))
     assert recall(query="how much detail when debugging")["concept"]["concept_id"] == old
+    assert "previous_request" not in recall(query="debugging")
     assert recall(concept_id=new)["applicability_state"] == "outside_validity"
 
     monkeypatch.setattr(timephrase, "now", lambda: timephrase.parse_iso("2026-10-06"))
@@ -278,6 +286,32 @@ def test_concept_recall_filters_inactive_scopes_before_ranking(env, monkeypatch)
     assert selected["applicability_state"] == "unknown_context"
     assert selected["applicability_sources_valid"] is True
     assert not selected["related"]
+    previous = selected["previous_request"]
+    assert previous["previous_concept_id"] == old
+    assert previous["earlier"]["quote"] == old_source.content
+    assert previous["replacement"]["message_id"] == new_source.source_message_id
+    assert previous["replacement"]["quote"] == new_source.content
+    assert previous["earlier"]["revision"] and previous["earlier"]["said_at"]
+    assert "previous_request" not in recall(concept_id=expired)
+    intact = json.dumps(selected)
+    assert for_reply(intact, "What did I originally want?") == intact
+    old_mid = old_source.source_message_id
+    db.execute_commit("UPDATE messages SET role='assistant' WHERE id=?", (old_mid,))
+    unknown = recall(concept_id=new)["previous_request"]
+    assert unknown["status"] == "insufficient_evidence" and "earlier" not in unknown
+    partial = json.dumps(recall(concept_id=new))
+    for question in ("What do I want now?", "What did I originally want and what changed?"):
+        assert for_reply(partial, question) == partial
+    earlier_only = json.loads(for_reply(partial, "What did I originally want?"))
+    assert earlier_only["earlier_request"] is None and earlier_only["later_concept_id"] == new
+    clarification = clarification_question("[[clarify:earlier_request]]")
+    assert is_clarification_question(clarification) and "originally" in clarification
+    assert "checklist" not in str(earlier_only)
+    db.execute_commit("UPDATE messages SET role='user', content=? WHERE id=?",
+                      (f"I never said: {old_source.content}", old_mid))
+    assert recall(concept_id=new)["previous_request"] == unknown
+    db.delete_message_rows("u:s", [old_mid])
+    assert recall(concept_id=new)["previous_request"] == unknown
     assert recall(concept_id=old)["applicability_state"] == "superseded"
     assert recall(concept_id=expired)["applicability_state"] == "outside_validity"
 
@@ -287,6 +321,38 @@ def test_concept_recall_filters_inactive_scopes_before_ranking(env, monkeypatch)
     changed = recall(concept_id=new)
     assert changed["applicability_state"] == "source_changed"
     assert changed["applicability_sources_valid"] is False
+
+
+def test_similar_plans_do_not_establish_a_replacement(env):
+    from app.core.concepts.concept_applicability import parse_applicability
+    from app.core.concepts.concept_store import ConceptEdge
+
+    db, store, _, _ = env
+    concepts = ConceptStore(db)
+    rag = retriever(store, db, [])
+    rag.set_concept_store(concepts)
+    ids = []
+    for action in ("use cards", "use a board", "use chalk instead"):
+        line = f"When learning, {action}."
+        mid = db.add_message("u:s", "user", line)
+        row = save(store, line, source_message_id=mid)
+        cid = concepts.add(Concept(action, subject="user", kind="communication_style",
+                                   status="active", embedding=np.array([1., 0.])))
+        citation = {"memory_id": row.id, "quote": line}
+        scope = parse_applicability({"contexts": [{"name": "learning", **citation}]}, {row.id: row})
+        concepts.applicability.record(cid, scope)
+        concepts.add_edge(ConceptEdge("memory", str(row.id), "concept", str(cid), "evidence"))
+        ids.append(cid)
+    tool = RecallConceptTool(rag, "u")
+
+    def history():
+        return json.loads(tool.run({"concept_id": ids[-1]})).get("previous_request")
+
+    assert history() is None
+    concepts.applicability.supersede(ids[0], ids[-1], citation)
+    assert history()["earlier"]["quote"] == "When learning, use cards."
+    concepts.applicability.supersede(ids[1], ids[-1], citation)
+    assert history()["status"] == "insufficient_evidence" and "earlier" not in history()
 
 
 def test_failed_memory_hydration_preserves_available_message_results(env):

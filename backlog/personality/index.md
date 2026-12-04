@@ -729,7 +729,9 @@ latest measured delays, completed checks and storage counts.
   **open**: Establish an end-to-end reasoning, attention and cost baseline
 -
   [RS2](reasoning-surfacing.md#rs2-preserve-evidence-identity-through-concept-recall-and-compact-context)
-  — **open**: Preserve evidence identity through concept recall and compact context
+  — **partial**. Recall can cite the original and corrected requests for one
+  documented change. Isolated chat replays cover a missing original. Ordinary
+  conversations and evidence for other kinds of concepts remain open.
 - [RS3](reasoning-surfacing.md#rs3-select-a-sufficient-working-set-for-the-current-question) —
   **partial**. Local chat replays cover episode clarification and corrected show progress.
   Check wider phrasing and source selection in ordinary conversation.

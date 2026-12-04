@@ -476,6 +476,16 @@ Exact-ID inspection still returns historical records with `applicability_state`
 and `applicability_sources_valid`. A live scope is `unknown_context` on recall
 because a lookup does not establish which context is active in the conversation.
 
+When a scoped user concept explicitly replaces an earlier request in the same
+context, `recall_concept` can follow the link back from the current concept.
+Its `previous_request` field pairs the original user message with the correction,
+including message IDs, timestamps and supporting memory revisions. Each side
+needs its own surviving source. A missing source, competing predecessors or a
+longer chain leaves the original request unresolved. For a question solely
+about that unresolved request, the reply can ask what the user originally wanted.
+Questions about the current plan still have access to the current evidence.
+This lookup adds no history to the always-on concept prompt.
+
 Tests cover admission, actual budget selection/rendering, consolidation refusal,
 drift preservation, lifecycle detector wiring, explicit correction, future start
 and expiry, and eight deterministic corpus contrasts. They are not model-level

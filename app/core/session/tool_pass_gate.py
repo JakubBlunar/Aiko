@@ -261,6 +261,8 @@ _FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
         r"remember", r"recall", r"memor(?:y|ies)", r"forg[eo]t(?:ten)?",
         r"did i (?:tell|mention|say)", r"have i (?:told|mentioned|said)",
         r"what did i (?:say|tell)", r"we talked about",
+        r"(?:what|how) did i (?:originally |previously |first )?ask you to",
+        r"what did i (?:originally |previously |first )?want you to",
         r"what did we (?:talk|discuss|say)", r"conversation (?:archive|history)",
         r"(?:daily|weekly|monthly) (?:overview|recap)",
         r"(?:recap|summari[sz]e) (?:our|the) (?:chat|conversation)s?",
