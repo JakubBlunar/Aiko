@@ -304,10 +304,15 @@ Pending surfacing outcomes now use a partial time index. On 240,000 synthetic ro
 957 pending, the pending count took 26.9 → 0.03 ms lifetime and 70.1 → 0.02 ms
 for seven days, with identical counts. This measures the report header query.
 
-**Remaining:** Test retention on a disposable copy. The three ledgers contain 159,894
-rows older than 90 days at the 4 December UTC cutoff. Compare standing, pending outcomes,
-lifetime reports and disk pages before selecting a policy. P34 owns transcript/concept
-history decisions. Remaining non-selective aggregates still need individual measurements.
+The [90-day retention trial](../reviews/performance-2026-12-04.md#p49-telemetry-retention-trial)
+preserved rolling reports and standing for 675 concepts. Keeping all 11,035 pending outcomes
+saved 35.77 MiB after compaction. Expiring 5,685 old pending outcomes saved only another
+1.52 MiB. Both policies changed all seven lifetime report sections.
+
+**Remaining:** Keep automatic expiry off. Test a historical aggregate against the lifetime
+reports and identify which per-turn investigations require keeping raw detail before choosing
+a policy. P34 owns transcript/concept history decisions. Remaining non-selective aggregates
+still need individual measurements.
 
 **Source check:** [surfacing_outcome_store.py](../../app/core/memory/surfacing_outcome_store.py),
 [cue_decision_store.py](../../app/core/memory/cue_decision_store.py),

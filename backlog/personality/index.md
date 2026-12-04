@@ -483,8 +483,9 @@ latest measured delays, completed checks and storage counts.
   Eager providers, owed replies and other families remain with P43, RS4/RS5 and G6.
 - [P46](perf.md#p46-parallel-compute-lane-drain) — **deferred**. Lane attribution complete.
   Revisit if a delayed compute worker affects turn latency or required freshness.
-- [P49](perf.md#p49-the-telemetry-ledgers-are-the-fastest-growing-tables) — **partial**: The default
-  semantic floor replay reads its ledger window once. Retention and other aggregates remain open.
+- [P49](perf.md#p49-the-telemetry-ledgers-are-the-fastest-growing-tables) — **partial**.
+  The 90-day trial preserved rolling reports and concept standing. Test lifetime aggregates
+  and decide which per-turn records to retain before enabling expiry.
 - [P50](perf.md#p50-finish-joint-handling-and-content-admission) — **consolidated**.
   The cap shipped. RS4/P43 track remaining handling work and P31 tracks frequent-note cost.
 - [P52](perf.md#p52-concept-volume-and-topic-aware-continuity) — **partial**: Evaluate smaller

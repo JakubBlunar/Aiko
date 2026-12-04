@@ -166,19 +166,43 @@ net growth from two snapshots.
 | Messages | 455 | 11,827 |
 | Memories | 287 | 6,172 |
 
-**P49** has a concrete first experiment. Of the three diagnostic ledgers,
-159,894 rows predate 5 September 00:00 UTC. That is a count eligible for a
-hypothetical 90-day cutoff, not a byte saving. On a disposable database,
-compare rolling and lifetime reports, concept standing and pending outcomes
-before and after a proposed rollup or expiry. Record what can still be
-answered and measure reclaimed pages. Obtain a retention decision before
-applying any deletion to the live store.
-
 **P32/P34.** Of the 7,910 new concept events, 3,906 were confidence samples.
 Close the current growth census. Keep historical reconstruction, scheduler
 impact and thinning semantics open. **P30** has 6,172 current memories,
 close to its existing 6,200-row mirror benchmark. Revisit resident memory
 or LRU changes when a larger corpus or measured memory pressure warrants it.
+
+### P49 telemetry retention trial
+
+The [retention trial](../../scripts/telemetry_retention_trial.py) took one read-only SQLite
+backup and compared two independent copies against an unpruned control. All used a fixed
+4 December 00:00 UTC clock and retained rows dated on or after 5 September 00:00 UTC.
+The clock fixes the lower bound. The backup includes rows written after midnight.
+
+| Result | Unpruned control | Expire by age | Keep pending outcomes |
+|---|---:|---:|---:|
+| Surfacing outcomes removed | 0 | 104,521 | 98,836 |
+| Cue decisions removed | 0 | 13,870 | 13,870 |
+| Prompt block records removed | 0 | 41,503 | 41,503 |
+| Unsettled outcomes retained | 11,035 | 5,350 | 11,035 |
+| Turns with prompt block records | 4,067 | 2,701 | 2,701 |
+| Free pages before compaction | 159 | 10,393 | 9,847 |
+| Pages after compaction | 179,588 | 170,041 | 170,430 |
+| Space saved against compacted control | — | 37.29 MiB | 35.77 MiB |
+
+Both policies preserved all seven report sections at seven and 90 days. The default
+standing calculation also reproduced the same weights for 675 concepts and the same
+landing baseline (0.1794). All seven lifetime sections changed: lane outcomes, echo
+outcomes, semantic floor estimates, cue reach, decline reasons, prompt block firing
+rates and distinct turns. For 1,366 older turns, neither policy retained the prompt
+block detail needed to reconstruct what Aiko was shown.
+
+Deleting rows alone left all three files at 188,153 pages. The savings above compare
+files after the same compaction at 4,096 bytes per page. Keeping all pending outcomes
+cost 1.52 MiB versus expiring them. Leave automatic expiry off. The next experiment
+should test whether a small historical aggregate reproduces the lifetime reports and
+document which per-turn questions still require raw records. A retention decision
+remains open before any live deletion.
 
 ## Surfacing and voice
 
