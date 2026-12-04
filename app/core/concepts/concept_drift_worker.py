@@ -286,11 +286,11 @@ class ConceptDriftWorker:
             return False
         try:
             rows = self._events.list(
-                event_type="relabel_proposed", limit=1
+                event_type="relabel_proposed", after_id=watermark, limit=1,
             )
         except Exception:
             return False
-        return bool(rows) and int(rows[0].event_id) > int(watermark)
+        return bool(rows)
 
     # ── run ───────────────────────────────────────────────────────────
 
@@ -348,14 +348,10 @@ class ConceptDriftWorker:
         self, watermark: int, now: datetime, stats: dict[str, Any]
     ) -> None:
         try:
-            proposals = [
-                event
-                for event in self._events.list(
-                    event_type="relabel_proposed",
-                    limit=max(1, self._i("concept_relabel_scan_limit", 40)),
-                )
-                if int(event.event_id) > int(watermark)
-            ]
+            proposals = self._events.list(
+                event_type="relabel_proposed", after_id=watermark,
+                limit=max(1, self._i("concept_relabel_scan_limit", 40)),
+            )
         except Exception:
             log.debug("relabel proposal read failed", exc_info=True)
             return

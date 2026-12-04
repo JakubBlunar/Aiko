@@ -754,7 +754,10 @@ current **and** the history stays immutable, via a two-stage split:
    proposed wording, the cosine, and the proposal's rationale. No schema
    change: `event_type` is an open enum, so a new event kind is a value,
    not a migration.
-2. **The worker decides.** Cheap gates first, all before any LLM call:
+2. **The worker decides.** It selects proposals inserted after its last
+   processed event ID, then takes the newest by event time up to its scan limit.
+   This also admits a new proposal whose event time was backdated.
+   Cheap gates first, all before any LLM call:
    materiality again, a cosine floor at the dedupe bar against the
    *current* label (a genuinely different belief must stay a separate
    concept), a per-concept cooldown, a per-run cap, and the shared rate

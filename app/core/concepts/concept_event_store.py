@@ -164,6 +164,7 @@ class ConceptEventStore:
         subject: str | None = None,
         event_type: str | None = None,
         before_id: int | None = None,
+        after_id: int | None = None,
         concept_id: int | None = None,
     ) -> list[ConceptEvent]:
         """Return timeline events newest-first.
@@ -189,6 +190,9 @@ class ConceptEventStore:
         if before_id is not None:
             where.append("id < ?")
             params.append(int(before_id))
+        if after_id is not None:
+            where.append("id > ?")
+            params.append(int(after_id))
         clause = f"WHERE {' AND '.join(where)}" if where else ""
         params.append(max(1, int(limit)))
         try:

@@ -210,6 +210,12 @@ Incremental dirty-set reads seek by event ID when the watermark is within 1,024 
 The full sweep keeps the concept index for ordered paging. On 240,000 synthetic events with 50
 new rows, the dirty-set query took 3.4 → 0.02 ms and returned the same distinct IDs.
 
+The relabel demand probe and adjudication scan now filter by insertion ID before taking
+the newest proposals. On 120,000 synthetic events with 200 historical proposals and no
+pending proposal, the median demand query took 2.66 → 0.011 ms over nine warm reads.
+A partial index covers only relabel proposals. A backdated proposal inserted after the
+worker watermark now reaches adjudication even with a one-row scan limit.
+
 **Remaining:** The December census found 7,910 surviving new events over seven days,
 including 3,906 confidence samples. Measure worker-specific contention; define snapshot/event thinning
 and any remaining dirty-work refinements without discarding durable history. P34/P49 own retention

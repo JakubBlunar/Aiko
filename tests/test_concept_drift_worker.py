@@ -265,6 +265,17 @@ class DemandTests(unittest.TestCase):
         _worker(self.h).demand(now=NOW, last_run_at=None)
         self.assertEqual(calls, [])
 
+    def test_backdated_new_proposal_survives_the_scan_limit(self) -> None:
+        cid = _concept(self.h, "likes depth", [1.0, 0.0])
+        processed = _event(self.h, cid, "relabel_proposed", 1, label="processed wording")
+        self.h.kv[DRIFT_WATERMARK_KEY] = str(processed)
+        self.h.settings.concept_relabel_scan_limit = 1
+        _event(self.h, cid, "relabel_proposed", 10, label="backdated wording")
+        worker = _worker(self.h)
+        self.assertTrue(worker.demand(now=NOW, last_run_at=None).needs_llm)
+        self.assertEqual(worker.run()["relabel_considered"], 1)
+        self.assertFalse(worker.demand(now=NOW, last_run_at=None).needs_llm)
+
     def test_probe_failure_degrades_quietly(self) -> None:
         def boom() -> int:
             raise RuntimeError("db gone")
