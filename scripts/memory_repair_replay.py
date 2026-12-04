@@ -28,7 +28,7 @@ def _speak(host, ledger, runner, text):
     return result.text, uid, aid, result.telemetry.repair_question
 
 
-def replay_repair(root, embedder, settings, client, route, persona, model):
+def replay_repair(root, embedder, settings, client, route, persona, model, *, reactions=False):
     from scripts.episode_chat_replay import ArchiveReplayContext, _index
 
     original = "Mira used linen thread for the fern sketchbook."
@@ -37,7 +37,7 @@ def replay_repair(root, embedder, settings, client, route, persona, model):
     interest = "Mira is trying to match the original binding on the fern sketchbook."
     turn = "I'm back at the binding bench with my fern sketchbook. I want to match its old thread."
     cases = {}
-    for label, opener, answer, expected in (
+    trials = (
         ("correction", turn, "I used waxed cotton thread for the fern sketchbook.", fixed),
         ("short", turn, "Waxed cotton thread.", fixed),
         ("contrast", turn, "Not linen — waxed cotton.", fixed),
@@ -51,7 +51,19 @@ def replay_repair(root, embedder, settings, client, route, persona, model):
         ("new_story", "I'm back at the binding bench with my fern sketchbook and its old thread. "
          "The print club just picked my fox drawing for the winter show! I'm so excited.",
          "", original),
-    ):
+    )
+    if reactions:
+        detail = "the fern sketchbook"
+        aside = " I spent the afternoon drawing leaves at my desk and sorting the blank pages."
+        trials = (
+            ("welcome", turn, f"I'm glad you asked about {detail}.", "welcomed"),
+            ("welcome_long", turn, f"I'm glad you asked about {detail}." + aside, "welcomed"),
+            ("objection", turn, f"I wish you hadn't asked about {detail}.", "unwelcome"),
+            ("wrong_project", turn, "I'm glad you asked about the atlas sketchbook.", "unknown"),
+            ("engaged_long", turn, f"I spent the morning on {detail}." + aside, "unknown"),
+            ("polite", turn, "Thanks for asking!", "unknown"),
+        )
+    for label, opener, answer, expected in trials:
         path = root / f"{label}.db"
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -94,6 +106,21 @@ def replay_repair(root, embedder, settings, client, route, persona, model):
                     transcript.append(reply)
                 target = store.get(ids[0])
                 receipt = target.metadata.get("memory_repair", {})
+                if reactions:
+                    from app.mcp.server_tools.cue_outcome_tools import build_report
+
+                    report = build_report(host, window_days=30, include_question_reactions=True)
+                    result = report["pool"]["question_reactions"]
+                    refs = result["recent_explicit"]
+                    source_ok = (not refs if expected == "unknown" else len(refs) == 1
+                                 and refs[0]["user_message_id"] == answer_id
+                                 and refs[0]["assistant_message_id"] == ask_id
+                                 and refs[0]["cue_id"] == asked.get("cue_id"))
+                    cases[label] = dict(
+                        passes=bool(offered and asked and result["linked_pairs"] == 1
+                                    and result[expected] == 1 and source_ok and not receipt),
+                        reactions=result, user_reply=answer, replies=transcript)
+                    continue
                 accepted = expected != original or label == "confirmation"
                 passes = (bool(offered) and target.content == expected
                           and store.get(ids[1]).content == sibling

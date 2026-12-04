@@ -115,13 +115,18 @@ shared-predicate defect remains beyond that follow-up.
 
 ## H34. Echo is a reliable measure, and it is not a measure of him
 
-**Status: Open implementation.**
+**Status: Implemented for explicit reactions to cue questions.** The
+[cue report](../../docs/prompt-surfacing.md) can link a person's welcome or
+objection to a single question. It checks the speaker, subject and both
+message IDs at read time. Ambiguous reactions remain unknown.
 
-**Implemented / available:** Echo is attributable reuse; shared next-turn engagement is not per-item
-user benefit.
+On 5 December, six isolated exchanges passed at seeds 71 and 97 with local
+Qwen 9B. Both 8- and 22-word welcomes counted once. An equally long story,
+an 8-word welcome about the other book, and polite thanks all stayed unknown.
+An explicit objection counted once for the specific question.
 
-**Remaining:** Establish an item-level user outcome/reaction signal with message-length/confound
-controls; coordinate F12/RS9. Reweighting two unsuitable signals does not solve attribution.
+**Remaining:** Observe coverage in ordinary use. F12/RS9 still need separate
+evidence that a particular recalled memory or concept helped.
 
 **Source check:** [surfacing_outcome_store.py](../../app/core/memory/surfacing_outcome_store.py),
 [echo_detector.py](../../app/core/memory/echo_detector.py).

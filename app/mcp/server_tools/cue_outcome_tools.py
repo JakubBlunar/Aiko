@@ -80,8 +80,12 @@ def build_report(
     *,
     window_days: int | None,
     cue: str | None = None,
+    include_question_reactions: bool = False,
 ) -> dict[str, Any]:
     pool = _pool_section(session)
+    if include_question_reactions and pool["enabled"]:
+        pool["question_reactions"] = session._cue_pool_store().question_reactions(
+            window_days=window_days, cue=cue)
     store = getattr(session, "_cue_decision_store", None)
     if store is None:
         return {
@@ -197,6 +201,7 @@ def register(mcp, session: "SessionController") -> None:
     def get_cue_outcomes(
         window_days: int = 30,
         cue: str = "",
+        include_question_reactions: bool = False,
     ) -> str:
         """G4 -- of the times a worker cue was ready, how often did it land.
 
@@ -214,7 +219,11 @@ def register(mcp, session: "SessionController") -> None:
         inventory target, used vs. expired, and how many surfacings a cue
         of that type needs on average before Aiko actually spends it.
 
-        ``cue`` narrows ``decline_reasons`` to one cue name (the reach
+        Set ``include_question_reactions`` to inspect explicit user reactions to
+        a named question. The pool section counts linked replies, unknowns and
+        recent source IDs. Each cue contributes its latest retained ask.
+
+        ``cue`` narrows ``decline_reasons`` and question reactions to one cue name (the reach
         table always covers all of them, since the comparison between cues
         is most of the signal). Defaults to the last 30 days for the same
         reason the surfacing ledger does -- a windowed aggregate stays
@@ -228,6 +237,7 @@ def register(mcp, session: "SessionController") -> None:
                     window_days=(None if int(window_days) <= 0
                                  else int(window_days)),
                     cue=(cue.strip() or None),
+                    include_question_reactions=include_question_reactions,
                 ),
                 indent=2,
                 default=str,

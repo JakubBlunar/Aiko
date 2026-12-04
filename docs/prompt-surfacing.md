@@ -158,6 +158,15 @@ selection score describes topic affinity. Cluster echo remains unmeasured.
 of the requested time window. Filtering by cue narrows the decline reasons
 while reach still covers every cue in that window.
 
+Pass `include_question_reactions=true` to see which questions the person
+explicitly welcomed or objected to. The report checks the actual question,
+the next message in that conversation and the cue's saved message IDs. For
+example, “I'm glad you asked about the fern sketchbook” can identify a
+question about that book. General thanks and answers to the question leave
+the reaction unknown. The report counts each cue's latest retained ask once,
+shows how many have a verifiable exchange and includes source IDs for up to
+20 recent explicit reactions. This is an on-demand measurement.
+
 ## Sources and ownership
 
 | Material | Producer or refresh | Reader and lifetime | Meaning for the brain |

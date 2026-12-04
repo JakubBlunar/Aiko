@@ -532,9 +532,9 @@ latest measured delays, completed checks and storage counts.
 - [H17](health.md#h17-calibrate-the-remaining-short-reply-gate) — **partial**: Decide and measure
   absolute-versus-relative short-reply calibration; no demonstrated shared-predicate defect remains
   beyond that follow-up.
-- [H34](health.md#h34-echo-is-a-reliable-measure-and-it-is-not-a-measure-of-him) — **open**:
-  Establish an item-level user outcome/reaction signal with message-length/confound controls;
-  coordinate F12/RS9. Reweighting two unsuitable signals does not solve attribution.
+- [H34](health.md#h34-echo-is-a-reliable-measure-and-it-is-not-a-measure-of-him) —
+  **replay-tested for cue questions**. Observe how often explicit, source-linked reactions
+  occur in conversation. Memory usefulness remains open under F12/RS9.
 - [H35](health.md#h35-a-third-of-the-surfacing-ledger-cannot-be-scored-by-either-signal) —
   **closed**. The report distinguishes per-showing cue feedback, current pool state and
   cluster affinity, including counts for showings without a traceable outcome.

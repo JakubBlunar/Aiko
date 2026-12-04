@@ -415,7 +415,8 @@ class CueStore:
             with conn:
                 updated = conn.execute(
                     "UPDATE cue_pool SET state=?, ask_count=ask_count+1, last_asked_at=?, "
-                    "payload=json_patch(payload, ?) WHERE id=? AND user_id=? AND state=?",
+                    "payload=json_patch(COALESCE(payload, '{}'), ?) "
+                    "WHERE id=? AND user_id=? AND state=?",
                     (STATE_AWAITING, _stamp(now), _encode_payload(references), cue_id,
                      self._user_id, STATE_SURFACED))
             return bool(updated.rowcount)
@@ -958,6 +959,11 @@ class CueStore:
         except Exception:
             return 0
         return int(row[0]) if row else 0
+
+    def question_reactions(self, *, window_days=None, cue=None):
+        from app.core.proactive.question_reactions import reaction_report
+
+        return reaction_report(self._db, self._user_id, window_days=window_days, cue=cue)
 
     def stats(self) -> list[dict[str, Any]]:
         """Per-type pool depth, outcomes, and mean surfacings before use.
