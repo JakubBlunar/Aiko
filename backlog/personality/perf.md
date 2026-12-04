@@ -293,7 +293,7 @@ remaining expression and delivery gaps. RS1 and G6 retain the wider measurement 
 
 ## P46. Parallel compute-lane drain
 
-**Status: Deferred / evidence or capability gate.**
+**Closed 4 December 2026 for the observed workload.** Keep compute workers serial.
 
 **Implemented / available:** Compute workers drain before LLM work but serially.
 
@@ -302,10 +302,14 @@ all with contention reported as `none`. Those older lines do not say which lane 
 New tick records report worker time and budget deferrals by lane, plus deferrals from the
 global run cap. This will distinguish compute pressure from the other causes of a deferred tick.
 
-**4 December:** Closed lane attribution for the observed workload. There were 56 compute
-deferrals and 667 LLM deferrals across 258 logged ticks. All compute deferrals came on
-ticks that spent less than their compute budget. Reopen parallel drain if a delayed
-compute worker measurably hurts turn latency or the freshness its consumer requires.
+The [initial 258-tick sample](../reviews/performance-2026-12-04.md#worker-time-and-startup)
+was followed by a check across all six retained logs. From 30 November to 4 December,
+770 lane-specific tick records contained 109 compute deferrals, 2,237 LLM deferrals
+and zero run-cap deferrals. Of the 109 compute deferrals, 108 occurred on ticks that
+finished below the compute budget. Admission uses estimated worker cost, so a deferral
+can occur while some time remains. INFO logging favors deferred and interrupted ticks.
+Reopen if an identified compute worker misses a required freshness window or delays a
+turn and overlapping compute work would address that delay.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p46).
 

@@ -478,8 +478,6 @@ latest measured delays, completed checks and storage counts.
 - [P43](perf.md#p43-105-blocks-no-arbitration----replace-the-aggressive-denylist) — **partial**:
   Complete-entry packing and accepted-only accounting shipped for the covered sources.
   Eager providers, owed replies and other families remain with P43, RS4/RS5 and G6.
-- [P46](perf.md#p46-parallel-compute-lane-drain) — **deferred**. Lane attribution complete.
-  Revisit if a delayed compute worker affects turn latency or required freshness.
 - [P49](perf.md#p49-the-telemetry-ledgers-are-the-fastest-growing-tables) — **partial**.
   The 180-day trial retained every row. Keep full history at the current size and revisit
   expiry if storage pressure warrants it. Other aggregate costs remain open.
