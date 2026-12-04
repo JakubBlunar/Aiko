@@ -458,8 +458,8 @@ latest measured delays, completed checks and storage counts.
   Paired concept replay supports keeping reasoning off. Inspect the next ordinary-use cap
   with stream accounting. The [initiative replay](../reviews/performance-2026-12-04.md#who-initiates-a-clarified-request)
   closes the short request-and-clarification case.
-- [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**: Cue settlement
-  skips unused embeddings. Attribute the remaining time outside the measured slow-turn stages.
+- [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**. Eight additional
+  post-turn stages and the residual are timed. Review fresh slow turns to locate the cost.
 - [P24](perf.md#p24-remaining-speech-latency-contracts-and-benchmarks) — **partial**: Complete the
   benchmark and targeted contracts below: useful-audio onset, safe endpointing,
   generation/audio-coverage identity, bounded cancellable finalization, first-chunk release,

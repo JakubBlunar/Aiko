@@ -2099,6 +2099,8 @@ export interface MetricsSnapshot {
   post_turn_embed_calls?: number;
   post_turn_embed_ms?: number;
   post_turn_embed_wait_ms?: number;
+  post_turn_stage_ms?: Record<string, number>;
+  post_turn_unattributed_ms?: number;
 }
 
 export interface MetricsConfig {

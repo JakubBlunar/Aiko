@@ -366,17 +366,21 @@ class ChatTurnMixin:
                 except Exception:
                     log.debug("post-turn embedding counters failed to close", exc_info=True)
         post_turn_ms = (time.perf_counter() - post_turn_started_at) * 1000.0
+        # Stage intervals are disjoint. Provider work can occur inside them.
+        unattributed_ms = max(0.0, post_turn_ms - sum(post_turn_stage_ms.values()))
         post_turn_stage_ms = {name: round(ms, 2) for name, ms in post_turn_stage_ms.items()}
         # Surface slow post-turn completions in the ordinary log.
         log.log(
             logging.INFO if post_turn_ms >= _POST_TURN_SLOW_MS else logging.DEBUG,
             "post-turn done: post_turn_ms=%.1f mode=%s post_turn_embed_calls=%d "
-            "post_turn_embed_ms=%.1f post_turn_embed_wait_ms=%.1f post_turn_stage_ms=%s",
+            "post_turn_embed_ms=%.1f post_turn_embed_wait_ms=%.1f "
+            "post_turn_unattributed_ms=%.2f post_turn_stage_ms=%s",
             post_turn_ms,
             mode,
             post_turn_embed_calls,
             post_turn_embed_ms,
             post_turn_embed_wait_ms,
+            unattributed_ms,
             post_turn_stage_ms,
         )
 
@@ -434,6 +438,7 @@ class ChatTurnMixin:
             "post_turn_embed_ms": round(post_turn_embed_ms, 1),
             "post_turn_embed_wait_ms": round(post_turn_embed_wait_ms, 1),
             "post_turn_stage_ms": post_turn_stage_ms,
+            "post_turn_unattributed_ms": round(unattributed_ms, 2),
             "filler_emitted": bool(getattr(result, "filler_emitted", False)),
             # K32: the SQLite ``messages.id`` of the assistant row just
             # persisted, so the frontend can stamp the live bubble's

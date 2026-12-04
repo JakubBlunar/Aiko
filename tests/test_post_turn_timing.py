@@ -149,6 +149,24 @@ class PostTurnTimingTests(_Case):
         self.controller.chat_once_streaming(user_text="hi", mode="typed")
         self.assertIn("post_turn_ms", self.controller.get_last_metrics())
 
+    def test_failed_media_hook_is_attributed_separately_from_remaining_work(self) -> None:
+        clock = [100.0]
+
+        def media(*_args):
+            clock[0] += 0.125
+            raise RuntimeError("media unavailable")
+
+        def sleep_decision(**_kwargs):
+            clock[0] += 0.03125
+
+        with patch("time.perf_counter", side_effect=lambda: clock[0]), \
+                patch.object(self.controller, "_record_media_exchange", side_effect=media), \
+                patch.object(self.controller, "_apply_sleep_decision", side_effect=sleep_decision):
+            self.controller.chat_once_streaming(user_text="hi", mode="typed")
+        metrics = self.controller.get_last_metrics()
+        self.assertEqual(metrics["post_turn_stage_ms"]["media_exchange"], 125.0)
+        self.assertEqual(metrics["post_turn_unattributed_ms"], 31.25)
+
     def test_context_stage_timings_reach_live_metrics(self) -> None:
         self.controller._post_turn_inner_life = lambda **_: None
         telemetry = PromptTelemetry(

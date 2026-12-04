@@ -132,9 +132,13 @@ shared-request waits in `post_turn_embed_wait_ms`. Cue settlement asks for
 the combined turn vector only when a whole-turn cue has an embedding. It
 shares the vector with the gap resolver and other whole-turn cues.
 The `post_turn_stage_ms` map also appears in the post-turn completion log.
-It measures reply embedding, knowledge-gap resolution, awaiting and current
-cue settlement, deferred opinion checks, and cue/prompt accounting.
-The stages cover selected parts of the cascade and can include embedding time.
+It times reply embedding, knowledge-gap resolution, awaiting and current cue settlement,
+deferred opinion checks, and cue and prompt accounting. It also covers concept-selection
+shadow work, media exchanges, self-correction, memory revival, hypothesis resolution
+and listening, stance recording, and surfacing outcomes. A hook that raises still contributes its
+elapsed time. `post_turn_unattributed_ms` is the cascade duration outside the named
+stages, calculated before rounding. Embedding and shared-wait counters can overlap
+with these stages.
 
 The surfacing-outcomes report replays the six default semantic thresholds
 in one ledger query. Each threshold counts only settled, non-lexical rows

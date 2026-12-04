@@ -85,8 +85,14 @@ The post-turn record now times reply embedding, knowledge-gap resolution, awaiti
 cue settlement, deferred opinion checks, and cue/prompt ledger writes individually. These times
 are contained in the total and can include provider time.
 
-**Remaining:** Account for the time outside named stages. The median residual
-was 305 ms in ten slow November turns and 331 ms in ten slow December turns.
+Eight additional timers cover concept selection in shadow mode, media exchanges,
+self-correction, memory revival, the two hypothesis passes, stance recording and
+surfacing outcomes. The completion log and last-turn metrics now include the time
+outside named stages. A controlled turn attributed 125 ms to a failing media hook
+and 31.25 ms to work outside the timers.
+
+**Remaining:** Compare the new stages and residual on fresh slow turns. The historical
+median residual was 305 ms in ten slow November turns and 331 ms in ten slow December turns.
 Preserve next-turn repair and answer state when evaluating
 off-thread work. [Timing breakdown and sampling threshold](../reviews/ordinary-use-checkpoints-2026-11-30.md#p7-and-p16-where-time-went-on-ordinary-turns)
 

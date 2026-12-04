@@ -162,7 +162,10 @@ class PostTurnMixin(PostTurnHelpersMixin):
             try:
                 from app.core.concepts.selection_shadow import record_completed
 
-                record_completed(self, telemetry, user_message_id, assistant_message_id, user_text)
+                with _timed_phase(stage_ms, "concept_selection_shadow"):
+                    record_completed(
+                        self, telemetry, user_message_id, assistant_message_id, user_text,
+                    )
             except Exception:
                 log.warning("Concept selection shadow unavailable", exc_info=True)
         answer_event = {
@@ -171,7 +174,8 @@ class PostTurnMixin(PostTurnHelpersMixin):
             "observed_at": timephrase.utcnow().isoformat(),
         }
         try:
-            self._record_media_exchange(user_message_id, assistant_message_id)
+            with _timed_phase(stage_ms, "media_exchange"):
+                self._record_media_exchange(user_message_id, assistant_message_id)
         except Exception:
             log.debug("media thread update failed", exc_info=True)
         try:
@@ -346,7 +350,8 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # of Aiko's own high-confidence fact/preference memories so she
         # can own the slip on her next turn. One-shot slot + cooldown.
         try:
-            self._maybe_arm_self_correction(assistant_text)
+            with _timed_phase(stage_ms, "self_correction"):
+                self._maybe_arm_self_correction(assistant_text)
         except Exception:
             log.debug("self-correction arming failed", exc_info=True)
 
@@ -429,7 +434,8 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # just above. Runs after the embed for that reason -- the lexical
         # half is unaffected and still works when the embed was skipped.
         try:
-            self._mark_revived_memories(assistant_text=assistant_text)
+            with _timed_phase(stage_ms, "memory_revival"):
+                self._mark_revived_memories(assistant_text=assistant_text)
         except Exception:
             log.debug("memory revival mark failed", exc_info=True)
 
@@ -462,11 +468,13 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # the belief it was about learned nothing.
         try:
             self._hypothesis_scored_ids = set()
-            self._resolve_concept_hypotheses(user_text=user_text, answer_event=answer_event)
+            with _timed_phase(stage_ms, "hypothesis_resolution"):
+                self._resolve_concept_hypotheses(user_text=user_text, answer_event=answer_event)
         except Exception:
             log.debug("concept hypothesis resolve failed", exc_info=True)
         try:
-            self._listen_supported_hypotheses(user_text=user_text, answer_event=answer_event)
+            with _timed_phase(stage_ms, "hypothesis_listening"):
+                self._listen_supported_hypotheses(user_text=user_text, answer_event=answer_event)
         except Exception:
             log.debug("hypothesis ambient listen failed", exc_info=True)
         try:
@@ -1718,11 +1726,12 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # on, and recomputes it when the block is switched off -- either
         # way the row describes the prompt this turn had.
         try:
-            self._record_turn_stance(
-                assistant_message_id=assistant_message_id,
-                telemetry=telemetry,
-                user_text=user_text,
-            )
+            with _timed_phase(stage_ms, "stance_accounting"):
+                self._record_turn_stance(
+                    assistant_message_id=assistant_message_id,
+                    telemetry=telemetry,
+                    user_text=user_text,
+                )
         except Exception:
             log.debug("turn stance accounting raised", exc_info=True)
 
@@ -1750,12 +1759,13 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # attribution pass is -- the label has to exist before it can be
         # attributed backwards, and it belongs to the previous turn.
         try:
-            self._record_surfacing_outcomes(
-                assistant_text=assistant_text,
-                assistant_message_id=assistant_message_id,
-                engagement_label=engagement_label,
-                user_message_id=user_message_id,
-            )
+            with _timed_phase(stage_ms, "surfacing_outcomes"):
+                self._record_surfacing_outcomes(
+                    assistant_text=assistant_text,
+                    assistant_message_id=assistant_message_id,
+                    engagement_label=engagement_label,
+                    user_message_id=user_message_id,
+                )
         except Exception:
             log.debug("surfacing outcome ledger raised", exc_info=True)
 
