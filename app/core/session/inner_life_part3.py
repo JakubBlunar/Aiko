@@ -806,9 +806,38 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
         kv_get = self._chat_db.kv_get
         kv_set = self._chat_db.kv_set
 
+        from functools import cache
+
+        from app.core.rag.archive_callback import retry_current
+
+        owner = getattr(self, "_user_id", None)
+
+        @cache
+        def candidates_for_turn():
+            try:
+                return retriever.aged_callback_candidate(
+                    user_text or "",
+                    min_age_days=int(getattr(mem, "long_arc_callback_min_age_days", 21)),
+                    min_cosine=float(getattr(mem, "long_arc_callback_min_cosine", 0.55)),
+                    allowed_kinds=lac.ALLOWED_KINDS, top_k=lac.CANDIDATE_TOP_K, owner=owner,
+                )
+            except Exception:
+                log.debug("long-arc-callback aged search raised", exc_info=True)
+                return []
+
+        def archive_still_fits(payload):
+            if not payload.get("archive_revision"):
+                return True
+            return (lac.still_relevant(payload, user_text)
+                    and any(item.memory_id == payload.get("memory_id") and item.archive_revision
+                            for item in candidates_for_turn()))
+
         retry = self.take_pool_cue(
             "long_arc_callback",
             relevant=lambda payload: lac.still_relevant(payload, user_text),
+            eligible=archive_still_fits,
+            still_valid=lambda payload: retry_current(payload, getattr(self, "_memory_store", None),
+                                                      now, owner),
             force=force_next,
             # An empty retry pool is a fallthrough, not a decision: fresh
             # generation below is the main path. The bails after it are
@@ -840,21 +869,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 note_decline(self, "long_arc_callback", REASON_TOPIC_MISS)
                 return ""
 
-        try:
-            candidates = retriever.aged_callback_candidate(
-                user_text or "",
-                min_age_days=int(
-                    getattr(mem, "long_arc_callback_min_age_days", 21)
-                ),
-                min_cosine=float(
-                    getattr(mem, "long_arc_callback_min_cosine", 0.55)
-                ),
-                allowed_kinds=lac.ALLOWED_KINDS,
-                top_k=lac.CANDIDATE_TOP_K,
-            )
-        except Exception:
-            log.debug("long-arc-callback aged search raised", exc_info=True)
-            return ""
+        candidates = candidates_for_turn()
         if not candidates:
             note_decline(self, "long_arc_callback", REASON_TOPIC_MISS)
             return ""
@@ -887,6 +902,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 "memory_id": pick.memory_id,
                 "kind": pick.kind,
                 "snippet": lac.snippet(pick.content),
+                "archive_revision": pick.archive_revision,
                 "cosine": round(pick.cosine, 3),
                 "age_days": round(pick.age_days, 1),
             },

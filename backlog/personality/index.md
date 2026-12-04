@@ -149,8 +149,8 @@ tracks startup and embedding measurements.
   through fact-check rewrites and remaining tool/document writers; add the general Memory-tab source
   badge/link. Metadata existence is not end-to-end citation coverage.
 - [F11](awareness.md#f11-relevance-driven-memory-resurrection-latent-recall-from-the-archive) —
-  **open**: Add topic-return-triggered archive nomination, relevance/staleness checks and a hedged
-  callback sharing F15 cadence. Existing age callbacks are not this archive resurrection path.
+  **replay-tested**: Topic-return archive callbacks use relevance and source checks.
+  Ordinary-use frequency and coordination with the future F15 repair producer remain open.
 - [F12](awareness.md#f12-attributable-user-side-memory-retention-credit) — **partial**: Design
   attributable user-side retention credit and decide tiers-disabled recording. Shared following-turn
   engagement is not item-level usefulness; coordinate H34/RS9.

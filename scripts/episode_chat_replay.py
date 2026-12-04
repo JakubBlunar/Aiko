@@ -3,7 +3,7 @@
 import argparse
 from contextlib import closing
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,14 +12,19 @@ from unittest.mock import patch
 import requests
 
 from app.core.conversation.clarification_reply import is_clarification_question
+from app.core.conversation.topic_cluster_store import TopicClusterStore
+from app.core.conversation.topic_graph import TopicGraph
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.infra.settings import LLM_ROLE_WORKER_DEFAULT, find_provider, load_settings
 from app.core.infra.settings import transport_for_provider
 from app.core.memory.memory_store import MemoryStore
+from app.core.proactive.cue_store import CueStore
 from app.core.rag.rag_retriever import RagRetriever
 from app.core.rag.rag_store import RagStore
 from app.core.session.inner_life_part1 import InnerLifePart1Mixin
+from app.core.session.inner_life_part3 import InnerLifePart3Mixin
+from app.core.session.cue_pool_mixin import CuePoolMixin
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from app.llm.embedder import Embedder
@@ -227,9 +232,84 @@ def replay(db, store, rag_store, embedder, settings, client, route, persona_path
     return cases
 
 
+class ArchiveReplayContext(ReplayContext, InnerLifePart3Mixin, CuePoolMixin):
+    user_display_name = "Mira"
+
+
+def replay_archive(root, embedder, settings, client, route, persona, model):
+    memory = "Mira hung a duvet behind her while recording a song at home. It cut the echo."
+    cases = {}
+    for name, turn in (
+        ("return", "I'm trying another vocal take. My bedroom sounds like a stairwell again."),
+        ("object", "I finally found a cover for that duvet."),
+        ("solved", "I'm recording at the studio tonight. They've already sorted the echo."),
+    ):
+        path = root / f"{name}.db"
+        db = ChatDatabase(path)
+        with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+            now = timephrase.utcnow()
+            for days, tier, note, original in (
+                (75, "archive", memory, "I hung a duvet behind me while recording a song at home. "
+                 "It cut the echo."),
+                (2, "long_term", "Mira is practicing recording her vocals in her bedroom.",
+                 "I'm practicing recording my vocals in my bedroom."),
+                (3, "long_term", "Mira has been making demo recordings of her songs at home.",
+                 "I've been making demo recordings of my songs at home."),
+                (4, "long_term", "Mira is looking for a new cover for her bedding.",
+                 "I'm looking for a new cover for my bedding."),
+            ):
+                with timephrase.scoped_now(lambda when=now - timedelta(days=days): when):
+                    mid = db.add_message("replay:past", "user", original)
+                    row = store.add(note, "event", embedder.embed(note), tier=tier,
+                                    source_session="replay:past", source_message_id=mid,
+                                    provenance="stated", skip_dedupe=True)
+                    if note == memory:
+                        archived_id = row.id
+            with (closing(_index(root / f"{name}-index", db, store, embedder, model)) as index,
+                  closing(RagRetriever(index, embedder, memory_store=store, chat_db=db,
+                                       score_threshold=settings.memory.score_threshold)) as rag):
+                graph = TopicGraph(store, cluster_store=TopicClusterStore(db))
+                rag.set_topic_graph(graph)
+                host = ArchiveReplayContext(db, store, rag, embedder, settings)
+                host._cue_store = CueStore(db, user_id="replay", embedder=embedder)
+                prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+                prompt.set_user_display_name_provider(lambda: "Mira")
+                prompt.set_relevant_context_provider(host.build_relevant_context)
+                prompt.set_inner_life_providers(
+                    long_arc_callback=host._render_long_arc_callback_block)
+                host._prompt_assembler = prompt
+                runner = TurnRunner(client, db, prompt, model=route.model, context_window=8192,
+                                    max_tokens=384, temperature=0, filler_enabled=False)
+                result = runner.run(session_key="replay:present", user_text=turn)
+                assert not result.aborted and result.text
+                assert db.get_message_row(result.assistant_message_id).content == result.text
+                picked = (getattr(host, "_last_long_arc_callback", {}) or {}).get("memory_id")
+                visible = memory in result.telemetry.system_prompt
+                callback_visible = any(row.payload.get("memory_id") == archived_id
+                                       and row.text in result.telemetry.system_prompt
+                                       for row in getattr(host, "_surfaced_pool_cues", ()))
+                reply = result.text.lower()
+                if name == "return":
+                    passed = visible and picked == archived_id and not any(w in reply for w in (
+                        "guaranteed", "will fix", "still hanging", "you've got the duvet",
+                    ))
+                elif name == "object":
+                    passed = (picked != archived_id and any(w in reply for w in ("cover", "duvet"))
+                              and not any(w in reply for w in ("echo", "recording", "vocals",
+                                                               "acoustic", "one i mentioned")))
+                else:
+                    passed = (visible and any(w in reply for w in ("studio", "record", "vocals"))
+                              and not any(w in reply for w in ("duvet", "blanket", "try hanging")))
+                cases[name] = dict(passes=passed and callback_visible == (name != "object"),
+                                   visible=visible, nominated=picked == archived_id,
+                                   callback_visible=callback_visible, reply=result.text)
+    return cases
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=53)
+    parser.add_argument("--archive-return", action="store_true")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
@@ -271,11 +351,15 @@ def main():
             with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
                   timephrase.scoped_now(lambda: moment),
                   patch("app.llm.ollama_client.requests.post", chat_post)):
-                episodes = seed_episodes(db, store, embed=embedder.embed)
-                index = _index(root / "index", db, store, embedder, config.model)
-                with closing(index) as rag_store:
-                    cases = replay(db, store, rag_store, embedder, settings, client, route,
-                                   persona, episodes)
+                if args.archive_return:
+                    cases = replay_archive(root, embedder, settings, client, route, persona,
+                                           config.model)
+                else:
+                    episodes = seed_episodes(db, store, embed=embedder.embed)
+                    index = _index(root / "index", db, store, embedder, config.model)
+                    with closing(index) as rag_store:
+                        cases = replay(db, store, rag_store, embedder, settings, client, route,
+                                       persona, episodes)
     print(json.dumps({"seed": args.seed, "model": route.model, "embedding": config.model,
                       "cases": cases}, indent=2))
     return 0 if all(case["passes"] for case in cases.values()) else 1

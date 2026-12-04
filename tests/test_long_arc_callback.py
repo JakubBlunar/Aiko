@@ -424,6 +424,29 @@ class LedgerTests(_ProviderFixture):
         )
         self.assertEqual(self._rows()[0].state, STATE_PENDING)
 
+    def test_archive_retry_requires_the_activity_to_still_match(self) -> None:
+        from dataclasses import replace
+
+        from app.core.concepts.concept_support import memory_revision
+
+        source = SimpleNamespace(content=WOODWORK, kind="event", metadata={}, source_session=None)
+        candidate = replace(_cand(1, cosine=.7, age_days=40, content=WOODWORK),
+                            archive_revision=memory_revision(source))
+        first = self._host(candidates=[candidate])
+        self.assertTrue(first._render_long_arc_callback_block(LONG_MSG))
+        self.store.release(self._rows()[0].id, evidence="test")
+        # Same words, different focus: the new turn's search does not nominate it.
+        later = self._host(candidates=[])
+        later._memory_store = SimpleNamespace(get=lambda _: source)
+        similar = "his dad wants to rent out the garage every summer"
+        self.assertFalse(later._render_long_arc_callback_block(similar))
+        self.assertEqual(later._rag_retriever.calls, 1)
+        self.assertEqual(self._rows()[0].state, STATE_PENDING)
+        later._rag_retriever._candidates = [candidate]
+        self.assertTrue(later._render_long_arc_callback_block(
+            "his dad did woodworking in the garage every summer, remember?"))
+        self.assertEqual(later._rag_retriever.calls, 2)
+
     def test_a_retry_ignores_the_per_session_cap(self) -> None:
         """The cap governs opening callbacks, not finishing one."""
         self._fire()

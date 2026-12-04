@@ -70,12 +70,21 @@ reply. An external generalization stays separate from a user's lived experience.
 
 ## F11. Relevance-driven memory resurrection (latent recall from the archive)
 
-**Status: Open implementation.**
+**Status: Implemented and replay-tested.** Archived personal observations can now
+qualify for a long-arc callback through a shared active topic. The existing
+callback pool provides pacing and source-checked retries.
+[Current behavior](../../docs/memory-tiers.md#returning-to-an-earlier-activity).
 
-**Implemented / available:** RAG hedges, topic reactivation, aged callbacks and revival retention exist.
+On 4 December, the baseline offered the recording workaround in all three
+fictional turns. With topic-aware nomination, the local Qwen 9B model recalled
+what cut the echo during an earlier vocal take, stayed with the new duvet cover
+on the bedding turn, and talked about the studio when its echo was already
+handled. The note was visible on all three turns. Only the two recording turns
+nominated it for a callback. All six normal-turn checks passed across seeds 71
+and 97. [Replay](../../scripts/episode_chat_replay.py).
 
-**Remaining:** Add topic-return-triggered archive nomination, relevance/staleness checks and a
-hedged callback sharing F15 cadence. Existing age callbacks are not this archive resurrection path.
+**Remaining:** Observe callback frequency across ordinary conversations. F15
+memory repair can share the pacing when its separate producer is implemented.
 
 **Source check:** [post_turn_helpers_mixin.py](../../app/core/session/post_turn_helpers_mixin.py),
 [rag_retriever.py](../../app/core/rag/rag_retriever.py),

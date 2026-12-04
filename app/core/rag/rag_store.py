@@ -210,6 +210,9 @@ class RagHit:
     expansion: bool = False
     report_time_focus: str = ""
     has_report_receipt: bool = False
+    # ANN similarity before salience and later ranking adjustments. Bounded
+    # candidate pools can apply different relevance floors to the same search.
+    search_similarity: float | None = None
 
     @property
     def text(self) -> str:
@@ -1031,7 +1034,8 @@ class RagStore:
             except Exception:
                 log.debug("record conversion failed on %s", source, exc_info=True)
                 continue
-            hits.append(RagHit(source=source, score=score, record=rec))
+            hits.append(RagHit(source=source, score=score, record=rec,
+                               search_similarity=similarity))
         hits.sort(key=lambda h: h.score, reverse=True)
         return hits[: int(top_k)]
 

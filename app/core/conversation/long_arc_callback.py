@@ -85,6 +85,7 @@ class AgedCandidate:
     created_at: str
     cosine: float
     age_days: float
+    archive_revision: str = ""
 
 
 def select(
@@ -192,6 +193,14 @@ def render_block(
         return ""
     rel = _tp.humanize_past(candidate.created_at, when)
     anchor = _month_anchor(candidate.created_at, when, age_days=candidate.age_days)
+    if candidate.archive_revision:
+        return (
+            f"An older note about {name}, recorded {rel}: \"{quote}\". "
+            "What is happening for them in this message? If the old experience helps, "
+            "you can draw on what happened then. Leave their present setup and the outcome "
+            "open. A shared object or an already resolved problem may add nothing; in that "
+            "case, follow what they are sharing now."
+        )
     return (
         f"Heads-up: what {name} just said connects to something he told you a "
         f"long while back \u2014 \"{quote}\" (about {rel}{anchor}). If it "

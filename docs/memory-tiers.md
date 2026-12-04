@@ -63,6 +63,21 @@ The RAG offset is a small additive nudge applied in
 so verified anchors win ties against speculative scratchpad siblings,
 and archive rows need a stronger match to break out.
 
+### Returning to an earlier activity
+
+An archived personal observation can also become a long-arc callback when a
+conversation returns to an activity. The callback search compares the strongest
+active personal memory for the turn with the archived note's closest active
+neighbor among the same search hits. If they agree and both similarities clear
+the callback threshold, the archived note can qualify at the ordinary recall
+threshold. It still has to meet the long-arc age floor. This uses the existing
+query embedding and stored memory vectors.
+
+Aiko can use the note as past experience or follow the present story without
+mentioning it. Offering it uses the usual callback cooldown and session cap.
+A released archive cue must qualify again for the new turn and its saved source
+revision must still be current. The archive tier itself does not change.
+
 ### Promotion / demotion rules
 
 Run by `MemoryPromotionWorker`
