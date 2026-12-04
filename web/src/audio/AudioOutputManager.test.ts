@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { debugLog } from "../log";
 import { AudioOutputManager } from "./AudioOutputManager";
 import { playsAudioHere, usesPlaybackMeter } from "./playbackRouting";
 import {
@@ -237,6 +238,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   delete (globalThis as unknown as { window?: unknown }).window;
 });
 
@@ -597,6 +599,56 @@ describe("AudioOutputManager", () => {
     expect(clip.length).toBe(2);
     expect(clip[0].startedAt as number).toBeGreaterThanOrEqual(1.12 - 1e-9);
     expect(clip[1].startedAt as number).toBeGreaterThan(clip[0].startedAt as number);
+  });
+
+  it("measures first-chunk onset and distinguishes a mid-clip underrun from idle", async () => {
+    const log = vi.spyOn(debugLog, "log");
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const mgr = new AudioOutputManager();
+    mgr.handleFrame(ttsStartFrame(16000));
+    clock.mockReturnValue(1020);
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+    const ctx = createdContexts[0];
+    ctx.currentTime = 0.4; // First buffer spanned 0.15 to 0.25.
+    clock.mockReturnValue(1420);
+    mgr.handleFrame(ttsPcmFrame(1600));
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+    mgr.handleFrame(ttsStartFrame(16000));
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+    ctx.currentTime = 3;
+    mgr.handleFrame(ttsStartFrame(16000));
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+
+    const events = log.mock.calls.map(([event]) => event);
+    expect(events.filter(e => e.kind === "firstPcm").map(e => e.payload)).toEqual([
+      expect.objectContaining({ idle: true, headerToScheduledMs: 170 }),
+      expect.objectContaining({ idle: false, headerToScheduledMs: 320 }),
+      expect.objectContaining({ idle: true, headerToScheduledMs: 150 }),
+    ]);
+    expect(events.filter(e => e.kind === "pcmUnderrun").map(e => e.payload)).toEqual([
+      { tag: "tts", lateMs: 150, rebuildLeadMs: 120, scheduledGapMs: 270 },
+    ]);
+  });
+
+  it("keeps the first playback slot when a source fails to start", async () => {
+    const log = vi.spyOn(debugLog, "log");
+    const mgr = new AudioOutputManager();
+    mgr.handleFrame(ttsStartFrame(16000));
+    await flush();
+    vi.spyOn(FakeBufferSource.prototype, "start").mockImplementationOnce(() => {
+      throw new Error("source unavailable");
+    });
+    mgr.handleFrame(ttsPcmFrame(3200));
+    await flush();
+    expect(log.mock.calls.some(([event]) => event.kind === "firstPcm")).toBe(false);
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+    const first = log.mock.calls.map(([event]) => event).filter(e => e.kind === "firstPcm");
+    expect(first.map(e => e.payload)).toEqual([expect.objectContaining({ startAt: 0.15 })]);
   });
 
   it("starts a single looping keep-alive on resume() and is idempotent", async () => {

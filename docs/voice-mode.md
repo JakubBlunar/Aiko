@@ -207,6 +207,15 @@ Tests: `tests/test_web_server_audio_owner.py` (`AudioOwnerElectionTests`
   `AudioContext` with a chained `AudioBufferSourceNode` scheduler.
   Honours `setSinkId` so the user-picked speaker is respected.
 
+  With UI debug logging enabled, `audio firstPcm` reports whether a clip started
+  from idle or followed queued audio. Its `headerToScheduledMs` estimates the time
+  from receiving the clip header to the first sample's scheduled start, including
+  queueing and context resume. When the schedule runs dry between chunks of the
+  same clip, `audio pcmUnderrun` reports how far past the previous buffer end the
+  scheduler ran, the lead it restored, and the total scheduled gap, in milliseconds.
+  These measurements use the browser's playback schedule. Speaker onset and device
+  latency require a physical measurement.
+
   **Backgrounding on iOS, and why the context is replaced unasked.**
   `onBackground()` releases the inaudible keep-alive loop and the lipsync
   RAF, which are otherwise a permanently awake audio endpoint plus a 60 Hz

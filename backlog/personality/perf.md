@@ -556,6 +556,10 @@ Previously the second header could overtake the first clip's samples: 3,200 samp
 were scheduled as 133 ms at 24 kHz. The first clip now lasts 200 ms and the second starts at
 its scheduled end. The fixture also covers a failed header and cancellation during device resume.
 
+UI debug logs now measure header-to-scheduled onset for idle and chained clips and
+record mid-clip underruns. In the Web Audio fixture a scheduler 150 ms late rebuilt
+120 ms of lead, producing a 270 ms gap. A rejected source start consumes no buffer time.
+
 **Remaining:** Measure onset, underruns and device jitter for idle and chained clips before
 reducing or adapting buffering.
 

@@ -78,6 +78,8 @@ interface PerStream {
   channels: number;
   /** Absolute audio-context time at which the next chunk should start. */
   nextStartTime: number;
+  firstPcm: { headerAt: number; idle: boolean; reportedDrop: boolean } | null;
+  hasScheduledPcm: boolean;
   /** Sources currently scheduled — kept so we can stop on takeover. */
   active: AudioBufferSourceNode[];
 }
@@ -109,13 +111,6 @@ export class AudioOutputManager {
   // lands warm. Started lazily on the first context create/resume,
   // stopped only on ``dispose``.
   private _keepAlive: AudioBufferSourceNode | null = null;
-  // Diagnostics: when a clip's ``audio_start`` fires we arm this so the
-  // first PCM scheduled for that clip logs its ``startAt`` (the value
-  // that reveals overlap / past-scheduling). Cleared after the one log.
-  private _pendingFirstPcmLog: Record<StreamTag, boolean> = {
-    tts: false,
-    earcon: false,
-  };
   // Apply headers and PCM in wire order for each stream. A failed header
   // skips that clip's samples until the next header supplies a usable format.
   // Streams without a header can start with the existing default format.
@@ -437,10 +432,11 @@ export class AudioOutputManager {
         if (this._deliveryClip) this._deliveryClips.add(this._deliveryClip);
       }
       const epoch = this._epoch[tag];
+      const headerAt = performance.now();
       this._streamTail[tag] = this._streamTail[tag].then(async () => {
         if (epoch !== this._epoch[tag]) return false;
         try {
-          await this._onAudioStart(tag, parsed.sampleRate, parsed.channels, epoch);
+          await this._onAudioStart(tag, parsed.sampleRate, parsed.channels, epoch, headerAt);
           return true;
         } catch (err) {
           this._reportError(err);
@@ -708,6 +704,7 @@ export class AudioOutputManager {
     sampleRate: number,
     channels: number,
     epoch: number,
+    headerAt: number,
   ): Promise<void> {
     // Capture the pre-resume state for diagnostics: this is the only
     // place we can tell whether the context had idle-suspended between
@@ -745,6 +742,8 @@ export class AudioOutputManager {
       sampleRate: Math.max(8000, sampleRate || ctx.sampleRate),
       channels: Math.max(1, channels || 1),
       nextStartTime: carryOver,
+      firstPcm: { headerAt, idle, reportedDrop: false },
+      hasScheduledPcm: false,
       active: prev.active.filter(
         (src) => (src as unknown as { _stopped?: boolean })._stopped !== true,
       ),
@@ -752,8 +751,6 @@ export class AudioOutputManager {
     if (tag === "tts") {
       this._drainNotified = false;
     }
-    // Arm the one-shot first-PCM startAt log for this clip.
-    this._pendingFirstPcmLog[tag] = true;
     // Diagnostics (no-op unless Debug logging is on). The pre-resume
     // ``state`` + ``resumed`` flag reveal whether the context had
     // idle-suspended; ``idle`` + ``carryOver`` show which scheduling
@@ -904,9 +901,10 @@ export class AudioOutputManager {
     // is the "she suddenly speaks every old message at once on reopen"
     // bug. Dropping is the correct behaviour for ephemeral speech: only
     // live audio should ever reach the speaker.
+    const state = this._streams[tag];
     if (ctx.state !== "running") {
-      if (this._pendingFirstPcmLog[tag]) {
-        this._pendingFirstPcmLog[tag] = false;
+      if (state.firstPcm && !state.firstPcm.reportedDrop) {
+        state.firstPcm.reportedDrop = true;
         debugLog.log({
           source: "audio",
           kind: "dropSuspended",
@@ -915,7 +913,6 @@ export class AudioOutputManager {
       }
       return false;
     }
-    const state = this._streams[tag];
     // PCM is signed 16-bit little-endian; respect the body's byteOffset
     // so the underlying ArrayBuffer (which holds the full frame) doesn't
     // include the type byte in the Int16 view.
@@ -937,29 +934,10 @@ export class AudioOutputManager {
     // Compute the start time: never schedule in the past, otherwise
     // the Web Audio scheduler silently drops the buffer. An underrun
     // uses a wider lead so a delayed burst chains instead of stacking.
-    const minLead =
-      state.nextStartTime <= ctx.currentTime
-        ? UNDERRUN_REBUILD_SEC
-        : 0.005;
-    const startAt = Math.max(state.nextStartTime, ctx.currentTime + minLead);
-    state.nextStartTime = startAt + buffer.duration;
-    // Diagnostics: log the first scheduled chunk of each clip. ``startAt``
-    // vs ``currentTime`` is the value that exposes overlap / past-
-    // scheduling (the echo signature). No-op unless Debug logging is on.
-    if (this._pendingFirstPcmLog[tag]) {
-      this._pendingFirstPcmLog[tag] = false;
-      debugLog.log({
-        source: "audio",
-        kind: "firstPcm",
-        payload: {
-          tag,
-          startAt: Number(startAt.toFixed(4)),
-          currentTime: Number(ctx.currentTime.toFixed(4)),
-          sampleRate: state.sampleRate,
-          lead: Number((startAt - ctx.currentTime).toFixed(4)),
-        },
-      });
-    }
+    const previousEnd = state.nextStartTime;
+    const now = ctx.currentTime;
+    const minLead = previousEnd <= now ? UNDERRUN_REBUILD_SEC : 0.005;
+    const startAt = Math.max(previousEnd, now + minLead);
     source.onended = () => {
       if ((source as unknown as { _stopped?: boolean })._stopped) return;
       (source as unknown as { _stopped: boolean })._stopped = true;
@@ -975,12 +953,41 @@ export class AudioOutputManager {
     if (this._lipListener) this._startLipLoop();
     try {
       source.start(startAt);
-      return true;
     } catch (err) {
       state.active = state.active.filter((item) => item !== source);
       this._reportError(err);
       return false;
     }
+    state.nextStartTime = startAt + buffer.duration;
+    const lead = startAt - now;
+    if (state.firstPcm) {
+      const { headerAt, idle } = state.firstPcm;
+      state.firstPcm = null;
+      const remainingLeadMs = (startAt - ctx.currentTime) * 1000;
+      debugLog.log({
+        source: "audio",
+        kind: "firstPcm",
+        payload: {
+          tag, idle, sampleRate: state.sampleRate,
+          startAt: Number(startAt.toFixed(4)),
+          currentTime: Number(now.toFixed(4)),
+          lead: Number(lead.toFixed(4)),
+          headerToScheduledMs: Math.round(performance.now() - headerAt + remainingLeadMs),
+        },
+      });
+    } else if (state.hasScheduledPcm && previousEnd <= now) {
+      debugLog.log({
+        source: "audio",
+        kind: "pcmUnderrun",
+        payload: {
+          tag, lateMs: Math.round((now - previousEnd) * 1000),
+          rebuildLeadMs: Math.round(lead * 1000),
+          scheduledGapMs: Math.round((startAt - previousEnd) * 1000),
+        },
+      });
+    }
+    state.hasScheduledPcm = true;
+    return true;
   }
 
   private _stopStream(tag: StreamTag): void {
@@ -1002,6 +1009,8 @@ export class AudioOutputManager {
       }
     }
     state.active = [];
+    state.firstPcm = null;
+    state.hasScheduledPcm = false;
     const ctx = this._ctx;
     state.nextStartTime = ctx ? ctx.currentTime : 0;
   }
@@ -1130,6 +1139,8 @@ export class AudioOutputManager {
       sampleRate: 22050,
       channels: 1,
       nextStartTime: 0,
+      firstPcm: null,
+      hasScheduledPcm: false,
       active: [],
     };
   }
