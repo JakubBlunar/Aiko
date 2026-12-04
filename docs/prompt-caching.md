@@ -25,13 +25,14 @@ it work.
 - Cache eviction is approximate-LRU with a few-minute TTL. A long
   user silence forces a full-price re-warm; Aiko's typed-mode
   proactive nudges sometimes keep the cache warm "by accident".
-- Observability is `usage.prompt_tokens_details.cached_tokens` on
-  every response, lifted onto `ChatUsage.cached_tokens` and exposed
-  on the `turn done:` INFO log line as `cached=N cached_pct=%.1f`.
-- Non-OpenAI providers may or may not implement the same field —
-  Ollama, Gemini, Groq, and most OpenRouter routes leave it at 0 in
-  the returned payload, which is the correct null answer for our
-  client.
+- Chat Completions reads `usage.prompt_tokens_details.cached_tokens`.
+  Responses reads `usage.input_tokens_details.cached_tokens`. A reported
+  zero means the provider counted zero cached tokens. Missing cache detail
+  produces `cached=unknown` in the turn log and JSON null in response metrics.
+  Native Ollama supplies no cache count.
+- A turn total requires a count from every provider pass, including tool
+  decisions and a retried reply. A skipped tool pass contributes nothing.
+  The percentage also needs the corresponding prompt-token denominator.
 
 ## The prefix-stability ladder
 
@@ -283,10 +284,10 @@ rg 'turn done:' data/app.log | rg -o 'cached_pct=[0-9.]+' | sort | uniq -c
 rg -B 2 'turn done:.*cached_pct=[0-9]\.[0-9]' data/app.log
 ```
 
-For a live-running app, the MCP `get_last_response_detail` tool
-returns the same numbers (under `usage.cached_tokens` /
-`usage.cached_tokens_pct`) without needing a log read. They also ride
-the per-turn WS metrics as `cached_tokens` / `cached_pct`.
+The MCP `get_last_response_detail` tool and per-turn WebSocket metrics
+expose `cached_tokens` and `cached_pct`. The prefix report shows how many
+comparable turns supplied counts, how many were unknown and how many used
+the legacy format. Its cache averages cover measured values only.
 
 ## Measuring *where* the prefix breaks (P44)
 
@@ -323,7 +324,7 @@ Each record pairs our *prediction* with the provider's *answer*:
 | `changed` / `changed_by_tier` | how many blocks moved, and where |
 | `history_diverged` | first history index differing from last turn |
 | `history_slid` | `>0` window shift, `-1` messages rewritten in place |
-| `cached_tokens` / `cached_pct` | what the provider actually cached |
+| `cached_tokens_reported` / `cached_tokens` / `cached_pct` | coverage, provider count and percentage when available |
 | `est_prompt_tokens` vs `actual_prompt_tokens` | estimator accuracy, **raw** |
 
 Two notes on reading it:
@@ -503,8 +504,8 @@ re-tiering, recorded so the next pass does not chase them:
 
   Three things it is *not*, each checked: the Responses stream parser
   reads `input_tokens_details.cached_tokens` correctly (those six Aug 05
-  hits were recorded *through that path*, so it demonstrably works and
-  the zeros are real); `prompt_cache_key` is still threaded from
+  hits were recorded *through that path*, although the old logs could not distinguish
+  omitted counts from explicit zeros); `prompt_cache_key` is still threaded from
   `session_key`; and the prompt is ~17k tokens, far above the 1024-token
   floor. OpenAI's own usage dashboard agrees on the cached figure —
   its Aug 05 bar reads 123,825, matching our log to the digit — though

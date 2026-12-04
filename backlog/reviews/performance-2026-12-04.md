@@ -39,6 +39,13 @@ establish a provider cache regression. Close the current-route baseline.
 Before moving text across tiers, distinguish missing cache detail from a
 reported zero and attribute duplicate text to its block. [Provider usage parsing](../../app/llm/openai_compatible_client.py)
 
+**P31 follow-up.** The updated prefix report read 716 comparable historical
+records, including 507 with a positive recorded count. All predate cache coverage
+tracking. Their zero entries cannot establish a miss, and a positive count could
+cover only part of a multi-pass turn. The report keeps these records outside
+the new cache averages. Future turns record an explicit zero when every provider
+pass supplies a count and their sum is zero.
+
 ## Worker time and startup
 
 - **P11.** On the actual Ollama route, `baytout3/qwen3.5-uncensored:9b`,

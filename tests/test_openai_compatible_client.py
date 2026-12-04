@@ -1573,8 +1573,7 @@ class PromptCachingUsageTests(unittest.TestCase):
     OpenAI returns prompt-cache hits as a nested counter on the usage
     payload (see ``docs/prompt-caching.md``). Both the non-streaming
     and the streaming code paths must lift it onto ``ChatUsage``
-    verbatim. Providers that omit the field (Ollama, most non-OpenAI
-    OpenAI-compatible endpoints) must read back ``0``.
+    verbatim. Missing detail must remain unknown.
     """
 
     def setUp(self) -> None:
@@ -1608,9 +1607,6 @@ class PromptCachingUsageTests(unittest.TestCase):
         self.assertAlmostEqual(usage.cached_tokens_pct, 85.3, places=1)
 
     def test_non_streaming_defaults_cached_tokens_when_absent(self) -> None:
-        # Ollama / most non-OpenAI compatible providers don't ship the
-        # nested ``prompt_tokens_details`` block at all. Default must
-        # be 0, never an attribute error.
         fake = _fake_chat_response(
             content="hi",
             usage={"prompt_tokens": 100, "completion_tokens": 20},
@@ -1623,8 +1619,8 @@ class PromptCachingUsageTests(unittest.TestCase):
             )
         usage = self.client.last_usage
         self.assertEqual(usage.prompt_tokens, 100)
-        self.assertEqual(usage.cached_tokens, 0)
-        self.assertEqual(usage.cached_tokens_pct, 0.0)
+        self.assertIsNone(usage.cached_tokens)
+        self.assertIsNone(usage.cached_tokens_pct)
 
     def test_streaming_lifts_cached_tokens_from_terminal_chunk(self) -> None:
         # The terminal SSE chunk carries the usage payload (because
@@ -1673,8 +1669,8 @@ class PromptCachingUsageTests(unittest.TestCase):
                 ),
             )
         usage = self.client.last_usage
-        self.assertEqual(usage.cached_tokens, 0)
-        self.assertEqual(usage.cached_tokens_pct, 0.0)
+        self.assertIsNone(usage.cached_tokens)
+        self.assertIsNone(usage.cached_tokens_pct)
 
     def test_chat_usage_merge_sums_cached_tokens(self) -> None:
         # The tool pre-pass + streaming reply pass both populate

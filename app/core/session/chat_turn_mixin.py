@@ -408,13 +408,8 @@ class ChatTurnMixin:
             "reasoning_tokens": usage.reasoning_tokens,
             "answer_tokens": usage.answer_tokens,
             "total_tokens": int(usage.total_tokens),
-            # P44: prompt-cache hit rate. Parsed by the OpenAI-compatible
-            # client since the beginning but never surfaced past the
-            # "turn done:" log line, which left ``docs/prompt-caching.md``
-            # claiming ``get_last_response_detail`` exposed it when it
-            # did not. 0 on Ollama, which reports no such signal.
-            "cached_tokens": int(usage.cached_tokens),
-            "cached_pct": round(float(usage.cached_tokens_pct), 1),
+            "cached_tokens": usage.cached_tokens,
+            "cached_pct": usage.cached_tokens_pct,
             # True when tok/s came from wall clock rather than the
             # provider's own generation timer -- see
             # ``_fill_wall_clock_eval_duration``.

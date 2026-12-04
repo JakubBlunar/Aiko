@@ -229,10 +229,7 @@ class TurnDoneCachedFieldsTests(unittest.TestCase):
     drives these numbers up on consecutive OpenAI turns.
     """
 
-    def test_log_includes_cached_and_cached_pct_with_zero_default(self) -> None:
-        # Cold turn (or non-OpenAI provider): cached_tokens stays at 0
-        # but the FIELD must still appear in the log so a grep over
-        # historical turns reads consistently.
+    def test_log_preserves_missing_provider_cache_detail(self) -> None:
         usage = OllamaUsage(prompt_tokens=1000, completion_tokens=42)
         runner, _, _ = _build_runner()
         runner._ollama.last_usage = usage  # type: ignore[attr-defined]
@@ -240,8 +237,7 @@ class TurnDoneCachedFieldsTests(unittest.TestCase):
             runner.run(session_key="default:main", user_text="hi")
         haystack = "\n".join(cm.output)
         self.assertIn("turn done:", haystack)
-        self.assertIn("cached=0", haystack)
-        self.assertIn("cached_pct=0.0", haystack)
+        self.assertIn("cached=unknown cached_pct=unknown", haystack)
 
     def test_log_includes_cached_and_cached_pct_when_warm(self) -> None:
         # Warm OpenAI turn: 800 of 1000 prompt tokens hit the prefix

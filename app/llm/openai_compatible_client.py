@@ -59,6 +59,7 @@ import requests
 from app.core.infra.settings import OllamaSettings
 from app.llm.tool_arguments import parse_tool_arguments
 from app.llm.token_usage import (
+    read_cached_tokens,
     read_reasoning_tokens,
     responses_usage as _responses_usage,
     fill_wall_clock_eval_duration as _fill_wall_clock_eval_duration,
@@ -1579,11 +1580,7 @@ class OpenAICompatibleClient:
                                     u.get("output_tokens", 0) or 0,
                                 )
                                 read_reasoning_tokens(usage, u, responses=True)
-                                details = u.get("input_tokens_details")
-                                if isinstance(details, dict):
-                                    usage.cached_tokens = int(
-                                        details.get("cached_tokens", 0) or 0,
-                                    )
+                                read_cached_tokens(usage, u, responses=True)
                             status = resp_obj.get("status")
                             if status == "incomplete":
                                 done_reason = "incomplete"
@@ -2104,17 +2101,7 @@ class OpenAICompatibleClient:
             usage.completion_tokens = int(
                 usage_dict.get("completion_tokens", 0) or 0,
             )
-            # OpenAI prompt-caching: ``prompt_tokens_details.cached_tokens``
-            # reports how many input tokens hit the server-side prefix
-            # cache (billed at ~10% of the uncached input rate). Field
-            # is absent on most non-OpenAI providers — defaults to 0
-            # there, which is the right answer. See
-            # ``docs/prompt-caching.md``.
-            details = usage_dict.get("prompt_tokens_details")
-            if isinstance(details, dict):
-                usage.cached_tokens = int(
-                    details.get("cached_tokens", 0) or 0,
-                )
+            read_cached_tokens(usage, usage_dict)
             read_reasoning_tokens(usage, usage_dict)
         usage.done_reason = _map_finish_reason(finish_reason)
         return usage

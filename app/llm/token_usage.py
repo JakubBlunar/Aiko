@@ -1,6 +1,18 @@
-"""Read provider token details without guessing an unreported reasoning split."""
+"""Read provider token details while preserving missing measurements."""
 
 from app.llm.chat_client import ChatUsage
+
+
+def read_cached_tokens(usage: ChatUsage, payload: dict, *, responses: bool = False) -> None:
+    prompt_field = "input_tokens" if responses else "prompt_tokens"
+    if payload.get(prompt_field) is not None:
+        usage.cache_prompt_total_missing = False
+    details = payload.get("input_tokens_details" if responses else "prompt_tokens_details")
+    if isinstance(details, dict) and "cached_tokens" in details:
+        count = details["cached_tokens"]
+        usage.cached_tokens = count if type(count) is int and count >= 0 else None
+        if payload.get(prompt_field) is None and not usage.prompt_tokens:
+            usage.cache_prompt_total_missing = True
 
 
 def read_reasoning_tokens(usage: ChatUsage, payload: dict, *, responses: bool = False) -> None:
@@ -27,9 +39,7 @@ def responses_usage(
     if isinstance(usage_dict, dict):
         usage.prompt_tokens = int(usage_dict.get("input_tokens", 0) or 0)
         usage.completion_tokens = int(usage_dict.get("output_tokens", 0) or 0)
-        details = usage_dict.get("input_tokens_details")
-        if isinstance(details, dict):
-            usage.cached_tokens = int(details.get("cached_tokens", 0) or 0)
+        read_cached_tokens(usage, usage_dict, responses=True)
         read_reasoning_tokens(usage, usage_dict, responses=True)
     usage.done_reason = done_reason
     return usage

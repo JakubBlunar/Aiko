@@ -179,9 +179,11 @@ tier (20 turns). This sample does not attribute T0's size to persona alone.
 
 **4 December:** Closed the current-route baseline. Across 49 matched turns, median
 system size was 87,660 characters and 29 cache records reported zero tokens.
-Distinguish absent provider usage detail from an explicit zero before attributing
-misses. Measure repeated grammar and frequent handling notes before changing
-their tier. P43/P52 own volatile-tail/context work.
+Cache telemetry now separates missing provider detail from explicit zero across
+chat, tool and streamed reply passes. The prefix report groups earlier records
+as legacy and computes cache averages only from reported counts and rates.
+Measure repeated grammar and frequent handling notes before changing their tier.
+P43/P52 own volatile-tail/context work.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p31).
 

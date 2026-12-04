@@ -767,7 +767,9 @@ class TurnRunner:
         # tool, MCP force flag) always run the pass; the kill-switch
         # ``agent.tool_pass_gate_enabled=false`` restores the old
         # always-run behaviour.
-        tool_usage = OllamaUsage()
+        # A skipped pass contributes zero. A real call with missing usage
+        # makes the turn's cache total unknown, including after a retry.
+        tool_usage = OllamaUsage(cached_tokens=0)
         self._last_tool_schema_tokens = 0
         # Per-turn lifetime: cleared here rather than inside the tool pass
         # so a turn the gate skips can't inherit a stale True and mute the
@@ -799,6 +801,7 @@ class TurnRunner:
                         on_tts_chunk=on_tts_chunk,
                     )
                 except Exception:
+                    tool_usage.cached_tokens = None
                     log.exception("tool pre-pass failed; falling back to plain stream")
                 telemetry.tool_pass_ms = round(
                     (time.monotonic() - tool_pass_t0) * 1000.0, 2,
@@ -1037,7 +1040,10 @@ class TurnRunner:
                       "occasion_frequency": "occasion_frequency"}.get(
                 telemetry.concepts_surfaced.get("reason"), "decision_clarification",
             )
-            stream_usage = OllamaUsage(done_reason=telemetry.practical_reply_kind or reason)
+            stream_usage = OllamaUsage(
+                done_reason=telemetry.practical_reply_kind or reason,
+                cached_tokens=0 if tool_usage.prompt_tokens else None,
+            )
         else:
             stream_usage = self._ollama.last_usage
         outcome.finish(
@@ -1308,16 +1314,10 @@ class TurnRunner:
                 embed_calls, embed_ms = (0, 0.0)
             telemetry.embed_calls = int(embed_calls)
             telemetry.embed_ms = round(float(embed_ms), 2)
-        # Prompt-cache observability: ``cached`` is the absolute count
-        # of prompt tokens that hit the provider's prefix cache (only
-        # populated by OpenAI today; Ollama / Gemini / Groq / OpenRouter
-        # leave it at 0). ``cached_pct`` is the hit-rate against
-        # ``prompt_tokens``. Healthy OpenAI sessions settle around 80-95
-        # after the second turn; a number stuck near 0 on OpenAI points
-        # at a misplaced prompt block — see ``docs/prompt-caching.md``.
+        cached_pct = usage.cached_tokens_pct
         log.info(
             "turn done: chars=%d mood=%s prompt=%d completion=%d "
-            "cached=%d cached_pct=%.1f ctx_pct=%.1f "
+            "cached=%s cached_pct=%s ctx_pct=%.1f "
             "first_token_ms=%s total_ms=%.0f eval_ms=%.0f tools=%d "
             "compactions=%d filler=%s aborted=%s mood_fallback=%s "
             "rag_prefetch=%s prebuild=%s listen_extensions=%d "
@@ -1328,8 +1328,8 @@ class TurnRunner:
             mood or "neutral",
             usage.prompt_tokens,
             usage.completion_tokens,
-            usage.cached_tokens,
-            usage.cached_tokens_pct,
+            usage.cached_tokens if usage.cached_tokens is not None else "unknown",
+            cached_pct if cached_pct is not None else "unknown",
             ctx_pct,
             f"{first_token_ms:.0f}" if first_token_ms is not None else "-",
             duration_ms,
@@ -1459,8 +1459,9 @@ class TurnRunner:
                 "sys_chars": len(telemetry.system_prompt or ""),
                 "tier_chars": tier_chars,
                 # What the provider actually cached.
-                "cached_tokens": int(usage.cached_tokens),
-                "cached_pct": round(float(usage.cached_tokens_pct), 1),
+                "cached_tokens_reported": usage.cached_tokens is not None,
+                "cached_tokens": usage.cached_tokens,
+                "cached_pct": usage.cached_tokens_pct,
                 # Estimator accuracy, raw.
                 "est_prompt_tokens": estimate,
                 "actual_prompt_tokens": actual,
@@ -1646,7 +1647,7 @@ class TurnRunner:
         authoritative final reply, so silently dropping tool augmentation
         is fine).
         """
-        total_usage = OllamaUsage()
+        total_usage = OllamaUsage(cached_tokens=0)
         # P14: the run path owns the continuity flag — it flips True only
         # when a real tool is dispatched below, so an escape-only pick or
         # an early bail correctly reads as "no tool used this turn".
@@ -1765,12 +1766,15 @@ class TurnRunner:
                     surface="tool_pass",
                 )
             except Exception:
+                total_usage.cached_tokens = None
                 log.exception("chat_with_tools round %d failed", round_idx)
                 return total_usage
             # OllamaClient stamps last_usage on every chat_with_tools call.
             tool_call_usage = getattr(self._ollama, "last_usage", None)
             if isinstance(tool_call_usage, OllamaUsage):
                 total_usage = total_usage.merge(tool_call_usage)
+            else:
+                total_usage.cached_tokens = None
             # Drop the synthetic escape tool: when it's the only pick (or
             # nothing was picked), the model is signalling "just answer" --
             # return WITHOUT appending the tool_calls message, otherwise the

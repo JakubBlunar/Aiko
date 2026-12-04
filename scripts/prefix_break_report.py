@@ -228,16 +228,24 @@ def report(records: list[dict]) -> None:
         "(messages changed in place -- the age-prefix fingerprint)",
     )
 
-    print("\nProvider cache (the ground truth our prediction is checked against)")
-    cached = [float(r.get("cached_pct", 0.0)) for r in turns]
-    cached_tokens = [int(r.get("cached_tokens", 0)) for r in turns]
-    print(f"  cached_pct   mean {_mean(cached):>9.1f}%   max {max(cached):>7.1f}%")
-    print(
-        f"  cached_tokens mean {_mean([float(t) for t in cached_tokens]):>8,.0f}"
-        f"   max {max(cached_tokens):>9,}",
-    )
+    print("\nProvider cache (comparable turns)")
+    legacy = [r for r in turns if "cached_tokens_reported" not in r]
+    measured = [r for r in turns if r.get("cached_tokens_reported") is True
+                and type(r.get("cached_tokens")) is int]
+    print(f"  reported {len(measured)}   unknown {len(turns) - len(measured) - len(legacy)}"
+          f"   legacy {len(legacy)}")
+    if legacy:
+        positives = sum(1 for r in legacy if (r.get("cached_tokens") or 0) > 0)
+        print(f"  legacy turns with recorded hits: {positives} (historical zeros are ambiguous)")
+    cached = [r["cached_pct"] for r in measured if r.get("cached_pct") is not None]
+    cached_tokens = [r["cached_tokens"] for r in measured]
+    if cached:
+        print(f"  cached_pct   mean {_mean(cached):>9.1f}%   max {max(cached):>7.1f}%")
+    if cached_tokens:
+        print(f"  cached_tokens mean {_mean(cached_tokens):>8,.0f}"
+              f"   max {max(cached_tokens):>9,}")
     distinct = Counter(cached_tokens)
-    if len(distinct) <= 6:
+    if 0 < len(distinct) <= 6:
         # A handful of distinct values (rather than a smooth spread) is
         # itself the finding: it means the cache is hitting or missing
         # wholesale rather than tracking our prompt edits.

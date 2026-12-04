@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import requests
 
 from app.llm.chat_client import ChatUsage
-from app.llm.token_usage import read_reasoning_tokens
+from app.llm.token_usage import read_cached_tokens, read_reasoning_tokens
 from app.llm.turn_outcome import ProviderOutcomeError
 
 
@@ -173,11 +173,10 @@ def stream_chat_completion(
             )
         raw_usage = chunk.get("usage")
         if isinstance(raw_usage, dict):
-            usage.prompt_tokens = int(raw_usage.get("prompt_tokens", 0) or 0)
+            if raw_usage.get("prompt_tokens") is not None:
+                usage.prompt_tokens = int(raw_usage["prompt_tokens"])
             usage.completion_tokens = int(raw_usage.get("completion_tokens", 0) or 0)
-            details = raw_usage.get("prompt_tokens_details")
-            if isinstance(details, dict):
-                usage.cached_tokens = int(details.get("cached_tokens", 0) or 0)
+            read_cached_tokens(usage, raw_usage)
             read_reasoning_tokens(usage, raw_usage)
         choices = chunk.get("choices")
         if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
