@@ -37,12 +37,19 @@ def test_trial_preserves_source_and_distinguishes_pending_at_cutoff(tmp_path):
         conn.commit()
         # Leave the source open in WAL mode to exercise the online backup path.
         result = trial(source, anchor)
+        longer = trial(source, anchor, keep_days=180)
         assert conn.execute("SELECT COUNT(*) FROM surfacing_outcomes").fetchone()[0] == 6
         assert conn.execute("SELECT id FROM surfacing_outcomes WHERE settled_at IS NULL").fetchall()
         assert conn.execute("SELECT COUNT(*) FROM turn_prompt_blocks").fetchone()[0] == 6
         assert conn.execute("SELECT COUNT(*) FROM cue_decisions").fetchone()[0] == 6
 
     assert result["before"] == dict.fromkeys(TABLES, 6)
+    assert longer["oldest_entry"] == dict.fromkeys(TABLES, old.isoformat())
+    assert longer["eligible"] == dict.fromkeys(TABLES, 0)
+    for policy in ("age_only", "keep_pending"):
+        assert longer[policy]["removed"] == dict.fromkeys(TABLES, 0)
+        assert longer[policy]["changed_reports"]["lifetime"] == []
+        assert longer[policy]["saved_compacted_bytes"] == 0
     assert result["eligible"] == dict.fromkeys(TABLES, 2)
     assert result["standing"]["standing_warmed"] == 1
     assert result["old_pending"] == result["pending"] == 1

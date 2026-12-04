@@ -1,8 +1,8 @@
 # Performance backlog review, 4 December 2026
 
 The largest measured delay before an ordinary reply is building graph candidates.
-The best storage follow-up is the retention policy for three diagnostic ledgers.
-Both can be investigated independently of the concept-selection shadow trial.
+The retention trials below support keeping the three diagnostic ledgers in full
+at their current size. Both findings are independent of the concept-selection shadow trial.
 
 ## What the recent turns measured
 
@@ -199,10 +199,16 @@ block detail needed to reconstruct what Aiko was shown.
 
 Deleting rows alone left all three files at 188,153 pages. The savings above compare
 files after the same compaction at 4,096 bytes per page. Keeping all pending outcomes
-cost 1.52 MiB versus expiring them. Leave automatic expiry off. The next experiment
-should test whether a small historical aggregate reproduces the lifetime reports and
-document which per-turn questions still require raw records. A retention decision
-remains open before any live deletion.
+cost 1.52 MiB versus expiring them.
+
+A second backup tested a longer window with `--keep-days 180` and the same clock.
+The cutoff fell on 7 June. The oldest surfacing outcome and cue decision were recorded
+on 1 August, and the oldest prompt block on 9 August. All 444,446 ledger rows fit.
+Both policies saved zero bytes and reproduced every report and concept standing value.
+This measures current coverage. Once records cross 180 days, expiry could change lifetime
+reports again. Keep the full history for now. Revisit retention if disk growth matters;
+before enabling expiry, repeat the comparison and decide which lifetime and per-turn
+questions need to remain answerable.
 
 ## Surfacing and voice
 

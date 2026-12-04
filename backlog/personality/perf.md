@@ -2,8 +2,8 @@
 
 Reviewed 4 December 2026 against checkout `8d1cbd00`. The
 [turn timings, worker records and storage census](../reviews/performance-2026-12-04.md)
-put P56 first for chat latency, P49 first for storage and P11 first for worker
-output. P52 awaits ordinary conversations. The [October audit](shipped/audit-2026-10-24.md)
+prioritize P56 for chat latency and P11 for worker output. The P49 retention trial
+supports keeping the current history. P52 awaits ordinary conversations. The [October audit](shipped/audit-2026-10-24.md)
 preserves the earlier dispositions.
 
 ## P7. Typed-mode prefetch parity with voice
@@ -309,10 +309,11 @@ preserved rolling reports and standing for 675 concepts. Keeping all 11,035 pend
 saved 35.77 MiB after compaction. Expiring 5,685 old pending outcomes saved only another
 1.52 MiB. Both policies changed all seven lifetime report sections.
 
-**Remaining:** Keep automatic expiry off. Test a historical aggregate against the lifetime
-reports and identify which per-turn investigations require keeping raw detail before choosing
-a policy. P34 owns transcript/concept history decisions. Remaining non-selective aggregates
-still need individual measurements.
+A 180-day trial retained all 444,446 records. The oldest rows date to 1 August 2026.
+Keep the full history at the current size. Revisit expiry if storage pressure warrants it,
+then verify lifetime reports and per-turn investigations on a copy with older records.
+P34 owns transcript/concept history decisions. Remaining non-selective aggregates still
+need individual measurements.
 
 **Source check:** [surfacing_outcome_store.py](../../app/core/memory/surfacing_outcome_store.py),
 [cue_decision_store.py](../../app/core/memory/cue_decision_store.py),

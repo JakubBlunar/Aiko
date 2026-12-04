@@ -1,6 +1,7 @@
-"""Compare 90-day ledger expiry policies on temporary SQLite backups.
+"""Compare ledger expiry policies on temporary SQLite backups.
 
-Run python -m scripts.telemetry_retention_trial DATABASE --anchor 2026-12-04T00:00:00Z.
+Run python -m scripts.telemetry_retention_trial DATABASE --anchor 2026-12-04T00:00:00Z
+with an optional --keep-days window (default 90).
 The source is opened read-only. Only aggregate comparisons leave the scratch directory.
 """
 import argparse
@@ -77,14 +78,16 @@ def measure(conn):
     }
 
 
-def trial(source, anchor):
+def trial(source, anchor, keep_days=90):
+    if keep_days < 1:
+        raise ValueError("The retention window must be at least one day")
     if anchor.tzinfo is None:
         raise ValueError("The cutoff anchor needs a timezone")
     anchor = anchor.astimezone(timezone.utc)
-    cutoff = (anchor - timedelta(days=90)).isoformat()
+    cutoff = (anchor - timedelta(days=keep_days)).isoformat()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
-    result = {"anchor": anchor.isoformat(), "cutoff": cutoff}
+    result = {"anchor": anchor.isoformat(), "cutoff": cutoff, "keep_days": keep_days}
     with TemporaryDirectory(prefix="retention-", dir=scratch) as root, \
             timephrase.scoped_now(lambda: anchor), \
             closing(sqlite3.connect(Path(root) / "baseline.db")) as base:
@@ -92,6 +95,10 @@ def trial(source, anchor):
             src.backup(base)
         base.execute("PRAGMA journal_mode=DELETE")
         before = measure(base)
+        result["oldest_entry"] = {
+            table: base.execute(f"SELECT MIN(created_at) FROM {table}").fetchone()[0]
+            for table in TABLES
+        }
         eligible = {table: base.execute(f"SELECT COUNT(*) FROM {table} WHERE created_at < ?",
                                         (cutoff,)).fetchone()[0] for table in TABLES}
         old_pending = base.execute("SELECT COUNT(*) FROM surfacing_outcomes WHERE created_at < ? "
@@ -111,13 +118,13 @@ def trial(source, anchor):
                 base.backup(conn)
                 db = SnapshotDatabase(conn)
                 if policy == "age_only":
-                    SurfacingOutcomeStore(db).prune(90)
+                    SurfacingOutcomeStore(db).prune(keep_days)
                 else:
                     conn.execute("DELETE FROM surfacing_outcomes WHERE created_at < ? "
                                  "AND settled_at IS NOT NULL", (cutoff,))
                     conn.commit()
-                CueDecisionStore(db).prune(90)
-                TurnPromptBlockStore(db).prune(90)
+                CueDecisionStore(db).prune(keep_days)
+                TurnPromptBlockStore(db).prune(keep_days)
                 after = measure(conn)
                 removed = {k: v - after["counts"][k] for k, v in before["counts"].items()}
                 expected = dict(eligible)
@@ -147,8 +154,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
     parser.add_argument("--anchor", required=True, type=datetime.fromisoformat)
+    parser.add_argument("--keep-days", type=int, default=90)
     args = parser.parse_args()
-    print(json.dumps(trial(args.database, args.anchor), indent=2))
+    print(json.dumps(trial(args.database, args.anchor, args.keep_days), indent=2))
 
 
 if __name__ == "__main__":
