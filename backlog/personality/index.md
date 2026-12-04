@@ -446,12 +446,17 @@ tracks startup and embedding measurements.
 
 ### Performance and observability
 
+The [4 December review](../reviews/performance-2026-12-04.md) covers the
+latest measured delays, completed checks and storage counts.
+
+- [P56](perf.md#p56-locate-the-expensive-work-inside-graph-candidate-gathering) — **ready**.
+  Split the roughly 620 ms graph candidate stage before optimizing it.
 - [P7](perf.md#p7-typed-mode-prefetch-parity-with-voice) — **open**: Add bounded cancellable
   typed-draft prewarm with explicit privacy/opt-out behavior. Composing status alone is not draft
   prefetch.
 - [P11](perf.md#p11-measure-worker-reasoning-token-overhead-on-the-actual-route) — **partial**:
-  Measure reasoning-token leakage on the actual worker model/provider and compare native controls
-  before prompt suffixes or model changes; the historic qwen route is not assumed current.
+  Compare reasoning settings on identical concept-synthesis inputs. Ten local 9B completions
+  hit the 8,192-token cap in the December window.
 - [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**: Cue settlement
   skips unused embeddings. Attribute the remaining time outside the measured slow-turn stages.
 - [P24](perf.md#p24-remaining-speech-latency-contracts-and-benchmarks) — **partial**: Complete the
@@ -464,35 +469,31 @@ tracks startup and embedding measurements.
 - [P30](perf.md#p30-memory-mirror-reload-and-growth-costs) — **partial**: Streaming load and
   in-place decay shipped. Evaluate the resident mirror and LRU tradeoff as the corpus grows.
 - [P31](perf.md#p31-audit--trim-the-baseline-system-prompt-25-30k-resting-floor) — **partial**:
-  Remeasure the actual route/cache, then trim duplicate grammar, gate empty blocks and audit tier
-  hygiene where evidence warrants. P43/P52 own volatile-tail/context work.
-- [P32](perf.md#p32-concept-maintenance-and-history-growth) — **partial**: Measure actual scheduler
-  contention and graph growth; define snapshot/event thinning and any remaining dirty-work
+  Current-route baseline complete. Separate absent cache detail from reported zero and measure
+  duplicate grammar and frequent-note costs before trimming.
+- [P32](perf.md#p32-concept-maintenance-and-history-growth) — **partial**: Growth census complete.
+  Measure worker-specific contention, define snapshot/event thinning and any remaining dirty-work
   refinements without discarding durable history. P34/P49 own retention decisions.
 - [P34](perf.md#p34-unbounded-tables-messages-lance-mirror-concept_events) — **open**: Decide
   retention separately for authoritative messages, the Lance mirror and concept-event noise. Add
   reconciled index filtering/thinning only with explicit preservation/deletion semantics.
 - [P43](perf.md#p43-105-blocks-no-arbitration----replace-the-aggressive-denylist) — **partial**:
-  Cover eager providers, protect owed/authoritative blocks, allocate complete evidence/handling
-  bundles and record actual final inclusion/omissions before learning weights. RS1/RS4/RS5 and G6
-  refine the remaining scope.
-- [P46](perf.md#p46-parallel-compute-lane-drain) — **deferred**: Make shared
-  WorldStore/ConceptStore/cache/SQLite state safe before parallel compute drain; do not add
-  concurrency solely to reduce queue counters.
+  Complete-entry packing and accepted-only accounting shipped for the covered sources.
+  Eager providers, owed replies and other families remain with P43, RS4/RS5 and G6.
+- [P46](perf.md#p46-parallel-compute-lane-drain) — **deferred**. Lane attribution complete.
+  Revisit if a delayed compute worker affects turn latency or required freshness.
 - [P49](perf.md#p49-the-telemetry-ledgers-are-the-fastest-growing-tables) — **partial**: The default
   semantic floor replay reads its ledger window once. Retention and other aggregates remain open.
-- [P50](perf.md#p50-finish-joint-handling-and-content-admission) — **partial**: Complete
-  semantics-aware content/handling admission for other providers; decide frequent pooled-note
-  placement and avoid admitting unexplained cues. The cap itself is already implemented (RS4).
+- [P50](perf.md#p50-finish-joint-handling-and-content-admission) — **consolidated**.
+  The cap shipped. RS4/P43 track remaining handling work and P31 tracks frequent-note cost.
 - [P52](perf.md#p52-concept-volume-and-topic-aware-continuity) — **partial**: Evaluate smaller
   concept caps and topic-aware carry-over with quality/token/cache controls. Historical
-  29.6-line/8.5k-char figures are snapshots, not current measurements; RS3/RS7 own follow-up
-  experiments.
+  29.6-line/8.5k-char figures are snapshots. The same-budget RS3/RS7 shadow pilot awaits conversations.
 - [P53](perf.md#p53-reconcile-the-memory-search-index-without-rewriting-it-on-every-boot) — **validation**.
   Measure full cold and warm startup. Unchanged-index reconciliation has its own benchmark.
 - [P24a](perf.md#p24a-repair-the-stt-partial-read-and-recorder-lifetime-contracts) — **partial**:
-  Add phrase/generation/revision/audio-coverage identity, bound/cancel finalization and exercise a
-  real recorder on isolated synthetic audio plus microphone checks.
+  Add phrase/generation/revision/audio-coverage identity, bound/cancel finalization and check
+  microphone behavior. The two-phrase real-recorder fixture exists.
 - [P24b](perf.md#p24b-measure-end-of-user-speech-to-useful-audio-not-just-ttft) — **open**: Join
   input end, endpoint, final transcript, brain/tool/prompt, first speakable chunk, synthesis/PCM and
   scheduled onset by IDs. Respect clock mapping, count failures/underruns and compare p50/p95
@@ -502,7 +503,7 @@ tracks startup and embedding measurements.
   duration and replay short answers/negations/hesitations/noise against premature cuts, not just
   faster endpoint time.
 - [P24d](perf.md#p24d-finalize-the-already-fed-audio-once-keep-speculation-reversible) —
-  **partial**: Validate real-recorder two-phrase/PTT/concurrent-interim cancellation and cache
+  **partial**: Validate PTT/concurrent-interim cancellation and cache
   freshness. In-memory finalization and speculative drafting remain experiments; provisional audio
   must not execute tools, consume cues, write memory or speak.
 - [P24e](perf.md#p24e-release-a-useful-first-speech-chunk-before-the-whole-answer) — **partial**:

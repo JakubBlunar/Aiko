@@ -408,7 +408,10 @@ feels worth mentioning.
 
 **24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.
 
-**Priority: second. Effort: medium per family. Owners: K92/K93 and P43/P50.**
+**Priority: second. Effort: medium per family. Owners: K92/K93 and P43.**
+The 4 December performance review consolidated P50 here. Check the essential
+handling at exact fit and on omission for each new family. P31 tracks the
+separate cache and prompt-size decision for frequently rendered handling notes.
 
 Extend the existing six-block optional-choice pilot one family at a time.
 Collect non-mutating candidates carrying purpose, grounding, expiry, floor-taking

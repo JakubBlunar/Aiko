@@ -1,9 +1,10 @@
 # Performance and observability
 
-Reviewed 24 Oct 2026 against checkout 8c666cf. Only unfinished implementation, explicit validation
-and deferred decisions are listed below. Existing tests were inspected, not rerun; source inspection
-is not live/model/device verification. Completed slices and superseded proposals are in [the shipped
-audit](shipped/audit-2026-10-24.md).
+Reviewed 4 December 2026 against checkout `8d1cbd00`. The
+[turn timings, worker records and storage census](../reviews/performance-2026-12-04.md)
+put P56 first for chat latency, P49 first for storage and P11 first for worker
+output. P52 awaits ordinary conversations. The [October audit](shipped/audit-2026-10-24.md)
+preserves the earlier dispositions.
 
 ## P7. Typed-mode prefetch parity with voice
 
@@ -48,9 +49,10 @@ when separate trace text is available. Missing accounting is reported as unknown
 The retained logs had two Ollama cap records with no thinking-token breakdown. The 50 recent
 prompt-cache records describe chat completions, so they do not measure the worker route.
 
-**Remaining:** Measure reasoning-token leakage on the actual worker model/provider and compare
-native controls before prompt suffixes or model changes; the historic qwen route is not assumed
-current.
+**Remaining:** Compare native reasoning controls on identical fictional inputs. The December
+window identifies concept synthesis on the actual local 9B route as the first target:
+ten 8,192-token truncations, all without separate thinking-token counts. Check completed
+source-supported output and time as well as tokens before changing the cap.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p11).
 
@@ -79,9 +81,9 @@ The post-turn record now times reply embedding, knowledge-gap resolution, awaiti
 cue settlement, deferred opinion checks, and cue/prompt ledger writes individually. These times
 are contained in the total and can include provider time.
 
-**Remaining:** Account for the median 305 ms outside the named stages in
-ten slow typed post-turns. Embedding-provider time was a median 86 ms in
-that group. Preserve next-turn repair and answer state when evaluating
+**Remaining:** Account for the time outside named stages. The median residual
+was 305 ms in ten slow November turns and 331 ms in ten slow December turns.
+Preserve next-turn repair and answer state when evaluating
 off-thread work. [Timing breakdown and sampling threshold](../reviews/ordinary-use-checkpoints-2026-11-30.md#p7-and-p16-where-time-went-on-ordinary-turns)
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p16).
@@ -147,6 +149,7 @@ sweeps per build. These timings cover the SQLite mirror and decay, separately
 from Lance reconciliation and application startup.
 
 **Remaining:** Evaluate the resident mirror and LRU tradeoff as the corpus grows.
+The 4 December census counted 6,172 memories, close to the measured fixture size.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p30).
 
@@ -170,8 +173,11 @@ prompt of 82,877 characters, 21,199 actual prompt tokens and 52.2% cached tokens
 was 53,609 characters and T3 was 17,933 characters. T3 was the most frequent first changed
 tier (20 turns). This sample does not attribute T0's size to persona alone.
 
-**Remaining:** Remeasure the actual route/cache, then trim duplicate grammar, gate empty blocks and
-audit tier hygiene where evidence warrants. P43/P52 own volatile-tail/context work.
+**4 December:** Closed the current-route baseline. Across 49 matched turns, median
+system size was 87,660 characters and 29 cache records reported zero tokens.
+Distinguish absent provider usage detail from an explicit zero before attributing
+misses. Measure repeated grammar and frequent handling notes before changing
+their tier. P43/P52 own volatile-tail/context work.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p31).
 
@@ -197,7 +203,8 @@ Incremental dirty-set reads seek by event ID when the watermark is within 1,024 
 The full sweep keeps the concept index for ordered paging. On 240,000 synthetic events with 50
 new rows, the dirty-set query took 3.4 → 0.02 ms and returned the same distinct IDs.
 
-**Remaining:** Measure actual scheduler contention and graph growth; define snapshot/event thinning
+**Remaining:** The December census found 7,910 surviving new events over seven days,
+including 3,906 confidence samples. Measure worker-specific contention; define snapshot/event thinning
 and any remaining dirty-work refinements without discarding durable history. P34/P49 own retention
 decisions.
 
@@ -239,9 +246,10 @@ content-free assembly/final-claim traces exist, plus offline hypothesis reportin
 The pilot removes or moves the selected cue by its prompt slot so identical wording in another
 block remains in place. Handling-budget omissions stay visible in the trace.
 
-**Remaining:** Cover eager providers, protect owed/authoritative blocks, allocate complete
-evidence/handling bundles and record actual final inclusion/omissions before learning weights.
-RS1/RS4/RS5 and G6 refine the remaining scope.
+**Remaining:** Cover eager providers, protect owed/authoritative blocks and extend joint
+admission beyond the tested cue families. Complete-entry packing and accepted-only memory
+and concept accounting are covered. RS4/RS5 record the family-specific regressions and
+remaining expression and delivery gaps. RS1 and G6 retain the wider measurement scope.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p43).
 
@@ -262,8 +270,10 @@ all with contention reported as `none`. Those older lines do not say which lane 
 New tick records report worker time and budget deferrals by lane, plus deferrals from the
 global run cap. This will distinguish compute pressure from the other causes of a deferred tick.
 
-**Remaining:** Make shared WorldStore/ConceptStore/cache/SQLite state safe before parallel compute
-drain; do not add concurrency solely to reduce queue counters.
+**4 December:** Closed lane attribution for the observed workload. There were 56 compute
+deferrals and 667 LLM deferrals across 258 logged ticks. All compute deferrals came on
+ticks that spent less than their compute budget. Reopen parallel drain if a delayed
+compute worker measurably hurts turn latency or the freshness its consumer requires.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p46).
 
@@ -288,9 +298,10 @@ Pending surfacing outcomes now use a partial time index. On 240,000 synthetic ro
 957 pending, the pending count took 26.9 → 0.03 ms lifetime and 70.1 → 0.02 ms
 for seven days, with identical counts. This measures the report header query.
 
-**Remaining:** Schedule appropriate ledger retention and fix remaining non-selective aggregates;
-decide transcript/concept-history preservation separately. Bound disk without confusing diagnostics
-with authoritative history.
+**Remaining:** Test retention on a disposable copy. The three ledgers contain 159,894
+rows older than 90 days at the 4 December UTC cutoff. Compare standing, pending outcomes,
+lifetime reports and disk pages before selecting a policy. P34 owns transcript/concept
+history decisions. Remaining non-selective aggregates still need individual measurements.
 
 **Source check:** [surfacing_outcome_store.py](../../app/core/memory/surfacing_outcome_store.py),
 [cue_decision_store.py](../../app/core/memory/cue_decision_store.py),
@@ -301,17 +312,15 @@ with authoritative history.
 
 ## P50. Finish joint handling and content admission
 
-**Status: Partial.**
+**Status: Closed as a duplicate tracker, 4 December.** RS4 owns joint admission
+for additional cue families, P43 owns broader provider arbitration and P31 owns
+the placement decision for frequent handling notes.
 
 **Implemented / available:** Conditional handling has a size budget and frequent emotion notes moved
 into cached T0; essential handling is bundled for the staged pilot.
 The hoist reads one persona snapshot per render and tracks its budget using note lengths
 without repeatedly joining the candidate notes. On a ten-note fixture, it checked file
 timestamps once instead of ten times and took 0.71 → 0.10 ms, with identical rendered text.
-
-**Remaining:** Complete semantics-aware content/handling admission for other providers; decide
-frequent pooled-note placement and avoid admitting unexplained cues. The cap itself is already
-implemented (RS4).
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p50).
 
@@ -328,6 +337,8 @@ implemented (RS4).
 **Status: Partial.**
 
 **Implemented / available:** concept_core_overfetch controls carry-over; the turnover fix is implemented.
+The [shadow comparison](../../docs/concept-integration.md#reviewing-the-t3-concept-selection-pilot)
+now records same-budget alternatives once the updated backend is running.
 
 **Remaining:** Evaluate smaller concept caps and topic-aware carry-over with quality/token/cache
 controls. Historical 29.6-line/8.5k-char figures are snapshots, not current measurements; RS3/RS7
@@ -360,6 +371,8 @@ Both also converged after an edit and an orphan removal.
 P30 owns the separate SQLite mirror load cost.
 The [28 November review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 found one model warmup completion and no paired full-startup measurement.
+The December review found four boot-to-warmup intervals of 5.78–12.30 seconds.
+The logs do not establish cold versus warm state or first usable turn.
 
 ## P54. Share an embedding request between simultaneous cache misses
 
@@ -369,6 +382,17 @@ Closed 28 November. [Ordinary-turn measurements and concurrency regressions](shi
 
 Closed 22 November. [Implementation and paging measurements](shipped/perf.md#p55-topic-paging-on-ordinary-use-clusters).
 
+## P56. Locate the expensive work inside graph candidate gathering
+
+**Status: Ready.** The stage was the largest on all 65 turns in the November
+cohort and all 49 in the December cohort. Its median stayed near 620 ms.
+Use the existing context-stage telemetry to separate core and preference
+selection, cluster reads, activation, evidence and scoring. Keep the parent
+total comparable and measure any residual. Use the same input and store state
+to check that the timers preserve selected IDs, rendered text and model calls.
+Pick an optimization from the breakdown, then compare median and tail before
+and after. P7 retains the separate typed-draft privacy and prewarming decision.
+
 ## P24a. Repair the STT partial-read and recorder-lifetime contracts
 
 **Status: partial.**
@@ -376,8 +400,9 @@ Closed 22 November. [Implementation and paging measurements](shipped/perf.md#p55
 **Implemented / available:** Callback-fed nonblocking partial_text and per-service shutdown/phrase
 reuse exist.
 
-**Remaining:** Add phrase/generation/revision/audio-coverage identity, bound/cancel finalization and
-exercise a real recorder on isolated synthetic audio plus microphone checks.
+**Remaining:** Add phrase/generation/revision/audio-coverage identity, bound/cancel
+finalization and check microphone behavior. The two-phrase real-recorder fixture and
+its earlier offline runs are documented in the December review.
 
 **Source check:** [realtime_stt_service.py](../../app/stt/realtime_stt_service.py),
 [voice_capture_mixin.py](../../app/core/session/voice_capture_mixin.py),
@@ -410,9 +435,9 @@ compare p50/p95 useful-answer onset rather than filler.
 **Implemented / available:** Tiered endpointing exists; capture still uses a 1.5-second
 minimum-start window and 100 ms blocks.
 
-**Remaining:** Separate voiced evidence from elapsed capture time, derive thresholds from frame
-duration and replay short answers/negations/hesitations/noise against premature cuts, not just
-faster endpoint time.
+**Remaining:** Progress reporting already counts voiced frames. Separate voiced evidence
+from elapsed time in the stopping decision, derive thresholds from frame duration, and
+validate short answers, negations, hesitations and noise against premature cuts and endpoint time.
 
 **Source check:** [realtime_stt_service.py](../../app/stt/realtime_stt_service.py),
 [voice_capture_mixin.py](../../app/core/session/voice_capture_mixin.py),
@@ -428,8 +453,8 @@ faster endpoint time.
 **Implemented / available:** WAV finalization calls perform_final_transcription on supplied samples
 without a second VAD feed; partials drive existing speculative retrieval.
 
-**Remaining:** Validate real-recorder two-phrase/PTT/concurrent-interim cancellation and cache
-freshness. In-memory finalization and speculative drafting remain experiments; provisional audio
+**Remaining:** The two-phrase real-recorder fixture exists. Validate PTT/concurrent-interim
+cancellation and cache freshness. In-memory finalization and speculative drafting remain experiments; provisional audio
 must not execute tools, consume cues, write memory or speak.
 
 **Source check:** [realtime_stt_service.py](../../app/stt/realtime_stt_service.py),

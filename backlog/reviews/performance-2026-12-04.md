@@ -1,0 +1,127 @@
+# Performance backlog review, 4 December 2026
+
+The largest measured delay before an ordinary reply is building graph candidates.
+The best storage follow-up is the retention policy for three diagnostic ledgers.
+Both can be investigated independently of the concept-selection shadow trial.
+
+## What the recent turns measured
+
+The window is 2 December 00:00 through 4 December 08:26, Europe/Bratislava,
+end exclusive. Across the six retained app logs there were 49 distinct completed
+turns with context timings and `aborted=0`. All 49 joined to a prompt-cache
+record by turn ID on `deepseek-v4-1-flash-1017-uncensored`.
+
+| Measurement | Median | Scope |
+| --- | ---: | --- |
+| Time to first token | 1,902 ms | 49 completed turns |
+| Prompt assembly | 1,061 ms | Includes context lookup |
+| Context lookup | 875 ms | Includes the stages below |
+| Graph candidates | 619.9 ms | Largest named context stage on all 49 turns |
+| Query embedding | 117.5 ms | Existing turn embedding |
+| Memory candidates / budget selection | 18.6 / 0.1 ms | Separately timed stages |
+| Render and account | 90.0 ms | After selection |
+| Post-turn total / unattributed remainder | 470.8 / 331.0 ms | Ten typed turns that reached the 400 ms reporting threshold |
+
+For P16, subtract the sum of the named post-turn stages from each turn's
+total before taking the median. Embedding-provider time overlaps those
+stages. This does not estimate the median of all post-turns. The earlier
+65-turn cohort also put graph gathering first on every turn, at 623 ms.
+Start with a breakdown inside the existing graph timer. It includes core
+selection, cluster work, relevance and activation, evidence and scoring.
+It cannot attribute 620 ms to any one graph query. [Previous cohort](ordinary-use-checkpoints-2026-11-30.md#p7-and-p16-where-time-went-on-ordinary-turns)
+
+For **P31**, the median was 87,660 system characters and 21,438 actual prompt
+tokens. T0 accounted for a median 55,528 characters and T3 for 19,751.
+T1 and T3 were each the earliest changed tier on 17 turns. Twenty records
+reported positive cached tokens and 29 recorded zero. The client can resolve
+an absent cached-token field to zero. The recorded median of 0% alone cannot
+establish a provider cache regression. Close the current-route baseline.
+Before moving text across tiers, distinguish missing cache detail from a
+reported zero and attribute duplicate text to its block. [Provider usage parsing](../../app/llm/openai_compatible_client.py)
+
+## Worker time and startup
+
+- **P11.** On the actual Ollama route, `baytout3/qwen3.5-uncensored:9b`,
+  ten truncated concept-synthesis answers reached 8,192 completion tokens.
+  One belief-worker answer also truncated. None of the eleven cap warnings
+  carried a thinking-token split. This identifies the worker to test but
+  does not establish reasoning leakage, failure rate, or the right cap.
+  Compare the normal reasoning setting with the provider's alternative on
+  identical fictional source packets. Score valid, source-supported concepts,
+  completion reason and time alongside token counts.
+- **P46.** Close the lane-attribution question and keep parallel compute deferred.
+  The 258 retained lane-specific tick summaries reported 667 LLM deferrals,
+  56 compute deferrals and zero run-cap deferrals. All 56 compute deferrals
+  ended below their compute time budget. Admission checks a worker's estimated
+  duration against remaining time. Parallelism has no measured user-facing
+  benefit here. Revisit if an identified delayed compute worker delays a turn
+  or misses its required freshness. INFO favors deferrals and interrupted ticks.
+  These counts describe the logged ticks, not overall scheduler utilization.
+  [Admission and logging](../../app/core/proactive/idle_worker_scheduler.py)
+- **P53.** Four ordinary restarts yielded 5.78, 8.28, 10.47 and 12.30 seconds
+  from the backend's boot log to the end of model warmup. That interval includes
+  unrelated initialization and excludes time before the boot log. Cache state,
+  first usable turn and isolated index reconciliation were unmeasured. Keep the
+  cold/warm startup validation open.
+
+## Corpus growth and retention
+
+These are read-only SQLite counts. The middle column counts surviving rows
+created from 27 November 00:00 UTC through 4 December 00:00 UTC, end
+exclusive. It measures additions still present at review time rather than
+net growth from two snapshots.
+
+| Table | Rows from the seven-day window | Total at review |
+| --- | ---: | ---: |
+| Surfacing outcomes | 14,180 | 271,454 |
+| Turn prompt blocks | 8,469 | 131,442 |
+| Cue decisions | 2,607 | 41,550 |
+| Concept events | 7,910 | 252,214 |
+| Concepts | 252 | 13,656 |
+| Messages | 455 | 11,827 |
+| Memories | 287 | 6,172 |
+
+**P49** has a concrete first experiment. Of the three diagnostic ledgers,
+159,894 rows predate 5 September 00:00 UTC. That is a count eligible for a
+hypothetical 90-day cutoff, not a byte saving. On a disposable database,
+compare rolling and lifetime reports, concept standing and pending outcomes
+before and after a proposed rollup or expiry. Record what can still be
+answered and measure reclaimed pages. Obtain a retention decision before
+applying any deletion to the live store.
+
+**P32/P34.** Of the 7,910 new concept events, 3,906 were confidence samples.
+Close the current growth census. Keep historical reconstruction, scheduler
+impact and thinning semantics open. **P30** has 6,172 current memories,
+close to its existing 6,200-row mirror benchmark. Revisit resident memory
+or LRU changes when a larger corpus or measured memory pressure warrants it.
+
+## Surfacing and voice
+
+- **P43/P50.** Close the duplicate P50 tracker. The hoist cap and single-read
+  rendering shipped. RS4 now owns the remaining per-family handling work.
+  Research and reflection have exact-fit and one-character-short checks.
+  RS5 covers accepted-only accounting for complete memory and concept entries.
+  P43 still owns eager provider cost, protection of owed replies and coverage
+  beyond those pilots. P31 owns the cost decision for moving frequent notes.
+  [RS4 handling](../personality/reasoning-surfacing.md#rs4-admit-optional-cues-jointly-with-their-handling)
+  and [RS5 accounting](../personality/reasoning-surfacing.md#rs5-commit-t3-accounting-from-complete-final-evidence-bundles).
+- **P52.** The same-budget selection and follow-up comparison is now collecting
+  in shadow mode once the updated backend is running. Keep ordinary quality,
+  alternative caps and provider cache effects open. [Pilot and review method](../../docs/concept-integration.md#reviewing-the-t3-concept-selection-pilot)
+- **P24a/d/h.** The existing two-phrase WebSocket fixture already exercises
+  transcription, a following turn and interruption, including an opt-in real
+  speech variant. Close that fixture task. Phrase identity, concurrent interim
+  cancellation, physical-device behavior and measured recovery remain open.
+  P24c already counts voiced frames for progress. The stopping window still
+  derives its minimum from 100 ms chunks. P24b remains the first voice
+  measurement to do before tuning onset, buffering or model choice.
+  [Earlier real-engine runs](voice-and-worker-architecture-2026-11-25.md#replay-scope)
+  and [capture implementation](../../app/audio/client_mic_source.py).
+- **P26.** Playback-amplitude ownership still depends on mobile viewport size
+  in both the analyser listener and the broadcast handler. Desktop/Tauri
+  owner support and measured lag remain open. [Socket handling](../../web/src/hooks/useAssistantSocket.ts)
+
+The focused rerun covered context budgeting, optional-story prompt admission
+and scripted voice round trips including interruption and waiting. It passed
+124 tests and 45 subtests on disposable data. The two real-speech variants
+were excluded from this run. Their earlier offline results are linked above.
