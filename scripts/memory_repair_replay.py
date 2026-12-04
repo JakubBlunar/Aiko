@@ -40,6 +40,8 @@ def replay_repair(root, embedder, settings, client, route, persona, model):
     for label, opener, answer, expected in (
         ("correction", turn, "I used waxed cotton thread for the fern sketchbook.", fixed),
         ("short", turn, "Waxed cotton thread.", fixed),
+        ("contrast", turn, "Not linen — waxed cotton.", fixed),
+        ("different_contrast", turn, "Not silk — waxed cotton.", original),
         ("confirmation", turn, "Yes.", original),
         ("other_book", turn, "I used waxed cotton thread for the atlas sketchbook.", original),
         ("moved_on", turn, "I'd rather leave that. I finally finished drawing the fox!", original),

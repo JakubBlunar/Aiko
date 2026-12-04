@@ -120,13 +120,26 @@ def test_known_or_sensitive_detail_and_question_about_another_item(env):
     assert repair.original_answers(host._chat_db, row)
 
 
-def test_delivered_contrast_replaces_only_the_named_material(env):
+@pytest.mark.parametrize("reply", ["It was bright blue, not cream.", "Not cream — bright blue.",
+                                  "Not cream, bright blue paper.", "Not cream - bright blue."])
+def test_delivered_contrast_replaces_only_the_named_material(env, reply):
     host, _, target, _, _ = env
     host.delivery_ledger = lambda: SimpleNamespace(
         evidence_for=lambda *_, **__: {"question_delivery": "text_presented"})
     assert ask(env)[0]
-    assert answer(env, "It was bright blue, not cream.")[0]
+    assert answer(env, reply)[0]
     assert host._memory_store.get(target.id).content == OLD.replace("cream", "bright blue")
+
+
+@pytest.mark.parametrize("reply", ["Not ivory — bright blue.", "Not cream — for the other poster.",
+                                  "Not cream — maybe bright blue.", "Not cream — blue or green."])
+def test_contrast_requires_one_matching_old_value_and_one_clear_replacement(env, reply):
+    host, _, target, _, _ = env
+    host.delivery_ledger = lambda: SimpleNamespace(
+        evidence_for=lambda *_, **__: {"question_delivery": "text_presented"})
+    assert ask(env)[0]
+    assert not answer(env, reply)[0]
+    assert host._memory_store.get(target.id).content == OLD
 
 
 def test_low_salience_and_confident_rows_do_not_offer_repairs(env):
@@ -134,3 +147,21 @@ def test_low_salience_and_confident_rows_do_not_offer_repairs(env):
     for fields in ({"salience": .4}, {"salience": .8, "confidence": .9}):
         memory = host._memory_store.update(row.id, **fields)
         assert not repair.offer(memory, "Mira", "Back to my poster.")
+
+
+def test_open_project_keeps_comparisons_and_independent_evidence():
+    def hit(text, *, opened=False, pinned=False):
+        return SimpleNamespace(text=text, detail_open=opened, memory_pinned=pinned, source="memory")
+
+    concert = hit(OLD, opened=True)
+    dinner = hit(OTHER)
+    paint = hit("Mira chose blue paint for the dinner poster.")
+    guest = hit(OTHER.replace("Mira", "Alex"))
+    pinned = hit(OTHER, pinned=True)
+    hits = [concert, dinner, paint, guest, pinned]
+    assert repair.project_scoped_hits(hits, "Back to the concert poster.") == [
+        concert, paint, guest, pinned]
+    for query in ("Compare with the concert poster.", "I have a poster.",
+                  "Any ideas I could reuse for the concert poster?",
+                  "I brought the concert poster and the dinner poster."):
+        assert repair.project_scoped_hits(hits, query) == hits

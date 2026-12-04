@@ -100,8 +100,48 @@ def unresolved_text(row):
     meta = getattr(row, "metadata", None) or {}
     ask = meta.get("memory_repair_ask") or {}
     if ask and ask.get("statement") == row.content and not meta.get("memory_repair"):
-        return f"The original detail {ask['scope']} is still open."
+        detail = _DETAIL.fullmatch(row.content)
+        name = detail["value"].split()[-1] if detail else "detail"
+        return f"The original {name} {ask['scope']} is still open."
     return ""
+
+
+def project_scoped_hits(hits, turn):
+    """Keep adjacent project details available for comparisons and explicit references."""
+    if re.search(r"\b(both|other|compare|compared|comparison|similar|different|between|"
+                 r"ideas?|suggest\w*|examples?|alternatives?|inspiration)\b", turn, re.I):
+        return hits
+    words = " " + " ".join(re.findall(r"[\w'-]+", turn.casefold())) + " "
+
+    def project(statement):
+        scope = statement["scope"].casefold().split()[1:]
+        name = " ".join(scope[1:] if scope[0] in {"my", "the", "a", "an"} else scope)
+        return name, (statement["verb"].lower(), statement["value"].split()[-1].lower(), scope[-1])
+
+    # Require the person to actually name the unresolved project. A match on
+    # its generic noun alone ("sketchbook") cannot identify one of two books.
+    scopes = set()
+    for hit in hits:
+        if hit.detail_open and (statement := _DETAIL.fullmatch(hit.text)):
+            named, key = project(statement)
+            if " " in named and f" {named} " in words:
+                scopes.add((statement["actor"].casefold(), key))
+                scopes.add(("i", key))
+    if not scopes:
+        return hits
+    kept = []
+    for hit in hits:
+        statement = _DETAIL.fullmatch(hit.text) if hit.source in {"memory", "message"} else None
+        if statement:
+            named, key = project(statement)
+            actor = statement["actor"].casefold()
+            if hit.source == "message" and getattr(hit.record, "role", None) != "user":
+                actor = ""
+            if ((actor, key) in scopes and named and f" {named} " not in words
+                    and not hit.memory_pinned):
+                continue
+        kept.append(hit)
+    return kept
 
 
 def original_answers(db, row):
@@ -170,14 +210,20 @@ def _answer_value(old, body, question, delivered):
     value = re.sub(r"^(?:it was|it is|i used) ", "", body, flags=re.I)
     # "It was waxed cotton, not linen" replaces the named material while
     # retaining the rest of the original noun phrase ("thread").
-    contrast = re.fullmatch(r"([\w-]+(?: [\w-]+){0,3}), not ([\w-]+(?: [\w-]+){0,3})",
-                            value, re.I)
+    phrase = r"[\w]+(?:[ -][\w]+){0,3}"
+    contrast = (re.fullmatch(rf"(?P<after>{phrase}), not (?P<before>{phrase})", value, re.I)
+                or re.fullmatch(rf"not (?P<before>{phrase})\s*(?:[,\u2013\u2014]| - )\s*"
+                                rf"(?P<after>{phrase})", value, re.I))
     if contrast:
-        before, after = contrast[2], contrast[1]
+        before, after = contrast["before"], contrast["after"]
+        if re.search(r"\b(for|the|other|on|in|but|never|hers|his|their|and)\b", after, re.I):
+            return ""
         old_value = old["value"]
-        if (old_value.casefold().startswith(before.casefold() + " ")
-                and not re.search(r"\b(i|you|he|she|they|if|no|not|never)\b", after, re.I)):
-            value = after + old_value[len(before):]
+        if not (old_value.casefold() == before.casefold()
+                or old_value.casefold().startswith(before.casefold() + " ")):
+            return ""
+        suffix = old_value[len(before):]
+        value = after if after.casefold().endswith(suffix.casefold()) else after + suffix
     head = old["value"].split()[-1]
     if (re.fullmatch(r"(?:[\w-]+ ){0,3}" + re.escape(head), value, re.I)
             and not re.search(r"\b(?:i|you|he|she|they|my|your|not|no|more|some|another|"

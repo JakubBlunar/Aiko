@@ -129,7 +129,7 @@ _EMOTICON_RE = re.compile(
 # Everything ordinary prose in a user turn does *not* need -- noise from a paste
 # or a broken encode. Except when it's a face, which is why
 # :func:`sanitize_user_text` applies this *between* emoticons, never over them.
-_UNWANTED_PUNCTUATION_RE = re.compile(r"[^\w\s\.,!?;:'\"()\-]")
+_UNWANTED_PUNCTUATION_RE = re.compile(r"[^\w\s\.,!?;:'\"()\-\u2013\u2014]")
 
 
 def sanitize_user_text(text: str) -> str:

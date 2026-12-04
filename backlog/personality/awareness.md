@@ -132,6 +132,14 @@ All eight cases passed with local Qwen 9B at seeds 71 and 97. Eight simulated
 days later Aiko recalled the corrected material or kept an unanswered detail
 open. When the drawing was selected for a show, she could follow that news
 even with the old question available.
+On 5 December two more cases covered a correction starting with the rejected
+material. Rejecting the material in Aiko's question updated the original
+sketchbook. Rejecting a different material left the memory open. A later turn
+about the first book also exposed an incorrect reference to the second book's
+thread, which led to the project-specific recall check. All ten scenarios passed
+at seeds 71 and 97. On the mismatched correction the immediate reply still
+acknowledged the new material, although the store and later recall left the
+project detail unresolved.
 Ordinary conversations can show whether Aiko's timing feels helpful and which
 additional answer phrasings deserve support.
 

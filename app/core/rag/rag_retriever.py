@@ -1219,6 +1219,10 @@ class RagRetriever(RecallReadsMixin):
                 hit.score = max(0.0, hit.score - _REPORTED_OUTCOME_BONUS)
                 hit.memory_context = "Earlier intention with a later source-backed outcome."
         self._drop_deleted_message_hits(merged)
+        if any(hit.detail_open for hit in merged):
+            from app.core.memory.detail_repair import project_scoped_hits
+
+            merged = project_scoped_hits(merged, query_text)
         # Structured meanings have their own source/scope validation in T3.
         # A vector match alone must never expose an expired or different meaning.
         merged = [hit for hit in merged
