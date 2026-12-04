@@ -296,30 +296,15 @@ class TurnRunnerTwoPassTests(unittest.TestCase):
     assembler / Ollama). We exercise the helper directly.
     """
 
-    def setUp(self) -> None:
-        from app.core.session.turn_runner import TurnRunner
-
-        # Build a TurnRunner without real dependencies; we won't call run().
-        self._TurnRunner = TurnRunner
-
     def _make_runner(
         self,
         ollama: Any,
         registry: ToolRegistry,
     ) -> Any:
-        runner = self._TurnRunner.__new__(self._TurnRunner)
-        # Minimal attrs the helper reads.
-        runner._ollama = ollama
-        runner._tool_registry = registry
-        runner._model = "test-model"
-        runner._temperature = 0.7
-        runner._context_window = 4096
-        runner._max_tokens = 512
-        runner._on_tool_call = None
-        runner._on_tool_result = None
-        import threading
-        runner._stop = threading.Event()
-        return runner
+        from app.core.session.turn_runner import TurnRunner
+
+        return TurnRunner(ollama, None, None, model="test-model", temperature=0.7,
+                          context_window=4096, max_tokens=512, tool_registry=registry)
 
     def test_no_tool_calls_leaves_messages_alone(self) -> None:
         from app.llm.ollama_client import OllamaChatResponse
