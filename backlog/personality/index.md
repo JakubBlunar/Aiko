@@ -466,8 +466,6 @@ latest measured delays, completed checks and storage counts.
   incremental synthesis, buffering and interruption recovery. No live mic timing was measured here.
 - [P26](perf.md#p26-lip-sync-rides-the-server-clock-not-the-playback-clock) — **partial**.
   Playback-owner metering covers desktop, Tauri and mobile. Device lag measurement remains open.
-- [P30](perf.md#p30-memory-mirror-reload-and-growth-costs) — **partial**: Streaming load and
-  in-place decay shipped. Evaluate the resident mirror and LRU tradeoff as the corpus grows.
 - [P31](perf.md#p31-audit--trim-the-baseline-system-prompt-25-30k-resting-floor) — **partial**:
   The grammar and handling cost review supports their current tiers. Use new note-size
   receipts to identify worthwhile individual edits.

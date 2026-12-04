@@ -146,7 +146,9 @@ Scripted playback covers owner handoff and mute while samples are arriving.
 
 ## P30. Memory mirror reload and growth costs
 
-**Status: Partial.**
+**Closed 4 December 2026 for the current corpus.** Keep the resident mirror and the
+uncapped tiers. Reopen if process memory comes under pressure or growth makes
+mirror loading a material part of startup.
 
 **Implemented / available:** Tier caps default to zero/no eviction, VectorIndex speeds search/dedupe
 and ANN maintenance exists. SQLite rows stream into the mirror. Decay commits its
@@ -159,8 +161,14 @@ warm mirror load fell from 242 to 96 ms and traced peak load allocation from
 sweeps per build. These timings cover the SQLite mirror and decay, separately
 from Lance reconciliation and application startup.
 
-**Remaining:** Evaluate the resident mirror and LRU tradeoff as the corpus grows.
-The 4 December census counted 6,172 memories, close to the measured fixture size.
+A read-only count at closure found 6,182 memories. In separate processes, a
+normal `MemoryStore` loaded disposable databases with 1,024-dimensional float32
+vectors and short fictional notes. At 6,200 rows the mirror and indexes retained
+78.16 MiB of traced allocations after collection, with a 103.97 MiB load peak.
+At 12,400 rows those figures were 156.34 and 207.12 MiB. These figures cover
+the store in isolation. Process RSS and metadata sizes on the live install can differ.
+An LRU for row objects would still need a searchable representation of the whole
+corpus for cosine search and deduplication. No LRU was deployed or benchmarked.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p30).
 
