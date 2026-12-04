@@ -66,12 +66,13 @@ class _FakeStore:
     def dependents_of(self, cid):
         return list(self._deps.get(int(cid), []))
 
-    def list_by(self, *, status=None, subject=None, kind=None, user_id=None):
+    def list_by(self, *, status=None, subject=None, kind=None, user_id=None, min_confidence=None):
         return [
             c for c in self._concepts.values()
             if (status is None or c.status == status)
             and (subject is None or c.subject == subject)
             and (kind is None or c.kind == kind)
+            and (min_confidence is None or c.confidence >= min_confidence)
         ]
 
     def nearest(self, _vec, *, status="active", subject=None, kind=None,

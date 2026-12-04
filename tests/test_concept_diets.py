@@ -53,12 +53,13 @@ class _FakeStore:
     def __init__(self, concepts):
         self._concepts = {int(c.concept_id): c for c in concepts}
 
-    def list_by(self, *, status=None, subject=None, kind=None, user_id=None):
+    def list_by(self, *, status=None, subject=None, kind=None, user_id=None, min_confidence=None):
         return [
             c for c in self._concepts.values()
             if (status is None or c.status == status)
             and (subject is None or c.subject == subject)
             and (kind is None or c.kind == kind)
+            and (min_confidence is None or c.confidence >= min_confidence)
         ]
 
     def get(self, cid):

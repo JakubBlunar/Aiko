@@ -378,6 +378,7 @@ class ConceptStore:
         subject: str | None = None,
         kind: str | None = None,
         user_id: object = _UNSET,
+        min_confidence: float | None = None,
     ) -> list[Concept]:
         """Active/candidate selection excludes invalid dependencies.
 
@@ -391,6 +392,7 @@ class ConceptStore:
             and (subject is None or c.subject == subject)
             and (kind is None or c.kind == kind)
             and (user_id is _UNSET or c.user_id == user_id)
+            and (min_confidence is None or float(c.confidence) >= min_confidence)
             and (status not in {"active", "candidate"}
                  or self.dependencies.is_viable(c.concept_id))
         ]

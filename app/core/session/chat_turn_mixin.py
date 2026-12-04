@@ -506,6 +506,7 @@ class ChatTurnMixin:
                 "provider_ms": tdict["provider_ms"],
                 "rag_lookup_ms": tdict["rag_lookup_ms"],
                 "context_stage_ms": tdict["context_stage_ms"],
+                "graph_stage_ms": tdict["graph_stage_ms"],
                 "assemble_ms": tdict["assemble_ms"],
                 # P14: tool-pass gate decision + pass cost.
                 "tool_gate_event": tdict["tool_gate_event"],

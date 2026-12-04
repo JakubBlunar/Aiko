@@ -187,6 +187,7 @@ class RelevantContext:
     comparison_report: ComparisonReport | None = None
     recalled_public_bullets: dict[str, str] = field(default_factory=dict, repr=False)
     concept_shadow: Any = field(default=None, repr=False)
+    graph_stage_ms: dict[str, float] = field(default_factory=dict)
 
 
 class ContextBudgetSelector:

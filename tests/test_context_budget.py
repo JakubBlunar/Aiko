@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 import numpy as np
@@ -364,11 +364,12 @@ class _FakeConceptStore:
         return [(c, self._near_score) for c in rows[:k]]
 
     def list_by(self, *, status: str | None = None, kind: str | None = None,
-                subject: object = None, user_id: object = None):
+                subject: object = None, user_id: object = None, min_confidence=None):
         return [
             c for c in self._concepts
             if (status is None or getattr(c, "status", "active") == status)
             and (kind is None or getattr(c, "kind", None) == kind)
+            and (min_confidence is None or c.confidence >= min_confidence)
         ]
 
     def get(self, cid):
@@ -562,8 +563,33 @@ class RegionBuilderTests(unittest.TestCase):
             "graph_candidates", "budget_selection", "render_and_account",
         ])
         self.assertTrue(all(ms >= 0 for ms in region.stage_ms.values()))
+        self.assertIn("core_selection", region.graph_stage_ms)
+        self.assertIn("activation", region.graph_stage_ms)
+        self.assertIn("relevance", region.graph_stage_ms)
+        self.assertTrue(all(ms >= 0 for ms in region.graph_stage_ms.values()))
+        self.assertAlmostEqual(sum(region.graph_stage_ms.values()),
+                               region.stage_ms["graph_candidates"])
         # Only the budgeted subset was marked used (not the whole pool).
         self.assertEqual(len(store.mark_used_calls), 1)
+
+    def test_graph_snapshot_time_is_counted_once_and_shortcuts_start_empty(self):
+        host, _ = self._host()
+        clock = SimpleNamespace(seconds=0.0)
+
+        def read_clusters():
+            clock.seconds += 0.125
+            return []
+
+        host._topic_graph.topic_clusters = read_clusters
+        args = dict(user_text="Tell me about hiking", recent_turns=[], session_key="s1")
+        with patch("app.core.session.inner_life_part1.time",
+                   SimpleNamespace(perf_counter=lambda: clock.seconds)):
+            region = host.build_relevant_context(**args, budget_tokens=2000)
+            skipped = host.build_relevant_context(**args, budget_tokens=0)
+        self.assertEqual(region.graph_stage_ms["cluster_snapshot"], 125.0)
+        self.assertEqual(sum(region.graph_stage_ms.values()), 125.0)
+        self.assertEqual(region.stage_ms["graph_candidates"], 125.0)
+        self.assertEqual(skipped.graph_stage_ms, {})
 
     def test_style_context_filters_before_selection_and_unknown_is_conditional(self):
         host, _ = self._host()

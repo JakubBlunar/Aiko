@@ -1640,6 +1640,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         relevant_context_block = ""
         context_budget_telemetry: dict[str, Any] = {}
         context_stage_ms: dict[str, float] = {}
+        graph_stage_ms: dict[str, float] = {}
         region_concept_trace: dict = {"surfaced": [], "reason": "no_provider"}
         decision_reply = ""
         comparison_report = None
@@ -4256,6 +4257,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # hit/miss/skip event rides back on the region object.
             rag_prefetch_event = getattr(region, "prefetch_event", "skip")
             context_stage_ms = getattr(region, "stage_ms", {}) or {}
+            graph_stage_ms = getattr(region, "graph_stage_ms", {}) or {}
             if current_reply_guidance and getattr(region, "reply_guidance", ""):
                 current_reply_guidance = region.reply_guidance
                 system_parts[reply_guidance_slot] = current_reply_guidance
@@ -4439,6 +4441,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             history_slid=divergence.history_slid,
             rag_lookup_ms=round(rag_lookup_ms, 2),
             context_stage_ms=context_stage_ms,
+            graph_stage_ms=graph_stage_ms,
             assemble_ms=round(
                 (time.perf_counter() - assemble_started_at) * 1000.0, 2,
             ),

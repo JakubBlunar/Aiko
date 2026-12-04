@@ -151,13 +151,17 @@ class PostTurnTimingTests(_Case):
 
     def test_context_stage_timings_reach_live_metrics(self) -> None:
         self.controller._post_turn_inner_life = lambda **_: None
-        telemetry = PromptTelemetry(rag_lookup_ms=22.0, context_stage_ms={"archive_lookup": 18.25})
+        telemetry = PromptTelemetry(
+            rag_lookup_ms=22.0, context_stage_ms={"graph_candidates": 18.25},
+            graph_stage_ms={"core_selection": 18.0, "remaining": 0.25},
+        )
         result = TurnResult(text="ok", reaction="neutral", telemetry=telemetry)
         with patch.object(self.controller._turn_runner, "run", return_value=result):
             self.controller.chat_once_streaming(user_text="hi", mode="typed")
         metrics = self.controller.get_last_metrics()
         self.assertEqual(metrics["rag_lookup_ms"], 22.0)
-        self.assertEqual(metrics["context_stage_ms"], {"archive_lookup": 18.25})
+        self.assertEqual(metrics["context_stage_ms"], {"graph_candidates": 18.25})
+        self.assertEqual(metrics["graph_stage_ms"], {"core_selection": 18.0, "remaining": 0.25})
 
     def test_post_turn_counts_provider_calls_even_if_the_cascade_raises(self) -> None:
         embedder = Embedder(LlmEmbedding(model="stub"), base_url="")

@@ -329,18 +329,15 @@ class ConceptView:
         """
         if self._store is None:
             return []
+        floor = float(min_confidence)
         try:
-            rows = self._store.list_by(
+            out = self._store.list_by(
                 status="active", subject=subject, kind=kind,
+                min_confidence=floor,
             )
         except Exception:
             log.debug("ConceptView.core: list_by failed", exc_info=True)
             return []
-        floor = float(min_confidence)
-        out = [
-            c for c in rows
-            if float(getattr(c, "confidence", 0.0)) >= floor
-        ]
         out.sort(key=_stable_rank)
         if limit is not None:
             out = out[: max(0, int(limit))]

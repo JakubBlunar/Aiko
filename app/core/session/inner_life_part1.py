@@ -1700,6 +1700,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             except Exception:
                 log.debug("shared shorthand context unavailable", exc_info=True)
         record_stage("memory_candidates")
+        graph_stage_ms: dict[str, float] = {}
+        graph_mark = stage_started
+
+        def record_graph_stage(name: str) -> None:
+            nonlocal graph_mark
+            now = time.perf_counter()
+            graph_stage_ms[name] = (now - graph_mark) * 1000.0
+            graph_mark = now
 
         # Clusters + concepts are cold-start gated by graph maturity (L21),
         # matching the retired interest_map / concept blocks.
@@ -1740,6 +1748,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                     key=f"c{cid}",
                 ))
 
+        record_graph_stage("cluster_lookup")
         # L27 always-on core lane: high-confidence concepts (who the user is,
         # what they + Aiko value, how she wants to behave) are pinned so they
         # enrich every turn regardless of cosine to the live query. Which
@@ -1847,6 +1856,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             applicability_state, current_contexts, scope_hint, scope_sources_valid,
         )
 
+        record_graph_stage("surfacing_state")
         snapshot = None
         situation_reader = getattr(self, "conversation_situation_snapshot", None)
         if callable(situation_reader):
@@ -1864,6 +1874,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             user_text, snapshot, owner=owner, db=getattr(self, "_chat_db", None),
         )
         applicability = preferences.applicability
+        record_graph_stage("preferences")
 
         def _habituation(cid: int, floor: float) -> float:
             if not hab_enabled:
@@ -2003,6 +2014,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                         "habituation": round(hab, 4),
                     }
 
+        record_graph_stage("core_selection")
         # Shared per-concept scorer for the turn-relevant + activation lanes:
         # a per-kind blend of context (cosine) + confidence + recency +
         # stability + salience + earned standing, damped by habituation, plus an additive
@@ -2163,6 +2175,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             except Exception:
                 log.debug("concept surfacing: cluster read failed", exc_info=True)
 
+        record_graph_stage("cluster_snapshot")
         activation_map: dict[int, tuple] = {}
         seeds: list[int] = []
         hot_reps: list[int] = []
@@ -2232,6 +2245,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                                 seen_hot.add(rep)
                 except Exception:
                     log.debug("temporal priming skipped", exc_info=True)
+            record_graph_stage("priming")
             if hot_reps or seeds:
                 try:
                     activated = view.activated(
@@ -2245,6 +2259,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                     if cid > 0 and cid not in pinned_ids:
                         activation_map[cid] = (concept, float(strength))
 
+        record_graph_stage("activation")
         seen_concept_ids: set[int] = set(pinned_ids)
         # Gather the cosine neighbours *before* scoring anything, so the L32
         # join below sees the whole candidate set and can run as one query.
@@ -2261,12 +2276,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 cap * int(getattr(ms, "concept_surfacing_overfetch", 5)), 12
             )
             pairs = list(view.relevant(embedding, k=over_fetch))
+            record_graph_stage("relevance")
             extras = self._affective_evidence_hits(
                 view, cluster_cands, topic_clusters,
             )
             if extras:
                 pairs = apply_evidence_cluster_boost(pairs, extras)
 
+        record_graph_stage("affective_evidence")
         # L30a: the tentative register. Fetched here, beside the confident
         # lanes, so its concepts join the single bulk importance read below
         # rather than forcing a second cluster-evidence join.
@@ -2305,6 +2322,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 k=max(hyp_cap * 3, 6),
             )
 
+        record_graph_stage("hypotheses")
         if imp_enabled and imp_strength > 0.0 and (
             pairs or activation_map or hyp_pairs
         ):
@@ -2315,6 +2333,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 topic_clusters=topic_clusters,
             )
 
+        record_graph_stage("importance")
         if pairs:
             for i, (concept, cos) in enumerate(preferences.select(pairs, pinned_ids)):
                 cid = int(getattr(concept, "concept_id", 0))
@@ -2408,6 +2427,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             # of an origin already represented.
             hyp_cands = one_per_origin(hyp_cands)
 
+        record_graph_stage("scoring")
         # L20: prefer the abstraction, not its parts. When a generalization
         # parent is among the candidates at sufficient confidence, drop its
         # child concepts so Aiko speaks the through-line ("builds things that
@@ -2420,9 +2440,11 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         from app.core.session.pattern_context import prepare_arcs
 
         arc_blocks = prepare_arcs(self, concept_cands, user_text, estimate_tokens)
+        record_graph_stage("generalizations_and_arcs")
 
         # ── budgeted selection ──────────────────────────────────────────
         record_stage("graph_candidates")
+        graph_stage_ms["remaining"] = (stage_started - graph_mark) * 1000.0
         selector = ContextBudgetSelector({
             "memory": SourceBudget(
                 floor=int(getattr(ms, "context_budget_memory_floor", 1)),
@@ -2693,6 +2715,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             reason="ok" if text else "empty",
             prefetch_event=prefetch_event,
             stage_ms=stage_ms,
+            graph_stage_ms=graph_stage_ms,
         )
         if mature and view is not None and shadow_enabled:
             from app.core.concepts.selection_shadow import ShadowPool

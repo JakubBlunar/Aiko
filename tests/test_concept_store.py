@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -74,6 +75,22 @@ class RegistryTests(unittest.TestCase):
 
 
 class CrudTests(unittest.TestCase):
+    def test_core_checks_current_support_only_after_confidence_floor(self) -> None:
+        from app.core.concepts.concept_view import ConceptView
+
+        _, store, _ = _build()
+        low, exact, high = (store.add(_c(str(score), confidence=score, status="active"))
+                            for score in (0.69, 0.7, 0.9))
+        view = ConceptView(store)
+        store.dependencies.records[high] = []
+        with patch.object(store.dependencies, "is_viable",
+                          wraps=store.dependencies.is_viable) as checked:
+            self.assertEqual([c.concept_id for c in view.core(min_confidence=0.7)], [exact])
+            self.assertEqual([call.args[0] for call in checked.call_args_list], [exact, high])
+        del store.dependencies.records[high]
+        self.assertEqual([c.concept_id for c in view.core(min_confidence=0.7)], [high, exact])
+        self.assertEqual([c.concept_id for c in store.list_by(status="active")], [low, exact, high])
+
     def test_add_get_and_ids(self) -> None:
         _, store, _ = _build()
         cid = store.add(_c("enjoys systems", confidence=0.7))

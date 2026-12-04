@@ -125,3 +125,29 @@ The focused rerun covered context budgeting, optional-story prompt admission
 and scripted voice round trips including interruption and waiting. It passed
 124 tests and 45 subtests on disposable data. The two real-speech variants
 were excluded from this run. Their earlier offline results are linked above.
+
+## P56 paired graph measurement
+
+The instrumented prompt assembler ran on a disposable SQLite database with
+13,656 fictional concepts, including 1,280 active rows and 482 candidates.
+Those two groups had seeded 1,024-dimensional vectors and a dependency on
+a fictional memory. The fixture used scripted retrieval and embedding and a
+small topic graph. It exercised the normal concept store, live support checks,
+prompt budgeting and rendering. Its simplified evidence and cluster distribution
+limit what it can say about ordinary latency.
+
+The initial profile identified seven core reads per build. They validated
+support for rows below the requesting kind's confidence floor. The revised
+read checks that existing floor first. A follow-up profile counted 557 support
+checks across the build, down from 887. Support is reevaluated on each read.
+
+| Warm stage, milliseconds | Previous median | Revised median | Previous p95 | Revised p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Core selection | 31.80 | 19.12 | 41.50 | 26.52 |
+| All graph candidates | 37.15 | 24.38 | 51.00 | 33.76 |
+
+The two read orders alternated on identical state for 31 timed assemblies each
+after warm-up. P95 uses the nearest rank. Full messages, the concept surfacing
+trace and the single embedding call matched across both arms and a reference
+assembly using the previous region builder. Neither arm called a chat model.
+Ordinary-turn results will be available from the new log field after restart.

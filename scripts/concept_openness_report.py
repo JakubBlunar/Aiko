@@ -147,6 +147,7 @@ class _RowStore:
         status: str | None = None,
         subject: str | None = None,
         kind: str | None = None,
+        min_confidence: float | None = None,
     ) -> list[Concept]:
         return [
             c
@@ -154,6 +155,7 @@ class _RowStore:
             if (status is None or c.status == status)
             and (subject is None or c.subject == subject)
             and (kind is None or c.kind == kind)
+            and (min_confidence is None or c.confidence >= min_confidence)
         ]
 
     def cluster_evidence_for(self, concept_ids) -> dict[int, set[int]]:

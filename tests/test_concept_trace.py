@@ -31,8 +31,8 @@ class _StoreStub:
     def __init__(self, concepts: list[SimpleNamespace]) -> None:
         self._concepts = concepts
 
-    def list_by(self, *, status: str, subject: str, kind: str):
-        return list(self._concepts)
+    def list_by(self, *, status: str, subject: str, kind: str, min_confidence=0.0):
+        return [c for c in self._concepts if c.confidence >= min_confidence]
 
     def evidence_of(self, concept_id: int):
         # L9 supporting-grounding resolves evidence edges; the trace tests

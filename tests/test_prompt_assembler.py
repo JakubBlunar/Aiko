@@ -626,7 +626,9 @@ class PromptAssemblerBudgetTests(unittest.TestCase):
         def _provider(**kw: object) -> RelevantContext:
             seen["degrade_level"] = int(kw.get("degrade_level", -1))  # type: ignore[arg-type]
             return RelevantContext(
-                text="Relevant context: she likes sushi.", stage_ms={"query_embedding": 16.125},
+                text="Relevant context: she likes sushi.",
+                stage_ms={"query_embedding": 16.125, "graph_candidates": 2.5},
+                graph_stage_ms={"core_selection": 2.125, "remaining": 0.375},
             )
 
         with _TempDb() as db:
@@ -641,7 +643,10 @@ class PromptAssemblerBudgetTests(unittest.TestCase):
                 aggressive=False,
             )
             self.assertGreater(telem_normal.rag_tokens, 0)
-            self.assertEqual(telem_normal.as_dict()["context_stage_ms"], {"query_embedding": 16.12})
+            self.assertEqual(telem_normal.as_dict()["context_stage_ms"],
+                             {"query_embedding": 16.12, "graph_candidates": 2.5})
+            self.assertEqual(telem_normal.as_dict()["graph_stage_ms"],
+                             {"core_selection": 2.12, "remaining": 0.38})
             self.assertEqual(seen["degrade_level"], 0)
 
             msgs_aggr, telem_aggr = assembler.assemble_with_budget(

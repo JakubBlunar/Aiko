@@ -1087,6 +1087,7 @@ class PromptTelemetry:
     prefix_changed_by_tier: dict[str, int] = field(default_factory=dict)
     history_diverged_at: int = -1
     history_slid: int = 0
+    graph_stage_ms: dict[str, float] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -1126,6 +1127,7 @@ class PromptTelemetry:
             },
             "rag_lookup_ms": round(float(self.rag_lookup_ms), 2),
             "context_stage_ms": {name: round(ms, 2) for name, ms in self.context_stage_ms.items()},
+            "graph_stage_ms": {name: round(ms, 2) for name, ms in self.graph_stage_ms.items()},
             "assemble_ms": round(float(self.assemble_ms), 2),
             # P1: per-turn embed budget.
             "embed_calls": int(self.embed_calls),

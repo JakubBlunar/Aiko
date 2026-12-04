@@ -384,14 +384,17 @@ Closed 22 November. [Implementation and paging measurements](shipped/perf.md#p55
 
 ## P56. Locate the expensive work inside graph candidate gathering
 
-**Status: Ready.** The stage was the largest on all 65 turns in the November
-cohort and all 49 in the December cohort. Its median stayed near 620 ms.
-Use the existing context-stage telemetry to separate core and preference
-selection, cluster reads, activation, evidence and scoring. Keep the parent
-total comparable and measure any residual. Use the same input and store state
-to check that the timers preserve selected IDs, rendered text and model calls.
-Pick an optimization from the breakdown, then compare median and tail before
-and after. P7 retains the separate typed-draft privacy and prewarming decision.
+**Status: Implemented, awaiting ordinary turns.** The stage was the largest
+on all 65 turns in November and all 49 in the December review, at roughly
+620 ms median in both cohorts. `graph_stage_ms` now breaks down the same parent
+interval. Core selection applies its confidence threshold before checking source
+dependencies, while every qualifying row still passes the live support gate.
+
+On the [paired fictional benchmark](../reviews/performance-2026-12-04.md#p56-paired-graph-measurement),
+median graph time went from 37.2 to 24.4 ms with the same rendered messages,
+selection trace and embedding-call count. After restart, check the largest child
+stage and median and tail of the parent across ordinary turns. The effect on
+the historical 620 ms is open. P7 owns typed-draft prewarming.
 
 ## P24a. Repair the STT partial-read and recorder-lifetime contracts
 

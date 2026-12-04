@@ -103,6 +103,16 @@ lookup, prefetch lookup, the shared query embedding, memory and graph candidates
 budget selection, and rendering with surfacing accounting. A prebuilt prompt
 carries timings from when its context was built.
 
+`graph_stage_ms` breaks down the existing `context_stage_ms["graph_candidates"]`
+interval in the same log and last-response diagnostics. The consecutive wall-clock
+intervals cover cluster lookup, standing and other surfacing state, preference setup,
+core selection, cluster snapshot, temporal priming, activation, relevance, affective
+evidence, hypotheses, importance, scoring, and preparation of generalizations and
+arcs. Core selection and scoring include any preference projection they perform.
+`remaining` measures the tail to the parent timer's endpoint. Compare the child
+times with the parent before rounding. Adding them to the parent double-counts
+graph work. A shortcut that bypasses the graph returns an empty breakdown.
+
 If the shared query embedding fails, memory recall skips that request for
 the turn when it would use the same embedder. A different recall embedder
 can still run, and a subsequent turn can retry the original route.

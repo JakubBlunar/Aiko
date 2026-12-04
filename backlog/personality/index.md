@@ -449,8 +449,8 @@ tracks startup and embedding measurements.
 The [4 December review](../reviews/performance-2026-12-04.md) covers the
 latest measured delays, completed checks and storage counts.
 
-- [P56](perf.md#p56-locate-the-expensive-work-inside-graph-candidate-gathering) — **ready**.
-  Split the roughly 620 ms graph candidate stage before optimizing it.
+- [P56](perf.md#p56-locate-the-expensive-work-inside-graph-candidate-gathering) — **awaiting ordinary turns**.
+  Graph stage timers and confidence filtering before source checks shipped. Measure the live breakdown.
 - [P7](perf.md#p7-typed-mode-prefetch-parity-with-voice) — **open**: Add bounded cancellable
   typed-draft prewarm with explicit privacy/opt-out behavior. Composing status alone is not draft
   prefetch.
