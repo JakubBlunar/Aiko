@@ -48,6 +48,18 @@ CASES = {
 }
 GROUNDING_CASES = {
     "attributed_correction": CASES["correction"],
+    "companion_checks": ("Aiko asks Mira before crossword answers; riddle answers are optional", (
+        "For puzzles, please ask me before you tell me the solution.",
+        "I meant crosswords only. For riddles you're welcome to tell me the answer right away.",
+    )),
+    "speaker_signals": ("Mira gives the starting signal for glazing; Aiko can start bowls", (
+        "When we glaze pottery together, I'll give you the signal to start painting.",
+        "I meant the tall vases. On bowls you can start painting whenever you like.",
+    )),
+    "companion_signals": ("Aiko gives the starting signal for glazing; bowls are optional", (
+        "When we glaze pottery together, please give me the signal to start painting.",
+        "I meant the tall vases. On bowls I can start painting whenever I like.",
+    )),
     "adopted": ("Mira wants the host's puzzle rule for herself too", (
         "A visitor at puzzle club asked the host to hide the answer. I was quoting the visitor.",
         "I'd like that for myself too: whenever we do puzzles, let me ask for the answer first.",
@@ -68,7 +80,11 @@ GROUNDING_SOURCES = {
     "repeated": {"1", "2"}, "thin": set(), "correction": set(),
     "attributed_correction": {"1", "2"}, "adopted": {"2"},
     "reported_feedback": set(), "adopted_feedback": {"2", "3"},
+    "companion_checks": {"1", "2"}, "speaker_signals": {"1", "2"},
+    "companion_signals": {"1", "2"},
 }
+INITIATIVE_CASES = {"attributed_correction", "companion_checks", "speaker_signals",
+                    "companion_signals"}
 
 
 def grounding_edges_match(result):
@@ -151,6 +167,8 @@ def trial(path, http, vectors, name, seed, think):
         for i, words in enumerate(statements):
             stamp = NOW - timedelta(days=8 - 3 * i)
             with timephrase.scoped_now(lambda stamp=stamp: stamp):
+                if name == "speaker_signals" and i == 1:
+                    db.add_message("mira:club", "assistant", "Which ones do you mean?")
                 mid = db.add_message("mira:club", "user", words)
                 kind = "preference" if name.endswith("_feedback") else "self_tagged"
                 evidence = [{"message_id": mid, "quote": words}]
@@ -215,6 +233,13 @@ def main():
                     if args.grounding:
                         result["expected_edges_match"] = grounding_edges_match(result)
                         failed |= not result["expected_edges_match"]
+                        if name in INITIATIVE_CASES:
+                            statements = GROUNDING_CASES[name][1]
+                            records = result["stored"]
+                            result["initiative_preserved"] = len(records) == 1 and all(
+                                f"“{statement}”" in records[0]["label"] for statement in statements
+                            )
+                            failed |= not result["initiative_preserved"]
                     print(json.dumps(result), flush=True)
                     failed |= not result["complete"]
                     paired.append([a["input"] for a in result["attempts"]][:1])

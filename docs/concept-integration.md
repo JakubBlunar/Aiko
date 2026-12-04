@@ -347,10 +347,21 @@ turn consisting of an indirect request and an explicit quotation attribution
 can also be refused by the writer, including when a preceding turn is present.
 The source checks still apply to every cited memory.
 
+For a short direct request followed by an explicit scope clarification, synthesis
+can offer the two notes as a pair. It checks full-turn citations against the
+original user messages in the same conversation. They must be adjacent or
+separated by a short scope question. When the proposer chooses this pair as the
+whole basis of a boundary, the writer rechecks the receipts and attributes the
+two quotations in order. This preserves who initiates, who responds and what
+the exception allows. Relative-time text and partial receipts use the ordinary
+proposer. An existing boundary with different wording goes through reconsideration
+if this pair would otherwise reinforce it.
+
 Use `python -m scripts.concept_worker_reasoning_replay --grounding` to inspect
 the proposed and stored boundaries for fictional reports, adoptions and
 corrections. The exit status checks completion, storage and required memory
-edges. Read the stored label and rationale to check who initiates an action.
+edges. The initiative cases also verify the original request and clarification
+in the stored label. Read the other labels and rationales for semantic fit.
 
 Use `python -m scripts.concept_dialogue_replay --review` to test the separate
 speaker and scope reviewer on fixed fictional claims. Use `--review-generated`

@@ -332,8 +332,13 @@ class ConceptSynthesisWorker(
                 "speaker witnessed it or shares the trait.",
             )
 
-        return ProposerContext(call_llm=call, user_name=user_name or "the user",
-                               assistant_name=assistant_name)
+        from app.core.concepts.dialogue_evidence import boundary_clarifications
+
+        return ProposerContext(
+            call_llm=call, user_name=user_name or "the user", assistant_name=assistant_name,
+            boundary_clarifications=lambda notes: boundary_clarifications(
+                self._memory_store, notes, user_name or "The speaker"),
+        )
 
     # ── idle worker protocol ──────────────────────────────────────────
 
@@ -3400,6 +3405,16 @@ class ConceptSynthesisWorker(
         ):
             stats["dependency_source_changed"] = stats.get("dependency_source_changed", 0) + 1
             return
+        if proposal.clarified_wording:
+            from app.core.concepts.dialogue_evidence import boundary_clarifications
+
+            pairs = boundary_clarifications(
+                self._memory_store, [self._memory_store.get(int(i)) for _, i in proposal.evidence],
+                self._resolve_name(self._user_name_provider, "The speaker"))
+            if proposal.clarified_wording not in pairs.values():
+                stats["dependency_source_changed"] = stats.get("dependency_source_changed", 0) + 1
+                return
+            proposal.label, proposal.rationale = proposal.clarified_wording
         if proposal.kind == "communication_style" and proposal.supersedes_id is not None:
             from app.core.concepts.concept_applicability import context_names, scope_key
 
@@ -3761,6 +3776,9 @@ class ConceptSynthesisWorker(
         ):
             # A reviewed premise can still exist in history. Repeating it must
             # neither update the belief nor supply wording for a relabel.
+            return
+        if proposal.clarified_wording and concept.label != proposal.label:
+            self._defer_proposal(proposal, "uncertain_match")
             return
         if proposal.kind == "generalization":
             depth = self._generalization_proposal_depth(proposal)

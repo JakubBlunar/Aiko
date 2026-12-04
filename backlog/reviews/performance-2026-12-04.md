@@ -113,12 +113,34 @@ source. Passing the same words through inline memory admission identified the
 speaker. Both resulting concepts cited the original and the correction, limited
 the rule to crosswords and allowed immediate riddle answers.
 
-**Open wording issue.** Both corrected labels still said to ask Mira before
+**Wording issue observed in this run.** Both corrected labels still said to ask Mira before
 revealing the solution. Mira asked to initiate that exchange herself. One
 rationale also treated respecting the drummer's request as support for Mira's
 own preference, although Mira's two personal notes independently supported the
 guide. Check action direction and the role of context in the rationale on a
 fresh domain before treating source links as a measure of wording fidelity.
+
+### Who initiates a clarified request
+
+Before the change both seeds saved “Ask Mira” for the crossword request that
+said “let me ask”. Reversing just that clause to “ask me” produced the same
+direction in the stored label. In an intermediate replay, asking the model to
+write the first actor before the label improved one case and reversed a pottery
+signal in another.
+
+The final reasoning-off worker replay used ten fictional histories at seeds 71
+and 97 on the same local 9B model. All 20 completed and passed their storage and
+evidence checks. In eight direction trials, the stored label retained both
+original clauses. Mira could initiate the question or ask Aiko to check first.
+In the pottery cases either participant could give the start signal for tall
+vases, with a different permission for bowls. One case included a scope question
+between the request and its correction. The four report-only trials still
+stored no personal boundary, and the four adoption trials stored one.
+
+Close the reproduced action-direction case for short, verified request and
+clarification pairs. Long exchanges and indirect summaries still depend on the
+proposer. Ordinary-use prevalence and motives added to unrelated rationales
+remain separate questions.
 
 ## Corpus growth and retention
 

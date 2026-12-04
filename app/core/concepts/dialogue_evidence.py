@@ -176,6 +176,75 @@ def possible_report_count(memories):
     return len(roots)
 
 
+_CLARIFICATION = re.compile(
+    r"^(?:I meant (?!to\b)|(?:that|this) only applies to |to clarify[, :])", re.I,
+)
+_SCOPE_QUESTION = re.compile(
+    r"(?:which (?:ones?|part|kind|cases?) (?:do you mean|did you mean)|"
+    r"which ones?|in which cases|does that apply (?:everywhere|to all of them))\?", re.I,
+)
+_DIRECT_REQUEST = re.compile(
+    r"^(?:(?:when|whenever|while|for|during|before|after|on|in)\b[^.!?,;]{1,80},\s*)?"
+    r"(?:please\b|let me\b|wait (?:for|until)\b|check with me\b|"
+    r"I(?: will|['’]ll)\b[^.!?;]*?\byou\b)[^.!?;]*[.!]?$", re.I,
+)
+
+
+def boundary_clarifications(store, memories, speaker):
+    """Resolve short, directly linked request/clarification pairs in the offered notes."""
+    sources = {}
+    corrections = []
+    for memory in memories:
+        report = _single_report(memory) if memory else None
+        if not report or not report[1]:
+            continue
+        mid, citations = report
+        # Two summaries of the same turn do not identify a unique source pair.
+        if mid in sources:
+            sources[mid] = None
+            continue
+        sources[mid] = (memory, citations)
+        if any(_CLARIFICATION.match(str(c.get("quote") or "")) for c in citations):
+            corrections.append(mid)
+    if not corrections or len(sources) < 2:
+        return {}
+    turns, previous = _load_turns(store._get_conn(), sources)
+    valid = {}
+    for mid, source in sources.items():
+        if source:
+            memory, citations = source
+            try:
+                _exchange(memory, [mid], citations, turns, previous)
+            except ValueError:
+                continue
+            words = turns[mid]["content"]
+            if (turns[mid]["role"] == "user" and any(c["quote"] == words for c in citations)
+                    and len(words) <= 160 and not timephrase.has_relative_deictic(words)
+                    and not re.search(r'[\r\n"“”<>\[\]]', words)):
+                valid[mid] = (memory.id, words)
+    # A short scope question keeps the first request in focus. A substantive
+    # intervening message can introduce another referent for "I meant ...".
+    clarifiers = {previous[mid] for mid in corrections if mid in previous
+                  and (turn := turns.get(previous[mid])) and turn["role"] == "assistant"
+                  and _SCOPE_QUESTION.fullmatch(turn["content"].strip())}
+    before_question = _load_turns(store._get_conn(), clarifiers)[1] if clarifiers else {}
+    pairs = {}
+    for last in corrections:
+        first = previous.get(last)
+        first = before_question.get(first, first)
+        if last not in valid or first not in valid:
+            continue
+        m1, request = valid[first]
+        m2, clarification = valid[last]
+        if not _CLARIFICATION.match(clarification) or not _DIRECT_REQUEST.fullmatch(request):
+            continue
+        pairs[m1, m2] = (
+            f'{speaker} said “{request}” and clarified “{clarification}”',
+            f'The request in memory [{m1}] is qualified by {speaker} in memory [{m2}].',
+        )
+    return pairs
+
+
 _BARE_REPLY = re.compile(
     r"(?:yes|yeah|yep|exactly|only then|that's right)(?:[, ]+(?:only then|exactly))?[.! ]*",
     re.I,

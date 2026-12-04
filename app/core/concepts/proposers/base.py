@@ -81,6 +81,7 @@ class CandidateProposal:
     supersedes_id: int | None = None
     # Server-selected source fingerprints, frozen before the proposer runs.
     dependency_revisions: Any = None
+    clarified_wording: tuple[str, str] | None = None
 
 
 @dataclass(slots=True)
@@ -150,6 +151,9 @@ class ProposerContext:
     # name the people involved instead of "the user" / "the AI companion".
     user_name: str = "the user"
     assistant_name: str = "Aiko"
+    boundary_clarifications: Callable[
+        [Sequence[Any]], dict[tuple[int, int], tuple[str, str]]
+    ] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -759,6 +763,13 @@ def propose_boundary(
             "Keep a reported speaker's role out of the person's own guide. Give a motive "
             "only if the speaker supplied one."
         )
+    pairs = (ctx.boundary_clarifications(memories)
+             if subject == "user" and ctx.boundary_clarifications else {})
+    if pairs:
+        sections.append("Requests clarified by the same speaker. Evaluate each pair as one "
+                        "current guide. For a relevant pair cite BOTH memory IDs together:\n"
+                        + "\n".join(f"- memories [{a}, {b}]: {label}"
+                                    for (a, b), (label, _) in pairs.items()))
     user = "\n\n".join(sections)
 
     raw = ctx.call_llm(system, user)
@@ -782,6 +793,11 @@ def propose_boundary(
         )
         if not reps and not mids:
             continue
+        if any((earlier in mids) != (later in mids) for earlier, later in pairs):
+            continue
+        wording = None
+        if not reps and len(mids) == 2:
+            wording = pairs.get(tuple(mids)) or pairs.get(tuple(reversed(mids)))
         evidence = [("cluster", str(r)) for r in reps]
         evidence += [("memory", str(i)) for i in mids]
         rationale = str(item.get("rationale") or "").strip()
@@ -803,6 +819,7 @@ def propose_boundary(
                     subject=subject,
                     evidence_model="set",
                     reinforces_id=reinforces,
+                    clarified_wording=wording,
                 )
             )
             continue
@@ -825,6 +842,7 @@ def propose_boundary(
                 kind="boundary",
                 subject=subject,
                 evidence_model="set",
+                clarified_wording=wording,
             )
         )
     return proposals
