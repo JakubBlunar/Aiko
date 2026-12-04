@@ -66,6 +66,7 @@ from app.core.conversation.clarification_reply import (
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
 from app.core.conversation.reference_reply import REFERENCE_GAP
+from app.core.memory.detail_repair import offered_question
 from app.core.conversation.media_thread import (
     album_reply_guidance, album_reply_sources, bookmark_reply_guidance, check_media_completion,
 )
@@ -4460,6 +4461,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             },
             decision_reply=decision_reply,
             recalled_reference_gap=REFERENCE_GAP in relevant_context_block,
+            repair_question=offered_question(long_arc_callback_block, system_prompt),
             lookup_sources=saved_lookup_passages(
                 knowledge_grounding_block, getattr(region, "recalled_public_bullets", {}) or {},
                 idle_seeds_block, attempt.claims.values(),

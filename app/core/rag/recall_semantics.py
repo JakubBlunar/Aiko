@@ -22,10 +22,16 @@ def recall_context(memory):
     from app.core.memory.plan_reports import report_annotation
     from app.core.memory.pursuit_evidence import context
 
-    observation = (getattr(memory, "metadata", None) or {}).get("observation")
+    meta = getattr(memory, "metadata", None) or {}
+    observation = meta.get("observation")
+    repair = ""
+    if meta.get("memory_repair_ask"):
+        repair = ("Detail clarified by their reply." if meta.get("memory_repair") else
+                  "You already asked about this uncertain detail. Leave it open and follow "
+                  "their lead; asking for the same detail again would repeat your question.")
     earlier = isinstance(observation, dict) and observation.get("earlier_context") is True
     return " ".join(part for part in (
-        answer_context(memory), context(memory), report_annotation(memory),
+        repair, answer_context(memory), context(memory), report_annotation(memory),
         observation_context(memory) if earlier else "",
     ) if part)
 

@@ -574,6 +574,13 @@ class CuePoolMixin:
             policy = self._policy_for(row.cue_type)
             if policy is None:
                 continue
+            if row.cue_type == "long_arc_callback" and row.payload.get("repair_revision"):
+                from app.core.memory.detail_repair import record_ask
+
+                if (not record_ask(self, row, assistant_message_id)
+                        and (saved := store.get(row.id)) and saved.state == "surfaced"):
+                    store.expire(row.id, evidence="repair_not_asked")
+                continue
             whole_turn = policy.match_scope == MATCH_SCOPE_TURN
             if whole_turn and row.embedding is not None and turn_vec_provider is not None:
                 if turn_vec is None:
@@ -869,6 +876,16 @@ class CuePoolMixin:
         for row in rows:
             asked_session = row.payload.get("asked_session_id")
             if asked_session and asked_session != getattr(self, "session_key", None):
+                continue
+            if row.cue_type == "long_arc_callback" and row.payload.get("repair_revision"):
+                from app.core.memory.detail_repair import settle
+
+                if not user_message_id or user_message_id <= row.payload.get("asked_message_id", 0):
+                    continue
+                if settle(self, row, user_message_id):
+                    self._mark_cue_used(store, row, evidence="memory_repaired")
+                else:
+                    store.expire(row.id, evidence="repair_left_open")
                 continue
             if row.cue_type == "concept_hypothesis":
                 # H7: the hypothesis resolver owns this type for the whole

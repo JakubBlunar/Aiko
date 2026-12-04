@@ -146,6 +146,8 @@ def observation_context(memory):
 def earlier_observation_current(memory, store):
     """Before recalling an earlier qualifier, recheck both ends of the receipt."""
     meta = getattr(memory, "metadata", None) or {}
+    if not receipt_sources_current(meta.get("memory_repair"), store):
+        return False
     value = meta.get("observation")
     if not isinstance(value, dict) or value.get("earlier_context") is not True:
         return True
@@ -188,6 +190,8 @@ def _ordinary_facet_scope(metadata):
 def longitudinal_sources_current(memory, store, _seen=None):
     """Verify preserved quotes against SQLite before using enriched evidence."""
     metadata = getattr(memory, "metadata", None) or {}
+    if not receipt_sources_current(metadata.get("memory_repair"), store):
+        return False
     answer = metadata.get("hypothesis_answer")
     if metadata.get("catchphrase_evidence") is not None:
         if not receipt_sources_current(metadata["catchphrase_evidence"], store):

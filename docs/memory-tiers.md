@@ -78,6 +78,25 @@ mentioning it. Offering it uses the usual callback cooldown and session cap.
 A released archive cue must qualify again for the new turn and its saved source
 revision must still be current. The archive tier itself does not change.
 
+### Asking about an uncertain detail
+
+When a conversation returns to a practical project, the long-arc callback can
+offer Aiko one question about a detail that would help with it. For example, if
+someone wants to match an old binding, Aiko can ask which thread they used.
+The candidate must be a personal, unpinned memory with confidence below 0.5
+and salience of at least 0.65. The initial scope covers a single choice or
+action on a named project. Sensitive contexts and details already answered in
+the original message are excluded. The usual callback age, cooldown and
+session limits apply. Aiko decides whether to ask or follow the conversation.
+
+An asked question is linked to the exact memory revision and assistant message.
+A clear answer on the next turn can confirm or replace the detail in that
+record. A short answer such as “yes” needs evidence that the question reached
+the person. A complete answer can identify the action and project itself.
+The updated record retains the question, answer and prior wording. If the
+person is unsure, describes a similar project, or moves on, the detail stays
+open. The callback remembers that Aiko already asked, including across sessions.
+
 ### Promotion / demotion rules
 
 Run by `MemoryPromotionWorker`

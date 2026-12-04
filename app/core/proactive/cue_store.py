@@ -407,8 +407,18 @@ class CueStore:
             (STATE_SURFACED, _stamp(now)),
         )
 
-    def mark_asked(self, cue_id: int, *, now: datetime | None = None) -> bool:
+    def mark_asked(self, cue_id: int, *, now: datetime | None = None,
+                   references: dict[str, Any] | None = None) -> bool:
         """Aiko raised the subject; the cue now waits on an answer."""
+        if references is not None:
+            conn = self._conn()
+            with conn:
+                updated = conn.execute(
+                    "UPDATE cue_pool SET state=?, ask_count=ask_count+1, last_asked_at=?, "
+                    "payload=json_patch(payload, ?) WHERE id=? AND user_id=? AND state=?",
+                    (STATE_AWAITING, _stamp(now), _encode_payload(references), cue_id,
+                     self._user_id, STATE_SURFACED))
+            return bool(updated.rowcount)
         return self._update(
             cue_id,
             "state = ?, ask_count = ask_count + 1, last_asked_at = ?",

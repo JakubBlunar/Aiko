@@ -150,14 +150,13 @@ tracks startup and embedding measurements.
   badge/link. Metadata existence is not end-to-end citation coverage.
 - [F11](awareness.md#f11-relevance-driven-memory-resurrection-latent-recall-from-the-archive) —
   **replay-tested**: Topic-return archive callbacks use relevance and source checks.
-  Ordinary-use frequency and coordination with the future F15 repair producer remain open.
+  Remains open for callback frequency in ordinary conversations. F15 shares its pacing.
 - [F12](awareness.md#f12-attributable-user-side-memory-retention-credit) — **partial**: Design
   attributable user-side retention credit and decide tiers-disabled recording. Shared following-turn
   engagement is not item-level usefulness; coordinate H34/RS9.
 - [F15](awareness.md#f15-memory-repair-requests----admit-the-hole-instead-of-getting-vaguer) —
-  **open**: Nominate low-stakes degraded-but-important memories, ask once, capture a source-linked
-  answer and refresh the right row. Share F11 cadence and exclude sensitive losses. The old claim
-  that L32 is unbuilt is stale.
+  **implemented for practical details**. Aiko can ask once and update the
+  source-linked memory from a clear answer. Observe timing and phrasing in ordinary use.
 
 ### Shared moments and boundaries
 

@@ -79,6 +79,11 @@ def retry_current(payload, store, now, owner):
     row = store.get(payload["memory_id"])
     if not current(row, store, now, owner):
         return False
+    if payload.get("repair_revision"):
+        from app.core.memory.fact_check_queue import claim_revision
+
+        if claim_revision(row) != payload["repair_revision"]:
+            return False
     if not revision:
         # Older pool entries did not verify an archive nomination.
         return getattr(row, "tier", None) != "archive"

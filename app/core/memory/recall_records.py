@@ -22,7 +22,7 @@ def source_ids(row):
     ids += [c.get("message_id") for c in (meta.get("admission") or {}).get("evidence", [])
             if isinstance(c, dict)]
     for key in ("observation", "claim_fidelity", "moment_evidence", "image_evidence",
-                "hypothesis_answer", "catchphrase_evidence"):
+                "hypothesis_answer", "catchphrase_evidence", "memory_repair"):
         ids += [c.get("message_id") for c in (meta.get(key) or {}).get("sources", [])
                 if isinstance(c, dict)]
     ids += [c.get("message_id") for c in (meta.get("reflective_derivation") or {}).get(
@@ -60,7 +60,7 @@ def source_state(row, store=None, db=None, user_id=None):
                     return "changed"
     return "receipts_present" if any(meta.get(key) for key in (
         "admission", "observation", "claim_fidelity", "moment_evidence", "image_evidence",
-        "hypothesis_answer", "reflective_derivation", "pursuit_evidence",
+        "hypothesis_answer", "reflective_derivation", "pursuit_evidence", "memory_repair",
     )) else "untracked"
 
 
@@ -74,11 +74,12 @@ def _event_fields(stamp, precision):
 
 
 def memory_record(row, *, store=None, db=None, user_id=None):
+    from app.core.memory.detail_repair import unresolved_text
     from app.core.memory.observation_receipts import facet_scope
 
     record = {
         "source": "memory", "memory_id": int(row.id), "kind": row.kind,
-        "text": row.content, "revision": reference_revision(row),
+        "text": unresolved_text(row) or row.content, "revision": reference_revision(row),
         **asdict(memory_origin(row)),
         "provenance": getattr(row, "provenance", "inferred"),
         "created_at": getattr(row, "created_at", None),

@@ -123,7 +123,7 @@ def recalled_report(memory, store):
     if (getattr(memory, "kind", "") not in {"event", "fact", "self", "self_tagged"}
             or meta.get("content_versions") or meta.get("follow_through")
             or meta.get("contextual_relation") or meta.get("pursuit_evidence")
-            or meta.get("hypothesis_answer")):
+            or meta.get("hypothesis_answer") or meta.get("memory_repair_ask")):
         return None
     fidelity = meta.get("claim_fidelity") or {}
     if (not isinstance(fidelity, dict) or fidelity.get("basis") != "reported"

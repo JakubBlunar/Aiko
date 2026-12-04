@@ -1034,6 +1034,7 @@ class PromptTelemetry:
     album_sources: tuple[str, ...] = field(default=(), repr=False)
     lookup_sources: tuple[tuple[str, str], ...] | None = field(default=None, repr=False)
     recalled_reference_gap: bool = field(default=False, repr=False)
+    repair_question: str = field(default="", repr=False)
     comparison_report: ComparisonReport | None = field(default=None, repr=False)
     comparison_assessed: bool = False
     story_read: bool = False

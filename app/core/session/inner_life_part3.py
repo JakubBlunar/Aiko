@@ -874,7 +874,19 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             note_decline(self, "long_arc_callback", REASON_TOPIC_MISS)
             return ""
 
+        from app.core.memory import detail_repair
+
         recent_ids = lac.load_recent_ids(kv_get)
+        memory_store = getattr(self, "_memory_store", None)
+        if memory_store is not None:
+            closest = lac.select(candidates)
+            closest_row = memory_store.get(closest.memory_id) if closest else None
+            if closest_row and (detail_repair.leave_alone(closest_row, user_text or "")
+                                or closest.memory_id in recent_ids
+                                and (closest_row.metadata or {}).get("memory_repair_ask")):
+                # Skipping the already-asked detail in favour of a similar
+                # object's callback can reopen the very same question.
+                return ""
         pick = lac.select(candidates, exclude_ids=recent_ids)
         if pick is None:
             # Everything topical was called back recently.
@@ -882,7 +894,14 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             return ""
 
         try:
-            block = lac.render_block(
+            source = memory_store.get(pick.memory_id) if memory_store is not None else None
+            if detail_repair.leave_alone(source, user_text or ""):
+                return ""
+            repair = detail_repair.offer(source, self.user_display_name, user_text or "")
+            if repair and (self._cue_pool_store() is None
+                           or detail_repair.original_answers(self._chat_db, source)):
+                return ""
+            block = detail_repair.render(repair) if repair else lac.render_block(
                 pick, user_display_name=self.user_display_name, now=now,
             )
         except Exception:
@@ -903,6 +922,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 "kind": pick.kind,
                 "snippet": lac.snippet(pick.content),
                 "archive_revision": pick.archive_revision,
+                **(repair or {}),
                 "cosine": round(pick.cosine, 3),
                 "age_days": round(pick.age_days, 1),
             },

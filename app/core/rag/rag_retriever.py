@@ -986,6 +986,9 @@ class RagRetriever(RecallReadsMixin):
                                 h.score += _provenance_penalty(mem_provenance)
                                 h.memory_provenance = mem_provenance
                                 h.memory_origin = memory_origin(mem)
+                                if (getattr(mem, "metadata", None) or {}).get("memory_repair_ask"):
+                                    from app.core.memory.detail_repair import unresolved_text
+                                    h.detail_open = unresolved_text(mem)
                                 h.has_report_receipt = has_report_receipt(mem)
                                 if mem.kind in public_knowledge.KINDS:
                                     h.memory_context = public_knowledge.source_label(mem)
@@ -2009,10 +2012,13 @@ class RagRetriever(RecallReadsMixin):
             last_used_at=mem.last_used_at,
             use_count=int(mem.use_count),
         )
+        from app.core.memory.detail_repair import unresolved_text
+
         return RagHit(
             source="memory",
             score=float(score),
             record=record,
+            detail_open=unresolved_text(mem),
             memory_tier=getattr(mem, "tier", None),
             expansion=bool(expansion),
             has_report_receipt=has_report_receipt(mem),

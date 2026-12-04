@@ -923,6 +923,18 @@ class TurnRunner:
                              if self._max_tokens > 0 else 320,
                              "prompt_cache_key": session_key}, stop_event=self._stop)
                 aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+            repair = getattr(telemetry, "repair_question", "")
+            if (isinstance(repair, str) and repair and not assessment and not decision_reply
+                    and not aborted and not tool_calls
+                    and not any(m.get("images") for m in messages)):
+                from app.core.memory.detail_repair import choose_reply
+
+                assessment = choose_reply(
+                    self._ollama, messages, repair, model=self._model, stop_event=self._stop,
+                    options={"temperature": self._temperature, "num_ctx": self._context_window,
+                             "num_predict": min(self._max_tokens, 384)
+                             if self._max_tokens > 0 else 384, "prompt_cache_key": session_key})
+                aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
             recalled_gap = getattr(telemetry, "recalled_reference_gap", False) is True
             if (not decision_reply and not assessment and not aborted
                     and (tool_calls or recalled_gap)

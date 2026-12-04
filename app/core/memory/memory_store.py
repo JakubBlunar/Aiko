@@ -1427,6 +1427,11 @@ class MemoryStore:
 
                 if claim_revision(mem) != expected_claim_revision:
                     return None
+                if metadata and "memory_repair" in metadata:
+                    from app.core.memory.observation_receipts import receipt_sources_current
+
+                    if not receipt_sources_current(metadata["memory_repair"], self):
+                        return None
             new_content = mem.content
             if content is not None:
                 cleaned = str(content).strip()

@@ -298,7 +298,7 @@ def format_block(
     digest_lines = []
     now = timephrase.utcnow()
     for index, hit in enumerate(hits):
-        text = (hit.text or "").strip()
+        text = (getattr(hit, "detail_open", "") or hit.text or "").strip()
         if (getattr(hit.record, "kind", "") in {"shared_term", "strategy"}
                 and getattr(hit, "memory_provenance", "") != "validated_pattern"):
             continue

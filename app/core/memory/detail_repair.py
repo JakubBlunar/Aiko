@@ -1,0 +1,221 @@
+"""One optional check of a concrete, uncertain detail on a returning activity."""
+from __future__ import annotations
+
+import json
+import logging
+import re
+
+from app.core.concepts.hypothesis_expression import direct_questions
+from app.core.conversation.delivery import QUESTION_RECEIPTS, question_delivery
+from app.core.infra import timephrase
+from app.core.memory.fact_check_queue import claim_revision
+from app.core.memory.memory_origin import memory_origin
+from app.core.memory.shared_shorthand import source_receipt
+from app.core.rag.archive_callback import current
+
+# A single editable noun phrase, with its owner, action and purpose kept intact.
+# Complex episodes and personal losses are outside this repair lane.
+_DETAIL = re.compile(
+    r"(?P<actor>[\w'-]+) (?P<verb>used|chose|picked|packed|preferred) "
+    r"(?P<value>[\w'-]+(?: [\w'-]+){0,4}?) (?P<scope>(?:for|on|in) "
+    r"[\w'-]+(?: [\w'-]+){0,9})[.!]?", re.I)
+_PRACTICAL = re.compile(
+    r"\b(?:sketchbooks?|notebooks?|drawings?|paintings?|posters?|prints?|albums?|collages?|"
+    r"quilts?|costumes?|patterns?|pottery|models?|recipes?|bakes?|recordings?|demos?|"
+    r"mixes|playlists?|gardens?|planters?|layouts?|animations?|renders?|prototypes?)\b", re.I)
+_SENSITIVE = re.compile(
+    r"\b(?:death|died|late|lost|loss|grie\w*|funeral|memorial|bereav\w*|illness|diagnos\w*|"
+    r"hospital|therapy|medicat\w*|abuse|trauma\w*|divorce|miscarriage|private|secret|"
+    r"debt|password|treatment|cancer|addiction|injur\w*|surgery)\b", re.I)
+_UNCERTAIN = re.compile(r"\b(?:maybe|perhaps|probably|either|or|possibly|guess|think|unsure|"
+                        r"might|sometimes|unless|except|if|instead|not sure|don't know)\b", re.I)
+_PREFIX = "Optional memory check: "
+
+
+def offer(row, display_name, turn):
+    if row is None or row.kind not in {"fact", "event", "preference"}:
+        return None
+    meta = row.metadata or {}
+    origin = memory_origin(row)
+    if (row.confidence >= .5 or row.salience < .65 or row.pinned or meta.get("memory_repair_ask")
+            or origin.subject != "user" or origin.domain != "conversation"
+            or origin.mode not in {"observation", "declaration"}
+            or any(meta.get(key) for key in ("follow_through", "contextual_relation",
+                                             "observation", "moment_evidence", "image_evidence"))
+            or not _PRACTICAL.search(row.content)
+            or _SENSITIVE.search(row.content + " " + turn) or _UNCERTAIN.search(row.content)):
+        return None
+    match = _DETAIL.fullmatch(row.content)
+    if (not match or match["actor"].casefold() != display_name.casefold()
+            or re.search(r"\b(and|but|although|because|without|instead)\b", row.content, re.I)):
+        return None
+    return {"repair_revision": claim_revision(row), "source_id": f"repair:{row.id}",
+            "question": f"Was it {match['value']} you {match['verb']} {match['scope']}?",
+            "detail": match["value"], "scope": match["scope"]}
+
+
+def render(spec):
+    return (_PREFIX + spec["question"] + "\nYou are unsure of this detail. "
+            "Ask only if its answer would help them now. If they already supplied it or moved on, "
+            "leave the question alone and follow their story.")
+
+
+def offered_question(block, prompt):
+    return (block.splitlines()[0][len(_PREFIX):]
+            if block.startswith(_PREFIX) and block in prompt else "")
+
+
+def choose_reply(client, messages, question, *, model, options, stop_event):
+    contract = ('Decide whether the optional memory check is worth asking now. Return JSON: '
+                '{"ask": true} to ask that question once, or {"ask": false, "reply": "..."} '
+                'to give your natural conversational reply and leave the old detail alone. '
+                'A change of subject, a detail already supplied or a sensitive moment favors '
+                'following their story.')
+    head, *rest = messages
+    try:
+        raw = "".join(client.chat_stream(
+            [{**head, "content": head["content"] + "\n\n" + contract}, *rest],
+            model=model, options=options, format_json=True, stop_event=stop_event,
+            surface="memory_repair_choice"))
+        if stop_event.is_set() or client.last_usage.done_reason != "stop":
+            return ""
+        fields = json.loads(raw)
+        if fields.get("ask") is True:
+            return question
+        if fields.get("ask") is False and isinstance(fields.get("reply"), str):
+            return fields["reply"].strip()
+    except Exception:
+        logging.getLogger(__name__).debug("Memory check decision unavailable", exc_info=True)
+    return ""
+
+
+def asked_question(payload, text):
+    # An unrelated question about today's project can share all its nouns.
+    # Only the historical check chosen for this exact row can bind a fragment.
+    return next((q for q in direct_questions(text)
+                 if q.casefold() == payload["question"].casefold()), "")
+
+
+def unresolved_text(row):
+    meta = getattr(row, "metadata", None) or {}
+    ask = meta.get("memory_repair_ask") or {}
+    if ask and ask.get("statement") == row.content and not meta.get("memory_repair"):
+        return f"The original detail {ask['scope']} is still open."
+    return ""
+
+
+def original_answers(db, row):
+    source = db.get_message_row(row.source_message_id) if row.source_message_id else None
+    old = _DETAIL.fullmatch(row.content)
+    if source and source.role == "user" and source.session_id == row.source_session and old:
+        return any(_answer_value(old, sentence, "", False)
+                   for sentence in re.split(r"(?<=[.!?])\s+", source.content))
+    return False
+
+
+def leave_alone(row, turn):
+    if row is None:
+        return False
+    meta = row.metadata or {}
+    return (bool(meta.get("memory_repair_ask") and not meta.get("memory_repair")) or
+            row.confidence < .5 and bool(_SENSITIVE.search(row.content + " " + turn)))
+
+
+def record_ask(host, cue, assistant_id):
+    db, store = host._chat_db, host._memory_store
+    message = db.get_message_row(assistant_id) if assistant_id else None
+    if not message or message.role != "assistant" or message.session_id != host.session_key:
+        return False
+    question = asked_question(cue.payload, message.content)
+    if not question:
+        return False
+    ask = {"question": question, "scope": cue.payload["scope"],
+           "session_id": message.session_id, "message_id": message.id,
+           "cue_id": cue.id, "competing": len(direct_questions(message.content)) != 1}
+    row = store.get(cue.payload["memory_id"])
+    if not row:
+        return False
+    ask["statement"] = row.content
+    if (row.metadata or {}).get("memory_repair_ask") == ask:
+        saved = row
+    else:
+        saved = store.update(row.id, expected_claim_revision=cue.payload["repair_revision"],
+                             metadata={"memory_repair_ask": ask}, metadata_merge=True)
+    if saved is None:
+        return False
+    pool = host._cue_pool_store()
+    return pool.mark_asked(cue.id, references={"asked_session_id": message.session_id,
+                                               "asked_message_id": message.id,
+                                               "asked_revision": claim_revision(saved)})
+
+
+def _answer_value(old, body, question, delivered):
+    # A complete self-report can identify the object itself, including when a
+    # second question was asked. A fragment depends on one delivered question.
+    body = body.strip().rstrip(".!").strip()
+    body = re.sub(r"^(?:actually|no|yes|yep|yeah)[, ]+", "", body, flags=re.I)
+    if _UNCERTAIN.search(body) or _SENSITIVE.search(body):
+        return ""
+    full = _DETAIL.fullmatch(body)
+    if full:
+        if (full["actor"].casefold() == "i" and full["verb"].casefold() == old["verb"].casefold()
+                and full["scope"].casefold() == old["scope"].casefold()):
+            return full["value"]
+        return ""
+    if not delivered:
+        return ""
+    if body.casefold() in {"yes", "yep", "yeah", "exactly", "that's right"}:
+        return old["value"] if old["value"].casefold() in question.casefold() and not re.search(
+            r"\b(or|not|what|which|why|how)\b", question, re.I) else ""
+    value = re.sub(r"^(?:it was|it is|i used) ", "", body, flags=re.I)
+    # "It was waxed cotton, not linen" replaces the named material while
+    # retaining the rest of the original noun phrase ("thread").
+    contrast = re.fullmatch(r"([\w-]+(?: [\w-]+){0,3}), not ([\w-]+(?: [\w-]+){0,3})",
+                            value, re.I)
+    if contrast:
+        before, after = contrast[2], contrast[1]
+        old_value = old["value"]
+        if (old_value.casefold().startswith(before.casefold() + " ")
+                and not re.search(r"\b(i|you|he|she|they|if|no|not|never)\b", after, re.I)):
+            value = after + old_value[len(before):]
+    head = old["value"].split()[-1]
+    if (re.fullmatch(r"(?:[\w-]+ ){0,3}" + re.escape(head), value, re.I)
+            and not re.search(r"\b(?:i|you|he|she|they|my|your|not|no|more|some|another|"
+                              r"about|like|love|need|buy|bought|found|saw|want|have|got)\b",
+                              value, re.I)):
+        return value[0].lower() + value[1:]
+    return ""
+
+
+def settle(host, cue, user_message_id):
+    store, db = host._memory_store, host._chat_db
+    row = store.get(cue.payload["memory_id"])
+    if not current(row, store, timephrase.utcnow(), host._user_id):
+        return False
+    ask = (row.metadata or {}).get("memory_repair_ask", {})
+    if ask.get("cue_id") != cue.id or claim_revision(row) != cue.payload.get("asked_revision"):
+        return False
+    answer = db.get_message_row(user_message_id) if user_message_id else None
+    if not answer or answer.role != "user" or answer.session_id != ask["session_id"]:
+        return False
+    previous = db.get_messages_before(answer.session_id, before_id=answer.id, limit=1)
+    if (not previous or previous[0].id != ask["message_id"] or previous[0].role != "assistant"
+            or asked_question(cue.payload, previous[0].content) != ask["question"]):
+        return False
+    delivery = question_delivery(host, ask["message_id"], ask["question"])
+    delivered = not ask["competing"] and delivery.get("question_delivery") in QUESTION_RECEIPTS
+    old = _DETAIL.fullmatch(row.content)
+    value = _answer_value(old, answer.content, ask["question"], delivered) if old else ""
+    if not value:
+        return False
+    content = row.content[:old.start("value")] + value + row.content[old.end("value"):]
+    receipt = {"version": 1, "target_id": row.id, "prior_revision": cue.payload["repair_revision"],
+               "sources": [source_receipt(previous[0], ask["question"]),
+                           source_receipt(answer, answer.content)]}
+    embedding = host._embedder.embed(content) if content != row.content else None
+    if content != row.content and embedding is None:
+        return False
+    return store.update(row.id, expected_claim_revision=cue.payload["asked_revision"],
+                        content=content, embedding=embedding, confidence=max(row.confidence, .8),
+                        metadata={"memory_repair": receipt}, metadata_merge=True,
+                        provenance="stated") is not None

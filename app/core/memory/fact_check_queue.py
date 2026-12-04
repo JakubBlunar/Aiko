@@ -45,9 +45,12 @@ def claim_revision(memory):
 
     row = SimpleNamespace(**memory) if isinstance(memory, dict) else memory
     meta = getattr(row, "metadata", None) or {}
-    return revision_hash([memory_revision(row), bool(getattr(row, "pinned", False)),
-                          getattr(row, "tier", ""), getattr(row, "confidence", None),
-                          meta.get("question"), meta.get("resolved_at"), meta.get("flags")])
+    fields = [memory_revision(row), bool(getattr(row, "pinned", False)),
+              getattr(row, "tier", ""), getattr(row, "confidence", None),
+              meta.get("question"), meta.get("resolved_at"), meta.get("flags")]
+    if "memory_repair_ask" in meta:
+        fields.append(meta["memory_repair_ask"])
+    return revision_hash(fields)
 
 
 @dataclass(frozen=True)

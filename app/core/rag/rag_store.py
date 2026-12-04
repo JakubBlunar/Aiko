@@ -213,6 +213,7 @@ class RagHit:
     # ANN similarity before salience and later ranking adjustments. Bounded
     # candidate pools can apply different relevance floors to the same search.
     search_similarity: float | None = None
+    detail_open: str = ""
 
     @property
     def text(self) -> str:

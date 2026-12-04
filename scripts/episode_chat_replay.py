@@ -310,6 +310,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=53)
     parser.add_argument("--archive-return", action="store_true")
+    parser.add_argument("--memory-repair", action="store_true")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
@@ -351,7 +352,12 @@ def main():
             with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
                   timephrase.scoped_now(lambda: moment),
                   patch("app.llm.ollama_client.requests.post", chat_post)):
-                if args.archive_return:
+                if args.memory_repair:
+                    from scripts.memory_repair_replay import replay_repair
+
+                    cases = replay_repair(root, embedder, settings, client, route, persona,
+                                          config.model)
+                elif args.archive_return:
                     cases = replay_archive(root, embedder, settings, client, route, persona,
                                            config.model)
                 else:

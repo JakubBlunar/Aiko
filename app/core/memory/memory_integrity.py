@@ -151,10 +151,16 @@ def rewrite_metadata(memory, metadata, *, at, curated=False):
     result["content_versions"] = versions
     origin = memory_origin(memory)
     mode = origin.mode
+    writer = "manual_edit" if curated else "content_rewrite"
+    if result.get("memory_repair") and not (memory.metadata or {}).get("memory_repair"):
+        writer = "memory_repair"
+    elif result.get("memory_repair_ask"):
+        result.pop("memory_repair", None)
+        result.pop("memory_repair_ask", None)
     if not curated and mode in {"observation", "declaration"}:
         mode = "interpretation"
     result["memory_origin"] = asdict(MemoryOrigin(
-        origin.subject, mode, "manual_edit" if curated else "content_rewrite", origin.domain,
+        origin.subject, mode, writer, origin.domain,
     ))
     if not curated and isinstance(result.get("admission"), dict):
         result["admission"] = {**result["admission"], "reason": "derived_rewrite"}

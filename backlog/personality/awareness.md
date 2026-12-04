@@ -84,7 +84,7 @@ nominated it for a callback. All six normal-turn checks passed across seeds 71
 and 97. [Replay](../../scripts/episode_chat_replay.py).
 
 **Remaining:** Observe callback frequency across ordinary conversations. F15
-memory repair can share the pacing when its separate producer is implemented.
+memory repair now shares this pacing. F11 stays open for real conversations.
 
 **Source check:** [post_turn_helpers_mixin.py](../../app/core/session/post_turn_helpers_mixin.py),
 [rag_retriever.py](../../app/core/rag/rag_retriever.py),
@@ -120,21 +120,20 @@ Closed 22 November. [Item-level review and retention decision](shipped/awareness
 
 ## F15. Memory repair requests -- admit the hole instead of getting vaguer
 
-**Status: Open implementation.**
+**Status:** Implemented for low-confidence, single-detail practical memories.
+Aiko can use the existing callback opportunity to check one detail. If she
+asks, the exact memory retains the question across sessions. A clear answer
+updates that record and links both messages. An uncertain or unrelated answer
+leaves the detail open. [Current behavior](../../docs/memory-tiers.md#asking-about-an-uncertain-detail).
 
-**Implemented / available:** Retrieval computes faded/uncertain state; answer-capture patterns and
-L32 importance already exist.
-
-**Remaining:** Nominate low-stakes degraded-but-important memories, ask once, capture a
-source-linked answer and refresh the right row. Share F11 cadence and exclude sensitive losses. The
-old claim that L32 is unbuilt is stale.
-
-**Source check:** [rag_retriever.py](../../app/core/rag/rag_retriever.py),
-[knowledge_gap_extractor.py](../../app/core/memory/knowledge_gap_extractor.py),
-[memory_decay_worker.py](../../app/core/memory/memory_decay_worker.py),
-[memory_store.py](../../app/core/memory/memory_store.py),
-[inner_life_part2.py](../../app/core/session/inner_life_part2.py),
-[idle_gap_resolver.py](../../app/core/conversation/idle_gap_resolver.py).
+The [fictional replay](../../scripts/memory_repair_replay.py) follows two
+similar sketchbooks through the decision, the next answer, and later recall.
+All eight cases passed with local Qwen 9B at seeds 71 and 97. Eight simulated
+days later Aiko recalled the corrected material or kept an unanswered detail
+open. When the drawing was selected for a show, she could follow that news
+even with the old question available.
+Ordinary conversations can show whether Aiko's timing feels helpful and which
+additional answer phrasings deserve support.
 
 ## Moved out of the active queue
 
