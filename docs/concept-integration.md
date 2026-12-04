@@ -486,6 +486,16 @@ about that unresolved request, the reply can ask what the user originally wanted
 Questions about the current plan still have access to the current evidence.
 This lookup adds no history to the always-on concept prompt.
 
+The communication-style synthesizer can learn a short, explicit request for a
+named activity directly from a reported preference. It can select the new
+memory and, for a change, identify the earlier concept it replaces. The writer
+checks the original user message, its revision, the activity and the evidence
+of a change. The concept quotes the request so that the action and speaker
+survive paraphrasing. Two similar instructions for different activities can
+coexist. Partial quotes, multi-clause conditions and dated rules still use
+the proposer's usual evidence and applicability checks. Memory deduplication
+also preserves a distinct reported correction when the two notes sound alike.
+
 Tests cover admission, actual budget selection/rendering, consolidation refusal,
 drift preservation, lifecycle detector wiring, explicit correction, future start
 and expiry, and eight deterministic corpus contrasts. They are not model-level

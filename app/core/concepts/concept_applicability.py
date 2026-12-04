@@ -93,13 +93,25 @@ def reported_preference_current(memory: Any, memories: Any, db: Any, user_id: st
                for source in fidelity["sources"])
 
 
-def style_quote_supported(memory: Any, quote: str) -> bool:
+def style_quote_source(memory: Any, quote: str) -> str:
+    """Find the speaker's literal wording even when the stored note is a paraphrase."""
+    if not isinstance(quote, str) or not quote:
+        return ""
+    content = str(getattr(memory, "content", "") or "")
     fidelity = reported_preference_receipt(memory)
     if fidelity is None:
-        return True
-    span = r"(?<!\w)" + re.escape(" ".join(quote.casefold().split())) + r"(?!\w)"
-    return any(re.search(span, " ".join(source["quote"].casefold().split()))
-               for source in fidelity["sources"])
+        return content if quote in content else ""
+    span = r"(?<!\w)" + re.escape(quote) + r"(?!\w)"
+    for source in fidelity["sources"]:
+        if re.search(span, source["quote"]):
+            return source["quote"]
+    # Older scopes cited the note's literal capitalization and whitespace.
+    if quote in content:
+        span = r"(?<!\w)" + re.escape(" ".join(quote.casefold().split())) + r"(?!\w)"
+        if any(re.search(span, " ".join(s["quote"].casefold().split()))
+               for s in fidelity["sources"]):
+            return content
+    return ""
 
 
 def parse_applicability(value: Any, memories: dict[int, Any]) -> dict[str, Any] | None:
@@ -117,8 +129,7 @@ def parse_applicability(value: Any, memories: dict[int, Any]) -> dict[str, Any] 
             memory is None
             or not isinstance(quote, str)
             or not 4 <= len(quote) <= 160
-            or quote not in content
-            or not style_quote_supported(memory, quote)
+            or not style_quote_source(memory, quote)
             or _NONASSERTION.search(content)
         ):
             raise ValueError("unsupported qualifier")
@@ -142,7 +153,7 @@ def parse_applicability(value: Any, memories: dict[int, Any]) -> dict[str, Any] 
                     + re.escape(name) + r"\s*(?:[,;:.!?]|$)", quote, re.I,
                 ):
                     return None
-                content = str(memory.content)
+                content = style_quote_source(memory, quote)
                 prefix = content[: content.find(quote)].rstrip()
                 negative = bool(
                     re.search(r"\b(unless|except|not|never)\b", quote, re.I)
@@ -319,15 +330,15 @@ def scope_sources_valid(scope: Any, memories: Any) -> bool:
     for citation in citations:
         row = memories.get(citation.get("memory_id"))
         if (row is None or not asserted_style_source(row)
-                or citation.get("quote", "") not in row.content
-                or not style_quote_supported(row, citation.get("quote", ""))
+                or not style_quote_source(row, citation.get("quote", ""))
                 or (citation.get("source_revision")
                     and citation["source_revision"] != memory_revision(row))):
             return False
-        if scope.get("occasion"):
+        fidelity = reported_preference_receipt(row)
+        if fidelity or scope.get("occasion"):
             from app.core.memory.observation_receipts import receipt_sources_current
 
-            evidence = (row.metadata or {}).get("moment_evidence")
+            evidence = fidelity or (row.metadata or {}).get("moment_evidence")
             if not evidence or not receipt_sources_current(evidence, memories):
                 return False
     return True

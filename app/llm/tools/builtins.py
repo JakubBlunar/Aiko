@@ -83,7 +83,9 @@ class RecallTool:
                 "Search Aiko's long-term notebook for things she should "
                 "remember. Use this when the user asks 'do you remember...', "
                 "'what did I say about...', or you need to ground a reply "
-                "in something specific the user shared earlier. Results retain subjects, source "
+                "in something specific the user shared earlier. For the original versus revised "
+                "instruction for an activity, recall_concept can trace the change. "
+                "Results retain subjects, source "
                 "meaning and recorded/event dates. Relevance score is not confidence. Read "
                 "omitted memory text with inspect_memory; never infer its missing qualification. "
                 "Unavailable or partial search does not establish absence."
@@ -248,7 +250,9 @@ class RecallConceptTool:
         return ToolSchema(
             name="recall_concept",
             description=(
-                "Explain WHY Aiko thinks/feels/believes something -- pull up "
+                "Recall what the user originally wanted or later changed for an activity, "
+                "with the two source messages when linked. Also explain WHY Aiko "
+                "thinks/feels/believes something -- pull up "
                 "one higher-order concept she has formed (a trait, value, or "
                 "pattern) together with its interpretation ('rationale'), the "
                 "memories that support it, the topic areas it spans, AND the "

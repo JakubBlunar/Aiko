@@ -163,7 +163,7 @@ def test_actual_extractor_round_trip_preserves_receipts_and_rejects_stale_queued
         model = _FakeOllama([json.dumps({"memories": [value]})])
         model.supports_open_object_schema = supports_compact
         worker = MemoryExtractor(db, store, _FakeEmbedder(), model, model="fake",
-                                 min_window_messages=1)
+                                 min_window_messages=1, context_window=lambda: 8192)
         assert worker.extract_for_session("s") == 1
         saved = store.list_recent()[0]
         assert saved.metadata["observation"]["context"]["quote"] == "when I was tired"

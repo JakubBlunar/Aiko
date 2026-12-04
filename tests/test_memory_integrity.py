@@ -47,6 +47,20 @@ def test_true_duplicate_still_dedupes(store):
     assert store.count() == 1
 
 
+def test_changed_preference_survives_similarity_and_repeat(store):
+    def remember(content, quote):
+        return add(store, content, kind="preference", metadata={"claim_fidelity": {
+            "basis": "reported", "sources": [{"role": "user", "quote": quote}],
+        }})
+
+    original = remember("Robin prefers spoken directions.", "For walks, give me spoken directions.")
+    quote = "For walks, show me the map instead."
+    change = remember("Robin prefers directions on a map.", quote)
+    assert original.id != change.id
+    assert remember("Robin prefers directions on a map.", quote) is None
+    assert store.count() == 2
+
+
 @pytest.mark.parametrize(("first", "second", "count"), [
     ("Robin repairs Aiko's violin case.", "Aiko repairs Robin’s violin case.", 2),
     ("Robin sent Jules a card.", "Jules sent Robin a card.", 2),

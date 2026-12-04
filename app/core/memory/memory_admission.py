@@ -66,6 +66,12 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     """
     rows = list(rows)
     context_rows = tuple(context_rows)
+    if writer == "extractor":
+        from app.core.memory.request_wording import original_change_wording
+
+        quote = original_change_wording(candidate, rows, session_key)
+        if quote:
+            candidate = {**candidate, "content": f"{user_name} asked: {quote}"}
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,
                              lookup_turn=lookup_turn)

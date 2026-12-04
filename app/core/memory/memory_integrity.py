@@ -7,6 +7,7 @@ from app.core.memory.memory_origin import MemoryOrigin, memory_origin
 from app.core.memory.participant_observation import (
     participant_source_current, participants_allow_merge,
 )
+from app.core.memory.request_wording import CHANGE
 
 
 def merge_source_key(memory):
@@ -33,6 +34,21 @@ def participant_survivor_current(store, memory_id, committed_key):
             and participant_source_current(survivor, store))
 
 
+def _preference_change(memory):
+    if getattr(memory, "kind", "") != "preference":
+        return ()
+    fidelity = (getattr(memory, "metadata", None) or {}).get("claim_fidelity") or {}
+    if not isinstance(fidelity, dict) or fidelity.get("basis") != "reported":
+        return ()
+    sources = fidelity.get("sources")
+    if not isinstance(sources, list):
+        return ()
+    return tuple(s["quote"].strip().casefold() for s in sources
+                 if isinstance(s, dict) and s.get("role") == "user"
+                 and isinstance(s.get("quote"), str)
+                 and CHANGE.search(s["quote"]))
+
+
 def compatible_memories(first, second, *, consolidation=False):
     a, b = memory_origin(first), memory_origin(second)
     if a.subject == "unknown" or b.subject == "unknown":
@@ -42,6 +58,8 @@ def compatible_memories(first, second, *, consolidation=False):
     if consolidation and a.mode not in {"observation", "declaration", "world_fact"}:
         return False
     if getattr(first, "provenance", "inferred") != getattr(second, "provenance", "inferred"):
+        return False
+    if _preference_change(first) != _preference_change(second):
         return False
     from app.core.memory.observation_receipts import facet_scope
 

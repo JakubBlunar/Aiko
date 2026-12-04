@@ -19,7 +19,7 @@ def _request_source(citation, memories, db, user_id):
     memory = memories.get(citation["memory_id"])
     quote = citation.get("quote")
     if (memory is None or not isinstance(quote, str) or not quote.strip()
-            or quote not in memory.content or not owned(memory.source_session, user_id)):
+            or not owned(memory.source_session, user_id)):
         return None
     if source_state(memory, memories, db, user_id) not in {"receipts_present", "untracked"}:
         return None
@@ -86,8 +86,8 @@ def previous_request(concepts, memories, db, current, bundle, user_id):
         if (earlier_at and correction_at and (earlier_at, earlier["message_id"])
                 < (correction_at, correction["message_id"])):
             return {"status": "directly_replaced", "previous_concept_id": prior.concept_id,
-                    "coverage": "One documented change. The selected concept is the later "
-                                "request. Carrying out either plan is unconfirmed.",
+                    "coverage": "Two things the user asked for, in order. Attribute both to "
+                                "the speaker. Whether either action happened is unknown.",
                     "earlier": earlier, "replacement": correction}
     return unknown
 

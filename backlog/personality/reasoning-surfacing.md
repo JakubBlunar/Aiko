@@ -222,6 +222,20 @@ and reply generation with the links already stored and only concept recall
 available. Ordinary tool selection, formation of those links in conversation
 and broader support for other kinds of concept evidence remain open.
 
+**4 Dec follow-up.** The same replay now accepts `--formation` to start with a
+fictional conversation and empty stores. Originally the model could answer by
+searching chat even when extraction and synthesis had lost the correction.
+The formation check inspects the active concepts and the stored link, then
+opens a fresh chat three simulated days after the first request and inspects
+the chosen tool and the two messages it returned. At seeds 71 and 72, the
+local 9B model linked all six corrections across choir rehearsal, book club
+and drawing practice. Both different-activity controls kept the requests
+independent. In all eight later turns Aiko chose concept recall and identified
+the original action. The fixture runs extraction, the user communication-style
+pass and lifecycle between exchanges, with five local tools available for the
+later turn. Corrections arriving before the original is learned, implicit
+changes, and ordinary use with the installed configuration remain open.
+
 **Priority: first. Effort: medium. Owners: L24/L49/L50/L52 and existing recall.**
 
 Introduce a bounded, read-only evidence projection, starting with

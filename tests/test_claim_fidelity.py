@@ -42,6 +42,19 @@ def test_inferred_meaning_is_tentative_and_keeps_its_basis():
     assert not admit("I am back.", "Noah returned", basis=[]).accepted
 
 
+def test_corrected_request_keeps_user_wording_when_the_paraphrase_borrows_an_old_detail():
+    line = "During rehearsal, I prefer you to hum the note instead."
+    row = SimpleNamespace(id=1, role="user", session_id="s", content=line,
+                          created_at="2026-10-01T12:00:00+00:00")
+    draft = {"kind": "preference", "content": "Robin prefers Aiko to hum the note on the piano.",
+             "basis": "reported", "evidence": [{"message_id": 1, "quote": line}]}
+    stored, decision = admit_source_note(draft, [row], session_key="s", writer="extractor",
+                                         user_name="Robin")
+    assert decision.accepted and decision.source_message_id == 1
+    assert stored["content"] == f"Robin asked: {line}"
+    assert decision.metadata["claim_fidelity"]["sources"][0]["quote"] == line
+
+
 @pytest.mark.parametrize(("source", "quote", "content", "accepted"), [
     ("My case? That was yours. I fixed your clasp.", "My case? That was yours.",
      "Robin previously confused whose case it was.", False),

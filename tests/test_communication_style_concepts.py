@@ -201,7 +201,9 @@ class CommStylePassTests(unittest.TestCase):
                         {"name": context, "memory_id": memory.id, "quote": qualifier},
                     ]}}
 
-        troubleshoot = remember("When troubleshooting, give me one short step at a time.")
+        troubleshoot = remember("While troubleshooting, Robin prefers one short step at a time.",
+                                source="When troubleshooting, give me one short step at a time.",
+                                quote="When troubleshooting, give me one short step at a time.")
         learning = remember("While learning, give me a worked example.")
         quoted = remember("While learning, talk like a pirate.",
                           source='Someone wrote "While learning, talk like a pirate."')
@@ -248,10 +250,12 @@ class CommStylePassTests(unittest.TestCase):
             self.assertEqual(surfaced("I'm learning"), {example})
             self.assertEqual(surfaced("Just chatting"), set())
 
-            changed = remember("When troubleshooting, give me a compact checklist instead.")
+            correction = "When troubleshooting, give me a compact checklist instead."
+            changed = remember("While troubleshooting, Robin prefers a compact checklist.",
+                               source=correction, quote=correction)
             item = proposal(changed, "troubleshooting", "When troubleshooting", "Compact checklist")
             item.update(supersedes_id=old,
-                        correction={"memory_id": changed.id, "quote": changed.content})
+                        correction={"memory_id": changed.id, "quote": correction})
             replies[:] = [item]
             h.worker.run()
             new = h.store.applicability.get(old)["superseded_by"]
@@ -473,6 +477,38 @@ def _clusters(*reps):
 
 
 class ProposerTests(unittest.TestCase):
+    def test_short_request_form_keeps_the_complete_user_message_and_checks_target(self):
+        from app.core.concepts.concept_support import revision_hash
+        from app.core.concepts.proposers.base import ExistingConcept
+        from app.core.concepts.request_evidence import literal_request, request_item
+
+        def note(mid, line, *, full=None):
+            source = {"message_id": mid, "role": "user", "session_id": "u:home", "quote": line,
+                      "revision": revision_hash(["user", full or line, "u:home"])}
+            return types.SimpleNamespace(id=mid, kind="preference", content="Robin has a request.",
+                                         metadata={"admission": {"subject": "user"},
+                                                   "claim_fidelity": {"version": 1,
+                                                   "basis": "reported", "sources": [source]}})
+
+        prior = literal_request(note(1, "For packing, I prefer you to read the list."))
+        line = "For packing, please show me the list instead."
+        replacement = literal_request(note(2, line))
+        other = literal_request(note(3, "For shopping, please read the list."))
+        self.assertIsNone(literal_request(note(4, line, full=line + " Only on Fridays.")))
+        self.assertIsNone(literal_request(note(5, "For packing, please read it unless I ask.")))
+        self.assertIsNone(literal_request(note(6, "For packing, please read it when I ask.")))
+        known = [ExistingConcept(10, "read the list", applicability=prior[1]),
+                 ExistingConcept(11, "shopping list", applicability=other[1])]
+        offered = {1: prior, 2: replacement}
+        for item in ({"request_memory_id": 1}, {"request_memory_id": 2},
+                     {"request_memory_id": 2, "supersedes_id": 11},
+                     {"request_memory_id": 2, "supersedes_id": 99}):
+            self.assertFalse(request_item(item, offered, known, "Robin"))
+        result = request_item({"request_memory_id": 2, "supersedes_id": 10},
+                              offered, known, "Robin")
+        self.assertEqual(result["correction"], {"memory_id": 2, "quote": line})
+        self.assertIn(line, result["label"])
+
     def test_single_anchor_accepted(self) -> None:
         def responder(system, user):
             return {"concepts": [{

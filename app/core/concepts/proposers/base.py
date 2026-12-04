@@ -882,7 +882,7 @@ def propose_communication_style(
     """
     from app.core.concepts.concept_applicability import (
         asserted_style_source, context_names, parse_applicability, reported_preference_receipt,
-        style_quote_supported,
+        style_quote_source,
     )
 
     valid_reps = {int(rep) for rep, _label, _size in cluster_index}
@@ -899,9 +899,13 @@ def propose_communication_style(
             continue
         valid_mem_ids.add(mid)
         offered_memories[mid] = mem
-        if reported_preference_receipt(mem) is not None:
+        receipt = reported_preference_receipt(mem)
+        if receipt is not None:
             reported_preference_ids.add(mid)
-        mem_lines.append(mem_line(mem))
+            quotes = [s["quote"][:400] for s in receipt["sources"]]
+            mem_lines.append(f"{mem_line(mem)}\n  User wording: " + " / ".join(quotes))
+        else:
+            mem_lines.append(mem_line(mem))
 
     if not valid_reps and not valid_mem_ids:
         return []
@@ -948,14 +952,14 @@ def propose_communication_style(
     system += (
         "\nL50 applicability pilot: for each new or reinforced scoped line "
         "include 'applicability': "
-        "{'contexts': [{'name': str, 'memory_id': int, "
-        "'quote': str}], 'exceptions': [same shape], 'validity': optional "
-        "{'from': 'YYYY-MM-DD', 'until': 'YYYY-MM-DD', 'memory_id': int, 'quote': str}}. "
+        "{'contexts': [{'name': str, 'memory_id': int, 'quote': str}]}. "
         "Each quote must be an EXACT span of a cited remembered note, naming when/while/"
         "during/for/unless/except the context applies; never invent a qualifier or date. "
         "A user preference note can ground only a scoped line. Cite it directly and copy "
-        "its condition and exceptions using the user's own phrasing. "
-        "Omit validity when no explicit absolute dates were stated (until is exclusive). "
+        "its condition and exceptions from User wording, even if the note paraphrases it. "
+        "Include exceptions only for an explicit exception. Only when the speaker states "
+        "calendar bounds may you add validity with from/until, memory_id and exact quote. "
+        "The note's age supplies no such bounds. "
         "Use learning/troubleshooting/casual when those words describe the source. Otherwise "
         "use a short lowercase activity phrase appearing literally in the qualifier, such as "
         "code review or painting. Never broaden a narrow activity to all conversations. "
@@ -966,12 +970,63 @@ def propose_communication_style(
         "the exact quote must explicitly say instead/no longer/changed preference. "
         "A change in one context must not replace another."
     )
+    if reported_preference_ids:
+        sections.append(
+            "For a directly stated request, write one literal guide to the requested action "
+            "in its named activity. Use the speaker's exact activity spelling in contexts. "
+            "A new action replacing the old one needs its own label, supersedes_id and "
+            "correction citing the new user wording. Keep different activities separate. "
+            "Return only the specific request; omit interpretations of motive or personality."
+        )
+    from app.core.concepts.request_evidence import literal_request, request_item
+    from app.core.memory.request_wording import CHANGE
+
+    requests = {mid: request for mid in sorted(reported_preference_ids)
+                if (request := literal_request(offered_memories[mid]))}
+    only_requests = (bool(requests) and set(requests) == valid_mem_ids
+                     and valid_reps <= valid_mem_ids
+                     and sum(size for _, _, size in cluster_index) <= len(valid_mem_ids))
+    if requests:
+        compact = (
+            "For these complete user requests, decide which to learn. Return a concepts array "
+            "of {request_memory_id: integer} for a new recurring instruction, or "
+            "{request_memory_id: integer, supersedes_id: integer} if the user replaces a "
+            "particular known request in the same activity. The first ID identifies the NEW "
+            "message's note; supersedes_id identifies the OLD known concept. Leave out "
+            "already learned requests, uncertain matches and one-off directions. The server "
+            "copies the exact wording and scope. No label, dates, or other fields are needed."
+        )
+        from app.core.concepts.concept_applicability import scope_key
+
+        choices = []
+        for mid, (quote, scope) in requests.items():
+            peers = [str(row.id) for row in existing if row.reinforce
+                     and scope_key(row.applicability)[:2] == scope_key(scope)[:2]]
+            choices.append(f"Memory {mid}: {quote}  Known concept IDs for this activity: "
+                           + (", ".join(peers) or "none"))
+        request_lines = "\n".join(choices)
+        sections.append(compact + "\nRequest memory IDs:\n" + request_lines)
+        if only_requests:
+            system = (
+                "Choose which explicit activity requests the companion should learn. "
+                'Return JSON only, in the form {"concepts":[{"request_memory_id":7}]} or '
+                '{"concepts":[{"request_memory_id":8,"supersedes_id":12}]} for a replacement. '
+                'Use actual offered IDs. If nothing applies return {"concepts":[]}. '
+                "When a new request says to do something instead, compare it to the known requests "
+                "for that activity. If it revises one, include that known ID as supersedes_id. "
+                "A second independent request can coexist. Evidence IDs are not known IDs."
+            )
+            sections = ["Known concept IDs:\n" + format_existing(existing), sections[-1]]
     user = "\n\n".join(sections)
 
     raw = ctx.call_llm(system, user)
     proposals: list[CandidateProposal] = []
     for item in raw:
         if not isinstance(item, dict):
+            continue
+        if "request_memory_id" in item:
+            item = request_item(item, requests, existing, ctx.user_name)
+        elif only_requests:
             continue
         reps = list(
             dict.fromkeys(
@@ -1012,12 +1067,10 @@ def propose_communication_style(
                 or correction["memory_id"] not in mids
                 or not isinstance(correction.get("quote"), str)
                 or not 8 <= len(correction["quote"]) <= 160
-                or correction["quote"] not in offered_memories[correction["memory_id"]].content
-                or not style_quote_supported(
+                or not style_quote_source(
                     offered_memories[correction["memory_id"]], correction["quote"],
                 )
-                or not any(word in correction["quote"].lower()
-                           for word in ("instead", "no longer", "changed preference"))
+                or not CHANGE.search(correction["quote"])
                 or context_names(correction["quote"], names=[i["name"] for i in scope["contexts"]])
                 != {item["name"] for item in scope["contexts"]}
             ):
