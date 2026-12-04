@@ -694,6 +694,7 @@ class OllamaClient:
         usage = OllamaUsage()
         t0 = time.monotonic()
         first_token_ms: float | None = None
+        thinking_chars: int | None = None
         try:
             with requests.post(
                 f"{self._base_url}/api/chat",
@@ -727,7 +728,11 @@ class OllamaClient:
                             float(chunk.get("prompt_eval_duration", 0) or 0) / 1e6
                         )
                         usage.done_reason = _extract_done_reason(chunk)
-                    token = chunk.get("message", {}).get("content", "")
+                    message = chunk.get("message", {})
+                    thinking = message.get("thinking")
+                    if isinstance(thinking, str):
+                        thinking_chars = (thinking_chars or 0) + len(thinking)
+                    token = message.get("content", "")
                     if token:
                         if first_token_ms is None:
                             first_token_ms = (time.monotonic() - t0) * 1000.0
@@ -743,15 +748,22 @@ class OllamaClient:
         self.last_usage = usage
         self._announce_connection(model)
         elapsed_ms = (time.monotonic() - t0) * 1000.0
-        log.debug(
-            "ollama chat_stream done: model=%s elapsed_ms=%.0f "
+        capped = usage.done_reason == "length" and surface not in _BENIGN_TRUNCATION_SURFACES
+        level = logging.INFO if capped else logging.DEBUG
+        if not log.isEnabledFor(level):
+            return
+        log.log(
+            level,
+            "ollama chat_stream done: model=%s surface=%s elapsed_ms=%.0f "
             "first_token_ms=%s prompt_tokens=%d completion_tokens=%d "
-            "think=%s stopped=%s",
-            model, elapsed_ms,
+            "think=%s stopped=%s num_predict=%s finish=%s answer_chars=%d thinking_chars=%s",
+            model, surface, elapsed_ms,
             f"{first_token_ms:.0f}" if first_token_ms is not None else "-",
             usage.prompt_tokens, usage.completion_tokens,
             "1" if payload.get("think") else "0",
             "1" if (stop_event is not None and stop_event.is_set()) else "0",
+            payload["options"].get("num_predict", "unknown"), usage.done_reason or "unknown",
+            sum(map(len, sink)), thinking_chars if thinking_chars is not None else "unknown",
         )
 
     def _post_structured_chat(self, url: str, **kwargs: Any) -> requests.Response:

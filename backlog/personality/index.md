@@ -455,8 +455,8 @@ latest measured delays, completed checks and storage counts.
   typed-draft prewarm with explicit privacy/opt-out behavior. Composing status alone is not draft
   prefetch.
 - [P11](perf.md#p11-measure-worker-reasoning-token-overhead-on-the-actual-route) — **partial**:
-  Compare reasoning settings on identical concept-synthesis inputs. Ten local 9B completions
-  hit the 8,192-token cap in the December window.
+  Paired concept replay supports keeping reasoning off. Inspect the next ordinary-use cap
+  with stream accounting and follow up on quoted requests and correction evidence.
 - [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**: Cue settlement
   skips unused embeddings. Attribute the remaining time outside the measured slow-turn stages.
 - [P24](perf.md#p24-remaining-speech-latency-contracts-and-benchmarks) — **partial**: Complete the

@@ -39,6 +39,13 @@ Every record is formatted as:
   JSON calls report provider-supplied `reasoning_tokens=` when available. Ollama JSON calls
   report `thinking_tokens~=` as an estimate from separately returned thinking text. A missing
   value indicates that the response did not supply that breakdown.
+- For native Ollama streams, each `ollama chat_stream done` line describes one HTTP
+  attempt, including a retry with thinking disabled. It records `surface`, requested
+  `think`, effective `num_predict`, `finish`, total completion tokens and elapsed time.
+  `answer_chars` counts visible content. `thinking_chars` counts characters in Ollama's
+  separate thinking field, with `unknown` for an absent field and zero for an explicitly
+  empty one. The record contains counts only. Capped attempts appear at INFO, other attempts
+  and expected tool-pass caps at DEBUG.
 - **STT**: `chars=`, `duration_ms=`, `model=`, `language=`, `init_ms=`, `device=`, `sample_rate=`, `max_s=`, `silence_s=`.
 - **TTS**: `voice=`, `provider=`, `init_ms=`, `chunk_chars=`, `speed=`, `generate_ms=`, `played_ms=`, `queue_depth=`, `drained_chunks=`.
 - **Proactive**: `source=` (`prepared`|`llm`).

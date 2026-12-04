@@ -119,6 +119,42 @@ class ChatStreamTruncationTests(unittest.TestCase):
         settings = load_settings()
         self._ollama_settings = settings.ollama
 
+    def test_each_attempt_reports_counts_without_logging_native_thoughts(self) -> None:
+        client = OllamaClient(self._ollama_settings)
+        first = [{"message": {"thinking": part}} for part in ("private", " idea")]
+        first.append({"done": True, "done_reason": "length", "eval_count": 512})
+        second = self._stream_chunks(done_reason="stop")
+        replies = [_StreamResponseStub(_stream_lines(chunks)) for chunks in (first, second)]
+        with patch("app.llm.ollama_client.requests.post", side_effect=replies), self.assertLogs(
+            "app.llm.ollama_client", level="DEBUG",
+        ) as logs:
+            answer = "".join(client.chat_stream(
+                [{"role": "user", "content": "hi"}], think=True,
+                options={"num_predict": 512}, surface="concept_synthesis_worker",
+            ))
+        self.assertEqual(answer, "partial answer")
+        attempts = [r for r in logs.records if "chat_stream done:" in r.getMessage()]
+        self.assertEqual([r.levelname for r in attempts], ["INFO", "DEBUG"])
+        self.assertIn("surface=concept_synthesis_worker", attempts[0].getMessage())
+        self.assertIn("think=1", attempts[0].getMessage())
+        self.assertIn("finish=length answer_chars=0 thinking_chars=12", attempts[0].getMessage())
+        self.assertIn("think=0", attempts[1].getMessage())
+        self.assertIn("finish=stop answer_chars=14 thinking_chars=unknown",
+                      attempts[1].getMessage())
+        self.assertNotIn("private", " ".join(logs.output))
+
+    def test_explicit_empty_native_thinking_counts_as_zero(self) -> None:
+        client = OllamaClient(self._ollama_settings)
+        chunks = [{"message": {"content": "ok", "thinking": ""}, "done": True,
+                   "done_reason": "length", "eval_count": 64}]
+        with patch("app.llm.ollama_client.requests.post",
+                   return_value=_StreamResponseStub(_stream_lines(chunks))), self.assertLogs(
+            "app.llm.ollama_client", level="INFO",
+        ) as logs:
+            list(client.chat_stream([], options={"num_predict": 64}))
+        self.assertIn("num_predict=64 finish=length answer_chars=2 thinking_chars=0",
+                      " ".join(logs.output))
+
     def _stream_chunks(self, *, done_reason: str | None) -> list[dict[str, object]]:
         chunks: list[dict[str, object]] = [
             {"message": {"content": "partial "}, "done": False},

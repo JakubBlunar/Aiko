@@ -49,10 +49,14 @@ when separate trace text is available. Missing accounting is reported as unknown
 The retained logs had two Ollama cap records with no thinking-token breakdown. The 50 recent
 prompt-cache records describe chat completions, so they do not measure the worker route.
 
-**Remaining:** Compare native reasoning controls on identical fictional inputs. The December
-window identifies concept synthesis on the actual local 9B route as the first target:
-ten 8,192-token truncations, all without separate thinking-token counts. Check completed
-source-supported output and time as well as tokens before changing the cap.
+**December decision.** Keep native reasoning off and the 8,192 cap for concept synthesis.
+Across six paired user-boundary trials per mode, median generation rose from 1.30 s to
+34.96 s with thinking on. It did not improve stored source attribution. Both settings
+assigned another person's request to the user. [Cases and acceptance criteria](../reviews/performance-2026-12-04.md#p11-paired-concept-worker-replay).
+
+**Remaining:** Attribute a fresh ordinary-use truncation using the per-attempt surface,
+budget, finish, answer and thinking character counts. All twelve small replay calls
+finished normally. The ten historical caps could have a different cause.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p11).
 

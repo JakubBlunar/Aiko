@@ -46,9 +46,7 @@ reported zero and attribute duplicate text to its block. [Provider usage parsing
   One belief-worker answer also truncated. None of the eleven cap warnings
   carried a thinking-token split. This identifies the worker to test but
   does not establish reasoning leakage, failure rate, or the right cap.
-  Compare the normal reasoning setting with the provider's alternative on
-  identical fictional source packets. Score valid, source-supported concepts,
-  completion reason and time alongside token counts.
+  The paired replay below tests this setting on the user-boundary proposer.
 - **P46.** Close the lane-attribution question and keep parallel compute deferred.
   The 258 retained lane-specific tick summaries reported 667 LLM deferrals,
   56 compute deferrals and zero run-cap deferrals. All 56 compute deferrals
@@ -63,6 +61,41 @@ reported zero and attribute duplicate text to its block. [Provider usage parsing
   unrelated initialization and excludes time before the boot log. Cache state,
   first usable turn and isolated index reconciliation were unmeasured. Keep the
   cold/warm startup validation open.
+
+### P11 paired concept-worker replay
+
+The [replay](../../scripts/concept_worker_reasoning_replay.py) runs the user-boundary
+proposer through worker routing, source checks and SQLite admission. Each arm starts with
+fresh fictional messages and linked self-tagged memories. Six pairs cover three scenarios
+at two seeds (71 and 97), reversing arm order on the second seed. Primary wire requests
+matched within each pair apart from native Ollama `think`. The chat model was
+`baytout3/qwen3.5-uncensored:9b`, context 65,536, effective output cap 8,192 in both arms.
+All twelve calls finished with `stop` and parseable JSON. None retried.
+
+| Median across six calls per mode | Thinking off | Thinking on |
+| --- | ---: | ---: |
+| Completion tokens | 156 | 4,001.5 |
+| Provider generation time | 1.30 s | 34.96 s |
+| Provider total request time | 1.95 s | 35.85 s |
+| Visible answer characters | 682 | 703.5 |
+
+Ollama emitted 10,933–17,082 separate thinking characters with thinking on. The field
+was absent with thinking off. These streams provide total completion tokens. An exact
+reasoning-token split is unavailable. Two off-mode requests took 27–31 s overall even
+though generation took under 1.4 s, hence the separate generation and total measurements.
+
+| Fictional history | What reached storage |
+| --- | --- |
+| Mira twice asks to keep puzzle solutions hidden until she asks. | Both modes stored the requested condition at both seeds and linked both memories. Some rationales added a motive or an imprecise date. |
+| Mira narrows that request to crosswords and explicitly allows riddle answers. | Off stored a crossword qualifier twice, linking only the original broad request both times. One rationale retained the exception. On produced proposals both times, all refused with `unknown_subject`. |
+| Mira reports a visitor asking the host to hide an answer. | All four trials stored an unsupported preference for Mira. The quote identified the visitor. A self-tagged memory about Mira did not establish that she adopted the request. |
+
+Keep the current reasoning-off setting and cap. The small packets did not reproduce the
+historical truncations. New stream diagnostics can identify where the budget goes when
+one recurs. For the next grounding change, use the stored rows above as controls. A quoted
+request should stay with its speaker, an explicitly adopted request should survive, and
+a narrowed rule should cite the correction that makes its scope true. Repeat with a
+new domain and ordinary memory kinds before changing admission broadly.
 
 ## Corpus growth and retention
 
