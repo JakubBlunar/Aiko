@@ -189,7 +189,9 @@ system size was 87,660 characters and 29 cache records reported zero tokens.
 Cache telemetry now separates missing provider detail from explicit zero across
 chat, tool and streamed reply passes. The prefix report groups earlier records
 as legacy and computes cache averages only from reported counts and rates.
-Measure repeated grammar and frequent handling notes before changing their tier.
+The [200-turn cost review](../reviews/performance-2026-12-04.md#p31-recurring-grammar-and-conditional-notes)
+supports keeping the stable grammar in T0 and the variable handling in T6.
+Review the new per-block note costs on ordinary turns before trimming individual notes.
 P43/P52 own volatile-tail/context work.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p31).

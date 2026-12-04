@@ -639,6 +639,11 @@ the public source worth showing. Only the grounding slot is shortened.
   and retrieval path with `preview=True`, protecting pooled claims, not all
   caches or retrieval accounting. Use isolated state for replay.
 
+In new assembly receipts, `handling.note_chars` counts the rendered note text retained
+after budget selection. Shared passages count once under the first contributing block.
+The lead-in and separators are included only in the overall handling block size.
+Older receipts omit this field.
+
 `get_prompt_block_costs` now includes `surfacing_trace` from the public last-prompt
 snapshot: at most two attempts, provider verdicts, source IDs/revisions, claim
 states, final block inclusion, handling omissions and the final stance decision

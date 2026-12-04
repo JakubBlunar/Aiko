@@ -1212,7 +1212,9 @@ class PromptAssemblerHelpersMixin:
                 used += cost
         return omitted
 
-    def _render_handling_notes(self, local_vars: dict[str, Any]) -> str:
+    def _render_handling_notes(
+        self, local_vars: dict[str, Any], *, note_chars: dict[str, int] | None = None,
+    ) -> str:
         """Gather the handling notes for the blocks that rendered this turn.
 
         Blocks are read off the assembler's own locals by the names the
@@ -1235,8 +1237,7 @@ class PromptAssemblerHelpersMixin:
         same turn is the *likely* case rather than the exotic one, and
         printing the paragraph twice would read as emphasis.
         """
-        parts: list[str] = []
-        seen: set[str] = set()
+        owner_by_note: dict[str, str] = {}
         _, sections = self._persona_split()
         for block, raw_note in sections.items():
             rendered = next(
@@ -1250,10 +1251,11 @@ class PromptAssemblerHelpersMixin:
             if not isinstance(rendered, str) or not rendered:
                 continue
             note = self._render_persona_text(raw_note)
-            if note and note not in seen:
-                seen.add(note)
-                parts.append(note)
-        essential = list(dict.fromkeys(self._essential_handling(local_vars, sections).values()))
+            if note:
+                owner_by_note.setdefault(note, block)
+        parts = list(owner_by_note)
+        required = self._essential_handling(local_vars, sections)
+        essential = list(dict.fromkeys(required.values()))
         if essential:
             parts = [note for note in parts if note not in essential]
             budget = int(getattr(self, "_handling_notes_budget_chars", 5000))
@@ -1268,6 +1270,12 @@ class PromptAssemblerHelpersMixin:
             parts = self._fit_handling_notes(parts)
         if not parts:
             return ""
+        if note_chars is not None:
+            for block, note in required.items():
+                owner_by_note.setdefault(note, block)
+            for note in parts:
+                owner = owner_by_note[note]
+                note_chars[owner] = note_chars.get(owner, 0) + len(note)
         # The lead-in does real work: these sections keep their persona
         # headers, and one of them ("Quiet curiosity:") is also the header
         # of its own cue block a few sections up. Without it the pair

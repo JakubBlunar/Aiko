@@ -469,8 +469,8 @@ latest measured delays, completed checks and storage counts.
 - [P30](perf.md#p30-memory-mirror-reload-and-growth-costs) — **partial**: Streaming load and
   in-place decay shipped. Evaluate the resident mirror and LRU tradeoff as the corpus grows.
 - [P31](perf.md#p31-audit--trim-the-baseline-system-prompt-25-30k-resting-floor) — **partial**:
-  Current-route baseline and cache reporting coverage complete. Measure duplicate grammar
-  and frequent-note costs before trimming.
+  The grammar and handling cost review supports their current tiers. Use new note-size
+  receipts to identify worthwhile individual edits.
 - [P32](perf.md#p32-concept-maintenance-and-history-growth) — **partial**: Growth census complete.
   Measure worker-specific contention, define snapshot/event thinning and any remaining dirty-work
   refinements without discarding durable history. P34/P49 own retention decisions.

@@ -46,6 +46,27 @@ cover only part of a multi-pass turn. The report keeps these records outside
 the new cache averages. Future turns record an explicit zero when every provider
 pass supplies a count and their sum is zero.
 
+### P31 recurring grammar and conditional notes
+
+The latest 200 distinct assistant message IDs in the prompt-block ledger all included
+the five stable grammar blocks. Median characters per turn were 953 for speech,
+1,978 for overlays, 789 for outfits, 641 for motions and 1,105 for touch. Together
+they occupied 5,466 characters, a median 9.85% of the recorded T0 block characters.
+Conditional handling appeared on all 200 turns, ranging from 592 to 5,027 characters
+including the lead-in and separators (median 4,026.5).
+
+A separate sample of the latest 200 comparable records with block-change telemetry in
+`prompt-cache.jsonl` recorded zero changes for each of the five grammar blocks and
+185 changes for conditional handling. These are local text-change counts across the
+two recorded DeepSeek Flash routes. They cannot establish provider cache hits.
+Keep the grammar in T0 and the combined notes in T6.
+
+The hobby block appeared on all 200 ledger turns and conversation situation on 136.
+They are candidates for reviewing repeated guidance. The older ledger only stores the
+combined note size. New assembly receipts attribute the characters that survived the
+handling budget to individual blocks so a frequent trigger can be checked against its
+actual contribution before editing any guidance.
+
 ## Worker time and startup
 
 - **P11.** On the actual Ollama route, `baytout3/qwen3.5-uncensored:9b`,

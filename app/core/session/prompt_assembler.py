@@ -4181,7 +4181,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if "calendar_anticipation_block" in handling_omissions:
             system_parts[calendar_anticipation_slot] = ""
             calendar_anticipation_block = ""
-        handling_notes_block = self._render_handling_notes(locals())
+        handling_notes_block = self._render_handling_notes(
+            locals(), note_chars=attempt.handling_note_chars if attempt is not None else None,
+        )
         if handling_notes_block:
             # The persona's handling notes for the blocks that actually
             # fired, gathered into one section at the end of the cluster.

@@ -30,6 +30,7 @@ class SurfaceAttempt:
     declines: dict[str, str] = field(default_factory=dict)
     decision: dict[str, str] = field(default_factory=dict)
     optional_choice: dict = field(default_factory=dict)
+    handling_note_chars: dict[str, int] = field(default_factory=dict)
     user_text: str = field(default="", repr=False)
     context_exposure: Callable[[], None] | None = field(default=None, repr=False)
     cue_targets: dict[str, tuple[str, int]] = field(default_factory=dict)
@@ -183,6 +184,7 @@ def trace_assembly(assemble):
             }
             record["handling"] = {
                 "included": bool(telemetry.block_chars.get("handling_notes_block")),
+                "note_chars": attempt.handling_note_chars,
                 "bundles_omitted": [
                     name for name, reason in attempt.declines.items() if reason == "handling_budget"
                 ],

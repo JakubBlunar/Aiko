@@ -32,6 +32,17 @@ def compact_trace(attempts):
     for attempt in attempts[-MAX_ATTEMPTS:]:
         choice = attempt.get("optional_choice") or {}
         handling = attempt.get("handling") or {}
+        handling_record = {
+            "included": bool(handling.get("included")),
+            "bundles_omitted": _names(handling.get("bundles_omitted")),
+        }
+        counts = handling.get("note_chars")
+        if isinstance(counts, Mapping):
+            blocks = attempt.get("blocks") or {}
+            handling_record["note_chars"] = {
+                _word(name): size for name, size in list(counts.items())[:160]
+                if name in blocks and type(size) is int and size > 0
+            }
         claims = attempt.get("claims") or []
         result.append({
             "attempt_id": _word(attempt.get("attempt_id")),
@@ -51,8 +62,7 @@ def compact_trace(attempts):
             },
             "blocks": {str(key)[:160]: _word(value)
                        for key, value in list((attempt.get("blocks") or {}).items())[:160]},
-            "handling": {"included": bool(handling.get("included")),
-                         "bundles_omitted": _names(handling.get("bundles_omitted"))},
+            "handling": handling_record,
             "claims": [{
                 "cue_id": int(claim["cue_id"]), "cue_type": _word(claim.get("cue_type")),
                 "state": _word(claim.get("state")),

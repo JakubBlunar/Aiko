@@ -426,6 +426,9 @@ class ProviderOutcomeTests(unittest.TestCase):
             self.assertEqual(telemetry.system_prompt.count("Authoritative shared wording."), 1)
             self.assertTrue(telemetry.system_prompt.startswith("Authoritative shared wording."))
             self.assertEqual(telemetry.block_chars["interest_drift_block"], 0)
+            handling = telemetry.surfacing_trace[-1]["handling"]
+            self.assertNotIn("interest_drift_block", handling["note_chars"])
+            self.assertGreater(handling["note_chars"]["user_correction_block"], 0)
 
     def test_empty_error_and_unwired_are_distinct_without_content(self) -> None:
         from app.core.session.prompt_support import ProviderTimings, _safe_provider

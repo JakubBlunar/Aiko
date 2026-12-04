@@ -493,6 +493,11 @@ class AssemblyTests(_AssemblerFixture):
         self.assertIn("He went short on you.", system)
         self.assertIn("He sounded confused.", system)
         self.assertEqual(system.count("One repair beat, then move on."), 1)
+        from app.core.memory.surfacing_trace_store import compact_trace
+
+        receipt = compact_trace(assembler._surfacing_attempt_history)["attempts"][-1]
+        note = "When you missed the beat:\n- One repair beat, then move on."
+        self.assertEqual(receipt["handling"]["note_chars"], {"clarification_block": len(note)})
 
     def test_a_non_cue_block_hoists_the_same_way(self) -> None:
         """The registry is not cue-only -- ``absence_curiosity`` has no pool."""
