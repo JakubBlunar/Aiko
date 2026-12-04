@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from app.core.concepts.concept_support import memory_revision, revision_hash
 from app.core.conversation.digest_fidelity import claim_fields_valid, current_state_fresh
 from app.core.conversation.digest_relations import grounded_relation, has_explicit_relation
+from app.core.conversation.reference_reply import REFERENCE_GAP, REFERENCE_QUESTION
 from app.core.conversation.topic_memory_policy import topic_member_eligible
 from app.core.infra import timephrase
 from app.core.memory import promise_lifecycle, public_knowledge
@@ -130,11 +131,7 @@ _PERSONAL_HISTORY = re.compile(
     r"\bdid (?:i|we) (?:see|hear|watch|try|get|receive|find|buy|choose|use|visit|do|say|tell)\b"
     r"|\bwhat happened (?:when (?:i|we)|(?:on|during) (?:my|our))\b"
     r"|\b(?:my|our) (?:own )?(?:visit|experience|trip)\b", re.I)
-_GENERAL_ACCOUNT = re.compile(
-    r"\b(?:in general|generally speaking|according to (?:the|a|an) "
-    r"(?:\w+ ){0,2}(?:guide|manual|handbook|documentation|reference))\b"
-    r"|\b(?:does|do|did) (?:the|a|an) (?:\w+ ){0,2}(?:guides?|manuals?|handbooks?|"
-    r"documentation|references?) (?:say|list|recommend|describe|specify)\b", re.I)
+_GENERAL_ACCOUNT = re.compile(r"\b(?:in general|generally speaking)\b", re.I)
 
 
 def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
@@ -158,8 +155,9 @@ def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
         return None
 
     personal = bool(_PERSONAL_HISTORY.search(query))
-    general = bool(_GENERAL_ACCOUNT.search(query))
+    general = bool(REFERENCE_QUESTION.search(query) or _GENERAL_ACCOUNT.search(query))
     sources, supported = {}, []
+    has_external_reference = False
     for claim in claims:
         if not claim_fields_valid(claim):
             continue
@@ -186,25 +184,23 @@ def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
         line = (f"[subject={claim['subject']}; scope={scope}; domain={domains}; "
                 f"sources={cited}] {text}")
         preferred = False
-        if personal != general:
-            if personal:
-                preferred = (scope == "history" and claim["subject"] in {"user", "relationship"}
-                             and all(o.subject in {"user", "relationship"}
-                                     and o.domain == "conversation" and o.mode == "observation"
-                                     for o in origins))
-            else:
-                preferred = (scope == "world_knowledge" and claim["subject"] == "world"
-                             and all(o.subject == "world" and o.domain == "external"
-                                     and o.mode == "world_fact"
-                                     for o in origins))
+        if general:
+            external = (scope == "world_knowledge" and claim["subject"] == "world"
+                        and all(o.subject == "world" and o.domain == "external"
+                                and o.mode == "world_fact" for o in origins))
+            has_external_reference |= external
+            preferred = external and not personal
+        elif personal:
+            preferred = (scope == "history" and claim["subject"] in {"user", "relationship"}
+                         and all(o.subject in {"user", "relationship"}
+                                 and o.domain == "conversation" and o.mode == "observation"
+                                 for o in origins))
         supported.append((preferred, line))
     # Stable ties preserve the stored order, including for neutral or mixed questions.
     lines, length = [], 0
-    if general and not personal and supported and not any(preferred for preferred, _ in supported):
-        # Scope the absence to this read, even if a different edition exists elsewhere.
-        lines.append("[No applicable external reference in this digest. "
-                     "Its other notes leave the requested reference unverified.]")
-        length = len(lines[0]) + 1
+    if general and supported and not has_external_reference:
+        lines.append(REFERENCE_GAP)
+        length = len(REFERENCE_GAP) + 1
     for _, line in sorted(supported, key=lambda entry: entry[0], reverse=True):
         if length + len(line) <= 1200:
             lines.append(line)

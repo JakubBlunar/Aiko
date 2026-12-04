@@ -102,15 +102,20 @@ def test_digest_order_follows_question_through_retrieval_and_tool(env, public_fi
         for query, first in (
             ("Which tray did I use?", own), ("According to the studio manual, which tray?", guide),
             ("Which tray does the manual recommend in edition 2.1?", guide),
+            ("In edition 2.1 of the studio manual, which tray is recommended?", guide),
             ("Pottery trays", rows[0]), ("Which tray did I use and what does the manual say?",
                                          rows[0]),
         ):
             for lines in projections(query):
                 assert len(lines) == 2 and lines[0].endswith(first.content)
                 assert f"sources={first.id}]" in lines[0]
-        for lines in projections("What does the studio manual recommend in edition 2.10?"):
-            assert len(lines) == 2 and "No applicable external reference" in lines[0]
-            assert lines[1].endswith(own.content)
+        for question in (
+            "What does the studio manual recommend in edition 2.10?",
+            "In edition 2.10 of the studio manual, which tray is recommended? Which did I use?",
+        ):
+            for lines in projections(question):
+                assert len(lines) == 2 and "No applicable external reference" in lines[0]
+                assert lines[1].endswith(own.content)
         store.update(guide.id, content="The studio changed its tray guidance.")
         for lines in projections("What does the studio manual recommend?"):
             assert len(lines) == 2 and "No applicable external reference" in lines[0]

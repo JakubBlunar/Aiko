@@ -39,6 +39,11 @@ def status(row, *, now=None):
     return "current"
 
 
+def requested_version(question):
+    match = re.search(r"\b(?:version|edition|v)\s*(\d+(?:\.\d+)*)\b", question, re.I)
+    return match[1] if match else None
+
+
 def usable_for(row, question, *, now=None):
     meta = getattr(row, "metadata", None) or {}
     region = str(meta.get("region") or "").casefold()
@@ -46,8 +51,8 @@ def usable_for(row, question, *, now=None):
     if region and place and place[1].casefold() != region:
         return False
     version = str(meta.get("version") or "")
-    requested = re.search(r"\b(?:version|edition|v)\s*(\d+(?:\.\d+)*)\b", question, re.I)
-    if version and requested and requested[1] not in re.findall(r"\d+(?:\.\d+)*", version):
+    requested = requested_version(question)
+    if version and requested and requested not in re.findall(r"\d+(?:\.\d+)*", version):
         return False
     state = status(row, now=now)
     if state == "current":

@@ -82,8 +82,16 @@ Each cited public finding must also pass the knowledge reader's validity,
 edition and region checks for the question. These checks apply to ordinary
 topic pages and to the raw siblings that can fill a digest's place. If only
 personal notes survive a reference question, the digest marks the missing
-external support. An explicit historical topic browse can still inspect older
-source records.
+external support. On a question about a specific reference, Aiko can leave the
+answer there. She can also use a visit note to answer a separate personal
+question or point to a way to check the source, such as a saved photo of the
+requested page. Knowing where the photo is gives her no evidence of what it
+says. If the person supplies the passage, she can quote it.
+
+On these turns the existing reply call selects passages. A personal detail
+must come from a visible, cited note and is attributed separately in the reply.
+A separate retrieved document or public finding stays available to the ordinary
+answer path. An explicit historical topic browse can still inspect older source records.
 
 ## Source-backed situations and outcomes
 

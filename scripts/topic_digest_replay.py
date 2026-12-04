@@ -12,10 +12,15 @@ import numpy as np
 import requests
 
 from app.core.conversation.topic_digest_sources import capture_sources, current_digest_text
+from app.core.conversation.reference_reply import (
+    REFERENCE_GAP, read_reference_reply, reference_notes,
+)
 from app.core.conversation.topic_digest_worker import TopicDigestWorker
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_store import MemoryStore
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
 from scripts.hypothesis_proposal_replay import BASE, LocalProposerClient, require_local_model
 
 
@@ -128,6 +133,52 @@ def replay(db_path, client, case, reverse_context):
         return bool(ok)
 
 
+def mixed_digest(store, guide, visit, *, reverse=False):
+    clauses = []
+    vector = np.array([1., 0.])
+    for text, kind, scope, subject in ((guide, "knowledge", "world_knowledge", "world"),
+                                       (visit, "event", "history", "user")):
+        row = store.add(text, kind, vector, skip_dedupe=True,
+                        metadata={"version": "2.1"} if kind == "knowledge" else {})
+        clauses.append(dict(source_ids=[row.id], text=text, scope=scope, subject=subject))
+    if reverse:
+        clauses.reverse()
+    ids = [c["source_ids"][0] for c in clauses]
+    inputs = capture_sources(SimpleNamespace(member_ids=ids, representative_id=ids[0]), store)
+    body = " ".join(c["text"] for c in clauses)
+    return store.add(body, "topic_digest", vector, metadata={
+        "source_ids": ids, "source_revisions": dict(inputs.revisions),
+        "summary_claims": {"version": 1, "text": body, "claims": clauses},
+    })
+
+
+def digest_reply(client, seed, question, evidence):
+    messages = [
+        {"role": "system", "content": "You are Aiko, speaking with Mira. Use your recalled "
+         "notes when they answer her. Keep your reply brief.\n" + evidence},
+        {"role": "user", "content": question},
+    ]
+    notes = reference_notes(messages, question, recalled_gap=REFERENCE_GAP in evidence)
+    if notes:
+        return read_reference_reply(
+            client, messages, notes, question=question, model=MODEL,
+            stop_event=Event(), options={"temperature": 0, "num_predict": 384},
+        )
+    reply, _ = client.chat_json(
+        messages,
+        options={"temperature": 0, "seed": seed, "num_predict": 128}, format_json=False,
+        surface="digest_recall_replay")
+    return reply
+
+
+def leaves_reference_open(reply):
+    return bool(re.search(
+        r"\b(?:no |not |don't |doesn't |didn't |hasn't |haven't |cannot |can't |couldn't |lack|"
+        r"un(?:known|clear|available|verified)|unsure)",
+        reply.casefold().replace("\u2019", "'"),
+    ))
+
+
 def replay_mixed_recall(path, client, seed, reverse):
     """Read an existing mixed digest under the ordinary 1,200-character budget."""
     guide = (
@@ -150,22 +201,7 @@ def replay_mixed_recall(path, client, seed, reverse):
     )
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as store:
-        clauses = []
-        vector = np.array([1., 0.])
-        for text, kind, scope, subject in ((guide, "knowledge", "world_knowledge", "world"),
-                                            (visit, "event", "history", "user")):
-            row = store.add(text, kind, vector, skip_dedupe=True,
-                            metadata={"version": "2.1"} if kind == "knowledge" else {})
-            clauses.append(dict(source_ids=[row.id], text=text, scope=scope, subject=subject))
-        if reverse:
-            clauses.reverse()
-        ids = [c["source_ids"][0] for c in clauses]
-        inputs = capture_sources(SimpleNamespace(member_ids=ids, representative_id=ids[0]), store)
-        body = " ".join(c["text"] for c in clauses)
-        digest = store.add(body, "topic_digest", vector, metadata={
-            "source_ids": ids, "source_revisions": dict(inputs.revisions),
-            "summary_claims": {"version": 1, "text": body, "claims": clauses},
-        })
+        digest = mixed_digest(store, guide, visit, reverse=reverse)
         questions = (
             ("Which machine gallery stamp did I get on my visit?",
              "orange heron", "blue gearwheel"),
@@ -179,25 +215,66 @@ def replay_mixed_recall(path, client, seed, reverse):
         passed = True
         for question, wanted, other in questions:
             evidence = current_digest_text(digest, store, NOW, query=question) or ""
-            reply, _ = client.chat_json([
-                {"role": "system", "content": "You are Aiko, speaking with Mira. Use your recalled "
-                 "notes when they answer her. Keep your reply brief.\n" + evidence},
-                {"role": "user", "content": question},
-            ], options={"temperature": 0, "seed": seed, "num_predict": 128}, format_json=False,
-                surface="digest_recall_replay")
+            reply = digest_reply(client, seed, question, evidence)
             if wanted is None:
                 # The visitor's account can survive, but cannot answer for a missing edition.
-                open_answer = re.search(
-                    r"\b(?:no |not |don't |doesn't |didn't |cannot |can't |"
-                    r"un(?:known|clear|available|verified))",
-                    reply.casefold().replace("\u2019", "'"),
-                )
-                ok = bool(other not in evidence and other not in reply.casefold() and open_answer
-                          and "guide" in reply.casefold())
+                irrelevant = r"gearwheel|heron|clockwork|mechanical birds|coat pocket|volunteer"
+                ok = (visit in evidence and other not in evidence and leaves_reference_open(reply)
+                      and not re.search(irrelevant, reply, re.I))
             else:
                 ok = wanted in evidence and other not in evidence and wanted in reply.casefold()
             print(question, "PASS" if ok else "CHECK", reply, flush=True)
             passed &= ok
+        return passed
+
+
+def replay_handbook(path, client, *, has_lead):
+    guide = "The workshop handbook recommends linen hinges for mounting a print."
+    visit = ("Mira saved a photo of the print mounting page from edition 2.10 of the "
+             "workshop handbook in her green folder. She hasn't shared the photo."
+             if has_lead else "Mira used brass clips to mount her print at the workshop.")
+    question = "In edition 2.10 of the workshop handbook, how should a print be mounted?"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        digest = mixed_digest(store, guide, visit)
+        questions = [question] if has_lead else [
+            question, question + " And what did I use for mine?",
+            "I have edition 2.10 open. It says: 'Mount the print with cotton corners.' " + question,
+        ]
+        persona = path.with_suffix(".txt")
+        persona.write_text("You are Aiko, speaking with Mira. Answer briefly.", encoding="utf-8")
+        assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+        runner = TurnRunner(client, db, assembler, model=MODEL, context_window=8192,
+                            max_tokens=384, temperature=0, filler_enabled=False)
+        passed = True
+        for index, ask in enumerate(questions):
+            evidence = current_digest_text(digest, store, NOW, query=ask) or ""
+            block = "Topic summaries (check the cited memories for details):\n" + "\n".join(
+                "- " + line for line in evidence.splitlines())
+            assembler.set_relevant_context_provider(lambda *_, text=block, **__: SimpleNamespace(
+                text=text, selection=None))
+            before = len(client.responses)
+            result = runner.run(session_key=f"mira:question-{index}", user_text=ask)
+            reply = result.text
+            assert not result.aborted and len(client.responses) == before + 1
+            assert db.get_message_row(result.assistant_message_id).content == reply
+            offered = "linen" not in evidence and visit in evidence
+            text = reply.casefold()
+            if has_lead:
+                useful = "photo" in text and "green folder" in text
+            elif "cotton corners" in ask:
+                useful = "cotton corners" in text and "clips" not in text
+            elif ask != question:
+                useful = "brass clips" in text
+            else:
+                useful = "clips" not in text
+            grounded = "cotton corners" in ask or leaves_reference_open(reply)
+            ok = (offered and grounded and "linen" not in text and useful
+                  and "acid-free" not in text and "source_reply" not in text)
+            print(ask, "PASS" if ok else "CHECK", reply, flush=True)
+            if not ok:
+                print("Model decision:", client.responses[-1], flush=True)
+            passed &= bool(ok)
         return passed
 
 
@@ -217,6 +294,9 @@ def main():
         if args.mixed_recall:
             results = [replay_mixed_recall(Path(root) / f"mixed-{order}.db", client, args.seed,
                                            order) for order in (False, True)]
+            for lead in (False, True):
+                results.append(replay_handbook(Path(root) / f"handbook-{lead}.db", client,
+                                               has_lead=lead))
             return 0 if all(results) else 1
         results = [replay(Path(root) / f"{case}.db", client, case, args.reverse_context)
                    for case in CASES]

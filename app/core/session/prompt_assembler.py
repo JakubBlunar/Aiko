@@ -65,6 +65,7 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
+from app.core.conversation.reference_reply import REFERENCE_GAP
 from app.core.conversation.media_thread import (
     album_reply_guidance, album_reply_sources, bookmark_reply_guidance, check_media_completion,
 )
@@ -4458,6 +4459,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 "aggressive": bool(aggressive),
             },
             decision_reply=decision_reply,
+            recalled_reference_gap=REFERENCE_GAP in relevant_context_block,
             lookup_sources=saved_lookup_passages(
                 knowledge_grounding_block, getattr(region, "recalled_public_bullets", {}) or {},
                 idle_seeds_block, attempt.claims.values(),

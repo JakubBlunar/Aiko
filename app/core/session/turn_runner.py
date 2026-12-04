@@ -21,6 +21,7 @@ from app.core.infra import timephrase
 from app.core.conversation.comparison_report import ComparisonReport
 from app.core.conversation.story_reply import read_story
 from app.core.conversation.opinion_read import read_opinion
+from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
 from app.llm.turn_outcome import TurnOutcome
 
@@ -922,6 +923,20 @@ class TurnRunner:
                              if self._max_tokens > 0 else 320,
                              "prompt_cache_key": session_key}, stop_event=self._stop)
                 aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+            recalled_gap = getattr(telemetry, "recalled_reference_gap", False) is True
+            if (not decision_reply and not assessment and not aborted
+                    and (tool_calls or recalled_gap)
+                    and (notes := reference_notes(messages, cleaned_user,
+                                                  recalled_gap=recalled_gap))):
+                assessment = read_reference_reply(
+                    self._ollama, messages, notes, question=cleaned_user, model=self._model,
+                    options={"temperature": self._temperature, "num_ctx": self._context_window,
+                             "num_predict": min(self._max_tokens, 384)
+                             if self._max_tokens > 0 else 384,
+                             "prompt_cache_key": session_key}, stop_event=self._stop,
+                )
+                aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+                mood = "neutral"
             receipts = active_searches.get()
             if report_lookup and receipts is not None:
                 source = report_lookup.answer_source

@@ -52,6 +52,12 @@ partially stale digest. See [Topic digest recall](../../docs/longitudinal-memory
   At seeds 71 and 97 the matching edition answered all four times, and in
   all four missing-edition replies the model distinguished the visitor's
   account from what the guide said. It still volunteered details of the visit.
+- The missing-edition follow-up covered a museum guide and a workshop handbook
+  at both seeds. Aiko omitted unrelated visit details, recalled what the visitor
+  used when asked separately, pointed to a saved photo without claiming to have
+  read it, and answered from a newly supplied passage. The handbook replay also
+  checked the persisted reply through the normal turn. Ordinary conversation
+  remains a separate source of evidence.
 - Review broader question wording and other time scopes. Score unsupported
   dates, agency and details at digest construction
   as a separate check from retrieval freshness. Preserve topic assignments while
