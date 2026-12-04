@@ -400,6 +400,48 @@ describe("AudioOutputManager", () => {
     expect(streams.tts.nextStartTime).toBeGreaterThanOrEqual(1.0);
   });
 
+  it("keeps queued PCM at its own clip rate when the next header arrives in a burst", async () => {
+    const mgr = new AudioOutputManager();
+    mgr.handleFrame(ttsStartFrame(16000));
+    mgr.handleFrame(ttsPcmFrame(3200));
+    mgr.handleFrame(new Uint8Array([FRAME_AUDIO_END, FRAME_TTS_PCM]).buffer);
+    mgr.handleFrame(ttsStartFrame(24000));
+    mgr.handleFrame(ttsPcmFrame(2400));
+    await flush();
+    const sources = createdContexts[0].activeSources.filter(source => !source.loop);
+    expect(sources.map(source => source.buffer?.sampleRate)).toEqual([16000, 24000]);
+    expect(sources.map(source => source.buffer?.duration)).toEqual([0.2, 0.1]);
+    expect(sources[1].startedAt).toBeCloseTo(sources[0].startedAt! + 0.2);
+  });
+
+  it("drops samples after a failed header and recovers on the next clip", async () => {
+    const mgr = new AudioOutputManager();
+    const errors: unknown[] = [];
+    const receipts: string[] = [];
+    mgr.setErrorHandler(err => errors.push(err));
+    mgr.setDeliveryListener((id, state) => receipts.push(`${id}:${state}`));
+    let attempts = 0;
+    class FlakyContext extends FakeAudioContext {
+      constructor() {
+        if (++attempts === 1) throw new Error("Output unavailable");
+        super();
+      }
+    }
+    Object.assign(window, { AudioContext: FlakyContext });
+    for (const [rate, id] of [[16000, 0x11], [24000, 0x22]]) {
+      mgr.handleFrame(ttsStartFrame(rate, id));
+      mgr.handleFrame(ttsPcmFrame(2400));
+      mgr.handleFrame(new Uint8Array([FRAME_AUDIO_END, FRAME_TTS_PCM]).buffer);
+    }
+    await flush();
+    const sources = createdContexts[0].activeSources.filter(source => !source.loop);
+    expect(sources.map(source => source.buffer?.sampleRate)).toEqual([24000]);
+    expect(errors).toHaveLength(1);
+    expect(receipts).toEqual([`${"11".repeat(16)}:interrupted`]);
+    sources[0].onended?.();
+    expect(receipts[1]).toBe(`${"22".repeat(16)}:played`);
+  });
+
   it("resumes a suspended context before the first PCM schedules", async () => {
     // Regression: between turns the Tauri WebView auto-suspends the idle
     // context, freezing ``currentTime`` so the first sentence's pre-roll
@@ -1039,9 +1081,38 @@ describe("AudioOutputManager cancel", () => {
     expect(mgr.handleFrame(ttsPcmFrame(1600))).toBe("tts");
     expect(mgr.handleFrame(cancelFrame(FRAME_TTS_PCM))).toBe("tts");
     await flush();
-    const ctx = createdContexts[0];
-    const live = ctx.activeSources.filter((s) => !s.loop && !s.stopped);
+    const live = createdContexts.flatMap(ctx => ctx.activeSources)
+      .filter(s => !s.loop && !s.stopped);
     expect(live.length).toBe(0);
+  });
+
+  it("a cancelled header awaiting resume cannot overwrite the following clip's rate", async () => {
+    let release!: () => void;
+    const firstResume = new Promise<void>(resolve => { release = resolve; });
+    let resumes = 0;
+    class DelayedContext extends SuspendedAudioContext {
+      async resume() {
+        if (++resumes === 1) await firstResume;
+        this.state = "running";
+      }
+    }
+    Object.assign(window, { AudioContext: DelayedContext });
+    const mgr = new AudioOutputManager();
+    mgr.handleFrame(ttsStartFrame(16000));
+    mgr.handleFrame(ttsPcmFrame(1600));
+    await flush();
+    expect(resumes).toBe(1);
+    mgr.handleFrame(cancelFrame(FRAME_TTS_PCM));
+    mgr.handleFrame(ttsStartFrame(24000));
+    mgr.handleFrame(ttsPcmFrame(2400));
+    await flush();
+    const sources = () => createdContexts[0].activeSources.filter(source => !source.loop);
+    expect(sources()).toHaveLength(1);
+    release();
+    await flush();
+    mgr.handleFrame(ttsPcmFrame(2400));
+    await flush();
+    expect(sources().map(source => source.buffer?.sampleRate)).toEqual([24000, 24000]);
   });
 
   it("leaves a finished clip alone, so sentences still chain", async () => {

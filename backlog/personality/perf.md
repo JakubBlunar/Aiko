@@ -532,8 +532,13 @@ waveform are not incremental generation.
 **Implemented / available:** AudioOutputManager schedules clips with a 0.15-second first-idle margin
 and analyser/ownership support.
 
-**Remaining:** Measure onset/underruns/device jitter before reducing or adapting buffering; test
-subsequent chained clips separately from the idle first clip.
+The Web Audio fixture now covers two clips arriving in one burst with different sample rates.
+Previously the second header could overtake the first clip's samples: 3,200 samples at 16 kHz
+were scheduled as 133 ms at 24 kHz. The first clip now lasts 200 ms and the second starts at
+its scheduled end. The fixture also covers a failed header and cancellation during device resume.
+
+**Remaining:** Measure onset, underruns and device jitter for idle and chained clips before
+reducing or adapting buffering.
 
 **Source check:** [realtime_stt_service.py](../../app/stt/realtime_stt_service.py),
 [voice_capture_mixin.py](../../app/core/session/voice_capture_mixin.py),

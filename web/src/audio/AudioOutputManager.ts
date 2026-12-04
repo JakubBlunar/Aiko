@@ -93,14 +93,6 @@ export class AudioOutputManager {
     tts: this._emptyState(),
     earcon: this._emptyState(),
   };
-  // Per-stream "audio_start applied" gate. ``_enqueuePcm`` awaits this
-  // before scheduling so PCM never reads a stale sample rate or a frozen
-  // clock — the sample rate / resume / carry-over set in ``_onAudioStart``
-  // is always live by the time the first chunk lands.
-  private _ready: Record<StreamTag, Promise<void> | null> = {
-    tts: null,
-    earcon: null,
-  };
   private _sinkId: string = "";
   // ``HTMLAudioElement`` companion used to route audio to a non-default
   // device. ``AudioContext.setSinkId`` exists in newer Chromes but is
@@ -124,14 +116,12 @@ export class AudioOutputManager {
     tts: false,
     earcon: false,
   };
-  // Serialise PCM onto the timeline in arrival order. ``handleFrame``
-  // used to ``void _enqueuePcm`` so overlapping ``await ready`` /
-  // ``await _ensureContext`` could all read the same ``nextStartTime``
-  // and stack (echo + mumble on a delayed burst). Cancel bumps
-  // ``_epoch`` so an in-flight enqueue from a cut clip is dropped.
-  private _pcmTail: Record<StreamTag, Promise<void>> = {
-    tts: Promise.resolve(),
-    earcon: Promise.resolve(),
+  // Apply headers and PCM in wire order for each stream. A failed header
+  // skips that clip's samples until the next header supplies a usable format.
+  // Streams without a header can start with the existing default format.
+  private _streamTail: Record<StreamTag, Promise<boolean>> = {
+    tts: Promise.resolve(true),
+    earcon: Promise.resolve(true),
   };
   private _epoch: Record<StreamTag, number> = { tts: 0, earcon: 0 };
   // Real-output lipsync tap. ``_outputNode`` is the node every scheduled
@@ -446,15 +436,17 @@ export class AudioOutputManager {
         } : null;
         if (this._deliveryClip) this._deliveryClips.add(this._deliveryClip);
       }
-      // Store the in-flight promise so the PCM that follows this
-      // audio_start serializes behind it (resume + sample rate +
-      // carry-over all applied before the first chunk schedules).
-      this._ready[tag] = this._onAudioStart(
-        tag,
-        parsed.sampleRate,
-        parsed.channels,
-      );
-      void this._ready[tag];
+      const epoch = this._epoch[tag];
+      this._streamTail[tag] = this._streamTail[tag].then(async () => {
+        if (epoch !== this._epoch[tag]) return false;
+        try {
+          await this._onAudioStart(tag, parsed.sampleRate, parsed.channels, epoch);
+          return true;
+        } catch (err) {
+          this._reportError(err);
+          return false;
+        }
+      });
       return tag;
     }
     if (type === FRAME_AUDIO_END) {
@@ -715,6 +707,7 @@ export class AudioOutputManager {
     tag: StreamTag,
     sampleRate: number,
     channels: number,
+    epoch: number,
   ): Promise<void> {
     // Capture the pre-resume state for diagnostics: this is the only
     // place we can tell whether the context had idle-suspended between
@@ -723,6 +716,7 @@ export class AudioOutputManager {
     // ``_ensureContext`` resumes a suspended context, so ``currentTime``
     // is guaranteed live below.
     const ctx = await this._ensureContext();
+    if (epoch !== this._epoch[tag]) return;
     const prev = this._streams[tag];
     const now = ctx.currentTime;
     // Preserve the running schedule across back-to-back clips. The
@@ -874,10 +868,12 @@ export class AudioOutputManager {
     const epoch = this._epoch[tag];
     const clip = tag === "tts" ? this._deliveryClip : null;
     if (clip) clip.pending += 1;
-    const next = this._pcmTail[tag].then(async () => {
+    this._streamTail[tag] = this._streamTail[tag].then(async (formatReady) => {
       let scheduled = false;
       try {
-        scheduled = await this._enqueuePcm(tag, copy, epoch, clip);
+        if (formatReady) scheduled = await this._enqueuePcm(tag, copy, epoch, clip);
+      } catch (err) {
+        this._reportError(err);
       } finally {
         if (clip && !scheduled) {
           clip.pending -= 1;
@@ -885,12 +881,8 @@ export class AudioOutputManager {
           this._notifyClip(clip);
         }
       }
+      return formatReady;
     });
-    this._pcmTail[tag] = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    void next;
   }
 
   private async _enqueuePcm(
@@ -901,19 +893,6 @@ export class AudioOutputManager {
   ): Promise<boolean> {
     if (body.byteLength < 2) return false;
     if (epoch !== this._epoch[tag]) return false;
-    // Serialize behind the stream's ``audio_start`` so we never schedule
-    // against a stale sample rate or a frozen clock. The promise
-    // resolves once ``_onAudioStart`` has resumed the context and seeded
-    // ``nextStartTime``; if no audio_start preceded (earcon PCM before
-    // its start frame) ``_ready`` is null and we fall straight through.
-    const ready = this._ready[tag];
-    if (ready) {
-      try {
-        await ready;
-      } catch {
-        /* failure already surfaced via _reportError in _onAudioStart */
-      }
-    }
     const ctx = await this._ensureContext();
     if (epoch !== this._epoch[tag]) return false;
     // TTS / earcon audio is real-time. If the context can't play *right
@@ -1006,6 +985,7 @@ export class AudioOutputManager {
 
   private _stopStream(tag: StreamTag): void {
     this._epoch[tag] += 1;
+    this._streamTail[tag] = Promise.resolve(true);
     if (tag === "tts") {
       for (const clip of this._deliveryClips) {
         clip.failed = true;

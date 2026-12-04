@@ -514,9 +514,9 @@ latest measured delays, completed checks and storage counts.
   incremental synthesis with first-PCM/error/cancel semantics while preserving cache/gate,
   gain/brightness/tempo and pacing parity; emitted chunks of a finished waveform are not incremental
   generation.
-- [P24g](perf.md#p24g-tune-client-buffering-only-with-underrun-evidence) — **validation**: Measure
-  onset/underruns/device jitter before reducing or adapting buffering; test subsequent chained clips
-  separately from the idle first clip.
+- [P24g](perf.md#p24g-tune-client-buffering-only-with-underrun-evidence) — **validation**.
+  Mixed-rate chained clips retain their durations in the burst fixture. Measure idle and
+  chained onset, underruns and jitter on devices before tuning the buffer.
 - [P24h](perf.md#p24h-reduce-recovery-time-after-interruption-not-just-reply-onset) — **partial**:
   Measure cancellation through mic/STT/model/TTS/sidecar/client and new-turn recovery; exercise
   false interrupts and overlap. Full duplex/AEC remains immersion H7c.

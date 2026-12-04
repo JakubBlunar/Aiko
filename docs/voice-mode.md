@@ -89,6 +89,11 @@ receipts remain unknown. The token links to the response captured when that
 text entered `TtsQueue`, not whichever response is generating when playback
 eventually starts. Silences and earcons cannot certify delivery of text.
 
+The client applies each stream's clip headers and PCM in arrival order. When
+two sentences arrive in one burst, the second header takes effect after the
+first sentence's samples have been scheduled at their announced rate. A cancel
+can interrupt this queue while the audio device is waking up.
+
 The client sends `{"type":"delivery_receipt","delivery_id":"<hex token>",
 "state":"played"}` only after `audio_end` and every buffer belonging to
 that clip has ended. Cancellation, scheduling failure or suspended-output
