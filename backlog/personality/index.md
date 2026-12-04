@@ -460,10 +460,6 @@ latest measured delays, completed checks and storage counts.
   closes the short request-and-clarification case.
 - [P16](perf.md#p16-post-turn-inner-life-blocks-the-brain-loop) — **partial**. Eight additional
   post-turn stages and the residual are timed. Review fresh slow turns to locate the cost.
-- [P24](perf.md#p24-remaining-speech-latency-contracts-and-benchmarks) — **partial**: Complete the
-  benchmark and targeted contracts below: useful-audio onset, safe endpointing,
-  generation/audio-coverage identity, bounded cancellable finalization, first-chunk release,
-  incremental synthesis, buffering and interruption recovery. No live mic timing was measured here.
 - [P26](perf.md#p26-lip-sync-rides-the-server-clock-not-the-playback-clock) — **partial**.
   Playback-owner metering covers desktop, Tauri and mobile. Device lag measurement remains open.
 - [P31](perf.md#p31-audit--trim-the-baseline-system-prompt-25-30k-resting-floor) — **partial**:

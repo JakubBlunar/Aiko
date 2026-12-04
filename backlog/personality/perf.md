@@ -106,15 +106,21 @@ off-thread work. [Timing breakdown and sampling threshold](../reviews/ordinary-u
 
 ## P24. Remaining speech latency contracts and benchmarks
 
-**Status: Partial.**
+**Consolidated 4 December 2026.** The nine child items own the outstanding work and
+its acceptance checks. Use them directly when picking or closing voice work.
 
-**Implemented / available:** Initial STT partial-read/lifetime and explicit finalization repairs are
-implemented; later speech-pipeline changes must be read in current source.
-
-**Remaining:** Complete the benchmark and targeted contracts below: useful-audio onset, safe
-endpointing, generation/audio-coverage identity, bounded cancellable finalization, first-chunk
-release, incremental synthesis, buffering and interruption recovery. No live mic timing was measured
-here.
+- Capture and transcription: [P24a](#p24a-repair-the-stt-partial-read-and-recorder-lifetime-contracts)
+  owns phrase identity and recorder lifetime, [P24c](#p24c-make-endpointing-responsive-without-cutting-off-thinking-pauses)
+  owns pause detection, and [P24d](#p24d-finalize-the-already-fed-audio-once-keep-speculation-reversible)
+  owns final transcription and speculative retrieval.
+- Speech output: [P24e](#p24e-release-a-useful-first-speech-chunk-before-the-whole-answer)
+  owns the first speakable chunk, [P24f](#p24f-stream-synthesis-not-merely-a-completed-waveform)
+  owns incremental synthesis, [P24g](#p24g-tune-client-buffering-only-with-underrun-evidence)
+  owns device buffering, and [P24h](#p24h-reduce-recovery-time-after-interruption-not-just-reply-onset)
+  owns interruption and recovery.
+- Measurement: [P24b](#p24b-measure-end-of-user-speech-to-useful-audio-not-just-ttft)
+  owns speech-end to useful-audio timing, and [P24i](#p24i-benchmark-modelprompt-cost-after-exposing-the-actual-waits)
+  owns model and prompt comparisons.
 
 [Implemented slice](shipped/audit-2026-10-24.md#perf-p24).
 
