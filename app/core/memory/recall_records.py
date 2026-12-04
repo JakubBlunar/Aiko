@@ -120,7 +120,10 @@ def memory_record(row, *, store=None, db=None, user_id=None):
     return record
 
 
-def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query=""):
+def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query="",
+              include_historical=False):
+    from app.core.memory.public_knowledge import source_applies
+
     out, omitted, withheld, unavailable, omitted_sources = [], 0, 0, [], []
     used = 0
     for hit in hits:
@@ -141,6 +144,9 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
                 continue
             if store is not None:
                 try:
+                    if not include_historical and not source_applies(row, query):
+                        withheld += 1
+                        continue
                     if row.kind == "topic_digest":
                         digest_text = current_digest_text(
                             row, store, timephrase.utcnow(), query=query,

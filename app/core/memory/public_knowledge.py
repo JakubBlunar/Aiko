@@ -21,7 +21,7 @@ def personal_recall(text):
     return bool(_PERSONAL_RECALL.search(text))
 
 
-def status(row):
+def status(row, *, now=None):
     meta = getattr(row, "metadata", None) or {}
     if not eligible(row):
         return "superseded"
@@ -31,7 +31,7 @@ def status(row):
     if getattr(row, "tier", "") == "archive":
         return "archived"
     through = meta.get("valid_until") or getattr(row, "relevance_until", None)
-    today = timephrase.utcnow().date().isoformat()
+    today = (now or timephrase.utcnow()).date().isoformat()
     if meta.get("claim_scope") == "dated" and not through and str(meta.get("as_of") or "") < today:
         return "historical"
     if through and str(through)[:10] < today:
@@ -39,7 +39,7 @@ def status(row):
     return "current"
 
 
-def usable_for(row, question):
+def usable_for(row, question, *, now=None):
     meta = getattr(row, "metadata", None) or {}
     region = str(meta.get("region") or "").casefold()
     place = re.search(r"\b(?:in|within|across) (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)*)", question)
@@ -49,11 +49,16 @@ def usable_for(row, question):
     requested = re.search(r"\b(?:version|edition|v)\s*(\d+(?:\.\d+)*)\b", question, re.I)
     if version and requested and requested[1] not in re.findall(r"\d+(?:\.\d+)*", version):
         return False
-    state = status(row)
+    state = status(row, now=now)
     if state == "current":
         return True
     as_of = (getattr(row, "metadata", None) or {}).get("as_of")
     return bool(state in {"historical", "expired"} and as_of and as_of in question)
+
+
+def source_applies(row, question, *, now=None):
+    """Apply public finding qualifiers when reading a heterogeneous set of sources."""
+    return getattr(row, "kind", None) not in KINDS or usable_for(row, question, now=now)
 
 
 def _http_url(value):

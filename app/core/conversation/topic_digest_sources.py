@@ -10,7 +10,7 @@ from app.core.conversation.digest_fidelity import claim_fields_valid, current_st
 from app.core.conversation.digest_relations import grounded_relation, has_explicit_relation
 from app.core.conversation.topic_memory_policy import topic_member_eligible
 from app.core.infra import timephrase
-from app.core.memory import promise_lifecycle
+from app.core.memory import promise_lifecycle, public_knowledge
 from app.core.memory.memory_origin import memory_origin, origin_annotation
 from app.core.memory.observation_receipts import longitudinal_sources_current
 from app.core.memory.plan_timing import historical_plan
@@ -171,6 +171,7 @@ def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
             saved = revisions.get(str(mid), revisions.get(mid))
             sources[mid] = (source if source is not None and saved
                             and (source_allowed is None or source_allowed(source))
+                            and public_knowledge.source_applies(source, query, now=now)
                             and _source_revision(source, store) == saved else None)
         scope = claim["scope"]
         rows = [sources[mid] for mid in ids]
@@ -199,6 +200,11 @@ def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
         supported.append((preferred, line))
     # Stable ties preserve the stored order, including for neutral or mixed questions.
     lines, length = [], 0
+    if general and not personal and supported and not any(preferred for preferred, _ in supported):
+        # Scope the absence to this read, even if a different edition exists elsewhere.
+        lines.append("[No applicable external reference in this digest. "
+                     "Its other notes leave the requested reference unverified.]")
+        length = len(lines[0]) + 1
     for _, line in sorted(supported, key=lambda entry: entry[0], reverse=True):
         if length + len(line) <= 1200:
             lines.append(line)

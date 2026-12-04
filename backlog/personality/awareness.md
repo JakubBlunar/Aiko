@@ -47,6 +47,11 @@ partially stale digest. See [Topic digest recall](../../docs/longitudinal-memory
   on the local Qwen 9B model, with the correct stamp in every reply. Direct,
   expanded and tool recall also retained the order for neutral and combined
   questions in storage tests. This exercises an existing mixed digest.
+- The same replay checks editions 2.1 and 2.10 of the guide. Before the
+  source applicability check, both questions elicited the 2.1 answer.
+  At seeds 71 and 97 the matching edition answered all four times, and in
+  all four missing-edition replies the model distinguished the visitor's
+  account from what the guide said. It still volunteered details of the visit.
 - Review broader question wording and other time scopes. Score unsupported
   dates, agency and details at digest construction
   as a separate check from retrieval freshness. Preserve topic assignments while

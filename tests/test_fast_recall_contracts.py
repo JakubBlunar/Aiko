@@ -73,7 +73,7 @@ def test_digest_order_follows_question_through_retrieval_and_tool(env, public_fi
     db, store, _, _ = env
     own = save(store, "Mira used the green tray at the pottery class.")
     guide = store.add("The studio manual recommends the wooden tray.", "knowledge",
-                      np.array([1., 0.]), skip_dedupe=True)
+                      np.array([1., 0.]), skip_dedupe=True, metadata={"version": "2.1"})
     rows = (guide, own) if public_first else (own, guide)
     ids = [r.id for r in rows]
     inputs = capture_sources(NS(member_ids=ids, representative_id=ids[0]), store)
@@ -101,16 +101,44 @@ def test_digest_order_follows_question_through_retrieval_and_tool(env, public_fi
 
         for query, first in (
             ("Which tray did I use?", own), ("According to the studio manual, which tray?", guide),
+            ("Which tray does the manual recommend in edition 2.1?", guide),
             ("Pottery trays", rows[0]), ("Which tray did I use and what does the manual say?",
                                          rows[0]),
         ):
             for lines in projections(query):
                 assert len(lines) == 2 and lines[0].endswith(first.content)
                 assert f"sources={first.id}]" in lines[0]
+        for lines in projections("What does the studio manual recommend in edition 2.10?"):
+            assert len(lines) == 2 and "No applicable external reference" in lines[0]
+            assert lines[1].endswith(own.content)
         store.update(guide.id, content="The studio changed its tray guidance.")
         for lines in projections("What does the studio manual recommend?"):
-            assert len(lines) == 1 and lines[0].endswith(own.content)
+            assert len(lines) == 2 and "No applicable external reference" in lines[0]
+            assert lines[1].endswith(own.content)
         assert store.get(digest.id).content == body
+
+
+def test_public_source_qualifiers_survive_sibling_expansion_and_topic_browsing(env):
+    db, store, _, _ = env
+    own = save(store, "Mira visited the craft studio.")
+    guide = store.add("The guide lists a wooden tray.", "knowledge", np.array([1., 0.]),
+                      skip_dedupe=True, metadata={"version": "2.1", "region": "Japan"})
+    with closing(retriever(store, db, [own])) as rag:
+        rag.set_topic_graph(NS(cluster_id_for=lambda mid: 1,
+                               cluster_member_ids=lambda _: [own.id, guide.id],
+                               best_clusters_for=lambda *a, **kw: [(1, "studio", .9)]))
+        rag.update_settings(topic_expansion_enabled=True, expand_trigger_score=0, expand_max=2)
+        for query, usable in (
+            ("Studio in Japan, edition 2.1", True), ("Studio in Japan, edition 2.10", False),
+            ("Studio in Canada, edition 2.1", False),
+        ):
+            hits = rag.retrieve(query, _mark_used=False)
+            assert any(int(h.record.id) == guide.id for h in hits if h.expansion) == usable
+            page = rag.recall_topic_page(query, user_id="u")
+            assert (guide.id in [h["memory_id"] for h in page["hits"]]) == usable
+            assert own.id in [h["memory_id"] for h in page["hits"]]
+        archive = rag.recall_topic_page("Studio in Canada", user_id="u", include_historical=True)
+        assert guide.id in [h["memory_id"] for h in archive["hits"]]
 
 
 def test_long_content_is_omitted_then_read_in_revision_bound_pages(env):

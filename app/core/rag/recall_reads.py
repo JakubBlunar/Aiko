@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from app.core.conversation.topic_evidence import topic_evidence_priority
+from app.core.memory import public_knowledge
 from app.core.memory.memory_relations import reference_revision
 from app.core.memory.recall_records import owned, pack_hits, source_state
 
@@ -114,6 +115,9 @@ class RecallReadsMixin:
                 }:
                     withheld += 1
                     continue
+                if not include_historical and not public_knowledge.source_applies(row, query):
+                    withheld += 1
+                    continue
                 vec = np.asarray(row.embedding, dtype=np.float32).ravel()
                 norm = float(np.linalg.norm(vec))
                 if vec.size != q.size or not norm or not np.isfinite(norm):
@@ -135,7 +139,7 @@ class RecallReadsMixin:
             selected = scored[offset:offset + limit]
             hits = [self._memory_to_hit(row, score=score) for score, _, row, _ in selected]
             payload = pack_hits(hits, store=self._memory_store, db=self._chat_db, user_id=user_id,
-                                query=query)
+                                query=query, include_historical=include_historical)
             if payload["unavailable_sources"] and not payload["hits"]:
                 raise RecallUnavailable("Selected topic sources became unavailable; retry.")
             if payload["withheld"] or any(

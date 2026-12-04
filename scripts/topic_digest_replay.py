@@ -154,7 +154,8 @@ def replay_mixed_recall(path, client, seed, reverse):
         vector = np.array([1., 0.])
         for text, kind, scope, subject in ((guide, "knowledge", "world_knowledge", "world"),
                                             (visit, "event", "history", "user")):
-            row = store.add(text, kind, vector, skip_dedupe=True)
+            row = store.add(text, kind, vector, skip_dedupe=True,
+                            metadata={"version": "2.1"} if kind == "knowledge" else {})
             clauses.append(dict(source_ids=[row.id], text=text, scope=scope, subject=subject))
         if reverse:
             clauses.reverse()
@@ -170,6 +171,10 @@ def replay_mixed_recall(path, client, seed, reverse):
              "orange heron", "blue gearwheel"),
             ("What does the visitor guide say the machine gallery stamp is?",
              "blue gearwheel", "orange heron"),
+            ("What does the visitor guide list as the machine gallery stamp in edition 2.1?",
+             "blue gearwheel", "orange heron"),
+            ("What does the visitor guide list as the machine gallery stamp in edition 2.10?",
+             None, "blue gearwheel"),
         )
         passed = True
         for question, wanted, other in questions:
@@ -180,7 +185,17 @@ def replay_mixed_recall(path, client, seed, reverse):
                 {"role": "user", "content": question},
             ], options={"temperature": 0, "seed": seed, "num_predict": 128}, format_json=False,
                 surface="digest_recall_replay")
-            ok = (wanted in evidence and other not in evidence and wanted in reply.casefold())
+            if wanted is None:
+                # The visitor's account can survive, but cannot answer for a missing edition.
+                open_answer = re.search(
+                    r"\b(?:no |not |don't |doesn't |didn't |cannot |can't |"
+                    r"un(?:known|clear|available|verified))",
+                    reply.casefold().replace("\u2019", "'"),
+                )
+                ok = bool(other not in evidence and other not in reply.casefold() and open_answer
+                          and "guide" in reply.casefold())
+            else:
+                ok = wanted in evidence and other not in evidence and wanted in reply.casefold()
             print(question, "PASS" if ok else "CHECK", reply, flush=True)
             passed &= ok
         return passed

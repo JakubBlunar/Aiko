@@ -78,6 +78,13 @@ give that place to an externally sourced world-knowledge clause. Whole clauses
 retain their citations. Neutral questions, questions explicitly asking for both
 accounts, and ties keep the stored order.
 
+Each cited public finding must also pass the knowledge reader's validity,
+edition and region checks for the question. These checks apply to ordinary
+topic pages and to the raw siblings that can fill a digest's place. If only
+personal notes survive a reference question, the digest marks the missing
+external support. An explicit historical topic browse can still inspect older
+source records.
+
 ## Source-backed situations and outcomes
 
 The ordinary extractor can attach optional `observation` receipts for a context,

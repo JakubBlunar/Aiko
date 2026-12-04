@@ -1898,6 +1898,7 @@ class RagRetriever(RecallReadsMixin):
 
         from app.core.conversation.topic_evidence import topic_evidence_priority
         from app.core.conversation.topic_memory_policy import topic_member_eligible
+        from app.core.memory import public_knowledge
         from app.core.memory.observation_receipts import longitudinal_sources_current
 
         personal = recall_origin(anchor).subject in {"user", "relationship"}
@@ -1914,7 +1915,8 @@ class RagRetriever(RecallReadsMixin):
                         mem = self._memory_store.get(mid)
                     except Exception:
                         continue
-                    if not topic_member_eligible(mem):
+                    if not topic_member_eligible(mem) or not public_knowledge.source_applies(
+                            mem, query):
                         continue
                     vec = getattr(mem, "embedding", None)
                     if vec is None:
