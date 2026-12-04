@@ -2,6 +2,7 @@
 from collections import defaultdict, deque
 from copy import deepcopy
 from dataclasses import asdict, dataclass
+import re
 from types import SimpleNamespace
 
 from app.core.concepts.concept_support import memory_revision, revision_hash
@@ -125,7 +126,18 @@ def digest_relations_current(memory, sources):
     )
 
 
-def current_digest_text(memory, store, now, *, source_allowed=None):
+_PERSONAL_HISTORY = re.compile(
+    r"\bdid (?:i|we) (?:see|hear|watch|try|get|receive|find|buy|choose|use|visit|do|say|tell)\b"
+    r"|\bwhat happened (?:when (?:i|we)|(?:on|during) (?:my|our))\b"
+    r"|\b(?:my|our) (?:own )?(?:visit|experience|trip)\b", re.I)
+_GENERAL_ACCOUNT = re.compile(
+    r"\b(?:in general|generally speaking|according to (?:the|a|an) "
+    r"(?:\w+ ){0,2}(?:guide|manual|handbook|documentation|reference))\b"
+    r"|\b(?:does|do|did) (?:the|a|an) (?:\w+ ){0,2}(?:guides?|manuals?|handbooks?|"
+    r"documentation|references?) (?:say|list|recommend|describe|specify)\b", re.I)
+
+
+def current_digest_text(memory, store, now, *, source_allowed=None, query=""):
     """Project complete, currently supported clauses from the canonical receipt."""
     if getattr(memory, "kind", None) != "topic_digest" or not eligible(memory):
         return None
@@ -145,7 +157,9 @@ def current_digest_text(memory, store, now, *, source_allowed=None):
     if not isinstance(claims, list) or not 1 <= len(claims) <= 4:
         return None
 
-    sources, lines, length = {}, [], 0
+    personal = bool(_PERSONAL_HISTORY.search(query))
+    general = bool(_GENERAL_ACCOUNT.search(query))
+    sources, supported = {}, []
     for claim in claims:
         if not claim_fields_valid(claim):
             continue
@@ -164,11 +178,28 @@ def current_digest_text(memory, store, now, *, source_allowed=None):
             continue
         if not grounded_relation(claim, rows):
             continue
-        domains = ", ".join(sorted({memory_origin(row).domain for row in rows}))
+        origins = [memory_origin(row) for row in rows]
+        domains = ", ".join(sorted({origin.domain for origin in origins}))
         cited = ", ".join(str(mid) for mid in ids)
         text = " ".join(claim["text"].split())
         line = (f"[subject={claim['subject']}; scope={scope}; domain={domains}; "
                 f"sources={cited}] {text}")
+        preferred = False
+        if personal != general:
+            if personal:
+                preferred = (scope == "history" and claim["subject"] in {"user", "relationship"}
+                             and all(o.subject in {"user", "relationship"}
+                                     and o.domain == "conversation" and o.mode == "observation"
+                                     for o in origins))
+            else:
+                preferred = (scope == "world_knowledge" and claim["subject"] == "world"
+                             and all(o.subject == "world" and o.domain == "external"
+                                     and o.mode == "world_fact"
+                                     for o in origins))
+        supported.append((preferred, line))
+    # Stable ties preserve the stored order, including for neutral or mixed questions.
+    lines, length = [], 0
+    for _, line in sorted(supported, key=lambda entry: entry[0], reverse=True):
         if length + len(line) <= 1200:
             lines.append(line)
             length += len(line) + 1

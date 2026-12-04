@@ -1,4 +1,5 @@
 """Brain returns keep source meaning, uncertainty and inspectable identities."""
+from contextlib import closing
 from dataclasses import asdict, replace
 import json
 from types import SimpleNamespace as NS
@@ -8,6 +9,7 @@ import numpy as np
 import pytest
 
 from app.core.concepts.concept_store import Concept, ConceptStore
+from app.core.conversation.topic_digest_sources import capture_sources
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_origin import MemoryOrigin
 from app.core.memory.memory_store import MemoryStore
@@ -63,6 +65,52 @@ def test_whole_virtual_memory_and_dates_survive_both_fast_reads(env):
         assert item["memory_id"] == row.id and item["created_at"] == row.created_at
         assert item["event_time"] is None
     assert store.get(row.id).use_count == 0
+
+
+@pytest.mark.parametrize("public_first", [False, True])
+@pytest.mark.parametrize("expanded", [False, True])
+def test_digest_order_follows_question_through_retrieval_and_tool(env, public_first, expanded):
+    db, store, _, _ = env
+    own = save(store, "Mira used the green tray at the pottery class.")
+    guide = store.add("The studio manual recommends the wooden tray.", "knowledge",
+                      np.array([1., 0.]), skip_dedupe=True)
+    rows = (guide, own) if public_first else (own, guide)
+    ids = [r.id for r in rows]
+    inputs = capture_sources(NS(member_ids=ids, representative_id=ids[0]), store)
+    claims = [{"source_ids": [r.id], "text": r.content,
+               "scope": "history" if r.id == own.id else "world_knowledge",
+               "subject": "user" if r.id == own.id else "world"} for r in rows]
+    body = " ".join(r.content for r in rows)
+    digest = store.add(body, "topic_digest", np.array([1., 0.]), metadata={
+        "source_ids": ids, "source_revisions": dict(inputs.revisions),
+        "summary_claims": {"version": 1, "text": body, "claims": claims},
+    })
+    with closing(retriever(store, db, [own if expanded else digest])) as rag:
+        if expanded:
+            rag.set_topic_graph(NS(cluster_id_for=lambda mid: 1, cluster_member_ids=lambda _: ids))
+            rag.set_topic_digest_provider(lambda _: digest.id)
+            rag.update_settings(topic_expansion_enabled=True, expand_trigger_score=0,
+                                digest_sibling_cap=0)
+
+        def projections(query):
+            ordinary = next(h for h in rag.retrieve(query, _mark_used=False)
+                            if h.record.kind == "topic_digest")
+            packet = json.loads(RecallTool(rag, "u").run({"query": query}))
+            packed = next(h for h in packet["hits"] if h["kind"] == "topic_digest")
+            return ordinary.text.splitlines(), packed["text"].splitlines()
+
+        for query, first in (
+            ("Which tray did I use?", own), ("According to the studio manual, which tray?", guide),
+            ("Pottery trays", rows[0]), ("Which tray did I use and what does the manual say?",
+                                         rows[0]),
+        ):
+            for lines in projections(query):
+                assert len(lines) == 2 and lines[0].endswith(first.content)
+                assert f"sources={first.id}]" in lines[0]
+        store.update(guide.id, content="The studio changed its tray guidance.")
+        for lines in projections("What does the studio manual recommend?"):
+            assert len(lines) == 1 and lines[0].endswith(own.content)
+        assert store.get(digest.id).content == body
 
 
 def test_long_content_is_omitted_then_read_in_revision_bound_pages(env):

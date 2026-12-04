@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 import requests
 
-from app.core.conversation.topic_digest_sources import current_digest_text
+from app.core.conversation.topic_digest_sources import capture_sources, current_digest_text
 from app.core.conversation.topic_digest_worker import TopicDigestWorker
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -128,9 +128,69 @@ def replay(db_path, client, case, reverse_context):
         return bool(ok)
 
 
+def replay_mixed_recall(path, client, seed, reverse):
+    """Read an existing mixed digest under the ordinary 1,200-character budget."""
+    guide = (
+        "The fictional museum's visitor guide lists a blue gearwheel as the stamp for the "
+        "machine gallery. It puts the stamping desk beside the folding maps at the main "
+        "entrance and pictures the design on the inside cover. The description applies to "
+        "regular open days. The guide invites visitors to bring a blank card or use one from "
+        "the desk. It describes the exhibition's collection of working models, the location "
+        "of the lift and the gallery route on a separate page. The guide gives no account "
+        "of which stamp individual visitors received during a particular visit."
+    )
+    visit = (
+        "Mira got an orange heron stamp on her machine gallery visit. She showed the card "
+        "to the volunteer at the desk and wrote the gallery name on the back of it in "
+        "pencil. She described the bird's long legs and the patch of ink along the lower "
+        "edge of the card. She kept her card inside the folded gallery map in her coat "
+        "pocket. Her account also mentioned a display of clockwork toys and a small case "
+        "of mechanical birds near the stairs. Mira described only her own visit and gave "
+        "no account of the stamp listed in the visitor guide for regular open days."
+    )
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        clauses = []
+        vector = np.array([1., 0.])
+        for text, kind, scope, subject in ((guide, "knowledge", "world_knowledge", "world"),
+                                            (visit, "event", "history", "user")):
+            row = store.add(text, kind, vector, skip_dedupe=True)
+            clauses.append(dict(source_ids=[row.id], text=text, scope=scope, subject=subject))
+        if reverse:
+            clauses.reverse()
+        ids = [c["source_ids"][0] for c in clauses]
+        inputs = capture_sources(SimpleNamespace(member_ids=ids, representative_id=ids[0]), store)
+        body = " ".join(c["text"] for c in clauses)
+        digest = store.add(body, "topic_digest", vector, metadata={
+            "source_ids": ids, "source_revisions": dict(inputs.revisions),
+            "summary_claims": {"version": 1, "text": body, "claims": clauses},
+        })
+        questions = (
+            ("Which machine gallery stamp did I get on my visit?",
+             "orange heron", "blue gearwheel"),
+            ("What does the visitor guide say the machine gallery stamp is?",
+             "blue gearwheel", "orange heron"),
+        )
+        passed = True
+        for question, wanted, other in questions:
+            evidence = current_digest_text(digest, store, NOW, query=question) or ""
+            reply, _ = client.chat_json([
+                {"role": "system", "content": "You are Aiko, speaking with Mira. Use your recalled "
+                 "notes when they answer her. Keep your reply brief.\n" + evidence},
+                {"role": "user", "content": question},
+            ], options={"temperature": 0, "seed": seed, "num_predict": 128}, format_json=False,
+                surface="digest_recall_replay")
+            ok = (wanted in evidence and other not in evidence and wanted in reply.casefold())
+            print(question, "PASS" if ok else "CHECK", reply, flush=True)
+            passed &= ok
+        return passed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--mixed-recall", action="store_true",
+                        help="compare a visitor's account and a public guide in both saved orders")
     parser.add_argument("--reverse-context", action="store_true",
                         help="reverse the order of the other records around the same focus")
     args = parser.parse_args()
@@ -139,6 +199,10 @@ def main():
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as root:
         client = LocalProposerClient(session, MODEL, args.seed)
         require_local_model(session, BASE, MODEL)
+        if args.mixed_recall:
+            results = [replay_mixed_recall(Path(root) / f"mixed-{order}.db", client, args.seed,
+                                           order) for order in (False, True)]
+            return 0 if all(results) else 1
         results = [replay(Path(root) / f"{case}.db", client, case, args.reverse_context)
                    for case in CASES]
     return 0 if all(results) else 1

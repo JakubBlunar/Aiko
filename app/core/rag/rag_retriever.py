@@ -925,7 +925,7 @@ class RagRetriever(RecallReadsMixin):
                                 is_digest = is_digest or mem.kind == "topic_digest"
                                 if is_digest:
                                     digest_text = current_digest_text(
-                                        mem, self._memory_store, recall_now,
+                                        mem, self._memory_store, recall_now, query=query_text,
                                     )
                                     if digest_text is None:
                                         continue
@@ -1267,7 +1267,7 @@ class RagRetriever(RecallReadsMixin):
             and self._memory_store is not None
         ):
             try:
-                expansions = self._expand_topic(unique, embedding)
+                expansions = self._expand_topic(unique, embedding, query=query_text)
             except Exception:
                 log.debug("topic expansion failed", exc_info=True)
                 expansions = []
@@ -1841,7 +1841,7 @@ class RagRetriever(RecallReadsMixin):
     # ── topic multi-hop expansion (F10c) ────────────────────────────────
 
     def _expand_topic(
-        self, selected: list[RagHit], query_embedding: Sequence[float]
+        self, selected: list[RagHit], query_embedding: Sequence[float], *, query: str = ""
     ) -> list[RagHit]:
         """Pull up to ``expand_max`` sibling memories from the dominant cluster.
 
@@ -1890,7 +1890,8 @@ class RagRetriever(RecallReadsMixin):
                 continue
 
         # Only a digest with usable claims reduces the raw sibling budget.
-        digest_hit = self._lookup_cluster_digest(anchor_cid, already, score=anchor_score)
+        digest_hit = self._lookup_cluster_digest(anchor_cid, already, score=anchor_score,
+                                                 query=query)
         sibling_limit = (
             self._digest_sibling_cap if digest_hit is not None else self._expand_max
         )
@@ -1941,7 +1942,7 @@ class RagRetriever(RecallReadsMixin):
         return out
 
     def _lookup_cluster_digest(
-        self, cluster_id: int, already: set[int], *, score: float,
+        self, cluster_id: int, already: set[int], *, score: float, query: str = "",
     ) -> RagHit | None:
         """Resolve a provider entry and retain only its supported clauses."""
         if not self._topic_digest_surface_enabled:
@@ -1964,7 +1965,7 @@ class RagRetriever(RecallReadsMixin):
             return None
         try:
             mem = self._memory_store.get(mid)
-            text = current_digest_text(mem, self._memory_store, timephrase.utcnow())
+            text = current_digest_text(mem, self._memory_store, timephrase.utcnow(), query=query)
             if text is None:
                 return None
             hit = self._memory_to_hit(mem, score=score, expansion=True)

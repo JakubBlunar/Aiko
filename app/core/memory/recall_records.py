@@ -120,7 +120,7 @@ def memory_record(row, *, store=None, db=None, user_id=None):
     return record
 
 
-def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000):
+def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query=""):
     out, omitted, withheld, unavailable, omitted_sources = [], 0, 0, [], []
     used = 0
     for hit in hits:
@@ -143,7 +143,7 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000):
                 try:
                     if row.kind == "topic_digest":
                         digest_text = current_digest_text(
-                            row, store, timephrase.utcnow(),
+                            row, store, timephrase.utcnow(), query=query,
                             source_allowed=lambda source: owned(
                                 getattr(source, "source_session", None), user_id,
                             ),

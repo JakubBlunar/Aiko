@@ -58,7 +58,8 @@ class RecallReadsMixin:
     def recall_packet(self, query, *, limit=6, user_id=None):
         diagnostics = {}
         hits = self.retrieve(query, _limit=limit, _mark_used=False, _diagnostics=diagnostics)
-        payload = pack_hits(hits, store=self._memory_store, db=self._chat_db, user_id=user_id)
+        payload = pack_hits(hits, store=self._memory_store, db=self._chat_db, user_id=user_id,
+                            query=query)
         payload["withheld"] += diagnostics.get("withheld_memories", 0)
         errors = sorted(set(diagnostics.get("errors", []) + payload["unavailable_sources"]))
         payload["status"] = ("partial" if errors and payload["hits"] else "unavailable" if errors
@@ -133,7 +134,8 @@ class RecallReadsMixin:
                 raise ValueError("Topic changed or revision missing; restart at offset 0.")
             selected = scored[offset:offset + limit]
             hits = [self._memory_to_hit(row, score=score) for score, _, row, _ in selected]
-            payload = pack_hits(hits, store=self._memory_store, db=self._chat_db, user_id=user_id)
+            payload = pack_hits(hits, store=self._memory_store, db=self._chat_db, user_id=user_id,
+                                query=query)
             if payload["unavailable_sources"] and not payload["hits"]:
                 raise RecallUnavailable("Selected topic sources became unavailable; retry.")
             if payload["withheld"] or any(

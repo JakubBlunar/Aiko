@@ -71,6 +71,13 @@ cluster digest has no usable clause, expansion can spend its usual sibling
 budget on source memories. Digest validation uses the memory mirror and existing
 receipts and requires no new model call or migration.
 
+When a mixed digest reaches the 1,200-character recall budget, a question about
+the user's own visit or observation can give a supported personal-history clause
+first claim on the space. A question about general guidance or a reference can
+give that place to an externally sourced world-knowledge clause. Whole clauses
+retain their citations. Neutral questions, questions explicitly asking for both
+accounts, and ties keep the stored order.
+
 ## Source-backed situations and outcomes
 
 The ordinary extractor can attach optional `observation` receipts for a context,

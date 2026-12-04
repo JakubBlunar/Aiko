@@ -40,10 +40,15 @@ expansion uses its ordinary sibling budget when no clause survives. Fixtures
 cover source edits, deletion, supersession, expiry and an unchanged clause in a
 partially stale digest. See [Topic digest recall](../../docs/longitudinal-memory.md#topic-digest-recall).
 
-- Rank valid clauses by the authority and time scope the query needs so a
-  relevant clause gets room in the turn's context budget.
-- Contrast a history question with a world-knowledge question using the same
-  mixed topic. Score unsupported dates, agency and details at digest construction
+- A 4 December [mixed-digest replay](../../scripts/topic_digest_replay.py) contrasted
+  the stamp a visitor received with the one in a museum guide. Only one complete
+  clause fit. In saved order, two of four cases retrieved the requested source.
+  Query-aware ordering retrieved it in all eight cases across seeds 71 and 97
+  on the local Qwen 9B model, with the correct stamp in every reply. Direct,
+  expanded and tool recall also retained the order for neutral and combined
+  questions in storage tests. This exercises an existing mixed digest.
+- Review broader question wording and other time scopes. Score unsupported
+  dates, agency and details at digest construction
   as a separate check from retrieval freshness. Preserve topic assignments while
   assessing whether authority-aware selection fixes the observed problem.
 
