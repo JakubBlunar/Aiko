@@ -703,6 +703,7 @@ class DetectorsInitMixin:
             user_id=self._user_id,
             user_display_name_provider=lambda: self.user_display_name,
             arc_store=self._arc_store,
+            topic_choice_provider=self._proactive_topic_hint,
         )
 
         # ── Runtime state ────────────────────────────────────────────────

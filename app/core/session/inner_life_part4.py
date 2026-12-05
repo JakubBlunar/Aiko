@@ -478,6 +478,14 @@ class InnerLifePart4Mixin(DebugOverridesHostMixin):
             log.debug("mood shell render failed", exc_info=True)
             return ""
 
+    def _proactive_topic_hint(self) -> str:
+        from app.core.relationship.relationship_axes import proactive_topic_hint
+
+        store = getattr(self, "_relationship_axes_store", None)
+        if store is None or not self._settings.agent.relationship_axes_enabled:
+            return ""
+        return proactive_topic_hint(store.get(self._user_id))
+
     def _render_axes_block(self) -> str:
         """Schema v7: terse relationship-axes line (only when notable).
 

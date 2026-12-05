@@ -77,8 +77,8 @@ chat action). Anniversary inner-life block (1mo / 3mo / 6mo / 1yr
 ± 1 day, 6h per-moment rate limit) + small RAG bonus. New
 `relationship_axes` table (closeness / humor / trust / comfort,
 ~30-day decay, ±0.08-per-turn drift caps). New "Together" UI tab.
-Open follow-ups (J1 multi-user, J2 exportable timeline, J3 axes-aware
-nudges) live in [`moments.md`](../moments.md). See
+Open follow-ups (J1 multi-user and J2 exportable timeline) and the shipped J3
+topic selection are tracked in [`moments.md`](../moments.md). See
 [`docs/shared-moments-and-relationship.md`](../../../docs/shared-moments-and-relationship.md).
 
 ---

@@ -131,6 +131,14 @@ crosses `±0.5`. When it does, the renderer surfaces **at most the top
 two** axes, never the full dashboard, so the LLM doesn't start
 narrating numbers.
 
+When a pause already qualifies for a typed or spoken continuation and Aiko
+has to choose her own subject, the same axes can help her choose between
+open threads. A running joke may fit a playful exchange. Low comfort, trust
+or closeness favors an easier, concrete subject. If the person has picked a
+subject or put one aside, their choice takes precedence. Aiko selects the
+topic and writes the line in a single model call. Only the line reaches chat
+and speech. Prepared messages and task results keep their own subjects.
+
 ## "Together" UI tab
 
 Lives inside `SettingsDrawer.tsx`. Shows:
@@ -223,9 +231,6 @@ response-mode provider.
   Single-user is fine for v1; everything keys on `user_id = "jacob"`.
 - **Exportable timeline (Markdown / PDF).** Adding now would balloon
   the UI work; deferred.
-- **Axes-aware proactive nudges.** The axes are read-only into the
-  prompt for v1; consuming them in `ProactiveDirector` is a clean
-  follow-up.
 - **Multi-room / outdoor scene linkage** for moments — out of scope
   for the world feature already, and stays out of scope here.
 

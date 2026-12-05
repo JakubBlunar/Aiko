@@ -164,9 +164,8 @@ tracks startup and embedding measurements.
   attribution, scoped reads/UI and migration for implicitly attributed historical moments.
 - [J2](moments.md#j2-exportable-timeline) — **open**: Implement a source-faithful Markdown/PDF
   export endpoint and UI action, preserving participant scope and deletion behavior.
-- [J3](moments.md#j3-axes-aware-proactive-nudges) — **open**: Wire axes into proactive topic
-  selection when another reason already permits a nudge; axis movement must not independently
-  trigger speech.
+- [J3](moments.md#j3-axes-aware-proactive-nudges) — **shipped**. Relationship context helps
+  Aiko choose between open topics during an eligible pause.
 - [J7](moments.md#j7-moment-signal-expansion-and-detector-statistics) — **partial**: Evaluate
   first-time and resolved-reaction signals and expose consolidated detector statistics. Current
   scheduling still derives reaction signals from raw tags; broaden without fabricating milestones.

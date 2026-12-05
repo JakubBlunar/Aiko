@@ -30,12 +30,16 @@ participant scope and deletion behavior.
 
 ## J3. Axes-aware proactive nudges
 
-**Status: Open implementation.**
+**Shipped 5 Dec 2026.** Aiko can use the relationship axes to choose between open subjects
+once a typed or spoken pause qualifies. The person's explicit topic choice takes priority.
+See the [relationship guide](../../docs/shared-moments-and-relationship.md#relationship-axes).
 
-**Implemented / available:** Axes guide expression and several gates.
-
-**Remaining:** Wire axes into proactive topic selection when another reason already permits a nudge;
-axis movement must not independently trigger speech.
+The [isolated replay](../../scripts/proactive_topic_replay.py) paired the same fictional
+porch conversation across two seeds and both delivery modes. The previous behavior met
+9 of 12 topic checks and the new behavior met all 12. All four replies to the explicit
+request to stay with the window box left the joke aside. The score covers topic choice.
+Some playful replies spoke as if the stolen snack belonged to Aiko. Everyday use remains
+unmeasured.
 
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [relationship_axes.py](../../app/core/relationship/relationship_axes.py).

@@ -5,7 +5,10 @@ import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock
 
+from app.llm.chat_client import ChatUsage
+from app.llm.token_utils import estimate_tokens
 from app.core.infra.chat_database import ChatDatabase
 from app.core.proactive.prepared_nudge import PreparedNudgeStore
 from app.core.proactive.proactive_director import (
@@ -81,6 +84,64 @@ class _Fixture:
     def seed_history(self):
         self.db.add_message(session_id="s1", role="user", content="hi", token_count=1)
         self.db.add_message(session_id="s1", role="assistant", content="hello", token_count=1)
+
+
+class TopicChoiceTests(unittest.TestCase):
+    def setUp(self):
+        self.f = _Fixture()
+        self.addCleanup(self.f.close)
+        self.f.seed_history()
+        self.provider = Mock(return_value="Consider a shared joke.")
+        self.f.director._topic_choice_provider = self.provider
+
+    def test_choice_is_private_on_both_delivery_paths(self):
+        f = self.f
+        f.ollama.chat_json = Mock(return_value=(
+            '{"topic":"private subject","reply":"What a peculiar tax!"}', ChatUsage(),
+        ))
+        f.director._prompt.build = Mock(wraps=f.director._prompt.build)
+        f.director._run_typed("s1")
+        f.director._run("s1")
+        self.assertEqual(self.provider.call_count, 2)
+        self.assertEqual(f.ollama.chat_json.call_count, 2)
+        for build, call in zip(
+            f.director._prompt.build.call_args_list, f.ollama.chat_json.call_args_list, strict=True,
+        ):
+            request = build.args[1]
+            self.assertNotIn("Consider a shared joke.", request)
+            self.assertTrue(call.kwargs["format_json"])
+            messages = call.args[0]
+            self.assertEqual(messages[0], {"role": "system", "content": "sys"})
+            self.assertTrue(messages[-1]["content"].startswith(request + "\n\n"))
+            self.assertIn("Consider a shared joke.", messages[-1]["content"])
+        self.assertEqual([text for _, text in f.notified], ["What a peculiar tax!"] * 2)
+        self.assertEqual([text for text, _ in f.spoken], ["What a peculiar tax!"])
+        for message in f.db.get_messages("s1", limit=2):
+            self.assertEqual(message.content, "What a peculiar tax!")
+            self.assertEqual(message.token_count, estimate_tokens(message.content))
+
+    def test_incomplete_choice_is_never_delivered(self):
+        f = self.f
+        for content in ('{"topic":"private subject"}', 'truncated'):
+            f.ollama.chat_json = Mock(return_value=(content, ChatUsage()))
+            f.director._run_typed("s1")
+            f.director._run("s1")
+        self.assertEqual(f.db.get_message_count("s1"), 2)
+        self.assertFalse(f.spoken or f.notified)
+
+    def test_ineligible_prepared_and_task_turns_skip_topic_choice(self):
+        f = self.f
+        f.live = f.typed_eligible = False
+        f.director.notify_silence("s1")
+        f.director.notify_typed_silence("s1")
+        f.live = f.typed_eligible = True
+        f.prepared.upsert("u1", text="How was the lantern parade?", ttl_seconds=120)
+        f.director._run_typed("s1")
+        self.assertEqual(f.notified[-1][1], "How was the lantern parade?")
+        f.director._run("s1", force=True)
+        self.assertEqual(f.spoken[-1][0], "Sure thing!")
+        self.provider.assert_not_called()
+        self.assertEqual(f.ollama.calls, 1)
 
 
 class PreparedFastPathTests(unittest.TestCase):

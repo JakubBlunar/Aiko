@@ -22,6 +22,7 @@ Differences from the legacy ProactiveDirector:
 """
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -40,6 +41,8 @@ from app.core.services.response_text_service import (
 )
 from app.core.session.prompt_assembler import PromptAssembler
 from app.llm.ollama_client import OllamaClient
+from app.llm.chat_client import ChatUsage
+from app.llm.token_utils import estimate_tokens
 
 from typing import TYPE_CHECKING
 
@@ -153,6 +156,7 @@ class ProactiveDirector:
         typed_tts_enabled: BoolPredicate | None = None,
         user_display_name_provider: Callable[[], str] | None = None,
         arc_store: "ArcStore | None" = None,
+        topic_choice_provider: Callable[[], str] | None = None,
     ) -> None:
         self._ollama = ollama
         self._db = db
@@ -173,6 +177,7 @@ class ProactiveDirector:
         # the live arc per ``notify_silence`` call; ``None`` falls back
         # to the legacy unbiased path.
         self._arc_store = arc_store
+        self._topic_choice_provider = topic_choice_provider
 
         self._lock = threading.Lock()
         self._last_run_monotonic = 0.0
@@ -466,6 +471,45 @@ class ProactiveDirector:
                 self._inflight = False
                 self._last_run_monotonic = time.monotonic()
 
+    def _generate_continuation(
+        self, session_key: str, *, typed: bool, force: bool,
+    ) -> tuple[str, ChatUsage]:
+        hint = ""
+        if not force and self._topic_choice_provider is not None:
+            try:
+                hint = self._topic_choice_provider()
+            except Exception:
+                log.debug("proactive topic context unavailable", exc_info=True)
+        build_hint = _build_proactive_hint_typed if typed else _build_proactive_hint
+        budget = self._max_tokens
+        if hint:
+            hint += (' Return JSON with "topic" naming the one selected subject and "reply" '
+                     'containing only what you say to them.')
+            budget += 40  # Leave room for the private topic and JSON envelope.
+        messages = self._prompt.build(
+            session_key, build_hint(resolve_user_name(self._user_display_name_provider)),
+            context_window=self._context_window, response_budget=budget + estimate_tokens(hint))
+        if hint:
+            # Build retrieval from the original synthetic turn. Only this call needs the steer.
+            request = messages[-1]
+            if request["role"] != "user":
+                raise ValueError("Missing proactive continuation request")
+            messages = [*messages[:-1], {**request, "content": request["content"] + "\n\n" + hint}]
+        content, usage = self._ollama.chat_json(
+            messages, model=self._model, timeout_seconds=self._timeout,
+            options={"temperature": 0.3 if hint else 0.7, "num_predict": budget},
+            format_json=bool(hint),
+            surface="proactive_typed" if typed else "proactive_silence")
+        if hint:
+            choice = json.loads(content)
+            if not isinstance(choice, dict) or not all(
+                isinstance(choice.get(key), str) and choice[key].strip()
+                for key in ("topic", "reply")
+            ):
+                raise ValueError("Incomplete proactive topic choice")
+            content = choice["reply"]
+        return content, usage
+
     def _run(self, session_key: str, *, force: bool = False) -> None:
         if self._db.get_message_count(session_key) <= 0:
             log.debug("proactive skip: no history yet")
@@ -480,25 +524,9 @@ class ProactiveDirector:
             if prepared is not None and self._speak_prepared(session_key, prepared):
                 return
 
-        messages = self._prompt.build(
-            session_key,
-            _build_proactive_hint(
-                resolve_user_name(self._user_display_name_provider),
-            ),
-            context_window=self._context_window,
-            response_budget=self._max_tokens,
-        )
-
         t0 = time.monotonic()
         try:
-            content, usage = self._ollama.chat_json(
-                messages,
-                model=self._model,
-                timeout_seconds=self._timeout,
-                options={"temperature": 0.7, "num_predict": self._max_tokens},
-                format_json=False,
-                surface="proactive_silence",
-            )
+            content, usage = self._generate_continuation(session_key, typed=False, force=force)
         except Exception as exc:
             log.info(
                 "proactive%s call failed: %s",
@@ -536,7 +564,7 @@ class ProactiveDirector:
             session_id=session_key,
             role="assistant",
             content=cleaned,
-            token_count=usage.completion_tokens,
+            token_count=estimate_tokens(cleaned),
         )
         # Surface the line in the chat transcript using a distinguishable
         # speaker so the React UI can render it differently if it wants.
@@ -664,25 +692,9 @@ class ProactiveDirector:
             ):
                 return
 
-        messages = self._prompt.build(
-            session_key,
-            _build_proactive_hint_typed(
-                resolve_user_name(self._user_display_name_provider),
-            ),
-            context_window=self._context_window,
-            response_budget=self._max_tokens,
-        )
-
         t0 = time.monotonic()
         try:
-            content, usage = self._ollama.chat_json(
-                messages,
-                model=self._model,
-                timeout_seconds=self._timeout,
-                options={"temperature": 0.7, "num_predict": self._max_tokens},
-                format_json=False,
-                surface="proactive_typed",
-            )
+            content, usage = self._generate_continuation(session_key, typed=True, force=force)
         except Exception as exc:
             log.info(
                 "proactive(typed)%s call failed: %s",
@@ -726,7 +738,7 @@ class ProactiveDirector:
             session_id=session_key,
             role="assistant",
             content=cleaned,
-            token_count=usage.completion_tokens,
+            token_count=estimate_tokens(cleaned),
         )
         self._emit_notify("Assistant (proactive)", cleaned, message_id)
         # Typed mode is text-only by default: the assumption is the

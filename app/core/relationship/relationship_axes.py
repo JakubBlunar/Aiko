@@ -500,6 +500,28 @@ def render_axes_block(
     return f"How the relationship feels: {joined}."
 
 
+def proactive_topic_hint(state: RelationshipAxesState) -> str:
+    """A tie-break for an already eligible continuation with several open threads."""
+    if min(state.comfort, state.trust, state.closeness) <= -_NOTABLE_THRESHOLD:
+        preference = "Pick the ordinary, low-pressure thread. A concrete observation can be enough."
+    elif state.humor >= _NOTABLE_THRESHOLD:
+        preference = ("Pick up an actual shared joke if one is still open. "
+                      "One playful beat is enough.")
+    elif max(state.closeness, state.comfort, state.trust) >= _NOTABLE_THRESHOLD:
+        preference = "Consider a thread they personally invited you into, if it is still open."
+    elif state.humor <= -_NOTABLE_THRESHOLD:
+        preference = "Consider a straightforward thread that can stand on its own."
+    else:
+        return ""
+    return (
+        "Continue ONE subject from the exchange. If they chose a subject, stay entirely with "
+        "their choice and let them reopen anything they put aside. Otherwise, when several "
+        f"subjects fit, use this tie-break. {preference} Write one line about your chosen subject. "
+        "Keep objects and decisions with the person who mentioned them. Draw concrete details "
+        "from the exchange; frame a new idea as a possibility."
+    )
+
+
 # ── relationship stage (J4) ──────────────────────────────────────────────
 #
 # A coarse, legible *bond stage* derived from a blend of the depth axes

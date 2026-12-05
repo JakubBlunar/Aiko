@@ -19,6 +19,7 @@ from app.core.relationship.relationship_axes import (
     relationship_bond,
     relationship_stage,
     render_axes_block,
+    proactive_topic_hint,
     stage_rank,
     stage_register_hint,
 )
@@ -209,6 +210,22 @@ class TestUpdater(unittest.TestCase):
 
 
 class TestRendering(unittest.TestCase):
+    def test_proactive_topic_preferences(self):
+        for axes, preference in (
+            ({"humor": 0.4}, ""),
+            ({"humor": 0.8}, "shared joke"),
+            ({"humor": 0.8, "trust": -0.8}, "low-pressure"),
+            ({"closeness": 0.7}, "personally invited"),
+            ({"humor": -0.6}, "straightforward"),
+        ):
+            with self.subTest(axes=axes):
+                hint = proactive_topic_hint(RelationshipAxesState("mira", **axes))
+                if preference:
+                    self.assertIn(preference, hint)
+                    self.assertIn("let them reopen", hint)
+                else:
+                    self.assertEqual(hint, "")
+
     def test_below_threshold_renders_empty(self) -> None:
         state = RelationshipAxesState(user_id="jacob", closeness=0.3, humor=0.2)
         self.assertEqual(render_axes_block(state), "")
