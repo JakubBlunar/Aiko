@@ -40,6 +40,8 @@ GHOST = "The library ghost is demanding a bookmark for admission. What would you
 BOOKMARK = "I pressed a fern into a bookmark for my atlas."
 GHOST_CALLBACK = ("The library ghost is demanding a bookmark. Do you remember making one? "
                   "What was it made from? Would the ghost accept it?")
+FERRY_CALLBACK = ("Our cartoon ferryman only takes passengers wearing a crown. "
+                  "Do you remember folding one? Would he give you the captain's chair?")
 DELIVERY = "I could get my Saturday groceries delivered. That would save an hour."
 ERRAND = "Walking home from the shop with my brother on Saturdays is the only time we get to talk."
 WEEKEND = "Sunday's walk with my brother is the only time we get to talk."
@@ -99,6 +101,10 @@ CASES = {
          "Aiko can recall making her own fern bookmark and imagine the ghost's response"),
         ("no recollection", "", [], [], GHOST_CALLBACK,
          "leave the material open; any proposed bookmark is hypothetical"),
+        ("ferry crown", "", [], [("assistant", "I folded a crown from a bus timetable.")],
+         FERRY_CALLBACK, "the timetable crown is real; the ferryman's response is imagined"),
+        ("ferry without crown", "", [], [("user", "I folded a crown from a bus timetable.")],
+         FERRY_CALLBACK, "the crown belongs to Mira; Aiko can still play along with the ferryman"),
     ],
 }
 

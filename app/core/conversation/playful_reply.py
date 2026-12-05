@@ -26,8 +26,9 @@ CALLBACK_GUIDANCE = (
 CALLBACK_CONTRACT = (
     'Return {"source":"exact earlier words establishing what Aiko did, or null",'
     '"reply":"one sentence recalling only that detail in first person",'
-    '"aside":"one imagined consequence about the other character or object, no backstory"}. '
-    'Answer the memory question and the hypothetical separately.'
+    '"aside":{"who":"character or object","modal":"would, might or could",'
+    '"action":"one short funny move, starting with a bare verb"}}. '
+    'The punchline is who + modal + action. No backstory, tags or stage directions.'
 )
 OFFER_GUIDANCE = (
     "They invite you to choose what you would offer. A hypothetical offer can be one "
@@ -71,6 +72,31 @@ _SELF_IN_SCENE = re.compile(r"\b(?:my|mine|me|myself|our|ours|us|Aiko|I['’]ve|
                             re.I)
 
 
+def _spoken_hypothetical(line):
+    """A participant in a conditional action needn't introduce the joke as roleplay."""
+    line = line.strip()
+    if re.search(r"[.!?;]\s+\S", line):
+        return False
+    if re.match(r"(?:what if|imagine|picture)\b", line, re.I):
+        return True
+    modal = re.search(r"\b(?:would|might|could)\b", line, re.I)
+    if not modal:
+        return False
+    before = line[:modal.start()].strip()
+    if re.match(r"if\b", before, re.I) and "," in before:
+        before = before.partition(",")[2].strip()
+    if before.lower() not in ("i", "we") and _PERSONAL_ASIDE.search(before):
+        return False
+    # "would let me in" stays hypothetical. A new "I lost..." or "my missing..."
+    # can introduce independent history even when the main clause contains "would".
+    remainder = line[modal.end():]
+    clauses = re.split(r"\b(?:because|since)\b", remainder, maxsplit=1, flags=re.I)
+    if len(clauses) > 1 and _PERSONAL_ASIDE.search(clauses[1]):
+        return False
+    remainder = re.sub(r"\b(?:me|us|myself|ourselves)\b", "", remainder, flags=re.I)
+    return not _PERSONAL_ASIDE.search(remainder)
+
+
 def frame_playful_continuation(choice, messages):
     """Make an unsupported autobiographical aside explicitly part of the selected fiction."""
     reply = choice["reply"].strip()
@@ -89,14 +115,15 @@ def frame_playful_continuation(choice, messages):
         if fact:
             opening, _, rest = reply.partition(".")
             if opening.rstrip("!").casefold() == fact.rstrip(".").casefold():
-                if rest.strip() and _SELF_IN_SCENE.search(rest):
+                if rest.strip() and _SELF_IN_SCENE.search(rest) and not _spoken_hypothetical(rest):
                     return fact + " Picture the scene. " + rest.strip()
                 return reply
         # A complete opening joke can stand without an unrelated personal flourish.
         opening, separator, _ = reply.partition(";")
         if separator and not _SELF_IN_SCENE.search(opening) and terms(opening) & topic:
             return opening.rstrip(".!?") + "."
-        if re.match(r"(?:imagine|picture|in my version|what if)\b", reply, re.I):
+        if (_spoken_hypothetical(reply)
+                or re.match(r"(?:imagine|picture|in my version|what if)\b", reply, re.I)):
             return reply
         return "Picture the scene. " + reply
     return reply
@@ -176,12 +203,34 @@ def _supported_fact(choice, messages):
     return allusions.pop() if len(allusions) == 1 else ""
 
 
+def _spoken_aside(aside):
+    if isinstance(aside, dict):
+        who, modal, action = (aside.get(key) for key in ("who", "modal", "action"))
+        if not all(isinstance(part, str) and part.strip() for part in (who, modal, action)):
+            return ""
+        who, modal, action = who.strip(), modal.strip().lower(), action.strip()
+        if modal not in {"would", "might", "could"} or re.search(
+            r"\[\[|<\||\n|[.!?;]\s", f"{who} {action}"
+        ):
+            return ""
+        line = f"{who} {modal} {action.rstrip('.!')}."
+        if _spoken_hypothetical(line):
+            return line[:1].upper() + line[1:]
+        # Keep a potentially personal detail inside the invented version of events.
+        subject = re.sub(r"^(The|A|An|My|Your|Our|He|She|It|They|We)\b",
+                         lambda m: m[0].lower(), who)
+        return f"In my version, {subject} {modal} {action.rstrip('.!')}."
+    # A provider may still return the earlier free-text shape.
+    if not isinstance(aside, str) or not aside.strip():
+        return ""
+    aside = aside.strip()
+    if (not _PERSONAL_ASIDE.search(aside) or _spoken_hypothetical(aside)
+            or re.match(r"(?:picture|imagine|what if|in my version)\b", aside, re.I)):
+        return aside
+    return "Picture the scene. " + aside
+
+
 def personal_callback_reply(choice, evidence):
     recall = _supported_fact(choice, evidence) or "I can't place that detail."
-    aside = choice.get("aside")
-    if not isinstance(aside, str) or not aside.strip():
-        return recall
-    aside = aside.strip()
-    if _PERSONAL_ASIDE.search(aside):
-        aside = f'I’d play it as “{aside}”'
-    return f"{recall} {aside}"
+    aside = _spoken_aside(choice.get("aside"))
+    return f"{recall} {aside}" if aside else recall

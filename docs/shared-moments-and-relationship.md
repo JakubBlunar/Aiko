@@ -155,6 +155,10 @@ Aiko actually did and then asks what the character might do, the same model
 call can supply a source and a separate punchline. An earlier exchange or a
 factual self-memory already in context can establish the real action. When
 that detail is missing, she can say so and still answer the imagined part.
+For the punchline, Aiko chooses who acts, what they might do, and how certain
+to sound. A line like “The ferryman would hand me a tiny oar” can go straight
+to chat or speech. If an invented detail could sound like part of Aiko's own
+history, she can place it explicitly in her version of the story.
 
 ## "Together" UI tab
 

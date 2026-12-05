@@ -66,6 +66,15 @@ theirs, and a dog-eared page or lavender bookmark when no one had made one. All 
 topic checks passed in the final control run. Some first-person punchlines still
 announce the roleplay explicitly, which can read more formally than the rest of the joke.
 
+The phrasing follow-up traced “I’d play it as” to the reply formatter. At seed 71
+it prefixed 4 of 8 explicit memory-and-joke answers, including a conditional where
+Aiko was simply the passenger. The same call now supplies the character, a modal
+verb and the imagined action. Across seeds 71 and 97 the ghost, ferry and usher
+replays produced 13 direct punchlines and 3 with “In my version” when the personal
+wording triggered extra framing. All eight supported recollections and eight open
+ones kept their source status. All 12 proactive topic controls passed. These
+are fictional chat and typed/spoken delivery replays.
+
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [relationship_axes.py](../../app/core/relationship/relationship_axes.py).
 

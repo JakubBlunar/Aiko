@@ -37,6 +37,42 @@ def test_owned_action_survives_without_an_invented_sequel():
         "I once carved an acorn stamp for the envelopes. " + RIFF)
 
 
+@pytest.mark.parametrize("aside", [
+    {"who": "the squirrel", "modal": "might", "action": "charge me two acorns"},
+    "The squirrel might charge me two acorns.",
+])
+def test_conditional_participation_needs_no_spoken_introduction(aside):
+    line = "The squirrel might charge me two acorns."
+    assert personal_callback_reply({"aside": aside}, []) == "I can't place that detail. " + line
+    turns = [{"role": "user", "content": "Our running joke is a squirrel who issues fines."}]
+    assert frame_playful_continuation({"topic": "squirrel fines", "reply": line}, turns) == line
+
+
+def test_personal_backstory_stays_imaginary_alongside_a_supported_memory():
+    choice = {"source": NOTE, "aside": {"who": "Rowan", "modal": "would",
+              "action": "charge me double because I lost a seal last time"}}
+    line = personal_callback_reply(choice, [memory()])
+    assert line == ("I once carved an acorn stamp for the envelopes. "
+                    "In my version, Rowan would charge me double because I lost a seal last time.")
+    turns = [{"role": "assistant", "content": line}]
+    assert personal_callback_reply({"source": "I lost a seal last time."}, turns) == (
+        "I can't place that detail.")
+
+
+def test_malformed_punchline_keeps_only_the_supported_recollection():
+    choice = {"source": NOTE, "aside": {"who": "The squirrel", "modal": "did", "action": "fine me"}}
+    assert personal_callback_reply(choice, [memory()]) == (
+        "I once carved an acorn stamp for the envelopes.")
+
+
+@pytest.mark.parametrize("line", [
+    "I’d send the squirrel a parking ticket.",
+    "Picture the scene. I lost the appeal to a squirrel.",
+])
+def test_existing_free_text_punchline_keeps_its_own_framing(line):
+    assert personal_callback_reply({"aside": line}, []) == "I can't place that detail. " + line
+
+
 def test_a_voluntary_callback_can_keep_its_real_setup_and_its_punchline():
     turns = [{"role": "assistant", "content": "I once lost a silver seal."},
              {"role": "user", "content": "Our running joke is a squirrel who issues fines."}]
