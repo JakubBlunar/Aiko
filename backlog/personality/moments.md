@@ -75,6 +75,19 @@ wording triggered extra framing. All eight supported recollections and eight ope
 ones kept their source status. All 12 proactive topic controls passed. These
 are fictional chat and typed/spoken delivery replays.
 
+The personal-detail follow-up held the three previously delivered punchlines
+fixed while swapping who reported each detail. The earlier formatter introduced
+all six variants with “In my version.” With the same assembled dialogue, the
+ticket ink and coat scratches now get direct wording for Aiko's observations
+and explicit framing for Mira's. A third arm leaves the feature entirely
+unreported. Whispering the haiku stays conditional in all three histories.
+The `joke-detail` section prints this fixed comparison alongside
+a fresh local-model reply, so a different joke cannot hide an ownership error.
+The `--experiences` proactive replay also swaps who spotted ink in a scoped
+memory. At seeds 71 and 97, all four typed and spoken responses recalled
+seeing the ink when the note was Aiko's. All four left that recollection open
+when the note was Mira's. These trials exercised memory already in context.
+
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [relationship_axes.py](../../app/core/relationship/relationship_axes.py).
 

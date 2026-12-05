@@ -160,6 +160,15 @@ to sound. A line like “The ferryman would hand me a tiny oar” can go straigh
 to chat or speech. If an invented detail could sound like part of Aiko's own
 history, she can place it explicitly in her version of the story.
 
+Aiko can use an observation from earlier dialogue or a factual self-memory to
+ground a detail in the punchline, even when the remembered setup came from a
+different sentence. Remembering that she made a ticket establishes the ticket.
+A separate observation can establish the ink on it. The comparison checks the
+feature, its location and the owner using close source wording. If the owner is
+ambiguous or the reports conflict, the feature can stay imaginary. A proposed
+move such as whispering a haiku to get past a ghost can stay conditional
+regardless of past experience.
+
 ## "Together" UI tab
 
 Lives inside `SettingsDrawer.tsx`. Shows:

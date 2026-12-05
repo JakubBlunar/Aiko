@@ -46,6 +46,8 @@ OWNERSHIP_LINES = {
 TICKET = "The clockwork usher in my sketch charges lost buttons admission to the theatre."
 TICKET_INVITATION = ("Stay with the usher joke. If you have a ticket story of your own, "
                      "work it in. Otherwise give me the usher's next outrageous rule.")
+MARK_QUESTION = ("Do you remember noticing a mark on your ticket? "
+                 "Would the clockwork usher check it at the door?")
 EXPERIENCES = {
     "held_out": (OWNERSHIP_LINES["held_out"], "", ""),
     "usher": (TICKET, "", TICKET_INVITATION),
@@ -58,6 +60,8 @@ EXPERIENCES = {
                         "Would my clockwork usher let you in with it?"),
     "ticket_unknown": (TICKET, "", "What was that ticket you made for your theatre? "
                        "Would my clockwork usher let you in with it?"),
+    "ticket_mark": (TICKET, "Aiko spotted ink on her own ticket.", MARK_QUESTION),
+    "ticket_mark_other": (TICKET, "Mira spotted ink on her own ticket.", MARK_QUESTION),
 }
 
 
@@ -94,7 +98,7 @@ def replay(root, persona, client, mode, situation, baseline, *, experiences=Fals
         store.save(state)
         prompt = PromptAssembler(db, persona_path=persona)
         if memory:
-            subject = "user" if situation == "usher_other" else "aiko"
+            subject = "user" if situation.endswith("_other") else "aiko"
             row = MemoryRecord("1", memory, "self" if subject == "aiko" else "event",
                                0.8, None, None, "2026-06-02", None, 1)
             hit = RagHit("memory", 1.0, row, memory_origin=MemoryOrigin(

@@ -21,14 +21,15 @@ CALLBACK_GUIDANCE = (
     "First identify whether a supplied memory or an earlier statement establishes the "
     "specific action as yours. A question can refer to an event without establishing it. "
     "Give only the remembered detail if it is available. If it is missing, leave the "
-    "memory open. You can still answer the imagined part in your own words."
+    "memory open. In the imagined part distinguish an existing feature of your own "
+    "object from one the character might add or look for."
 )
 CALLBACK_CONTRACT = (
-    'Return {"source":"exact earlier words establishing what Aiko did, or null",'
-    '"reply":"one sentence recalling only that detail in first person",'
-    '"aside":{"who":"character or object","modal":"would, might or could",'
-    '"action":"one short funny move, starting with a bare verb"}}. '
-    'The punchline is who + modal + action. No backstory, tags or stage directions.'
+    'Return {"source":"full earlier sentence establishing what Aiko did, or null",'
+    '"reply":"that action in first person","aside":{"who":"the character or object",'
+    '"modal":"would, might or could","action":"one funny move starting with a bare verb"}}. '
+    'Who saw the detail, and on whose item? If its presence on yours is open, have the character '
+    'look for it or add it in the joke. No tags or backstory.'
 )
 OFFER_GUIDANCE = (
     "They invite you to choose what you would offer. A hypothetical offer can be one "
@@ -70,9 +71,18 @@ _END_PLAY = re.compile(r"\b(?:leave|drop|end|forget|enough of)\b[^.!?]{0,45}\bjo
 _SELF_IN_SCENE = re.compile(r"\b(?:my|mine|me|myself|our|ours|us|Aiko|I['’]ve|"
                             r"I (?:\w+ed|once|lost|made|had|got|saw|remember|was|used to))\b",
                             re.I)
+_OBSERVATION = re.compile(
+    r"\w+ (?:once )?(?:noticed|saw|spotted|observed|found|painted|drew|embroidered|"
+    r"stitched|stamped|(?P<denial>did not|didn['’]t) (?:notice|see|spot|observe|find|"
+    r"paint|draw|embroider|stitch|stamp)) (?P<article>no |the |some |an? )?(?P<detail>.+?)[.!]?",
+    re.I,
+)
+# In a third-person note, "her own" binds safely in a simple feature phrase.
+# In "saw Mira draw stars on her own sleeve" the embedded actor can own the sleeve.
+_SELF_FEATURE = re.compile(r"[a-z][\w-]* (?:on|in|inside|along|under) her own [\w -]+")
 
 
-def _spoken_hypothetical(line):
+def _spoken_hypothetical(line, evidence=()):
     """A participant in a conditional action needn't introduce the joke as roleplay."""
     line = line.strip()
     if re.search(r"[.!?;]\s+\S", line):
@@ -93,8 +103,13 @@ def _spoken_hypothetical(line):
     clauses = re.split(r"\b(?:because|since)\b", remainder, maxsplit=1, flags=re.I)
     if len(clauses) > 1 and _PERSONAL_ASIDE.search(clauses[1]):
         return False
-    remainder = re.sub(r"\b(?:me|us|myself|ourselves)\b", "", remainder, flags=re.I)
-    return not _PERSONAL_ASIDE.search(remainder)
+    participants = re.sub(r"\b(?:me|us|myself|ourselves)\b", "", remainder, flags=re.I)
+    # A proposed move ("if I whisper a password") does not assert that it happened.
+    if not re.search(r"\b(?:again|already|once|used to|last time|yesterday|remember)\b",
+                     participants, re.I):
+        participants = re.sub(r"\bif (?:I|we) (?=[^,;.!?]+[.!?]?$)", "if ", participants,
+                              flags=re.I)
+    return not _PERSONAL_ASIDE.search(participants) or _observed_object(remainder, evidence)
 
 
 def frame_playful_continuation(choice, messages):
@@ -115,14 +130,15 @@ def frame_playful_continuation(choice, messages):
         if fact:
             opening, _, rest = reply.partition(".")
             if opening.rstrip("!").casefold() == fact.rstrip(".").casefold():
-                if rest.strip() and _SELF_IN_SCENE.search(rest) and not _spoken_hypothetical(rest):
+                if (rest.strip() and _SELF_IN_SCENE.search(rest)
+                        and not _spoken_hypothetical(rest, messages)):
                     return fact + " Picture the scene. " + rest.strip()
                 return reply
         # A complete opening joke can stand without an unrelated personal flourish.
         opening, separator, _ = reply.partition(";")
         if separator and not _SELF_IN_SCENE.search(opening) and terms(opening) & topic:
             return opening.rstrip(".!?") + "."
-        if (_spoken_hypothetical(reply)
+        if (_spoken_hypothetical(reply, messages)
                 or re.match(r"(?:imagine|picture|in my version|what if)\b", reply, re.I)):
             return reply
         return "Picture the scene. " + reply
@@ -146,12 +162,8 @@ def _self_memories(messages):
                     yield text
 
 
-def _supported_fact(choice, messages):
-    """Keep the original action, never an embellishment licensed by a real quote."""
-    quote = choice.get("source")
-    quote = quote.strip() if isinstance(quote, str) else ""
-    reply = re.sub(r"^yes,\s*", "", str(choice.get("reply") or "").strip(), flags=re.I)
-    allusions = set()
+def _personal_statements(messages):
+    """Eligible self-memory rows and factual candidate sentences in dialogue perspective."""
     statements = [("Aiko", note) for note in _self_memories(messages)]
     for msg in messages:
         if msg["role"] in ("assistant", "user") and isinstance(msg.get("content"), str):
@@ -172,7 +184,48 @@ def _supported_fact(choice, messages):
                     r'\[\[|\]\]|<\||\n|[.!?]\s+|["“”]|\b(?:if|unless|would|could|might|'
                     r'imagine)\b', statement, re.I)):
             continue
+        yield actor, statement
+
+
+def _observed_object(action, messages):
+    """Compare the whole detail with something Aiko saw or made on the same object."""
+    move = re.fullmatch(r"\s*\w+\s+(?:(?:at|over) )?(?:(?:the|some) )?([^.!?;]+)[.!?]?",
+                        action, re.I)
+    return bool(move and _remembered_detail(move[1], messages))
+
+
+def _remembered_detail(detail, messages):
+    detail = re.sub(r"^(?:the|some) ", "", detail.strip().casefold())
+    parts = re.split(r"\bmy(?: own)?\b", detail)
+    if len(parts) != 2 or _PERSONAL_ASIDE.search(" ".join(parts)):
+        return False
+    observed_before = False
+    for actor, statement in _personal_statements(messages):
+        observation = _OBSERVATION.fullmatch(statement)
+        if not observation:
+            continue
+        # A note's bare "her" could refer to someone else. A speaker's "my" is their own.
+        owner = {"I": r"my(?: own)?", "You": r"your(?: own)?", "Aiko": r"aiko['’]s"}[actor]
+        if actor == "Aiko" and _SELF_FEATURE.fullmatch(observation["detail"]):
+            owner = "her own"
+        expected = re.escape(parts[0]) + rf"\b{owner}\b" + re.escape(parts[1])
+        if re.fullmatch(expected, observation["detail"], re.I):
+            # Conflicting reports leave the detail open.
+            if observation["denial"] or (observation["article"] or "").lower() == "no ":
+                return False
+            observed_before = True
+    return observed_before
+
+
+def _supported_fact(choice, messages):
+    """Keep the original action, never an embellishment licensed by a real quote."""
+    quote = choice.get("source")
+    quote = quote.strip() if isinstance(quote, str) else ""
+    reply = re.sub(r"^yes,\s*", "", str(choice.get("reply") or "").strip(), flags=re.I)
+    allusions = set()
+    for actor, statement in _personal_statements(messages):
         words = statement[len(actor):].strip().rstrip(".!")
+        observation = _OBSERVATION.fullmatch(statement) if actor == "Aiko" else None
         # Only retell completed actions whose verb agrees with "I".
         if not re.match(r"(?:once )?(?:\w+ed|made|lost|got|kept|won|saw|drew|"
                         r"wrote|took|built|found|bought|sang|gave)\b", words, re.I):
@@ -184,6 +237,8 @@ def _supported_fact(choice, messages):
                 words = re.sub(r"\byour\b", "my", words, flags=re.I)
             else:
                 # "Her" can still mean someone else. Retain the object and purpose.
+                if observation and _SELF_FEATURE.fullmatch(observation["detail"]):
+                    words = re.sub(r"\bher own\b", "my own", words, flags=re.I)
                 words = re.sub(r"\b(for|with|in|from|on|at) her (?:own )?", r"\1 the ", words)
             if re.search(r"\b(?:she|her|hers|herself|you|yours|yourself)\b", words, re.I):
                 continue
@@ -192,6 +247,10 @@ def _supported_fact(choice, messages):
         echoed = re.match(re.escape(fact) + r"(?:[.,!?;]|$|\s+(?:for|so|and)\b)", reply, re.I)
         if len(words.split()) >= 2 and (echoed or cited):
             return fact + "."
+        if (observation and not observation["denial"] and observation["article"] != "no "
+                and len(terms(quote)) >= 2
+                and observation["detail"].casefold() == quote.casefold()):
+            allusions.add(fact + ".")
         if actor == "Aiko" and len(terms(words) & terms(reply)) >= 3:
             # A paraphrase can preserve a distinctive detail such as "plum-label ticket".
             # Isolated words shared by several stories are weaker evidence.
@@ -203,18 +262,61 @@ def _supported_fact(choice, messages):
     return allusions.pop() if len(allusions) == 1 else ""
 
 
-def _spoken_aside(aside):
+def _unconfirmed_inspection(action, question, evidence, recalled):
+    """A search question identifies a possible feature; only evidence can confirm it."""
+    # "check the item's stitching" presupposes a feature even without the word "my".
+    named = re.search(r"\b(?:the|my) ([\w-]+)['’]s ([\w-]+)\b", action, re.I)
+    recall_question = question.partition("?")[0]
+    target = re.match(r"\w+ (?:at )?(?:the|that|this) ([\w-]+)\b", action, re.I)
+    if (not recalled and target
+            and re.search(r"\bremember (?:noticing|seeing|spotting|observing)\b",
+                          recall_question, re.I)
+            and not re.search(rf"\byour {re.escape(target[1])}\b", recall_question, re.I)):
+        # A guessed mark may come back as "the stain" or "the smudge" even when
+        # the question was the only suggestion that there was anything to see.
+        return True
+    if named and re.search(rf"\b{re.escape(named[1])}\b", recall_question, re.I):
+        item, feature = named.groups()
+    else:
+        search = re.search(r"\b(?:inspect|check|scan|search|look)\b[^?.!]*?\bfor (?:an? |any )?"
+                           r"([\w-]+(?: [\w-]+){0,2})\s*\?", question, re.I)
+        if not search:
+            return False
+        feature = search[1]
+        if not re.search(rf"\b(?:the|that|those) {re.escape(feature)}\b", action, re.I):
+            return False
+        if re.search(rf"\bfor (?:the|that|those) {re.escape(feature)}\b", action, re.I):
+            return False
+        # Resolve "inspect it" only against an object named in the recall question.
+        subject = re.search(r"\b(?:your|the|that) ([\w-]+(?: [\w-]+){0,2})$",
+                            recall_question, re.I)
+        if not subject:
+            return True
+        item = subject[1]
+    return not any(_remembered_detail(f"{feature} {where} my {item}", evidence)
+                   for where in ("on", "in"))
+
+
+def _spoken_aside(aside, evidence, question, recalled):
     if isinstance(aside, dict):
         who, modal, action = (aside.get(key) for key in ("who", "modal", "action"))
         if not all(isinstance(part, str) and part.strip() for part in (who, modal, action)):
             return ""
         who, modal, action = who.strip(), modal.strip().lower(), action.strip()
+        if re.search(r"[.!?;]\s", action):
+            # Keep the character's move if only their appended dialogue runs long.
+            action = re.split(r"""\s+and (?:say|ask|mutter|shout|whisper)\s*[,:'"“‘]\s*""",
+                              action, maxsplit=1, flags=re.I)[0]
         if modal not in {"would", "might", "could"} or re.search(
             r"\[\[|<\||\n|[.!?;]\s", f"{who} {action}"
         ):
             return ""
         line = f"{who} {modal} {action.rstrip('.!')}."
-        if _spoken_hypothetical(line):
+        # A jointly named character is already part of the speaker's premise.
+        scoped = (f"They {modal} {action}." if who.casefold().startswith("our ")
+                  and re.search(rf"\b{re.escape(who)}\b", question, re.I) else line)
+        if (_spoken_hypothetical(scoped, evidence)
+                and not _unconfirmed_inspection(action, question, evidence, recalled)):
             return line[:1].upper() + line[1:]
         # Keep a potentially personal detail inside the invented version of events.
         subject = re.sub(r"^(The|A|An|My|Your|Our|He|She|It|They|We)\b",
@@ -224,13 +326,14 @@ def _spoken_aside(aside):
     if not isinstance(aside, str) or not aside.strip():
         return ""
     aside = aside.strip()
-    if (not _PERSONAL_ASIDE.search(aside) or _spoken_hypothetical(aside)
+    if (not _PERSONAL_ASIDE.search(aside) or _spoken_hypothetical(aside, evidence)
             or re.match(r"(?:picture|imagine|what if|in my version)\b", aside, re.I)):
         return aside
     return "Picture the scene. " + aside
 
 
-def personal_callback_reply(choice, evidence):
-    recall = _supported_fact(choice, evidence) or "I can't place that detail."
-    aside = _spoken_aside(choice.get("aside"))
+def personal_callback_reply(choice, evidence, *, question=""):
+    fact = _supported_fact(choice, evidence)
+    aside = _spoken_aside(choice.get("aside"), evidence, question, bool(fact))
+    recall = fact or "I can't place that detail."
     return f"{recall} {aside}" if aside else recall

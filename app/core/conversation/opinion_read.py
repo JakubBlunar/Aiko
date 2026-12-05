@@ -597,7 +597,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return grounded_album_reply(guidance, result, evidence if result is not None else ())
     if guidance == CALLBACK_GUIDANCE:
         return personal_callback_reply(result if isinstance(result, dict) else {},
-                                       [head, *turns[:-1]])
+                                       [head, *turns[:-1]], question=turns[-1]["content"])
     if not isinstance(result, dict):
         return ""
     if guidance == OFFER_GUIDANCE:

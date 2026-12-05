@@ -536,7 +536,8 @@ class ProactiveDirector:
             if not isinstance(choice, dict):
                 raise ValueError("Incomplete proactive topic choice")
             if asked:
-                content = personal_callback_reply(choice, messages[:-1])
+                content = personal_callback_reply(
+                    choice, messages[:-1], question=previous["content"])
             else:
                 if not all(isinstance(choice.get(key), str) and choice[key].strip()
                            for key in ("topic", "reply")):

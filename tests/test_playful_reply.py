@@ -59,6 +59,100 @@ def test_personal_backstory_stays_imaginary_alongside_a_supported_memory():
         "I can't place that detail.")
 
 
+@pytest.mark.parametrize("detail", [
+    memory("Aiko embroidered stars on her own sleeve."),
+    {"role": "assistant", "content": "I noticed stars on my sleeve."},
+    {"role": "user", "content": "You saw some stars on your sleeve."},
+])
+def test_a_separate_owned_observation_can_ground_the_feature_in_a_joke(detail):
+    choice = {"source": NOTE, "aside": {"who": "The moth", "modal": "might",
+              "action": "count the stars on my sleeve"}}
+    assert personal_callback_reply(choice, [memory(), detail]) == (
+        "I once carved an acorn stamp for the envelopes. "
+        "The moth might count the stars on my sleeve.")
+
+
+@pytest.mark.parametrize("detail", [
+    memory("Aiko saw stars on her sleeve."),  # whose sleeve is open
+    memory("Aiko saw stars on her own sleeve.", mode="hypothetical"),
+    memory("Mira saw stars on her own sleeve.", subject="user"),
+    {"role": "user", "content": "I saw stars on my sleeve."},
+    {"role": "user", "content": "You saw stars on my sleeve."},
+    {"role": "user", "content": "You saw stars on your sleeve?"},
+    {"role": "assistant", "content": "I looked for stars on my sleeve."},
+    {"role": "assistant", "content": "I saw no stars on my sleeve."},
+    {"role": "assistant", "content": "Picture the scene. I saw stars on my sleeve."},
+    {"role": "assistant", "content": "I saw stars on my collar."},
+    {"role": "assistant", "content": "I stitched my sleeve."},
+])
+def test_another_owner_or_unverified_feature_stays_in_the_joke(detail):
+    choice = {"aside": {"who": "The moth", "modal": "might",
+                        "action": "count the stars on my sleeve"}}
+    assert "In my version" in personal_callback_reply(choice, [detail])
+
+
+def test_existing_feature_does_not_establish_a_new_property_or_survive_a_denial():
+    turns = [{"role": "assistant", "content": "I saw stars on my sleeve."}]
+    choice = {"aside": {"who": "The moth", "modal": "might",
+                        "action": "count the silver stars on my sleeve"}}
+    assert "In my version" in personal_callback_reply(choice, turns)
+    choice["aside"]["action"] = "count the stars on my sleeve"
+    turns.append({"role": "assistant", "content": "I didn't see stars on my sleeve."})
+    assert "In my version" in personal_callback_reply(choice, turns)
+
+
+def test_a_proposed_action_needs_no_history_and_cannot_create_it():
+    choice = {"aside": {"who": "The moth", "modal": "might",
+                        "action": "let me in if I whistle a tune"}}
+    line = personal_callback_reply(choice, [])
+    assert line == "I can't place that detail. The moth might let me in if I whistle a tune."
+    assert personal_callback_reply({"source": "I whistled a tune."}, [
+        {"role": "assistant", "content": line}]) == "I can't place that detail."
+
+
+@pytest.mark.parametrize("move", ["squint at the monogram", "inspect the scarf's monogram"])
+def test_implied_owner_needs_independent_evidence_beyond_the_question(move):
+    question = "Do you remember knitting the scarf? Would our moth inspect it for a monogram?"
+    aside = {"who": "our moth", "modal": "might", "action": move}
+    turns = [{"role": "assistant", "content": "I knitted a scarf."},
+             {"role": "user", "content": "I saw a monogram on my scarf."}]
+    choice = {"source": turns[0]["content"], "aside": aside}
+    assert "In my version" in personal_callback_reply(choice, turns, question=question)
+    turns.append(memory("Aiko saw a monogram on her own scarf."))
+    assert personal_callback_reply(choice, turns, question=question) == (
+        f"I knitted a scarf. Our moth might {move}.")
+
+
+def test_observation_fragment_can_recall_only_the_full_supported_statement():
+    choice = {"source": "ink on her own ticket", "reply": "I saw an enormous emerald ink blot."}
+    assert personal_callback_reply(choice, [memory("Aiko spotted ink on her own ticket.")]) == (
+        "I spotted ink on my own ticket.")
+
+
+def test_embedded_actor_keeps_reflexive_ownership_open():
+    note = "Aiko saw Mira draw stars on her own sleeve."
+    choice = {"source": note, "aside": {"who": "The moth", "modal": "might",
+              "action": "watch Mira draw stars on my sleeve"}}
+    reply = personal_callback_reply(choice, [memory(note)])
+    assert reply.startswith("I saw Mira draw stars on the sleeve. In my version,")
+
+
+def test_missing_observation_leaves_room_to_search_or_imagine_the_feature():
+    question = "Do you remember seeing a mark on your pass? Would the owl inspect it?"
+    aside = {"who": "the owl", "modal": "would", "action": "inspect the pass for a seal"}
+    assert personal_callback_reply({"aside": aside}, [], question=question) == (
+        "I can't place that detail. The owl would inspect the pass for a seal.")
+    aside["action"] = "inspect the seal"
+    assert "In my version" in personal_callback_reply({"aside": aside}, [], question=question)
+
+
+def test_keep_the_move_when_only_the_quoted_dialogue_contains_a_second_sentence():
+    aside = {"who": "the owl", "modal": "might",
+             "action": "tap the seal and mutter, 'Royalty? Surely not.'"}
+    assert personal_callback_reply({"aside": aside}, []) == (
+        "I can't place that detail. The owl might tap the seal.")
+
+
 def test_malformed_punchline_keeps_only_the_supported_recollection():
     choice = {"source": NOTE, "aside": {"who": "The squirrel", "modal": "did", "action": "fine me"}}
     assert personal_callback_reply(choice, [memory()]) == (

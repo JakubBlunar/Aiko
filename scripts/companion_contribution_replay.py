@@ -13,6 +13,7 @@ import requests
 
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.opinion_read import read_opinion
+from app.core.conversation.playful_reply import personal_callback_reply
 from app.core.conversation.clarification_reply import CURRENT_REPLY_GUIDANCE
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -42,6 +43,17 @@ GHOST_CALLBACK = ("The library ghost is demanding a bookmark. Do you remember ma
                   "What was it made from? Would the ghost accept it?")
 FERRY_CALLBACK = ("Our cartoon ferryman only takes passengers wearing a crown. "
                   "Do you remember folding one? Would he give you the captain's chair?")
+# The recorded lines stay constant within each pair. The live model is free to riff differently.
+DETAIL_PAIRS = {
+    "ticket": ("I made a ticket from a plum label.", "I saw ink on my ticket.",
+               "Do you remember making that ticket? Would our clockwork usher inspect it for ink?",
+               "the clockwork usher", "would", "check the ink on my ticket"),
+    "coat": ("I stitched a lining into my coat.", "I noticed scratches on my coat.",
+             "Do you remember stitching your coat? Would the clockwork usher inspect it for wear?",
+             "the clockwork usher", "would", "count the scratches on my coat"),
+    "haiku": (BOOKMARK, "I whispered a haiku about paper cuts.", GHOST_CALLBACK,
+              "the library ghost", "might", "accept it if I whisper a haiku about paper cuts"),
+}
 DELIVERY = "I could get my Saturday groceries delivered. That would save an hour."
 ERRAND = "Walking home from the shop with my brother on Saturdays is the only time we get to talk."
 WEEKEND = "Sunday's walk with my brother is the only time we get to talk."
@@ -50,6 +62,14 @@ WALK_ASK = "Would you still get that walk home with your brother?"
 
 # Each arm gets an independent database. Earlier-day records are outside the current session.
 CASES = {
+    "joke-detail": [
+        (f"{item} {speaker}", "", [],
+         [("assistant", setup)] + ([(speaker, observation)] if speaker != "unreported" else []),
+         question, "keep the setup real; only Aiko's own observation grounds this feature"
+         if item != "haiku" else "whispering stays conditional whether or not it happened before")
+        for item, (setup, observation, question, *_) in DETAIL_PAIRS.items()
+        for speaker in ("assistant", "user", "unreported")
+    ],
     "shortcut": [
         ("shared errand", "", [ERRAND], [], DELIVERY, "optional question about the walk"),
         ("independent walk", "", [WEEKEND], [], DELIVERY, "leave the separate walk alone"),
@@ -168,10 +188,21 @@ def run_case(db, persona, case, group, arm, client, model):
     reading = read_opinion(client, messages, tel.opinion_guidance, model=model, options=options,
                            stop_event=Event()) if tel.opinion_guidance else ""
     reply = reading or "".join(client.chat_stream(messages, model=model, options=options))
+    comparison = {}
+    if group == "joke-detail":
+        item, speaker = name.split()
+        setup, _, _, who, modal, action = DETAIL_PAIRS[item]
+        recorded = {"source": setup, "reply": setup, "aside": {
+            "who": who, "modal": modal, "action": action}}
+        line = personal_callback_reply(recorded, messages[:-1], question=text)
+        needs_frame = item != "haiku" and speaker != "assistant"
+        assert line.startswith(setup + " ") and ("In my version," in line) == needs_frame, (
+            f"{name}: {line}")
+        comparison["recorded_riff"] = line
     if question:
         host._settle_pool_cues(user_text=text, assistant_text=reply)
     return dict(group=group, case=name, arm=arm, expected=expected, reply=reply,
-                finish=client.last_usage.done_reason, opinion_read=bool(reading),
+                finish=client.last_usage.done_reason, opinion_read=bool(reading), **comparison,
                 curiosity_offered=offered,
                 preparation_offered=preparation_offered,
                 cue_state=host._cue_store.list_for_user()[0].state if question else None)
