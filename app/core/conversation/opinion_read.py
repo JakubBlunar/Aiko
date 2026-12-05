@@ -8,6 +8,10 @@ from app.core.conversation.choice_evidence import clock_comparison, only_arrival
 from app.core.conversation.activity_role import (
     TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
 )
+from app.core.conversation.playful_reply import (
+    CALLBACK_CONTRACT, CALLBACK_GUIDANCE, OFFER_CONTRACT, OFFER_GUIDANCE,
+    hypothetical_offer, personal_callback_reply,
+)
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     IMPRESSION_GUIDANCE,
@@ -91,6 +95,8 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     CALLBACK_GUIDANCE: CALLBACK_CONTRACT,
+                     OFFER_GUIDANCE: OFFER_CONTRACT,
                      PLAYFUL_RULE_GUIDANCE: (
                          'Return {"cost":"who gives up what each time","reply":"one playful '
                          'line, under fifteen words"}. Imagine how the rule scales: who would '
@@ -589,8 +595,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                                     focus=choices.get("focus"), previous=previous)
     if album_question:
         return grounded_album_reply(guidance, result, evidence if result is not None else ())
+    if guidance == CALLBACK_GUIDANCE:
+        return personal_callback_reply(result if isinstance(result, dict) else {},
+                                       [head, *turns[:-1]])
     if not isinstance(result, dict):
         return ""
+    if guidance == OFFER_GUIDANCE:
+        return hypothetical_offer(result)
     if guidance == PLAYFUL_RULE_GUIDANCE:
         if rate and isinstance(result.get("rate"), str):
             return f"That’s {rate[1]}."

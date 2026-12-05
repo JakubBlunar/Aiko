@@ -399,6 +399,18 @@ short playful reply. The reader can add one consequence and give the speaker the
 floor. A stated monetary toll can retain its exact amount and unit. An explicit
 turn back to a practical question gets its own reading so the joke can end.
 
+A question that pairs a recollection of Aiko's own action with a hypothetical
+can also use the opinion reader. Its private response separates the remembered
+action from the invented consequence. It checks the speaker of earlier dialogue
+and the provenance of factual self-memories already in the prompt. A question
+about the past is insufficient evidence on its own. Aiko can acknowledge a
+gap and still write her own punchline in that turn.
+
+For an ordinary invitation to choose what she would offer someone, the same
+reader can ask for the proposed object and one fitting detail. The delivered
+line phrases it as an offer. The choice can reflect a remembered object or
+something she has just imagined.
+
 When the person makes a case and asks which alternative Aiko would pick, the
 opinion reader asks her to choose for that occasion, using her earlier reason
 and whatever new reason the person offered. An invitation to combine methods

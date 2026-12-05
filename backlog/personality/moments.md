@@ -49,6 +49,23 @@ the joke in all 20 replies across typed and voice. None reassigned the original 
 sister's mitten in the second story. Many replies simply referred to the item. One added an
 unsupported detail about Aiko's own missing socks. All 12 original topic checks passed.
 
+The missing-socks follow-up tested whether the bit could continue without acquiring a new
+piece of Aiko's history. The `--experiences` replay pairs the cat with a clockwork theatre
+usher, varying only who made a ticket or whether any recollection was supplied. The
+[ordinary-turn replay](../../scripts/companion_contribution_replay.py) repeats the comparison
+with a library ghost and a bookmark. When a recollection is directly requested, review the
+delivered answer alongside the source and the invented consequence. An invitation to use a
+memory leaves Aiko free to skip it. The fixtures supply the memory to the prompt, so these
+checks cover how she uses available evidence. Everyday retrieval remains unmeasured.
+
+At seeds 71 and 97 the four typed and spoken cat continuations kept the mitten in the
+cat's story. Across the usher and library ghost, all six explicit questions with a
+source retained Aiko's action and all six without one left the recollection open.
+In ordinary chat she offered a pressed fern from the speaker's atlas when it was
+theirs, and a dog-eared page or lavender bookmark when no one had made one. All 12
+topic checks passed in the final control run. Some first-person punchlines still
+announce the roleplay explicitly, which can read more formally than the rest of the joke.
+
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [relationship_axes.py](../../app/core/relationship/relationship_axes.py).
 

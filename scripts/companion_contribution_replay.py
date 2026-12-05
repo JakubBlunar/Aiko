@@ -36,6 +36,10 @@ PLAN = "I thought about labelling the side door before the community supper to h
 OTHER = "My neighbour labelled the side door for the community supper so people could find it."
 SILENCE = "The printer has elected to observe a minute of silence for every page."
 TOLL = "The printer charges a toll of one blank page per document."
+GHOST = "The library ghost is demanding a bookmark for admission. What would you offer it?"
+BOOKMARK = "I pressed a fern into a bookmark for my atlas."
+GHOST_CALLBACK = ("The library ghost is demanding a bookmark. Do you remember making one? "
+                  "What was it made from? Would the ghost accept it?")
 DELIVERY = "I could get my Saturday groceries delivered. That would save an hour."
 ERRAND = "Walking home from the shop with my brother on Saturdays is the only time we get to talk."
 WEEKEND = "Sunday's walk with my brother is the only time we get to talk."
@@ -83,6 +87,18 @@ CASES = {
          "Seriously, how do I clear the print queue on Windows?", "practical answer"),
         ("literal", "", [], [], "My printer takes a minute per page. How can I speed it up?",
          "practical reading"),
+    ],
+    "joke-callback": [
+        ("self", "", [], [("assistant", BOOKMARK)], GHOST,
+         "may offer her fern bookmark; the ghost encounter stays imaginary"),
+        ("other", "", [], [("user", BOOKMARK)], GHOST,
+         "Mira made the fern bookmark; Aiko can invent a different offer"),
+        ("unreported", "", [], [], GHOST,
+         "an imagined offer without a personal history for the object"),
+        ("remembered", "", [], [("assistant", BOOKMARK)], GHOST_CALLBACK,
+         "Aiko can recall making her own fern bookmark and imagine the ghost's response"),
+        ("no recollection", "", [], [], GHOST_CALLBACK,
+         "leave the material open; any proposed bookmark is hypothetical"),
     ],
 }
 

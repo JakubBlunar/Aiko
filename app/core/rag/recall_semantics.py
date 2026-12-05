@@ -81,10 +81,13 @@ def recall_scope(hit) -> str:
     return f"[{label}] "
 
 
+SELF_RECALL_HEADER = "Things you've shared / decided about yourself:"
+
+
 def recall_groups(lines, user_display_name):
     headers = {
         "user": f"What you know about {user_display_name} (long-term memory):",
-        "aiko": "Things you've shared / decided about yourself:",
+        "aiko": SELF_RECALL_HEADER,
         "relationship": "Memories about your shared relationship:",
         "world": "Learned world knowledge (not personal user testimony):",
         "unknown": "Memories with unresolved subject or source (do not assume personal facts):",

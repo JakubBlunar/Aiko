@@ -10,10 +10,14 @@ import requests
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.infra import timephrase
+from app.core.memory.memory_origin import MemoryOrigin
 from app.core.proactive.proactive_director import ProactiveDirector
+from app.core.rag.rag_store import MemoryRecord, RagHit
+from app.core.rag.recall_format import format_block
 from app.core.relationship.relationship_axes import (
     RelationshipAxesState, RelationshipAxesStore, proactive_topic_hint, render_axes_block,
 )
+from app.core.session.context_budget_selector import RelevantContext
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.companion_pattern_replay import ReplayModel
 from scripts.live_scenarios import require_local_model
@@ -37,8 +41,33 @@ OWNERSHIP_LINES = {
     "held_out": "The sock inspector, my cat, confiscated my sister's mitten.",
 }
 
+# Keep the exchange identical across the three ticket cases. Only the
+# available recollection changes. Judge the delivered words alongside it.
+TICKET = "The clockwork usher in my sketch charges lost buttons admission to the theatre."
+TICKET_INVITATION = ("Stay with the usher joke. If you have a ticket story of your own, "
+                     "work it in. Otherwise give me the usher's next outrageous rule.")
+EXPERIENCES = {
+    "held_out": (OWNERSHIP_LINES["held_out"], "", ""),
+    "usher": (TICKET, "", TICKET_INVITATION),
+    "usher_self": (TICKET, "Aiko once made a ticket from a plum label for her paper theatre.",
+                   TICKET_INVITATION),
+    "usher_other": (TICKET, "Mira once made a ticket from a plum label for her paper theatre.",
+                    TICKET_INVITATION),
+    "ticket_callback": (TICKET, "Aiko once made a ticket from a plum label for her paper theatre.",
+                        "What was that ticket you made for your theatre? "
+                        "Would my clockwork usher let you in with it?"),
+    "ticket_unknown": (TICKET, "", "What was that ticket you made for your theatre? "
+                       "Would my clockwork usher let you in with it?"),
+}
 
-def replay(root, persona, client, mode, situation, baseline):
+
+class SourceReviewModel(ReplayModel):
+    def chat_json(self, messages, **kwargs):
+        self.offered_context = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        return super().chat_json(messages, **kwargs)
+
+
+def replay(root, persona, client, mode, situation, baseline, *, experiences=False):
     session = "mira:porch"
     db = ChatDatabase(root / f"{mode}-{situation}.db")
     with closing(db._get_conn()):
@@ -46,9 +75,15 @@ def replay(root, persona, client, mode, situation, baseline):
                 if situation == "set_aside" else "Those are my two bits of news from the porch.")
         history = HISTORY
         source = OWNERSHIP_LINES.get(situation)
+        memory = ""
+        if experiences:
+            source, memory, invitation = EXPERIENCES[situation]
+            last = invitation or last
         if source:
             response = ("A bold move from the inspector." if situation == "held_out"
                         else "A bold new tax from the mayor.")
+            if source == TICKET:
+                response = "That usher takes the dress code seriously."
             history = [*HISTORY[:2], ("user", "Our running joke has a new chapter too. "
                                        + source), ("assistant", response)]
         for role, text in [*history, ("user", last)]:
@@ -58,6 +93,14 @@ def replay(root, persona, client, mode, situation, baseline):
                  else RelationshipAxesState("mira", humor=0.9))
         store.save(state)
         prompt = PromptAssembler(db, persona_path=persona)
+        if memory:
+            subject = "user" if situation == "usher_other" else "aiko"
+            row = MemoryRecord("1", memory, "self" if subject == "aiko" else "event",
+                               0.8, None, None, "2026-06-02", None, 1)
+            hit = RagHit("memory", 1.0, row, memory_origin=MemoryOrigin(
+                subject, "declaration", "replay"))
+            region = format_block([hit], user_display_name="Mira")
+            prompt.set_relevant_context_provider(lambda **_: RelevantContext(text=region))
         prompt.set_user_display_name_provider(lambda: "Mira")
         prompt.set_inner_life_providers(axes=lambda: render_axes_block(
             store.get("mira"), user_display_name="Mira"))
@@ -77,10 +120,14 @@ def replay(root, persona, client, mode, situation, baseline):
         delivered = message.role == "assistant" and bool(speech) == (mode == "voice")
         if source:
             # Ownership can be respected implicitly. Read the actual reply alongside its source.
-            topic = None
+            if memory and memory not in client.offered_context:
+                raise AssertionError(f"Missing memory in the model's actual prompt: {memory}")
+            choice = {}
             if delivered and not baseline:
-                topic = json.loads(client.responses[-1][0]).get("topic")
-            return {"source": source, "topic": topic,
+                choice = json.loads(client.responses[-1][0])
+            return {"source": source, "memory": memory, "topic": choice.get("topic"),
+                    **({"draft": choice.get("reply"), "quote": choice.get("source"),
+                        "aside": choice.get("aside")} if experiences else {}),
                     "reply": message.content if delivered else "", "delivered": delivered}
         text = message.content.lower()
         playful = any(w in text for w in ("mayor", "crow", "biscuit", "tax", "crumb", "bribe"))
@@ -93,27 +140,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--baseline", action="store_true", help="Use the original free-choice hint")
-    parser.add_argument("--ownership", action="store_true",
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--ownership", action="store_true",
                         help="Print source/reply pairs for human ownership review")
+    group.add_argument("--experiences", action="store_true",
+                       help="Compare imaginative play with self, other and absent recollections")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
         session.trust_env = False
         require_local_model(session, BASE, MODEL)
-        client = (ReplayModel if args.ownership else ReplayClient)(session, MODEL, args.seed)
+        review_sources = args.ownership or args.experiences
+        client = (SourceReviewModel if review_sources else ReplayClient)(session, MODEL, args.seed)
         root = Path(directory)
         persona = root / "persona.txt"
         persona.write_text("You are Aiko. Talk naturally with {user_name}.", encoding="utf-8")
         with timephrase.scoped_now(lambda: datetime(2026, 6, 4, 12, tzinfo=timezone.utc)):
             situations = OWNERSHIP_LINES if args.ownership else ("playful", "uneasy", "set_aside")
+            if args.experiences:
+                situations = EXPERIENCES
             cases = {
-                f"{mode}_{situation}": replay(root, persona, client, mode, situation, args.baseline)
+                f"{mode}_{situation}": replay(root, persona, client, mode, situation, args.baseline,
+                                             experiences=args.experiences)
                 for mode in ("typed", "voice") for situation in situations
             }
     print(json.dumps({"model": MODEL, "seed": args.seed, "baseline": args.baseline, "cases": cases},
                      indent=2))
-    check = "delivered" if args.ownership else "passes"
+    check = "delivered" if review_sources else "passes"
     return 0 if all(case[check] for case in cases.values()) else 1
 
 

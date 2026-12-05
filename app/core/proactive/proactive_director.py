@@ -35,6 +35,10 @@ from app.core.session.session_text_utils import (
     resolve_user_name,
     sanitize_assistant_text,
 )
+from app.core.conversation.playful_reply import (
+    CALLBACK_CONTRACT, asks_for_personal_callback, frame_playful_continuation,
+    personal_callback_reply,
+)
 from app.core.proactive.proactive_line_guard import validate_proactive_line
 from app.core.services.response_text_service import (
     parse_reaction_at_start,
@@ -508,12 +512,19 @@ class ProactiveDirector:
             budget += 40  # Leave room for the private topic and JSON envelope.
         messages = self._prompt.build(
             session_key, build_hint(resolve_user_name(self._user_display_name_provider)),
-            context_window=self._context_window, response_budget=budget + estimate_tokens(hint))
+            context_window=self._context_window,
+            response_budget=budget + (max(estimate_tokens(hint), estimate_tokens(CALLBACK_CONTRACT))
+                                      if hint else 0))
         if hint:
             # Build retrieval from the original synthetic turn. Only this call needs the steer.
             request = messages[-1]
             if request["role"] != "user":
                 raise ValueError("Missing proactive continuation request")
+            previous = messages[-2] if len(messages) > 1 else {}
+            asked = (previous.get("role") == "user"
+                     and asks_for_personal_callback(previous.get("content", "")))
+            if asked:
+                hint = CALLBACK_CONTRACT
             messages = [*messages[:-1], {**request, "content": request["content"] + "\n\n" + hint}]
         content, usage = self._ollama.chat_json(
             messages, model=self._model, timeout_seconds=self._timeout,
@@ -522,12 +533,15 @@ class ProactiveDirector:
             surface="proactive_typed" if typed else "proactive_silence")
         if hint:
             choice = json.loads(content)
-            if not isinstance(choice, dict) or not all(
-                isinstance(choice.get(key), str) and choice[key].strip()
-                for key in ("topic", "reply")
-            ):
+            if not isinstance(choice, dict):
                 raise ValueError("Incomplete proactive topic choice")
-            content = choice["reply"]
+            if asked:
+                content = personal_callback_reply(choice, messages[:-1])
+            else:
+                if not all(isinstance(choice.get(key), str) and choice[key].strip()
+                           for key in ("topic", "reply")):
+                    raise ValueError("Incomplete proactive topic choice")
+                content = frame_playful_continuation(choice, messages[:-1])
         return content, usage
 
     def _run(self, session_key: str, *, force: bool = False) -> None:

@@ -147,6 +147,15 @@ subject or put one aside, their choice takes precedence. Aiko selects the
 topic and writes the line in a single model call. Only the line reaches chat
 and speech. Prepared messages and task results keep their own subjects.
 
+In a running joke Aiko can invent the character's next move or picture herself
+in the scene. When a proactive line adds a personal anecdote to a subject the
+speaker described as fiction, the delivered line can keep a complete opening
+punchline or explicitly frame the scene as imagined. If the person asks what
+Aiko actually did and then asks what the character might do, the same model
+call can supply a source and a separate punchline. An earlier exchange or a
+factual self-memory already in context can establish the real action. When
+that detail is missing, she can say so and still answer the imagined part.
+
 ## "Together" UI tab
 
 Lives inside `SettingsDrawer.tsx`. Shows:

@@ -4,6 +4,9 @@ import re
 
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
+from app.core.conversation.playful_reply import (
+    CALLBACK_GUIDANCE, OFFER_GUIDANCE, asks_for_personal_callback,
+)
 from app.core.conversation.shared_item import shared_item_guidance
 from app.core.conversation.lookup_request import LOOKUP_GUIDANCE, asks_for_lookup
 
@@ -159,6 +162,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
     if asks_for_lookup(text):
         return LOOKUP_GUIDANCE
+    if asks_for_personal_callback(text):
+        return CALLBACK_GUIDANCE
     if re.match(r"\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
                 r"on a serious note)[, .:!-]+(?:how (?:do|can|should)|"
                 r"can you help|what should)\b", text, re.I):
@@ -172,6 +177,9 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return PLAYFUL_RULE_GUIDANCE
     if _invited_idea(text):
         return EXAMPLE_GUIDANCE
+    if re.search(r"\bwhat would you (?:offer|give|bring|hand) (?:it|them|him|her)\b",
+                 unquoted_text(text), re.I):
+        return OFFER_GUIDANCE
     if story := story_guidance(text, previous_user):
         return story
     if previous_assistant and _invited_idea(previous_user):
