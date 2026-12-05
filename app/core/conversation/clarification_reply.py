@@ -142,6 +142,19 @@ def story_guidance(text, previous_user):
     return ""
 
 
+PLAYFUL_RULE_GUIDANCE = (
+    "Consider whether they are playing with an invented rule or reporting a real arrangement. "
+    "If you join their joke, offer one short consequence of their exact rule and finish there. "
+    "Keep the unit they chose. A literal report deserves an ordinary response. An invitation "
+    "to play leaves the next move to the person who started the bit."
+)
+SERIOUS_PIVOT_GUIDANCE = (
+    "They've closed the bit and asked for practical help. Use earlier turns only to identify "
+    "what they mean. Treat the earlier invented details as fiction. Open with the first useful "
+    "step, and finish when the steps are clear."
+)
+
+
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
     if asks_for_lookup(text):
@@ -149,9 +162,14 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if re.match(r"\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
                 r"on a serious note)[, .:!-]+(?:how (?:do|can|should)|"
                 r"can you help|what should)\b", text, re.I):
-        return ("They've closed the bit and asked for practical help. Use earlier turns only "
-                "to identify what they mean. Treat the earlier invented details as fiction. "
-                "Open with the first useful step, and finish when the steps are clear.")
+        return SERIOUS_PIVOT_GUIDANCE
+    report = unquoted_text(text)
+    if ("?" not in text and re.match(r"\s*(?:my|our|the)\b", report, re.I)
+            and re.search(r"\b(?:per|for (?:each|every))\s+\w+", report, re.I)
+            and re.search(r"\b(?:has elected|charg(?:es?|ing) (?:a toll|rent)|demands? tribute)\b",
+                          report, re.I)
+            and not re.search(r"\b(?:not|never)\b|n['’]t\b", report, re.I)):
+        return PLAYFUL_RULE_GUIDANCE
     if _invited_idea(text):
         return EXAMPLE_GUIDANCE
     if story := story_guidance(text, previous_user):

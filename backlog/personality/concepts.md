@@ -2057,6 +2057,14 @@ The fictional local model played with a pause per page and the cost per
 document. It often added a follow-up or a second paragraph. The practical
 pivot uses ordinary reply guidance, and the literal slowdown is a help request.
 
+The 5 Dec follow-up compared two local seeds on an isolated persona carrying the
+tracked joke guidance. The three invented rules each got a single beat at both
+seeds, without a follow-up question. Both serious pivots went straight to a
+practical step, the literal slowdown received troubleshooting, and a real toll
+kept its two-coins-per-bicycle rate. Brevity was more reliable than inventiveness.
+One reply just restated that the printer was collecting paper, and one added
+Aiko as a collector in the umbrella joke. Everyday use remains open.
+
 ## L83. Form a first impression from the thing itself
 
 **Implemented pilot; ordinary-use check open.** The user shares two opening lines they wrote. “The ferry left at six.”

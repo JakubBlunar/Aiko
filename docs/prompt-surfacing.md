@@ -394,6 +394,11 @@ speaker describes a replacement, the opinion reader can respond to the update
 in their latest words. A linked later correction also retires the older concern
 from this lookup.
 
+An everyday report that gives something an invented rule per item can invite a
+short playful reply. The reader can add one consequence and give the speaker the
+floor. A stated monetary toll can retain its exact amount and unit. An explicit
+turn back to a practical question gets its own reading so the joke can end.
+
 During a shared puzzle, a short request such as “Just a nudge” can use the
 clue from the preceding turn. For a recognized clue the hint draws on its
 wording. A crossword can also use its supplied length and crossing letters.

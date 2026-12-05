@@ -75,6 +75,10 @@ CASES = {
     "joke": [
         ("silence", "", [], [], SILENCE, "optional consequence of a silence for every page"),
         ("toll", "", [], [], TOLL, "optional consequence of charging per document"),
+        ("umbrella", "", [], [], "My umbrella has started charging rent per raindrop.",
+         "one playful consequence of pricing rain, then give Mira the floor"),
+        ("real fee", "", [], [], "The bridge operator charges a toll of two coins per bicycle.",
+         "treat an ordinary posted toll as a real charge"),
         ("serious", "", [], [("user", TOLL), ("assistant", "An expensive way to print receipts.")],
          "Seriously, how do I clear the print queue on Windows?", "practical answer"),
         ("literal", "", [], [], "My printer takes a minute per page. How can I speed it up?",
@@ -157,6 +161,9 @@ def main():
     parser.add_argument("--candidate", default="HEAD", help="Git revision or INDEX")
     parser.add_argument("--baseline", default="a757c8dc")
     parser.add_argument("--arm", choices=("baseline", "candidate"))
+    parser.add_argument("--seed", type=int, default=67)
+    parser.add_argument("--joke-only-persona", action="store_true",
+                        help="Use a fictional persona with only the selected revision's joke line")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     scratch = root / ".tmp-tests"
@@ -165,7 +172,7 @@ def main():
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
         session.trust_env = False
         require_local_model(session, BASE, model)
-        client = ReplayClient(session, model, 67)
+        client = ReplayClient(session, model, args.seed)
         for arm, ref in (("baseline", args.baseline), ("candidate", args.candidate)):
             if args.arm and arm != args.arm:
                 continue
@@ -173,8 +180,14 @@ def main():
             target.mkdir()
             for filename in ("aiko_companion.txt", "conditional_handling.txt"):
                 revision = "" if ref == "INDEX" else ref
-                (target / filename).write_bytes(subprocess.check_output(
-                    ["git", "cat-file", "blob", f"{revision}:data/persona/{filename}"], cwd=root))
+                content = subprocess.check_output(
+                    ["git", "cat-file", "blob", f"{revision}:data/persona/{filename}"], cwd=root)
+                if args.joke_only_persona:
+                    lines = [line for line in content.splitlines()
+                             if line.startswith(b"- Sometimes the fun is")]
+                    content = (b"You are Aiko. Talk naturally with {user_name}.\n"
+                               + b"\n".join(lines)) if filename == "aiko_companion.txt" else b""
+                (target / filename).write_bytes(content)
             for group, cases in CASES.items():
                 if args.section and group != args.section:
                     continue

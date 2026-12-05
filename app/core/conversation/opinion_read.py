@@ -11,7 +11,8 @@ from app.core.conversation.activity_role import (
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     IMPRESSION_GUIDANCE,
-    NEW_OPTION_ENDING, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
+    NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
+    SERIOUS_PIVOT_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
     conditional_variation, practical_check_request,
 )
@@ -90,6 +91,15 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     PLAYFUL_RULE_GUIDANCE: (
+                         'Return {"cost":"who gives up what each time","reply":"one playful '
+                         'line, under fifteen words"}. Imagine how the rule scales: who would '
+                         'rack up the biggest bill or the longest wait? Give just that '
+                         'consequence. A toll costs the payer something extra. Use their unit.'),
+                     SERIOUS_PIVOT_GUIDANCE: (
+                         'Return {"quote":"exact words naming their practical need",'
+                         '"reply":"the practical answer"}. Start directly with a useful step. '
+                         'Their earlier joke is finished. No tags.'),
                      CONSTRAINED_CHOICE_GUIDANCE: (
                          'Do the user messages settle the condition in this choice? '
                          'Return {"quote":"copy the decisive words from the person, or null if '
@@ -279,6 +289,18 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                         'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
     comparison = None
+    rate = None
+    if guidance == PLAYFUL_RULE_GUIDANCE:
+        rate = re.search(
+            r"\bcharges? (?:a toll|rent) of ((?:[\w-]+ (?:coins?|cents?|dollars?|euros?|"
+            r"pounds?)|[$€£]\d+(?:\.\d+)?) (?:per|for (?:each|every)) [\w-]+)[.!]?\s*$",
+            latest, re.I,
+        )
+        if rate:
+            contract = (
+                'Return {"reply":"one ordinary acknowledgement","rate":"copy the exact money '
+                'and unit from the report"}. Keep the rate as printed. No extra arithmetic.'
+            )
     if guidance == CONSTRAINED_CHOICE_GUIDANCE:
         earlier = [strip_history_age_prefix(s) for s in sources[:-1] if isinstance(s, str)]
         prior = earlier[-1] if earlier else ""
@@ -554,6 +576,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return grounded_album_reply(guidance, result, evidence if result is not None else ())
     if not isinstance(result, dict):
         return ""
+    if guidance == PLAYFUL_RULE_GUIDANCE:
+        if rate and isinstance(result.get("rate"), str):
+            return f"That’s {rate[1]}."
+        line = result.get("reply")
+        if isinstance(line, str):
+            line = strip_all_meta_tags(line).strip()
+            if line and len(line) <= 350 and "[[" not in line:
+                return line
     if guidance == SHARED_CREDIT:
         # A guessed name in the question is not evidence that the person made it.
         sources = [span for s in sources if isinstance(s, str)

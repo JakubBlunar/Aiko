@@ -11,6 +11,7 @@ from app.core.conversation.clarification_reply import (
 from app.core.conversation.clock_reading import LOOKUP_GUIDANCE, check_clock
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation.clarification_reply import CONSTRAINED_CHOICE_GUIDANCE
+from app.core.conversation.clarification_reply import PLAYFUL_RULE_GUIDANCE, SERIOUS_PIVOT_GUIDANCE
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
@@ -79,6 +80,16 @@ def test_missing_arrival_requires_no_other_answer():
     assert not only_arrival_goal("We need to arrive by five. " + TRAIN_CHOICE, [])
     assert choice_guidance(TRAIN_CHOICE) == CONSTRAINED_CHOICE_GUIDANCE
     assert choice_guidance("Which train did I take?") == ""
+
+
+def test_invented_rule_and_practical_pivot_are_separate_turns():
+    assert ordinary_reply_guidance("My toaster demands tribute for every slice.") == (
+        PLAYFUL_RULE_GUIDANCE)
+    assert ordinary_reply_guidance("Jokes aside, how do I clean it?") == SERIOUS_PIVOT_GUIDANCE
+    for text in ("My toaster takes two minutes per slice.",
+                 "The operator never charges a toll per bicycle.",
+                 'Translate "my toaster demands tribute for every slice".'):
+        assert ordinary_reply_guidance(text) != PLAYFUL_RULE_GUIDANCE
 
 
 @pytest.mark.parametrize(("text", "expected"), [
