@@ -1531,8 +1531,10 @@ class ChatDatabase(MessageOutcomesMixin):
         )
         return str(row[0]) if row is not None else None
 
-    def kv_set(self, key: str, value: str) -> None:
-        self.execute_commit(
+    def kv_set(self, key: str, value: str, *, connection: sqlite3.Connection | None = None) -> None:
+        """Join a caller-owned transaction when its state must commit with this value."""
+        execute = connection.execute if connection is not None else self.execute_commit
+        execute(
             "INSERT INTO kv_meta (key, value, updated_at) VALUES (?, ?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value, "
             "updated_at = excluded.updated_at",

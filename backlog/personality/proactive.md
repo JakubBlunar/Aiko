@@ -7,12 +7,11 @@ audit](shipped/audit-2026-10-24.md).
 
 ## C3. Persisting last-fired typed cooldown to disk
 
-**Status: Open implementation.**
-
-**Implemented / available:** Typed proactive cooldown uses process-local _last_typed_run_monotonic.
-
-**Remaining:** Persist a wall-clock last-fired stamp and safely restore remaining cooldown after
-restart; keep runtime interval math monotonic.
+**Shipped 5 Dec 2026.** A typed proactive message commits a per-person timestamp in the
+same transaction as the transcript row. Restart restores elapsed time before applying
+the current cooldown. Both generated and prepared messages passed the disposable restart
+test. Expired, discarded, rolled-back and other-person controls could dispatch normally.
+See the [configuration guide](../../docs/configuration.md).
 
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [session_controller.py](../../app/core/session/session_controller.py).

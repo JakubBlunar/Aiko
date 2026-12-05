@@ -135,9 +135,8 @@ tracks startup and embedding measurements.
 
 ### Proactive and presence
 
-- [C3](proactive.md#c3-persisting-last-fired-typed-cooldown-to-disk) — **open**: Persist a
-  wall-clock last-fired stamp and safely restore remaining cooldown after restart; keep runtime
-  interval math monotonic.
+- [C3](proactive.md#c3-persisting-last-fired-typed-cooldown-to-disk) — **shipped**. A committed
+  typed proactive message carries its remaining cooldown across restart.
 - [C6](proactive.md#c6-companion-mode--the-desktop-as-a-sensory-channel) — **partial**: Retain
   memories only after corroborated repeating patterns with a retention/redaction contract. UIA
   remains deferred pending process/performance/privacy design. Later grounded impulses and

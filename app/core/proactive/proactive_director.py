@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
 import time
 from typing import Any, Callable
@@ -194,12 +195,31 @@ class ProactiveDirector:
         # callable) so a settings toggle takes effect without rebuilding
         # the director. ``None`` / returns False -> typed stays text-only.
         self._typed_tts_enabled = typed_tts_enabled
-        self._last_typed_run_monotonic = 0.0
+        self._typed_delivery_key = f"proactive.typed.last_delivery.{self._user_id}"
+        self._last_typed_run_monotonic = self._restore_typed_delivery()
         self._typed_inflight = False
         self._typed_prepared_consumed = 0
         self._typed_llm_path_used = 0
 
     # ── public ────────────────────────────────────────────────────────
+
+    def _restore_typed_delivery(self) -> float:
+        stamp = self._db.kv_get(self._typed_delivery_key)
+        if stamp is not None:
+            try:
+                age = time.time() - float(stamp)
+                if math.isfinite(age) and age >= 0:
+                    return time.monotonic() - age
+            except (TypeError, ValueError):
+                log.debug("invalid typed proactive delivery timestamp")
+        return float("-inf")
+
+    def _persist_typed_message(self, session_key: str, text: str, token_count: int) -> int:
+        # A committed bubble survives disconnects. Its pacing stamp must survive the same crash.
+        return self._db.add_message(
+            session_id=session_key, role="assistant", content=text, token_count=token_count,
+            commit_meta=(self._typed_delivery_key, str(time.time())),
+        )
 
     def _last_user_dialogue_act(self, session_key: str) -> str | None:
         """Read the most recent user message's dialogue_act from SQLite.
@@ -734,12 +754,7 @@ class ProactiveDirector:
                 log.debug("proactive(typed): empty output")
             return
 
-        message_id = self._db.add_message(
-            session_id=session_key,
-            role="assistant",
-            content=cleaned,
-            token_count=estimate_tokens(cleaned),
-        )
+        message_id = self._persist_typed_message(session_key, cleaned, estimate_tokens(cleaned))
         self._emit_notify("Assistant (proactive)", cleaned, message_id)
         # Typed mode is text-only by default: the assumption is the
         # user is reading, not listening, so auto-speaking a 4-min-
@@ -791,16 +806,7 @@ class ProactiveDirector:
             return False
         if not self._prepared_line_ok(cleaned, nudge):
             return False
-        message_id: int | None = None
-        try:
-            message_id = self._db.add_message(
-                session_id=session_key,
-                role="assistant",
-                content=cleaned,
-                token_count=0,
-            )
-        except Exception:
-            log.debug("prepared nudge persist failed", exc_info=True)
+        message_id = self._persist_typed_message(session_key, cleaned, 0)
         self._emit_notify("Assistant (proactive)", cleaned, message_id)
         self._maybe_speak_typed(cleaned, "calm")
         self._typed_prepared_consumed += 1

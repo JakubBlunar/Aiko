@@ -88,6 +88,7 @@ class MessageOutcomesMixin:
     def add_message(
         self, session_id, role, content, token_count=0, *, arc=None,
         dialogue_act=None, attachments=None, outcome: TurnOutcome | None = None,
+        commit_meta: tuple[str, str] | None = None,
     ) -> int:
         from app.core.infra.chat_database import MessageRow
 
@@ -101,6 +102,8 @@ class MessageOutcomesMixin:
                  dialogue_act, attachments),
             )
             msg_id = int(cursor.lastrowid or 0)
+            if commit_meta is not None:
+                self.kv_set(*commit_meta, connection=conn)
             if outcome is not None:
                 if role != "assistant" or not outcome.learning_eligible:
                     raise ValueError("Only completed assistant evidence can be committed.")

@@ -209,7 +209,7 @@ Typed-mode runs an independent timer so the cadence can differ (typing sessions 
 
 - `agent.proactive_typed_enabled` *(bool, `true`)* — master switch for "Aiko speaks first in typed chat." Off → typed sessions are purely user-driven.
 - `agent.proactive_silence_seconds_typed` *(float, `240.0`, min `60`)* — silence threshold for typed-mode nudges (default 4 min). Higher → less likely to interrupt a heads-down session.
-- `agent.proactive_cooldown_seconds_typed` *(float, `600.0`, min `120`)* — minimum gap between two typed proactive nudges (default 10 min). Higher → quieter.
+- `agent.proactive_cooldown_seconds_typed` *(float, `600.0`, min `120`)* — minimum gap between two typed proactive nudges (default 10 min). The last committed typed message from this director sets the restart clock for that person. Failed attempts retain their in-process retry delay. Higher values make Aiko quieter.
 - `agent.proactive_typed_when_away` *(bool, `false`)* — when `false`, typed proactive respects `_user_present` (browser visibility + Tauri focus); when `true`, Aiko can typed-chime in even when no client window is visible. Voice mode ignores this on purpose.
 - `agent.proactive_typed_tts_enabled` *(bool, `false`)* — when `false`, a typed-mode proactive line is **text-only** (bubble, no speech); when `true`, it's also spoken via TTS through the same enqueue the voice path uses. Default off because a typed-silence nudge can land minutes later when you may be away from the speakers. Voice-mode proactive always speaks regardless of this flag.
 

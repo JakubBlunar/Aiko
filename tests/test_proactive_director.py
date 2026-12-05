@@ -5,7 +5,7 @@ import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from app.llm.chat_client import ChatUsage
 from app.llm.token_utils import estimate_tokens
@@ -142,6 +142,63 @@ class TopicChoiceTests(unittest.TestCase):
         self.assertEqual(f.spoken[-1][0], "Sure thing!")
         self.provider.assert_not_called()
         self.assertEqual(f.ollama.calls, 1)
+
+
+class RestartCooldownTests(unittest.TestCase):
+    def setUp(self):
+        self.f = _Fixture()
+        self.addCleanup(self.f.close)
+        self.f.seed_history()
+
+    def would_dispatch_after_restart(self, *, minutes, user_id="u1"):
+        db = ChatDatabase(Path(self.f.tmp.name) / "chat.db")
+        try:
+            with patch("time.time", return_value=self.wall_time + minutes * 60):
+                director = ProactiveDirector(
+                    self.f.ollama, db, _FakePromptAssembler(), model="m", speak=Mock(),
+                    is_busy=lambda: False, is_live_mode=lambda: False,
+                    is_typed_eligible=lambda: True, cooldown_seconds_typed=600, user_id=user_id,
+                )
+            with patch("app.core.proactive.proactive_director.threading.Thread") as thread:
+                director.notify_typed_silence("s1")
+                return thread.return_value.start.called
+        finally:
+            db._get_conn().close()
+
+    def test_committed_typed_turn_survives_restart(self):
+        self.wall_time = time.time()
+        self.f.director._run_typed_safe("s1")
+        self.assertEqual(self.f.db.get_message_count("s1"), 3)
+        self.assertFalse(self.would_dispatch_after_restart(minutes=1))
+        self.assertTrue(self.would_dispatch_after_restart(minutes=11))
+        self.assertTrue(self.would_dispatch_after_restart(minutes=1, user_id="other"))
+
+    def test_prepared_turn_and_failed_attempt(self):
+        self.wall_time = time.time()
+        self.f.busy = True
+        self.f.director._run_typed_safe("s1")
+        self.assertEqual(self.f.db.get_message_count("s1"), 2)
+        self.assertTrue(self.would_dispatch_after_restart(minutes=1))
+        self.f.busy = False
+        self.f.prepared.upsert("u1", text="How was the lantern parade?", ttl_seconds=120)
+        self.f.director._run_typed_safe("s1")
+        self.assertEqual(self.f.db.get_message_count("s1"), 3)
+        self.assertFalse(self.would_dispatch_after_restart(minutes=1))
+
+    def test_delivery_and_timestamp_roll_back_together(self):
+        self.wall_time = time.time()
+        with patch.object(self.f.db, "kv_set", side_effect=RuntimeError("write interrupted")):
+            self.f.director._run_typed_safe("s1")
+        self.assertEqual(self.f.db.get_message_count("s1"), 2)
+        self.assertFalse(self.f.notified)
+        self.assertTrue(self.would_dispatch_after_restart(minutes=0))
+
+    def test_future_or_invalid_stamp_cannot_silence_a_new_install(self):
+        self.wall_time = time.time()
+        for value in ("invalid", "nan", str(self.wall_time + 86400)):
+            with self.subTest(value=value):
+                self.f.db.kv_set(self.f.director._typed_delivery_key, value)
+                self.assertTrue(self.would_dispatch_after_restart(minutes=0))
 
 
 class PreparedFastPathTests(unittest.TestCase):
