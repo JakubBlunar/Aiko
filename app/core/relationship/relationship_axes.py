@@ -505,8 +505,13 @@ def proactive_topic_hint(state: RelationshipAxesState) -> str:
     if min(state.comfort, state.trust, state.closeness) <= -_NOTABLE_THRESHOLD:
         preference = "Pick the ordinary, low-pressure thread. A concrete observation can be enough."
     elif state.humor >= _NOTABLE_THRESHOLD:
-        preference = ("Pick up an actual shared joke if one is still open. "
-                      "One playful beat is enough.")
+        preference = (
+            "Pick up an actual shared joke if one is still open. Match the speaker's perspective "
+            "as in these independent examples: they say 'the wind stole my hat' and you say "
+            "'Your hat has a pilot's license now.' They say 'the wind stole your hat' and you "
+            "say 'I'd like my hat to file a flight plan.' For a shared hat it's 'our hat'. "
+            "For 'a hat' it's just 'the hat'. Use the actual subject of this exchange."
+        )
     elif max(state.closeness, state.comfort, state.trust) >= _NOTABLE_THRESHOLD:
         preference = "Consider a thread they personally invited you into, if it is still open."
     elif state.humor <= -_NOTABLE_THRESHOLD:
@@ -517,8 +522,9 @@ def proactive_topic_hint(state: RelationshipAxesState) -> str:
         "Continue ONE subject from the exchange. If they chose a subject, stay entirely with "
         "their choice and let them reopen anything they put aside. Otherwise, when several "
         f"subjects fit, use this tie-break. {preference} Write one line about your chosen subject. "
-        "Keep objects and decisions with the person who mentioned them. Draw concrete details "
-        "from the exchange; frame a new idea as a possibility."
+        "Keep objects and decisions with their stated owners. Where ownership is unknown, refer "
+        "to the object itself. Draw concrete details from the exchange and frame a new idea as "
+        "a possibility."
     )
 
 

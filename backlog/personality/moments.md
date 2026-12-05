@@ -41,6 +41,14 @@ request to stay with the window box left the joke aside. The score covers topic 
 Some playful replies spoke as if the stolen snack belonged to Aiko. Everyday use remains
 unmeasured.
 
+The ownership follow-up reproduced “my snack stash” after Mira reported losing her own biscuit.
+The playful topic hint now illustrates both speakers' perspectives and shared or unspecified
+ownership using an unrelated example. With `--ownership` the replay prints the source, selected
+topic and delivered reply for manual comparison. At seeds 71 and 97 the local 9B model continued
+the joke in all 20 replies across typed and voice. None reassigned the original biscuit or the
+sister's mitten in the second story. Many replies simply referred to the item. One added an
+unsupported detail about Aiko's own missing socks. All 12 original topic checks passed.
+
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [relationship_axes.py](../../app/core/relationship/relationship_axes.py).
 

@@ -133,7 +133,9 @@ narrating numbers.
 
 When a pause already qualifies for a typed or spoken continuation and Aiko
 has to choose her own subject, the same axes can help her choose between
-open threads. A running joke may fit a playful exchange. Low comfort, trust
+open threads. A running joke may fit a playful exchange. The handling examples
+show how a speaker's “my” changes when Aiko answers, and how shared or
+unspecified ownership can carry through the joke. Low comfort, trust
 or closeness favors an easier, concrete subject. If the person has picked a
 subject or put one aside, their choice takes precedence. Aiko selects the
 topic and writes the line in a single model call. Only the line reaches chat
