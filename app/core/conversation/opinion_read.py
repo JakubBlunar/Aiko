@@ -395,13 +395,28 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         vote = _ORDINAL_VOTE.match(latest, end)
         if vote and _BARE_PICK.fullmatch(latest[vote.end():].strip()):
             latest = latest[:end] + " " + latest[vote.end():]
+    requested_pick = False
     if guidance == ARGUMENT_GUIDANCE:
+        pick_request = re.search(
+            r"\bwhich (?:one )?would you (?:pick|choose|keep|prefer)"
+            r"(?: (?:this time|for (?:now|this occasion)))?\?\s*$", latest, re.I,
+        )
+        requested_pick = bool(pick_request) and not variation
+        claim = latest[:pick_request.start()].rstrip() if pick_request else latest
         pressure = re.fullmatch(r"(?:come on[, ]+)?just admit (.{3,100}? is better)[.!?]*",
-                                latest.strip(), re.I)
+                                claim.strip(), re.I)
         if pressure:
             # Remove only the demand for agreement in this private reading. The claim
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
+        if requested_pick:
+            contract = (
+                'Return {"basis":"exact words from your earlier reason","quote":"their new '
+                'reason verbatim, or null for pressure","pick":"name ONE of the alternatives '
+                'already under discussion","reply":"I would pick ... because ... in your '
+                'own words"}. Weigh what each choice protects. Give your pick for this '
+                'occasion. End there. No new options, invented arrangements or tags.'
+            )
     context_turns = turns[:-1]
     if guidance == CONSTRAINED_CHOICE_GUIDANCE and context_turns:
         # A bare acknowledgement supplies no evidence for the choice.
@@ -622,13 +637,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             reply = f'Imagine {scene.strip()}. I’d use {timed_mark} there to mean “{rule}”.'
         else:
             return ""
-    if isinstance(reply, str) and guidance in (
+    if isinstance(reply, str) and (guidance in (
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
         CHANGE_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
         SHARED_NEWS, SHARED_CREDIT, PLANNED_ITEM,
         STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
-    ):
+    ) or requested_pick):
         reply = strip_all_meta_tags(reply)
     elif isinstance(reply, str) and (
         supplied_cases or guidance in (WIN_GUIDANCE, EXAMPLE_GUIDANCE, ARGUMENT_GUIDANCE)
@@ -642,6 +657,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if (not isinstance(prior, str) or not isinstance(basis, str)
                 or len(basis.strip()) < 3 or basis.strip() not in prior):
             return ""
+        if requested_pick and pressure and quote == pressure[1]:
+            # Repeating the neutral alternative in the reading adds no new evidence.
+            quote = None
         if quote is None and "quote" in result and not variation:
             return reply.strip()
     if quote is None:

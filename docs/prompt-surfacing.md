@@ -399,6 +399,11 @@ short playful reply. The reader can add one consequence and give the speaker the
 floor. A stated monetary toll can retain its exact amount and unit. An explicit
 turn back to a practical question gets its own reading so the joke can end.
 
+When the person makes a case and asks which alternative Aiko would pick, the
+opinion reader asks her to choose for that occasion, using her earlier reason
+and whatever new reason the person offered. An invitation to combine methods
+still leaves room for a compromise.
+
 During a shared puzzle, a short request such as “Just a nudge” can use the
 clue from the preceding turn. For a recognized clue the hint draws on its
 wording. A crossword can also use its supplied length and crossing letters.

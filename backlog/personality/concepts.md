@@ -2110,6 +2110,15 @@ readers more weight when attendance was her earlier reason, and leaned
 towards voting when merely pressed to agree. She still tended to offer a
 compromise. The source exchange stays verbatim.
 
+The 5 Dec explicit-pick follow-up used a fictional companion, two local seeds
+and four paired histories. Before the change Aiko handed the book-club choice
+back to the speaker or suggested a book genre when asked for a selection method.
+Afterward she chose rotation for the chance to discover an overlooked book,
+kept voting when merely pressed to agree, considered both methods when two slots
+were offered, and picked color for the gallery layout. All eight final replies
+used the existing one-call opinion reader. Some reasons embellished how other
+participants might feel. This checks her choice and rationale in the exchange.
+
 ## L85. Loosen an opinion when its supporting example falls apart
 
 **Implemented pilot; ordinary-use check open.** Aiko favors an early start for film night because last month's six

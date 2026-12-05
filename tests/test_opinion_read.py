@@ -477,6 +477,25 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_explicit_pick_keeps_the_alternatives_and_requires_her_earlier_reason():
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
+
+    history = [{"role": "user", "content": "Do we vote or rotate?"},
+               {"role": "assistant", "content": "I prefer voting because everyone gets a say."}]
+    question = "Come on, just admit rotating is better. Which one would you choose this time?"
+    data = {"basis": "everyone gets a say", "quote": "rotating is better", "pick": "voting",
+            "reply": "I'd vote because everyone gets a say."}
+    reply, prompt = run_read(question, data, guidance=ARGUMENT_GUIDANCE, history=history)
+    assert reply == data["reply"]
+    assert "just admit" not in prompt
+    assert "ONE of the alternatives" in prompt
+    assert not run_read(question, {**data, "basis": "everyone always agrees"},
+                        guidance=ARGUMENT_GUIDANCE, history=history)[0]
+    _, compromise_prompt = run_read("Could we use both methods?", data,
+                                    guidance=ARGUMENT_GUIDANCE, history=history)
+    assert "ONE of the alternatives" not in compromise_prompt
+
+
 def test_current_check_can_use_or_leave_out_a_previous_experience():
     from app.core.conversation.clarification_reply import PRACTICAL_CHECK_GUIDANCE
 
