@@ -270,6 +270,16 @@ def practical_check_request(text):
     return "comparison" if match["comparison"] else "first_check"
 
 
+CONSTRAINED_CHOICE_GUIDANCE = (
+    "They have named alternatives and a preference. Work out what must be true for each option "
+    "first, using the person's words from this exchange. A preference can decide among eligible "
+    "options. It cannot make a late or otherwise ineligible option work. The person saying "
+    "both options meet the requirement is enough evidence to use their preference directly. "
+    "When the decision truly turns on a missing fact, ask one specific question about it. "
+    "Otherwise name the option and give the reason in one sentence."
+)
+
+
 def choice_guidance(user_text: str, recent_turns=()) -> str:
     """Spend a question on a missing fact only when its answer changes the advice."""
     if re.search(r"\b(?:correction|actually)\b", user_text, re.I) and re.search(
@@ -315,6 +325,13 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
         return REVISION_GUIDANCE
     if practical_check_request(user_text):
         return PRACTICAL_CHECK_GUIDANCE
+    option_pick = re.search(
+        r"\bwhich (?:[\w-]+ ){1,3}would you (?:take|use|choose|pick|recommend)\b",
+        user_text, re.I,
+    )
+    if option_pick and re.search(r"\bI(?: prefer| would choose|'d choose|’d choose|"
+                                 r"'d rather|’d rather)\b", user_text, re.I):
+        return CONSTRAINED_CHOICE_GUIDANCE
     if not advice:
         return ""
     return (

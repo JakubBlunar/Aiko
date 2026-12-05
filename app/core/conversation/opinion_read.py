@@ -3,11 +3,14 @@ import json
 import logging
 import re
 
+from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+
 from app.core.conversation.activity_role import (
     TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
 )
 from app.core.conversation.clarification_reply import (
-    ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, EXAMPLE_GUIDANCE, IMPRESSION_GUIDANCE,
+    ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
+    IMPRESSION_GUIDANCE,
     NEW_OPTION_ENDING, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
     conditional_variation, practical_check_request,
@@ -87,6 +90,13 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     CONSTRAINED_CHOICE_GUIDANCE: (
+                         'Do the user messages settle the condition in this choice? '
+                         'Return {"quote":"copy the decisive words from the person, or null if '
+                         'no answer","reply":"one sentence"}. If null, ask one question for the '
+                         'actual missing fact (e.g. when they need to arrive). If they said '
+                         'either works, choose their favorite directly. Otherwise apply the '
+                         'stated limit.'),
                      PRACTICAL_CHECK_GUIDANCE: (
                          'Return {"quote":"words copied from CURRENT MESSAGE","reply":"one '
                          'safe first inspection of the current problem alone","basis":"symptom '
@@ -268,6 +278,25 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                         'different actions. Return {"pick":1 or 2,"basis":"one exact I clause '
                         'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
+    comparison = None
+    if guidance == CONSTRAINED_CHOICE_GUIDANCE:
+        earlier = [strip_history_age_prefix(s) for s in sources[:-1] if isinstance(s, str)]
+        prior = earlier[-1] if earlier else ""
+        comparison = clock_comparison(latest, prior)
+        if comparison:
+            contract = (
+                f'The stated times at or before "{comparison.source}" are '
+                f'{json.dumps(comparison.fits)}. If that cutoff sets the latest acceptable '
+                'time for these options, copy it into quote. Return {"quote":"exact words '
+                'of applicable requirement","reply":"pick among the qualifying options, '
+                'using their preference; one sentence"}.'
+            )
+        elif only_arrival_goal(latest, earlier):
+            contract = (
+                'They supplied the possible arrival times and their preference, but no '
+                'required arrival time. Return {"quote":null,"reply":"one question asking '
+                'when they need to be there"}. Give them room to answer.'
+            )
     outlook_followup = (guidance == MIXED_OUTLOOK and latest.strip().endswith("?")
                         and [m["role"] for m in turns[-4:]] ==
                         ["assistant", "user", "assistant", "user"]
@@ -352,6 +381,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # remains an option, and her new answer can still change her earlier view.
             latest = f'The alternative claim is "{pressure[1]}". What do you think?'
     context_turns = turns[:-1]
+    if guidance == CONSTRAINED_CHOICE_GUIDANCE and context_turns:
+        # A bare acknowledgement supplies no evidence for the choice.
+        last = context_turns[-1]
+        if (last.get("role") == "assistant" and isinstance(last.get("content"), str)
+                and re.fullmatch(r"(?:ok(?:ay)?|got it|understood)[.!]?",
+                                 strip_history_age_prefix(last["content"]).strip(), re.I)):
+            context_turns = context_turns[:-1]
     if variation:
         # A question about one changed condition needs the original idea and her reply.
         # Preserve their roles so it's clear who offered the reason and who changed the case.
@@ -528,6 +564,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == CONSTRAINED_CHOICE_GUIDANCE and quote in (None, "null") and "quote" in result:
+        if reply == "[[clarify:time]]" and re.search(r"\bin time for\b", latest, re.I):
+            return "What time do you need to be there?"
+    if (comparison and isinstance(quote, str)
+            and comparison.source in quote and quote in prior):
+        if not comparison.fits:
+            return f"Neither time makes it {comparison.source}."
+        if len(comparison.fits) == 1:
+            return f"Only the {comparison.fits[0]} option makes it {comparison.source}."
     if guidance == PRACTICAL_CHECK_GUIDANCE and result.get("basis") in (
         "specific clue", "comparison requested",
     ):
@@ -570,6 +615,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if quote is None and "quote" in result and not variation:
             return reply.strip()
     if quote is None:
+        if (guidance == CONSTRAINED_CHOICE_GUIDANCE and "quote" in result
+                and re.fullmatch(r"[^.!?\n]{4,180}\?", reply.strip())):
+            return reply.strip()
         if (guidance == IMPRESSION_GUIDANCE and not works and "quote" in result
                 and reply.strip().endswith("?")
                 and re.search(r"\b(?:see|read|hear|send|share|paste|show)\b", reply, re.I)):

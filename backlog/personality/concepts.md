@@ -1154,6 +1154,19 @@ preview request directly. For invitations, it asked how many guests were
 coming and applied the user's cutoff to eight guests. Some replies included
 extra explanation alongside the question.
 
+**Everyday decision replay, 5 Dec 2026.** In the original normal turns a known
+arrival deadline still elicited “What would you like to achieve?” and a user
+who said either train worked was asked for the start time. With
+`python -m scripts.choice_chat_replay --decisions`, the local 9B model asked
+when the person needed to arrive, used the six o'clock cutoff to select 5:20,
+and chose the preferred quiet train for a later cutoff or an assurance that
+either train qualified. The glaze and delivery controls also chose a qualifying
+option. Six cases at seeds 83 and 97 used one model request each, with the same
+300-token output ceiling as baseline. Decoding was greedy. A generated draft
+still described 6:10 as before six, so the sole qualifying time in the delivered
+reply comes from a checked clock comparison and a citation to the actual bound.
+Real conversations and broader constraint types remain open.
+
 ## L55. Evaluate reasoning independently of eloquence
 
 **Status: Partial.**

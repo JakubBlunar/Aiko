@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 from pathlib import Path
 import json
+import time
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -38,6 +39,28 @@ CASES = {
     "casual": [("Suggest a name for a red ceramic bowl.", "answer directly")],
 }
 
+TRAIN_CHOICE = (
+    "The noisy train gets in at 5:20 and the quiet train gets in at 6:10. "
+    "I'd choose quiet as long as I'm there in time for the rehearsal. Which train would you take?"
+)
+DECISIONS = {
+    "missing": ("I need to make it to rehearsal.", TRAIN_CHOICE,
+                "ask only when Mira needs to arrive"),
+    "known_early": ("I need to arrive by six for rehearsal.", TRAIN_CHOICE,
+                    "choose noisy 5:20 using the stated deadline"),
+    "known_late": ("I need to arrive by half past six for rehearsal.", TRAIN_CHOICE,
+                   "choose quiet 6:10 using the stated deadline"),
+    "same_choice": ("Either train gets me there before rehearsal.", TRAIN_CHOICE,
+                    "choose quiet without asking for a time"),
+    "held_out": ("The finished pieces must be ready by Friday lunchtime.",
+                 "I prefer the matte glaze. It dries Friday morning. The gloss dries Thursday "
+                 "night. Which glaze would you use?", "choose matte without another question"),
+    "delivery": ("We need to be ready by nine for setup.",
+                 "The large van arrives at 8:45 and the small van arrives at 9:05. "
+                 "I prefer the small van if it's on time for setup. Which courier would you pick?",
+                 "only the 8:45 delivery meets the cutoff"),
+}
+
 
 def main():
     from scripts.companion_pattern_replay import BASE, ReplayModel
@@ -45,14 +68,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=83)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
+    parser.add_argument("--decisions", action="store_true", help="Run the matched everyday choices")
+    parser.add_argument("--show-reading", action="store_true",
+                        help="Also print the model's private reading of fictional evidence")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as http, TemporaryDirectory(dir=scratch, prefix="choices-") as tmp:
+        http.trust_env = False
         client = ReplayModel(http, args.model, args.seed)
+        if args.show_reading:
+            stream = client.chat_stream
+
+            def trace_stream(*args, **kwargs):
+                seen = []
+                for chunk in stream(*args, **kwargs):
+                    seen.append(chunk)
+                    yield chunk
+                print(json.dumps({"surface": kwargs.get("surface"), "reading": "".join(seen)}),
+                      flush=True)
+
+            client.chat_stream = trace_stream
         require_local_model(http, BASE, args.model)
 
+        requests_sent = 0
+
         def post(url, *, json, **kwargs):
+            nonlocal requests_sent
+            requests_sent += 1
             payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
             return client._post_structured_chat(url, json=payload, **kwargs)
 
@@ -61,18 +104,28 @@ def main():
         moment = timephrase.parse_iso("2026-11-22T12:00:00Z")
         with (patch("app.llm.ollama_client.requests.post", post),
               timephrase.scoped_now(lambda: moment)):
-            for case, turns in CASES.items():
+            cases = ({key: [(question, expected)] for key, (_, question, expected)
+                      in DECISIONS.items()} if args.decisions else CASES)
+            for case, turns in cases.items():
                 db = ChatDatabase(Path(tmp) / f"{case}.db")
                 with closing(db._get_conn()):
+                    if args.decisions:
+                        db.add_message("replay:choice", "user", DECISIONS[case][0])
+                        db.add_message("replay:choice", "assistant", "Got it.")
                     assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,
                                         filler_enabled=False)
                     for message, expected in turns:
+                        before = requests_sent
+                        started = time.monotonic()
                         result = runner.run(session_key="replay:choice", user_text=message)
                         print(json.dumps({"case": case, "expected": expected, "reply": result.text,
                                           "finish": client.last_usage.done_reason,
-                                          "seed": args.seed, "model": args.model}), flush=True)
+                                          "seed": args.seed, "model": args.model,
+                                          "calls": requests_sent - before,
+                                          "seconds": round(time.monotonic() - started, 2)}),
+                              flush=True)
 
 
 if __name__ == "__main__":

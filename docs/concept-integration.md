@@ -629,6 +629,15 @@ A correction that the backup belongs to another item calls for reconsidering
 the advice. For a choice with an explicit count cutoff, the prompt carries
 the user's quantity and unit into the question.
 
+For a named choice with an expressed preference, the normal turn can read the
+requirement from the conversation and compare the options in one model call.
+An assurance that either works can settle the choice without asking for the
+exact cutoff. For two explicitly stated arrivals or ready times and a matching
+by-time for the same occasion, simple clock arithmetic checks which readings
+qualify. When Aiko cites that cutoff, the reply can report the sole qualifying
+time directly. Date changes, ambiguous periods and revised cutoffs stay with
+the conversational reader.
+
 The existing observer can attach two proposed next steps to one yes/no
 troubleshooting question. An answer can point to a cited user fact or a later
 user-reported check result. A newer result takes precedence over a binding to

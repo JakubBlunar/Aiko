@@ -9,9 +9,11 @@ from app.core.conversation.clarification_reply import (
     clarification_question, is_clarification_question, ordinary_reply_guidance,
 )
 from app.core.conversation.clock_reading import LOOKUP_GUIDANCE, check_clock
+from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.clarification_reply import CONSTRAINED_CHOICE_GUIDANCE
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
-from scripts.choice_chat_replay import DRAFT, MIX
+from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
 
 
@@ -47,6 +49,36 @@ def test_general_choices_and_unrelated_turns():
     assert choice_guidance("The original canvas was red.") == ""
     assert choice_guidance("I backed up a different file yesterday.") == ""
     assert "different item" in choice_guidance("Correction: the backup was for another model.")
+
+
+@pytest.mark.parametrize(("prior", "fits"), [
+    ("I need to arrive by six for rehearsal.", ("5:20",)),
+    ("I need to arrive by half past six for rehearsal.", ("5:20", "6:10")),
+    ("I need to arrive by 5:20 for rehearsal.", ("5:20",)),
+    ("I need to arrive by five for rehearsal.", ()),
+])
+def test_choice_clock_order(prior, fits):
+    assert clock_comparison(TRAIN_CHOICE, prior).fits == fits
+
+
+def test_choice_clock_requires_matching_occasion_and_readings():
+    deadline = DECISIONS["known_early"][0]
+    assert clock_comparison(TRAIN_CHOICE, deadline.replace("rehearsal", "supper")) is None
+    assert clock_comparison(TRAIN_CHOICE, deadline.replace("need", "don't need")) is None
+    assert clock_comparison(TRAIN_CHOICE.replace("gets in", "leaves"), deadline) is None
+    assert clock_comparison(TRAIN_CHOICE.replace("5:20", "5:20 tomorrow"), deadline) is None
+    assert clock_comparison(TRAIN_CHOICE.replace("5:20", "12:20"), deadline) is None
+    assert clock_comparison("Actually I can arrive by seven. " + TRAIN_CHOICE, deadline) is None
+    assert clock_comparison(TRAIN_CHOICE.replace("gets in", "might get in"), deadline) is None
+
+
+def test_missing_arrival_requires_no_other_answer():
+    assert only_arrival_goal(TRAIN_CHOICE, [DECISIONS["missing"][0]])
+    for key in ("known_early", "same_choice"):
+        assert not only_arrival_goal(TRAIN_CHOICE, [DECISIONS[key][0]])
+    assert not only_arrival_goal("We need to arrive by five. " + TRAIN_CHOICE, [])
+    assert choice_guidance(TRAIN_CHOICE) == CONSTRAINED_CHOICE_GUIDANCE
+    assert choice_guidance("Which train did I take?") == ""
 
 
 @pytest.mark.parametrize(("text", "expected"), [
