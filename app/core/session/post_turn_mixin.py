@@ -2102,6 +2102,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
             try:
                 detector.notify_user_turn()
                 self._maybe_schedule_moment_llm_job(
+                    resolved_reaction=reaction,
                     user_text=user_text,
                     assistant_text=assistant_text,
                     raw_assistant_text=raw_assistant_text,

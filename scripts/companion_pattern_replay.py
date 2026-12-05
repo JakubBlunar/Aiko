@@ -365,7 +365,7 @@ def main():
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--section", default="all", choices=(
         "all", "preferences", "curiosity", "extraction", "occasions", "occasion-links",
-        "shorthand", "rituals",
+        "shorthand", "rituals", "shared-first",
     ))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -379,6 +379,10 @@ def main():
         moment = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
         with timephrase.scoped_now(lambda: moment):
             report = {"model": args.model, "embedding": args.embedding, "seed": args.seed}
+            if args.section in {"all", "shared-first"}:
+                from scripts.shared_first_replay import shared_first_replay
+
+                report["shared-first"] = shared_first_replay(root, client, embeddings)
             if args.section in {"all", "rituals"}:
                 from scripts.ritual_feedback_replay import ritual_replay
 

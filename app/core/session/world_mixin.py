@@ -373,11 +373,15 @@ class WorldMixin:
         vibe: str | None = None,
     ) -> dict[str, Any]:
         store = getattr(self, "_shared_moments_store", None)
+        detector = getattr(self, "_moment_detector", None)
+        stats = detector.stats() if detector is not None else {}
         if store is None:
-            return {"items": [], "total": 0, "offset": int(offset), "limit": int(limit)}
+            return {"items": [], "total": 0, "offset": int(offset), "limit": int(limit),
+                    "detector_stats": stats}
         rows, total = store.list(offset=offset, limit=limit, vibe=vibe)
         return {
             "items": [r.to_dict() for r in rows],
+            "detector_stats": stats,
             "total": int(total),
             "offset": int(offset),
             "limit": int(limit),

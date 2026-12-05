@@ -372,6 +372,7 @@ class SpeakingWindowJobsMixin:
         assistant_text: str,
         raw_assistant_text: str,
         milestone: str | None,
+        resolved_reaction: str | None = None,
         gift_signal: bool = False,
         promise_kept_signal: bool = False,
     ) -> None:
@@ -391,18 +392,13 @@ class SpeakingWindowJobsMixin:
         if detector is None:
             return
 
-        try:
-            from app.core.relationship.shared_moment_extractor import (
-                detect_moment_reaction_tags, interaction_feedback,
-            )
+        from app.core.relationship.shared_moment_extractor import (
+            interaction_feedback, moment_reaction_signal, shared_first_report,
+        )
 
-            reaction_signal = bool(
-                detect_moment_reaction_tags(raw_assistant_text or "")
-            )
-            feedback_signal = interaction_feedback(user_text)
-        except Exception:
-            reaction_signal = False
-            feedback_signal = False
+        reaction_signal = moment_reaction_signal(resolved_reaction, raw_assistant_text)
+        first_report_signal = shared_first_report(user_text)
+        feedback_signal = interaction_feedback(user_text)
 
         gift_signal = bool(gift_signal)
         promise_kept_signal = bool(promise_kept_signal)
@@ -410,6 +406,8 @@ class SpeakingWindowJobsMixin:
         now_monotonic = time.monotonic()
         try:
             should = detector.should_run_llm(
+                record_screen=True,
+                first_report_signal=first_report_signal,
                 reaction_signal=reaction_signal,
                 feedback_signal=feedback_signal,
                 milestone_signal=milestone_signal,
@@ -435,6 +433,7 @@ class SpeakingWindowJobsMixin:
                 return
             try:
                 detector.maybe_run_llm(
+                    first_report_signal=first_report_signal,
                     history_provider=lambda: history,
                     now_monotonic=time.monotonic(),
                     reaction_signal=reaction_signal,

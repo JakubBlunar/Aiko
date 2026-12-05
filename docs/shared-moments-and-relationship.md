@@ -54,13 +54,19 @@ LLM calls:
 - **Track 2 — speaking-window LLM detector.** Mirrors
   `PromiseExtractor`: `MomentDetector.should_run_llm` gates each call
   on `min_turn_gap` user turns + `cooldown_seconds` wall-clock + at
-  least **one** of: a moment-grade reaction tag
-  (`[[reaction:laugh|tender|love|awe|surprise|joy|proud|vulnerable|…]]`),
-  a milestone crossed this turn, a promise transitioning to `kept`, or
-  a gift handed to Aiko via the World. The LLM is asked to return one
+  least one signal. These include Aiko's resolved emotional reaction or a raw
+  moment-grade tag, feedback about an interaction, an explicit report of a
+  completed first activity together, a milestone, a kept promise, or a gift.
+  Signals only select exchanges for review. The LLM is asked to return one
   JSON object describing the moment, or `null` when nothing genuinely
   worth remembering happened. Strict-by-default; the detector is
   designed to **miss** small moments rather than over-tag.
+
+  `GET /api/shared-moments` includes process-local `detector_stats`.
+  Each screened turn counts once as eligible, throttled or lacking a signal.
+  First-report and reaction counters overlap those totals. Compare them with
+  calls started (`llm_scheduled`) and accepted writes (`llm_persisted`) to see
+  where an opportunity stopped. These counters contain no conversation text.
 
 - **Track 3 — manual "Mark as moment".** A hover action on chat
   message bubbles in `ChatView.tsx` calls

@@ -10,8 +10,11 @@ from __future__ import annotations
 
 import unittest
 from typing import Any
+from unittest.mock import Mock
 
+from app.core.relationship.shared_moment_extractor import MomentDetector, shared_first_report
 from app.core.session.speaking_window_jobs_mixin import SpeakingWindowJobsMixin
+from app.core.session.world_mixin import WorldMixin
 
 
 class _StubDetector:
@@ -106,6 +109,40 @@ class MomentSignalForwardingTests(unittest.TestCase):
         )
         assert host._moment_detector.should_run_kwargs is not None
         self.assertTrue(host._moment_detector.should_run_kwargs["gift_signal"])
+
+    def test_completed_joint_report_and_its_neighbours(self) -> None:
+        for text, expected in (
+            ("We finally finished our first duet together!", True),
+            ("What a ride! You and I built a boat together for the first time.", True),
+            ("We might have made our first quilt together.", False),
+            ("If we finished our first duet together, would it count?", False),
+            ("We played our first duet together?", False),
+            ('The note says "We played our first duet together."', False),
+            ("We played our usual duet together.", False),
+            ("We played our first duet together again.", False),
+            ("My cousins played their first duet together.", False),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(shared_first_report(text), expected)
+
+    def test_count_screen_once_through_queue_worker_and_listing(self) -> None:
+        host = _Host()
+        detector = MomentDetector(ollama=Mock(), model="test", min_turn_gap=1)
+        host._moment_detector = detector
+        def turn(reaction, raw):
+            detector.notify_user_turn()
+            host._maybe_schedule_moment_llm_job(user_text="Hello", assistant_text="Hi",
+                raw_assistant_text=raw, resolved_reaction=reaction, milestone=None)
+
+        turn("neutral", "Hi")
+        turn("excited", "Hi")
+        host._scheduler.submitted[0].callable(None)
+        turn("neutral", "[[reaction:tender]] Hi")
+        stats = WorldMixin.list_shared_moments(host)["detector_stats"]
+        self.assertEqual(len(host._scheduler.submitted), 1)
+        self.assertEqual([stats[k] for k in (
+            "screen_no_signal", "screen_eligible", "screen_throttled", "screen_reaction",
+            "llm_scheduled", "llm_returned_null", "llm_persisted")], [1, 1, 1, 2, 1, 1, 0])
 
 
 if __name__ == "__main__":

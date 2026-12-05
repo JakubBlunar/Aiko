@@ -56,14 +56,21 @@ unsupported detail about Aiko's own missing socks. All 12 original topic checks 
 
 ## J7. Moment signal expansion and detector statistics
 
-**Status: Partial.**
+**Status: Shipped.**
 
 **Implemented / available:** Gift/promise flags are snapshotted before clearing and explicitly
 passed to the scheduler; the ordering bug has regression coverage.
 
-**Remaining:** Evaluate first-time and resolved-reaction signals and expose consolidated detector
-statistics. Current scheduling still derives reaction signals from raw tags; broaden without
-fabricating milestones.
+The same cadence gates now cover resolved reactions and explicit completed joint firsts.
+The shared-moments listing reports screening, worker and persistence counts. Fictional
+storage replay covers a duet, a quilt, proposed and repeated activities, uncertainty
+and a routine request. Natural-use rates still need ordinary conversation.
+
+With local Qwen 9B at seed 71, three of six exchanges reached the worker.
+It saved the duet (“Robin felt proud of how we found the ending”) and the
+prize quilt with both source IDs, and returned no moment for the shop-hours
+request. The existing paper-boat ritual still formed from three feedback
+turns and Aiko honored the request to skip the salute.
 
 [Implemented slice](shipped/audit-2026-10-24.md#moments-j7).
 

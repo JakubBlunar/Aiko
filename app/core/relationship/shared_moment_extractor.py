@@ -330,6 +330,30 @@ def interaction_feedback(text: str) -> bool:
     return bool(_INTERACTION_FEEDBACK.search((text or "").replace("’", "'")))
 
 
+# An explicit, completed joint action can earn a read of the transcript.
+# Keep both the action and the first occasion inside the same reported clause.
+_SHARED_FIRST = re.compile(
+    r"(?:^|(?<=[.!]\s))(?:we|you and I|the two of us)\s+"
+    r"(?:(?:just|finally)\s+)?(?:finished|made|played|solved|built|watched|"
+    r"completed|wrote|sang|drew|cooked|won|tried)\b"
+    r"[^.!?;,\"“”\n]{0,100}?\b(?:our first\b[^.!?;,\"“”\n]{0,60}\btogether\b|"
+    r"together for the first time\b)\s*(?:[.!]|$)", re.I,
+)
+
+
+def shared_first_report(text: str) -> bool:
+    return bool(_SHARED_FIRST.search((text or "").strip()))
+
+
+_RESOLVED_MOMENT_REACTIONS = _MOMENT_REACTION_TAGS | {"excited", "surprised", "cry"}
+
+
+def moment_reaction_signal(resolved: str | None, raw_text: str) -> bool:
+    # Preserve secondary tags in a reaction stack and older raw-only aliases.
+    return ((resolved or "").lower() in _RESOLVED_MOMENT_REACTIONS
+            or bool(detect_moment_reaction_tags(raw_text)))
+
+
 def detect_moment_reaction_tags(text: str) -> set[str]:
     """Return the set of moment-candidate reaction tags found in ``text``.
 
@@ -383,6 +407,11 @@ class MomentDetector:
         self._user_turns_at_last_run = 0
         self._last_run_monotonic: float | None = None
         self._stats: dict[str, int] = {
+            "screen_eligible": 0,
+            "screen_throttled": 0,
+            "screen_no_signal": 0,
+            "screen_first_report": 0,
+            "screen_reaction": 0,
             "tag_persisted": 0,
             "llm_scheduled": 0,
             "llm_skipped_throttled": 0,
@@ -427,30 +456,22 @@ class MomentDetector:
         promise_kept_signal: bool,
         now_monotonic: float,
         feedback_signal: bool = False,
+        first_report_signal: bool = False,
+        record_screen: bool = False,
     ) -> bool:
         """Cheap gate before scheduling the LLM call."""
-        # Cadence: at least ``min_turn_gap`` user turns since last run.
-        if (
-            self._user_turns_seen - self._user_turns_at_last_run
-            < self._min_turn_gap
-        ):
-            return False
-        # Wall-clock cooldown.
-        if (
+        throttled = self._user_turns_seen - self._user_turns_at_last_run < self._min_turn_gap or (
             self._last_run_monotonic is not None
             and (now_monotonic - self._last_run_monotonic) < self._cooldown_seconds
-        ):
-            return False
-        # At least one moment-worthy signal must be present.
-        if not (
-            reaction_signal
-            or feedback_signal
-            or milestone_signal
-            or gift_signal
-            or promise_kept_signal
-        ):
-            return False
-        return True
+        )
+        signal = any((reaction_signal, feedback_signal, milestone_signal, gift_signal,
+                      promise_kept_signal, first_report_signal))
+        if record_screen:
+            disposition = "throttled" if throttled else "eligible" if signal else "no_signal"
+            self._stats["screen_" + disposition] += 1
+            self._stats["screen_first_report"] += int(first_report_signal)
+            self._stats["screen_reaction"] += int(reaction_signal)
+        return signal and not throttled
 
     def maybe_run_llm(
         self,
@@ -462,10 +483,12 @@ class MomentDetector:
         gift_signal: bool,
         promise_kept_signal: bool,
         feedback_signal: bool = False,
+        first_report_signal: bool = False,
     ) -> SharedMomentCandidate | None:
         """Run the LLM call if gates pass. Returns the candidate (or None)."""
         if not self.should_run_llm(
             reaction_signal=reaction_signal,
+            first_report_signal=first_report_signal,
             feedback_signal=feedback_signal,
             milestone_signal=milestone_signal,
             gift_signal=gift_signal,
@@ -531,6 +554,17 @@ class MomentDetector:
                         + "\n\n"
                         + timephrase.STORED_TEXT_TIME_RULE
                         + "\n" + RULE
+                        + ("\nAttribute a first occasion only when the speakers establish "
+                           "what actually happened together. A plan, an uncertain recollection "
+                           "or an emotional reply alone leaves that history open. Identify what "
+                           "made the exchange personally meaningful. For a practical request, "
+                           "acknowledgement or offer of help alone, return {\"moment\":null}. "
+                           "For recalled_event, every clause needs a quote from the user's "
+                           "report. Choose exchange if the response to the news is what mattered. "
+                           "In stored claims use the speaker's name for an individual feeling. "
+                           "A user's first-person quote stays theirs when Aiko recalls it."
+                           if (first_report_signal or reaction_signal) and not feedback_signal
+                           else "")
                         + ("\nThe recent user turn may tell you a particular response "
                            "mattered to them. If so, preserve that one exchange, including a "
                            "welcome gesture even if nobody performed it. Use one short claim "
