@@ -623,6 +623,12 @@ the persona section exactly, and the block must resolve as a nonempty local
 in assembly. Shared notes are text-deduplicated. Inline persona versions can
 override companion-file versions; changes to either file invalidate the split.
 
+The [prompt and delivery contract](../tests/test_prompt_output_contract.py) runs the
+same fictional turn with a curiosity cue present and absent. It checks the system
+message received by the chat provider, including the matching handling note, and
+compares the streamed chat text, SQLite transcript and speech callback for plain
+and tagged responses. Its long ticket number makes speech-only formatting observable.
+
 P50's default is 5,000 characters. The pilot reserves compact correction,
 repair and delivery constraints, plus `CuePolicy.essential_handling` for the
 topical-share types, second thoughts, calendar anticipation, shared-interest

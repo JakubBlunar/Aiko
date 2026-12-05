@@ -50,12 +50,10 @@ fault injection without booting live install state.
 
 ## T4. Prompt-build + tag-parse contract (golden) tests
 
-**Status: Partial.**
-
-**Implemented / available:** Prompt-order/prefix, handling, tag parsing and stream tests exist.
-
-**Remaining:** Build a deliberate compact cross-feature golden contract layer for both assembled
-prompt and parsed output; avoid duplicating implementation-only unit tests.
+**Status: Shipped.** A [four-case turn contract](../../tests/test_prompt_output_contract.py)
+crosses cue presence with plain and tagged token streams. It checks the actual outgoing
+messages, matched handling, parsed reaction, visible stream, speech callback and SQLite
+transcript. A fictional persona keeps the assertions independent of personal edits.
 
 [Implemented slice](shipped/audit-2026-10-24.md#testing-t4).
 

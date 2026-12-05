@@ -593,9 +593,8 @@ latest measured delays, completed checks and storage counts.
 - [T3](testing.md#t3-worker-registry-conformance--smoke--fault-injection) — **partial**: Add
   registry-wide uniqueness/readiness purity, seeded/empty-store repeat runs and LLM fault injection
   without booting live install state.
-- [T4](testing.md#t4-prompt-build--tag-parse-contract-golden-tests) — **partial**: Build a
-  deliberate compact cross-feature golden contract layer for both assembled prompt and parsed
-  output; avoid duplicating implementation-only unit tests.
+- [T4](testing.md#t4-prompt-build--tag-parse-contract-golden-tests) — **shipped**.
+  Four golden turns connect assembled cues and handling to visible, spoken and saved output.
 - [T5](testing.md#t5-llm-behavioural-eval-suite-separate-track-not-a-ci-gate) — **partial**:
   Complete repeated held-out/blinded multi-turn and listening comparisons listed below, with equal
   budgets, source correctness, silence/decline/failure controls and no live relationship mutation.
