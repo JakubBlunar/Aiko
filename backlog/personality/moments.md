@@ -88,6 +88,15 @@ memory. At seeds 71 and 97, all four typed and spoken responses recalled
 seeing the ink when the note was Aiko's. All four left that recollection open
 when the note was Mira's. These trials exercised memory already in context.
 
+Delayed recall was checked with `python -m scripts.episode_chat_replay --joke-return`.
+Three fictional exchanges shared the clockwork theme. Three to five days later,
+each returned in a fresh session with both notebook recall and the archive
+available. Before the change the usher acquired the porter's spaghetti ribbon.
+At seeds 71 and 97 Aiko chose the archive, searched for each character herself,
+and retrieved the original reply in all six turns. She distinguished her violet
+ink from the imagined turnip stamp, credited Mira with spotting the torn ticket,
+and remembered deferring the warden's job. The original exchanges were scripted.
+
 **Source check:** [proactive_director.py](../../app/core/proactive/proactive_director.py),
 [relationship_axes.py](../../app/core/relationship/relationship_axes.py).
 

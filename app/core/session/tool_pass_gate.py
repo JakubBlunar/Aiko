@@ -265,6 +265,8 @@ _FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
         r"what did i (?:originally |previously |first )?want you to",
         r"what did i (?:originally|initially) want\b|what was my (?:original|initial) request\b",
         r"what did we (?:talk|discuss|say)", r"conversation (?:archive|history)",
+        r"\b(?:our|that|back to the)\b[^!?\n.]{0,80}\b(?:bit|joke|story)\b"
+        r"[^\n]{0,90}\b(?:which|what) (?:part|detail)\b",
         r"(?:daily|weekly|monthly) (?:overview|recap)",
         r"(?:recap|summari[sz]e) (?:our|the) (?:chat|conversation)s?",
         r"last (?:time|week|month) (?:i|we)\b",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any
 
 from app.core.conversation.archive import ConversationArchive, resolve_range
@@ -11,6 +12,15 @@ from app.llm.tools.base import ToolError, ToolSchema
 
 
 log = logging.getLogger("app.tools.conversation_history")
+
+
+def _topic_window(when: str) -> str:
+    if not when:
+        return "past 14 days"
+    if re.fullmatch(r"(?:a (?:few|couple(?: of)?) days ago|several days ago|the other day|"
+                    r"recently)", when.strip(), re.I):
+        return "past 7 days"
+    return when
 
 
 class ConversationHistoryTool:
@@ -26,7 +36,13 @@ class ConversationHistoryTool:
                 "Read retained conversations synchronously from the local archive, without "
                 "an LLM or embedding call. Use for 'what did we talk about last week/month?', "
                 "date recaps, and checking the time or wording of a past exchange, even when "
-                "a memory retells it. For a correction, search the relevant date and the user's "
+                "a memory retells it. To revisit a particular exchange, including a running "
+                "joke, use mode=messages and a short distinctive topic from the request. "
+                "Omit dates when the day is uncertain: a topic alone searches the past "
+                "14 days and returns the surrounding dialogue. Read who said what. A report "
+                "can establish an observation; a hypothetical or punchline establishes "
+                "what was imagined. If the exchange leaves a detail open, keep it open. "
+                "For a correction, search the relevant date and the user's "
                 "reported action, then read the neighboring turns. Start "
                 "with overviews for broad ranges: outlines contain selected quotes and may "
                 "include a generated source-cited discussion summary. Summaries are navigation "
@@ -52,6 +68,8 @@ class ConversationHistoryTool:
                 "properties": {
                     "mode": {
                         "type": "string", "enum": ["messages", "overviews", "message", "changes"],
+                        "description": "Use messages for a specific remembered exchange. "
+                        "Overviews summarize dates; with a topic they return original excerpts.",
                     },
                     "when": {
                         "type": "string",
@@ -66,7 +84,8 @@ class ConversationHistoryTool:
                     },
                     "topic": {
                         "type": "string",
-                        "description": "Literal topic filter; required for changes.",
+                        "description": "Short literal phrase for messages or changes. For an "
+                        "earlier joke use its distinctive name, without extra words.",
                     },
                     "cursor": {
                         "type": "string",
@@ -102,7 +121,7 @@ class ConversationHistoryTool:
                 "cursor",
                 "limit",
             },
-            "overviews": {"mode", "when", "start", "end", "timezone", "cursor"},
+            "overviews": {"mode", "when", "start", "end", "timezone", "cursor", "topic"},
             "message": {"mode", "message_id", "content_offset", "cursor"},
             "changes": {"mode", "after_message_id", "through_message_id", "topic", "limit"},
         }
@@ -152,24 +171,39 @@ class ConversationHistoryTool:
                     limit=arguments.get("limit", 6),
                 )
             else:
+                topic = arguments.get("topic", "")
+                when = arguments.get("when", "")
+                if topic.strip() and not (arguments.get("start") or arguments.get("end")):
+                    when = _topic_window(when)
                 span = (
                     None
                     if cursor
                     else resolve_range(
-                        when=arguments.get("when", ""),
+                        when=when,
                         start=arguments.get("start", ""),
                         end=arguments.get("end", ""),
                         tz_name=arguments.get("timezone", self._tz_name),
                     )
                 )
-                if mode == "messages":
+                if mode == "messages" or topic.strip():
                     result = archive.messages(
                         span,
                         session=arguments.get("session_id", ""),
-                        topic=arguments.get("topic", ""),
+                        topic=topic,
                         cursor=cursor,
                         limit=arguments.get("limit", 20),
                     )
+                    if result.get("selection") == "literal_topic_matches":
+                        result["reading"] = (
+                            "Use each speaker's original words for what they observed, "
+                            "suggested or imagined. If they left something for later, "
+                            "leave it there. Report actions and details only as far as "
+                            "this exchange supports them."
+                        )
+                    if mode == "overviews":
+                        result["selection"] = "topic_excerpts_with_neighboring_messages"
+                        if result.get("next_cursor"):
+                            result["next_mode"] = "messages"
                 else:
                     result = archive.overviews(span, cursor=cursor)
         except (ValueError, KeyError) as exc:

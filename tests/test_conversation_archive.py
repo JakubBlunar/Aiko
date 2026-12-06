@@ -168,6 +168,42 @@ def test_topic_is_literal_selected_matches_with_neighboring_speaker_context(db):
     assert result["matched_count"] == 1
 
 
+@pytest.mark.parametrize("mode", ["overviews", "messages"])
+@pytest.mark.parametrize("when", ["", "a few days ago", "the other day"])
+def test_returning_topic_finds_original_exchange_with_uncertain_day(db, mode, when):
+    mid = add(db, "The clockwork usher returns")
+    reply = add(db, "I'd give him a wooden stamp.", role="assistant")
+    add(db, "The clockwork usher", session="bob:main")
+    add(db, "The clockwork usher", stamp="2026-10-01T12:00:00+00:00")
+    tool = ConversationHistoryTool(db, "alice", "UTC")
+    with timephrase.scoped_now(lambda: datetime(2026, 10, 24, 12, tzinfo=timezone.utc)):
+        page = json.loads(tool.run({"mode": mode, "when": when, "topic": "clockwork usher"}))
+        exact = json.loads(tool.run({"mode": mode, "when": "yesterday", "topic": "clockwork"}))
+        today = json.loads(tool.run({"mode": "messages"}))
+    assert [row["message_id"] for row in page["messages"]] == [mid]
+    assert [(row["message_id"], row["role"]) for row in page["context"]] == [(reply, "assistant")]
+    assert not page["coverage"]["period_complete"]
+    assert exact["messages"] == today["messages"] == []
+
+
+def test_topic_overview_continues_through_transcript_pages(db):
+    ids = [add(db, "stage door") for _ in range(21)]
+    tool = ConversationHistoryTool(db, "alice", "UTC")
+    first = json.loads(tool.run({"mode": "overviews", "topic": "stage door",
+                                 "start": "2026-10-20", "end": "2026-10-20"}))
+    last = json.loads(tool.run({"mode": first["next_mode"], "cursor": first["next_cursor"]}))
+    assert [row["message_id"] for row in first["messages"] + last["messages"]] == ids
+
+
+def test_revisiting_a_story_can_route_recall_without_requesting_a_new_joke_lookup():
+    tools = ["conversation_history", "recall"]
+    callback = "Back to the clockwork porter bit from the other day. Which detail was mine?"
+    decision = should_run_tool_pass(callback, tools, context=GateContext())
+    assert "recall" in decision.matched
+    assert not should_run_tool_pass("Let's give our porter a new joke.", tools,
+                                    context=GateContext()).run
+
+
 def test_cross_user_legacy_and_non_conversation_rows_never_leak(db):
     own = add(db, "mine", session="a%_:main")
     foreign = add(db, "private", session="alice:main")
@@ -411,7 +447,7 @@ def test_registry_exposes_archive_without_embeddings_and_honors_switch(db):
         {"mode": "messages", "limit": "2"},
         {"mode": "messages", "topic": ["bad"]},
         {"mode": "messages", "extra": "bad"},
-        {"mode": "overviews", "topic": "bad"},
+        {"mode": "overviews", "topic": ["bad"]},
         {"mode": "messages", "timezone": "Mars/Bad"},
         {"mode": "changes"},
         {"mode": "changes", "topic": "plants", "after_message_id": True},

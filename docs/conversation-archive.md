@@ -26,6 +26,9 @@ D8 uses the retained `messages` rows across the current user's sessions instead.
   single-day lookup includes up to 12 source excerpts. Multi-day directories omit
   excerpts; open a day or individual message to inspect the dialogue. Missing
   source days are listed explicitly and do not block the transcript.
+  With a literal topic, this mode returns matching original messages and their
+  same-session neighbors. If another page exists, use its `next_mode` and
+  `next_cursor` to continue reading.
 - `message`: original message text in character pages. Start with `message_id`;
   follow `next_cursor` for long messages. `content_offset` also permits a direct
   current-source slice. Quote from these rows, not a future generated summary.
@@ -48,6 +51,12 @@ bounds/offsets and the timezone policy. The default `system` policy applies the
 OS's timezone rules separately at each boundary; an explicit IANA zone makes
 historical views reproducible across timezone changes. `tzdata` supplies IANA
 rules on Windows. Up to 366 local days may be requested.
+
+When Aiko searches for a topic without a date, the tool looks back 14 days.
+For a fuzzy date such as “a few days ago” or “the other day,” it searches the
+past week. An explicit date or date range still sets the bounds. This lets
+Aiko look up the wording of a particular exchange when she remembers its
+subject more clearly than its date.
 
 Ownership follows the existing `user_id:session_id` namespace. Archive reads
 exclude unnamespaced legacy rows rather than guessing their owner. User IDs

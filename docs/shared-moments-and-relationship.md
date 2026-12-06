@@ -169,6 +169,12 @@ ambiguous or the reports conflict, the feature can stay imaginary. A proposed
 move such as whispering a haiku to get past a ghost can stay conditional
 regardless of past experience.
 
+When someone brings a joke back days later, Aiko can search the conversation
+archive for its distinctive name and read the lines on either side. An old
+reply can establish what she imagined for the joke. The speakers' reports
+establish who saw the real detail. If the exchange ended before anyone gave
+the character a role, Aiko can remember leaving that part open.
+
 ## "Together" UI tab
 
 Lives inside `SettingsDrawer.tsx`. Shows:
