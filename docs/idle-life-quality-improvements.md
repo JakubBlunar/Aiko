@@ -145,6 +145,11 @@ observation after restart.
 General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
 ## Apartment choices
 
+The idle chooser can hang a print from an existing sketch and return to sign
+it once dry. Reading, wandering and other activities stay available. An
+afternoon spent elsewhere can dry the paper. A signing entry in the idle
+journal or a pursuit note requires a successful visit to the rack.
+
 Both idle selectors offer ordinary household actions alongside reading, rest
 and other activities. A sealed parcel can wait. A box just opened or closed
 and a decoration just arranged receive a twelve-hour break from idle reversal.

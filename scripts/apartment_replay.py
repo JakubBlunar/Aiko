@@ -179,14 +179,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="qwen3.5:9b")
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--print-drying", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     logging.getLogger("app.idle_activity_worker").setLevel(logging.INFO)
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch) as root, requests.Session() as session:
+        session.trust_env = False
         client = ApartmentModel(session, args.model, args.seed)
         require_local_model(session, BASE, args.model)
+        if args.print_drying:
+            from scripts.companion_pattern_replay import LocalEmbeddings
+            from scripts.print_drying_replay import replay_print
+
+            embeddings = LocalEmbeddings(session, "qwen3-embedding:0.6b")
+            print(json.dumps(replay_print(Path(root), args.seed, embeddings, client, args.model)))
+            return
         result = reading(Path(root), args.model, args.seed, client)
         rooms = apartment(Path(root), args.model, args.seed, client)
         print(json.dumps({"model": args.model, "seed": args.seed,

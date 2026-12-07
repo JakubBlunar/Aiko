@@ -150,6 +150,15 @@ proof of drink temperature or consumption.
 
 ## Editable sketchbooks
 
+The desk also has a printmaking kit with a single drying clip and room for
+sixteen impressions. With a saved sketch at the desk or in hand, Aiko can
+choose `hang_print` to make an impression of a particular revision. The rack
+keeps its title, source and hanging time even if the sketch changes or moves.
+Two hours of apartment time dry the ink, including time across restarts.
+`inspect_item` shows whether the latest print is wet, dry and unsigned, or
+signed. Choosing `sign_print` dates the signature and frees the clip for
+another drawing. Each action has its own receipt.
+
 The next-start household migration provides a blank sketchbook and portable
 pencil/eraser set. It does not reconstruct a previously narrated sketch. Extra
 books or materials can come from the virtual shop or the user's Give form:

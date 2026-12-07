@@ -365,17 +365,15 @@ world. Let Aiko decide whether she has any reason to bring it up.
 
 ## IM14. Come back to something when it is ready
 
-**Open.** Aiko hangs a wet print on a drying rack. She can go read, have a
-conversation, or start a second print. On another visit she might find the
+**Implemented, single-clip pilot.** Aiko hangs a wet print on a drying rack.
+She can go read or have a conversation. On another visit she might find the
 first dry enough to sign. “I hung it up this morning” and “I signed it after
 lunch” would each come from a different thing she actually did.
 
-Try one print with a drying interval and a later optional signing action.
-Use the room's existing passive-time approach and the idle activity chooser.
-Compare returning early, returning after it dries, spending the afternoon
-elsewhere and restarting during the interval. Time can make signing available;
-only a successful action can produce a signed print or a memory of signing.
-No scheduled chat message is needed.
+The [apartment replay](../../scripts/print_drying_replay.py) restarts during
+drying, returns early and spends the afternoon in another scene. On return
+it inspects the choices, then exercises signing through the idle worker and
+checks the separate hanging and signing memories.
 [Apartment state](../../docs/aiko-room.md) · [Idle choices](../../docs/idle-life-quality-improvements.md#apartment-choices)
 
 ## Moved out of the active queue

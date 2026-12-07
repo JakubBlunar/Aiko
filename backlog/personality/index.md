@@ -660,7 +660,7 @@ latest measured delays, completed checks and storage counts.
   Take one observation prompt on a walk and bring back a detail to talk about.
 - [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **open**.
   Let borrowing an object change what each participant can use until it comes back.
-- [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **open**.
+- [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **implemented pilot**. A print dries between visits and signing remains optional.
   A print can dry while Aiko does something else. Signing it remains her choice.
 
 ### Live mode: remaining runtime work

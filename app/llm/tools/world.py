@@ -85,7 +85,11 @@ def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
         bathroom = bathroom_view(item)
         if bathroom is not None:
             payload["home_bathroom"] = bathroom
+        from app.core.world.home_prints import print_rack_view
         from app.core.world.home_sketches import sketchbook_state
+
+        if (rack := print_rack_view(item)) is not None:
+            payload["state"]["home_print_rack"] = rack
 
         sketchbook = sketchbook_state(item)
         if sketchbook is not None:

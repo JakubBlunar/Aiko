@@ -13,6 +13,7 @@ from app.core.world.apartment_objects import (
 from app.core.world.apartment_placement import PLACEMENT_ACTIONS, apply_placement, placement_actions
 from app.core.world.idle_life_trace import current_run, item_changes
 from app.core.world.home_drinks import RECIPES, apply_drink_action, drink_actions
+from app.core.world.home_prints import PRINT_ACTIONS, apply_print_action, print_actions
 from app.core.world.home_routines import ROUTINE_ACTIONS, apply_routine_action, routine_actions
 from app.core.world.home_belongings import (
     LIFECYCLE_ACTIONS, PRODUCTS, active_item, apply_lifecycle_action, lifecycle_actions,
@@ -31,7 +32,8 @@ def _actions(items, locations, room, at, conn):
                if a.action != "discard_item" or a.item_id not in filled]
             + box_actions(conn, items, locations, room, at)
             + placement_actions(active, locations, room, at)
-            + sketch_actions(items, locations, room, at))
+            + sketch_actions(items, locations, room, at)
+            + print_actions(active, locations, room, at))
 
 RECEIPTS_KEY = "home_actions.receipts.v1"
 SEED_KEY = "home_actions.drinks_seed.v1"
@@ -102,6 +104,8 @@ class HomeActionsMixin:
                 "is not a drawing. Inspect saved pages with inspect_item."
                 " A sketchbook and pencil must be at the same spot or carried; revising "
                 "also needs an eraser. Missing materials are available in the virtual shop."
+                " The desk rack can hold a wet print of a saved sketch. Once the ink dries,"
+                " signing the print is a separate optional action."
             ),
             "actions": [action.to_dict(now=at) for action in actions],
             "here": room.get("location_id"),
@@ -163,6 +167,10 @@ class HomeActionsMixin:
                     )
                 elif action.action in PLACEMENT_ACTIONS:
                     changes = apply_placement(action, {item["id"]: item for item in items}, at)
+                elif action.action in PRINT_ACTIONS:
+                    changes, details = apply_print_action(
+                        action, {item["id"]: item for item in items}, at,
+                    )
                 elif action.action in SKETCH_ACTIONS:
                     changes = apply_sketch_action(
                         action, {item["id"]: item for item in items}, at, parsed_drawing,
@@ -330,11 +338,11 @@ class HomeActionsMixin:
         conn = self._get_conn()
         from app.core.world.home_bathroom_mixin import BATHROOM_SEED_KEY
         from app.core.world.home_lifecycle_mixin import LIFECYCLE_SEED_KEY
-        from app.core.world.home_sketchbook_mixin import SKETCH_SEED_KEY
+        from app.core.world.home_sketchbook_mixin import PRINT_SEED_KEY, SKETCH_SEED_KEY
 
-        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?)",
+        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?)",
                      (SEED_KEY, RECEIPTS_KEY, BATHROOM_SEED_KEY, LIFECYCLE_SEED_KEY,
-                      SKETCH_SEED_KEY))
+                      SKETCH_SEED_KEY, PRINT_SEED_KEY))
         conn.commit()
         self.ensure_home_drinks()
         self.ensure_home_bathroom()

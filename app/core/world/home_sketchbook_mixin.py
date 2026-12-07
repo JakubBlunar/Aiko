@@ -7,15 +7,29 @@ from app.core.infra import timephrase
 from app.core.world.home_sketches import new_sketchbook
 
 SKETCH_SEED_KEY = "home_actions.sketch_seed.v1"
+PRINT_SEED_KEY = "home_actions.print_seed.v1"
 
 
 class HomeSketchbookMixin:
     def ensure_home_sketchbook(self):
+        sketch = self._ensure_desk_materials(SKETCH_SEED_KEY, (
+            ("home_sketchbook", "sketchbook", "sketchbook",
+             {"home_sketchbook": new_sketchbook()}),
+            ("home_sketch_tools", "pencil and eraser set", "art_supply",
+             {"home_drawing_tools": ["pencil", "eraser"]}),
+        ), "Household drawing materials; no historical work is implied.")
+        rack = self._ensure_desk_materials(PRINT_SEED_KEY, (
+            ("home_print_rack", "print drying rack", "gadget",
+             {"home_print_rack": {"schema": 1, "prints": []}, "home_essential": True}),
+        ), "A tabletop print kit with ink, paper, one drying clip, a signing pencil and a folio.")
+        return sketch or rack
+
+    def _ensure_desk_materials(self, seed_key, kit, description):
         conn = self._get_conn()
         with self._home_action_lock:
             conn.execute("BEGIN IMMEDIATE")
             try:
-                if conn.execute("SELECT 1 FROM kv_meta WHERE key=?", (SKETCH_SEED_KEY,)).fetchone():
+                if conn.execute("SELECT 1 FROM kv_meta WHERE key=?", (seed_key,)).fetchone():
                     conn.rollback()
                     return False
                 desk = conn.execute("SELECT l.id FROM world_locations l JOIN world_scenes s "
@@ -25,23 +39,18 @@ class HomeSketchbookMixin:
                     conn.rollback()
                     return False
                 at = timephrase.utcnow().isoformat()
-                for slug, name, kind, state in (
-                    ("home_sketchbook", "sketchbook", "sketchbook",
-                     {"home_sketchbook": new_sketchbook()}),
-                    ("home_sketch_tools", "pencil and eraser set", "art_supply",
-                     {"home_drawing_tools": ["pencil", "eraser"]}),
-                ):
+                for slug, name, kind, state in kit:
                     if conn.execute("SELECT 1 FROM world_items WHERE slug=?", (slug,)).fetchone():
                         continue
                     conn.execute(
                         "INSERT INTO world_items (slug,name,description,kind,consumable,quantity,"
                         "location_id,home_location_id,state_json,given_by,created_at,updated_at) "
                         "VALUES (?,?,? ,?,0,1,?,?,?,'household',?,?)",
-                        (slug, name, "Household drawing materials; no historical work is implied.",
+                        (slug, name, description,
                          kind, desk[0], desk[0], json.dumps(state), at, at),
                     )
                 conn.execute("INSERT INTO kv_meta (key,value,updated_at) VALUES (?,'1',?)",
-                             (SKETCH_SEED_KEY, at))
+                             (seed_key, at))
                 conn.commit()
             except BaseException:
                 conn.rollback()
