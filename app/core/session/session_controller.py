@@ -377,6 +377,8 @@ class SessionController(
             Path(__file__).resolve().parents[3] / "data" / "chat_sessions.db"
         )
         self._chat_db = ChatDatabase(storage_path)
+        from app.core.voice.name_pronunciations import NamePronunciations
+        self.name_pronunciations = NamePronunciations(self._chat_db, self._user_id)
 
         # ── Live2D avatar (fixed Alexia bundle) ─────────────────────────
         # Replaces the old upload-based persona pipeline. The avatar root

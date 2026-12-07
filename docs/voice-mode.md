@@ -9,6 +9,18 @@ For synthesis providers, shared playback and voice/pacing settings, see
 [the TTS engine contract](tts-engines.md). Historical engine comparisons live
 in the [audition notebook](../backlog/reviews/tts-engine-options.md).
 
+## Teaching Aiko a name
+
+Select a name in a finished reply and choose **Pronunciation**. Enter a spoken
+spelling, play the sentence in the selected voice, and save it if it sounds
+right. You can edit or remove saved spellings in **Settings → Voice → Speech →
+Name pronunciations**. A preview plays in the requesting window.
+
+Spellings belong to the local user profile and apply across chats and voice
+engines. Matching is case-sensitive and uses the longest whole name. A full
+name can take precedence over a first name. Chat history, copied replies and
+memories keep the written spelling.
+
 ## Why client-owned audio?
 
 The original prototype captured the microphone and played TTS on the

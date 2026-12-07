@@ -184,6 +184,21 @@ async function jsonFetch<T>(input: RequestInfo, init?: RequestInit): Promise<T> 
 }
 
 export const api = {
+  pronunciations: () => jsonFetch<Record<string, string>>("/api/voice/pronunciations"),
+  savePronunciation: (name: string, spoken: string) =>
+    jsonFetch<Record<string, string>>("/api/voice/pronunciations", { method: "PUT",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, spoken }) }),
+  removePronunciation: (name: string) => jsonFetch<Record<string, string>>(
+    `/api/voice/pronunciations?name=${encodeURIComponent(name)}`, { method: "DELETE" }),
+  previewPronunciation: async (name: string, spoken: string, sentence: string, signal: AbortSignal) => {
+    const response = await fetch(backendUrl("/api/voice/pronunciations/preview"), { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, spoken, sentence }), signal });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(typeof error.detail === "string" ? error.detail : "Could not preview this spelling.");
+    }
+    return response.blob();
+  },
   getPlugins: () => jsonFetch<PluginsSnapshot>("/api/plugins"),
   setPluginsEnabled: (enabled: boolean) => jsonFetch<PluginsSnapshot>("/api/plugins", {
     method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),

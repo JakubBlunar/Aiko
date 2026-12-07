@@ -318,6 +318,7 @@ def main():
     parser.add_argument("--word-finding", action="store_true")
     parser.add_argument("--noticing-walk", action="store_true")
     parser.add_argument("--hidden-pick", action="store_true")
+    parser.add_argument("--name-pronunciation", action="store_true")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
@@ -359,7 +360,11 @@ def main():
             with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
                   timephrase.scoped_now(lambda: moment),
                   patch("app.llm.ollama_client.requests.post", chat_post)):
-                if args.hidden_pick:
+                if args.name_pronunciation:
+                    from scripts.name_pronunciation_replay import replay_names
+
+                    cases = replay_names(root, client, route, persona)
+                elif args.hidden_pick:
                     from scripts.hidden_pick_replay import replay_hidden_pick
 
                     cases = replay_hidden_pick(root, client, route, persona)

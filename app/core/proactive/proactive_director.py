@@ -125,7 +125,7 @@ class ProactiveDirector:
             return False
         self._emit_notify("Assistant (proactive)", text, message_id)
         if self._is_live():
-            spoken = prepare_tts_text(text)
+            spoken = self._prepare_speech(text)
             if spoken:
                 self._speak(spoken, reaction)
         else:
@@ -140,6 +140,7 @@ class ProactiveDirector:
         *,
         model: str,
         speak: SpeakCallback,
+        prepare_speech: Callable[[str], str] = prepare_tts_text,
         is_busy: BoolPredicate,
         is_live_mode: BoolPredicate,
         cooldown_seconds: float = 120.0,
@@ -168,6 +169,7 @@ class ProactiveDirector:
         self._prompt = prompt_assembler
         self._model = model
         self._speak = speak
+        self._prepare_speech = prepare_speech
         self._is_busy = is_busy
         self._is_live = is_live_mode
         self._cooldown = float(cooldown_seconds)
@@ -605,7 +607,7 @@ class ProactiveDirector:
         # speaker so the React UI can render it differently if it wants.
         # Carry the persisted id so the client can enable reactions (K32).
         self._emit_notify("Assistant (proactive)", cleaned, message_id)
-        prepared = prepare_tts_text(cleaned)
+        prepared = self._prepare_speech(cleaned)
         if prepared:
             self._speak(prepared, mood or "calm")
         self._llm_path_used += 1
@@ -682,7 +684,7 @@ class ProactiveDirector:
         except Exception:
             log.debug("prepared nudge persist failed", exc_info=True)
         self._emit_notify("Assistant (proactive)", cleaned, message_id)
-        prepared_text = prepare_tts_text(cleaned)
+        prepared_text = self._prepare_speech(cleaned)
         if prepared_text:
             try:
                 self._speak(prepared_text, "calm")
@@ -794,7 +796,7 @@ class ProactiveDirector:
         enabled = self._typed_tts_enabled
         if enabled is None or not enabled():
             return
-        spoken = prepare_tts_text(cleaned)
+        spoken = self._prepare_speech(cleaned)
         if not spoken:
             return
         try:

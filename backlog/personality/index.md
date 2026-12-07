@@ -650,7 +650,7 @@ latest measured delays, completed checks and storage counts.
   local/licensed loop with independent gain/mute/fades/ducking, single-owner playback and STT echo
   checks. No inference is needed.
 
-- [IM9](immersion.md#im9-teach-aiko-how-to-say-a-name) — **open**.
+- [IM9](immersion.md#im9-teach-aiko-how-to-say-a-name) — **implemented**.
   Preview and save how Aiko says a name while preserving its written spelling.
 - [IM10](immersion.md#im10-keep-my-place-while-my-hands-are-busy) — **open**.
   Follow a supplied list by voice and keep the current step through questions and interruptions.

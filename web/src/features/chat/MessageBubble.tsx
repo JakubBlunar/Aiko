@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import { api } from "@/api";
 import { useAssistantStore } from "@/store";
 import type { AttachmentRef, TouchGestureBadge } from "@/types";
@@ -9,6 +9,8 @@ import {
 } from "@/types";
 import { attachmentUrl, formatTime } from "./chatFormat";
 import { MessageActions } from "./MessageActions";
+import { SpellingEditor } from "../settings/NamePronunciations";
+import { pronunciationSentence } from "./pronunciationSelection";
 
 interface BubbleProps {
   id: string;
@@ -117,6 +119,24 @@ function MessageBubbleImpl({
   const liveContent = draft ? draft.content : content;
   const liveReaction = draft?.reaction ?? reaction;
   const [markOpen, setMarkOpen] = useState(false);
+  const replyText = useRef<HTMLSpanElement>(null);
+  const [spelling, setSpelling] = useState<{ name: string; sentence: string } | null>(null);
+  function teachName() {
+    const root = replyText.current;
+    if (!root) return;
+    const text = root.textContent ?? "";
+    const selection = window.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    if (range && !range.collapsed && root.contains(range.commonAncestorContainer)) {
+      const before = range.cloneRange();
+      before.selectNodeContents(root);
+      before.setEnd(range.startContainer, range.startOffset);
+      const start = before.toString().length;
+      setSpelling(pronunciationSentence(text, start, start + range.toString().length));
+    } else {
+      setSpelling(pronunciationSentence(text, 0, 0));
+    }
+  }
   const [marking, setMarking] = useState(false);
   const [marked, setMarked] = useState(false);
   const [reactBusyKind, setReactBusyKind] = useState<string | null>(null);
@@ -221,7 +241,7 @@ function MessageBubbleImpl({
         {liveContent
           ? isUser
             ? liveContent
-            : renderMessageContent(liveContent)
+            : <span ref={replyText}>{renderMessageContent(liveContent)}</span>
           : streaming
             ? ""
             : "(empty)"}
@@ -386,7 +406,14 @@ function MessageBubbleImpl({
         {!streaming && backendId != null ? (
           <MessageActions backendId={backendId} isUser={isUser} />
         ) : null}
+        {canReact && <button type="button" className="ml-2 hover:text-ink-100"
+          title="Select a name in this reply to preview its pronunciation"
+          onMouseDown={e => e.preventDefault()} onClick={teachName}>Pronunciation</button>}
       </div>
+      {spelling && <SpellingEditor key={JSON.stringify(spelling)} {...spelling}
+        onClose={() => setSpelling(null)} onSaved={() => {
+          setSpelling(null); pushToast("info", "Pronunciation saved.");
+        }} />}
     </div>
   );
 }

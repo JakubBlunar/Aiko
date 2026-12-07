@@ -6,6 +6,7 @@ import { useAssistantStore } from "../../store";
 import { MobileAudioSection } from "./MobileAudioSection";
 import { Row, Section } from "./SettingsSection";
 import { TtsEnginePicker } from "./TtsEnginePicker";
+import { NamePronunciations } from "./NamePronunciations";
 import { LiveMicConsentDialog } from "../chat/LiveModeToggle";
 import { liveMicNeedsConsent } from "../chat/livePresence";
 
@@ -104,6 +105,7 @@ export function VoiceTab({
       <SettingsSections area={view === "voice" ? "Voice" : "Behavior"} sections={view === "voice" ? [
         { id: "speech", label: "Speech", content: (<><MobileAudioSection /><Section title="Voice (TTS)">
         <TtsEnginePicker settings={settings} apply={apply} />
+        <NamePronunciations />
 
         <label className="mt-3 block text-xs text-ink-100/60">Voice</label>
         <select

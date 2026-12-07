@@ -333,7 +333,7 @@ def _strip_tag_like(text: str) -> str:
     return cleaned
 
 
-def prepare_tts_text(text: str) -> str:
+def prepare_tts_text(text: str, *, pronounce: Callable[[str], str] | None = None) -> str:
     """Clean text for TTS playback (audio path only; transcript is untouched)."""
     cleaned = str(text or "").strip()
     if not cleaned:
@@ -368,6 +368,8 @@ def prepare_tts_text(text: str) -> str:
     # content*. This is the last gate before audio, so it has to assume the
     # model mis-rendered the syntax: see ``_TTS_TAG_PATTERNS``.
     cleaned = _strip_tag_like(cleaned)
+    if pronounce is not None:
+        cleaned = pronounce(cleaned)
     # Remove stray brackets left in ordinary prose ("array[0]").
     cleaned = cleaned.replace("[", "").replace("]", "")
     # Replace very long numbers with a speakable placeholder

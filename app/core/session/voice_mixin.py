@@ -25,7 +25,6 @@ from app.stt.realtime_stt_service import RealtimeSttService
 from app.core.voice.tts_queue import TtsQueue
 from app.core.infra.settings import persist_user_overrides
 from app.core.session.session_text_utils import infer_tts_reaction
-from app.core.session.session_text_utils import prepare_tts_text
 import time
 
 
@@ -345,7 +344,7 @@ class VoiceMixin:
     def speak_text(self, text: str) -> bool:
         if not bool(getattr(self._settings.tts, "enabled", True)):
             return False
-        prepared = prepare_tts_text(text or "")
+        prepared = self.name_pronunciations.prepare(text or "")
         if not prepared:
             return False
         reaction = infer_tts_reaction(prepared)

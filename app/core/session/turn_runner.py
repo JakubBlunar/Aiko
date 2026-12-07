@@ -258,6 +258,7 @@ class TurnRunner:
         filler_threshold_ms: int = 800,
         filler_enabled: bool = True,
         speech_texture_spoken: bool = True,
+        prepare_speech: Callable[[str], str] = prepare_tts_text,
         listen_extensions_provider: Callable[[], int] | None = None,
         tool_pass_gate_enabled: bool = True,
         tasks_active_provider: Callable[[], bool] | None = None,
@@ -304,6 +305,7 @@ class TurnRunner:
         # either way -- an engine with no phoneme control is the reason to
         # turn this off, and that is an audio problem, not a text one.
         self._speech_texture_spoken = bool(speech_texture_spoken)
+        self._prepare_speech = prepare_speech
         # Best-effort carry-over of the previous reaction so the filler tone
         # matches recent texture. Updated at the end of each successful run.
         self._last_reaction: str | None = None
@@ -455,6 +457,7 @@ class TurnRunner:
         on_motion: MotionCallback | None = None,
         on_touch: TouchCallback | None = None,
         strip_fillers: bool = False,
+        prepare_speech: Callable[[str], str] = prepare_tts_text,
     ) -> None:
         """Phase 1c: split a sentence into text + stage-direction
         earcons and emit each piece in order.
@@ -541,7 +544,7 @@ class TurnRunner:
         for kind, content in pieces:
             if kind == "text":
                 delivery, _ = consume_leading_prosody_tag(content)
-                prepared = prepare_tts_text(content)
+                prepared = prepare_speech(content)
                 if prepared and strip_fillers:
                     prepared = strip_speech_fillers(prepared)
                 if prepared:
@@ -1061,6 +1064,7 @@ class TurnRunner:
                                 on_motion=on_motion,
                                 on_touch=on_touch,
                                 strip_fillers=not self._speech_texture_spoken,
+                                prepare_speech=self._prepare_speech,
                             )
 
         except Exception as exc:
@@ -1240,6 +1244,7 @@ class TurnRunner:
                     on_motion=on_motion,
                     on_touch=on_touch,
                     strip_fillers=not self._speech_texture_spoken,
+                    prepare_speech=self._prepare_speech,
                 )
 
         # Adaptive tokenizer calibration: the streaming pass just reported the

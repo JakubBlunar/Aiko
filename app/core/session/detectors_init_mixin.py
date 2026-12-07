@@ -680,7 +680,8 @@ class DetectorsInitMixin:
             self._chat_db,
             self._prompt_assembler,
             model=self._effective_chat_model,
-            speak=self._tts.enqueue,
+            speak=lambda text, reaction: self._tts.enqueue(text, reaction),
+            prepare_speech=self.name_pronunciations.prepare,
             is_busy=lambda: self._turn_in_progress,
             is_live_mode=lambda: self._live_voice_session_active,
             cooldown_seconds=float(

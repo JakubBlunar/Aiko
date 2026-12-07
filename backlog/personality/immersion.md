@@ -298,17 +298,14 @@ the TTS engines or Live2D.
 
 ## IM9. Teach Aiko how to say a name
 
-**Open.** Aiko spells a friend's name correctly in chat but says it wrong every time.
-Let the user select the name in a reply, enter a spoken spelling and hear the whole
-sentence with the current voice. Save the spelling for that user only if they like the
-preview. Start with exact whole names and an editable list. A full name lets the user
-narrow a correction when the same spelling has two pronunciations.
+**Implemented.** Select a name in a reply, preview its spoken spelling in context,
+then save it to the local profile. The editable spelling list also accepts full
+names. [Voice controls](../../docs/voice-mode.md#teaching-aiko-a-name)
 
-**First check.** Teach “Saoirse” using a sentence that also mentions “Saoirseville.”
-Listen to both the preview and the next ordinary reply. Only the whole name should
-sound different. Reopen the chat and copy the reply to check the original spelling.
-Remove the entry and listen again. The shared speech preparation path is the place
-to apply the correction. [Speech text preparation](../../app/core/session/session_text_utils.py)
+The [fictional speech replay](../../scripts/name_pronunciation_replay.py) generates
+preview audio and two ordinary voiced replies containing “Saoirse” and
+“Saoirseville.” It checks the speech inputs after saving and removing a spelling,
+and reopens chat history to check the written sentence.
 
 ## IM10. Keep my place while my hands are busy
 
