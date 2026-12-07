@@ -209,6 +209,13 @@ The archive keeps the request, offer and endorsement distinguishable. An
 outcome requires a separate user report. A cheerful turn or an affect-based
 repair moment supplies no evidence of agreement or success.
 
+For a direct question about whether listening first helped, Aiko can answer
+from the latest explicit report for each named setting. Work and home can have
+different outcomes. If the person gave a reason, Aiko can quote their words.
+An unresolved setting stays open, and feedback on one occasion creates no
+standing preference. Compound questions use the same evidence in the normal
+generated reply.
+
 Aiko also uses explicit feedback about her own response before an interview,
 audition, presentation, exam, recital or performance. For example, “Your joke
 before my interview helped” can guide a gentle joke when the user is nervous

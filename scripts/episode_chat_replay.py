@@ -313,6 +313,7 @@ def main():
     parser.add_argument("--memory-repair", action="store_true")
     parser.add_argument("--question-reactions", action="store_true")
     parser.add_argument("--joke-return", action="store_true")
+    parser.add_argument("--support-outcomes", action="store_true")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
@@ -354,7 +355,11 @@ def main():
             with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
                   timephrase.scoped_now(lambda: moment),
                   patch("app.llm.ollama_client.requests.post", chat_post)):
-                if args.joke_return:
+                if args.support_outcomes:
+                    from scripts.support_outcome_replay import replay_outcomes
+
+                    cases = replay_outcomes(root, client, route, settings, persona)
+                elif args.joke_return:
                     from scripts.joke_return_replay import replay_joke_return
 
                     cases = replay_joke_return(db, store, root, embedder, settings, client,

@@ -227,3 +227,12 @@ listening helped. It offered ideas after the work exception and the direct
 request. The work reply still added an unstated time, and the outcome reply
 inferred why it helped. The replay used a fictional persona and separate
 databases. Main-chat validation remains open.
+
+The 7 December follow-up used `python -m scripts.episode_chat_replay --support-outcomes`
+through the normal turn. The original lookup missed a negative work report and
+a positive home report. At seeds 71 and 97 the five fictional direct questions
+each returned the applicable sources, the correct listener and the reported
+effect. A broad question kept both settings, an unreported effect stayed open,
+and only the speaker's explicit explanation appeared in the reason case.
+These direct factual replies use the existing source-backed answer path.
+Broader phrasing and ordinary-use validation remain open.

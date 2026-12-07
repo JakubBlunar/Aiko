@@ -44,14 +44,19 @@ _OFFER = re.compile(
 _ENDORSEMENT = re.compile(
     r"(?:yes,? please|yes,? let's do that|yes,? that's what i want(?: next time)?)",
 )
-_OUTCOME = re.compile(
-    r"it helped when you listened first (?:while|when) i was venting(?P<work> about work)?",
-)
+_VENT_SCOPE = r"i was venting(?: about (?P<scope>work|home))?"
+_APPRAISAL = r"it (?P<effect>helped|did(?:n't| not) help) when you listened first"
+_REPORTED_REASON = r"(?: because (?P<reason>[^.!?;]+))?"
+_OUTCOME = re.compile(rf"{_APPRAISAL} (?:while|when) {_VENT_SCOPE}{_REPORTED_REASON}")
+_OUTCOME_FRONTED = re.compile(rf"(?:while|when) {_VENT_SCOPE},? {_APPRAISAL}{_REPORTED_REASON}")
 _HISTORY_QUESTION = re.compile(
     r"\b(?:what did we agree|did we agree|(?P<outcome>did (?:it|that|listening first) help))\b",
     re.I,
 )
 _SUPPORT_TOPIC = re.compile(r"\b(?:vent(?:ing|ed)?|listen(?:ing|ed)?|advice|ideas)\b", re.I)
+_PLAIN_OUTCOME = re.compile(
+    r"did listening first help (?:when|while) i was venting(?: about (?:work|home))?\??", re.I,
+)
 _VENT_OPENING = re.compile(
     r"^(?:ugh[,!.] *|hey[, ]+)?(?:i (?:really )?(?:need|want) to vent|"
     r"i(?:'m| am) (?:just )?venting|just venting|can i vent)\b", re.I,
@@ -74,6 +79,7 @@ class SupportContext:
     prompt: str
     source_message_ids: tuple[int, ...] = ()
     reason: str = "support_history"
+    reply: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,8 +131,9 @@ def _read_candidates(rows: list[dict]):
                 preferences.append(_Preference(
                     MODE_PROBLEM_SOLVE, "work", (dialog[index - 1], row),
                 ))
-            elif outcome := _OUTCOME.fullmatch(statement):
-                outcomes.append(("work" if outcome["work"] else "vent", row))
+            elif outcome := _OUTCOME.fullmatch(statement) or _OUTCOME_FRONTED.fullmatch(statement):
+                outcomes.append((outcome["scope"] or "vent", row, outcome["effect"],
+                                 outcome["reason"]))
             elif _ENDORSEMENT.fullmatch(statement) and index >= 2:
                 correction, offer = dialog[index - 2:index]
                 clarified = _CORRECTION.fullmatch(_statement(correction))
@@ -146,28 +153,45 @@ def _source_line(row: dict, now) -> str:
     return f"[Message {row['message_id']}] " + timephrase.format_transcript([row], now)
 
 
-def _history_prompt(preferences, outcomes, scope, now, *, asks_outcome) -> str:
+def _support_history(preferences, outcomes, scope, now, *, asks_outcome, plain) -> SupportContext:
     relevant = [item for item in preferences if item.scope == scope or scope == "all"]
-    if scope == "work" and not relevant:
+    if scope != "all" and not relevant:
         relevant = [item for item in preferences if item.scope == "vent"]
-    reported = max(
-        (row for name, row in outcomes if scope == "all" or name == scope),
-        key=lambda row: row["message_id"], default=None,
-    )
+    reports = {}
+    for name, row, effect, reason in sorted(outcomes, key=lambda item: item[1]["message_id"]):
+        if scope == "all" or name == scope:
+            reports[name] = row, effect, reason
     if asks_outcome:
-        if reported is None:
-            return (
+        if not reports:
+            return SupportContext(MODE_NEUTRAL,
                 "The outcome of listening first is unconfirmed. Answer in one sentence "
-                "saying you don't know whether it helped. Leave the experience and reason open."
+                "saying you don't know whether it helped. Leave the experience and reason open.",
+                reply="I don't know whether listening first helped that time." if plain else "",
             )
-        return (
-            "Answer the outcome question from the user's report: "
-            + _source_line(reported, now)
-            + "\nIn one sentence, say what the user reported. Leave the reason open "
-            "unless they stated it."
-        )
-    if not relevant and reported is None:
-        return (
+        lines = ["Answer the factual question with the applicable statements below. They already "
+                 "use your perspective. Give just the reported outcome for each occasion. "
+                 "It is a complete answer. Feelings, reasons and what happened next are unknown "
+                 "unless an explicit reason follows that report."]
+        statements = []
+        for name, (row, effect, reason) in reports.items():
+            occasion = "venting" if name == "vent" else f"venting about {name}"
+            statement = f"You said it {effect} when I listened first while you were {occasion}."
+            if reason:
+                # Preserve the person's own explanation and names when quoting their words.
+                quote = re.split(r"\bbecause\s+", row["content"], maxsplit=1, flags=re.I)[-1]
+                quote = quote.strip().rstrip(".!")
+                plain = plain and bool(re.fullmatch(r"[\w ,'’\-]+", quote))
+                statement += f" Your reason was “{quote}”."
+            statements.append(statement)
+            lines.append(f"[Message {row['message_id']}] {statement}")
+        if not plain:
+            lines.append("Original user reports with message times:")
+            lines.extend(_source_line(row, now) for row, _, _ in reports.values())
+        return SupportContext(MODE_NEUTRAL, "\n".join(lines),
+                              tuple(row["message_id"] for row, _, _ in reports.values()),
+                              reply=" ".join(statements) if plain else "")
+    if not relevant and not reports:
+        return SupportContext(MODE_NEUTRAL,
             "The bounded support-history lookup found no explicit preference, agreement or "
             "reported outcome for this question. Briefly say you can't verify an agreement. "
             "Leave past behavior and usual habits unspecified."
@@ -187,14 +211,14 @@ def _history_prompt(preferences, outcomes, scope, now, *, asks_outcome) -> str:
             label = "Accepted offer" if len(item.sources) == 3 else "User's stated preference"
             lines.append(f"{label} for {'work vents' if name == 'work' else 'venting'}:")
             lines.extend(_source_line(row, now) for row in item.sources)
-    if reported is not None:
+    for reported, _, _ in reports.values():
         lines.append("User-reported outcome about listening: " + _source_line(reported, now))
     lines.append(
         "If an agreement or outcome lacks explicit evidence here, say what is unknown. "
         "Keep reported effects at the level the user gave. If they only said it helped, "
         "say it helped and leave the reason open."
     )
-    return "\n".join(lines)
+    return SupportContext(MODE_NEUTRAL, "\n".join(lines))
 
 
 def support_context(db, session_key: str, user_text: str) -> SupportContext | None:
@@ -230,10 +254,11 @@ def support_context(db, session_key: str, user_text: str) -> SupportContext | No
     preferences, outcomes = _read_candidates(rows)
     if history:
         scope = "work" if _WORK_TOPIC.search(text) else "all"
-        return SupportContext(
-            MODE_NEUTRAL, _history_prompt(preferences, outcomes, scope, now,
-                                          asks_outcome=bool(history["outcome"])),
-        )
+        if scope == "all" and re.search(r"\bvent(?:ed|ing)? about\b", text, re.I):
+            scope = "home" if re.search(r"\bvent(?:ed|ing)? about home\b", text, re.I) else "other"
+        return _support_history(preferences, outcomes, scope, now,
+                                asks_outcome=bool(history["outcome"]),
+                                plain=bool(_PLAIN_OUTCOME.fullmatch(user_text.strip())))
     scope = "work" if _WORK_VENT.match(text[opening.end():]) else "vent"
     by_scope = {item.scope: item for item in preferences}
     current = by_scope.get(scope) or by_scope.get("vent")

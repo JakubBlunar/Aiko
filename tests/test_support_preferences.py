@@ -138,8 +138,30 @@ def test_outcome_question_uses_the_report_instead_of_the_plan(replay):
     report_id, = _append(db, ("user", "It helped when you listened first while I was venting."))
     known = host.prompt(question)
     assert f"[Message {report_id}]" in known
-    assert "It helped when you listened first" in known
+    assert "You said it helped when I listened first" in known
     assert "Accepted offer" not in known
+
+
+def test_outcome_lookup_rechecks_source_and_keeps_scope_actor_and_reason(replay):
+    db, host = replay
+    work = "When I was venting about work, it didn't help when you listened first."
+    home = "It helped when you listened first while I was venting about home because I could talk."
+    wid, hid = _append(db, ("user", work), ("user", home))
+    question = "Did listening first help when I was venting"
+    result = support_context(db, host.session_key, question + "?")
+    assert result.source_message_ids == (wid, hid)
+    assert "didn't help when I listened first while you were venting about work" in result.reply
+    assert "helped when I listened first while you were venting about home" in result.reply
+    assert "I could talk" in result.reply
+    compound = support_context(db, host.session_key,
+                               question + " about work? Explain it in German.")
+    assert not compound.reply and compound.source_message_ids == (wid,)
+    assert support_context(db, host.session_key, _WORK_VENT) is None
+    assert db.update_message_content(wid, "It didn't help when my boss listened first.")
+    unresolved = support_context(db, host.session_key, question + " about work?")
+    assert not unresolved.source_message_ids and "don't know" in unresolved.reply
+    assert support_context(db, host.session_key, question + " about home?").source_message_ids == (
+        hid,)
 
 
 @pytest.mark.parametrize("source", [0, 1, 2])

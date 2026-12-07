@@ -18,6 +18,7 @@ from app.core.proactive.cue_accounting import (
     note_decline,
 )
 from app.core.session.debug_overrides import DebugOverridesHostMixin
+from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.session.surfacing_attempt import current_attempt
 
 
@@ -4271,7 +4272,7 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             log.debug("misattunement render failed", exc_info=True)
             return ""
 
-    def _render_implicit_need_block(self, user_text: str) -> str:
+    def _render_implicit_need_block(self, user_text: str) -> str | PracticalAnswer:
         """K69: steer the response *mode* the live message is asking for.
 
         Provider-time (not a post-turn stash) so the steer lands on the
@@ -4334,6 +4335,8 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             }
             if support.source_message_ids:
                 self._last_implicit_need["source_message_ids"] = list(support.source_message_ids)
+            if support.reply:
+                return PracticalAnswer(support.prompt, support.reply)
             return support.prompt
 
         # Arc (weak prior) -- best-effort, lags by one turn.

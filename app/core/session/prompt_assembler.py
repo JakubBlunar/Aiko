@@ -30,6 +30,7 @@ from app.core.conversation.conversation_situation import (
 from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
 from app.core.conversation.shared_retrospective import check_retrospective
+from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, check_routine, check_shortcut,
@@ -981,7 +982,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # the reply to answer the need, not the literal words. Takes
         # ``user_text``; silent on the common neutral turn. NOT dropped
         # under aggressive mode (sibling of misattunement).
-        self._implicit_need_provider: Callable[[str], str] | None = None
+        self._implicit_need_provider: Callable[[str], str | PracticalAnswer] | None = None
         self._pursuit_history_provider = None
         self._writing_items_provider = None
         # K29 — opinion injection detector. Per-turn provider that
@@ -2144,12 +2145,15 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # when the budget is tight. Sits with misattunement (both steer how
         # to respond to THIS message).
         implicit_need_block = ""
+        support_answer = None
         if getattr(self, "_implicit_need_provider", None) is not None:
             with _timed_phase(provider_ms, "implicit_need"):
                 try:
-                    implicit_need_block = (
-                        self._implicit_need_provider(user_text) or ""
-                    )
+                    support = self._implicit_need_provider(user_text)
+                    if isinstance(support, PracticalAnswer):
+                        support_answer = support
+                    else:
+                        implicit_need_block = support or ""
                 except Exception:
                     log.debug("implicit_need provider raised", exc_info=True)
                     implicit_need_block = ""
@@ -3923,6 +3927,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         previous_user = recent_users[0] if recent_users else ""
         practical = check_feasibility(user_text, recent_users)
         practical_kind = "plan_feasibility"
+        if not practical.guidance and support_answer is not None:
+            practical, practical_kind = support_answer, "support_outcome"
         if not practical.guidance:
             practical = check_outcomes(user_text, previous_user)
             practical_kind = "outcome_comparison"

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any, TYPE_CHECKING
 
+from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra import timephrase
 from app.core.infra import timephrase as _timephrase
 from app.core.infra.chat_database import MessageRow, SummaryRow
@@ -233,7 +234,7 @@ class PromptAssemblerHelpersMixin:
         fact_reversal: Callable[[], str] | None = None,
         promise_followthrough: Callable[[], str] | None = None,
         misattunement: Callable[[str], str] | None = None,
-        implicit_need: Callable[[str], str] | None = None,
+        implicit_need: Callable[[str], str | PracticalAnswer] | None = None,
         pursuit_history: Callable[[str], dict] | None = None,
         writing_items: Callable[[], list] | None = None,
         opinion_injection: Callable[[str], str] | None = None,
