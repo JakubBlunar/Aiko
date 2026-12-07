@@ -17,6 +17,22 @@ NEW = "Mira chose blue paper for the concert poster."
 OTHER = "Mira chose cream paper for the dinner poster."
 
 
+@pytest.mark.parametrize(("answer_text", "expected"), [
+    ("Green paper. Sorry, I meant maybe blue paper.", True),
+    ("Perhaps royal blue?", True),
+    ("Blue paper? I really don't remember.", True),
+    ("Maybe green paper. Sorry, I meant blue paper.", False),
+    ("Green paper. Sorry, I meant blue paper.", False),
+    ("Blue paper. Maybe we should go for lunch.", False),
+    ("I think I chose blue paper for the dinner poster.", False),
+])
+def test_immediate_guidance_tracks_the_final_answer_to_the_previous_question(answer_text, expected):
+    question = "Was it cream paper you chose for the concert poster?"
+    assert bool(repair.tentative_reply_guidance(answer_text, question)) == expected
+    for previous in ("How has your week been?", question + " Was it expensive?"):
+        assert not repair.tentative_reply_guidance(answer_text, previous)
+
+
 @pytest.fixture
 def env(tmp_path):
     path = tmp_path / "chat.db"

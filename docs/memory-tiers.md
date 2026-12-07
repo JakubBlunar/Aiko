@@ -102,7 +102,11 @@ the projects or asking for ideas still makes both records available.
 If the person corrects themselves mid-answer, two clear descriptions of the
 same kind of item can identify the final choice. The complete answer stays
 with the record. A tentative replacement or a switch to another project
-leaves the detail open.
+leaves the detail open. On the very next reply to Aiko's question, a phrase
+like “I meant maybe blue paper” can guide her acknowledgment. Aiko can name
+blue paper as a possibility in her own words. A definite correction gets
+the ordinary reply. This guidance uses the adjacent messages already in
+context and adds no recall or model call.
 The updated record retains the question, answer and prior wording. If the
 person is unsure, describes a similar project, or moves on, the detail stays
 open. The callback remembers that Aiko already asked, including across sessions.

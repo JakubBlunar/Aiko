@@ -15,10 +15,15 @@ from app.core.rag.archive_callback import current
 
 # A single editable noun phrase, with its owner, action and purpose kept intact.
 # Complex episodes and personal losses are outside this repair lane.
-_DETAIL = re.compile(
-    r"(?P<actor>[\w'-]+) (?P<verb>used|chose|picked|packed|preferred) "
-    r"(?P<value>[\w'-]+(?: [\w'-]+){0,4}?) (?P<scope>(?:for|on|in) "
-    r"[\w'-]+(?: [\w'-]+){0,9})[.!]?", re.I)
+_VERB = r"(?P<verb>used|chose|picked|packed|preferred)"
+_VALUE = r"(?P<value>[\w'-]+(?: [\w'-]+){0,4}?)"
+_SCOPE = r"(?P<scope>(?:for|on|in) [\w'-]+(?: [\w'-]+){0,9})"
+_DETAIL = re.compile(rf"(?P<actor>[\w'-]+) {_VERB} {_VALUE} {_SCOPE}[.!]?", re.I)
+_QUESTION = re.compile(rf"Was it {_VALUE} you {_VERB} {_SCOPE}\?", re.I)
+_SELF_CORRECTION = re.compile(r"\s*(?:[,.;\u2013\u2014]| - )\s*(?:sorry,? )?i meant\s+", re.I)
+_HEDGE = re.compile(r"^(?:maybe|perhaps|possibly|probably|i (?:think|guess)(?: it was)?)\s+", re.I)
+_DOUBT = re.compile(r"[?.!,]\s*i (?:really )?(?:don't remember|can't remember|am not sure|"
+                    r"don't know)[.!]?$", re.I)
 _PRACTICAL = re.compile(
     r"\b(?:sketchbooks?|notebooks?|drawings?|paintings?|posters?|prints?|albums?|collages?|"
     r"quilts?|costumes?|patterns?|pottery|models?|recipes?|bakes?|recordings?|demos?|"
@@ -66,11 +71,14 @@ def offered_question(block, prompt):
 
 
 def choose_reply(client, messages, question, *, model, options, stop_event):
-    contract = ('Decide whether the optional memory check is worth asking now. Return JSON: '
-                '{"ask": true} to ask that question once, or {"ask": false, "reply": "..."} '
-                'to give your natural conversational reply and leave the old detail alone. '
-                'A change of subject, a detail already supplied or a sensitive moment favors '
-                'following their story.')
+    contract = ('Decide from their newest message, even if a previous plan was different. '
+                'Return JSON with "focus" (what matters to them right now), then "ask" '
+                '(true only when checking the unanswered detail helps that focus). '
+                'When false, include "reply", one warm sentence about a concrete detail '
+                'in their current story. Finish the sentence there. Omit questions, '
+                'earlier plans and the optional memory detail. '
+                'If they already answered, or are telling you about an achievement, '
+                'let them have that moment and leave the old question alone.')
     head, *rest = messages
     try:
         raw = "".join(client.chat_stream(
@@ -227,8 +235,7 @@ def _answer_value(old, body, question, delivered):
         suffix = old_value[len(before):]
         value = after if after.casefold().endswith(suffix.casefold()) else after + suffix
     head = old["value"].split()[-1]
-    parts = re.split(r"\s*(?:[,.;\u2013\u2014]| - )\s*(?:sorry,? )?i meant\s+", value,
-                     maxsplit=1, flags=re.I)
+    parts = _SELF_CORRECTION.split(value, maxsplit=1)
     # In a spoken self-correction both fragments must answer the delivered
     # question. A different project, a retraction or an alternative stays open.
     for part in parts:
@@ -239,6 +246,30 @@ def _answer_value(old, body, question, delivered):
             return ""
     replacement = parts[-1]
     return replacement[0].lower() + replacement[1:]
+
+
+def tentative_reply_guidance(body: str, previous: str) -> str:
+    """Keep uncertainty audible on an immediate answer to a single detail check."""
+    question = _QUESTION.fullmatch(previous.strip())
+    if not question or len(body) > 250:
+        return ""
+    final = _SELF_CORRECTION.split(body.strip().replace("’", "'"))[-1]
+    without_doubt = _DOUBT.sub("", final)
+    candidate, hedged = _HEDGE.subn("", without_doubt)
+    if not hedged and without_doubt == final:
+        return ""
+    candidate = candidate.strip().rstrip(".!?")
+    head = question["value"].split()[-1]
+    # A short material can omit the noun from the question. This is only
+    # conversational guidance. Settlement still requires its own evidence.
+    if not (_answer_value(question, candidate, "", True)
+            or re.fullmatch(r"[\w-]+(?: [\w-]+){0,2}", candidate)
+            and _answer_value(question, f"{candidate} {head}", "", True)):
+        return ""
+    return (f"Their last suggestion, '{candidate}', is only a possibility. Earlier guesses "
+            "are still unconfirmed. Respond in one short, conversational sentence. Express "
+            "the possibility directly with 'might', 'could be', or the person's own 'maybe'. "
+            "Leave it there. Omit material properties, advice and follow-up questions.")
 
 
 def settle(host, cue, user_message_id):

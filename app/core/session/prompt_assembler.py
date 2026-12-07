@@ -67,7 +67,7 @@ from app.core.conversation.clarification_reply import (
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
 from app.core.conversation.reference_reply import REFERENCE_GAP
-from app.core.memory.detail_repair import offered_question
+from app.core.memory.detail_repair import offered_question, tentative_reply_guidance
 from app.core.conversation.media_thread import (
     album_reply_guidance, album_reply_sources, bookmark_reply_guidance, check_media_completion,
 )
@@ -4013,6 +4013,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                            history_msgs[-1].role == "assistant" else "")
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
+                                   or tentative_reply_guidance(user_text, prior_assistant)
                                    or teaching_guidance(user_text, recent_users)
                                    or choice_guidance(user_text, (m.content for m in history_msgs))
                                    or argument_guidance(user_text, previous_user, prior_assistant))

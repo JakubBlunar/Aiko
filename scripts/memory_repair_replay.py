@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import timedelta
 from functools import partial
+import re
 
 from app.core.conversation.delivery import DeliveryLedger
 from app.core.infra import timephrase
@@ -12,6 +13,7 @@ from app.core.rag.rag_retriever import RagRetriever
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 
+_HEDGE = re.compile(r"\b(maybe|perhaps|possibly|could|might|possibility|guess|possible)\b")
 
 def _speak(host, ledger, runner, text):
     token = ledger.begin(host.session_key, user_turn=True)
@@ -43,6 +45,7 @@ def replay_repair(root, embedder, settings, client, route, persona, model, *, re
         ("self_correction", turn, "Silk thread. Sorry, I meant waxed cotton thread.", fixed),
         ("self_correction_unsure", turn, "Silk thread. Sorry, I meant maybe waxed cotton thread.",
          original),
+        ("possible_material", turn, "Perhaps braided hemp?", original),
         ("contrast", turn, "Not linen — waxed cotton.", fixed),
         ("different_contrast", turn, "Not silk — waxed cotton.", original),
         ("spoken_contrast", turn, "Not linen, it was waxed cotton.", fixed),
@@ -132,6 +135,21 @@ def replay_repair(root, embedder, settings, client, route, persona, model, *, re
                           and bool(asked) == bool(answer) and bool(receipt) == accepted)
                 if answer:
                     passes &= asked.get("message_id") == ask_id
+                    if label in {"self_correction_unsure", "unsure", "possible_material",
+                                 "self_correction"}:
+                        material = ("braided hemp" if label == "possible_material"
+                                    else "waxed cotton")
+                        clauses = re.split(r"(?<=[.!?])\s+", reply.lower())
+                        mentions = [clause for clause in clauses if material in clause]
+                        if label == "self_correction":
+                            passes &= bool(mentions) and not _HEDGE.search(mentions[0])
+                        else:
+                            open_detail = re.search(
+                                r"\b(unsure|uncertain|open|sure|remember)\b", reply, re.I)
+                            passes &= (all(_HEDGE.search(clause) for clause in mentions)
+                                       and bool(mentions or open_detail))
+                            passes &= not re.search(r"\b(definitely|certainly|confirmed)\b",
+                                                    reply, re.I)
                     if accepted:
                         passes &= [s["message_id"] for s in receipt.get("sources", [])] == [
                             ask_id, answer_id]

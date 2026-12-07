@@ -152,8 +152,15 @@ material open on recall. The neighboring book kept its own thread in both cases.
 The same replay now covers a speaker changing “silk thread” to “waxed cotton
 thread” in one answer and a speaker who is still unsure about the second
 material. Only the definite correction updates the asked-about book.
-The immediate generated acknowledgment of the tentative answer still sounded
-definite in replay. The stored evidence and later recall kept the material open.
+The first immediate acknowledgment sounded definite even though later recall
+kept the material open. The follow-up tests the actual acknowledgment as well
+as the later record. It pairs “I meant waxed cotton thread” with “I meant maybe
+waxed cotton thread” and includes a short “Perhaps braided hemp?” The new-story
+control also checks that Aiko can respond to the drawing getting into the show
+without asking about its binding.
+All fifteen fictional scenarios passed with local Qwen 9B at seeds 71 and 97.
+Eight simulated days later the clear correction was still attributable to
+the person and the tentative material remained open.
 
 ## Moved out of the active queue
 
