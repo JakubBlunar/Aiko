@@ -40,6 +40,9 @@ def replay_repair(root, embedder, settings, client, route, persona, model, *, re
     trials = (
         ("correction", turn, "I used waxed cotton thread for the fern sketchbook.", fixed),
         ("short", turn, "Waxed cotton thread.", fixed),
+        ("self_correction", turn, "Silk thread. Sorry, I meant waxed cotton thread.", fixed),
+        ("self_correction_unsure", turn, "Silk thread. Sorry, I meant maybe waxed cotton thread.",
+         original),
         ("contrast", turn, "Not linen — waxed cotton.", fixed),
         ("different_contrast", turn, "Not silk — waxed cotton.", original),
         ("spoken_contrast", turn, "Not linen, it was waxed cotton.", fixed),

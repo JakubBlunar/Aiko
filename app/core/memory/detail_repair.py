@@ -227,12 +227,18 @@ def _answer_value(old, body, question, delivered):
         suffix = old_value[len(before):]
         value = after if after.casefold().endswith(suffix.casefold()) else after + suffix
     head = old["value"].split()[-1]
-    if (re.fullmatch(r"(?:[\w-]+ ){0,3}" + re.escape(head), value, re.I)
-            and not re.search(r"\b(?:i|you|he|she|they|my|your|not|no|more|some|another|"
-                              r"about|like|love|need|buy|bought|found|saw|want|have|got)\b",
-                              value, re.I)):
-        return value[0].lower() + value[1:]
-    return ""
+    parts = re.split(r"\s*(?:[,.;\u2013\u2014]| - )\s*(?:sorry,? )?i meant\s+", value,
+                     maxsplit=1, flags=re.I)
+    # In a spoken self-correction both fragments must answer the delivered
+    # question. A different project, a retraction or an alternative stays open.
+    for part in parts:
+        if (not re.fullmatch(r"(?:[\w-]+ ){0,3}" + re.escape(head), part, re.I)
+                or re.search(r"\b(?:i|you|he|she|they|my|your|not|no|more|some|another|"
+                             r"about|like|love|need|buy|bought|found|saw|want|have|got)\b",
+                             part, re.I)):
+            return ""
+    replacement = parts[-1]
+    return replacement[0].lower() + replacement[1:]
 
 
 def settle(host, cue, user_message_id):

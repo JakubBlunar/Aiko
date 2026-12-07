@@ -26,9 +26,11 @@ def recall_context(memory):
     observation = meta.get("observation")
     repair = ""
     if meta.get("memory_repair_ask"):
-        repair = ("Detail clarified by their reply." if meta.get("memory_repair") else
-                  "You already asked about this uncertain detail. Leave it open and follow "
-                  "their lead. A known detail for another project applies only to that project.")
+        repair = ("Their reply clarified the detail. Attribute a reason for the choice only "
+                  "if they gave one." if meta.get("memory_repair") else
+                  "You already asked about this uncertain detail. Treat a tentative answer "
+                  "as a possibility. Leave it open and follow their lead. A known detail for "
+                  "another project applies only to that project.")
     earlier = isinstance(observation, dict) and observation.get("earlier_context") is True
     return " ".join(part for part in (
         repair, answer_context(memory), context(memory), report_annotation(memory),

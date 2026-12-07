@@ -99,6 +99,10 @@ replacement open. The rejected material must
 match the one Aiko asked about. If the person later names the unresolved project,
 recall keeps a neighboring project's material with its own project. Comparing
 the projects or asking for ideas still makes both records available.
+If the person corrects themselves mid-answer, two clear descriptions of the
+same kind of item can identify the final choice. The complete answer stays
+with the record. A tentative replacement or a switch to another project
+leaves the detail open.
 The updated record retains the question, answer and prior wording. If the
 person is unsure, describes a similar project, or moves on, the detail stays
 open. The callback remembers that Aiko already asked, including across sessions.

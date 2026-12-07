@@ -153,6 +153,29 @@ def test_low_salience_and_confident_rows_do_not_offer_repairs(env):
         assert not repair.offer(memory, "Mira", "Back to my poster.")
 
 
+@pytest.mark.parametrize(("reply", "delivered", "accepted"), [
+    ("Green paper. Sorry, I meant blue paper.", True, True),
+    ("Green paper — I meant blue paper.", True, True),
+    ("Green paper, I meant blue paper.", False, False),
+    ("Green paper. Sorry, I meant maybe blue paper.", True, False),
+    ("Green paper. Sorry, I meant the dinner poster.", True, False),
+    ("For the dinner poster, I meant blue paper.", True, False),
+])
+def test_self_correction_in_one_answer(env, reply, delivered, accepted):
+    host, _, target, sibling, _ = env
+    if delivered:
+        host.delivery_ledger = lambda: SimpleNamespace(
+            evidence_for=lambda *_, **__: {"question_delivery": "text_presented"})
+    assert ask(env)[0]
+    saved, _ = answer(env, reply)
+    assert saved == accepted
+    row = host._memory_store.get(target.id)
+    assert row.content == (NEW if accepted else OLD)
+    if accepted:
+        assert row.metadata["memory_repair"]["sources"][-1]["quote"] == reply
+    assert host._memory_store.get(sibling.id).content == OTHER
+
+
 def test_open_project_keeps_comparisons_and_independent_evidence():
     def hit(text, *, opened=False, pinned=False):
         return SimpleNamespace(text=text, detail_open=opened, memory_pinned=pinned, source="memory")

@@ -147,6 +147,11 @@ The spoken-correction replay also checked “not linen, it was waxed cotton”
 and “not linen, it was something else.” The first saved the material on the
 named book and recalled it eight simulated days later. The second left the
 material open on recall. The neighboring book kept its own thread in both cases.
+The same replay now covers a speaker changing “silk thread” to “waxed cotton
+thread” in one answer and a speaker who is still unsure about the second
+material. Only the definite correction updates the asked-about book.
+The immediate generated acknowledgment of the tentative answer still sounded
+definite in replay. The stored evidence and later recall kept the material open.
 
 ## Moved out of the active queue
 
