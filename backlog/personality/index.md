@@ -41,7 +41,7 @@ entries. Of those, 62 are open, 89 partial, 14 awaiting validation, nine
 deferred, two in pilot and one in replay. This counts each domain entry once.
 Checklists inside an entry and the separate workflow plan have their own scope.
 
-L58–L90 and IM9–IM12 were added after that count. Their current statuses appear below.
+L58–L91 and IM9–IM14 were added after that count. Their current statuses appear below.
 
 The [28 November evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 closes P54 and updates the remaining checks for activity, hypotheses,
@@ -356,6 +356,8 @@ tracks startup and embedding measurements.
   Notice a choice someone made by feel and ask about it when they welcome the subject.
 - [L90](concepts.md#l90-recognize-a-clue-to-an-older-question-in-a-new-subject) — **implemented pilot**.
   Recognize when an unrelated story offers a possible answer to something she wondered earlier.
+- [L91](concepts.md#l91-untangle-a-choice-made-out-of-consideration) — **open**.
+  Notice when each person has been trying to accommodate the other.
 
 ### Companion patterns
 
@@ -439,6 +441,7 @@ tracks startup and embedding measurements.
 - [K113](patterns.md#k113-leave-the-reveal-to-the-storyteller) — **implemented pilot**. Let the speaker tell the best part.
 - [K114](patterns.md#k114-own-what-happened-after-someone-tried-her-suggestion) — **implemented pilot**. Recognize her part in a suggestion's outcome.
 - [K115](patterns.md#k115-find-another-home-for-a-line-she-cut) — **implemented, replay-tested**. A later work can carry a verifiable line from a discarded draft.
+- [K116](patterns.md#k116-give-someone-a-moment-to-find-a-word) — **open**. Leave room, offer a hint or supply the word according to what the speaker asked.
 
 ### Performance and observability
 
@@ -655,6 +658,10 @@ latest measured delays, completed checks and storage counts.
   Commit Aiko's favorite and her reason before revealing both participants' picks.
 - [IM12](immersion.md#im12-take-a-noticing-walk-together) — **open**.
   Take one observation prompt on a walk and bring back a detail to talk about.
+- [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **open**.
+  Let borrowing an object change what each participant can use until it comes back.
+- [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **open**.
+  A print can dry while Aiko does something else. Signing it remains her choice.
 
 ### Live mode: remaining runtime work
 

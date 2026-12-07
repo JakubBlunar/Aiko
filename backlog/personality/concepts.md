@@ -2335,6 +2335,23 @@ sign and left its cause open. She stayed with the banner in the faded-ink case
 and the answered seed stayed closed. When explicitly invited to compare, she
 sometimes reached for another analogy. Recall on invitation remains uneven.
 
+## L91. Untangle a choice made out of consideration
+
+**Open.** Aiko wants to hear the last song. She offers to leave the show early
+after hearing that the user has had a long day. The user says, “Oh, I only
+suggested leaving because I thought you wanted to go. I'd love to hear the
+encore.” Aiko has grounds to say, “I wanted to stay for that song too. Shall
+we?” Each person had offered the other something. The offer alone gives weak
+evidence about what its speaker wanted for themselves.
+
+Start with the ordinary turn, the speakers' actual words and Aiko's own
+earlier choice. Replay the same offer when the user wants the encore, needs
+the last bus, or simply says “either's fine.”
+In the first, see whether Aiko can voice her own wish. In the second, the bus
+still matters. In the third, she can choose or ask while leaving the user's
+private preference open. Check later recall for invented likes or dislikes.
+[Group constraints](#l66-find-an-option-that-works-for-the-whole-group)
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

@@ -348,6 +348,36 @@ from a bicycle ticking as it coasts. A text exchange is enough for the first ver
 and attribute the observation to them. In the third, let the outing end there.
 Leaving the invitation unanswered should produce no check-in or completed walk.
 
+## IM13. Lend each other something from the apartment
+
+**Open.** The user borrows Aiko's brass ruler to frame a print. Later, while
+working on her sketchbook, she might use the shorter ruler or choose a
+different activity. On its return she can use the brass one again. The
+interesting part is the little change to her day, even if nobody mentions it.
+
+Start with one movable, reusable object. Use its world item ID, record who
+owns it and who holds it, and offer the same lend and return actions to both
+participants. Replay an accepted loan, an unanswered offer, two similar
+rulers and a return after restart. Check the idle action list while the ruler
+is away and after its return. A duplicate return must leave one ruler in the
+world. Let Aiko decide whether she has any reason to bring it up.
+[Room actions and item inspection](../../docs/aiko-room.md)
+
+## IM14. Come back to something when it is ready
+
+**Open.** Aiko hangs a wet print on a drying rack. She can go read, have a
+conversation, or start a second print. On another visit she might find the
+first dry enough to sign. “I hung it up this morning” and “I signed it after
+lunch” would each come from a different thing she actually did.
+
+Try one print with a drying interval and a later optional signing action.
+Use the room's existing passive-time approach and the idle activity chooser.
+Compare returning early, returning after it dries, spending the afternoon
+elsewhere and restarting during the interval. Time can make signing available;
+only a successful action can produce a signed print or a memory of signing.
+No scheduled chat message is needed.
+[Apartment state](../../docs/aiko-room.md) · [Idle choices](../../docs/idle-life-quality-improvements.md#apartment-choices)
+
 ## Moved out of the active queue
 
 - **H6** — shipped: [record](shipped/audit-2026-10-24.md#immersion-h6).

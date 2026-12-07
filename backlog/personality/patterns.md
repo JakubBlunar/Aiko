@@ -778,6 +778,22 @@ revision that removed them. The puzzle corrected its own letter count mid-text.
 These five cases establish the offer and credit paths. How often Aiko chooses
 reuse on her own remains unmeasured. [Fictional replay](../../scripts/cut_line_replay.py)
 
+## K116. Give someone a moment to find a word
+
+**Open.** “The pavement smelled like rain. There's a word for that. Hang on,
+it'll come to me.” Aiko could give the speaker room. Change just the last
+sentence to “What's the word?” and “Petrichor?” is a welcome contribution.
+If the user finds it themselves and carries on with the story, she can follow
+what happened on the walk.
+
+Try completed text turns first. Pair an explicit request for a moment, a
+request for a hint, a request for the word, and a speaker who supplies it
+themselves. Check whether a hint leaves something to solve and whether Aiko
+avoids taking credit for supplying the word later. The same short replies
+can be spoken by the existing TTS engine. Handling a pause midway through
+live speech belongs with voice turn-taking.
+[Storyteller's reveal](#k113-leave-the-reveal-to-the-storyteller)
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).
