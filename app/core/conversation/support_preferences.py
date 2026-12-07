@@ -19,7 +19,8 @@ from app.core.conversation.implicit_need import (
 from app.core.infra import timephrase
 
 
-_WHEN_VENT = r"(?:when i vent|(?:when|while) i(?:'m| am) venting)(?P<work> about work)?"
+_WHEN_VENT = (r"(?:(?:when|next time) i vent|(?:when|while) i(?:'m| am) venting)"
+              r"(?P<work> about work)?")
 _LISTEN = r"(?:please )?(?:just )?(?:listen(?: first)?|hear me out)"
 _ASK_FOR_IDEAS = r"i (?:actually |do )?(?:want|prefer) (?:ideas|advice|suggestions)"
 _PREFERENCE = re.compile(
@@ -49,6 +50,15 @@ _APPRAISAL = r"it (?P<effect>helped|did(?:n't| not) help) when you listened firs
 _REPORTED_REASON = r"(?: because (?P<reason>[^.!?;]+))?"
 _OUTCOME = re.compile(rf"{_APPRAISAL} (?:while|when) {_VENT_SCOPE}{_REPORTED_REASON}")
 _OUTCOME_FRONTED = re.compile(rf"(?:while|when) {_VENT_SCOPE},? {_APPRAISAL}{_REPORTED_REASON}")
+_OCCASION = re.compile(
+    r"(?:it|that|(?P<named>you listening(?: first)?)|(?:just )?listening(?: first)?) "
+    r"(?P<effect>helped|did(?:n't| not) help)(?: me)? this time" + _REPORTED_REASON
+)
+_LISTENING_REPLY = re.compile(
+    r"(?:(?:i hear you|that sounds (?:frustrating|rough|hard))[.!] )?"
+    r"(?:i(?:'m| am) (?:just |here and )?listening|i(?:'m| am) here to listen|"
+    r"did (?:listening first help|it help to have me listen(?: first)?)\?)"
+)
 _HISTORY_QUESTION = re.compile(
     r"\b(?:what did we agree|did we agree|(?P<outcome>did (?:it|that|listening first) help))\b",
     re.I,
@@ -118,6 +128,14 @@ def _read_candidates(rows: list[dict]):
             if row["role"] != "user":
                 continue
             statement = _statement(row)
+            # A report and a separately stated request can arrive in the same message.
+            parts = re.split(r"(?<=[.!])\s+", statement, maxsplit=1)
+            feedback = parts[0].rstrip(".!") if len(parts) == 2 else statement
+            if (len(parts) == 2 and _OCCASION.fullmatch(feedback)
+                    and _PREFERENCE.fullmatch(parts[1])):
+                statement = parts[1]
+            else:
+                feedback = statement
             stated = _PREFERENCE.fullmatch(statement)
             if stated:
                 mode = MODE_WITNESS if re.fullmatch(_LISTEN, stated["response"]) else (
@@ -132,8 +150,21 @@ def _read_candidates(rows: list[dict]):
                     MODE_PROBLEM_SOLVE, "work", (dialog[index - 1], row),
                 ))
             elif outcome := _OUTCOME.fullmatch(statement) or _OUTCOME_FRONTED.fullmatch(statement):
-                outcomes.append((outcome["scope"] or "vent", row, outcome["effect"],
+                outcomes.append((outcome["scope"] or "vent", (row,), outcome["effect"],
                                  outcome["reason"]))
+            if index >= 2 and (outcome := _OCCASION.fullmatch(feedback)):
+                vent, reply = dialog[index - 2:index]
+                sources = (vent, reply, row)
+                opening = _VENT_OPENING.match(vent["content"])
+                if (vent["role"] == "user" and reply["role"] == "assistant" and opening
+                        and not _PAST_FRAME.search(vent["content"])
+                        and _in_one_exchange(sources) and
+                        (outcome["named"]
+                         or _LISTENING_REPLY.fullmatch(_statement(reply)))):
+                    topic = vent["content"][opening.end():]
+                    scope = ("work" if _WORK_VENT.match(topic) else "home"
+                             if re.match(r"\s+about home\b", topic, re.I) else "vent")
+                    outcomes.append((scope, sources, outcome["effect"], outcome["reason"]))
             elif _ENDORSEMENT.fullmatch(statement) and index >= 2:
                 correction, offer = dialog[index - 2:index]
                 clarified = _CORRECTION.fullmatch(_statement(correction))
@@ -158,9 +189,11 @@ def _support_history(preferences, outcomes, scope, now, *, asks_outcome, plain) 
     if scope != "all" and not relevant:
         relevant = [item for item in preferences if item.scope == "vent"]
     reports = {}
-    for name, row, effect, reason in sorted(outcomes, key=lambda item: item[1]["message_id"]):
+    for name, sources, effect, reason in sorted(
+        outcomes, key=lambda item: item[1][-1]["message_id"],
+    ):
         if scope == "all" or name == scope:
-            reports[name] = row, effect, reason
+            reports[name] = sources, effect, reason
     if asks_outcome:
         if not reports:
             return SupportContext(MODE_NEUTRAL,
@@ -173,22 +206,25 @@ def _support_history(preferences, outcomes, scope, now, *, asks_outcome, plain) 
                  "It is a complete answer. Feelings, reasons and what happened next are unknown "
                  "unless an explicit reason follows that report."]
         statements = []
-        for name, (row, effect, reason) in reports.items():
+        for name, (sources, effect, reason) in reports.items():
+            row = sources[-1]
             occasion = "venting" if name == "vent" else f"venting about {name}"
             statement = f"You said it {effect} when I listened first while you were {occasion}."
             if reason:
                 # Preserve the person's own explanation and names when quoting their words.
                 quote = re.split(r"\bbecause\s+", row["content"], maxsplit=1, flags=re.I)[-1]
-                quote = quote.strip().rstrip(".!")
+                quote = re.split(r"(?<=[.!])\s+", quote, maxsplit=1)[0].strip().rstrip(".!")
                 plain = plain and bool(re.fullmatch(r"[\w ,'’\-]+", quote))
                 statement += f" Your reason was “{quote}”."
             statements.append(statement)
             lines.append(f"[Message {row['message_id']}] {statement}")
         if not plain:
             lines.append("Original user reports with message times:")
-            lines.extend(_source_line(row, now) for row, _, _ in reports.values())
+            lines.extend(_source_line(row, now) for sources, _, _ in reports.values()
+                         for row in sources)
         return SupportContext(MODE_NEUTRAL, "\n".join(lines),
-                              tuple(row["message_id"] for row, _, _ in reports.values()),
+                              tuple(row["message_id"] for sources, _, _ in reports.values()
+                                    for row in sources),
                               reply=" ".join(statements) if plain else "")
     if not relevant and not reports:
         return SupportContext(MODE_NEUTRAL,
@@ -211,8 +247,9 @@ def _support_history(preferences, outcomes, scope, now, *, asks_outcome, plain) 
             label = "Accepted offer" if len(item.sources) == 3 else "User's stated preference"
             lines.append(f"{label} for {'work vents' if name == 'work' else 'venting'}:")
             lines.extend(_source_line(row, now) for row in item.sources)
-    for reported, _, _ in reports.values():
-        lines.append("User-reported outcome about listening: " + _source_line(reported, now))
+    for sources, _, _ in reports.values():
+        lines.append("User-reported outcome about listening:")
+        lines.extend(_source_line(row, now) for row in sources)
     lines.append(
         "If an agreement or outcome lacks explicit evidence here, say what is unknown. "
         "Keep reported effects at the level the user gave. If they only said it helped, "

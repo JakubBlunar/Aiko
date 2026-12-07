@@ -18,6 +18,8 @@ _REPAIR = (
 )
 _WORK_VENT = "I need to vent about work. My manager moved the deadline again."
 _PERSONAL_VENT = "I need to vent. My neighbor played music all night."
+_LISTENED = ("assistant", "That sounds rough. I'm listening.")
+_RESULT_QUESTION = "Did listening first help when I was venting about work?"
 _AGREEMENT_QUESTION = "What did we agree about when I vent?"
 _AFFIRMATION = "Yes, please."
 _WORK_EXCEPTION = (
@@ -60,6 +62,36 @@ def replay(tmp_path):
 
 def _append(db, *exchange, session="replay:prior"):
     return [db.add_message(session, role, text) for role, text in exchange]
+
+
+@pytest.mark.parametrize("source", [0, 1, 2])
+def test_short_appraisal_links_one_occasion_and_preserves_preference(replay, source):
+    db, host = replay
+    _append(db, ("user", "When I vent, please listen first."))
+    ids = _append(db, ("user", _WORK_VENT), _LISTENED, ("user", "It didn't help this time."))
+    result = support_context(db, host.session_key, _RESULT_QUESTION)
+    assert result.source_message_ids == tuple(ids) and "didn't help" in result.reply
+    assert support_context(db, host.session_key, _WORK_VENT).mode == "witness"
+    assert db.update_message_content(ids[source], "Let's talk about dinner.")
+    assert not support_context(db, host.session_key, _RESULT_QUESTION).source_message_ids
+
+
+@pytest.mark.parametrize("reply", ["Did it help?", "Try asking your manager.",
+                                   "I'm listening. Did changing the deadline help?"])
+def test_unspecified_feedback_needs_an_unambiguous_listener(replay, reply):
+    db, host = replay
+    _append(db, ("user", _WORK_VENT), ("assistant", reply), ("user", "That helped this time."))
+    assert not support_context(db, host.session_key, _RESULT_QUESTION).source_message_ids
+    assert support_context(db, host.session_key, _WORK_VENT) is None
+
+
+def test_explicit_work_request_alongside_appraisal_applies_only_to_work(replay):
+    db, host = replay
+    _append(db, ("user", _WORK_VENT), _LISTENED,
+            ("user", "That didn't help this time. Next time I vent about work, I want ideas."))
+    assert "didn't help" in support_context(db, host.session_key, _RESULT_QUESTION).reply
+    assert support_context(db, host.session_key, _WORK_VENT).mode == "problem_solve"
+    assert support_context(db, host.session_key, _PERSONAL_VENT) is None
 
 
 @pytest.mark.parametrize(("ending", "learned"), [

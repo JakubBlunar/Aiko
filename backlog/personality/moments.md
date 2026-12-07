@@ -236,3 +236,9 @@ effect. A broad question kept both settings, an unreported effect stayed open,
 and only the speaker's explicit explanation appeared in the reason case.
 These direct factual replies use the existing source-backed answer path.
 Broader phrasing and ordinary-use validation remain open.
+
+The short-feedback replay follows the same work vent three days after three
+endings. A negative appraisal preserves the earlier request to listen, a
+separate request for ideas changes the next work reply, and no appraisal
+leaves the past effect open. The factual lookup checks the original vent,
+listening reply and appraisal together.
