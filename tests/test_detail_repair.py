@@ -121,18 +121,22 @@ def test_known_or_sensitive_detail_and_question_about_another_item(env):
 
 
 @pytest.mark.parametrize("reply", ["It was bright blue, not cream.", "Not cream — bright blue.",
-                                  "Not cream, bright blue paper.", "Not cream - bright blue."])
+                                  "Not cream, bright blue paper.", "Not cream - bright blue.",
+                                  "Not cream, it was bright blue.", "Not cream. I chose blue."])
 def test_delivered_contrast_replaces_only_the_named_material(env, reply):
     host, _, target, _, _ = env
     host.delivery_ledger = lambda: SimpleNamespace(
         evidence_for=lambda *_, **__: {"question_delivery": "text_presented"})
     assert ask(env)[0]
     assert answer(env, reply)[0]
-    assert host._memory_store.get(target.id).content == OLD.replace("cream", "bright blue")
+    expected = "bright blue" if "bright blue" in reply else "blue"
+    assert host._memory_store.get(target.id).content == OLD.replace("cream", expected)
 
 
 @pytest.mark.parametrize("reply", ["Not ivory — bright blue.", "Not cream — for the other poster.",
-                                  "Not cream — maybe bright blue.", "Not cream — blue or green."])
+                                  "Not cream — maybe bright blue.", "Not cream — blue or green.",
+                                  "Not cream, it was something else.", "Not cream, she chose blue.",
+                                  "Not cream. I packed blue.", "Not cream. I chose no paper."])
 def test_contrast_requires_one_matching_old_value_and_one_clear_replacement(env, reply):
     host, _, target, _, _ = env
     host.delivery_ledger = lambda: SimpleNamespace(

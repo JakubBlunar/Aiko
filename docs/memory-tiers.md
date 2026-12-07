@@ -93,8 +93,9 @@ An asked question is linked to the exact memory revision and assistant message.
 A clear answer on the next turn can confirm or replace the detail in that
 record. A short answer such as “yes” needs evidence that the question reached
 the person. A complete answer can identify the action and project itself.
-Both “waxed cotton, not linen” and “not linen — waxed cotton” replace the
-named part of the detail. The rejected material must
+Both “waxed cotton, not linen” and “not linen, it was waxed cotton” replace the
+named part of the detail. “Not linen, it was something else” leaves the
+replacement open. The rejected material must
 match the one Aiko asked about. If the person later names the unresolved project,
 recall keeps a neighboring project's material with its own project. Comparing
 the projects or asking for ideas still makes both records available.

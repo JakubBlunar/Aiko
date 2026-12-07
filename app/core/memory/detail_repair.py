@@ -211,12 +211,14 @@ def _answer_value(old, body, question, delivered):
     # "It was waxed cotton, not linen" replaces the named material while
     # retaining the rest of the original noun phrase ("thread").
     phrase = r"[\w]+(?:[ -][\w]+){0,3}"
+    restatement = rf"(?:(?:it was|it is|i {re.escape(old['verb'])}) )?"
     contrast = (re.fullmatch(rf"(?P<after>{phrase}), not (?P<before>{phrase})", value, re.I)
-                or re.fullmatch(rf"not (?P<before>{phrase})\s*(?:[,\u2013\u2014]| - )\s*"
-                                rf"(?P<after>{phrase})", value, re.I))
+                or re.fullmatch(rf"not (?P<before>{phrase})\s*(?:[,.\u2013\u2014]| - )\s*"
+                                rf"{restatement}(?P<after>{phrase})", value, re.I))
     if contrast:
         before, after = contrast["before"], contrast["after"]
-        if re.search(r"\b(for|the|other|on|in|but|never|hers|his|their|and)\b", after, re.I):
+        if re.search(r"\b(for|the|other|on|in|but|never|hers|his|their|and|it|is|was|"
+                     r"something|anything|else|different|remember|unknown)\b", after, re.I):
             return ""
         old_value = old["value"]
         if not (old_value.casefold() == before.casefold()

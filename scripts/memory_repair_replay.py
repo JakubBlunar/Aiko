@@ -42,6 +42,8 @@ def replay_repair(root, embedder, settings, client, route, persona, model, *, re
         ("short", turn, "Waxed cotton thread.", fixed),
         ("contrast", turn, "Not linen — waxed cotton.", fixed),
         ("different_contrast", turn, "Not silk — waxed cotton.", original),
+        ("spoken_contrast", turn, "Not linen, it was waxed cotton.", fixed),
+        ("no_replacement", turn, "Not linen, it was something else.", original),
         ("confirmation", turn, "Yes.", original),
         ("other_book", turn, "I used waxed cotton thread for the atlas sketchbook.", original),
         ("moved_on", turn, "I'd rather leave that. I finally finished drawing the fox!", original),

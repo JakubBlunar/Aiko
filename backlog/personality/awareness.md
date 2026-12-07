@@ -143,6 +143,11 @@ project detail unresolved.
 Ordinary conversations can show whether Aiko's timing feels helpful and which
 additional answer phrasings deserve support.
 
+The spoken-correction replay also checked “not linen, it was waxed cotton”
+and “not linen, it was something else.” The first saved the material on the
+named book and recalled it eight simulated days later. The second left the
+material open on recall. The neighboring book kept its own thread in both cases.
+
 ## Moved out of the active queue
 
 - **F7** — retired: [record](shipped/audit-2026-10-24.md#awareness-f7).
