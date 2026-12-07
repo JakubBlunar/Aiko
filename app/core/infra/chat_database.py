@@ -95,6 +95,20 @@ CREATE TABLE IF NOT EXISTS messages (
     attachments TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
+-- The current independent-choice round for this chat. Removing its opening
+-- removes its private ballot. Removing the vote makes the same ballot sealed again.
+CREATE TABLE IF NOT EXISTS hidden_picks (
+    session_id TEXT PRIMARY KEY,
+    opening_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    opening_text TEXT NOT NULL,
+    options TEXT NOT NULL,
+    choice TEXT,
+    reason TEXT,
+    vote_id INTEGER REFERENCES messages(id) ON DELETE SET NULL,
+    vote_text TEXT,
+    user_choice TEXT,
+    user_reason TEXT
+);
 -- P10: the G2/K3 schedule-learner queries ``role='user' AND created_at >= ?``
 -- with no session_id, so idx_messages_session (session_id-leading) can't
 -- serve it. This covering-ish index turns that recurring full scan into a

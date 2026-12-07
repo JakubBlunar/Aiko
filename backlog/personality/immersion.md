@@ -325,7 +325,7 @@ twice and check that Aiko reads step three once. [Voice ownership and playback](
 
 ## IM11. Pick separately and reveal together
 
-**Open.** “Which title would you put on our story? I have a favorite. You go first,
+**Implemented chat pilot.** “Which title would you put on our story? I have a favorite. You go first,
 but hide it.” Give Aiko the same two or three titles the user sees. Have her commit
 one choice and one concrete reason before the user picks, then reveal both side by
 side. A disagreement gives them something to talk about. Agreement can be just as
@@ -334,6 +334,13 @@ interesting when the reasons differ.
 **First check.** Offer “Last Tram” and “Night Window.” Once Aiko has picked, branch
 the same round and choose a different title on each branch. Both reveals must show
 her original title and reason verbatim. Editing a title starts a fresh round.
+
+In the [fictional replay](../../scripts/hidden_pick_replay.py), the baseline adopted
+whichever title the speaker picked. After the change, each fork of a saved round
+revealed the same title and reason. Replacing “Last Tram” with “First Ferry”
+opened a fresh vote. The replay also checks the public text and speech before
+the vote and an early request for the reveal.
+[Using hidden picks in chat](../../docs/shared-moments-and-relationship.md#picking-separately)
 
 ## IM12. Take a noticing walk together
 

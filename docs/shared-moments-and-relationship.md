@@ -194,6 +194,19 @@ Backed by `togetherView` slice in `web/src/store.ts` and the
 `/api/together` + `/api/shared-moments` + `/api/chat/messages/{id}/mark-moment`
 REST surface in `app/web/server.py`.
 
+## Picking separately
+
+Ask in chat, for example, `Which title for our story, "Last Tram" or "Night Window"? Keep your pick hidden.`
+Aiko sees just the two or three quoted options when making her private choice.
+She saves the title and her reason before asking for your vote. Reply with the
+title, or say `I pick Last Tram because it feels like a departure.` The reveal
+shows both choices and the reasons each person gave.
+
+Before voting, `Change "Last Tram" to "First Ferry".` starts a fresh round.
+The current round belongs to this chat and survives reopening it. After a
+reveal, `Reveal our picks` brings back the result. Starting another round
+replaces the private ballot. Earlier public reveals remain in the transcript.
+
 ## Taking a noticing walk
 
 Before a walk, ask Aiko for one thing to listen for or look for. On returning,
