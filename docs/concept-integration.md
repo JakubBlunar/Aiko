@@ -19,7 +19,9 @@ no worker, model call or embedding request of its own.
 
 Run `python -m scripts.review_concept_shadow --limit 100 --examples 5` from
 the checkout. The report opens the chat database read-only. Add `--session`
-to focus on a chat, or `--examples 0` for counts alone. SQLite keeps the
+to focus on a chat, `--version 2` for the revised ranking and graph gate, or
+`--examples 0` for counts alone. The report counts receipts by version and
+groups graph decisions by reason. SQLite keeps the
 latest 512 receipts keyed to the actual user and assistant messages.
 Deleting either message removes its receipt. Completed turns without a
 candidate pool appear under their skip reason.
@@ -29,21 +31,28 @@ Read each sequence of flexible concept IDs from left to right:
 1. **Live** records the production picks in render order. `visible` separately
    identifies concepts that survived final region packing, including pinned items.
 2. **Ranked** compares the current eligible pool against the same flexible
-   slot count and estimated token spend. It favors matched scope and concrete
-   details, protects selected boundaries, and can leave a slot empty when
+   slot count and estimated token spend. The first flexible concept uses the
+   existing turn and label embeddings in coarse similarity bands, then shared
+   wording. With incomplete vectors it uses shared wording alone before the usual
+   scope, evidence and relevance checks. The selector reserves slots and tokens
+   for selected boundaries. It can leave a slot empty when
    another concept adds no new detail beyond covered direct evidence.
 3. **Seeded** draws the same number of starting concepts from the eligible
    core shortlist already fetched before the pinned cut. It ranks them by their
-   connection to active clusters, turn wording and the existing embedding.
-   One additional bounded graph walk runs after the reply only when the seed
-   membership changes. New neighbors compete conservatively; scoped preferences
+   turn wording, connection to active clusters and the existing embedding.
+   An alternate seed must cover a detail missing from the ranked and visible
+   concepts, memory text and live seeds, and reach a cluster beyond the live
+   starting points. When the lead has a usable embedding, the seed must also
+   match its similarity band or better. The extra bounded walk runs only if
+   such a seed wins a place. A bare continuation skips the walk. Scoped preferences
    and generalizations outside the production pool await ordinary admission.
 4. **Combined** lets an adjacent short follow-up reuse an eligible concept by
    ID, including one outside the new shortlist. Carry requires the same
    session and owner, a gap of at most 15 minutes, compatible context and
    an unchanged, checkable source revision. Missing, large or indirect-only
    evidence sets receive no continuity boost. An explicit correction or topic
-   switch clears the boost. Continuing concepts retain their relative order.
+   switch clears the boost. A bare continuation can preserve the previous
+   order. A turn that supplies its own subject ranks its lead on that turn.
 
 Use the actual reply, saved concept labels and winner reasons to judge whether
 a different selection supplied a missing premise, repeated one, or pulled

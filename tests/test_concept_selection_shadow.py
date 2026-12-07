@@ -1,4 +1,5 @@
 from contextlib import closing
+from dataclasses import replace
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -37,7 +38,7 @@ def test_three_comparisons_and_revision_guard(tmp_path):
     music = _candidate(1, "Enjoys playing piano", .85)
     independent = _candidate(2, "Growing independence playing piano", .75)
     seed1 = _candidate(3, "Enjoys cinema", .9, pinned=True)
-    seed2 = _candidate(4, "Likes piano", .9, pinned=True)
+    seed2 = _candidate(4, "Likes piano lessons", .9, pinned=True)
     neighbor = _candidate(5, "Takes piano lessons only when invited", .6)
     with closing(MemoryStore(path)) as memories:
         host._memory_store = memories
@@ -62,10 +63,19 @@ def test_three_comparisons_and_revision_guard(tmp_path):
             return json.loads(db.execute_fetchone("SELECT receipt FROM concept_selection_shadow "
                                                   "WHERE assistant_id=?", (aid,))[0])
 
-        trial = finish(prompt)
+        trial = finish(prompt + " Before lessons.")
         assert trial["live"] == [1] and trial["ranked"] == [2]
         assert trial["shadow_seeds"] == [4] and trial["shadow_neighbors"] == [5]
         assert trial["seeded"] == [5] and trial["estimated_tokens"] <= trial["budget"]
+        # A seed can match the question without opening a useful new path.
+        with patch("app.core.concepts.concept_view.ConceptView.activated",
+                   side_effect=AssertionError("unexpected extra walk")):
+            for covered in (replace(sample, memory_text="Upcoming piano lessons."),
+                            replace(sample, hot=[7])):
+                result = compare(host, covered, prompt + " Before lessons.", None)
+                assert result["live_seeds"] == result["shadow_seeds"]
+                assert result["seeded"] == result["ranked"]
+                assert not result["extra_walk"]
         telemetry.concept_shadow = _pool([music, independent], [music])
         first = finish(prompt)
         assert first["combined"] == [2]
@@ -87,6 +97,8 @@ def test_three_comparisons_and_revision_guard(tmp_path):
         assert report["turns_with_alternative_seed_choices"] == 1
         assert report["followups_with_reusable_concepts"] == 1
         assert report["examples"][0]["actual_reply"] == "Synthetic reply."
+        assert review(db._get_conn(), version=1)["recorded_turns"] == 0
+        assert review(db._get_conn(), version=2)["receipt_versions"] == {2: 3}
 
 
 def test_cluster_continuity_rechecks_member_source_messages(tmp_path):
@@ -201,3 +213,19 @@ def test_rank_skips_duplicate_evidence_and_respects_budget():
     order, reasons = _select([repeated, exception, expensive], [repeated, exception], 72,
                              {"painting"}, {1: [edge], 2: [edge]}, {7}, {}, set())
     assert order == [2] and reasons == {2: "qualification"}
+
+
+def test_lead_can_change_without_spending_a_selected_boundarys_slot_or_tokens():
+    from app.core.concepts.selection_shadow import _select
+
+    boundary = _candidate(1, "Ask before handling fragile pieces", .8)
+    boundary.payload.kind = "boundary"
+    affordable = _candidate(2, "Packing the vase", .7)
+    expensive = _candidate(3, "Packing the vase for transport", .95)
+    expensive.tokens = 40
+    pool = [boundary, expensive, affordable]
+    chosen = [boundary, affordable]
+    order, _ = _select(pool, chosen, 72, {"packing", "vase", "transport"}, {}, set(), {}, set())
+    assert order == [2, 1]
+    order, _ = _select(pool, [boundary], 36, {"packing"}, {}, set(), {}, set())
+    assert order == [1]

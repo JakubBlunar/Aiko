@@ -15,6 +15,7 @@ from app.core.session.context_budget_selector import ContextCandidate
 from app.llm.token_utils import estimate_tokens
 
 
+RECEIPT_VERSION = 2
 _RESET = re.compile(r"\b(?:actually|correction|i meant|instead|different (?:topic|story)|"
                     r"changing (?:the )?subject|anyway|new question|no longer|"
                     r"(?:that|which) reminds me|speaking of|by the way)\b", re.I)
@@ -62,7 +63,7 @@ def _roots(edges):
 
 
 def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, memory_terms=(), *,
-            primed=(), carry=()):
+            primed=(), carry=(), similarity=None, bare=False):
     """Keep the live flex slot/token envelope; compare marginal benefit after each pick."""
     picked = []
     reasons = {}
@@ -77,10 +78,17 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
                                        terms & _anchors(c.payload.label),
                                        bool(_QUALIFIER.search(c.payload.label)))
                  for c in pool if not c.pinned}
+    reserved = sum(c.tokens for c in chosen if c.payload.concept_id in protected)
+    carry_order = {cid: -index for index, cid in enumerate(carry)}
+    # Compare like with like. Legacy concepts can lack a usable label vector.
+    use_vectors = similarity and all(similarity.get(cid) is not None for cid in remaining)
     while remaining and len(picked) < len(chosen):
         ranked = []
         for cid, (candidate, roots, anchors, qualified) in remaining.items():
             if candidate.tokens > budget:
+                continue
+            if cid not in protected and (candidate.tokens > budget - reserved
+                                         or len(chosen) - len(picked) <= len(protected)):
                 continue
             matched = scopes.get(cid) == "matched"
             qualifier = bool(anchors and qualified)
@@ -94,8 +102,13 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
                       else "graph" if cid in primed else "relevance")
             # A bare continuation is the one place an unchanged previous pick can
             # win without a repeated topic word. Break close ties by stable ID.
-            rank = (cid in protected, special, len(anchors - covered_words), cid in carry,
-                    cid in primed, candidate.relevance, -cid)
+            # Reserve room for boundaries; their membership doesn't establish the subject.
+            lead = ()
+            if not picked:
+                lead = (similarity[cid] if use_vectors else 0, len(anchors))
+            continuity = (bare and cid in carry, carry_order.get(cid, 0) if bare else 0)
+            rank = (continuity, lead, special, len(anchors - covered_words),
+                    cid in carry, cid in primed, candidate.relevance, -cid)
             ranked.append((rank, candidate, roots, anchors, reason))
         if not ranked:
             break
@@ -106,8 +119,57 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
         covered.update(roots)
         covered_words.update(anchors)
         budget -= best.tokens
+        if cid in protected:
+            protected.remove(cid)
+            reserved -= best.tokens
         del remaining[cid]
     return picked, reasons
+
+
+def _graph_seeds(sample, terms, memory_terms, ranked, by_id, evidence, affinity):
+    """Spend a second walk only on a topical seed with a new reachable cluster."""
+    seeds = list(sample.seeds)
+    if not seeds or sample.activation_limit <= 0 or not any(
+        not c.pinned and c.payload.kind != "boundary" and c.tokens > 0 for c in sample.chosen
+    ):
+        return seeds, "no_search_capacity"
+    covered = set(memory_terms)
+    for cid in set(ranked) | sample.visible:
+        if cid in by_id:
+            covered.update(_anchors(by_id[cid].payload.label))
+    hot = set(map(str, sample.hot))
+    reached = hot.copy()
+    live = [c for c in sample.seed_candidates if c.concept_id in seeds]
+
+    def clusters(c):
+        return {key for kind, key in _roots(evidence.get(c.concept_id, ())) if kind == "cluster"}
+
+    for c in live:
+        covered.update(_anchors(c.label))
+        reached.update(clusters(c))
+    missing = terms - covered
+    if not missing:
+        return seeds, "no_uncovered_detail"
+    # A side detail can have its own cluster and still take us away from the turn.
+    lead = affinity(by_id[ranked[0]].payload) if ranked else None
+    alternatives = [c for c in sample.seed_candidates if c.concept_id not in seeds
+                    and missing & _anchors(c.label) and clusters(c) - reached]
+    if not alternatives:
+        return seeds, "no_better_linked_seed"
+    if lead is not None:
+        alternatives = [c for c in alternatives if (score := affinity(c)) is not None
+                        and score >= lead]
+        if not alternatives:
+            return seeds, "weaker_topic_match"
+
+    def seed_key(c):
+        return (-len(terms & _anchors(c.label)), -len(clusters(c) & hot),
+                -(affinity(c) or 0.), c.concept_id)
+
+    proposed = [c.concept_id for c in sorted(live + alternatives, key=seed_key)[:len(seeds)]]
+    if len(proposed) == len(seeds) and set(proposed) != set(seeds):
+        return proposed, "uncovered_seed_detail"
+    return seeds, "no_better_linked_seed"
 
 
 def compare(host, sample, text, previous):
@@ -118,17 +180,29 @@ def compare(host, sample, text, previous):
     evidence = view.selection_evidence(set(by_id) | {c.concept_id for c in sample.seed_candidates})
     chosen = [c for c in sample.chosen if not c.pinned]
     budget = sum(c.tokens for c in chosen)
-    hot = set(map(str, sample.hot))
+    candidates = [c for c in pool if c.pinned or c.relevance >= sample.minimum]
+    similarities = {}
 
-    def seed_key(c):
-        clusters = {i for kind, i in _roots(evidence.get(c.concept_id, ())) if kind == "cluster"}
-        similarity = vector_cosine(sample.embedding, c.embedding)
-        return (-len(clusters & hot), -len(terms & _anchors(c.label)),
-                -round(similarity or 0., 1), c.concept_id)
+    def affinity(c):
+        if c.concept_id not in similarities:
+            score = vector_cosine(sample.embedding, c.embedding)
+            similarities[c.concept_id] = round(score, 1) if score is not None else None
+        return similarities[c.concept_id]
 
-    seeds = [c.concept_id for c in sorted(sample.seed_candidates, key=seed_key)[:len(sample.seeds)]]
+    for candidate in candidates:
+        affinity(candidate.payload)
+    memory_terms = _anchors(sample.memory_text)
+    args = (chosen, budget, terms, evidence, sample.memory_ids, sample.scope_states,
+            sample.visible, memory_terms)
+    ranked, rank_why = _select(candidates, *args, similarity=similarities)
+    bare = bool(_BARE.fullmatch(text.strip()))
+    if bare:
+        seeds, walk_reason = sample.seeds, "continuation"
+    else:
+        seeds, walk_reason = _graph_seeds(sample, terms, memory_terms, ranked, by_id,
+                                          evidence, affinity)
     neighbors = list(sample.neighbors)
-    expanded = set(seeds) != set(sample.seeds) and sample.activation_limit > 0
+    expanded = walk_reason == "uncovered_seed_detail"
     if expanded:
         pinned_ids = {c.payload.concept_id for c in pool if c.pinned}
         exclude = pinned_ids | set(sample.seeds) | set(seeds)
@@ -136,7 +210,6 @@ def compare(host, sample, text, previous):
             sample.hot, seed_concept_ids=seeds, limit=sample.activation_limit)
             if c.concept_id not in exclude]
     previous = previous or {}
-    bare = bool(_BARE.fullmatch(text.strip()))
     compat = bool(previous and not _RESET.search(text) and (bare or _REFERENCE.search(text))
                   and len(text.split()) <= 14
                   and not (sample.contexts and previous.get("contexts")
@@ -165,6 +238,8 @@ def compare(host, sample, text, previous):
         extras = [c for c in extras if c.payload.concept_id in allowed]
         evidence.update(view.selection_evidence(c.payload.concept_id for c in extras))
     by_id.update((c.payload.concept_id, c) for c in extras)
+    for c in extras:
+        affinity(c.payload)
     revisions = {}
 
     def revision(cid):
@@ -175,19 +250,19 @@ def compare(host, sample, text, previous):
     carry = [cid for cid in prior if cid in by_id
              and sample.scope_states.get(cid, "matched") == "matched" and revision(cid)
              and previous.get("revisions", {}).get(str(cid)) == revision(cid)]
-    candidates = [c for c in pool if c.pinned or c.relevance >= sample.minimum]
-    args = (chosen, budget, terms, evidence, sample.memory_ids, sample.scope_states,
-            sample.visible, _anchors(sample.memory_text))
-    ranked, rank_why = _select(candidates, *args)
     primed = set(neighbors) - set(sample.neighbors)
-    seeded_pool = [c for c in candidates if c.order < 2000 or c.payload.concept_id in neighbors]
+    boundaries = {c.payload.concept_id for c in chosen if c.payload.kind == "boundary"}
+    seeded_pool = [c for c in candidates if not expanded or c.order < 2000
+                   or c.payload.concept_id in neighbors or c.payload.concept_id in boundaries]
     seeded_pool += [c for c in extras if c.payload.concept_id in primed]
-    seeded, seed_why = _select(seeded_pool, *args, primed=primed)
-    seeded_ids = {c.payload.concept_id for c in seeded_pool}
-    combined, why = _select(seeded_pool + [by_id[i] for i in carry if i not in seeded_ids],
-                            *args, primed=primed, carry=carry)
-    # Keep continuing lines in prior order only when the old evidence is still current.
-    combined = [i for i in carry if i in combined] + [i for i in combined if i not in carry]
+    seeded, seed_why = (_select(seeded_pool, *args, primed=primed, similarity=similarities)
+                        if expanded else (ranked, rank_why))
+    combined, why = seeded, seed_why
+    if carry:
+        seeded_ids = {c.payload.concept_id for c in seeded_pool}
+        combined, why = _select(seeded_pool + [by_id[i] for i in carry if i not in seeded_ids],
+                                *args, primed=primed, carry=carry, similarity=similarities,
+                                bare=bare)
     live = [c.payload.concept_id for c in chosen]
     review_ids = set(live + ranked + seeded + combined)
     prefixes = {}
@@ -200,11 +275,13 @@ def compare(host, sample, text, previous):
                 count += 1
             prefixes[name] = count
     return {
-        "version": 1, "owner": sample.owner, "live": live, "visible": sorted(sample.visible),
+        "version": RECEIPT_VERSION, "owner": sample.owner, "live": live,
+        "visible": sorted(sample.visible),
         "ranked": ranked, "seeded": seeded, "combined": combined,
         "reasons": [rank_why, seed_why, why], "pool_size": len(pool),
         "seed_candidates": len(sample.seed_candidates),
         "live_seeds": sample.seeds, "shadow_seeds": seeds, "extra_walk": expanded,
+        "walk_reason": walk_reason,
         "live_neighbors": sample.neighbors, "shadow_neighbors": neighbors,
         "eligible_carry": carry, "follow_up": compat, "contexts": sorted(sample.contexts),
         "carry_examined": prior, "unadmitted_neighbors": sorted(set(neighbors) - set(by_id)),
@@ -232,7 +309,7 @@ def record_completed(host, telemetry, user_id, assistant_id, text):
         return
     if sample is None:
         status = (getattr(telemetry, "concepts_surfaced", {}) or {}).get("reason") or "no_pool"
-        _save(db, assistant_id, user_id, {"version": 1, "skipped": status})
+        _save(db, assistant_id, user_id, {"version": RECEIPT_VERSION, "skipped": status})
         return
     prev = db.get_messages_before(session, before_id=user_id, limit=1)
     previous = None
@@ -244,7 +321,7 @@ def record_completed(host, telemetry, user_id, assistant_id, text):
                                     "WHERE assistant_id = ?", (prev[0].id,))
         if entry:
             previous = json.loads(entry[0])
-            if previous.get("owner") != sample.owner:
+            if previous.get("owner") != sample.owner or previous.get("version") != RECEIPT_VERSION:
                 previous = None
     start = time.perf_counter()
     receipt = compare(host, sample, text, previous)

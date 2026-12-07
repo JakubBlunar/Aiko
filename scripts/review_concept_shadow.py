@@ -8,12 +8,13 @@ import sqlite3
 from statistics import median
 
 
-def review(db, *, limit=100, examples=5, session=None):
+def review(db, *, limit=100, examples=5, session=None, version=None):
     rows = db.execute(
         "SELECT s.assistant_id, s.receipt, u.id, u.content, a.content, a.created_at "
         "FROM concept_selection_shadow s JOIN messages a ON s.assistant_id=a.id "
         "JOIN messages u ON s.user_message_id=u.id WHERE (? IS NULL OR a.session_id=?) "
-        "ORDER BY a.id DESC LIMIT ?", (session, session, limit),
+        "AND (? IS NULL OR json_extract(s.receipt, '$.version')=?) "
+        "ORDER BY a.id DESC LIMIT ?", (session, session, version, version, limit),
     ).fetchall()
     changes = {name: 0 for name in ("ranking", "seeding", "continuity")}
     cases = []
@@ -26,8 +27,11 @@ def review(db, *, limit=100, examples=5, session=None):
     prefix_comparison = Counter()
     skipped = Counter()
     membership = Counter()
+    versions = Counter()
+    walk_reasons = Counter()
     for aid, raw, uid, question, reply, stamp in rows:
         rec = json.loads(raw)
+        versions[rec["version"]] += 1
         if "skipped" in rec:
             skipped[rec["skipped"]] += 1
             continue
@@ -39,6 +43,8 @@ def review(db, *, limit=100, examples=5, session=None):
                 changed.append(name)
                 membership[name] += set(old) != set(new)
         walks += rec["extra_walk"]
+        if "walk_reason" in rec:
+            walk_reasons[rec["walk_reason"]] += 1
         seed_choices += 0 < len(rec["live_seeds"]) < rec["seed_candidates"]
         compatible += rec["follow_up"]
         retained += bool(rec["eligible_carry"])
@@ -57,7 +63,8 @@ def review(db, *, limit=100, examples=5, session=None):
                          "actual_reply": reply, **rec}
     return {"recorded_turns": len(rows), "compared_turns": len(elapsed), "skipped": dict(skipped),
             "changed_order_or_membership": changes, "changed_membership": dict(membership),
-            "alternate_graph_walks": walks,
+            "alternate_graph_walks": walks, "walk_reasons": dict(walk_reasons),
+            "receipt_versions": dict(versions),
             "turns_with_alternative_seed_choices": seed_choices,
             "compatible_followups": compatible, "followups_with_reusable_concepts": retained,
             "adjacent_turn_leading_flex_ids_vs_live": dict(prefix_comparison),
@@ -71,6 +78,7 @@ def main():
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--examples", type=int, default=5)
     parser.add_argument("--session")
+    parser.add_argument("--version", type=int, help="Compare one shadow policy version only.")
     args = parser.parse_args()
     uri = args.db.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db:
@@ -78,7 +86,7 @@ def main():
         if not table.fetchone():
             parser.exit(message="No shadow records yet. Start the updated backend first.\n")
         result = review(db, limit=max(1, min(args.limit, 512)), examples=max(0, args.examples),
-                        session=args.session)
+                        session=args.session, version=args.version)
     print(json.dumps(result, indent=2, ensure_ascii=True))
 
 
