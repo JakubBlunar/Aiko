@@ -799,6 +799,99 @@ checks waiting, one initial-letter clue, a direct answer, changing the request
 twice and following the speaker back to their walk. The credit check uses the
 original messages still in the same chat.
 
+## K117. Let what matters to Aiko shape how a moment feels
+
+**First replay completed. Keep the worker offline.** The private appraisal and
+concepts alone each produced 9 clear replies out of 24. Across both seeds Aiko
+welcomed a reading she had asked to keep private, and the appraiser attempted
+a hint on every turn. A smaller replay should test whether the latest message
+changes a specific stake. [Comparison and actual replies](../reviews/k117-feeling-replay.md)
+
+Aiko has spent a week choosing
+a final line for a poem. You say, “I read it out at lunch.” If she offered it for
+the reading, she might be pleased and curious which line stayed with people. If
+she had asked to keep the draft between you, the same words could leave her
+uneasy. If you meant a different poem, that clarification should change her
+reading. Her general love of sharing finished writing fits all three conversations.
+What changes is whose work it was, what she wanted for it, and what actually happened.
+
+### What the current system can supply
+
+| Question | Existing owner and useful limit |
+| --- | --- |
+| What tends to move her? | L13 already synthesizes first-person `affective` concepts with `subject=aiko` from recurring topics and affect-stamped self-memories. The feeling's direction lives in the concept text. Her topic sampler reads her emitted reaction, so its evidence can reflect how she presented herself. [Aiko's proposer](../../app/core/concepts/proposers/affective_aiko.py) · [Post-turn sampler](../../app/core/session/post_turn_helpers_mixin.py) |
+| What mood is she carrying? | Valence and arousal persist and decay. They can color how strongly a moment lands. A mood reading alone leaves the object and reason unknown. [Affect state](../../app/core/affect/affect_state.py) |
+| What particular feeling has lasted? | K57/K104 already track a bounded set of directed episodes with a cause, intensity, decay and resolution. The session renderer can acknowledge a cause, consume a thaw and select mixed feelings. Calling that renderer to inspect state can therefore change it. [Episode state](../../app/core/affect/emotion_episodes.py) · [Session renderer](../../app/core/session/inner_life_part3.py) |
+| What can she work out in conversation already? | The existing concern reader distinguishes an unrelated update, a partial test and a resolved worry. The ritual and music pilots also distinguish her stake from yours. These are the baseline for any worker. [Concern reader](../../app/core/conversation/opinion_read.py) · [K110](#k110-enjoy-someone-elses-win-while-keeping-her-own-pick) · [K112](#k112-miss-a-small-ritual-inside-a-welcome-change) |
+
+### Work to pick up later
+
+1. **Compare the existing reply with a private interpretation of the event.**
+   Before seeing model output, label paired fictional exchanges for the experiencer,
+   the object, the event, Aiko's stake and what remains uncertain. Read the last few
+   dated messages with speaker IDs and, where relevant, a small selection of Aiko's
+   own supported concepts through a scoped consumer diet. An explicit choice or
+   request earlier in this chat is enough to establish a stake even if she has no
+   matching concept yet. Ask what changed for her and why. Valid results include
+   no particular feeling, uncertainty, or two compatible feelings. Keep confidence
+   in the interpretation separate from intensity. Record the source message IDs
+   and concept revisions so another reader can check the answer.
+   [ConceptView](../../app/core/concepts/concept_view.py)
+
+2. **Trial an event-driven worker in shadow if the comparison earns it.**
+   Use a new, completed exchange that bears on a known stake or revises an open
+   cause. Sample ordinary no-trigger turns offline to check what the gate misses.
+   On the first reply the chat model already has the conversation. A background
+   result becomes eligible on a later relevant turn. For the comparison, freeze
+   both arms just before the reply being judged so the worker cannot read that
+   reply as evidence. Coalesce rapid turns, key work to the session and source
+   revision, discard late or superseded results, and back off on failure. Use the
+   existing worker budget and priority gate. In-flight model calls occupy the
+   shared GPU even after a more urgent turn arrives. Track calls, skipped work
+   and foreground delay. Silence and reconnect should generate zero new calls.
+   The shadow run writes diagnostics only. [Worker scheduler](../../app/core/proactive/idle_worker_scheduler.py)
+   · [Shared LLM gate](../../app/llm/llm_gate.py)
+
+3. **Try carryover and expression separately.** First try one optional, turn-local
+   hint on the next matching turn. Compare it with the same conversation without
+   the hint. Aiko can sound curious, ask which poem was read, or follow a new
+   subject. Saying “I feel…” is only one possible response. Keep lower prompt
+   tiers stable and use the existing stance and expression controls. Where an
+   interpretation fits a supported directed episode, reuse its cause identity,
+   decay and resolution. Pride in a piece of work or worry about the paper
+   tearing can stay with the work. Test an ephemeral hint before extending the
+   episode vocabulary. A clarification updates the affected cause, while unrelated
+   praise can be enjoyed on its own. [K104](#k104-cause-specific-feelings-and-mixed-emotions)
+
+4. **Review learning only after the transient behavior works.** Keep L13 as the
+   owner of durable tendencies. A proposed feeling, the generated reply, its
+   reaction tag and a summary of that reply all trace back to the same occasion.
+   Record that lineage before enabling any feedback into synthesis or its sampler.
+   Look for independent occasions, including ones where the same topic landed
+   differently. Aiko choosing to share a later *finished* poem may narrow a
+   pattern to finished work. One uncomfortable reading establishes very little
+   about how she feels about poetry. Editing or deleting a premise should remove
+   its support. [Independent evidence](concepts.md#l49-independent-evidence-and-protection-against-self-confirmation)
+   · [Dependency revision](concepts.md#l52-dependency-aware-revision-and-retraction)
+
+### First replay and decision
+
+| Change one thing | What to check in the interpretation and the next reply |
+| --- | --- |
+| Invited reading / private draft / someone else's poem | Same words, different stake. Credit the right author. Accept several plausible reactions or an open question. |
+| “I might read it” / “I read it” / “I meant my own poem” | Distinguish anticipation from an event. A correction releases the misplaced concern. A resent turn does not strengthen it. |
+| The user says they feel embarrassed / Aiko previously said sharing drafts makes her uneasy | Keep the user's self-report with them. Allow empathy without assigning their feeling to Aiko. |
+| The user leaves for work, declines an invitation, or changes the subject | Let the exchange move on without a grievance, a demand for reassurance, or an unsolicited revisit. |
+| A fresh setting, such as a repaired instrument being played in public | Test transfer and a mixed response, such as delight that it plays and uncertainty about how well it will hold up. |
+
+First deliverable: a blinded comparison of ordinary replies, replies with relevant
+concepts alone, and replies with the proposed interpretation. Grade source fidelity,
+ownership, proportionality, appropriate silence and revision separately from fluency.
+Count eligible turns, abstentions, missed changes, and mistaken carryover. Keep
+the feature in shadow if it mainly increases emotion words, repeats a feeling after
+the conversation moves on, or brings no clear benefit over concepts alone.
+Ordinary-use review and foreground latency are later gates for enabling it.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).
