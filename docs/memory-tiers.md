@@ -393,6 +393,9 @@ The Memory tab grew:
   `/api/memories/counts`. Filtering by tier doesn't change the
   counts.
 - A **revival % readout** that appears when `revival_score > 0.05`.
+- Rows with saved web evidence show **Research links** and **Fact-check
+  citations** separately. Expand either to see the recorded links and available
+  excerpts. The fact-check section uses the sources selected by the checker.
 
 State lives in `useAssistantStore.memoryView`
 (`web/src/store.ts`); the new fields are `tierFilter` and `counts`,

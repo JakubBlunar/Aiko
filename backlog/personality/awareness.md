@@ -12,9 +12,11 @@ audit](shipped/audit-2026-10-24.md).
 **Implemented / available:** Knowledge/curiosity findings already retain source metadata; Diary
 UI/tool expose research sources.
 
-**Remaining:** Carry usable citation provenance through fact-check rewrites and remaining
-tool/document writers; add the general Memory-tab source badge/link. Metadata existence is not
-end-to-end citation coverage.
+The general Memory tab now shows recorded web research links and citations from the
+fact-check receipt. A cited search result can be expanded to inspect its excerpt.
+
+**Remaining:** Review citation coverage for tool and document writers and older memories
+without source receipts.
 
 [Implemented slice](shipped/audit-2026-10-24.md#awareness-f4).
 

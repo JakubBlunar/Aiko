@@ -4,6 +4,7 @@ import type { Memory } from "../../types";
 import { stripJournalPrefix, type JournalBadge } from "../../lib/journalText";
 import { formatClock, formatDayHeading } from "../../lib/time";
 import { Section } from "./SettingsSection";
+import { ResearchSources } from "./memory/ResearchSources";
 
 const DIARY_PAGE_SIZE = 30;
 
@@ -52,66 +53,6 @@ function kindBadge(kind: string): { label: string; cls: string } | null {
     return { label: "research", cls: "bg-teal-500/20 text-teal-200" };
   }
   return null;
-}
-
-function sourceHref(url: string): string | undefined {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function ResearchSources({ metadata }: { metadata: Memory["metadata"] }) {
-  const evidence = Array.isArray(metadata?.research_evidence) ? metadata.research_evidence : [];
-  const sources: Array<{ title: string; url: string; snippet: string }> = [];
-  for (const raw of evidence) {
-    if (!raw || typeof raw !== "object") continue;
-    const item = raw as Record<string, unknown>;
-    const title = typeof item.title === "string" ? item.title : "";
-    const url = typeof item.url === "string" ? item.url : "";
-    const snippet = typeof item.snippet === "string" ? item.snippet : "";
-    if (title || url || snippet) sources.push({ title, url, snippet });
-  }
-  const urls = Array.isArray(metadata?.source_urls) ? metadata.source_urls : [];
-  for (const url of urls) {
-    if (typeof url === "string" && url && !sources.some((source) => source.url === url)) {
-      sources.push({ title: "", url, snippet: "" });
-    }
-  }
-  return (
-    <details className="mt-2 text-[11px] text-ink-100/65">
-      <summary className="cursor-pointer">Research sources ({sources.length})</summary>
-      <p className="mt-1">
-        {evidence.length > 0 || metadata?.evidence_type === "search_excerpt"
-          ? "Search excerpts only — not verified full pages."
-          : "Saved source links; no search excerpts recorded."}
-      </p>
-      {sources.length === 0 ? <p>No source details recorded.</p> : (
-        <ul className="mt-1 space-y-2">
-          {sources.map((source, index) => {
-            const href = sourceHref(source.url);
-            return (
-              <li key={index} className="break-words">
-                {source.title ? <p className="font-medium">{source.title}</p> : null}
-                {source.url ? (
-                  href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
-                      {source.url}
-                    </a>
-                  ) : <p>{source.url}</p>
-                ) : null}
-                {source.snippet ? (
-                  <blockquote className="mt-0.5 whitespace-pre-wrap">{source.snippet}</blockquote>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </details>
-  );
 }
 
 export function DiaryEntry({ entry }: { entry: Memory }) {

@@ -5,6 +5,7 @@ import { stripJournalPrefix } from "../../lib/journalText";
 import { Section } from "./SettingsSection";
 import { KnowledgeGapsPanel } from "./memory/KnowledgeGapsPanel";
 import { KnowledgePanel } from "./memory/KnowledgePanel";
+import { MemorySources } from "./memory/ResearchSources";
 import { MemoryConflictsPanel } from "./memory/MemoryConflictsPanel";
 import { BeliefsPanel } from "./memory/BeliefsPanel";
 import { CuesPanel } from "./memory/CuesPanel";
@@ -567,6 +568,7 @@ export function MemoryTab({
                           </p>
                         );
                       })()}
+                      <MemorySources metadata={memory.metadata} />
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-wide text-ink-100/40">
                         <span className="rounded bg-white/5 px-1.5 py-0.5 text-ink-100/60">
                           {memory.kind}
