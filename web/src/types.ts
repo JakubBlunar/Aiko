@@ -2575,6 +2575,7 @@ export type WsServerEvent =
     }
   | { type: "session_changed"; session: string }
   | { type: "history_cleared"; session: string }
+  | { type: "walkthrough_changed"; session: string }
   | { type: "status"; message: string; session?: string }
   | { type: "error"; message: string; session?: string }
   | { type: "memory_added"; memory: Memory }

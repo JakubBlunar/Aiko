@@ -20,6 +20,7 @@ from app.core.memory.diary_journal import journal_metadata
 from app.core.infra import timephrase
 from app.core.conversation.comparison_report import ComparisonReport
 from app.core.conversation.hidden_pick import choose_hidden_option, hidden_pick_reply
+from app.core.conversation.walkthrough import turn as walkthrough_turn
 from app.core.conversation.story_reply import read_story
 from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
@@ -788,11 +789,22 @@ class TurnRunner:
                 tool_usage = tool_usage.merge(usage)
             return pick
 
-        pick_reply = hidden_pick_reply(
+        step_reply, repeated_step = walkthrough_turn(
+            self._db, session_key, outcome.user_message_id, cleaned_user)
+        if repeated_step:
+            prior = self._db.execute_fetchone(
+                "SELECT m.id,m.content FROM turn_outcomes o JOIN messages m "
+                "ON m.id=o.assistant_message_id WHERE o.session_id=? AND o.user_message_id=? "
+                "ORDER BY m.id DESC LIMIT 1", (session_key, outcome.user_message_id))
+            if prior:
+                return TurnResult(text=prior[1], reaction="neutral", assistant_message_id=prior[0],
+                                  telemetry=telemetry)
+            on_tts_chunk = None
+        fixed_reply = step_reply or hidden_pick_reply(
             self._db, session_key, outcome.user_message_id, (user_text or "").strip(), messages,
             choose_private_ballot,
         )
-        if not pick_reply and self._tool_registry is not None and len(self._tool_registry) > 0:
+        if not fixed_reply and self._tool_registry is not None and len(self._tool_registry) > 0:
             decision_reason = (telemetry.concepts_surfaced.get("reason", "")
                                if telemetry.decision_reply else "")
             gate_decision = self._gate_tool_pass(cleaned_user, messages,
@@ -869,10 +881,10 @@ class TurnRunner:
         searched = any(m.get("role") == "tool" and m.get("name") == "web_search" for m in messages)
         # A dispatched tool may have supplied newer evidence or performed
         # another requested action. Let the model report its result normally.
-        decision_reply = pick_reply or telemetry.decision_reply
-        if pick_reply:
-            telemetry.practical_reply_kind = "hidden_pick"
-        if (tool_calls and not pick_reply) or not isinstance(decision_reply, str):
+        decision_reply = fixed_reply or telemetry.decision_reply
+        if fixed_reply:
+            telemetry.practical_reply_kind = "walkthrough" if step_reply else "hidden_pick"
+        if (tool_calls and not fixed_reply) or not isinstance(decision_reply, str):
             decision_reply = ""
         sources = getattr(telemetry, "lookup_sources", None)
         report_lookup = (lookup_report(messages, sources)

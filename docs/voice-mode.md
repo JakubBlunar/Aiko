@@ -21,6 +21,18 @@ engines. Matching is case-sensitive and uses the longest whole name. A full
 name can take precedence over a first name. Chat history, copied replies and
 memories keep the written spelling.
 
+## Following a numbered list
+
+Paste a numbered list in chat and select **Read one step at a time**, or ask Aiko to
+walk you through a recipe and paste the steps when she asks. Start at 1 and put
+each step on its own line. Aiko reads the first line and waits. Say **Next**,
+**Again**, **Back**, or **End walkthrough**, or use the buttons on the current step.
+The card also works with voice off.
+
+You can ask about a quantity or a particular step, or stop to talk about something
+else. Your place stays in that chat. Reconnecting restores the card silently.
+Repeated delivery of the same navigation tap reads the new step once.
+
 ## Why client-owned audio?
 
 The original prototype captured the microphone and played TTS on the

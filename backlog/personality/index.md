@@ -652,7 +652,7 @@ latest measured delays, completed checks and storage counts.
 
 - [IM9](immersion.md#im9-teach-aiko-how-to-say-a-name) — **implemented**.
   Preview and save how Aiko says a name while preserving its written spelling.
-- [IM10](immersion.md#im10-keep-my-place-while-my-hands-are-busy) — **open**.
+- [IM10](immersion.md#im10-keep-my-place-while-my-hands-are-busy) — **implemented**.
   Follow a supplied list by voice and keep the current step through questions and interruptions.
 - [IM11](immersion.md#im11-pick-separately-and-reveal-together) — **implemented chat pilot**.
   Commit Aiko's favorite and her reason before revealing both participants' picks.

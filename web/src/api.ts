@@ -183,7 +183,19 @@ async function jsonFetch<T>(input: RequestInfo, init?: RequestInit): Promise<T> 
   return (await response.json()) as T;
 }
 
+export type WalkthroughCard = {
+  opening_id: number; version: number; step: number; total: number; line: string;
+};
+export type WalkthroughAction = "back" | "again" | "next" | "end";
+
 export const api = {
+  walkthrough: (session: string) =>
+    jsonFetch<WalkthroughCard | null>(`/api/sessions/${encodeURIComponent(session)}/walkthrough`),
+  navigateWalkthrough: (session: string, card: WalkthroughCard, action: WalkthroughAction) =>
+    jsonFetch<WalkthroughCard | null>(`/api/sessions/${encodeURIComponent(session)}/walkthrough`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ opening_id: card.opening_id, version: card.version, action }),
+    }),
   pronunciations: () => jsonFetch<Record<string, string>>("/api/voice/pronunciations"),
   savePronunciation: (name: string, spoken: string) =>
     jsonFetch<Record<string, string>>("/api/voice/pronunciations", { method: "PUT",

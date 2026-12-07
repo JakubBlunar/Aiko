@@ -95,6 +95,17 @@ CREATE TABLE IF NOT EXISTS messages (
     attachments TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
+CREATE TABLE IF NOT EXISTS walkthroughs (
+    session_id TEXT PRIMARY KEY,
+    opening_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    opening_text TEXT NOT NULL,
+    steps TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    active INTEGER NOT NULL,
+    last_message INTEGER NOT NULL,
+    last_reply TEXT NOT NULL
+);
 -- The current independent-choice round for this chat. Removing its opening
 -- removes its private ballot. Removing the vote makes the same ballot sealed again.
 CREATE TABLE IF NOT EXISTS hidden_picks (

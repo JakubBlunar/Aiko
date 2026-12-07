@@ -31,6 +31,7 @@ from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
 from app.core.conversation.word_finding import word_finding
 from app.core.conversation.noticing_walk import noticing_walk
+from app.core.conversation.walkthrough import question as walkthrough_question
 from app.core.conversation.consideration import CHOICE_GUIDANCE, LIMIT_GUIDANCE, check_consideration
 from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.practical_answer import PracticalAnswer
@@ -3928,8 +3929,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         recent_users = tuple(islice((m.content for m in reversed(history_msgs)
                                     if m.role == "user"), 5))
         previous_user = recent_users[0] if recent_users else ""
-        practical = check_feasibility(user_text, recent_users)
-        practical_kind = "plan_feasibility"
+        practical = walkthrough_question(self._db, session_key, user_text)
+        practical_kind = "walkthrough_question"
+        if not practical.guidance:
+            practical = check_feasibility(user_text, recent_users)
+            practical_kind = "plan_feasibility"
         if not practical.guidance and support_answer is not None:
             practical, practical_kind = support_answer, "support_outcome"
         if not practical.guidance:

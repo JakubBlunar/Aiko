@@ -137,6 +137,14 @@ def sanitize_user_text(text: str) -> str:
     if not cleaned:
         return ""
 
+    # A pasted walkthrough is source material. Keep its numbered lines and
+    # measurements (e.g. 1/2 or 180°C) intact for retry, history and reading.
+    if "\n" in cleaned:
+        from app.core.conversation.walkthrough import list_layout
+
+        if list_layout(cleaned):
+            return sanitize_assistant_text(cleaned)
+
     cleaned = _EMOJI_RE.sub(" ", cleaned)
 
     out_chars: list[str] = []

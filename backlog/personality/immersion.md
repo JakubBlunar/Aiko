@@ -309,16 +309,17 @@ and reopens chat history to check the written sentence.
 
 ## IM10. Keep my place while my hands are busy
 
-**Open.** “Walk me through this recipe while I cook.” Start with a numbered list the
+**Implemented.** “Walk me through this recipe while I cook.” Start with a numbered list the
 user pastes. Aiko reads one step and waits. “Again” repeats it, “back” revisits the
 previous step and “next” advances. Show the current line and its number so the user
 can also take over by tapping. A question like “Was that one teaspoon or two?” should
 get an answer from the list while the user's place stays put.
 
-**First check.** Use a four-step recipe with different amounts of the same ingredient.
-At step two, ask about its quantity, repeat the line, then disconnect. On return the
-card should still show step two and wait for input. Deliver the same “next” event
-twice and check that Aiko reads step three once. [Voice ownership and playback](../../docs/voice-mode.md)
+**Replay.** In a four-step recipe Aiko read the second step's sugar quantity, repeated
+the line, and followed a concert-ticket story. After reopening the database the card
+still showed step two. Delivering the same Next tap twice produced one spoken line
+for step three. [Walkthrough replay](../../scripts/walkthrough_replay.py) ·
+[Using a numbered list](../../docs/voice-mode.md#following-a-numbered-list)
 
 ## IM11. Pick separately and reveal together
 

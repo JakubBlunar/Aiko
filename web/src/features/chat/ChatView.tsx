@@ -19,6 +19,7 @@ import { MessageBubble } from "./MessageBubble";
 import { streamRepinSignature } from "./streamRepin";
 import { ToolActivityStrip } from "./ToolActivityStrip";
 import { VoiceStrip } from "./VoiceStrip";
+import { Walkthrough } from "./Walkthrough";
 
 interface ChatViewProps {
   send: (cmd: WsClientCommand) => void;
@@ -412,8 +413,8 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
     void api.deleteAttachment(ref.rel_path).catch(() => undefined);
   }, []);
 
-  const handleSend = () => {
-    const text = draft.trim();
+  const handleSend = () => sendDraft(draft.trim());
+  const sendDraft = (text: string) => {
     // H25: an attachment is a message. Holding a photo up without saying
     // anything is a normal thing to do, and requiring a caption forced
     // people to type "look" before they could share one.
@@ -571,6 +572,8 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
           component returns null otherwise so the chat layout stays
           unchanged when nothing is running. */}
       <WorkStatusStrip />
+      <Walkthrough key={sessionKey} session={sessionKey} connected={connectionStatus === "connected"}
+        talking={turnInProgress} lastMessage={messages.at(-1)?.backendId} />
 
       <div className="flex min-h-0 flex-1 flex-col">
         {messages.length === 0 ? (
@@ -639,6 +642,11 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
             error={attachError}
             onRemove={removeAttachment}
           />
+          {/^1[.)]\s/.test(draft.trim()) && !pendingAttachments.length &&
+            <button type="button" className="mb-1 rounded border border-white/15 px-2 py-1 text-xs"
+              disabled={turnInProgress || connectionStatus !== "connected"}
+              onClick={() => sendDraft("Walk me through this list.\n" + draft.trim())}>
+              Read one step at a time</button>}
           <input
             ref={fileInputRef}
             type="file"

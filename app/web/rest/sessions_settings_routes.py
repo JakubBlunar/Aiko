@@ -45,7 +45,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     provider_usage_routes.register(app, session)
     message_history_routes.register(app, session, hub)
     archive_routes.register(app, session)
-    from app.web.rest import plugin_routes, pronunciation_routes
+    from app.web.rest import plugin_routes, pronunciation_routes, walkthrough_routes
+    walkthrough_routes.register(app, session, hub)
     pronunciation_routes.register(app, session)
     plugin_routes.register(app, session, hub)
 

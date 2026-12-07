@@ -227,6 +227,9 @@ export function useAssistantSocket(): {
         store.clearMessages();
         store.pushSystemMessage("History cleared.");
         break;
+      case "walkthrough_changed":
+        window.dispatchEvent(new CustomEvent("aiko-walkthrough", { detail: evt.session }));
+        break;
 
       case "turn_started":
         store.setTurnInProgress(true);
@@ -239,6 +242,7 @@ export function useAssistantSocket(): {
 
       case "messages_deleted":
         store.removeMessages(evt.message_ids);
+        window.dispatchEvent(new CustomEvent("aiko-walkthrough", { detail: evt.session }));
         break;
 
       case "reply_replacing":
