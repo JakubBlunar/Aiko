@@ -16,6 +16,9 @@ from app.core.conversation.consideration import (
     CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE,
 )
 from app.core.conversation.word_finding import HINT_CONTRACT, HINT_GUIDANCE, first_letter
+from app.core.conversation.noticing_walk import (
+    FIELD_NOTE, FIELD_NOTE_CONTRACT, INVITE_CONTRACT, WALK_INVITE, invite_contract,
+)
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     IMPRESSION_GUIDANCE,
@@ -100,6 +103,8 @@ _TEACHING = (
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      HINT_GUIDANCE: HINT_CONTRACT,
+                     FIELD_NOTE: FIELD_NOTE_CONTRACT,
+                     WALK_INVITE: INVITE_CONTRACT,
                      CHOICE_GUIDANCE: CHOICE_CONTRACT,
                      LIMIT_GUIDANCE: LIMIT_CONTRACT,
                      CALLBACK_GUIDANCE: CALLBACK_CONTRACT,
@@ -254,6 +259,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == WALK_INVITE:
+        contract = invite_contract(strip_history_age_prefix(latest))
     if guidance == PRACTICAL_CHECK_GUIDANCE:
         current = strip_history_age_prefix(latest)
         if practical_check_request(current) == "comparison":
@@ -613,6 +620,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                                        [head, *turns[:-1]], question=turns[-1]["content"])
     if not isinstance(result, dict):
         return ""
+    if guidance == WALK_INVITE:
+        invitation = result.get("invitation")
+        if isinstance(invitation, str) and re.fullmatch(r"Can you find [^.!?\n\[\]]{4,155}\?",
+                                                       invitation.strip(), re.I):
+            return invitation.strip()
+        return ""
     if guidance == OFFER_GUIDANCE:
         return hypothetical_offer(result)
     if guidance == PLAYFUL_RULE_GUIDANCE:
@@ -773,7 +786,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if not cites_ritual_status(quote, update):
             return ""
         sources = [update]
-    elif guidance in (SHARED_NEWS, PLANNED_ITEM, PRACTICAL_CHECK_GUIDANCE):
+    elif guidance in (SHARED_NEWS, PLANNED_ITEM, PRACTICAL_CHECK_GUIDANCE, FIELD_NOTE):
         sources = sources[-1:]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):

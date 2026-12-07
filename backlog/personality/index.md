@@ -656,7 +656,7 @@ latest measured delays, completed checks and storage counts.
   Follow a supplied list by voice and keep the current step through questions and interruptions.
 - [IM11](immersion.md#im11-pick-separately-and-reveal-together) — **open**.
   Commit Aiko's favorite and her reason before revealing both participants' picks.
-- [IM12](immersion.md#im12-take-a-noticing-walk-together) — **open**.
+- [IM12](immersion.md#im12-take-a-noticing-walk-together) — **implemented text pilot**.
   Take one observation prompt on a walk and bring back a detail to talk about.
 - [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **open**.
   Let borrowing an object change what each participant can use until it comes back.

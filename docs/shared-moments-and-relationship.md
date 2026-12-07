@@ -194,6 +194,16 @@ Backed by `togetherView` slice in `web/src/store.ts` and the
 `/api/together` + `/api/shared-moments` + `/api/chat/messages/{id}/mark-moment`
 REST surface in `app/web/server.py`.
 
+## Taking a noticing walk
+
+Before a walk, ask Aiko for one thing to listen for or look for. On returning,
+you can tell her what caught your attention, including something different
+from what she suggested. If you just say you're back, she has room to ask.
+Saying you stayed in closes the invitation.
+
+This exchange uses the recent turns in the same chat. Aiko's response draws
+on the speaker's own description. The invitation itself schedules no check-in.
+
 ## Remembering what helped after a misunderstanding
 
 J14 currently covers listening versus offering ideas when the user explicitly

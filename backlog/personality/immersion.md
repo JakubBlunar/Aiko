@@ -337,7 +337,7 @@ her original title and reason verbatim. Editing a title starts a fresh round.
 
 ## IM12. Take a noticing walk together
 
-**Open.** Before a walk, ask Aiko for one small thing to look for, such as “Find
+**Implemented text pilot.** Before a walk, ask Aiko for one small thing to look for, such as “Find
 something that makes a sound you usually tune out.” When the user returns, invite
 one field note in their own words. Aiko can ask about the particular detail that
 caught them. A paper map rattling behind glass gives them a different conversation
@@ -347,6 +347,13 @@ from a bicycle ticking as it coasts. A text exchange is enough for the first ver
 “I stayed in.” In the first two, Aiko should respond to the sound the user described
 and attribute the observation to them. In the third, let the outing end there.
 Leaving the invitation unanswered should produce no check-in or completed walk.
+
+The [fictional normal-turn replay](../../scripts/noticing_walk_replay.py) covered
+eight checks with local 9B at seeds 71 and 97. Aiko responded differently to
+the map and bicycle, welcomed a return without guessing the observation, and
+followed separate news about a bakery job. With the invitation unanswered,
+the extractor stored the request and the follow-up worker fired zero cues
+three simulated hours later. Everyday use remains unmeasured.
 
 ## IM13. Lend each other something from the apartment
 
