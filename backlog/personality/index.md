@@ -356,7 +356,7 @@ tracks startup and embedding measurements.
   Notice a choice someone made by feel and ask about it when they welcome the subject.
 - [L90](concepts.md#l90-recognize-a-clue-to-an-older-question-in-a-new-subject) — **implemented pilot**.
   Recognize when an unrelated story offers a possible answer to something she wondered earlier.
-- [L91](concepts.md#l91-untangle-a-choice-made-out-of-consideration) — **open**.
+- [L91](concepts.md#l91-untangle-a-choice-made-out-of-consideration) — **implemented pilot**.
   Notice when each person has been trying to accommodate the other.
 
 ### Companion patterns

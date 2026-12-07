@@ -29,6 +29,7 @@ from app.core.conversation.conversation_situation import (
 )
 from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
+from app.core.conversation.consideration import CHOICE_GUIDANCE, LIMIT_GUIDANCE, check_consideration
 from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
@@ -3930,6 +3931,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance and support_answer is not None:
             practical, practical_kind = support_answer, "support_outcome"
         if not practical.guidance:
+            practical = check_consideration(user_text, history_msgs)
+            practical_kind = "considerate_choice"
+        if not practical.guidance:
             practical = check_outcomes(user_text, previous_user)
             practical_kind = "outcome_comparison"
         if not practical.guidance:
@@ -4388,8 +4392,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
 
         opinion_guidance = current_reply_guidance
         instruction = current_reply_guidance.partition("\n")[0]
-        if instruction in (TASTE_PICK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
-                           OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
+        if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
+                           RITUAL_VIEW_GUIDANCE, OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction
         telemetry = PromptTelemetry(

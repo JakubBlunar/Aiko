@@ -12,6 +12,9 @@ from app.core.conversation.playful_reply import (
     CALLBACK_CONTRACT, CALLBACK_GUIDANCE, OFFER_CONTRACT, OFFER_GUIDANCE,
     hypothetical_offer, personal_callback_reply,
 )
+from app.core.conversation.consideration import (
+    CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE,
+)
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     IMPRESSION_GUIDANCE,
@@ -95,6 +98,8 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     CHOICE_GUIDANCE: CHOICE_CONTRACT,
+                     LIMIT_GUIDANCE: LIMIT_CONTRACT,
                      CALLBACK_GUIDANCE: CALLBACK_CONTRACT,
                      OFFER_GUIDANCE: OFFER_CONTRACT,
                      PLAYFUL_RULE_GUIDANCE: (
@@ -424,6 +429,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 'occasion. End there. No new options, invented arrangements or tags.'
             )
     context_turns = turns[:-1]
+    if guidance in (CHOICE_GUIDANCE, LIMIT_GUIDANCE):
+        # The turn-local evidence already distinguishes Aiko's wish from her offer.
+        context_turns = []
+        sources = [latest]
     if guidance == CONSTRAINED_CHOICE_GUIDANCE and context_turns:
         # A bare acknowledgement supplies no evidence for the choice.
         last = context_turns[-1]
@@ -649,6 +658,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         else:
             return ""
     if isinstance(reply, str) and (guidance in (
+        CHOICE_GUIDANCE, LIMIT_GUIDANCE,
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
         CHANGE_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,

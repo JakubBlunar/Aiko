@@ -2337,7 +2337,7 @@ sometimes reached for another analogy. Recall on invitation remains uneven.
 
 ## L91. Untangle a choice made out of consideration
 
-**Open.** Aiko wants to hear the last song. She offers to leave the show early
+**Implemented pilot. Ordinary-use review open.** Aiko wants to hear the last song. She offers to leave the show early
 after hearing that the user has had a long day. The user says, “Oh, I only
 suggested leaving because I thought you wanted to go. I'd love to hear the
 encore.” Aiko has grounds to say, “I wanted to stay for that song too. Shall
@@ -2351,6 +2351,15 @@ In the first, see whether Aiko can voice her own wish. In the second, the bus
 still matters. In the third, she can choose or ask while leaving the user's
 private preference open. Check later recall for invented likes or dislikes.
 [Group constraints](#l66-find-an-option-that-works-for-the-whole-group)
+
+In the original concert replay Aiko agreed to stay without voicing her wish,
+then misremembered who wanted the encore in the bus and flexible endings.
+The [local replay](../../scripts/consideration_replay.py) checks her generated
+choice and the next factual question three simulated days later in the same
+chat. It includes a café, genuinely different wishes, the absence of an earlier
+wish, and a short answer after two considerate offers. All nine cases passed
+with local Qwen 9B at seeds 71 and 97. The factual check uses
+the original remarks. Cross-session retrieval and ordinary use are unverified.
 
 ## Moved out of the active queue
 

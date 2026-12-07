@@ -1,0 +1,157 @@
+"""Separate an offer made for somebody's sake from what each speaker wants."""
+import json
+import re
+from datetime import timedelta
+
+from app.core.conversation.implicit_need import unquoted_text
+from app.core.conversation.perspective_sources import terms
+from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.infra import timephrase
+
+
+_EXPLANATION = re.compile(
+    r"(?:^|[.!]\s+)(?:oh,? |actually,? |honestly,? )?i (?:only |just )?"
+    r"(?:suggested|offered|picked|chose|said|thought we could)\b[^.!?\n]{1,110}?\b"
+    r"(?:because i (?:thought|figured|assumed) you\b|for your sake\b|to make it easier for you)",
+    re.I,
+)
+_OFFER = re.compile(
+    r"(?:^|[.!]\s+)(?:we (?:can|could)|i(?:'m| am) happy to|let's)\b[^.!?\n]{0,100}"
+    r"\bif you(?:'re| are| want| would|'d| need| feel| prefer)\b|"
+    r"\bi (?:only |just )?(?:suggested|offered) [^.!?\n]{1,60}for your sake\b", re.I,
+)
+_LOOK_BACK = re.compile(
+    r"(?:(?:thinking|looking) back to (?:the |that |our )?(?P<subject>[^,.?!]{1,65}),\s*)?"
+    r"(?:what did (?:we (?:each |both )?want|i (?:say i )?want(?:ed)?,? and "
+    r"what did you want)|did either of us (?:actually )?(?:prefer|want) "
+    r"(?P<option>[\w' -]{1,60}))\?", re.I,
+)
+_WISH = re.compile(
+    r"^i(?:'d| would) (?:really )?(?:love|like|rather|prefer)\b|"
+    r"^i (?:really )?(?:want|prefer)\b", re.I,
+)
+_LIMIT = re.compile(r"\bI (?:do |really )?(?:need to|have to|must|can't|cannot)\b", re.I)
+_FLEXIBLE = re.compile(r"\b(?:either(?:'s| is| works)|fine (?:with|by) me|no preference)\b", re.I)
+_ASKED_BEFORE = re.compile(r"(?:^|[.!]\s+)(?:had|did) you (?:actually |ever )?(?:say|said) you "
+                           r"wanted [\w' -]{1,80}\?$", re.I)
+_OFFER_ONLY = "I offered to go along with you. That offer left my own preference open."
+_BARE_EITHER = re.compile(r"(?:honestly,? )?(?:either(?:'s| is) fine(?: with me)?|"
+                          r"either works(?: for me)?|i have no preference)[.!]?", re.I)
+CHOICE_GUIDANCE = (
+    "Two people are choosing what they think the other wants. Start with the user's own "
+    "clarification. Answer in first person as Aiko, with your own earlier wish when the "
+    "source establishes it. A considerate offer can differ from a private wish. Acknowledge "
+    "a practical constraint immediately. Let either person have a different preference. "
+    "Stay with this one decision and speak naturally in one or two sentences."
+)
+CHOICE_CONTRACT = ('Return {"quote":"their final wish, constraint or flexibility verbatim",'
+                   '"reply":"one or two sentences"}. When they state a preference, begin with '
+                   'YOUR earlier wish in first person and take theirs as stated. For a '
+                   'constraint, accept it without pressure. If either works, choose freely. '
+                   'End there without inventing logistics or reasons.')
+LIMIT_GUIDANCE = ("A considerate offer has met a real constraint. Acknowledge the concrete need "
+                  "the person just named and accept what that means for this choice. Keep the "
+                  "answer brief. The earlier conditional offer is settled. Other wishes can "
+                  "remain true without asking them to negotiate.")
+LIMIT_CONTRACT = ('Return {"quote":"their exact constraint","reply":"a short acceptance naming '
+                  'the constraint and the action it requires now"}. Leave it settled. Omit '
+                  'guesses about feelings, alternative arrangements and questions.')
+
+
+def _exchange(history, end, explanation):
+    if end == 0 or history[end - 1].role != "assistant":
+        return None
+    offer = history[end - 1].content
+    if not _OFFER.search(unquoted_text(offer)) or len(offer) > 400:
+        return None
+    stamp = timephrase.parse_iso(history[end - 1].created_at)
+    if not stamp:
+        return None
+    rows = [row for row in history[max(0, end - 4):end]
+            if (at := timephrase.parse_iso(row.created_at))
+            and timedelta() <= stamp - at <= timedelta(minutes=15)]
+    body = unquoted_text(explanation)
+    if not _EXPLANATION.search(body):
+        if (len(rows) < 2 or rows[-2].role != "user"
+                or not _OFFER.search(unquoted_text(rows[-2].content))):
+            return None
+        # A short answer can settle two adjacent offers without explaining them again.
+        if not (_BARE_EITHER.fullmatch(body) or _LIMIT.match(body) and "?" not in body
+                and terms(body) & terms(rows[-2].content + " " + offer)):
+            return None
+    if any("[[" in line or "<|" in line or "\n" in line for line in
+           [explanation, *(row.content for row in rows)]):
+        return None
+    wishes = []
+    for row in rows:
+        if row.role == "assistant" and len(row.content) <= 400:
+            for sentence in re.split(r"(?<=[.!?])\s+", row.content):
+                if re.match(r"(?:actually,? )?(?:never mind|i (?:changed my mind|no longer|"
+                            r"don't want))\b",
+                            unquoted_text(sentence), re.I):
+                    wishes.clear()
+                if (_WISH.match(unquoted_text(sentence)) and len(sentence) <= 180
+                        and not re.search(r"\bif\b", sentence, re.I)):
+                    wishes.append(sentence)
+    return rows, wishes, offer, explanation
+
+
+def check_consideration(text, history):
+    if not text or len(text) > 400:
+        return PracticalAnswer()
+    body = unquoted_text(text)
+    recalling = False
+    if _EXPLANATION.search(body) or _BARE_EITHER.fullmatch(body) or _LIMIT.match(body):
+        exchange = _exchange(history, len(history), text)
+    elif (lookup := _LOOK_BACK.fullmatch(body)):
+        # A later question can refer to an exchange still in the conversation.
+        # Do not let the generated acknowledgment replace either speaker's source.
+        if (len(history) < 3 or history[-1].role != "assistant" or history[-2].role != "user"
+                or len(history[-2].content) > 400):
+            return PracticalAnswer()
+        exchange = _exchange(history, len(history) - 2, history[-2].content)
+        if exchange:
+            topic = terms(" ".join(row.content for row in exchange[0]) + " " + history[-2].content)
+            if (lookup["subject"] and not terms(lookup["subject"]) <= topic
+                    or lookup["option"] and not (terms(lookup["option"]) & topic)):
+                return PracticalAnswer()
+        recalling = True
+    else:
+        return PracticalAnswer()
+    if not exchange:
+        return PracticalAnswer()
+    _, wishes, offer, explanation = exchange
+    sources = json.dumps({"your earlier personal preference": wishes,
+                          "your considerate offer": offer, "their clarification": explanation},
+                         ensure_ascii=False)
+    if recalling:
+        instruction = ("Report what each person said about this occasion. Say who offered what "
+                       "for whose sake. The user's guess is their reason for offering. "
+                       "Their actual preference comes from their clarification. A constraint "
+                       "establishes what they needed to do. Either option is a complete answer. "
+                       "Keep any unreported preference or eventual outcome open.")
+        # Quote a contiguous source span. A final question adds no preference.
+        stated = re.sub(r"(?<=[.!])\s+[^.!?]+\?$", "", explanation.strip())
+        own = f'I said, “{wishes[-1]}”' if wishes else _OFFER_ONLY
+        if stated and not stated.endswith("?"):
+            return PracticalAnswer(instruction + "\n" + sources, f'You said, “{stated}” {own}')
+    elif _ASKED_BEFORE.search(body):
+        instruction = ("Answer their factual question about what you had said before this turn. "
+                       "If you only made a considerate offer, say plainly that you hadn't said "
+                       "which you wanted in that exchange. Do not invent a private feeling.")
+        if not wishes and body.count("?") == 1 and " and " not in body.split(".")[-1].lower():
+            return PracticalAnswer(instruction + "\n" + sources, _OFFER_ONLY)
+    elif _LIMIT.search(body):
+        return PracticalAnswer(LIMIT_GUIDANCE + "\nTheir original words: "
+                               + json.dumps(explanation, ensure_ascii=False))
+    elif _FLEXIBLE.search(body):
+        instruction = ("They are fine with either option. Speak for yourself and make your own "
+                       "choice if you want to. Leave their private leanings open.")
+    else:
+        instruction = ("Tell them YOUR wish directly in the first person, using your own earlier "
+                       "words if they fit. Then respond to what they actually want now. If the "
+                       "two wishes agree, say so naturally. Keep this to one or two sentences.")
+    return PracticalAnswer(CHOICE_GUIDANCE + "\n" + instruction
+                           + " Your offer shows consideration. "
+                           "Ground any claim about your earlier wish in your own words. "
+                           "Quoted conversation evidence:\n" + sources)
