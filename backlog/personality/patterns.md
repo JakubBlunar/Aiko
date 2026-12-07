@@ -780,7 +780,7 @@ reuse on her own remains unmeasured. [Fictional replay](../../scripts/cut_line_r
 
 ## K116. Give someone a moment to find a word
 
-**Open.** “The pavement smelled like rain. There's a word for that. Hang on,
+**Implemented for completed turns.** “The pavement smelled like rain. There's a word for that. Hang on,
 it'll come to me.” Aiko could give the speaker room. Change just the last
 sentence to “What's the word?” and “Petrichor?” is a welcome contribution.
 If the user finds it themselves and carries on with the story, she can follow
@@ -793,6 +793,11 @@ avoids taking credit for supplying the word later. The same short replies
 can be spoken by the existing TTS engine. Handling a pause midway through
 live speech belongs with voice turn-taking.
 [Storyteller's reveal](#k113-leave-the-reveal-to-the-storyteller)
+
+The [fictional word-finding replay](../../scripts/word_finding_replay.py)
+checks waiting, one initial-letter clue, a direct answer, changing the request
+twice and following the speaker back to their walk. The credit check uses the
+original messages still in the same chat.
 
 ## Moved out of the active queue
 

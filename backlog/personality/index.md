@@ -441,7 +441,7 @@ tracks startup and embedding measurements.
 - [K113](patterns.md#k113-leave-the-reveal-to-the-storyteller) — **implemented pilot**. Let the speaker tell the best part.
 - [K114](patterns.md#k114-own-what-happened-after-someone-tried-her-suggestion) — **implemented pilot**. Recognize her part in a suggestion's outcome.
 - [K115](patterns.md#k115-find-another-home-for-a-line-she-cut) — **implemented, replay-tested**. A later work can carry a verifiable line from a discarded draft.
-- [K116](patterns.md#k116-give-someone-a-moment-to-find-a-word) — **open**. Leave room, offer a hint or supply the word according to what the speaker asked.
+- [K116](patterns.md#k116-give-someone-a-moment-to-find-a-word) — **implemented pilot**. Leave room, offer a hint or supply the word according to what the speaker asked.
 
 ### Performance and observability
 

@@ -318,6 +318,13 @@ own avatar behavior.
 The posture uses the existing gaze and body channels. Playback retains the
 speaking gaze, and voice capture and speech admission use their usual rules.
 
+## Finding a word together
+
+During a word search Aiko can acknowledge a completed request for a moment,
+offer the initial of a word she has in mind, or supply the word on request.
+The next completed turn can change the level of help. Text and voice use
+the same reply, including when the speaker finds the word and carries on.
+
 ## Interrupting a spoken reply
 
 Live listening checks pauses at audio-block boundaries. A 350 ms silence setting with

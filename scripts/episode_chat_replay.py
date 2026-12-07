@@ -315,6 +315,7 @@ def main():
     parser.add_argument("--joke-return", action="store_true")
     parser.add_argument("--support-outcomes", action="store_true")
     parser.add_argument("--consideration", action="store_true")
+    parser.add_argument("--word-finding", action="store_true")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
@@ -356,7 +357,11 @@ def main():
             with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
                   timephrase.scoped_now(lambda: moment),
                   patch("app.llm.ollama_client.requests.post", chat_post)):
-                if args.consideration:
+                if args.word_finding:
+                    from scripts.word_finding_replay import replay_words
+
+                    cases = replay_words(root, client, route, persona)
+                elif args.consideration:
                     from scripts.consideration_replay import replay_consideration
 
                     cases = replay_consideration(root, client, route, persona)

@@ -29,6 +29,7 @@ from app.core.conversation.conversation_situation import (
 )
 from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
+from app.core.conversation.word_finding import word_finding
 from app.core.conversation.consideration import CHOICE_GUIDANCE, LIMIT_GUIDANCE, check_consideration
 from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.practical_answer import PracticalAnswer
@@ -3930,6 +3931,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         practical_kind = "plan_feasibility"
         if not practical.guidance and support_answer is not None:
             practical, practical_kind = support_answer, "support_outcome"
+        if not practical.guidance:
+            practical = word_finding(user_text, history_msgs)
+            practical_kind = "word_finding"
         if not practical.guidance:
             practical = check_consideration(user_text, history_msgs)
             practical_kind = "considerate_choice"

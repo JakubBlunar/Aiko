@@ -15,6 +15,7 @@ from app.core.conversation.playful_reply import (
 from app.core.conversation.consideration import (
     CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE,
 )
+from app.core.conversation.word_finding import HINT_CONTRACT, HINT_GUIDANCE, first_letter
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     IMPRESSION_GUIDANCE,
@@ -98,6 +99,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     HINT_GUIDANCE: HINT_CONTRACT,
                      CHOICE_GUIDANCE: CHOICE_CONTRACT,
                      LIMIT_GUIDANCE: LIMIT_CONTRACT,
                      CALLBACK_GUIDANCE: CALLBACK_CONTRACT,
@@ -604,6 +606,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                                     focus=choices.get("focus"), previous=previous)
     if album_question:
         return grounded_album_reply(guidance, result, evidence if result is not None else ())
+    if guidance == HINT_GUIDANCE:
+        return first_letter(result)
     if guidance == CALLBACK_GUIDANCE:
         return personal_callback_reply(result if isinstance(result, dict) else {},
                                        [head, *turns[:-1]], question=turns[-1]["content"])
