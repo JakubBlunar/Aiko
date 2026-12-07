@@ -658,8 +658,8 @@ latest measured delays, completed checks and storage counts.
   Commit Aiko's favorite and her reason before revealing both participants' picks.
 - [IM12](immersion.md#im12-take-a-noticing-walk-together) — **implemented text pilot**.
   Take one observation prompt on a walk and bring back a detail to talk about.
-- [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **open**.
-  Let borrowing an object change what each participant can use until it comes back.
+- [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **implemented for pencil sets**.
+  An accepted loan changes which supplies Aiko can use while sketching.
 - [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **implemented pilot**. A print dries between visits and signing remains optional.
   A print can dry while Aiko does something else. Signing it remains her choice.
 

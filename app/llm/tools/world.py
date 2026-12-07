@@ -243,6 +243,9 @@ class LookAroundTool:
                 "to travel to another place."
             )
         carried = items_by_loc.get(None, [])
+        incoming = [row for row in store.drawing_loans("aiko") if row["proposed_by"] == "user"]
+        if incoming:
+            out["pending_drawing_loans"] = incoming
         if carried:
             out["carrying"] = [_format_item(i) for i in carried]
         out["other_locations"] = [
@@ -1043,7 +1046,7 @@ def build_world_tools(session: "SessionController") -> list[Any]:
     """
     from app.llm.tools.world_carry import carry_tools
     from app.llm.tools.home_actions import (
-        AvailableHomeActionsTool, BrowseHomeCatalogueTool, PerformHomeActionTool,
+        AvailableHomeActionsTool, BrowseHomeCatalogueTool, DrawingLoanTool, PerformHomeActionTool,
     )
     from app.llm.tools.keepsake_box import LeaveKeepsakeNoteTool, ReadKeepsakeNotesTool
 
@@ -1059,6 +1062,7 @@ def build_world_tools(session: "SessionController") -> list[Any]:
         HarvestPlantTool(session),
         *carry_tools(session),
         AvailableHomeActionsTool(session),
+        DrawingLoanTool(session),
         PerformHomeActionTool(session),
         BrowseHomeCatalogueTool(session),
         ReadKeepsakeNotesTool(session),

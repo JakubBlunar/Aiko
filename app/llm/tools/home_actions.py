@@ -7,6 +7,39 @@ from typing import Any
 from app.llm.tools.base import ToolError, ToolSchema
 
 
+class DrawingLoanTool:
+    def __init__(self, session):
+        self._session = session
+
+    def schema(self):
+        return ToolSchema(
+            name="drawing_loans",
+            description="Check who owns and holds the apartment's pencil sets. Call with no "
+            "arguments to list items and available actions. To offer, request, accept, decline, "
+            "cancel or return one, send its exact item_id and version. Acts synchronously as "
+            "Aiko only. An offer or request waits for the other participant to accept. The "
+            "person can respond in the World panel. Use holder to tell who can use the item.",
+            parameters={"type": "object", "properties": {
+                "action": {"type": "string", "enum": ["offer", "request", "accept", "decline",
+                                                     "cancel", "return"]},
+                "item_id": {"type": "integer"}, "version": {"type": "integer"}},
+                "additionalProperties": False})
+
+    def run(self, arguments):
+        store = getattr(self._session, "_world_store", None)
+        if store is None:
+            raise ToolError("The home is unavailable")
+        if not arguments:
+            return json.dumps(store.drawing_loans("aiko"), ensure_ascii=False)
+        try:
+            result = store.act_on_loan("aiko", arguments.get("item_id"), arguments.get("version"),
+                                       arguments.get("action"))
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
+        self._session._notify_world({"snapshot": store.snapshot()})
+        return json.dumps(result, ensure_ascii=False)
+
+
 class AvailableHomeActionsTool:
     def __init__(self, session: Any) -> None:
         self._session = session

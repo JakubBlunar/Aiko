@@ -188,6 +188,8 @@ class ActivityCompositionMixin:
             {"choice": choice, **{k: v for k, v in row.items() if k != "token"}}
             for choice, row in menu.items()
         ]
+        can_sketch = any(row.get("parameters", {}).get("drawing_required")
+                         for row in home_actions.values())
         home_context = (
             "\nSupported household capabilities: " + home.get("capabilities", "")
             + "\nAvailable household actions (data): "
@@ -268,10 +270,14 @@ class ActivityCompositionMixin:
             '"posture": "<sitting|lying|standing|curled_up|leaning>", '
             '"changed_item": "<exact supported item name; empty string for none>", '
             '"creation": null, '
-            '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
+            + ('"drawing": null, ' if can_sketch else "")
+            + '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
             '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
             "Source refs are optional attribution, not a request for private reasoning. "
-            'For writing, replace creation=null with '
+            + ("For a sketch, replace drawing=null with your {title,strokes,note} object. "
+               "A few short strokes are enough for an idle sketch. Keep creation null. "
+               if can_sketch else "")
+            + 'For writing, replace creation=null with '
             '{"title": "<2-100 chars>", '
             '"form": "<poem|short_scene|character_sketch|wordplay>", '
             '"text": "<actual original text, 40-1400 chars>", '
@@ -295,8 +301,7 @@ class ActivityCompositionMixin:
                 ],
                 model=self._model,
                 options={"temperature": 0.9, "num_predict": (
-                    1200 if any(row.get("parameters", {}).get("drawing_required")
-                                for row in home_actions.values()) else 600 if can_write else 160
+                    1200 if can_sketch else 600 if can_write else 160
                 )},
                 format_json=True,
                 surface="away_activity_plan",

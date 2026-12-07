@@ -977,11 +977,18 @@ export const api = {
     }>(`/api/world/scenes/${id}/travel`, { method: "POST" }),
   homeHousehold: () => jsonFetch<HomeHouseholdSnapshot>("/api/world/home"),
   apartment: () => jsonFetch<{
+    can_offer_personal_set: boolean;
+    loans: { id: number; name: string; owner: "aiko" | "user"; holder: "aiko" | "user";
+      proposed_by: "aiko" | "user" | null; version: number;
+      actions: ("request" | "offer" | "accept" | "decline" | "return" | "cancel")[] }[];
     season: { enabled: boolean; start: string; end: string };
     boxes: { id: number; name: string; scene_id: number; contents: { id: number; name: string }[] }[];
     packages: { id: number; name: string; deliver_on: string; delivered_at: string | null;
       opened_at: string | null; contents: { name: string; text: string | null }[] }[];
   }>("/api/world/apartment"),
+  changeDrawingLoan: (action: string, item_id?: number, version?: number) =>
+    jsonFetch("/api/world/apartment/loans", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, item_id, version }) }),
   rearrangeBoxes: (source_id: number, destination_id: number, item_id: number) =>
     jsonFetch("/api/world/apartment/rearrange", { method: "POST",
       headers: { "Content-Type": "application/json" },

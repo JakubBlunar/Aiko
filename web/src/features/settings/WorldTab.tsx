@@ -548,7 +548,7 @@ export function WorldTab({
         ) : null}
       </Section></>) },
         { id: "home", label: "Home shop", content: (<WorldHousehold world={world} />) },
-        { id: "apartment", label: "Gifts and seasons", content: (<ApartmentPanel world={world} />) },
+        { id: "apartment", label: "Apartment", content: (<ApartmentPanel world={world} />) },
         { id: "rhythm", label: "Rhythm", content: (<>{companion ? <><Section title="Sleep rhythm">
           <p className="text-[11px] text-ink-100/50">
             Sleep follows her persistent energy and body clock. A message can

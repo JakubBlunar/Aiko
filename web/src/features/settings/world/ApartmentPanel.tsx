@@ -7,6 +7,29 @@ const field = "rounded border border-white/15 bg-ink-950 px-2 py-1 text-ink-100"
 const button = "rounded border border-white/20 px-3 py-1 disabled:opacity-40";
 const emptyItem = () => ({ kind: "keepsake", name: "", text: "", description: "" });
 
+const loanLabels = { request: "Ask to borrow", offer: "Offer to Aiko", accept: "Accept",
+  decline: "Decline", cancel: "Withdraw", return: "Return to Aiko" };
+
+export function DrawingLoans({ loans, canOffer, busy, onAction }: {
+  loans: View["loans"]; canOffer: boolean; busy: boolean;
+  onAction: (action: string, id?: number, version?: number) => void;
+}) {
+  if (!loans.length && !canOffer) return null;
+  return <fieldset disabled={busy} className="grid gap-2">
+    <legend className="font-medium">Drawing loans</legend>
+    {loans.map(loan => <div key={loan.id} className="grid gap-1">
+      <p>{loan.name} #{loan.id} · {loan.owner === "user" ? "Yours" : "Aiko’s"} · {loan.holder === "user" ? "With you" : "With Aiko"}</p>
+      {loan.proposed_by && <p>{loan.proposed_by === "user" ? "You" : "Aiko"} {loan.proposed_by === loan.owner ? "offered to lend it." : "asked to borrow it."}</p>}
+      <div className="flex flex-wrap gap-2">{loan.actions.map(action =>
+        <button key={action} type="button" className={button}
+          aria-label={`${loanLabels[action]} · ${loan.name} #${loan.id}`}
+          onClick={() => onAction(action, loan.id, loan.version)}>{loanLabels[action]}</button>)}</div>
+    </div>)}
+    {canOffer &&
+      <button type="button" className={button} onClick={() => onAction("offer_personal_set")}>Offer my pencil set</button>}
+  </fieldset>;
+}
+
 export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
   const [view, setView] = useState<View | null>(null);
   const [season, setSeason] = useState({ enabled: false, start: "12-01", end: "01-06" });
@@ -55,7 +78,10 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
   function edit(index: number, patch: Partial<ReturnType<typeof emptyItem>>) {
     setItems(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
   }
-  return <section className="space-y-5 text-xs text-ink-100/80" aria-label="Gifts and seasons">
+  return <section className="space-y-5 text-xs text-ink-100/80" aria-label="Apartment">
+    {view && <DrawingLoans loans={view.loans ?? []} busy={busy} canOffer={view.can_offer_personal_set}
+      onAction={(action, id, version) =>
+        void save(() => api.changeDrawingLoan(action, id, version), "Loan updated.")} />}
     <form className="grid gap-2" onSubmit={e => { e.preventDefault(); prepare(); }}>
       <fieldset disabled={busy} className="grid gap-2">
       <h3 className="font-medium">Prepare a wrapped gift</h3>

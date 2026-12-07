@@ -53,6 +53,7 @@ from app.core.world.home_lifecycle_mixin import HomeLifecycleMixin
 from app.core.world.home_sketchbook_mixin import HomeSketchbookMixin
 from app.core.world.home_belongings import active_item
 from app.core.world.apartment_mixin import ApartmentMixin
+from app.core.world.item_loans import FREE_TO_REPURPOSE, ItemLoansMixin
 from app.core.world.keepsake_box import (
     KEEPSAKE_BOX_SLUG, KeepsakeBoxMixin, ProtectedKeepsakeBox, is_keepsake_box,
 )
@@ -900,7 +901,8 @@ _DEFAULT_INITIAL_STATE = {
 
 
 class WorldStore(
-    ApartmentMixin, HomeActionsMixin, HomeBathroomMixin, HomeLifecycleMixin, HomeSketchbookMixin,
+    ApartmentMixin, ItemLoansMixin, HomeActionsMixin, HomeBathroomMixin, HomeLifecycleMixin,
+    HomeSketchbookMixin,
     KeepsakeBoxMixin, WorldCarryMixin, WorldScenesMixin,
 ):
     """Thread-safe room model backed by ``world_*`` SQLite tables."""
@@ -1455,9 +1457,10 @@ class WorldStore(
             merged_state.update(clean_state)
             now = _now_iso()
             conn = self._get_conn()
-            conn.execute(
+            merged = conn.execute(
                 "UPDATE world_items SET quantity = ?, state_json = ?, "
-                "consumable = ?, updated_at = ? WHERE id = ?",
+                f"consumable = ?, updated_at = ? WHERE id = ? AND {FREE_TO_REPURPOSE} "
+                "AND id IN (SELECT id FROM world_exposed_items)",
                 (
                     new_qty,
                     _encode_state(merged_state),
@@ -1467,6 +1470,8 @@ class WorldStore(
                 ),
             )
             conn.commit()
+            if not merged.rowcount:
+                return None
             with self._lock:
                 existing.quantity = new_qty
                 existing.state = merged_state
@@ -1601,7 +1606,8 @@ class WorldStore(
             "WHERE id = ? AND (? IS NULL OR updated_at = ?) "
             "AND CASE WHEN json_valid(state_json) THEN "
             "COALESCE(json_extract(state_json,'$.home_action_revision'),0) ELSE 0 END=? "
-            "AND id IN (SELECT id FROM world_exposed_items)",
+            "AND id IN (SELECT id FROM world_exposed_items) "
+            f"AND (? OR {FREE_TO_REPURPOSE})",
             (
                 new_name,
                 new_desc,
@@ -1615,6 +1621,7 @@ class WorldStore(
                 expected_updated_at,
                 expected_updated_at,
                 item.state.get("home_action_revision", 0),
+                new_kind == item.kind and new_qty == item.quantity and state is None,
             ),
         )
         conn.commit()
@@ -1673,7 +1680,7 @@ class WorldStore(
         now = _now_iso()
         updated = conn.execute(
             "UPDATE world_items SET quantity = ?, updated_at = ? WHERE id = ? "
-            "AND id IN (SELECT id FROM world_exposed_items)",
+            f"AND id IN (SELECT id FROM world_exposed_items) AND {FREE_TO_REPURPOSE}",
             (new_qty, now, int(item_id)),
         )
         conn.commit()
@@ -1693,7 +1700,7 @@ class WorldStore(
             if is_keepsake_box(item):
                 raise ProtectedKeepsakeBox()
         conn = self._get_conn()
-        deleted = conn.execute("DELETE FROM world_items WHERE id=? "
+        deleted = conn.execute(f"DELETE FROM world_items WHERE id=? AND {FREE_TO_REPURPOSE} "
                                "AND id IN (SELECT id FROM world_exposed_items) AND NOT EXISTS "
                                "(SELECT 1 FROM world_box_contents WHERE box_id=?)", (iid, iid))
         conn.commit()

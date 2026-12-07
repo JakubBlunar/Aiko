@@ -165,6 +165,21 @@ books or materials can come from the virtual shop or the user's Give form:
 `sketchbook` initializes blank editable pages; `art_supply` recognizes explicitly
 named pencils/erasers. Both are portable and use the existing two-slot carry cap.
 
+### Lending drawing supplies
+
+In **Settings → World → Apartment → Drawing loans**, you can ask for one
+of Aiko's pencil sets or offer your own. Aiko can offer, ask, accept, decline,
+withdraw or return through the synchronous `drawing_loans` tool. Looking
+around shows her incoming proposals. Each participant answers for themselves.
+An unanswered request leaves the set with its current holder.
+
+The apartment records the item ID, owner and holder across restarts. A set
+with you drops out of Aiko's room and her idle drawing choices. Another set
+beside the sketchbook can still serve. Returning the original makes that same
+set available again. Loans add no recurring conversation cue.
+
+### Drawing and revision
+
 `new_sketch` and `revise_sketch` are shared home actions. They require the book
 and a pencil at the same spot, or carried; revision additionally requires an
 eraser. A valid action includes actual bounded drawing data: a title, note and

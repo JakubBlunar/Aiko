@@ -226,6 +226,12 @@ class UnknownToolTests(unittest.TestCase):
 class SignalFamilyTests(unittest.TestCase):
     """One representative phrase per family fires its patterns."""
 
+    def test_pencil_handoffs_use_world_tools(self) -> None:
+        for text in ("You can borrow my pencil.", "Whose drawing supplies are these?",
+                     "I brought your pencil set back."):
+            self._assert_runs(text, "world")
+        self.assertFalse(_decide("Pencil me in for Friday.", tools=["drawing_loans"]).run)
+
     def _assert_runs(self, text: str, family: str) -> None:
         decision = _decide(text)
         self.assertTrue(decision.run, f"{text!r} should run the pass")

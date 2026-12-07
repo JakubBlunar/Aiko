@@ -145,6 +145,7 @@ _TOOL_FAMILY: dict[str, str] = {
     "take_item": "world",
     "put_item": "world",
     "available_home_actions": "world",
+    "drawing_loans": "world",
     "perform_home_action": "world",
     "browse_home_catalogue": "world",
     "read_keepsake_notes": "world",
@@ -306,6 +307,8 @@ _FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
         r"eat", r"drink", r"cookies?", r"tea", r"snacks?",
         r"look around", r"garden", r"plants?", r"water", r"seeds?",
         r"harvest", r"sprout",
+        r"(?:borrow|lend|return|offer|whose|who has)\b[^.!?\n]{0,40}"
+        r"\b(?:pencils?|drawing supplies)", r"(?:my|your|our|the) pencil set",
         r"pick up", r"put down", r"put it back", r"pocket",
         r"come over", r"my place", r"your (?:room|apartment|place)",
         r"visit", r"go home",

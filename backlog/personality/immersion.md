@@ -364,17 +364,14 @@ three simulated hours later. Everyday use remains unmeasured.
 
 ## IM13. Lend each other something from the apartment
 
-**Open.** The user borrows Aiko's brass ruler to frame a print. Later, while
-working on her sketchbook, she might use the shorter ruler or choose a
-different activity. On its return she can use the brass one again. The
-interesting part is the little change to her day, even if nobody mentions it.
+**Implemented for pencil sets.** Either participant can propose a loan and the
+other decides whether to accept. Only a handoff changes which supplies Aiko
+can use. Drawing uses the kit's existing world ID, so a second set at the desk
+can keep a sketch possible while the first is away.
 
-Start with one movable, reusable object. Use its world item ID, record who
-owns it and who holds it, and offer the same lend and return actions to both
-participants. Replay an accepted loan, an unanswered offer, two similar
-rulers and a return after restart. Check the idle action list while the ruler
-is away and after its return. A duplicate return must leave one ruler in the
-world. Let Aiko decide whether she has any reason to bring it up.
+The [apartment replay](../../scripts/drawing_loan_replay.py) checks the idle
+model's actual menu across an unanswered offer, two overlapping loans, a
+restart and a retried return. Aiko chooses her activity independently.
 [Room actions and item inspection](../../docs/aiko-room.md)
 
 ## IM14. Come back to something when it is ready

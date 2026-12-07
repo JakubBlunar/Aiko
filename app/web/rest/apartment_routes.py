@@ -12,7 +12,22 @@ def register(app, session):
     def apartment():
         world = store()
         return {"season": world.apartment_settings(), "packages": world.authored_packages(),
-                "boxes": world.rearrangeable_boxes()}
+                "boxes": world.rearrangeable_boxes(), "loans": world.drawing_loans("user"),
+                "can_offer_personal_set": world.can_offer_personal_pencils()}
+
+    @app.post("/api/world/apartment/loans")
+    def drawing_loan(payload: dict):
+        world = store()
+        try:
+            if payload.get("action") == "offer_personal_set":
+                result = {"id": world.offer_personal_pencils()}
+            else:
+                result = world.act_on_loan("user", payload.get("item_id"), payload.get("version"),
+                                           payload.get("action"))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        session._notify_world({"snapshot": world.snapshot()})
+        return result
 
     @app.post("/api/world/apartment/rearrange")
     def rearrange(payload: dict):

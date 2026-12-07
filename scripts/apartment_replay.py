@@ -180,6 +180,7 @@ def main():
     parser.add_argument("--model", default="qwen3.5:9b")
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--print-drying", action="store_true")
+    parser.add_argument("--drawing-loans", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     logging.getLogger("app.idle_activity_worker").setLevel(logging.INFO)
@@ -189,6 +190,11 @@ def main():
         session.trust_env = False
         client = ApartmentModel(session, args.model, args.seed)
         require_local_model(session, BASE, args.model)
+        if args.drawing_loans:
+            from scripts.drawing_loan_replay import replay_loans
+
+            print(json.dumps(replay_loans(Path(root), args.model, args.seed, client)))
+            return
         if args.print_drying:
             from scripts.companion_pattern_replay import LocalEmbeddings
             from scripts.print_drying_replay import replay_print

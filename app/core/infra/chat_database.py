@@ -13,7 +13,7 @@ from typing import Any
 from app.core.infra import timephrase
 from app.core.infra.archive_schema import ARCHIVE_SCHEMA, OWNER_SQL
 from app.core.world.idle_life_schema import IDLE_LIFE_SCHEMA
-from app.core.world.apartment_schema import APARTMENT_SCHEMA
+from app.core.world.apartment_schema import install_apartment_schema
 from app.core.infra.message_outcomes import MessageOutcomesMixin, OUTCOME_SCHEMA
 from app.core.tasks.result_artifacts import RESULT_SCHEMA
 from app.core.persona.speech_guide import SPEECH_GUIDE_SCHEMA
@@ -1471,7 +1471,7 @@ class ChatDatabase(MessageOutcomesMixin):
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._local = threading.local()
         self._init_schema(self._get_conn())
-        self._get_conn().executescript(APARTMENT_SCHEMA)
+        install_apartment_schema(self._get_conn())
         self._migrate_langchain_history()
         self._backfill_legacy_meta_tags()
         # Listeners notified after each successful add_message. Used by
