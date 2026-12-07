@@ -643,9 +643,8 @@ latest measured delays, completed checks and storage counts.
 - [IM6](immersion.md#im6-keepsakes-with-a-real-origin) — **open**: Add explicit pin/open/delete with
   exact origins, scoped excerpts and source-deletion invalidation. Optional revisit needs
   consent/K12; export stays J2.
-- [IM7](immersion.md#im7-a-small-game-at-the-same-table) — **open**: Implement one deterministic
-  legal-move game with pause/resign/reconnect/reset and no-model play; commentary is optional and
-  cannot invent engine reasoning.
+- [IM7](immersion.md#im7-a-small-game-at-the-same-table) — **implemented**.
+  Play tic-tac-toe with Aiko in Together and return to the same board after a pause or reconnect.
 - [IM8](immersion.md#im8-a-quiet-acoustic-setting) — **open**: Add an explicitly selected
   local/licensed loop with independent gain/mute/fades/ducking, single-owner playback and STT echo
   checks. No inference is needed.

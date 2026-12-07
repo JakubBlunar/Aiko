@@ -227,6 +227,9 @@ export function useAssistantSocket(): {
         store.clearMessages();
         store.pushSystemMessage("History cleared.");
         break;
+      case "table_game_updated":
+        window.dispatchEvent(new CustomEvent("aiko-table-game", { detail: evt.board }));
+        break;
       case "walkthrough_changed":
         window.dispatchEvent(new CustomEvent("aiko-walkthrough", { detail: evt.session }));
         break;

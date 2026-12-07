@@ -2,6 +2,7 @@ import { formatDate } from "@/lib/time";
 import type { SharedMoment, TogetherSummary } from "../../types";
 import { SHARED_MOMENT_VIBES } from "../../types";
 import { Section } from "./SettingsSection";
+import { TableGame } from "./TableGame";
 
 export interface TogetherTabProps {
   summary: TogetherSummary | null;
@@ -100,6 +101,8 @@ export function TogetherTab({
           </button>
         </div>
       </Section>
+
+      <TableGame />
 
       {/* Anniversary card */}
       {summary?.anniversary_today ? (

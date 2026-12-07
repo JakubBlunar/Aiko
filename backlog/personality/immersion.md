@@ -249,27 +249,15 @@ No auto-pinning inferred emotional moments. Owners:
 
 ## IM7. A small game at the same table
 
-**Status: Open implementation.**
+**Implemented.** In Together, start a game of tic-tac-toe with Aiko, pause and
+return to the board, resign, or play another round. Each accepted move records
+both marks and the result together. The board shows where Aiko actually played.
+[Playing in Together](../../docs/shared-moments-and-relationship.md#playing-tic-tac-toe)
 
-**Implemented / available:** The tool/plugin/task framework can host a bounded activity.
-
-**Remaining:** Implement one deterministic legal-move game with pause/resign/reconnect/reset and
-no-model play; commentary is optional and cannot invent engine reasoning.
-
-**Source check:** [sdk.py](../../app/plugins/sdk.py),
-[goal_workflow_handler.py](../../app/core/tasks/workflow/goal_workflow_handler.py).
-
-<details>
-<summary>Retained acceptance constraints for further work</summary>
-
-**Acceptance.** A whole match completes without illegal moves or model access;
-reconnect resumes the right turn; duplicate input cannot move twice; old
-commentary cannot arrive after a reset as if it describes the new match.
-Implement as a bounded activity using [plugin capabilities](plugin-system.md)
-where appropriate, not an exception to task/tool authority. Saving a finished
-match as an IM6 keepsake is optional, not an automatic memory write.
-
-</details>
+The [isolated endpoint replay](../../scripts/table_game_replay.py) finished a draw
+and a win for each player with model transport disabled. Reopening restored the
+paused match. Occupied squares, repeated clicks and input from the previous game
+all left the board intact. [Legal-move and concurrency tests](../../tests/test_table_game.py)
 
 ## IM8. A quiet acoustic setting
 

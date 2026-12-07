@@ -406,6 +406,10 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     except Exception:
         log.debug("knowledge gap listener subscribe failed", exc_info=True)
 
+    from app.web.rest import table_game_routes
+
+    table_game_routes.register(app, session, hub)
+
     @app.get("/api/together")
     def get_together() -> JSONResponse:
         return JSONResponse(session.get_together_summary())

@@ -50,6 +50,8 @@ import type {
   SharedMoment,
   SharedMomentsResponse,
   TogetherSummary,
+  TableGameBoard,
+  TableGameAction,
   TopicGraphSnapshot,
   ConceptDriftState,
   ConceptLearningFeed,
@@ -1092,6 +1094,12 @@ export const api = {
     ),
   // ── Shared moments + Together tab (schema v7) ─────────────────────
   getTogether: () => jsonFetch<TogetherSummary>("/api/together"),
+  tableGame: () => jsonFetch<TableGameBoard>("/api/together/tic-tac-toe"),
+  playTableGame: (version: number, action: TableGameAction, square?: number) =>
+    jsonFetch<TableGameBoard>("/api/together/tic-tac-toe", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version, action, square }),
+    }),
   listSharedMoments: (
     offset = 0,
     limit = 20,

@@ -1037,6 +1037,15 @@ export interface SharedRitual {
   acknowledged: boolean;
 }
 
+export interface TableGameBoard {
+  version: number;
+  cells: string;
+  status: "idle" | "playing" | "paused" | "user_won" | "aiko_won" | "draw" | "resigned";
+  last_aiko: number | null;
+}
+
+export type TableGameAction = "new" | "move" | "pause" | "resume" | "resign";
+
 export interface TogetherSummary {
   phase: string;
   days_known: number;
@@ -2576,6 +2585,7 @@ export type WsServerEvent =
   | { type: "session_changed"; session: string }
   | { type: "history_cleared"; session: string }
   | { type: "walkthrough_changed"; session: string }
+  | { type: "table_game_updated"; board: TableGameBoard }
   | { type: "status"; message: string; session?: string }
   | { type: "error"; message: string; session?: string }
   | { type: "memory_added"; memory: Memory }

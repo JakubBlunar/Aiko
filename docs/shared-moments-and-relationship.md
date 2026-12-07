@@ -4,6 +4,18 @@ This doc covers the v7 schema bump — the `shared_moment` episodic memory
 kind, the four-axis `relationship_axes` store, the anniversary surfacing
 path, and the new "Together" UI tab.
 
+## Playing tic-tac-toe
+
+Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You
+play X. Pick an empty square and Aiko places O if the game is still in play.
+You can pause mid-game, close the tab, and return to the same board. Resign
+to finish early or select **Play again** after a result.
+
+The local profile has one shared board across chats and windows. Aiko's move
+comes from the game rules. Both marks are saved together, and each window
+uses the board version it saw when you clicked. Reading the board and playing
+moves need no inference. Starting a new game clears the previous result.
+
 ## Why
 
 Before v7 the relationship surface was flat:
