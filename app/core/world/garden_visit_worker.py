@@ -418,12 +418,12 @@ class GardenVisitWorker:
         watered: list[dict[str, Any]] = []
         harvested: list[dict[str, Any]] = []
         try:
-            plants = self._store.list_items(
-                location_id=garden.id, kind="plant",
-            )
+            plants = self._store.list_items(kind="plant")
         except Exception:
             plants = []
         for plant in plants:
+            if plant.location_id != garden.id:
+                continue
             stage = str((plant.state or {}).get("stage", "")).lower()
             if stage == "mature":
                 try:
@@ -490,7 +490,9 @@ class GardenVisitWorker:
         summary = self._tend_summary(watered, harvested)
         # K91 — if today's intention was to see to the garden, this is the
         # visit that closes it, and the journal line should admit as much.
-        summary = self._close_garden_intention(summary, now)
+        completed = {("water_plant", row["id"]) for row in watered}
+        completed.update(("harvest_plant", row["plant"]["id"]) for row in harvested)
+        summary = self._close_garden_intention(summary, now, plants, completed)
         self._journal_visit(now, "gardening", summary)
         # K85b — a visit that actually tended something is the clearest
         # away beat there is; keep it past the eight-entry ring.
@@ -605,7 +607,7 @@ class GardenVisitWorker:
             clauses.append("picked some ripe " + picked[0])
         return beat_episode.join_clauses(clauses)
 
-    def _close_garden_intention(self, summary: str, now: datetime) -> str:
+    def _close_garden_intention(self, summary: str, now: datetime, plants, completed) -> str:
         """Satisfy a ``garden``-keyed day intention, if one is open.
 
         The idle-activity worker proposes intentions but cannot service a
@@ -623,6 +625,8 @@ class GardenVisitWorker:
         if current.beat_key != "garden":
             return summary
         if current.day != day_intention.local_day(now):
+            return summary
+        if not day_intention.garden_receipt_matches(current, plants=plants, completed=completed):
             return summary
         try:
             self._kv_write(

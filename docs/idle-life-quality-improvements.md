@@ -87,6 +87,9 @@ beat rather than replaying the world action. Scene, item and mutation-guard
 checks are repeated after model choice. Movable reading material follows the
 chosen spot; watering and tea use their item's actual location.
 
+The garden worker closes a watering or harvesting intention when it completes
+that action on the original plant. New intentions record its item ID. An older
+intention can match by its wording when that identifies a single plant.
 Hobby intentions require a newly saved research finding. Finishing a book
 requires the actual final supplied passage. Completion phrasing avoids bare
 relative dates. Room maintenance refills an empty pot, replenishes low cookies

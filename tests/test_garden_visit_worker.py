@@ -355,6 +355,23 @@ class GardenVisitWorkerH15Tests(unittest.TestCase):
             summary = load_journal(lambda k: worker._kv_read(k))[-1]["summary"]
             self.assertIn(" — ", summary)
 
+    def test_visiting_other_pots_leaves_the_shelf_plant_intention_open(self) -> None:
+        from app.core.infra import timephrase
+        from app.core.world import day_intention
+
+        with _TempWorld() as store:
+            worker = _make_worker(store, relax_ratio=0)
+            plant, _ = store.add_item(name="Lemon thyme", slug="lemon_thyme", kind="plant",
+                                      location_id=store.get_location("bookshelf").id,
+                                      state={"days_dry": 3})
+            intent = day_intention.propose([plant], now=timephrase.utcnow(), rng=random.Random(3))
+            worker._kv_write(day_intention.DAY_INTENTION_KEY, day_intention.dump(intent))
+            outing = worker.run()
+            self.assertTrue(outing["watered"])
+            self.assertEqual(day_intention.load(worker._kv_read(day_intention.DAY_INTENTION_KEY)),
+                             intent)
+            self.assertEqual(store.get_item(plant.id).state["days_dry"], 3)
+
     def test_garden_visit_ignores_a_non_garden_intention(self) -> None:
         from app.core.world import day_intention
 

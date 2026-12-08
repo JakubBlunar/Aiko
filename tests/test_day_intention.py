@@ -132,6 +132,25 @@ class RoundTripTests(unittest.TestCase):
 
 
 class CloseOutTests(unittest.TestCase):
+    def test_completion_requires_the_original_plant_and_action(self):
+        plant = _plant("basil", stage="mature")
+        intent = day_intention.propose([plant], now=NOW, rng=random.Random(0))
+        restored = day_intention.load(day_intention.dump(intent))
+        self.assertEqual(restored.item_id, plant.id)
+        self.assertEqual(restored.action, "harvest_plant")
+        for result, expected in ((set(), False), ({("water_plant", plant.id)}, False),
+                                 ({("harvest_plant", plant.id + 1)}, False),
+                                 ({("harvest_plant", plant.id)}, True)):
+            self.assertEqual(day_intention.garden_receipt_matches(
+                restored, plants=[plant], completed=result), expected)
+
+    def test_same_name_in_two_places_leaves_an_older_intention_open(self):
+        plants = [_plant("thyme"), _plant("thyme")]
+        plants[1].id = 2
+        intent = day_intention.DayIntention("2026-08-09", "give the thyme a proper soak", "garden")
+        self.assertFalse(day_intention.garden_receipt_matches(
+            intent, plants=plants, completed={("water_plant", plants[0].id)}))
+
     def test_close_out_appends_an_admission(self) -> None:
         line = day_intention.close_out(
             "curled up with the book, one chapter left", random.Random(0),

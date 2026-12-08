@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -62,6 +62,8 @@ class DayIntention:
     text: str
     beat_key: str
     satisfied: bool = False
+    item_id: int | None = None
+    action: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -69,15 +71,12 @@ class DayIntention:
             "text": self.text,
             "beat_key": self.beat_key,
             "satisfied": bool(self.satisfied),
+            **({"item_id": self.item_id, "action": self.action}
+               if self.item_id is not None else {}),
         }
 
     def satisfy(self) -> "DayIntention":
-        return DayIntention(
-            day=self.day,
-            text=self.text,
-            beat_key=self.beat_key,
-            satisfied=True,
-        )
+        return replace(self, satisfied=True)
 
 
 def local_day(now: datetime) -> str:
@@ -103,11 +102,15 @@ def load(raw: str | None) -> DayIntention | None:
     text = str(blob.get("text") or "").strip()
     if not day or not text:
         return None
+    item_id = blob.get("item_id")
+    if "item_id" in blob and (type(item_id) is not int or item_id < 1):
+        return None
     return DayIntention(
         day=day,
         text=text,
         beat_key=str(blob.get("beat_key") or "").strip(),
         satisfied=bool(blob.get("satisfied")),
+        item_id=item_id, action=str(blob.get("action") or ""),
     )
 
 
@@ -127,8 +130,9 @@ def propose(
     and then a small self-directed pool behind them, so there is always
     an intention even in a becalmed room.
     """
-    for text, key in _needs(items, now=now):
-        return DayIntention(day=local_day(now), text=text, beat_key=key)
+    for text, key, item_id, action in _needs(items, now=now):
+        return DayIntention(day=local_day(now), text=text, beat_key=key,
+                            item_id=item_id, action=action)
     # Only an occasional, executable personal intention; room needs remain first.
     offered = [pair for pair in inspirations if available_keys is None or pair[1] in available_keys]
     if offered and rng.random() < 0.35:
@@ -147,9 +151,28 @@ def propose(
     return DayIntention(day=local_day(now), text=text, beat_key=key)
 
 
-def _needs(items: list[Any], *, now: datetime) -> list[tuple[str, str]]:
+def _garden_text(action: str, name: str) -> str:
+    if action == "harvest_plant":
+        return f"pick the {name} before it goes over"
+    return f"give the {name} a proper soak"
+
+
+def garden_receipt_matches(intention, *, plants, completed):
+    """Without an old row's target ID, require a unique match to its original wording."""
+    if intention.item_id is not None:
+        return (intention.action, intention.item_id) in completed
+    candidates = set()
+    for plant in plants:
+        names = {plant.name, (plant.state or {}).get("species")}
+        for action in ("water_plant", "harvest_plant"):
+            if any(name and intention.text == _garden_text(action, name) for name in names):
+                candidates.add((action, plant.id))
+    return len(candidates) == 1 and candidates.issubset(completed)
+
+
+def _needs(items: list[Any], *, now: datetime) -> list[tuple[str, str, int | None, str]]:
     """Candidate intentions the room is asking for, most pressing first."""
-    needs: list[tuple[str, str]] = []
+    needs = []
 
     ripe = [
         i
@@ -160,13 +183,15 @@ def _needs(items: list[Any], *, now: datetime) -> list[tuple[str, str]]:
     ]
     if ripe:
         needs.append(
-            ("pick the " + str(ripe[0].name) + " before it goes over", "garden")
+            (_garden_text("harvest_plant", ripe[0].name), "garden",
+             getattr(ripe[0], "id", None), "harvest_plant")
         )
 
     thirsty = beat_detail.thirstiest_plant(items, now=now)
     if thirsty is not None:
         needs.append(
-            ("give the " + str(thirsty.name) + " a proper soak", "garden")
+            (_garden_text("water_plant", thirsty.name), "garden",
+             getattr(thirsty, "id", None), "water_plant")
         )
 
     for item in items:
@@ -182,7 +207,7 @@ def _needs(items: list[Any], *, now: datetime) -> list[tuple[str, str]]:
             continue
         if 0 < total - progress <= _NEARLY_DONE_CHAPTERS:
             title = str(state.get("title") or getattr(item, "name", "my book"))
-            needs.append(("finish " + title, "read_book"))
+            needs.append(("finish " + title, "read_book", None, ""))
             break
 
     return needs
