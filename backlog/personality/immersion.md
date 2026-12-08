@@ -373,6 +373,35 @@ it inspects the choices, then exercises signing through the idle worker and
 checks the separate hanging and signing memories.
 [Apartment state](../../docs/aiko-room.md) · [Idle choices](../../docs/idle-life-quality-improvements.md#apartment-choices)
 
+## Turn-based initiative across activities
+
+The question for this pass is what Aiko might *want to do* with an ordinary
+conversation turn. A head pat, a practical action, sharing her work, pursuing
+a thought and staying with the conversation are all possible choices. Judge
+the fit of the choice and whether it actually happened. An increase in the
+number of actions taken is insufficient evidence of an improvement.
+
+| Work item | Paired checks |
+| --- | --- |
+| 1. Deliver a chosen action once | A completed head pat reaches the text or voice callback once. Interrupt the reply or truncate the tag and observe what is delivered. |
+| 2. Make a relevant action available on an ordinary turn | Aiko has a concrete reason of her own to use an existing tool. Compare a casual turn with and without that opportunity. Count tool-selection calls, available schemas and actual dispatches. |
+| 3. Do something practical in the apartment | A real outstanding household action can fit a pause. Change the item's state so the work is already done. Check the world receipt and Aiko's reply. |
+| 4. Share something she made (IM4) | Her saved work fits the subject. Compare a finished revision, a plan and an unrelated subject. Trace any excerpt to the actual work. |
+| 5. Initiate a shared activity | She may offer a game, walk or joint choice. Compare acceptance, a temporary decline and a change of topic. Starting the activity requires the relevant handoff. |
+| 6. Choose an expressive response (J12/K105) | Compare a welcome gesture, a playful alternative and a request for space. Check who acted, scope of a preference and what a later invitation changes. |
+| 7. Carry action outcomes across turns | Compare a completed action, an offer and an unsuccessful attempt. Check repeated offers, completion claims and a fresh invitation on the next turn. |
+| 8. Bring back a useful association (L90) | Invite the comparison explicitly, change its underlying mechanism, then supply an earlier answer. Inspect what she retrieves and says. |
+| 9. Let an answer or a new story take the floor (L89) | Compare an unexplained choice with a volunteered explanation and an excited pivot. A further question should earn its place. |
+| 10. Reconsider a hunch (RS8) | Supply a clue that distinguishes two possible explanations, then a clue that fits both. Credit a change of mind only when the evidence supports it. |
+| 11. Remember an adopted nickname (J13) | Contrast a nickname explicitly accepted by its recipient with the same word used in a joke or for someone else. Carry an accepted change into a later session and check who may use it for whom. |
+| 12. Reopen the exact source of a keepsake (IM6) | Explicitly pin two similarly titled shared moments. Open each source after restarting, remove one pin, then remove a source. Verify which excerpts remain accessible. |
+| 13. Let her own work spark curiosity (L88) | Compare two actual revisions, a planned revision, and an unrelated time-sensitive conversation. Check what Aiko can contribute from her own experience and when she can leave it aside. |
+| 14. Review the architecture after the trials | Trace opportunity, reasoning, tool or inline action, receipt and later recall. Identify missed opportunities and extra calls in the observed paths. |
+| 15. Rank fresh ideas from the review | For each proposed change record an everyday example, existing owner, positive and negative control, and likely inference or cache impact. Check for overlap with existing proposals. |
+
+Use independent fictional histories and temporary stores. Check natural
+model choice separately from scripted dispatch and from ordinary-use evidence.
+
 ## Moved out of the active queue
 
 - **H6** — shipped: [record](shipped/audit-2026-10-24.md#immersion-h6).
