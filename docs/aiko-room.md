@@ -226,13 +226,18 @@ added one of your own. The slip keeps its original date and place in the box.
 Either of you can leave a note when a
 moment feels worth keeping. Read and write receipts include the number of saved
 slips in the entire box and each author's count across turns. Aiko can request
-only these counts without opening the slips. Older pages stay available as the box fills.
+only these counts without opening the slips, or read one to ten slips at a time
+with `limit`. Older pages stay available as the box fills. If the provider twice
+returns tool markup when composing a reply after a successful read, chat can
+report the confirmed box count directly.
 
 When Aiko opens a conversation from a goal about recording shared moments,
 the goal points her to the existing box and its latest slip. A progress entry
 that mentions the box in passing does not give a different goal access to
 that slip. When she is only offering a possible change of topic, she gets
 the box's location and can leave the slip closed.
+Curiosity about a place to keep shared moments also carries the box's location.
+Aiko can let that question go without opening a slip or asking about a new shelf.
 For a latest slip signed by her companion, the initiating context names its
 author and reports a total when the returned page contains the whole box.
 

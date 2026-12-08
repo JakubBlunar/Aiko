@@ -1416,6 +1416,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             return ""
         if self._question_balance_suppressed():
             return ""
+        from app.core.goals.goal_conversation import curiosity_box_context
         from app.core.proactive.cue_quality import seed_usable
         from app.core.session.surfacing_attempt import current_attempt
 
@@ -1452,6 +1453,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                         line += f"\n  Connection: {why}"
             if isinstance(value, str) and value:
                 line += f"\n  What it could add: {value}"
+            box = curiosity_box_context(self, f"{topic} {question or ''}")
+            if box:
+                line += "\n  " + box
             if attempt is not None:
                 claim = attempt.claim_for_block(self, row.id, "curiosity_seeds_block")
                 if claim is not None:
@@ -1643,15 +1647,16 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 "goal_ref": pick.source_ref if want_text and pick.source == "goal" else None,
                 "want_id": pick.id if want_text else None,
             }
-            if want_text and pick.source == "goal":
-                from app.core.goals.goal_conversation import selected_goal_box_context
+            grounding = ""
+            if want_text:
+                from app.core.goals.goal_conversation import selected_want_box_context
 
-                grounding = selected_goal_box_context(self, pick, include_note=True)
+                grounding = selected_want_box_context(self, pick, include_note=True)
                 if grounding:
                     want_text += "\n" + grounding
             return _idir.render_block(
                 want_text,
-                optional_goal=bool(want_text and pick.source == "goal"),
+                optional_goal=bool(grounding or (want_text and pick.source == "goal")),
                 user_display_name=self.user_display_name,
             )
         except Exception:
@@ -1858,12 +1863,23 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 wants=claim_forward_wants(self, shown, block="wants_block"),
                 recently_acted=matured.recently_acted,
             )
+            from app.core.goals.goal_conversation import curiosity_box_context
+
+            box = ""
+            for want in rendered.wants:
+                if want.source == "curiosity_seed":
+                    box = curiosity_box_context(self, want.text)
+                    if box:
+                        break
             block = _wl.render_block(
                 rendered, now,
                 user_display_name=self.user_display_name,
                 imperative_threshold=threshold,
                 substance_first=substance_first,
+                optional_want=bool(box),
             )
+            if box:
+                block += "\n" + box
             if block.startswith("Something you've been wanting"):
                 # Same call the render just made, not a second guess at
                 # it: this pick becomes the K55 thread topic and the want
@@ -2447,10 +2463,10 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 want_text or "",
                 user_display_name=self.user_display_name,
             )
-            if pick is not None and pick.source == "goal":
-                from app.core.goals.goal_conversation import selected_goal_box_context
+            if pick is not None:
+                from app.core.goals.goal_conversation import selected_want_box_context
 
-                context = selected_goal_box_context(self, pick)
+                context = selected_want_box_context(self, pick)
                 if context:
                     block += "\n" + context
             return block

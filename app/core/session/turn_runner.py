@@ -26,6 +26,7 @@ from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
 from app.llm.turn_outcome import TurnOutcome
+from app.llm.chat_completion_stream import ToolMarkupOnlyError
 
 import json
 import logging
@@ -330,6 +331,7 @@ class TurnRunner:
         # tool — follow-ups like "and the other folder?" carry no
         # tool-shaped token of their own, so the gate lets them through.
         self._last_turn_dispatched_tool = False
+        self._last_keepsake_read_session: str | None = None
         self._last_keepsake_slip: tuple[str, str] | None = None
         # One-shot MCP bypass (``force_tool_pass``): consumed on the
         # next turn whether or not the pass dispatches anything.
@@ -826,6 +828,8 @@ class TurnRunner:
                     tool_usage = self._maybe_run_tool_pass(
                         messages, stop_requested=stop_requested, allow=allow,
                         strict_allow=gate_decision.reason in {"premise_recall", "keepsake_offer"},
+                        optional_followup=(gate_decision.reason == "last_turn_tool"
+                                           and self._last_keepsake_read_session == session_key),
                         session_key=session_key,
                         on_tts_chunk=on_tts_chunk,
                     )
@@ -842,6 +846,7 @@ class TurnRunner:
                 # continuity flag for the NEXT turn clears here
                 # (``_maybe_run_tool_pass`` owns it on the run path).
                 self._last_turn_dispatched_tool = False
+                self._last_keepsake_read_session = None
                 self._last_keepsake_slip = None
                 self._tool_gate_skips += 1
             # Cost of the tool-schema payload on the decision pass (0 when
@@ -1079,6 +1084,17 @@ class TurnRunner:
                                 prepare_speech=self._prepare_speech,
                             )
 
+        except ToolMarkupOnlyError:
+            from app.llm.tools.keepsake_box import keepsake_read_receipt_reply
+
+            if self._stop.is_set() or self._is_stop_requested(stop_requested):
+                aborted = True
+            else:
+                reply = keepsake_read_receipt_reply(messages)
+                if full.strip() or not reply:
+                    raise
+                full = body = reply
+                log.info("keepsake read receipt supplied reply after empty narration")
         except Exception as exc:
             self._filler.disarm()
             log.warning("stream failed: %s", exc)
@@ -1685,6 +1701,7 @@ class TurnRunner:
         *,
         stop_requested: StopPredicate | None,
         max_rounds: int = 2,
+        optional_followup: bool = False,
         allow: "set[str] | None" = None,
         strict_allow: bool = False,
         session_key: str = "",
@@ -1711,6 +1728,7 @@ class TurnRunner:
         # when a real tool is dispatched below, so an escape-only pick or
         # an early bail correctly reads as "no tool used this turn".
         self._last_turn_dispatched_tool = False
+        self._last_keepsake_read_session = None
         previous_slip = self._last_keepsake_slip
         self._last_keepsake_slip = None
         registry = self._tool_registry
@@ -1766,7 +1784,7 @@ class TurnRunner:
         # already completed. Relax to "auto" so it narrates the result.
         tool_choice = (
             "auto"
-            if (_messages_have_finished_task_block(messages) or
+            if (optional_followup or _messages_have_finished_task_block(messages) or
                 (allow and allow <= {"leave_keepsake_note", "read_keepsake_notes"}))
             else "required"
         )
@@ -1937,6 +1955,9 @@ class TurnRunner:
                     call.name,
                     call.arguments,
                     call_id=call.call_id,
+                )
+                self._last_keepsake_read_session = (
+                    session_key if result.ok and result.name == "read_keepsake_notes" else None
                 )
                 if result.ok and result.name == "leave_keepsake_note":
                     try:

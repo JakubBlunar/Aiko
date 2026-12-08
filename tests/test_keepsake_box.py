@@ -331,3 +331,60 @@ def test_followup_receipts_count_both_turns_without_opening_slips(room):
     assert json.loads(read.run({"counts_only": True})) == {"box_counts": expected}
     older = json.loads(read.run({"before_id": receipt["note_id"]}))
     assert len(older["notes"]) == 2 and older["box_counts"] == expected
+
+
+def test_small_reads_use_the_same_counts_and_cursor_through_registry(room):
+    from app.llm.tools.base import ToolRegistry
+
+    store, _ = room
+    registry = ToolRegistry()
+    registry.register(ReadKeepsakeNotesTool(MagicMock(_world_store=store)))
+    for text in ("First", "Second", "Third"):
+        store.add_keepsake_note(text, author="user")
+    read = "read_keepsake_notes"
+    counts = json.loads(registry.dispatch(read, {"counts_only": True}).content)
+    page = json.loads(registry.dispatch(read, {"limit": "2"}).content)
+    assert counts["box_counts"] == page["box_counts"] == {"total": 3, "user": 3, "aiko": 0}
+    assert [n["text"] for n in page["notes"]] == ["Third", "Second"]
+    older = json.loads(registry.dispatch(read, {"limit": 1, "before_id": page["next_before_id"]})
+                       .content)
+    assert [n["text"] for n in older["notes"]] == ["First"]
+    assert older["next_before_id"] is None
+    for invalid in (0, 11, -1, "11", "two", True, 1.5):
+        assert not registry.dispatch(read, {"limit": invalid}).ok
+
+
+def test_shelf_curiosity_gets_existing_fixture_without_opening_notes(room):
+    from types import SimpleNamespace
+    from app.core.goals.goal_conversation import selected_want_box_context
+
+    world, _ = room
+    host = SimpleNamespace(_world_store=world)
+    world.add_keepsake_note("A signed inscription.", author="user")
+
+    def context(text):
+        want = SimpleNamespace(source="curiosity_seed", text=text)
+        return selected_want_box_context(host, want, include_note=True)
+
+    for question in ("If we build a shelf for our memories, what does it look like?",
+                     "Where should we store our moments?", "A shelf of moments"):
+        result = context(question)
+        assert "box on the apartment bookshelf" in result and "follow the conversation" in result
+        assert "inscription" not in result and "slip #" not in result
+    for other in ("A shelf for our records", "What memories did the music bring back?",
+                  "What was her grandmother's keepsake?"):
+        assert not context(other)
+    host._world_store = None
+    assert not context("A place for our memories")
+
+
+def test_read_fallback_requires_the_current_turns_successful_read_only_receipt():
+    from app.llm.tools.keepsake_box import keepsake_read_receipt_reply
+
+    user = {"role": "user", "content": "The box?"}
+    read = {"role": "tool", "name": "read_keepsake_notes",
+            "content": json.dumps({"box_counts": {"total": 0}})}
+    assert "empty" in keepsake_read_receipt_reply([user, read])
+    assert not keepsake_read_receipt_reply([user, read, user])
+    assert not keepsake_read_receipt_reply([user, read, {**read, "content": '{"ok":false}'}])
+    assert not keepsake_read_receipt_reply([user, {**read, "name": "leave_keepsake_note"}, read])

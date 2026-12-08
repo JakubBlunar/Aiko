@@ -35,6 +35,28 @@ def selected_goal_box_context(session, want, *, include_note=False):
     return box_context(session, goal.content, include_note=include_note)
 
 
+def curiosity_box_context(session, direction):
+    """Ground a question about keeping shared moments without opening anyone's slips."""
+    if not re.search(
+        r"\b(?:(?:our|the shared) keepsake box|"
+        r"(?:keep|save|record|collect|preserve|store) (?:our|shared) (?:moments|memories)|"
+        r"(?:shelf|shelves|place|box|home|space) (?:for|of|to (?:keep|save|store)) "
+        r"(?:our |shared )?(?:memories|moments))\b", direction, re.I,
+    ):
+        return ""
+    world = getattr(session, "_world_store", None)
+    if world is None or world.keepsake_box_item() is None:
+        return ""
+    return (BOX_CONTEXT + " It already gives you both a place to keep moments. "
+            "If that answers your question, you can follow the conversation.")
+
+
+def selected_want_box_context(session, want, *, include_note=False):
+    if want.source == "curiosity_seed":
+        return curiosity_box_context(session, want.text)
+    return selected_goal_box_context(session, want, include_note=include_note)
+
+
 def box_context(session, summary, *, include_note=False):
     if not keepsake_direction(summary):
         return ""

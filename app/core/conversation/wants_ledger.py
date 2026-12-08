@@ -583,6 +583,7 @@ def render_block(
     imperative_threshold: float = 0.7,
     soft_max: int = 2,
     substance_first: bool = True,
+    optional_want: bool = False,
 ) -> str:
     """Format the prompt cue for the current ledger.
 
@@ -619,7 +620,7 @@ def render_block(
         substance_first=substance_first,
     )
     if strongest is not None:
-        if strongest.source == "goal":
+        if strongest.source == "goal" or optional_want:
             return (f"Something you've been wanting: {strongest.text}. "
                     "Weigh what has changed and where the conversation is going. "
                     "You can leave this in the background.")

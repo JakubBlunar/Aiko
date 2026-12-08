@@ -246,6 +246,67 @@ def test_repeated_markup_only_reply_fails_after_one_narration_retry():
         assert post.call_count == 2
 
 
+def test_keepsake_followup_survives_two_markup_replies_without_repeating_reads():
+    from app.core.session.prompt_assembler import PromptTelemetry
+    from app.llm.tools.base import ToolRegistry
+    from app.llm.tools.keepsake_box import ReadKeepsakeNotesTool
+    from tests.test_world_tools import _Harness
+
+    h = _Harness()
+    try:
+        for text in ("Lanterns", "The harbor"):
+            h._world_store.add_keepsake_note(text, author="user")
+        registry = ToolRegistry()
+        registry.register(ReadKeepsakeNotesTool(h))
+        runner = _build_runner(stream_tokens=[])
+        runner.set_tool_registry(registry)
+        client = _client()
+        runner._ollama = client
+        tool = "read_keepsake_notes"
+        previous = "How many slips are in our keepsake box?"
+        runner._prompt.assemble_with_budget.return_value = (
+            [{"role": "user", "content": previous}], PromptTelemetry(),
+        )
+        with (
+            patch.object(client, "chat_with_tools", side_effect=[
+                ChatResponse("", [ChatToolCall(tool, {"counts_only": True})]), ChatResponse(""),
+            ]),
+            patch("app.llm.openai_compatible_client.requests.post",
+                  return_value=_reply_stream("There are two slips.")),
+        ):
+            assert runner.run(session_key="test:keepsake", user_text=previous).text == (
+                "There are two slips."
+            )
+        user = "So it's already there. That makes me smile."
+        runner._prompt.assemble_with_budget.return_value = (
+            [{"role": "user", "content": user}], PromptTelemetry(),
+        )
+        receipts, tokens, speech = [], [], []
+        def capture(name, content, ok):
+            receipts.append((ok, json.loads(content)))
+
+        runner._on_tool_result = capture
+        with (
+            patch.object(client, "chat_with_tools", side_effect=[
+                ChatResponse("", [ChatToolCall(tool, {"counts_only": True})]),
+                ChatResponse("", [ChatToolCall(tool, {"limit": "1"})]),
+            ]) as choose,
+            patch("app.llm.openai_compatible_client.requests.post",
+                  side_effect=[_reply_stream(_DSML_CALL), _reply_stream(_DSML_CALL)]) as post,
+        ):
+            result = runner.run(session_key="test:keepsake", user_text=user, on_token=tokens.append,
+                                on_tts_chunk=lambda text, mood: speech.append(text))
+        assert choose.call_count == post.call_count == 2
+        assert choose.call_args_list[0].kwargs["tool_choice"] == "auto"
+        assert [ok for ok, _ in receipts] == [True, True]
+        assert [n["text"] for n in receipts[1][1]["notes"]] == ["The harbor"]
+        assert result.text == "".join(tokens) == " ".join(speech)
+        assert "2 slips" in result.text
+        assert h._world_store.keepsake_note_counts()["total"] == 2
+    finally:
+        h.cleanup()
+
+
 @pytest.mark.parametrize("tail", ["<|DSML| ca", "<｜DSML｜ calls>unfinished"])
 def test_truncated_protocol_after_prose_stays_private(tail):
     with patch("app.llm.openai_compatible_client.requests.post",

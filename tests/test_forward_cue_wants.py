@@ -189,6 +189,35 @@ def test_final_prompt_claims_want_with_its_handling(setup_cue, tmp_path):
     assert metrics.surfacing_trace[-1]["claims"][0]["state"] == "committed"
 
 
+@pytest.mark.parametrize("route", ["initiative", "wants"])
+def test_shelf_question_sees_existing_box_on_both_conversation_routes(setup_cue, route):
+    from app.core.session.inner_life_part3 import InnerLifePart3Mixin
+
+    db, store, _, state = setup_cue
+    question = "If we build a shelf for our memories, what would it look like?"
+    ident = store.add("curiosity_seed", "A shelf of moments", question, payload={
+        "source": "llm", "prompt_text": question, "why": "We collect paper notes.",
+        "quality": {"version": 1, "useful_because": "Give our notes a place."},
+    })
+    want = replace(state.wants[0], source="curiosity_seed", source_ref=f"cue:{ident}")
+    db.kv_set(wl.KV_WANTS_LEDGER, wl.serialize(wl.LedgerState(wants=(want,))))
+    host = Host(store)
+    host.user_display_name = "Robin"
+    host._chat_db = db
+    host._world_store = SimpleNamespace(keepsake_box_item=lambda: object())
+    host._current_goal_wants = lambda state: state
+    host._debug_overrides = SimpleNamespace(take=lambda key, default: True)
+    if route == "initiative":
+        block = InnerLifePart3Mixin._render_initiative_block(host, "What a lovely evening.")
+    else:
+        block = InnerLifePart3Mixin._render_wants_block(host)
+    assert question in block
+    assert "box on the apartment bookshelf" in block
+    assert "follow the conversation" in block
+    assert "Bring it up THIS conversation" not in block
+    assert "Use this turn to actually open it" not in block
+
+
 def test_aikos_own_subject_is_consumed_as_a_share_even_without_legacy_hers_flag(setup_cue):
     _, store, ident, state = setup_cue
     store.patch_payload(ident, {"source": "wondering"})

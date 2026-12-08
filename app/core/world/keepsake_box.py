@@ -12,7 +12,7 @@ from app.core.infra import timephrase
 
 KEEPSAKE_BOX_SLUG = "shared_keepsake_box"
 NOTE_MAX_LENGTH = 600
-_PAGE_SIZE = 10
+NOTE_PAGE_SIZE = 10
 
 
 class ProtectedKeepsakeBox(ValueError):
@@ -101,15 +101,19 @@ class KeepsakeBoxMixin:
             raise KeepsakeBoxUnavailable("The shared keepsake box is unavailable.")
         return row[0]
 
-    def read_keepsake_notes(self, *, before_id: int | None = None,
-                            item_id: int | None = None) -> dict[str, Any]:
+    def read_keepsake_notes(
+        self, *, before_id: int | None = None, item_id: int | None = None,
+        limit: int = NOTE_PAGE_SIZE,
+    ) -> dict[str, Any]:
+        if type(limit) is not int or not 1 <= limit <= NOTE_PAGE_SIZE:
+            raise ValueError(f"limit must be between 1 and {NOTE_PAGE_SIZE}.")
         if before_id is not None and (
             type(before_id) is not int or not 0 < before_id <= 2**63 - 1
         ):
             raise ValueError("before_id must be a positive note ID.")
         conn = self._get_conn()
         query = "SELECT id,author,text,created_at FROM world_keepsake_notes"
-        params = (_PAGE_SIZE + 1,)
+        params = (limit + 1,)
         if before_id is not None:
             query += " WHERE id < ?"
             params = (before_id, *params)
@@ -117,8 +121,8 @@ class KeepsakeBoxMixin:
             self._keepsake_box_id(conn, item_id)
             rows = conn.execute(query + " ORDER BY id DESC LIMIT ?", params).fetchall()
         return {
-            "notes": [_note(row) for row in rows[:_PAGE_SIZE]],
-            "next_before_id": rows[_PAGE_SIZE - 1][0] if len(rows) > _PAGE_SIZE else None,
+            "notes": [_note(row) for row in rows[:limit]],
+            "next_before_id": rows[limit - 1][0] if len(rows) > limit else None,
         }
 
     def keepsake_note_counts(self) -> dict[str, int]:
