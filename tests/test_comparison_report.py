@@ -63,6 +63,24 @@ def test_changed_input_withholds_a_preference_even_if_the_classifier_picks_one()
     assert report.reply("OTHER") == ""
 
 
+@pytest.mark.parametrize(("observation", "changed"), [
+    ("I only tried a different sheet. It came out clean.", True),
+    ("I tried the other sheet. I haven't tested the original sheet.", True),
+    ("That print came out clean. I did not try the same sheet.", True),
+    ("I tried a different sheet. Then I tested the original sheet. The smear remained.", False),
+    ("I tried the same sheet first but then tested a different sheet. That one smudged.", True),
+    ("I checked the same sheet. I used a different ruler.", False),
+    ("I didn't use a different sheet. The original still smudges.", False),
+    ("I have never used a different sheet.", False),
+    ("I wasn't using a different sheet.", False),
+    ('Mira wrote "I tested the other sheet." I checked the original sheet.', False),
+])
+def test_test_result_stays_with_the_item_actually_checked(observation, changed):
+    from app.core.conversation.diagnostic_capture import changed_test_condition
+
+    assert changed_test_condition("Does the same sheet still smudge?", observation) == changed
+
+
 @pytest.mark.parametrize("text", [
     "Back to the desk microphone clicks. Correction: the recording is clean. "
     "Please show me how to test the call path.",

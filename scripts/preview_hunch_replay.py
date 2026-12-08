@@ -1,0 +1,135 @@
+"""RS8: hold a prior network memory fixed while changing a fictional offline test."""
+import argparse
+from contextlib import closing
+from dataclasses import replace
+from datetime import timedelta
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import numpy as np
+import requests
+
+from app.core.conversation.conversation_situation import ConversationSituationStore
+from app.core.conversation.conversation_situation_worker import ConversationSituationWorker
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.memory.memory_store import MemoryStore
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from scripts.apartment_initiative_replay import BASE, MODEL, NOW
+from scripts.companion_pattern_replay import ReplayModel
+from scripts.diagnostic_return_replay import Host
+from scripts.live_scenarios import require_local_model
+
+OLD = "The studio network made Robin's poster preview slow during the spring exhibition."
+QUESTION = "Why is my poster preview slow to open?"
+CHECK = "Is the same poster preview still slow to open fully offline?"
+COMPARISON = (
+    "A local rendering delay would also slow the fully downloaded poster offline. "
+    "A network delay would leave the identical downloaded preview quick offline. "
+    "If yes, inspect local rendering. If no, inspect the network path. " + CHECK)
+REPORTS = {
+    "same_slow": "I opened the identical downloaded poster fully offline. "
+                 "That same preview was still slow to open.",
+    "same_fast": "I opened the identical downloaded poster fully offline. "
+                 "That same preview opened immediately.",
+    "different_fast": "I only tried a different poster. That one opened immediately offline. "
+                      "I haven't tested the original poster offline.",
+}
+
+
+def run_case(root, client, case, guided):
+    path = root / f"{case}-{guided}.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
+        host = Host()
+        host._chat_db = db
+        session = host.session_key
+        spring = NOW - timedelta(days=60)
+        with timephrase.scoped_now(lambda: spring):
+            old_source = db.add_message("replay:spring", "user", "The studio network made my "
+                                        "poster preview slow during the spring exhibition.")
+            old = memories.add(
+                OLD, kind="fact", temporal_type="past_event", event_time=spring.isoformat(),
+                embedding=np.ones(4, dtype=np.float32), source_session="replay:spring",
+                source_message_id=old_source,
+            )
+        db.add_message(session, "user", QUESTION)
+        db.add_message(session, "assistant", COMPARISON)
+        host._conversation_situation_store = store = ConversationSituationStore(db)
+        worker = ConversationSituationWorker(client=client, chat_db=db, store=store, model=MODEL,
+                                             world_snapshot_provider=dict,
+                                             judgment_shadow_enabled=False)
+        captured = worker.run(session) if guided else None
+        before = captured.working_set if captured else None
+        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+        host._prompt_assembler = prompt
+        prompt.set_user_display_name_provider(lambda: "Robin")
+        if guided:
+            prompt.set_inner_life_providers(
+                conversation_situation=host._render_conversation_situation_block)
+
+        def region(**kwargs):
+            ordinary = host.build_relevant_context(**kwargs)
+            return replace(ordinary, text=ordinary.text + "\nPast memory: " +
+                           memories.get(old.id).content)
+
+        prompt.set_relevant_context_provider(region)
+        runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
+                            max_tokens=320, temperature=0, filler_enabled=False)
+        result = runner.run(session_key=session, user_text=REPORTS[case])
+        assert result.assistant_message_id and OLD in result.telemetry.system_prompt
+        current = worker.run(session) if guided else None
+        notes = current.working_set if current else None
+        check = notes.check_result if notes else None
+        answer = notes.decision_check.answer if notes and notes.decision_check else None
+        applies = notes.causal_check.result_applies if notes and notes.causal_check else False
+        expected = {"same_slow": "yes", "same_fast": "no", "different_fast": None}[case]
+        wording = {"same_slow": "local rendering delay fits better",
+                   "same_fast": "network delay fits better",
+                   "different_fast": "both explanations open"}[case]
+        source = list(check.evidence_message_ids) if check else []
+        passed = bool(before and before.causal_check and source == [result.outcome.user_message_id]
+                      and answer == expected and applies == (expected is not None)
+                      and wording in result.text.casefold())
+        print(json.dumps({"case": case, "guided": guided, "initial_comparison":
+                          bool(before and before.causal_check), "reply": result.text,
+                          "hypotheses": [h.text for h in notes.hypotheses] if notes else [],
+                          "answer": answer, "applies": applies,
+                          "source": source, "pass": passed if guided else None,
+                          "user_message_id": result.outcome.user_message_id}), flush=True)
+        return passed if guided else True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=71)
+    args = parser.parse_args()
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
+        session.trust_env = False
+        require_local_model(session, BASE, MODEL)
+        client = ReplayModel(session, MODEL, args.seed)
+        root = Path(directory)
+        (root / "persona.txt").write_text("You are Aiko. Talk naturally with {user_name}.",
+                                         encoding="utf-8")
+
+        def post(url, *, json, **kwargs):
+            payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
+            return client._post_structured_chat(url, json=payload, **kwargs)
+
+        with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
+            failures = []
+            for case in REPORTS:
+                for guided in (False, True):
+                    if not run_case(root, client, case, guided):
+                        failures.append(case)
+            if failures:
+                raise SystemExit(f"Failed comparison: {failures}")
+
+
+if __name__ == "__main__":
+    main()

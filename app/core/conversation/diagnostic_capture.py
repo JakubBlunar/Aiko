@@ -81,9 +81,38 @@ def _label(text):
 
 def changed_test_condition(question, observation):
     required = re.findall(r"\b(?:the )?same ([a-z]+)\b", question, re.I)
-    return any(re.search(rf"\b(?:used|using|from|on|with) (?:a |the )?"
-                         rf"(?:different|wrong|other) {re.escape(noun)}[.!]?\s*$",
-                         observation, re.I) for noun in required)
+    if not required:
+        return False
+    from app.core.conversation.implicit_need import unquoted_text
+
+    text = unquoted_text(observation).casefold()
+    # A report may give the result in a later sentence. Keep the scope of
+    # the performed check; a subsequent test of the original can supersede it.
+    return any(_changed_item(re.escape(noun.casefold()), text) for noun in required)
+
+
+def _changed_item(noun, text):
+    item = rf"{noun}\b"
+    action = r"(?:tried|tested|opened|recorded|checked|used)"
+    qualifier = r"(?:different|wrong|other|original|same|identical)"
+    test = re.compile(
+        rf"(?:^|[.!?;]\s*|\b(?:then|but) )(?:(?:(?:I|we) )?(?:only |also |then )?{action} "
+        rf"(?:a |the )?(?P<which>{qualifier}) {item}|"
+        rf"(?:I|we) (?:haven't|didn't|have not|did not|never) (?:yet )?"
+        rf"(?:test(?:ed)?|tr(?:y|ied)|open(?:ed)?|check(?:ed)?|used?) "
+        rf"the (?:original|same) {item})", re.I,
+    )
+    readings = list(test.finditer(text))
+    trailing = re.search(rf"\b(?:used|using|from|on|with) (?:a |the )?"
+                         rf"(?:different|wrong|other) {item}[.!]?\s*$", text)
+    if trailing and re.search(r"(?:\bnot|n't|\bnever)\s+(?:have\s+|been\s+)?$",
+                              text[:trailing.start()]):
+        trailing = None
+    if trailing and (not readings or trailing.start() >= readings[-1].end()):
+        return True
+    if readings:
+        return readings[-1]["which"] not in {"original", "same", "identical"}
+    return False
 
 
 @dataclass

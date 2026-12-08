@@ -682,7 +682,18 @@ misses. Do not claim savings from old P44/P52 cohorts or local hashes alone.
 
 ### RS8. Compare explanations through discriminating evidence
 
-**24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.
+**8 Dec pilot.** A fictional poster preview was slow, and the same studio had
+previously had network trouble. When the original poster stayed slow offline,
+Aiko favored a local rendering delay. When it opened quickly offline, she
+favored a network delay. Opening a different poster quickly had wrongly
+settled the question. The reply and the situation worker now keep that report
+with its source message and leave both explanations open.
+
+The [paired local replay](../../scripts/preview_hunch_replay.py) gives both
+arms the same earlier memory and proposed test. It checks the spoken judgment,
+whether the result applies, and the source retained by the worker. Choosing
+a new test independently, retrieving the old memory, and evaluating RS2
+support sets remain open.
 
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**

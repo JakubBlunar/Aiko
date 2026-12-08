@@ -600,7 +600,10 @@ Other forms continue through the general situation extractor.
 
 A later user report is assessed against those frozen predictions. A corrected
 report replaces the result and has its own message receipt. A stated change
-from the required input can leave the result inconclusive. A plain topic
+from the required input can leave the result inconclusive. If the check names
+the same item and the person reports testing a different one, the worker
+keeps that observation with its source message and leaves both causes open.
+A later test of the original item can supply the missing evidence. A plain topic
 change can suspend the signed comparison even if the new observer notes fail
 validation. When a second task takes focus, the same session row can hold one
 earlier tested comparison. It retains the original question, predictions and
