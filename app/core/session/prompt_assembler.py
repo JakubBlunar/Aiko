@@ -58,6 +58,7 @@ from app.core.conversation.group_options import check_group_options
 from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
 from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.clock_reading import check_clock
+from app.core.conversation.shared_game import shared_game
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
 from app.core.conversation.lookup_request import (
@@ -4028,6 +4029,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_kind = "media_completion"
         prior_assistant = (history_msgs[-1].content if history_msgs and
                            history_msgs[-1].role == "assistant" else "")
+        if not practical.guidance and not pursuit_guidance:
+            practical = shared_game(user_text, prior_assistant, self._db)
+            practical_kind = "shared_game"
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
                                    or tentative_reply_guidance(user_text, prior_assistant)

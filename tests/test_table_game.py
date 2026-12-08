@@ -4,12 +4,51 @@ from contextlib import closing
 import pytest
 
 from app.core.infra.chat_database import ChatDatabase
+from app.core.conversation.shared_game import shared_game
 from app.core.relationship.table_game import Board, _play, apply_action, current
 from scripts.table_game_replay import replay
 
 
 def test_together_game_replay(tmp_path):
     replay(tmp_path / "table.db")
+
+
+@pytest.mark.parametrize(("user", "prior"), [
+    ("Not right now.", "Want to play tic-tac-toe?"),
+    ("My film got into the festival!", "Want to play tic-tac-toe?"),
+    ("Sure, but later.", "Want to play tic-tac-toe?"),
+    ("Sure.", "Want to play tic-tac-toe or cards?"),
+    ("Yes.", "Want to play tic-tac-toe? Did the parcel arrive?"),
+    ("Sure.", "Do you remember tic-tac-toe?"),
+    ("Yes.", 'Eli asked "Want to play tic-tac-toe?"'),
+    ("Yes.", "Want to hear why I love tic-tac-toe?"),
+    ("I don't want to play tic-tac-toe.", ""),
+    ("The sink is leaking. What shall we do?", ""),
+    ("No games for a bit. What shall we do together?", ""),
+    ("What could we do together about the leaking sink?", ""),
+    ("Can we play tic-tac-toe? Actually, let's talk instead.", ""),
+])
+def test_unrelated_or_unaccepted_turn_skips_even_board_read(user, prior):
+    assert not shared_game(user, prior, None).guidance
+
+
+def test_choice_is_optional_and_acceptance_uses_current_version(tmp_path):
+    db = ChatDatabase(tmp_path / "table.db")
+    with closing(db._get_conn()):
+        choice = shared_game("What shall we do together?", "", db)
+        assert choice.guidance and not choice.reply
+        assert current(db).version == 0
+        board, _ = apply_action(db, 0, "new")
+        played, _ = apply_action(db, board.version, "move", 0)
+        paused, _ = apply_action(db, played.version, "pause")
+        for invite in ("We could play noughts and crosses. Are you in?",
+                       "Since we have time, how about we play our shared tic-tac-toe game? "
+                       "I'll follow as O. Ready to give it a go?"):
+            assert "Resume" in shared_game("Sounds fun!", invite, db).reply
+        assert current(db) == paused
+        ended, _ = apply_action(db, paused.version, "resign")
+        assert "Play again" in shared_game("Where can I play tic-tac-toe?", "", db).reply
+        assert current(db) == ended
 
 
 def test_concurrent_clicks_place_one_pair_of_marks(tmp_path):

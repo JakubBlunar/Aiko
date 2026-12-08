@@ -33,6 +33,12 @@ comes from the game rules. Both marks are saved together, and each window
 uses the board version it saw when you clicked. Reading the board and playing
 moves need no inference. Starting a new game clears the previous result.
 
+If you leave a shared activity up to Aiko, she can suggest the board. When
+you accept her invitation, chat can point you to the control for the current
+game. Choose **Resume** to keep a paused position. You place the first X
+on the board yourself. An invitation, an acceptance, or a change of topic
+in chat leaves the marks where they are.
+
 ## Why
 
 Before v7 the relationship surface was flat:

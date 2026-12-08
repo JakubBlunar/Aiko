@@ -412,6 +412,18 @@ number of actions taken is insufficient evidence of an improvement.
 Use independent fictional histories and temporary stores. Check natural
 model choice separately from scripted dispatch and from ordinary-use evidence.
 
+**Shared activity, 8 December.** In the [game invitation replay](../../scripts/shared_game_invitation_replay.py)
+Aiko suggested tic-tac-toe at both local seeds when Robin left the choice of
+activity to her. Robin could select that offer by name. A short acceptance
+of a clear game invitation also reached the board, including Resume for an
+existing paused match. In the baseline she sometimes claimed a move she had
+never placed. Chat and the real Together endpoint now agree on whose turn it
+is. Neither the decline nor the gallery-show pivot reoffered the game in
+these trials. Only the replayed UI actions changed the board. A generated
+invitation still occasionally implied the pair had been planning to play.
+Ordinary invitation frequency and acceptance of ambiguous suggestions remain
+open observations.
+
 **Apartment trial, 8 December.** In [the normal-turn replay](../../scripts/apartment_initiative_replay.py)
 Robin never asks about the herb in the four initiative cases. The fixture
 supplies an eligible initiative turn and a real saved watering intention.
