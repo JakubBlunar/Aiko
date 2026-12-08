@@ -2250,6 +2250,20 @@ use clock arithmetic. In three further ordinary-prompt cases (seed 71), the
 gallery and tram times were correct and the unlabelled invitation stayed open.
 The gallery reply still speculated about why the venue chose that hour.
 
+**9 December worker follow-up.** The [stored-drafts replay](../../scripts/writing_curiosity_replay.py)
+saves fictional revisions of *The Last Crossing* through the apartment writer
+and reads the curiosity worker's actual SQLite cue rows. Originally the model
+returned the ferry bell and ticket quotations in reverse order and neither
+ending produced a stored question at seed 71. Asking for an excerpt from the
+replacement and resolving its predecessor from the saved work let the worker
+retain the correct pair. At seeds 71 and 97 the ticket and bell endings each
+produced a writing curiosity. A conversation about considering a ticket
+produced no writing reference in either plan-only control. One separate
+conversation-sourced thought nevertheless spoke of what the ticket "was"
+a symbol of. Keeping the planned status in that wording remains open. A thought can still
+imagine more than the words establish, such as saltwater around the wet ticket.
+The excerpts are evidence for what she wrote. Her interpretation remains open.
+
 ## L89. Get curious about the judgment inside a familiar skill
 
 **Pilot, 27 November 2026.** The same worker and conditional chat guidance can

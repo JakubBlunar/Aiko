@@ -391,6 +391,10 @@ class WritingSeedTests(_Fixture):
         proof = _draft_sources("second cup", drafts)
         assert proof["before"]["quote"] == SOUND
         assert proof["after"]["quote"] == "second cup"
+        assert _draft_sources("Empty Station | second cup", drafts) == proof
+        assert not _draft_sources("Some Other Station | second cup", drafts)
+        assert not _draft_sources("Empty Station | footsteps echoed", drafts)
+        assert not _draft_sources("Empty Station | abandoned umbrella", drafts)
         assert not _draft_sources("footsteps echoed", drafts)
         assert not _draft_sources("fictional dog | second cup", drafts)
 

@@ -162,6 +162,10 @@ def _draft_sources(reason, drafts):
     before = drafts["before"]["passage"]
     after = drafts["after"]["passage"]
     old, separator, new = (part.strip() for part in reason.partition("|"))
+    if separator and old == drafts["title"] and old not in before:
+        # A citation can name the work before quoting its new detail. Recover
+        # the predecessor from the verified pair, just as for a bare new quote.
+        old = before
     if not separator:
         # A question can start with just the newly added detail. Supply its actual
         # predecessor from the saved work, without asking the model to reconstruct it.
@@ -687,14 +691,17 @@ class CuriositySeedWorker:
                 "why. If the story already answers what you wondered, let that seed go."
             )
         if drafts:
-            user_payload += "\n\nYOUR SAVED REVISIONS (old then new):\n" + json.dumps(
-                drafts, ensure_ascii=False)
+            user_payload += "\n\nYOUR SAVED REVISIONS (old then new):\n" + json.dumps({
+                "title": drafts["title"], "earlier wording": drafts["before"]["passage"],
+                "replacement wording": drafts["after"]["passage"],
+            }, ensure_ascii=False)
             user_payload += (
-                '\nFor a writing seed, use the original seed schema. In why, copy a few words '
-                'from each version: "old phrase | new phrase". In prompt_text, give ONE short '
-                'question, e.g. "Can a tiny change in rhythm make a long wait feel sudden?" '
-                'These are two alternative versions, not successive events. Compare the effect '
-                'of using one detail instead of the other. Keep each field under 150 characters.')
+                '\nThis is your own writing. For a writing seed, why is a short verbatim '
+                'excerpt unique to the replacement wording. The earlier draft is already '
+                'on file. Write prompt_text in your own voice as a private "I wonder" '
+                'thought about the craft decision in front of you. Imagine reading each '
+                'ending on its own and compare their effect. Use a single '
+                'sentence of about twelve words per field.')
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": user_payload},

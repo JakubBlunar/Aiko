@@ -83,6 +83,74 @@ def station_item(second):
                                              plan="Maybe try a second cup."))
 
 
+def stored_drafts_replay(session, client, model):
+    """Run the full worker and inspect what reached its shelf from held-out drafts."""
+    from app.core.proactive.cue_quality import seed_usable
+    from app.core.world import idle_creations, writing_practice
+    from app.core.world.world_store import WorldStore
+    from scripts.companion_pattern_replay import LocalEmbeddings
+
+    title = "The Last Crossing"
+    original = "The ferry bell rang over the empty slipway."
+    endings = (("object", "A single wet ticket clung to the iron rail."),
+               ("sound", "The ferry bell rattled twice and fell silent."),
+               ("plan", None))
+    moment = datetime(2026, 6, 4, 12, tzinfo=timezone.utc)
+    graph = SimpleNamespace(topic_clusters=lambda: [], best_match=lambda _: (0.0, None))
+    embedding_model = "qwen3-embedding:0.6b"
+    require_local_model(session, BASE, embedding_model)
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=scratch) as root, timephrase.scoped_now(lambda: moment):
+        mismatches = []
+        for case, ending in endings:
+            path = Path(root) / f"{case}.db"
+            db = ChatDatabase(path)
+            with closing(db._get_conn()), closing(WorldStore(path)) as world:
+                world.seed_default()
+                receipt = idle_creations.save_draft(world, idle_creations.CreationDraft(
+                    title, "short_scene", original), now=moment - timedelta(days=1),
+                    location_id=None)
+                item = world.get_item(receipt["item_id"])
+                if ending:
+                    revision = idle_creations.parse_draft(
+                        dict(item_id=item.id, base_revision=1, title=title,
+                             form="short_scene", text=ending), [item])
+                    assert revision is not None
+                    assert idle_creations.save_draft(world, revision, now=moment, location_id=None)
+                store = CueStore(db)
+                summary = "" if ending else "Aiko considered trying a wet ticket in the ending."
+                worker = CuriositySeedWorker(
+                    cue_store_provider=lambda store=store: store, topic_graph=graph,
+                    embedder=LocalEmbeddings(session, embedding_model), ollama=client,
+                    chat_model=model, cancel_event=Event(), agent_settings=SimpleNamespace(),
+                    memory_settings=SimpleNamespace(), clock=lambda: moment,
+                    writing_items_provider=world.list_items,
+                    rolling_summary_provider=lambda s=summary: s,
+                    assistant_display_name_provider=lambda: "Aiko",
+                    user_display_name_provider=lambda: "Robin")
+                client.raw_read = ""
+                result = worker.run()
+                assert client.raw_read and client.last_usage.done_reason == "stop", result
+                contrast = writing_practice.recent_revision_contrast(world.list_items())
+                samples = []
+                for row in store.pending("curiosity_seed", now=moment):
+                    proof = row.payload["quality"].get("drafts")
+                    samples.append(dict(question=row.payload["prompt_text"], proof=proof))
+                    if proof:
+                        assert contrast and seed_usable(row.payload) and proof["title"] == title
+                        for version in ("before", "after"):
+                            assert proof[version]["ref"] == contrast[version]["ref"]
+                            assert proof[version]["quote"] in contrast[version]["passage"]
+                print(json.dumps(dict(case=case, result=result, stored=samples)), flush=True)
+                assert not result.get("errored") and not result.get("skipped")
+                if any(sample["proof"] for sample in samples) != bool(ending):
+                    mismatches.append(case)
+                    print(json.dumps(dict(case=case, rejected_output=client.raw_read)), flush=True)
+        if mismatches:
+            raise SystemExit(f"Unexpected writing evidence in {mismatches}")
+
+
 def curiosity_context(seed):
     row = SimpleNamespace(subject=seed["topic"], payload={
         **seed, "quality": {"drafts": seed["drafts"], "useful_because": seed["useful_because"]}})
@@ -221,6 +289,7 @@ def main():
     modes.add_argument("--clock", action="store_true", help="Compare clock replies with one cue")
     modes.add_argument("--summaries", action="store_true", help="Compare quiet curiosity seeds")
     modes.add_argument("--sharing", action="store_true", help="Compare forwarded writing cues")
+    modes.add_argument("--stored-drafts", action="store_true", help="Inspect full worker output")
     parser.add_argument("--seed", type=int, default=67)
     args = parser.parse_args()
     model = "baytout3/qwen3.5-uncensored:9b"
@@ -228,6 +297,9 @@ def main():
         session.trust_env = False
         require_local_model(session, BASE, model)
         client = OpinionReplayClient(session, model, args.seed)
+        if args.stored_drafts:
+            stored_drafts_replay(session, client, model)
+            return
         if args.sharing:
             sharing_replay(client, model)
             return

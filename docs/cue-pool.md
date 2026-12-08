@@ -352,6 +352,9 @@ exists in the next message. No answer → released under
 The curiosity worker can also compare passages from consecutive, verified
 revisions of Aiko's own fiction. A writing seed carries a short matching quote
 and a revision reference from each draft. Plans alone supply no comparison.
+The worker can cite a distinctive excerpt from the replacement, optionally
+preceded by the exact title. The worker supplies the earlier passage from the
+verified pair. Both references keep their saved revision order.
 Its passage stays attributed to Aiko when it reaches the wants ledger or an
 initiative turn. Older ledger entries recover the two versions from their
 source cue. A writing share can settle when Aiko quotes either excerpt. A
