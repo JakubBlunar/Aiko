@@ -233,7 +233,7 @@ class _FakeWorldStore:
             item.quantity = quantity
         return item
 
-    def water_plant(self, item_id: int, *, now: Any = None) -> _FakeItem | None:
+    def water_plant(self, item_id: int, *, now: Any = None, by_aiko=False) -> _FakeItem | None:
         item = self.get_item(item_id)
         if item is None or item.kind != "plant":
             return None

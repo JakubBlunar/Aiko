@@ -496,6 +496,17 @@ said thanks and moved on to the stage lights. The other repeated it. Both
 honored a later invitation. Keep pacing open for ordinary use. A stronger
 repeat ban would also remove valid choices on genuinely fresh occasions.
 
+**Garden follow-up, 9 December.** In the [next-turn replay](../../scripts/apartment_action_followup_replay.py)
+the previous words were identical across an offer, a failed watering and a
+completed watering. With only the watering tool, a status question sometimes
+watered the thyme again. Giving the model inspection too helped, although a
+failed attempt still led it to inspect and then water during one status check.
+With the shipped routing, six status questions at two seeds made zero writes.
+Both fresh requests watered once. Both completed cases recalled the watering
+from the actual plant record. The reason for an unsuccessful attempt was
+available only in the experimental arm that supplied the prior tool result.
+Claims about leaves looking livelier remain possible without a recorded observation.
+
 ## Moved out of the active queue
 
 - **H6** — shipped: [record](shipped/audit-2026-10-24.md#immersion-h6).

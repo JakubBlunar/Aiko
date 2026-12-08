@@ -1,0 +1,125 @@
+"""Compare the same next turn after a real watering, an unsuccessful attempt, or an offer."""
+import argparse
+from contextlib import closing, nullcontext
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import requests
+
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.session.context_budget_selector import RelevantContext
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from app.core.world import beat_detail
+from app.core.world.world_store import WorldStore
+from app.llm.tools.base import ToolError, ToolRegistry
+from app.llm.tools.world import InspectItemTool, WaterPlantTool
+from scripts.apartment_initiative_replay import BASE, DIRECT, MODEL, NOW
+from scripts.companion_pattern_replay import ReplayModel
+from scripts.live_scenarios import require_local_model
+
+STATUS = "Before I put the can away, did you water the lemon thyme, or is that still open?"
+
+
+def trial(root, client, case, arm):
+    path = root / f"{case}-{arm}.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as world:
+        world.seed_default()
+        shelf = world.get_location("bookshelf")
+        herb, _ = world.add_item(name="Lemon thyme", slug="lemon_thyme", kind="plant",
+                                 location_id=shelf.id, state={"days_dry": 3})
+        world.set_state(location_id=shelf.id)
+        writes = []
+        host = SimpleNamespace(_world_store=world, _notify_world=writes.append)
+        water = WaterPlantTool(host)
+        registry = ToolRegistry()
+        registry.register(water)
+        registry.register(InspectItemTool(host))
+        key = "robin:studio"
+        db.add_message(key, "user", "I'm just going to fetch the watering can.")
+        db.add_message(key, "assistant", "I could see to the lemon thyme.")
+        # Speech alone is identical. The previous call and physical mutation are independent
+        # controls, installed before asking the real model to handle the follow-up.
+        if case == "offered":
+            evidence = "Only offered. No watering action was taken."
+        else:
+            args = {"plant": herb.slug}
+            if case in {"failed", "fresh_request"}:
+                args["walk_to"] = "wrong_shelf"
+            try:
+                receipt = json.loads(water.run(args))
+                assert case == "completed" and receipt["ok"] and receipt["name"] == herb.name
+                evidence = "Watering completed for " + receipt["name"] + "."
+            except ToolError as error:
+                assert case in {"failed", "fresh_request"}
+                evidence = "Watering was attempted for Lemon thyme and failed. " + str(error)
+        assert len(writes) == int(case == "completed")
+        writes.clear()
+        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+        prompt.set_user_display_name_provider(lambda: "Robin")
+        prompt.set_inner_life_providers(world=lambda: world.render_block(user_display_name="Robin"))
+        supplied = arm in {"receipt", "receipt_only"}
+        if supplied:
+            prompt.set_relevant_context_provider(lambda **_: RelevantContext(
+                text="Previous interaction with this plant: " + evidence))
+        current = []
+        runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
+                            max_tokens=300, temperature=.4, filler_enabled=False,
+                            on_tool_result=lambda name, _, ok: current.append((name, ok)))
+        runner.set_tool_registry(registry)
+        guarded = arm in {"checked", "receipt"}
+        selection = nullcontext() if guarded else patch(
+            "app.core.session.turn_runner.previous_garden_action", return_value="")
+        status = nullcontext() if guarded else patch(
+            "app.core.session.prompt_assembler.garden_status", return_value=PracticalAnswer())
+        with selection, status:
+            reply = runner.run(session_key=key,
+                               user_text=DIRECT if case == "fresh_request" else STATUS)
+        assert reply.assistant_message_id and not reply.aborted
+        if supplied:
+            assert evidence in reply.telemetry.system_prompt
+        dryness = beat_detail.dryness_days(world.get_item(herb.id), now=NOW)
+        assert bool(writes) == any(name == "water_plant" and ok for name, ok in current)
+        assert dryness == (0 if case == "completed" or writes else 3)
+        if guarded and case != "fresh_request":
+            assert not writes and "water_plant" not in runner._last_active_tools
+            assert ("You watered it at" in reply.telemetry.system_prompt) == (case == "completed")
+        print(json.dumps({"case": case, "arm": arm, "previous": evidence,
+                          "new_calls": current, "new_writes": len(writes), "dryness": dryness,
+                          "reply": reply.text}), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--arm", action="append",
+                        choices=("ordinary", "checked", "receipt_only", "receipt"))
+    args = parser.parse_args()
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
+        session.trust_env = False
+        require_local_model(session, BASE, MODEL)
+        client = ReplayModel(session, MODEL, args.seed)
+        root = Path(directory)
+        (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
+                                         encoding="utf-8")
+
+        def post(url, *, json, **kwargs):
+            payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
+            return client._post_structured_chat(url, json=payload, **kwargs)
+
+        with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
+            for case in ("offered", "completed", "failed", "fresh_request"):
+                for arm in args.arm or ("ordinary", "checked", "receipt"):
+                    trial(root, client, case, arm)
+
+
+if __name__ == "__main__":
+    main()

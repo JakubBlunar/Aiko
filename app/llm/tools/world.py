@@ -809,7 +809,7 @@ class WaterPlantTool:
                     raise ToolError(
                         f"water_plant: moved to {moved_to}, but the plant is out of reach."
                     )
-            updated = store.water_plant(item.id)
+            updated = store.water_plant(item.id, by_aiko=True)
         except ToolError:
             raise
         except Exception as exc:

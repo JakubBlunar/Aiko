@@ -42,6 +42,7 @@ from app.core.voice.pause_stream import speech_prefix_with_pauses
 from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
 from app.llm.search.turn_receipts import SearchReceipts, active_searches
 from app.core.conversation.lookup_request import asks_for_lookup, lookup_report
+from app.core.conversation.action_status import previous_garden_action
 from app.core.session.prompt_assembler import (
     PromptAssembler,
     PromptTelemetry,
@@ -811,10 +812,17 @@ class TurnRunner:
                     router_enabled=self._skill_router_enabled,
                     extra_families=self._plugin_tool_families,
                 )
+                strict = gate_decision.reason in {"premise_recall", "keepsake_offer"}
+                previous_action = previous_garden_action(cleaned_user)
+                if previous_action:
+                    available = set(self._tool_registry.names()) if allow is None else allow
+                    if previous_action in available:
+                        allow = available - {previous_action}
+                        strict = True
                 try:
                     tool_usage = self._maybe_run_tool_pass(
                         messages, stop_requested=stop_requested, allow=allow,
-                        strict_allow=gate_decision.reason in {"premise_recall", "keepsake_offer"},
+                        strict_allow=strict,
                         optional_followup=(gate_decision.reason == "last_turn_tool"
                                            and self._last_keepsake_read_session == session_key),
                         session_key=session_key,
@@ -1940,7 +1948,7 @@ class TurnRunner:
                         "role": "tool", "name": call.name,
                         "tool_call_id": tool_call_ids[idx],
                         "content": _tool_failure_content(
-                            "Tool unavailable in this read-only recall pass."
+                            "Tool unavailable for this turn."
                         ),
                     })
                     continue

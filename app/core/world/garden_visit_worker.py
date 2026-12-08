@@ -457,7 +457,7 @@ class GardenVisitWorker:
                 continue
             dry_days_before = beat_detail.dryness_days(plant, now=now)
             try:
-                refreshed = self._store.water_plant(plant.id, now=now)
+                refreshed = self._store.water_plant(plant.id, now=now, by_aiko=True)
             except Exception:
                 log.debug(
                     "garden visit: water_plant raised id=%s",

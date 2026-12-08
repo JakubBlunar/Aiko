@@ -2234,7 +2234,9 @@ class WorldStore(
 
     # ── plant operations (shared by tools + idle worker) ────────────
 
-    def water_plant(self, item_id: int, *, now: datetime | None = None) -> Item | None:
+    def water_plant(
+        self, item_id: int, *, now: datetime | None = None, by_aiko: bool = False,
+    ) -> Item | None:
         """Refresh the plant's ``last_watered_at`` + clear drought stress.
 
         Returns the updated item or None when the row is missing / wrong
@@ -2246,6 +2248,10 @@ class WorldStore(
         now_dt = now or timephrase.utcnow()
         new_state = dict(item.state or {})
         new_state["last_watered_at"] = now_dt.isoformat()
+        if by_aiko:
+            new_state["last_watered_by"] = "aiko"
+        else:
+            new_state.pop("last_watered_by", None)
         new_state["days_dry"] = 0
         return self.update_item(int(item_id), state=new_state)
 

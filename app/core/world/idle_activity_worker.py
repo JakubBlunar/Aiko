@@ -1342,7 +1342,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             return None
 
     def _effect_water_plant(self, item: Any) -> dict[str, Any] | None:
-        watered = self._world_store.water_plant(int(item.id))
+        watered = self._world_store.water_plant(int(item.id), by_aiko=True)
         if watered is None:
             return None
         self._broadcast({"item": watered.to_dict()})

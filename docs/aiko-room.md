@@ -507,6 +507,14 @@ documented under [Garden](#garden-living-plants-outside-the-apartment):
 Each tool description includes the same "only when natural" tonal
 nudge so Aiko doesn't spray tool calls.
 
+A standalone question such as “Did you water the lemon thyme?” leaves
+inspection available and withholds that watering action for the question.
+The same routing covers planting and harvesting. A fresh request such as
+“If you haven't watered it, please do” can still lead to an action. For an
+exact, unambiguous plant name in view, the reply can use the recorded watering
+time. Watering through chat, an idle activity or a garden visit records Aiko
+as the actor. A historical timestamp without an actor supports the time alone.
+
 When a chat tool call fails, the next model pass receives `{"ok": false, "error": "..."}`.
 The error describes the outcome, including any completed movement, so Aiko can
 choose a corrected call if a tool round remains or explain what happened.
