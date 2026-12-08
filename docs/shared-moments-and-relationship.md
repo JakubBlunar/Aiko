@@ -4,6 +4,14 @@ This doc covers the v7 schema bump — the `shared_moment` episodic memory
 kind, the four-axis `relationship_axes` store, the anniversary surfacing
 path, and the new "Together" UI tab.
 
+## Gestures during conversation
+
+Aiko can choose a small gesture while replying, such as a head pat for
+reassurance. Text and voice use the first complete gesture tag in a completed
+reply. The avatar and chat badge carry the gesture. The tag stays out of the
+transcript and spoken words. Cancelling a reply or reaching the model's output
+limit before completion leaves the gesture unplayed.
+
 ## Playing tic-tac-toe
 
 Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You

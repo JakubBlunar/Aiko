@@ -458,7 +458,6 @@ class TurnRunner:
         on_overlay: OverlayCallback | None = None,
         on_outfit: OutfitCallback | None = None,
         on_motion: MotionCallback | None = None,
-        on_touch: TouchCallback | None = None,
         strip_fillers: bool = False,
         prepare_speech: Callable[[str], str] = prepare_tts_text,
     ) -> None:
@@ -525,19 +524,7 @@ class TurnRunner:
                 except Exception:
                     log.debug("on_motion raised", exc_info=True)
         chunk = _MOTION_TAG_PATTERN.sub("", chunk)
-        # K31 soft physicality: ``[[touch:KIND]]`` is a stage direction
-        # (avatar lean-in + bubble badge); strip from the TTS path and
-        # dispatch to the side-channel here.
-        if on_touch is not None:
-            for match in _TOUCH_TAG_PATTERN.finditer(chunk):
-                try:
-                    on_touch(
-                        match.group(1).strip().lower(),
-                        (match.group(2) or "").strip(),
-                        (match.group(3) or "").strip(),
-                    )
-                except Exception:
-                    log.debug("on_touch raised", exc_info=True)
+        # Touch is dispatched once from the completed turn, independently of TTS.
         chunk = _TOUCH_TAG_PATTERN.sub("", chunk)
 
         chunk_with_tsk = _CORRECTION_BLOCK_PATTERN.sub("[[tsk]]", chunk)
@@ -1079,7 +1066,6 @@ class TurnRunner:
                                 on_overlay=on_overlay,
                                 on_outfit=on_outfit,
                                 on_motion=on_motion,
-                                on_touch=on_touch,
                                 strip_fillers=not self._speech_texture_spoken,
                                 prepare_speech=self._prepare_speech,
                             )
@@ -1217,7 +1203,8 @@ class TurnRunner:
                     except Exception:
                         log.debug("on_motion raised", exc_info=True)
             if on_touch is not None:
-                for match in _TOUCH_TAG_PATTERN.finditer(full_raw):
+                match = _TOUCH_TAG_PATTERN.search(full_raw)
+                if match is not None:
                     try:
                         on_touch(
                             match.group(1).strip().lower(),
@@ -1270,7 +1257,6 @@ class TurnRunner:
                     on_overlay=on_overlay,
                     on_outfit=on_outfit,
                     on_motion=on_motion,
-                    on_touch=on_touch,
                     strip_fillers=not self._speech_texture_spoken,
                     prepare_speech=self._prepare_speech,
                 )
