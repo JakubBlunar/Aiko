@@ -43,7 +43,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable
@@ -121,11 +120,6 @@ _WARM_REACTIONS: frozenset[str] = frozenset(
         "fond",
     }
 )
-
-
-# Raw ``[[touch:...]]`` tag detector (K31). The raw assistant text
-# still carries the tag at the point post-turn classifies the turn.
-_TOUCH_TAG_RE = re.compile(r"\[\[\s*touch\s*:", re.IGNORECASE)
 
 
 # A reply shorter than this many characters reads as a low-pressure,
@@ -220,9 +214,10 @@ def engagement_to_signal(
 
 
 def classify_turn_affection(
-    raw_assistant_text: str,
+    assistant_text: str,
     reaction: str | None,
     *,
+    touch_delivered: bool = False,
     appreciation_fired: bool = False,
     reply_chars: int | None = None,
 ) -> list[str]:
@@ -231,7 +226,7 @@ def classify_turn_affection(
     Cheap, pure, no LLM — reads only signals already available at the
     end of a turn:
 
-    - ``touch`` — the raw reply emitted a ``[[touch:...]]`` tag (K31).
+    - ``touch`` — the turn delivered a gesture through the touch service (K31).
     - ``appreciation`` — the J10 appreciation cue fired this turn.
     - ``teasing`` — the ``[[reaction:...]]`` mood tag reads as teasing.
     - ``words`` — the mood tag reads as warm verbal affection, OR the
@@ -246,10 +241,10 @@ def classify_turn_affection(
     for that turn rather than guessing.
     """
     found: set[str] = set()
-    text = raw_assistant_text or ""
+    text = assistant_text or ""
     react = (reaction or "").strip().lower()
 
-    if _TOUCH_TAG_RE.search(text):
+    if touch_delivered:
         found.add("touch")
     if appreciation_fired:
         found.add("appreciation")

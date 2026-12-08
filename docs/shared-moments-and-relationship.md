@@ -18,6 +18,8 @@ participants without replaying it on the avatar. The next turn can see the
 kind of gesture delivered with the previous reply, including a custom kind.
 A new invitation can lead to another gesture. These checks use the current
 message and existing badge, with no background inference or cooldown.
+Affection learning counts a touch from the dispatched action. An unplayed tag
+in the model's raw response contributes no touch signal to the next turn.
 
 ## Playing tic-tac-toe
 

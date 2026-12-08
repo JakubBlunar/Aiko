@@ -1320,9 +1320,10 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # K31 soft physicality: seal the per-turn gesture accumulator
         # onto the assistant message row so the chat bubble footer
         # badge survives a reload. The accumulator was populated by
-        # ``avatar_mixin._emit_avatar_touch`` during the streaming
-        # phase; here we flush it to ``messages.gestures``. The
+        # ``avatar_mixin._emit_avatar_touch`` at reply completion.
+        # Here we flush it to ``messages.gestures``. The
         # helper is a no-op when the accumulator is empty.
+        touch_delivered = bool(getattr(self, "_current_turn_gestures", None))
         try:
             persist = getattr(self, "_persist_turn_gestures", None)
             if persist is not None and assistant_message_id:
@@ -1776,7 +1777,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
         #      Warm engagement lifts those kinds' share, a cold / curt
         #      reply lowers them. This is the primary, reaction-free
         #      signal — it runs whenever the engagement tracker is warm.
-        #   2. Tag the kind(s) THIS turn carried (touch tag / tease mood
+        #   2. Tag the kind(s) THIS turn carried (delivered touch / tease mood
         #      / J10 appreciation fire / warm words / short = space) and
         #      stash them for next turn's attribution.
         # The K32 reaction confirmation booster lives in
@@ -1837,8 +1838,9 @@ class PostTurnMixin(PostTurnHelpersMixin):
 
                     # Pass 2: tag this turn for next-turn attribution.
                     kinds = _af.classify_turn_affection(
-                        raw_assistant_text,
+                        assistant_text,
                         reaction,
+                        touch_delivered=touch_delivered,
                         appreciation_fired=bool(
                             getattr(
                                 self, "_appreciation_fired_last_turn", False,

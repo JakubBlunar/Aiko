@@ -55,9 +55,9 @@ class TaxonomyTests(unittest.TestCase):
 
 
 class ClassifyTests(unittest.TestCase):
-    def test_touch_tag_detected(self) -> None:
-        out = classify_turn_affection("here, [[touch:hug]] come here", None)
-        self.assertIn("touch", out)
+    def test_only_a_delivered_touch_counts_as_affection(self) -> None:
+        self.assertNotIn("touch", classify_turn_affection("here, [[touch:hug]]", None))
+        self.assertIn("touch", classify_turn_affection("here", None, touch_delivered=True))
 
     def test_tease_reaction(self) -> None:
         self.assertEqual(
@@ -77,7 +77,7 @@ class ClassifyTests(unittest.TestCase):
 
     def test_multiple_kinds_in_taxonomy_order(self) -> None:
         out = classify_turn_affection(
-            "[[touch:hug]] you did great", "warm"
+            "you did great", "warm", touch_delivered=True,
         )
         self.assertEqual(out, ["touch", "words"])
 
