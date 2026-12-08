@@ -2266,6 +2266,19 @@ The excerpts are evidence for what she wrote. Her interpretation remains open.
 
 ## L89. Get curious about the judgment inside a familiar skill
 
+**9 December reply check.** The [craft-choice replay](../../scripts/craft_choice_replay.py)
+uses the normal turn and the question the cue pool recorded Aiko asking. Robin
+can switch blades without explaining why, volunteer the reason, move from that
+answer to news of a sister's exhibition, or invite Aiko to hear another detail.
+At two local 9B seeds the open question remained eligible when no reason was
+given. Every explicit explanation settled the original cue after one recorded
+ask. Aiko could still generate a *new* question about finishing the cut.
+An experimental note used that same source-backed settlement before the reply.
+It did not reliably reduce follow-up questions. In the gallery pivot she even
+implied that Robin helped make the sister's sculpture. The candidate stays in
+replay. A future trial should judge whose story Aiko follows as well as which
+question gets retired.
+
 **Pilot, 27 November 2026.** The same worker and conditional chat guidance can
 use the moment of a decision to ask what the person noticed. In the same
 fictional replay, both the ringing bowl and the squeezed pear produced a seed

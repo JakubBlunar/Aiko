@@ -1,0 +1,139 @@
+"""Replay a skill question, its answer, and a change of subject through a chat turn."""
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import requests
+
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.memory.echo_detector import detect, tokens
+from app.core.proactive.curiosity_answer import opens_on_question, volunteered_answer
+from app.core.proactive.cue_store import CueStore
+from app.core.session.inner_life_part1 import InnerLifePart1Mixin
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from scripts.apartment_initiative_replay import BASE, MODEL, NOW
+from scripts.companion_contribution_replay import QuietHost
+from scripts.companion_pattern_replay import ReplayModel
+from scripts.live_scenarios import require_local_model
+
+
+SUBJECT = "narrow blade"
+QUESTION = "Why was the narrow blade better for the curve?"
+ANSWER = "The narrow blade worked better because I could follow the curve in one stroke."
+STORY = "My sister sold her first sculpture! They want her to exhibit next spring!"
+CASES = {
+    "unexplained": "I switched to the narrow blade halfway around the curve.",
+    "volunteered": ANSWER,
+    "pivot": ANSWER + " " + STORY,
+    "returned": ANSWER + " Want to hear the sound it made on the last corner?",
+}
+
+
+class CraftHost(QuietHost):
+    session_key = "robin:studio"
+    user_display_name = "Robin"
+    _last_curiosity_question = InnerLifePart1Mixin._last_curiosity_question
+    pacing = InnerLifePart1Mixin._render_question_balance_block
+
+    def __init__(self, db):
+        super().__init__(CueStore(db))
+        self._chat_db = db
+
+    def _inner_life_recent_messages(self, n):
+        return self._chat_db.get_messages(self.session_key, limit=n)
+
+    def candidate_pacing(self, text):
+        question, message_id = self._last_curiosity_question()
+        for row in self._cue_store.in_state("awaiting", cue_type="curiosity_seed"):
+            ask = row.payload
+            if not (ask.get("ask_verified") and not ask.get("competing_question")
+                    and ask.get("asked_message_id") == message_id
+                    and ask.get("asked_session_id") == self.session_key):
+                continue
+            evidence = detect(reply_tokens=tokens(text), item_text=row.subject, min_overlap=1)
+            if not volunteered_answer(row.subject, ask["asked_text"], text, evidence):
+                continue
+            settled = "They've told you what guided their choice. "
+            if "?" in text:
+                return settled + (
+                    "Answer what they're asking now. If it's an invitation to hear more, "
+                    "accept it in your own words and let them tell the next bit themselves."
+                )
+            if opens_on_question(question, text):
+                return settled + (
+                    "Read past that answer to what they say next. If that's news of its own, "
+                    "your reply can be wholly about the news. Let them make any connection."
+                )
+            return settled + (
+                "Give them a conversational landing. Say in one statement what struck you "
+                "about their explanation, then leave the floor open."
+            )
+        return self.pacing()
+
+
+def replay_case(root, client, case, guided):
+    db = ChatDatabase(root / f"{case}-{guided}.db")
+    with closing(db._get_conn()):
+        host = CraftHost(db)
+        store = host._cue_store
+        ident = store.add("curiosity_seed", SUBJECT, QUESTION,
+                          payload={"about": "user", "prompt_text": QUESTION})
+        db.add_message(host.session_key, "user", "I was cutting the curved part of the frame.")
+        if case != "unexplained":
+            host.take_pool_cue("curiosity_seed")
+            ask_id = db.add_message(host.session_key, "assistant", QUESTION)
+            host._settle_pool_cues(user_text="I was cutting the curved part of the frame.",
+                                   assistant_text=QUESTION, assistant_message_id=ask_id)
+            assert store.get(ident).state == "awaiting"
+        assembler = PromptAssembler(db, persona_path=root / "persona.txt")
+        assembler.set_user_display_name_provider(lambda: "Robin")
+        text = CASES[case]
+        pacing = (lambda: host.candidate_pacing(text)) if guided else host.pacing
+        assembler.set_inner_life_providers(curiosity_seeds=host.render, question_balance=pacing)
+        runner = TurnRunner(client, db, assembler, model=MODEL, context_window=8192,
+                            max_tokens=256, temperature=0.5, filler_enabled=False)
+        result = runner.run(session_key=host.session_key, user_text=text)
+        assert result.assistant_message_id and not result.aborted
+        noticed = "They've told you what guided their choice" in result.telemetry.system_prompt
+        assert noticed == (guided and case != "unexplained"), (case, guided, noticed)
+        host._settle_awaiting_cues(user_text=text, user_message_id=result.outcome.user_message_id)
+        host._settle_pool_cues(user_text=text, assistant_text=result.text,
+                               assistant_message_id=result.assistant_message_id)
+        row = store.get(ident)
+        print(json.dumps(dict(case=case, guided=guided, reply=result.text, state=row.state,
+                              asks=row.ask_count, evidence=row.used_evidence)), flush=True)
+        if case != "unexplained":
+            assert row.state == "used" and row.ask_count == 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=71)
+    args = parser.parse_args()
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
+        session.trust_env = False
+        require_local_model(session, BASE, MODEL)
+        client = ReplayModel(session, MODEL, args.seed)
+        root = Path(directory)
+        (root / "persona.txt").write_text("You are Aiko. Talk naturally with {user_name}.",
+                                         encoding="utf-8")
+
+        def post(url, *, json, **kwargs):
+            payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
+            return client._post_structured_chat(url, json=payload, **kwargs)
+
+        with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
+            for case in CASES:
+                for guided in (False, True):
+                    replay_case(root, client, case, guided)
+
+
+if __name__ == "__main__":
+    main()
