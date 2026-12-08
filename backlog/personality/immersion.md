@@ -388,7 +388,41 @@ it inspects the choices, then exercises signing through the idle worker and
 checks the separate hanging and signing memories.
 [Apartment state](../../docs/aiko-room.md) · [Idle choices](../../docs/idle-life-quality-improvements.md#apartment-choices)
 
+## IM15. Remember where an action stopped
+
+**Open, first prototype.** Aiko walks to the shelf to water a plant. Someone
+moved the pot, so she reached the shelf and the watering failed. When Robin
+asks why she is over there, both parts matter. She can answer and leave the
+pot alone, or respond to a new invitation to look for it.
+
+Use the [world action](../../app/llm/tools/world.py) and the existing
+[home action receipts](../../app/core/world/home_actions_mixin.py). Link the
+relevant step to the turn and exact item. Check a successful walk followed by
+a failure, a failure before moving, and successful watering. Retry the same
+turn, restart, and replace the item with one of the same name. The readback
+must preserve the last confirmed step, avoid a second write and leave any new
+item's history open. This extends the garden status check to partial execution.
+Look up a receipt only for the referenced action. Measure reads and T6 tokens.
+
+## IM16. Choose between two uses of the same thing
+
+**Open, replay first.** Aiko has a wet test print, one free clip, and a second
+print she wants to make for her own wall. She might hang the test print,
+reserve the clip, or decide which print matters more to her. There is no
+prescribed choice. If Robin is telling her good news, she can stay with it.
+
+Use the [print rack](../../app/core/world/home_prints.py), her
+[day intention](../../app/core/world/day_intention.py) and existing optional
+initiative. IM14 models one print drying. This trial puts two of her own
+purposes in competition for one real resource. Compare one free clip, two
+free clips and a clip used by someone else before execution. Verify the
+number of prints and occupied clips after the turn, and whether a later
+explanation fits her actual choice. Test the allocation and stale token
+locally first. Only an eligible choice should incur a model decision.
+
 ## Turn-based initiative across activities
+
+[Architecture review and ranked follow-ups](../reviews/turn-based-initiative-2026-12-09.md)
 
 The question for this pass is what Aiko might *want to do* with an ordinary
 conversation turn. A head pat, a practical action, sharing her work, pursuing

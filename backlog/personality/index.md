@@ -41,7 +41,7 @@ entries. Of those, 62 are open, 89 partial, 14 awaiting validation, nine
 deferred, two in pilot and one in replay. This counts each domain entry once.
 Checklists inside an entry and the separate workflow plan have their own scope.
 
-L58–L91 and IM9–IM14 were added after that count. Their current statuses appear below.
+L58–L93 and IM9–IM16 were added after that count. Their current statuses appear below.
 
 The [28 November evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 closes P54 and updates the remaining checks for activity, hypotheses,
@@ -358,6 +358,8 @@ tracks startup and embedding measurements.
   Recognize when an unrelated story offers a possible answer to something she wondered earlier.
 - [L91](concepts.md#l91-untangle-a-choice-made-out-of-consideration) — **implemented pilot**.
   Notice when each person has been trying to accommodate the other.
+- [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **open**. Follow an association with an optional, reversible experiment on her own work.
+- [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open**. Revise a factual explanation while retaining the personal association it evoked.
 
 ### Companion patterns
 
@@ -662,6 +664,8 @@ latest measured delays, completed checks and storage counts.
 - [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **implemented for pencil sets**.
   An accepted loan changes which supplies Aiko can use while sketching.
 - [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **implemented pilot**. A print dries between visits and signing remains optional.
+- [IM15](immersion.md#im15-remember-where-an-action-stopped) — **open**. Recall which step of a room action succeeded before it stopped.
+- [IM16](immersion.md#im16-choose-between-two-uses-of-the-same-thing) — **open**. Decide between two real projects competing for the last available supply.
   A print can dry while Aiko does something else. Signing it remains her choice.
 
 ### Live mode: remaining runtime work

@@ -2405,6 +2405,40 @@ wish, and a short answer after two considerate offers. All nine cases passed
 with local Qwen 9B at seeds 71 and 97. The factual check uses
 the original remarks. Cross-session retrieval and ordinary use are unverified.
 
+## L92. Try a borrowed idea on her own draft
+
+**Open, replay first.** Robin describes how a film feels different when a scene
+starts after the door has already closed. Aiko remembers her own station story.
+She might try opening one paragraph later on a copy, then decide she prefers the
+original. She can keep listening to Robin, too. L90 supplies the connection and
+L88 can supply a question from existing drafts. This trial asks whether she
+chooses to make a new comparison of her own.
+
+Use the [wants ledger](../../app/core/conversation/wants_ledger.py) and
+[writing practice](../../app/core/world/writing_practice.py). Compare a relevant
+unfinished story, someone else's draft and an unrelated urgent turn. Preserve
+the original. On a later question, credit the experiment only with two actual
+revision IDs and distinguish a tried change from one she only considered.
+Start with one optional action on an eligible turn. Count decision calls, saved
+variants and spurious writing offers before adding any shared prompt text.
+
+## L93. Keep the association when the explanation changes
+
+**Open, replay first.** Aiko likes a hollow sound because it makes her think
+of an empty hall. She guesses the song was recorded in one. Robin tells her
+the effect came from studio reverb. Aiko can change her account of the
+recording, keep liking the sound and remember why it reminded her of a hall.
+Robin has expressed no preference about reverb.
+
+Try this through [opinion reading](../../app/core/conversation/opinion_read.py),
+[taste development](../../app/core/conversation/taste_development.py) and the
+existing concept dependencies. L85 handles a weakened example. Here, two
+thoughts have different grounds, and only one has lost its support. In a later
+chat ask what caused the sound, what Aiko liked, and how Robin felt. Change
+the correction to a tentative guess and check that the cause stays open.
+Inspect which dependency changed. Run inside the existing synthesis pass
+and compare the turn's selected evidence at the same prompt budget.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).
