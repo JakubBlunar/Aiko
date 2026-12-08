@@ -402,6 +402,31 @@ number of actions taken is insufficient evidence of an improvement.
 Use independent fictional histories and temporary stores. Check natural
 model choice separately from scripted dispatch and from ordinary-use evidence.
 
+**Apartment trial, 8 December.** In [the normal-turn replay](../../scripts/apartment_initiative_replay.py)
+Robin never asks about the herb in the four initiative cases. The fixture
+supplies an eligible initiative turn and a real saved watering intention.
+The experimental route can offer the reachable plant and gives Aiko one
+decision call. The ordinary route skipped tool selection in those conversations.
+In an early experiment Aiko told Robin she had watered the thyme during a
+pause even though the decision returned no action and the soil stayed dry.
+The final experiment tells the reply model when there was no household action.
+
+| Same situation at local 9B seeds 71 and 97 | Observed choice and state |
+| --- | --- |
+| Quiet together, dry pot beside her | Watered once in two trials. In the other she mentioned the intention and asked about getting the can. |
+| Robin studies a map after Aiko said she wanted to water it | Watered in both trials. Each had one successful receipt and soil dryness went from three days to zero. |
+| Robin wants to tell the story of an orchestral premiere | Both replies followed the music. Both pots stayed dry. |
+| The pot had already been watered | Zero decision calls in both trials. |
+| Robin explicitly asks for watering, ordinary route | Both trials produced one successful action with the existing two decision rounds. |
+
+The three unrequested actions and the three decisions to leave the dry pot
+alone agreed with the replies about whether watering happened. A reply still
+claimed to see the plant perk up, which the receipt cannot establish. An
+eligible turn exposed roughly 338–391 estimated schema tokens with this small
+registry. The pilot uses a fictional persona, one action tool and a supplied
+initiative opportunity. Wider selection, actual cadence and another kind of
+activity need testing before enabling the route in ordinary conversation.
+
 ## Moved out of the active queue
 
 - **H6** — shipped: [record](shipped/audit-2026-10-24.md#immersion-h6).
