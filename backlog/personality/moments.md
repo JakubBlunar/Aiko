@@ -195,6 +195,20 @@ not static as originally claimed.
 **Remaining:** Persist explicitly adopted names for Aiko, handle changes/reciprocity and let unused
 names fade within J12 boundaries. Phase-based permission is not learned nickname adoption.
 
+**Cross-session replay, 9 December.** In two fictional chats Robin could call Aiko Lark,
+or Aiko could call Robin Lark. A third chat used the same name for Robin's sister on stage.
+A fourth had Aiko later choose Finch. At seed 71 the ordinary archive tool queried the literal
+phrase “Lark nickname” and missed the first three exchanges. Extra schema guidance produced
+the same searches. At seed 97 the ordinary tool searched “Lark” and found all three.
+
+Providing the actual naming exchange at the point of the question recovered Finch at both
+seeds. Both controls followed the balcony-plant story without bringing up a nickname.
+Direction remains unreliable. One reply correctly identified Robin and then invited Robin
+to call Aiko Lark. Another dated a four-day-old conversation to weeks earlier. Keep this
+in replay. A next trial can identify the recipient and the person they addressed from the
+specific acceptance, then check a one-performance permission and a later withdrawal.
+[Isolated turn replay](../../scripts/nickname_recall_replay.py)
+
 [Implemented slice](shipped/audit-2026-10-24.md#moments-j13).
 
 **Source check:** [relationship.py](../../app/core/relationship/relationship.py),
