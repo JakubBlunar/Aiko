@@ -9,6 +9,7 @@ class Case:
     latest: str
     expect: str
     writing_prior: bool = True
+    prior: tuple[str, tuple[tuple[int, str], ...]] | None = None
 
 
 def poem(aiko):

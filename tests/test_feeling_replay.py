@@ -5,6 +5,7 @@ import pytest
 
 from app.core.infra.chat_database import ChatDatabase
 from scripts.feeling_cases import PRIVATE, READ
+from scripts.feeling_change_cases import change_hint, split_packet
 from scripts.feeling_replay import KEY, TreatmentPrompt, accepted, frozen_exchange
 
 
@@ -39,3 +40,28 @@ def test_abstention_and_rejected_appraisals_remain_distinct():
         with pytest.raises(ValueError):
             accepted(json.dumps({**note, "ids": bad}), ids)
     assert accepted(json.dumps({**note, "ids": [4, 5]}), ids)["mode"] == "hint"
+
+
+def test_change_requires_both_speakers_and_the_current_event(tmp_path):
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()):
+        db.add_message(KEY, "user", "I bought a sketchpad.")
+        db.add_message(KEY, "assistant", "I'd like to keep the back page.")
+        mid = db.add_message(KEY, "user", "I tore out the back page.")
+        rows = frozen_exchange(db, mid)
+        note = {"stake": "keep the back page", "update": "tore out the back page",
+                "change": "The page she wanted to keep was removed."}
+        assert note["change"] in change_hint(json.dumps(note), rows)
+        assert change_hint(json.dumps(dict.fromkeys(note, "")), rows) == ""
+        for overrides in ({"stake": "bought a sketchpad"}, {"update": "bought a sketchpad"},
+                          {"stake": "keep every page"}, {"change": ""}, {"update": 4}):
+            with pytest.raises(ValueError):
+                change_hint(json.dumps({**note, **overrides}), rows)
+
+
+def test_split_packet_keeps_the_entire_latest_message_in_its_own_field():
+    history = ["Aiko: Keep the sketch private.", "Robin: I shared it.\nI meant my own sketch."]
+    packet = json.loads(split_packet(history, "I enjoy gallery shows."))
+    assert packet["new_information_to_evaluate"] == history[-1]
+    assert packet["past_conversation"] == history[:-1]
+    assert packet["background_tendency_only"] == "I enjoy gallery shows."

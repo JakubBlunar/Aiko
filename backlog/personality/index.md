@@ -443,7 +443,7 @@ tracks startup and embedding measurements.
 - [K115](patterns.md#k115-find-another-home-for-a-line-she-cut) — **implemented, replay-tested**. A later work can carry a verifiable line from a discarded draft.
 - [K116](patterns.md#k116-give-someone-a-moment-to-find-a-word) — **implemented pilot**. Leave room, offer a hint or supply the word according to what the speaker asked.
 - [K117](patterns.md#k117-let-what-matters-to-aiko-shape-how-a-moment-feels) — **replay only**.
-  The first appraisal tied concepts alone. Next test what changed for a specific stake and whether the appraiser can leave a turn alone.
+  The narrower reading noticed a shared draft but kept interpreting ordinary goodbyes. It tied concepts alone on held-out replies.
 
 ### Performance and observability
 

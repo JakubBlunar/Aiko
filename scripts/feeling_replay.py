@@ -20,6 +20,7 @@ from app.core.memory.memory_store import MemoryStore
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from scripts.feeling_cases import CASES
+from scripts import feeling_change_cases
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 
 
@@ -50,13 +51,15 @@ class TreatmentPrompt(PromptAssembler):
         return messages, telemetry
 
 
-def seed_prior(db, path):
+def seed_prior(db, path, prior=None):
     store = ConceptStore(db)
-    cid = store.add(Concept(label=PRIOR, subject="aiko", kind="affective", confidence=.9,
+    label, occasions = prior or (PRIOR, (
+        (7, "I liked hearing which ending stayed with the library readers."),
+        (3, "It was lovely to hear from someone who read my finished scene.")))
+    cid = store.add(Concept(label=label, subject="aiko", kind="affective", confidence=.9,
                             status="active"))
     with closing(MemoryStore(path)) as memories:
-        for days, words in ((7, "I liked hearing which ending stayed with the library readers."),
-                            (3, "It was lovely to hear from someone who read my finished scene.")):
+        for days, words in occasions:
             session = f"fiction:earlier-{days}"
             with timephrase.scoped_now(lambda days=days: NOW - timedelta(days=days)):
                 mid = db.add_message(session, "assistant", words)
@@ -92,14 +95,14 @@ def frozen_exchange(db, mid):
     return rows
 
 
-def run_case(root, case, client, persona, seed, legacy_references):
+def run_case(root, case, client, persona, seed, legacy_references, narrow=False, split=False):
     replies = {}
     audit = {}
-    for arm in ARMS:
+    for arm in (("concept", "change") if narrow else ARMS):
         path = root / f"{case.name}-{arm}.db"
         db = ChatDatabase(path)
         with closing(db._get_conn()):
-            prior = seed_prior(db, path) if case.writing_prior else None
+            prior = seed_prior(db, path, case.prior) if case.writing_prior else None
             for role, line in (*case.history, ("user", case.latest)):
                 mid = db.add_message(KEY, role, line)
             rows = frozen_exchange(db, mid)
@@ -108,16 +111,21 @@ def run_case(root, case, client, persona, seed, legacy_references):
             prompt.set_user_display_name_provider(lambda: "Robin")
             if arm != "ordinary" and prior:
                 prompt.extra = "One of your usual tendencies: " + prior["label"]
-            if arm == "appraisal":
-                transcript = "\n".join(f"{r.id} " + timephrase.format_transcript(
-                    [r], role_labels={"user": "Robin", "assistant": "Aiko"}) for r in rows)
+            if arm in {"appraisal", "change"}:
+                lines = [f"{r.id} " + timephrase.format_transcript(
+                    [r], role_labels={"user": "Robin", "assistant": "Aiko"}) for r in rows]
                 # The concept revision stays in our audit. An untyped number next to
                 # transcript IDs tempted the first trial to cite it as a message.
                 prior_text = (json.dumps(prior) if legacy_references else
                               (prior["label"] if prior else "None"))
+                question = feeling_change_cases.QUESTION if narrow else APPRAISE
+                packet = "\n".join(lines) + "\nPrior: " + prior_text
+                if split:
+                    question = feeling_change_cases.SPLIT_QUESTION
+                    packet = feeling_change_cases.split_packet(lines, prior_text)
                 raw, usage = client.chat_json([
-                    {"role": "system", "content": timephrase.today_anchor() + "\n" + APPRAISE},
-                    {"role": "user", "content": transcript + "\nPrior: " + prior_text},
+                    {"role": "system", "content": timephrase.today_anchor() + "\n" + question},
+                    {"role": "user", "content": packet},
                 ], model=MODEL, options={"temperature": 0.4, "seed": seed, "num_ctx": 8192,
                                          "num_predict": 192}, surface="feeling_replay")
                 audit = {"raw": raw, "concept": prior, "done": usage.done_reason,
@@ -125,12 +133,16 @@ def run_case(root, case, client, persona, seed, legacy_references):
                 try:
                     if usage.done_reason == "length":
                         raise ValueError("Truncated appraisal")
-                    note = accepted(raw, {r.id for r in rows})
+                    if narrow:
+                        hint = feeling_change_cases.change_hint(raw, rows)
+                    else:
+                        note = accepted(raw, {r.id for r in rows})
+                        hint = note["reading"] if note["mode"] == "hint" else ""
                 except (KeyError, TypeError, ValueError) as exc:
                     audit["invalid"] = str(exc)
                 else:
-                    if note["mode"] == "hint":
-                        prompt.extra += "\nPossible reading for you, if useful: " + note["reading"]
+                    if hint:
+                        prompt.extra += "\nPossible reading for you, if useful: " + hint
             runner = TurnRunner(client, db, prompt, model=MODEL, temperature=.4,
                                 context_window=8192, max_tokens=192, filler_enabled=False)
             reply = runner.run(KEY, case.latest, resume_user_message_id=mid)
@@ -143,11 +155,21 @@ def run_case(root, case, client, persona, seed, legacy_references):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--case", nargs="+", choices=[c.name for c in CASES])
+    parser.add_argument("--narrow", action="store_true", help="Run the fresh two-arm change trial")
+    parser.add_argument("--split-packet", action="store_true",
+                        help="Use explicit source fields and include the held-out archive cases")
+    parser.add_argument("--case", nargs="+")
     parser.add_argument("--legacy-references", action="store_true",
                         help="Reproduce the first trial's numeric prior ID in the worker prompt")
     parser.add_argument("--output", type=Path, required=True, help="New folder for blind ratings")
     args = parser.parse_args()
+    if args.split_packet and not args.narrow:
+        parser.error("--split-packet requires --narrow")
+    cases = feeling_change_cases.CASES if args.narrow else CASES
+    if args.split_packet:
+        cases += feeling_change_cases.HOLDOUT
+    if args.case and not set(args.case) <= {c.name for c in cases}:
+        parser.error("Unknown case for this trial")
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     blind, key = {}, {}
@@ -166,14 +188,14 @@ def main():
         persona.write_text("You are Aiko. Answer {user_name} naturally and briefly.\n",
                            encoding="utf-8")
         with patch("app.llm.ollama_client.requests.post", seeded_post):
-            for case in CASES:
+            for case in cases:
                 if args.case and case.name not in args.case:
                     continue
                 replies, audit = run_case(Path(temp), case, client, persona, args.seed,
-                                          args.legacy_references)
-                arms = list(ARMS)
+                                          args.legacy_references, args.narrow, args.split_packet)
+                arms = list(replies)
                 SystemRandom().shuffle(arms)
-                codes = dict(zip("ABC", arms, strict=True))
+                codes = dict(zip("ABC"[:len(arms)], arms, strict=True))
                 blind[case.name] = {"history": case.history, "latest": case.latest,
                                     "rubric": case.expect,
                                     "replies": {k: replies[a] for k, a in codes.items()}}
@@ -182,7 +204,7 @@ def main():
     for name, results in (("blind", blind), ("key", key)):
         (args.output / f"{name}.json").write_text(json.dumps({
             "model": MODEL, "seed": args.seed, "legacy_references": args.legacy_references,
-            "cases": results,
+            "narrow": args.narrow, "split_packet": args.split_packet, "cases": results,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 

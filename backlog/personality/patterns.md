@@ -801,11 +801,16 @@ original messages still in the same chat.
 
 ## K117. Let what matters to Aiko shape how a moment feels
 
-**First replay completed. Keep the worker offline.** The private appraisal and
+**Narrower replay completed. Keep the worker offline.** In the new cookbook
+cases the private reading recognized a crossed boundary at both seeds. It
+reversed the meaning of the held-out letter writer's wish at both seeds and
+sent a hint on all ten goodbyes. On the held-out comparison both arms produced
+5 clear replies out of 12. [Narrower comparison and replies](../reviews/k117-stated-stake-replay.md)
+
+In the first replay the private appraisal and
 concepts alone each produced 9 clear replies out of 24. Across both seeds Aiko
 welcomed a reading she had asked to keep private, and the appraiser attempted
-a hint on every turn. A smaller replay should test whether the latest message
-changes a specific stake. [Comparison and actual replies](../reviews/k117-feeling-replay.md)
+a hint on every turn. [First comparison and actual replies](../reviews/k117-feeling-replay.md)
 
 Aiko has spent a week choosing
 a final line for a poem. You say, “I read it out at lunch.” If she offered it for
