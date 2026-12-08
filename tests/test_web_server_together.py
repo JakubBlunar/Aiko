@@ -153,6 +153,79 @@ class TogetherEndpointTests(unittest.TestCase):
         self.assertIn("milestones", body)
 
 
+def test_pinned_origins_survive_restart_and_resolve_only_the_exact_source(tmp_path):
+    from contextlib import closing, contextmanager
+    from types import SimpleNamespace
+
+    import numpy as np
+    from fastapi import FastAPI
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.memory.memory_store import MemoryStore
+    from app.core.relationship.shared_moments import SharedMomentsStore
+    from app.core.session.message_history import MessageHistoryMixin
+    from app.core.session.world_mixin import WorldMixin
+    from app.web.rest.tasks_files_routes import register
+
+    class Host(MessageHistoryMixin, WorldMixin):
+        session_key = "robin:studio"
+        _user_id = "robin"
+        user_display_name = "Robin"
+
+    @contextmanager
+    def open_session():
+        db = ChatDatabase(tmp_path / "chat.db")
+        with closing(db._get_conn()), closing(MemoryStore(tmp_path / "chat.db")) as memories:
+            host = Host()
+            host._chat_db = db
+            host._shared_moment_listeners = []
+            host._shared_moments_store = SharedMomentsStore(
+                memory_store=memories, embedder=SimpleNamespace(embed=lambda _: np.ones(4)))
+            session = MagicMock(wraps=host)
+            for name in ("mark_message_as_moment", "update_shared_moment", "delete_shared_moment",
+                         "shared_moment_origin"):
+                setattr(session, name, getattr(host, name))
+            app = FastAPI()
+            register(app, session, MagicMock(), MagicMock(), MagicMock())
+            with TestClient(app) as client:
+                yield host, db, client
+
+    with open_session() as (host, db, client):
+        one = db.add_message(host.session_key, "user", "I folded a paper moth.")
+        two = db.add_message(host.session_key, "assistant", "I folded a paper fox. " + "x" * 1400)
+        other = db.add_message("jules:studio", "user", "Private rehearsal notes.")
+        internal = db.add_message(host.session_key, "system", "Internal scratchpad.")
+        for mid in (other, internal):
+            assert client.post(f"/api/chat/messages/{mid}/mark-moment").status_code == 404
+        pins = []
+        for mid in (one, two):
+            response = client.post(f"/api/chat/messages/{mid}/mark-moment")
+            assert response.status_code == 200
+            pin = response.json()["moment"]["id"]
+            assert client.patch(f"/api/shared-moments/{pin}",
+                                json={"summary": "Paper animals"}).status_code == 200
+            pins.append(pin)
+        assert pins[0] != pins[1]
+    with open_session() as (host, db, client):
+        host.session_key = "robin:another-session"
+        first, second = [f"/api/shared-moments/{pin}/origin" for pin in pins]
+        assert client.get(first).json()["excerpt"] == "I folded a paper moth."
+        response = client.get(second)
+        origin = response.json()
+        assert response.headers["cache-control"] == "no-store"
+        assert origin["message_id"] == two and origin["role"] == "assistant"
+        assert origin["truncated"] and len(origin["excerpt"]) == 1200
+        host._user_id, host.session_key = "jules", "jules:studio"
+        assert client.get(second).status_code == 404
+        host._user_id, host.session_key = "robin", "robin:studio"
+        assert client.delete(f"/api/shared-moments/{pins[0]}").status_code == 200
+        assert client.get(first).status_code == 404
+        assert db.get_message_row(one).content == "I folded a paper moth."
+        assert client.get(second).status_code == 200
+        assert db.delete_message_rows(host.session_key, [two]) == [two]
+        assert client.get(second).status_code == 404
+
+
 class SharedMomentsListTests(unittest.TestCase):
     def test_list_paginates(self) -> None:
         client, state = _build_client()

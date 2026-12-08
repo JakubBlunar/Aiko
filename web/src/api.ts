@@ -1114,6 +1114,11 @@ export const api = {
       `/api/shared-moments?${params.toString()}`,
     );
   },
+  sharedMomentOrigin: (id: number, signal: AbortSignal) =>
+    jsonFetch<{ message_id: number; role: "user" | "assistant"; created_at: string;
+      excerpt: string; truncated: boolean }>(
+      `/api/shared-moments/${id}/origin`, { signal, cache: "no-store" },
+    ),
   createSharedMoment: (payload: {
     summary: string;
     vibe?: string;

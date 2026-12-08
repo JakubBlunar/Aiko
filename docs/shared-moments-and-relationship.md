@@ -91,7 +91,11 @@ LLM calls:
 - **Track 3 — manual "Mark as moment".** A hover action on chat
   message bubbles in `ChatView.tsx` calls
   `POST /api/chat/messages/{id}/mark-moment` with a vibe. These are
-  auto-pinned (user-curated > AI-curated).
+  pinned by request. Together's **Open original message** reads the selected
+  bubble by message ID and source conversation, even after its caption is
+  edited. It shows the speaker, timestamp and up to 1,200 characters. Removing
+  the moment leaves the conversation intact. A deleted bubble has no
+  retrievable origin. The moment's saved caption is a separate memory field.
 
 ## Storage (`SharedMomentsStore`)
 

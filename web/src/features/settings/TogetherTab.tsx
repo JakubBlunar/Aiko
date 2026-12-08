@@ -3,6 +3,7 @@ import type { SharedMoment, TogetherSummary } from "../../types";
 import { SHARED_MOMENT_VIBES } from "../../types";
 import { Section } from "./SettingsSection";
 import { TableGame } from "./TableGame";
+import { MomentOrigin } from "./MomentOrigin";
 
 export interface TogetherTabProps {
   summary: TogetherSummary | null;
@@ -442,6 +443,8 @@ function MomentCard({
       ) : (
         <div className="mt-1 text-ink-100/85">{moment.summary}</div>
       )}
+      {!editing && moment.source === "manual" && moment.source_message_ids.length === 1 &&
+        <MomentOrigin momentId={moment.id} messageId={moment.source_message_ids[0]} />}
     </li>
   );
 }

@@ -245,6 +245,7 @@ export function useAssistantSocket(): {
 
       case "messages_deleted":
         store.removeMessages(evt.message_ids);
+        window.dispatchEvent(new CustomEvent("aiko-messages-deleted", { detail: evt.message_ids }));
         window.dispatchEvent(new CustomEvent("aiko-walkthrough", { detail: evt.session }));
         break;
 

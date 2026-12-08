@@ -271,6 +271,7 @@ describe("TogetherTab — timeline pagination", () => {
     const moments = [
       makeMoment(1, "2026-05-15T12:00:00+00:00", "warm", {
         summary: "we laughed about cookies",
+        source_message_ids: [42],
       }),
       makeMoment(2, "2026-05-01T12:00:00+00:00", "tender", {
         summary: "you told me about Mochi",
@@ -294,6 +295,7 @@ describe("TogetherTab — timeline pagination", () => {
       />,
     );
     expect(html).toContain("Shared moments (42)");
+    expect(html.match(/Open original message/g)).toHaveLength(1);
     expect(html).toContain("we laughed about cookies");
     expect(html).toContain("you told me about Mochi");
   });

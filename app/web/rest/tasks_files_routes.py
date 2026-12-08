@@ -449,6 +449,13 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             raise HTTPException(503, "shared moments unavailable")
         return JSONResponse({"moment": result})
 
+    @app.get("/api/shared-moments/{moment_id}/origin")
+    def shared_moment_origin(moment_id: int) -> JSONResponse:
+        origin = session.shared_moment_origin(moment_id)
+        if origin is None:
+            raise HTTPException(404, "Original message unavailable")
+        return JSONResponse(origin, headers={"Cache-Control": "no-store"})
+
     @app.patch("/api/shared-moments/{moment_id}")
     async def patch_shared_moment(
         moment_id: int, payload: dict[str, Any],

@@ -815,6 +815,30 @@ class WorldMixin:
         self._notify_message_reaction(payload)
         return payload
 
+    def shared_moment_origin(self, moment_id: int) -> dict[str, Any] | None:
+        """Read the exact bubble explicitly saved as a moment, within its owner's history."""
+        row = self._chat_db.execute_fetchone(
+            """SELECT msg.id, msg.session_id, msg.role, msg.created_at, substr(msg.content, 1, 1201)
+               FROM memories m JOIN messages msg
+                 ON msg.id = m.source_message_id AND msg.session_id = m.source_session
+               WHERE m.id = ? AND m.kind = 'shared_moment' AND msg.role IN ('user','assistant')
+                 AND json_extract(m.metadata, '$.source') = 'manual'
+                 AND json_array_length(m.metadata, '$.source_message_ids') = 1
+                 AND json_extract(m.metadata, '$.source_message_ids[0]') = msg.id""",
+            (moment_id,),
+        )
+        if row is None:
+            return None
+        message_id, source, role, created_at, excerpt = row
+        active = self._history_storage_key(self.session_key)
+        if source != active and (
+            not self._user_id or not source.startswith(f"{self._user_id}:")
+            or source.endswith(":noremember")
+        ):
+            return None
+        return {"message_id": message_id, "role": role, "created_at": created_at,
+                "excerpt": excerpt[:1200], "truncated": len(excerpt) > 1200}
+
     def mark_message_as_moment(
         self,
         message_id: int,
@@ -829,38 +853,30 @@ class WorldMixin:
         store = getattr(self, "_shared_moments_store", None)
         if store is None:
             return None
+        from app.core.session.message_history import HistoryConflict, HistoryMessageNotFound
+
         try:
-            rows = self._chat_db.execute_fetchone(
-                "SELECT session_id, role, content, created_at "
-                "FROM messages WHERE id = ?",
-                (int(message_id),),
-            )
-        except Exception:
-            log.debug("mark_message_as_moment fetch failed", exc_info=True)
+            message = self._history_message(self.session_key, int(message_id))
+        except (HistoryConflict, HistoryMessageNotFound):
             return None
-        if rows is None:
-            return None
-        _session_id, role, content, created_at = rows
-        text = str(content or "").strip()
+        text = str(message.content or "").strip()
         if len(text) < 4:
             return None
         # Build a third-person summary depending on who said it. The user
         # can always edit the summary afterwards in the Together tab.
         user_name = self.user_display_name
-        if str(role) == "user":
+        if message.role == "user":
             summary = f"{user_name} said: {text[:160]}".strip()
-        elif str(role) == "assistant":
-            summary = f"I said to {user_name}: {text[:160]}".strip()
         else:
-            summary = text[:200]
+            summary = f"I said to {user_name}: {text[:160]}".strip()
         row = store.add(
             summary=summary,
             vibe=vibe,
-            when=str(created_at) if created_at else None,
+            when=message.created_at,
             source="manual",
             confidence=1.0,
             source_message_ids=[int(message_id)],
-            source_session=self.session_key,
+            source_session=message.session_id,
             source_message_id=int(message_id),
             pinned=True,
         )

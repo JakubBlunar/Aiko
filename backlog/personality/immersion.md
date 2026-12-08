@@ -230,8 +230,18 @@ separate from inferred personal memory.
 
 **Implemented / available:** Together/shared moments and source IDs exist.
 
-**Remaining:** Add explicit pin/open/delete with exact origins, scoped excerpts and source-deletion
-invalidation. Optional revisit needs consent/K12; export stays J2.
+**Exact origins implemented.** The message action now verifies the selected
+bubble belongs to the active chat. Together opens the cited message by ID
+and conversation. A disposable endpoint replay saved two moments as "Paper
+animals", reopened the database, and recovered the paper moth and paper fox
+from their respective messages. Removing the moth pin preserved its message.
+Removing the fox message made the pin's origin unavailable. A different
+participant could not open it. [Endpoint replay](../../tests/test_web_server_together.py)
+
+**Remaining.** Message pins have historically copied the first 160 characters
+into their default caption. Source deletion invalidates the origin reader;
+clean up that copied caption while preserving an independently edited title.
+Optional revisit needs consent/K12. Export stays J2.
 
 **Source check:** [shared_moments.py](../../app/core/relationship/shared_moments.py),
 [test_web_server_together.py](../../tests/test_web_server_together.py).
