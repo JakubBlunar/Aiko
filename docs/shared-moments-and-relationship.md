@@ -11,6 +11,9 @@ reassurance. Text and voice use the first complete gesture tag in a completed
 reply. The avatar and chat badge carry the gesture. The tag stays out of the
 transcript and spoken words. Cancelling a reply or reaching the model's output
 limit before completion leaves the gesture unplayed.
+If the model writes a built-in gesture kind as a tag with a label, such as
+`[[hug:you're right here]]`, chat and speech discard that markup. Only the
+documented `[[touch:…]]` form can produce a gesture receipt.
 
 A direct request for physical space applies immediately to the touch channel.
 When someone asks who gave or imagined a gesture, the reply can identify the

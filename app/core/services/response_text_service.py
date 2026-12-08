@@ -5,6 +5,7 @@ import re
 from typing import NamedTuple
 
 from app.core.services.history_metadata import strip_history_age_prefix
+from app.core.touch.touch_gestures import TOUCH_KINDS
 from app.core.services.memory_tags import (
     REMEMBER_TAG_RE as _REMEMBER_TAG_PATTERN,
     REMEMBER_OPEN_TAIL_RE as _REMEMBER_OPEN_TAIL_PATTERN,
@@ -611,6 +612,12 @@ _TOUCH_OPEN_TAIL_PATTERN = re.compile(
     r"\[\[touch:[^\]]*\Z",
     flags=re.IGNORECASE,
 )
+# A model sometimes uses the gesture kind as the tag name. Suppress its
+# private payload on display only. Side effects still require the touch grammar.
+_MISNAMED_TOUCH_PATTERN = re.compile(
+    r"\[\[(?:" + "|".join(map(re.escape, TOUCH_KINDS)) + r"):[^\[\]\n]*(?:\]\]|\]?\Z)",
+    re.IGNORECASE,
+)
 
 
 class TouchCommand(NamedTuple):
@@ -966,6 +973,7 @@ def strip_all_meta_tags(text: str, *, streaming: bool = False) -> str:
     # extracted them earlier; this is the belt-and-braces strip.
     s = _TOUCH_TAG_PATTERN.sub("", s)
     s = _TOUCH_OPEN_TAIL_PATTERN.sub("", s)
+    s = _MISNAMED_TOUCH_PATTERN.sub("", s)
     # H14: drop ``[[activity:verb]]`` self-tags (applied post-turn via
     # update_world_state). Never leaks into chat / TTS.
     s = _ACTIVITY_TAG_PATTERN.sub("", s)

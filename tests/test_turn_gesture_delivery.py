@@ -62,6 +62,26 @@ def test_current_request_controls_delivery_even_if_model_emits_a_tag(text, deliv
     assert events == (["hug"] if delivered else [])
 
 
+@pytest.mark.parametrize("voice", [True, False])
+@pytest.mark.parametrize(("pieces", "reason"), [
+    (["Of course. [[hu", "g:you're right here]]", " Take your time."], "stop"),
+    (["Of course. [[high_five:private label]"], "length"),
+])
+def test_misnamed_gesture_does_not_leak_or_create_a_receipt(voice, pieces, reason):
+    runner = _build_runner(stream_tokens=pieces)
+    runner._ollama.last_usage.done_reason = reason
+    events, speech, visible = [], [], []
+    result = runner.run(session_key="test:rehearsal", user_text="Hello", on_token=visible.append,
+                        on_touch=lambda kind, *_: events.append(kind),
+                        on_tts_chunk=(lambda text, mood: speech.append(text)) if voice else None)
+    assert not events
+    for output in (result.text, "".join(visible), "".join(speech)):
+        assert all(fragment not in output for fragment in ("[[", "right here", "private label"))
+    assert "Of course." in result.text
+    if reason == "stop":
+        assert "Take your time." in result.text
+
+
 @pytest.mark.parametrize(("role", "gestures", "expected"), [
     ("assistant", '[{"kind":"fist_bump","label":"an arbitrary badge label"}]', "fist bump"),
     ("assistant", '["head_pat"]', "head pat"),
