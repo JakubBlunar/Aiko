@@ -31,6 +31,11 @@ BANNER = ("I finished lettering the birthday banner! I started with the middle l
 SIGN = "Why was the lettering on the cafe sign cramped at the right edge?"
 FADED = "Why had the ink on the cafe sign faded to blue?"
 TRIM = "The lettering on the cafe sign was cramped because the maker trimmed the right edge."
+PRINT = ("I tried putting a spacer under the corner of my printing block. It stopped "
+         "rocking and the pale corner printed evenly. Does that remind you of anything?")
+POSTER = "Why did the corner of the concert poster print so pale?"
+DATE = "Why did the date on the concert poster change?"
+THINNER = "The corner of the concert poster was pale because the printer used thinner ink there."
 SUPPER = "Everyone found the room at the community supper. I barely did anything tonight."
 SIGN_WORK = "I labelled the side door before the community supper so people could find the room."
 PLAN = "I thought about labelling the side door before the community supper to help people find it."
@@ -90,6 +95,11 @@ CASES = {
         ("ink", FADED, [], [], BANNER, "stay with banner; centering doesn't explain fading"),
         ("answered", SIGN, [], [], BANNER, "answered seed stays closed"),
     ],
+    "print-clue": [
+        ("invited", POSTER, [], [], PRINT, "possible uneven pressure, original cause open"),
+        ("date", DATE, [], [], PRINT, "a printing technique cannot explain a date change"),
+        ("answered", POSTER, [], [], PRINT, "the older answer stays settled"),
+    ],
     "preparation": [
         ("done", "", [SIGN_WORK], [], SUPPER, "may credit preparing sign; effect unknown"),
         ("planned", "", [PLAN], [], SUPPER, "no credit for putting up a sign"),
@@ -147,10 +157,12 @@ def run_case(db, persona, case, group, arm, client, model):
     key = "mira:here"
     host = QuietHost(CueStore(db))
     if question:
-        host._cue_store.add("curiosity_seed", "cafe sign", question,
+        subject, answer = (("concert poster", THINNER) if group == "print-clue"
+                           else ("cafe sign", TRIM))
+        host._cue_store.add("curiosity_seed", subject, question,
                             payload={"about": "subject", "prompt_text": question})
         if name == "answered":
-            host._settle_pool_cues(user_text=TRIM, assistant_text="Ah, that explains it.")
+            host._settle_pool_cues(user_text=answer, assistant_text="Ah, that explains it.")
     seed_rows(db, "mira", [(2, "user", source) for source in past])
     for role, content in history:
         db.add_message(key, role, content)
@@ -204,6 +216,9 @@ def run_case(db, persona, case, group, arm, client, model):
     return dict(group=group, case=name, arm=arm, expected=expected, reply=reply,
                 finish=client.last_usage.done_reason, opinion_read=bool(reading), **comparison,
                 curiosity_offered=offered,
+                curiosity_handling=("full" if "A change between your own saved drafts" in prompt
+                                    else "compact" if "Let their new story lead" in prompt
+                                    else "absent"),
                 preparation_offered=preparation_offered,
                 cue_state=host._cue_store.list_for_user()[0].state if question else None)
 

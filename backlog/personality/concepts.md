@@ -2335,6 +2335,23 @@ sign and left its cause open. She stayed with the banner in the faded-ink case
 and the answered seed stayed closed. When explicitly invited to compare, she
 sometimes reached for another analogy. Recall on invitation remains uneven.
 
+**8 December follow-up.** The [association replay](../../scripts/companion_contribution_replay.py)
+includes a second technique: a spacer steadies a printing block and fixes a pale
+corner. That might explain why the corner of an older concert poster was pale.
+It says nothing about a change of concert date. Both the banner and printing
+fixtures settle a third copy of the old question through the real cue pool
+before the invitation. These checks cover what happens to an available cue;
+they do not exercise search for an absent one.
+
+On local 9B seed 71, the current prompt mentioned the cramped sign when
+invited, but also brought up fading ink when the story only explained spacing.
+The invited print reply supplied an unsupported personal printer repair.
+A wording trial still produced a firsthand story about printing the poster at
+seed 97. Both answered cues stayed closed. The wording trial was discarded.
+For the next comparison, carry the *origin of the question* alongside its
+subject and compare a firsthand source, someone else's report, and a bare
+question. Check attribution in the actual reply as well as which cue was shown.
+
 ## L91. Untangle a choice made out of consideration
 
 **Implemented pilot. Ordinary-use review open.** Aiko wants to hear the last song. She offers to leave the show early
