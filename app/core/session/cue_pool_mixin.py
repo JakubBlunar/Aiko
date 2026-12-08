@@ -583,6 +583,16 @@ class CuePoolMixin:
                         store.record_feedback(row.id, "not_asked",
                                               assistant_message_id=assistant_message_id)
                 continue
+            if row.cue_type == "curiosity_seed":
+                from app.core.proactive.cue_quality import draft_contrast_text, draft_excerpt_shared
+
+                if draft_contrast_text(row.payload):
+                    drafts = row.payload["quality"]["drafts"]
+                    if draft_excerpt_shared(drafts, assistant_text or ""):
+                        self._mark_cue_used(store, row, evidence="writing_excerpt_shared")
+                    elif was_surfaced:
+                        self._retire_or_retry(store, row, policy, evidence="no_writing_excerpt")
+                    continue
             whole_turn = policy.match_scope == MATCH_SCOPE_TURN
             if whole_turn and row.embedding is not None and turn_vec_provider is not None:
                 if turn_vec is None:

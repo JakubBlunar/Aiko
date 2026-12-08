@@ -219,6 +219,10 @@ def hold_seed_for_turn(row, text):
         return False
     if yields_curiosity(text):
         return True
+    from app.core.proactive.cue_quality import draft_contrast_text
+
+    if draft_contrast_text(row.payload):
+        return False
     question = str(row.payload.get("prompt_text") or row.text)
     if "?" not in question:
         return False

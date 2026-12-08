@@ -82,6 +82,10 @@ class Want:
     pressure: float
     last_growth_at: str
 
+    @property
+    def shares_own_writing(self) -> bool:
+        return self.source == "curiosity_seed" and self.kind == "share"
+
 
 @dataclass(frozen=True, slots=True)
 class LedgerState:

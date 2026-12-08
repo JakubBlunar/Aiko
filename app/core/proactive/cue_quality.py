@@ -1,6 +1,28 @@
 """Admission for generated exploratory cues, without overriding curated moves."""
 from __future__ import annotations
 
+import re
+
+
+def draft_contrast_text(payload: dict) -> str:
+    """Render the two excerpts the worker verified against Aiko's saved drafts."""
+    match (payload.get("quality") or {}).get("drafts"):
+        case {"title": str(title), "before": {"quote": str(before)},
+              "after": {"quote": str(after)}}:
+            if title.strip() and all(len(q.strip().rstrip(".!?")) >= 4 for q in (before, after)):
+                return (f"Your two versions of the same passage in {title!r}: "
+                        f"Earlier draft: {before!r}. Revised draft: {after!r}.")
+    return ""
+
+
+def draft_excerpt_shared(drafts: dict, reply: str) -> bool:
+    """Look for a sourced phrase in the spoken reply, allowing a changed terminal stop."""
+    for version in ("before", "after"):
+        quote = drafts[version]["quote"].strip().rstrip(".!?")
+        if re.search(r"(?<!\w)" + re.escape(quote) + r"(?!\w)", reply, re.I):
+            return True
+    return False
+
 
 def seed_usable(payload: dict) -> bool:
     # After an actual ask, only answer settlement still needs the row.

@@ -1417,7 +1417,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
         if self._question_balance_suppressed():
             return ""
         from app.core.goals.goal_conversation import curiosity_box_context
-        from app.core.proactive.cue_quality import seed_usable
+        from app.core.proactive.cue_quality import draft_contrast_text, seed_usable
         from app.core.session.surfacing_attempt import current_attempt
 
         attempt = current_attempt.get()
@@ -1438,19 +1438,14 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             question = row.payload.get("prompt_text")
             why = row.payload.get("why")
             value = row.payload.get("quality", {}).get("useful_because")
-            drafts = row.payload.get("quality", {}).get("drafts")
-            match drafts:
-                case {"title": str(title), "before": {"quote": str(before)},
-                      "after": {"quote": str(after)}}:
-                    # The two excerpts are alternate versions. Let Aiko make her own
-                    # connection instead of suggesting that both happened in the story.
-                    line += (f"\n  Your two versions of the same passage in {title!r}: "
-                             f"first {before!r}, instead {after!r}.")
-                case _:
-                    if isinstance(question, str) and question:
-                        line += f"\n  Possible direction: {question}"
-                    if isinstance(why, str) and why:
-                        line += f"\n  Connection: {why}"
+            contrast = draft_contrast_text(row.payload)
+            if contrast:
+                line += f"\n  {contrast}"
+            else:
+                if isinstance(question, str) and question:
+                    line += f"\n  Possible direction: {question}"
+                if isinstance(why, str) and why:
+                    line += f"\n  Connection: {why}"
             if isinstance(value, str) and value:
                 line += f"\n  What it could add: {value}"
             box = curiosity_box_context(self, f"{topic} {question or ''}")
@@ -1630,8 +1625,11 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             if want_text and pick is not None:
                 from app.core.conversation.cue_wants import claim_forward_wants
 
-                if not claim_forward_wants(self, (pick,), block="initiative_block"):
+                claimed = claim_forward_wants(self, (pick,), block="initiative_block")
+                if not claimed:
                     return ""
+                pick = claimed[0]
+                want_text = pick.text
             log.info(
                 "initiative-turn fire: period=%d arc=%s want=%s",
                 decision.effective_period,
@@ -1656,7 +1654,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                     want_text += "\n" + grounding
             return _idir.render_block(
                 want_text,
-                optional_goal=bool(grounding or (want_text and pick.source == "goal")),
+                optional_goal=bool(grounding or (want_text and (
+                    pick.source == "goal" or pick.shares_own_writing
+                ))),
                 user_display_name=self.user_display_name,
             )
         except Exception:
@@ -1876,7 +1876,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 user_display_name=self.user_display_name,
                 imperative_threshold=threshold,
                 substance_first=substance_first,
-                optional_want=bool(box),
+                optional_want=bool(box or any(w.shares_own_writing for w in rendered.wants)),
             )
             if box:
                 block += "\n" + box

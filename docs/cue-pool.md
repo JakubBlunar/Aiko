@@ -352,7 +352,12 @@ exists in the next message. No answer → released under
 The curiosity worker can also compare passages from consecutive, verified
 revisions of Aiko's own fiction. A writing seed carries a short matching quote
 and a revision reference from each draft. Plans alone supply no comparison.
-The ordinary quiet-curiosity handling leaves the choice to mention it to Aiko.
+Its passage stays attributed to Aiko when it reaches the wants ledger or an
+initiative turn. Older ledger entries recover the two versions from their
+source cue. A writing share can settle when Aiko quotes either excerpt. A
+question about the work can still arise naturally, and the share itself
+requires no answer. A speaker asking to tell, read or show her something
+gets the floor before a pending curiosity.
 
 When the quiet-curiosity worker draws on a conversation summary, it reads
 the account through to the end before proposing a question. The same story

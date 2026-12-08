@@ -218,6 +218,54 @@ def test_shelf_question_sees_existing_box_on_both_conversation_routes(setup_cue,
     assert "Use this turn to actually open it" not in block
 
 
+@pytest.mark.parametrize("route", ["initiative", "wants"])
+def test_writing_share_preserves_source_and_accepts_a_pivot(setup_cue, route):
+    from app.core.proactive.curiosity_answer import hold_seed_for_turn
+    from app.core.session.inner_life_part3 import InnerLifePart3Mixin
+
+    db, store, _, state = setup_cue
+    before, after = "A shutter rattled closed.", "A chalk ring marked the pavement."
+    question = "What did Robin write after the shutter rattled?"
+    ident = store.add("curiosity_seed", "Last stall", question, payload={
+        "source": "llm", "prompt_text": question, "why": before + " | " + after,
+        "quality": {"version": 1, "useful_because": "Explore two endings.",
+                    "drafts": {"title": "After the Fair", "before": {"quote": before},
+                               "after": {"quote": after}}},
+    })
+    worker = WantsLedgerWorker(kv_get=db.kv_get, kv_set=db.kv_set,
+                               user_display_name_provider=lambda: "Robin",
+                               cue_store_provider=lambda: store)
+    worker.run()
+    assert hold_seed_for_turn(store.get(ident), "I'm home! Could I show you what I made?")
+    assert not hold_seed_for_turn(store.get(ident), "Could you show me what you wrote?")
+    minted = wl.deserialize(db.kv_get(wl.KV_WANTS_LEDGER))
+    assert any(w.shares_own_writing and w.source_ref == f"cue:{ident}" for w in minted.wants)
+    # A previously persisted ask must also be repaired when it is offered.
+    want = replace(state.wants[0], source="curiosity_seed", source_ref=f"cue:{ident}")
+    db.kv_set(wl.KV_WANTS_LEDGER, wl.serialize(wl.LedgerState(wants=(want,))))
+    host = Host(store)
+    host.user_display_name = "Robin"
+    host._chat_db = db
+    host._current_goal_wants = lambda state: state
+    host._debug_overrides = SimpleNamespace(take=lambda key, default: True)
+    if route == "initiative":
+        block = InnerLifePart3Mixin._render_initiative_block(host, "What a lovely evening.")
+    else:
+        block = InnerLifePart3Mixin._render_wants_block(host)
+    assert "Your two versions of the same passage in 'After the Fair'" in block
+    assert block.index(before) < block.index(after)
+    assert question not in block
+    assert "Bring it up THIS conversation" not in block
+    assert "Use this turn to actually open it" not in block
+    # Only her contribution can spend the share, even if Robin quotes her.
+    shared = route == "initiative"
+    host._settle_pool_cues(user_text=after, assistant_text=(
+        f'I tried ending with "{after}"' if shared else "Tell me about your audition!"
+    ), assistant_message_id=10)
+    assert (store.get(ident).state == "used") == shared
+    assert store.get(ident).ask_count == 0
+
+
 def test_aikos_own_subject_is_consumed_as_a_share_even_without_legacy_hers_flag(setup_cue):
     _, store, ident, state = setup_cue
     store.patch_payload(ident, {"source": "wondering"})

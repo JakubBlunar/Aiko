@@ -478,11 +478,10 @@ class WantsLedgerWorker:
             topic = (row.subject or "").strip()
             if not topic:
                 continue
-            from app.core.conversation.cue_wants import seed_text
+            from app.core.conversation.cue_wants import seed_direction
 
             out.append((
-                seed_text(row),
-                "ask",
+                *seed_direction(row),
                 "curiosity_seed",
                 f"cue:{row.id}",
                 0.15,

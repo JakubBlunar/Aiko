@@ -91,8 +91,14 @@ _PIVOT = re.compile(
 )
 
 
+_TAKING_FLOOR = re.compile(
+    r"(?:^|[.!?]\s+)(?:can|could|may) I (?:tell|show|read) you\b", re.I,
+)
+
+
 def yields_curiosity(text: str) -> bool:
-    return bool(_CLOSE.match(text or "") or _PIVOT.search(text or ""))
+    text = text or ""
+    return bool(_CLOSE.match(text) or _PIVOT.search(text) or _TAKING_FLOOR.search(text))
 
 
 def closes_curiosity(text: str) -> bool:

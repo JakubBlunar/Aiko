@@ -427,6 +427,32 @@ registry. The pilot uses a fictional persona, one action tool and a supplied
 initiative opportunity. Wider selection, actual cadence and another kind of
 activity need testing before enabling the route in ordinary conversation.
 
+**Sharing her writing, 8 December (IM4/L88).** A writing question used to lose
+the title, author and revision order when the wants worker picked it up. It
+then reached an initiative turn as a question for the other person. The
+ledger now projects both excerpts from the original cue as an optional share,
+including for wants saved before the change. Quoting an excerpt settles it.
+Paraphrases alone can still leave it open.
+
+[Isolated writing replay](../../scripts/writing_curiosity_replay.py), using
+`--sharing` at local 9B seeds 71 and 97, saved two revisions of *After the
+Fair* in a disposable apartment. Both revised replies correctly identified
+the earlier awning and the replacement chalk ring when Robin asked about
+Aiko's writing. Both previous replies discussed the images without identifying
+the revision. When Robin asked to tell the story of a museum picking their
+design, both previous replies introduced the fair. Both revised replies
+followed the news. With only one saved ending and a possible carousel idea,
+each arm reported the awning as the saved ending. Explanations of the choice
+sometimes went beyond the record.
+
+On an unprompted comparison to the last shot of a film, one revised reply
+shared Aiko's own two images. Both also offered to write more of the ending
+for Robin. Follow up with paired turns about enjoying someone else's work,
+describing one's own draft, and explicitly inviting an edit. Judge ownership
+and whether advice fits. The replay exercises the actual source check, cue
+admission and initiative wording with a supplied motivation. Worker frequency
+and the complete production prompt remain ordinary-use questions.
+
 ## Moved out of the active queue
 
 - **H6** — shipped: [record](shipped/audit-2026-10-24.md#immersion-h6).

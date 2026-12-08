@@ -1,7 +1,7 @@
 """Replay curiosity from fictional summaries or saved writing, and a practical interruption."""
 import argparse
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -97,7 +97,7 @@ def curiosity_context(seed):
     return "You are Aiko, a friendly companion.\n" + block + "\n" + handling
 
 
-def ask(client, model, context, text, history=(), *, guided=True):
+def ask(client, model, context, text, history=(), *, guided=True, num_predict=160):
     reading = check_clock(text, tuple(turn[1] for turn in history)) if guided else None
     if reading and reading.reply:
         return reading.reply
@@ -106,7 +106,7 @@ def ask(client, model, context, text, history=(), *, guided=True):
                 *({"role": role, "content": content} for role, content in history),
                 {"role": "user", "content": text}]
     return "".join(client.chat_stream(messages, model=model, options={
-        "num_ctx": 8192, "num_predict": 160, "temperature": 0.2}))
+        "num_ctx": 8192, "num_predict": num_predict, "temperature": 0.2}))
 
 
 def replies(client, model, seed):
@@ -117,6 +117,70 @@ def replies(client, model, seed):
         ("practical", "The programme lists the film at 18:15. What time does it start?"),
     ):
         print(json.dumps({"case": case, "reply": ask(client, model, context, text)}), flush=True)
+
+
+def sharing_replay(client, model):
+    """Compare forwarding the same fictional seed under the old and current initiative route."""
+    from app.core.conversation.cue_wants import seed_direction
+    from app.core.conversation.initiative_director import render_block
+    from app.core.proactive.curiosity_answer import hold_seed_for_turn
+    from app.core.proactive.curiosity_seed_worker import _draft_sources
+    from app.core.world import idle_creations, writing_practice
+    from app.core.world.world_store import WorldStore
+
+    moment = datetime(2026, 6, 4, 12, tzinfo=timezone.utc)
+    title = "After the Fair"
+    before = "The last canvas awning snapped shut over the empty stall."
+    after = "A chalk ring stayed where the carousel had been."
+    question = "What would the empty fairground sound like after the carousel left?"
+    value = "Consider which ending leaves room for the reader."
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=scratch) as directory:
+        for case, text in (
+            ("revision", "I love endings where a place tells you what's missing. "
+             "Have you tried that in your own writing?"),
+            ("uninvited", "The last shot was just two dents in a rug where a piano used to be. "
+             "I think that said more than another scene with the pianist would have."),
+            ("pivot", "They picked my design for the museum lanyard! "
+             "Can I tell you how I found out?"),
+            ("plan", "Did you ever put that carousel idea in the ending? What did you write?"),
+        ):
+            path = Path(directory) / f"{case}.db"
+            db = ChatDatabase(path)
+            with closing(db._get_conn()), closing(WorldStore(path)) as world:
+                world.seed_default()
+                receipt = idle_creations.save_draft(world, idle_creations.CreationDraft(
+                    title, "short_scene", before), now=moment - timedelta(days=1), location_id=None)
+                item = world.get_item(receipt["item_id"])
+                if case != "plan":
+                    revision = idle_creations.parse_draft(
+                        {"item_id": item.id, "base_revision": 1, "title": title,
+                         "form": "short_scene", "text": after}, [item])
+                    assert idle_creations.save_draft(world, revision, now=moment, location_id=None)
+                contrast = writing_practice.recent_revision_contrast(world.list_items())
+                assert bool(contrast) == (case != "plan")
+                why = before + " | " + after
+                drafts = _draft_sources(why, contrast) if contrast else None
+                assert bool(drafts) == bool(contrast)
+                row = SimpleNamespace(payload={"prompt_text": question, "why": why,
+                    "quality": {"version": 1, "drafts": drafts, "useful_because": value}},
+                    subject=title, text=question)
+                for guided in (False, True):
+                    context = "You are Aiko, chatting with Robin. Speak naturally."
+                    if drafts and not (guided and hold_seed_for_turn(row, text)):
+                        direction = (seed_direction(row)[0] if guided else
+                                     f"{question}\nConnection: {why}\nWhat it could add: {value}")
+                        context += "\n" + render_block(direction, user_display_name="Robin",
+                                                        optional_goal=guided)
+                    elif not drafts:
+                        saved = world.get_item(item.id).state["revisions"][-1]
+                        context += (f"\nYour only saved ending in {title!r}: {saved['text']!r}. "
+                                    "You were considering trying a carousel image.")
+                    reply = ask(client, model, context, text, num_predict=512)
+                    if client.last_usage.done_reason != "stop":
+                        raise RuntimeError(f"Incomplete reply for {case}")
+                    print(json.dumps(dict(case=case, guided=guided, reply=reply)), flush=True)
 
 
 def clock_replies(client, model):
@@ -156,6 +220,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--clock", action="store_true", help="Compare clock replies with one cue")
     modes.add_argument("--summaries", action="store_true", help="Compare quiet curiosity seeds")
+    modes.add_argument("--sharing", action="store_true", help="Compare forwarded writing cues")
     parser.add_argument("--seed", type=int, default=67)
     args = parser.parse_args()
     model = "baytout3/qwen3.5-uncensored:9b"
@@ -163,6 +228,9 @@ def main():
         session.trust_env = False
         require_local_model(session, BASE, model)
         client = OpinionReplayClient(session, model, args.seed)
+        if args.sharing:
+            sharing_replay(client, model)
+            return
         if args.summaries:
             summary_replay(session, client, model)
             return

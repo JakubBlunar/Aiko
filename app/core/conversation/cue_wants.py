@@ -10,12 +10,20 @@ def forward_text(row):
     return row.text + ("\n" + context if context and context not in row.text else "")
 
 
-def seed_text(row):
+def seed_direction(row):
+    from app.core.proactive.cue_quality import draft_contrast_text
+
     text = row.payload.get("prompt_text") or row.text or row.subject
     why = row.payload.get("why")
     value = (row.payload.get("quality") or {}).get("useful_because")
-    return (str(text) + (f"\nConnection: {why}" if isinstance(why, str) and why else "")
-            + (f"\nWhat it could add: {value}" if isinstance(value, str) and value else ""))
+    suffix = f"\nWhat it could add: {value}" if isinstance(value, str) and value else ""
+    contrast = draft_contrast_text(row.payload)
+    if contrast:
+        return (contrast + suffix + "\nThis setting and its details belong to your fiction. "
+                "When the subject fits, one line can stand on its own. If someone has a "
+                "different story to tell, let their own details lead."), "share"
+    connection = f"\nConnection: {why}" if isinstance(why, str) and why else ""
+    return str(text) + connection + suffix, "ask"
 
 
 def expired_seed_questions(chat_db, store):
@@ -63,7 +71,8 @@ def refresh_forward_wants(state, store):
                 continue
             if (seed is not None and seed.state not in {"used", "superseded"}
                     and seed_usable(seed.payload)):
-                wants.append(replace(want, text=seed_text(seed)))
+                text, kind = seed_direction(seed)
+                wants.append(replace(want, text=text, kind=kind))
             continue
         if want.source != "forward_curiosity":
             wants.append(want)
@@ -100,7 +109,8 @@ def claim_forward_wants(session, wants, *, block):
                 "curiosity_seed", cue_id=seed.id, claim_block=block,
             ) is None:
                 continue
-            result.append(replace(want, text=seed_text(seed)))
+            text, kind = seed_direction(seed)
+            result.append(replace(want, text=text, kind=kind))
             continue
         if want.source != "forward_curiosity" or not want.source_ref.startswith("cue:"):
             result.append(want)
