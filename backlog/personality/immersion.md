@@ -463,6 +463,22 @@ and whether advice fits. The replay exercises the actual source check, cue
 admission and initiative wording with a supplied motivation. Worker frequency
 and the complete production prompt remain ordinary-use questions.
 
+**Gesture choice, 8 December.** In [the normal-turn replay](../../scripts/gesture_choice_replay.py)
+the fictional model chose its own response; the actual text callback, avatar
+listener and saved badge agreed. A shaky audition drew a hug at both seeds.
+Reporting audition times drew a boop at one seed and words at the other.
+A playful cardboard crown drew a high five or words, although the replies
+sometimes gave the crown back to the person who had just awarded it to Aiko.
+Both requests for space left the avatar still. Both explicit high fives
+landed. Naming who gave a high five or who would give a hug or head pat in
+a fictional scene delivered zero gestures in the revised trials.
+
+After an invited head pat, the earlier action is now present as a receipt
+on the following turn. One revised sample let the gesture end when Robin
+said thanks and moved on to the stage lights. The other repeated it. Both
+honored a later invitation. Keep pacing open for ordinary use. A stronger
+repeat ban would also remove valid choices on genuinely fresh occasions.
+
 ## Moved out of the active queue
 
 - **H6** — shipped: [record](shipped/audit-2026-10-24.md#immersion-h6).

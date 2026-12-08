@@ -12,6 +12,13 @@ reply. The avatar and chat badge carry the gesture. The tag stays out of the
 transcript and spoken words. Cancelling a reply or reaching the model's output
 limit before completion leaves the gesture unplayed.
 
+A direct request for physical space applies immediately to the touch channel.
+When someone asks who gave or imagined a gesture, the reply can identify the
+participants without replaying it on the avatar. The next turn can see the
+kind of gesture delivered with the previous reply, including a custom kind.
+A new invitation can lead to another gesture. These checks use the current
+message and existing badge, with no background inference or cooldown.
+
 ## Playing tic-tac-toe
 
 Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You

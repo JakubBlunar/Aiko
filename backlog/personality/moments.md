@@ -132,6 +132,15 @@ turns and Aiko honored the request to skip the salute.
 
 **Status: Partial.**
 
+**8 December, immediate physical space.** In the [isolated normal-turn
+replay](../../scripts/gesture_choice_replay.py), Robin celebrated getting a
+toy boat across a pool. At local 9B seeds 71 and 97 the old route delivered a
+hug or head pat while promising space. Both revised turns gave space in words
+and delivered zero gestures. Replacing the request with an invitation produced
+a high five at both seeds. The executable boundary only handles direct requests
+on this turn. Continuing preferences, narrowed permissions and cross-session
+changes of mind still need separate evidence.
+
 **Implemented / available:** Original consent ceiling, learned user-pace EMA, prompt cue,
 disclosure/reciprocity gates, settings persistence path and Avatar dial are implemented.
 

@@ -199,8 +199,8 @@ OutfitCallback = Callable[[str], None]
 # broadcasts an ``avatar_motion`` WS event for the renderer.
 MotionCallback = Callable[[str], None]
 
-# K31 soft physicality: ``[[touch:KIND]]`` callback — fires for
-# every touch tag in stream order. B7 widened it to carry the two
+# K31 soft physicality: ``[[touch:KIND]]`` callback for the first
+# eligible tag on a completed reply. B7 widened it to carry the two
 # optional fields ``(kind, emoji, label)``: built-ins ignore the extra
 # fields, invented kinds use them for the badge. The SessionController
 # threads this to ``avatar_mixin._emit_avatar_touch`` which (on
@@ -1203,8 +1203,14 @@ class TurnRunner:
                     except Exception:
                         log.debug("on_motion raised", exc_info=True)
             if on_touch is not None:
+                from app.core.touch.conversation_gestures import (
+                    asks_about_gesture, requests_physical_space,
+                )
+
                 match = _TOUCH_TAG_PATTERN.search(full_raw)
-                if match is not None:
+                if match and not (
+                    requests_physical_space(user_text) or asks_about_gesture(user_text)
+                ):
                     try:
                         on_touch(
                             match.group(1).strip().lower(),

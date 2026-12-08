@@ -478,6 +478,7 @@ _PROMPT_BLOCK_TIERS: dict[str, tuple[str, ...]] = {
         # provider when stance runs.
         "live_talk_about_block",
         "current_reply_guidance",
+        "gesture_context_block",
         # The handling notes for whichever hoisted blocks rendered above,
         # lifted out of the persona so they cost nothing on the turns
         # their block is absent. Second-last in the tier because it is
@@ -4094,6 +4095,15 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     f"remains unknown without guessing.\nPrior clarification: {question}"
                 )
             system_parts.append(current_reply_guidance)
+        from app.core.touch.conversation_gestures import gesture_context
+
+        # A receipt or a boundary clarifies the action channel. It offers no stance.
+        gesture_context_block = gesture_context(
+            user_text, history_msgs[-1] if history_msgs else None,
+            self._resolve_user_display_name(),
+        )
+        if gesture_context_block:
+            system_parts.append(gesture_context_block)
         budget_tokens = max(
             512,
             int(context_window) - int(response_budget) - _SAFETY_TOKENS,
