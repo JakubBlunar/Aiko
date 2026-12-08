@@ -23,7 +23,7 @@ from app.core.tasks.workflow.procedural_learning import METHOD_SCHEMA
 
 log = logging.getLogger("app.chat_database")
 
-_SCHEMA_VERSION = 53
+_SCHEMA_VERSION = 54
 
 # The single-user id every store defaults to. Only the v29 seed migration
 # needs it at this level: it writes ``cue_pool`` rows directly, before any
@@ -1609,14 +1609,18 @@ class ChatDatabase(MessageOutcomesMixin):
             self._upgrade_to_v52(conn)
         # v53: the pulse historically stored a relationship turn count in the
         # consolidator's cluster-index column, under a reserved key prefix.
-        prefix = "_relationship_pulse_state:"
-        conn.execute(
-            "INSERT OR IGNORE INTO relationship_pulse_state "
-            "(user_id, last_turn_count, last_run_at) "
-            "SELECT substr(user_id, ?), last_cluster_index, last_run_at "
-            "FROM consolidator_state WHERE user_id GLOB ?",
-            (len(prefix) + 1, prefix + "?*"),
-        )
+        if row[0] < 53:
+            prefix = "_relationship_pulse_state:"
+            conn.execute(
+                "INSERT OR IGNORE INTO relationship_pulse_state "
+                "(user_id, last_turn_count, last_run_at) "
+                "SELECT substr(user_id, ?), last_cluster_index, last_run_at "
+                "FROM consolidator_state WHERE user_id GLOB ?",
+                (len(prefix) + 1, prefix + "?*"),
+            )
+        from app.core.relationship.message_pin import migrate_message_pin_captions
+
+        migrate_message_pin_captions(conn)
         conn.execute("UPDATE schema_version SET version = ?", (_SCHEMA_VERSION,))
         conn.commit()
 

@@ -201,11 +201,16 @@ def test_pinned_origins_survive_restart_and_resolve_only_the_exact_source(tmp_pa
         for mid in (one, two):
             response = client.post(f"/api/chat/messages/{mid}/mark-moment")
             assert response.status_code == 200
-            pin = response.json()["moment"]["id"]
+            moment = response.json()["moment"]
+            assert moment["summary"] == ("A message from Robin" if mid == one
+                                         else "A message I wrote to Robin")
+            pin = moment["id"]
             assert client.patch(f"/api/shared-moments/{pin}",
                                 json={"summary": "Paper animals"}).status_code == 200
             pins.append(pin)
         assert pins[0] != pins[1]
+        extra = db.add_message(host.session_key, "user", "I kept the blue seal.")
+        extra_pin = client.post(f"/api/chat/messages/{extra}/mark-moment").json()["moment"]["id"]
     with open_session() as (host, db, client):
         host.session_key = "robin:another-session"
         first, second = [f"/api/shared-moments/{pin}/origin" for pin in pins]
@@ -224,6 +229,22 @@ def test_pinned_origins_survive_restart_and_resolve_only_the_exact_source(tmp_pa
         assert client.get(second).status_code == 200
         assert db.delete_message_rows(host.session_key, [two]) == [two]
         assert client.get(second).status_code == 404
+        store = host._shared_moments_store
+        assert store.get(pins[1]).summary == "Paper animals"
+        assert client.patch(f"/api/shared-moments/{extra_pin}", json={
+            "summary": "A message from Robin", "vibe": "warm",
+        }).status_code == 200
+        assert db.update_message_content(extra, "I kept the red envelope.")
+        extra_origin = f"/api/shared-moments/{extra_pin}/origin"
+        assert client.get(extra_origin).json()["excerpt"] == "I kept the red envelope."
+        db.clear_messages(host.session_key)
+        assert client.get(extra_origin).status_code == 404
+        assert store.get(extra_pin).summary == "A message from Robin"
+        assert not store._memory_store.get(extra_pin).embedding.any()
+        assert store._memory_store.get(pins[1]).embedding.any()
+        raw = db.execute_fetchone("SELECT content, metadata FROM memories WHERE id = ?",
+                                  (extra_pin,))
+        assert all("blue seal" not in value and "red envelope" not in value for value in raw)
 
 
 class SharedMomentsListTests(unittest.TestCase):

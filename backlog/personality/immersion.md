@@ -238,10 +238,15 @@ from their respective messages. Removing the moth pin preserved its message.
 Removing the fox message made the pin's origin unavailable. A different
 participant could not open it. [Endpoint replay](../../tests/test_web_server_together.py)
 
-**Remaining.** Message pins have historically copied the first 160 characters
-into their default caption. Source deletion invalidates the origin reader;
-clean up that copied caption while preserving an independently edited title.
-Optional revisit needs consent/K12. Export stays J2.
+**Caption follow-up.** Untitled pins now resolve the words from the source
+bubble. An isolated endpoint replay changed a blue seal to a red envelope,
+then cleared the conversation. Reopening tracked the edit and then reported
+the missing source. An independently titled pin kept its title. The upgrade
+also cleared verified old excerpts from memory revisions and the search index.
+Unverifiable historical captions remain available for manual review.
+[Migration replay](../../tests/test_message_pin_migration.py)
+
+**Remaining.** Optional revisit needs consent/K12. Export stays J2.
 
 **Source check:** [shared_moments.py](../../app/core/relationship/shared_moments.py),
 [test_web_server_together.py](../../tests/test_web_server_together.py).

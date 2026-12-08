@@ -118,7 +118,15 @@ LLM calls:
   bubble by message ID and source conversation, even after its caption is
   edited. It shows the speaker, timestamp and up to 1,200 characters. Removing
   the moment leaves the conversation intact. A deleted bubble has no
-  retrievable origin. The moment's saved caption is a separate memory field.
+  retrievable origin. The default caption identifies the speaker. Opening
+  the pin reads the current wording from chat. Giving the pin a descriptive
+  title in Together makes that title searchable as a shared moment and it
+  survives removal of the source. Untitled pins have no topical search vector.
+
+  Schema v54 removes older automatic captions and matching caption history
+  when the exact original bubble still verifies the copied wording. It
+  preserves independently written titles. A legacy caption whose origin
+  had already disappeared or changed can require manual review.
 
 ## Storage (`SharedMomentsStore`)
 

@@ -191,6 +191,12 @@ class SharedMomentsStore:
             return None
         try:
             emb = embedder.embed(cleaned_summary)
+            if source_scope == "message_pin":
+                # The default caption only identifies the speaker. Do not rank
+                # every untitled pin as the same conversation topic.
+                import numpy as np
+
+                emb = np.zeros_like(emb)
         except Exception:
             log.debug("shared moment embed failed", exc_info=True)
             return None
@@ -328,8 +334,13 @@ class SharedMomentsStore:
                 time_patch = {"event_time": str(when), "temporal_type": "past_event"}
             except ValueError:
                 pass
+        retained_pin_caption = (meta.get("source_scope") == "message_pin"
+                                and new_summary == meta.get("what"))
         meta["what"] = new_summary
         meta["vibe"] = new_vibe
+        if (summary is not None and not retained_pin_caption
+                and meta.get("source_scope") == "message_pin"):
+            meta["source_scope"] = "manual_revision"
         if summary is not None or when is not None:
             previous_receipt = meta.pop("moment_evidence", None)
             if previous_receipt is not None:
@@ -337,7 +348,7 @@ class SharedMomentsStore:
                 meta["source_scope"] = "manual_revision"
         new_content = _format_content(new_summary, new_vibe)
         embedding = None
-        if summary is not None and self._embedder is not None:
+        if summary is not None and not retained_pin_caption and self._embedder is not None:
             try:
                 embedding = self._embedder.embed(new_summary)
             except Exception:

@@ -845,11 +845,7 @@ class WorldMixin:
         *,
         vibe: str = "general",
     ) -> dict[str, Any] | None:
-        """Promote an existing chat message to a shared_moment.
-
-        Looks up the message by id, builds a "<user> and I…" summary from
-        its content (capped at 200 chars), and writes a pinned moment.
-        """
+        """Pin the exact message. Together resolves its excerpt from the source."""
         store = getattr(self, "_shared_moments_store", None)
         if store is None:
             return None
@@ -862,20 +858,16 @@ class WorldMixin:
         text = str(message.content or "").strip()
         if len(text) < 4:
             return None
-        # Build a third-person summary depending on who said it. The user
-        # can always edit the summary afterwards in the Together tab.
-        user_name = self.user_display_name
-        if message.role == "user":
-            summary = f"{user_name} said: {text[:160]}".strip()
-        else:
-            summary = f"I said to {user_name}: {text[:160]}".strip()
+        from app.core.relationship.message_pin import message_pin_caption
+
         row = store.add(
-            summary=summary,
+            summary=message_pin_caption(message.role, self.user_display_name),
             vibe=vibe,
             when=message.created_at,
             source="manual",
             confidence=1.0,
             source_message_ids=[int(message_id)],
+            source_scope="message_pin",
             source_session=message.session_id,
             source_message_id=int(message_id),
             pinned=True,
