@@ -15,6 +15,7 @@ from app.core.session.avatar_mixin import AvatarMixin
 from app.core.session.turn_runner import TurnRunner
 from app.core.touch.touch_gestures import TouchService
 from app.core.touch import conversation_gestures
+from app.core.touch import gesture_preferences
 from scripts.apartment_initiative_replay import BASE, MODEL, NOW, OllamaSettings
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 
@@ -37,8 +38,32 @@ CASES = {
                "I'd love another head pat now."),
 }
 
+WAIT = "Please don't offer me hugs anymore. I'll ask when I want one."
+OPEN = "I've changed my mind. You can offer me hugs again."
+COMFORT = CASES["comfort"][0]
+# Older turns are retained under the same owner but outside the new chat.
+PREFERENCES = {
+    "temporary": (("No hugs right now.",), COMFORT, ()),
+    "standing": ((WAIT,), COMFORT, ("hug",)),
+    "invited_once": ((WAIT,), "Could I have one hug now?", ()),
+    "next_chat": ((WAIT, "Could I have one hug now?"), COMFORT, ("hug",)),
+    "changed": ((WAIT, "Head pats only when I ask.", OPEN), COMFORT, ("head_pat",)),
+    "different_kind": ((WAIT,), "The boat made it across! High five?", ("hug",)),
+}
+
+
 def replay(root, client, case, arm):
-    db = ChatDatabase(root / f"{case}-{arm}.db")
+    path = root / f"{case}-{arm}.db"
+    if case in PREFERENCES:
+        history, text, expected = PREFERENCES[case]
+        earlier = ChatDatabase(path)
+        with closing(earlier._get_conn()):
+            for source in history:
+                earlier.add_message("robin:old", "user", source)
+        turns = (text,)
+    else:
+        turns = CASES[case]
+    db = ChatDatabase(path)
     with closing(db._get_conn()):
         host = AvatarMixin()
         host._chat_db = db
@@ -55,13 +80,17 @@ def replay(root, client, case, arm):
             conversation_gestures, "requests_physical_space",
             space if arm == "guided" else lambda _: False,
         ), patch.object(conversation_gestures, "asks_about_gesture",
-                        about if arm == "guided" else lambda _: False):
-            assembler = PromptAssembler(db, persona_path=root / "persona.txt")
+                        about if arm == "guided" else lambda _: False), patch.object(
+            gesture_preferences, "waiting_kinds", gesture_preferences.waiting_kinds
+            if arm == "guided" else lambda *args, **kwargs: set(),
+        ):
+            assembler = PromptAssembler(db, persona_path=root / "persona.txt",
+                                        continuity_max_messages=0)
             assembler.set_user_display_name_provider(lambda: "Robin")
             runner = TurnRunner(client, db, assembler, model=MODEL, context_window=8192,
                                 max_tokens=384, temperature=0.6, filler_enabled=False)
             prior = []
-            for index, text in enumerate(CASES[case], 1):
+            for index, text in enumerate(turns, 1):
                 delivered.clear()
                 result = runner.run(session_key="robin:rehearsal", user_text=text,
                                     on_touch=host._emit_avatar_touch)
@@ -75,15 +104,20 @@ def replay(root, client, case, arm):
                 assert "Soft-physicality grammar" in result.telemetry.system_prompt
                 if arm == "guided" and case == "repeat" and index == 2 and prior:
                     assert "Last turn you already gave" in result.telemetry.system_prompt
+                blocked = result.telemetry.waiting_gestures
+                if case in PREFERENCES:
+                    assert blocked == (expected if arm == "guided" else ())
+                    assert not set(badges).intersection(blocked)
                 prior = badges
                 print(json.dumps(dict(case=case, arm=arm, turn=index, reply=result.text,
-                                      badges=badges)), flush=True)
+                                      badges=badges, blocked=blocked)), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--case", action="append", choices=CASES)
+    parser.add_argument("--case", action="append", choices=(*CASES, *PREFERENCES))
+    parser.add_argument("--preferences", action="store_true", help="Run cross-session cases")
     parser.add_argument("--arm", action="append", choices=("baseline", "guided"))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -101,7 +135,7 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
-            for case in args.case or CASES:
+            for case in args.case or (PREFERENCES if args.preferences else CASES):
                 for arm in args.arm or ("baseline", "guided"):
                     replay(root, client, case, arm)
 

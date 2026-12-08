@@ -21,6 +21,14 @@ message and existing badge, with no background inference or cooldown.
 Affection learning counts a touch from the dispatched action. An unplayed tag
 in the model's raw response contributes no touch signal to the next turn.
 
+“No hugs right now” applies to this reply. “Please don't offer me hugs anymore”
+asks Aiko to wait for an invitation in later chats too. Asking for one hug
+allows that instance. “You can offer me hugs again” restores her discretion.
+The same distinction applies to named head pats, cuddles, high fives, pokes,
+boops and nudges. Aiko follows the retained speaker's own words. Editing or
+removing a source changes the next reading. The touch callback also checks
+for a newer standing request made in another window while she was replying.
+
 ## Playing tic-tac-toe
 
 Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You

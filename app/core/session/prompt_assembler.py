@@ -4100,12 +4100,20 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 )
             system_parts.append(current_reply_guidance)
         from app.core.touch.conversation_gestures import gesture_context
+        from app.core.touch import gesture_preferences
 
         # A receipt or a boundary clarifies the action channel. It offers no stance.
         gesture_context_block = gesture_context(
             user_text, history_msgs[-1] if history_msgs else None,
             self._resolve_user_display_name(),
         )
+        waiting_gestures = gesture_preferences.waiting_kinds(
+            self._db, session_key, user_text, prior_assistant,
+        )
+        if waiting_gestures:
+            gesture_context_block = "\n".join(filter(None, (
+                gesture_context_block, gesture_preferences.guidance(waiting_gestures),
+            )))
         if gesture_context_block:
             system_parts.append(gesture_context_block)
         budget_tokens = max(
@@ -4423,6 +4431,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction
         telemetry = PromptTelemetry(
+            waiting_gestures=tuple(sorted(waiting_gestures)),
             concept_shadow=getattr(region, "concept_shadow", None),
             context_window=int(context_window),
             budget_tokens=budget_tokens,

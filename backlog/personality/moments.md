@@ -132,6 +132,19 @@ turns and Aiko honored the request to skip the salute.
 
 **Status: Partial.**
 
+**9 December, invitation by gesture kind.** In the [cross-session replay](../../scripts/gesture_choice_replay.py)
+(`--preferences`), a fresh chat after "no hugs right now" retained no
+restriction. After "please don't offer me hugs anymore" the two local 9B
+seeds delivered no hugs during an anxious moment. One chose a head pat.
+Inviting one hug opened that turn, and the next chat still waited for an
+invitation. Explicitly allowing offers again restored hugs while preserving
+a separate head-pat preference. Both invited high fives were delivered with
+the hug restriction active. One invited hug produced malformed markup and
+no badge. One blocked reply still invited Robin closer in words. The real
+gesture callback and the generated wording are separate checks. Test
+coverage includes edited sources, another owner's dialogue, and a newer
+restriction arriving while an earlier reply is streaming.
+
 **8 December, immediate physical space.** In the [isolated normal-turn
 replay](../../scripts/gesture_choice_replay.py), Robin celebrated getting a
 toy boat across a pool. At local 9B seeds 71 and 97 the old route delivered a

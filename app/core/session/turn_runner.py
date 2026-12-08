@@ -1211,14 +1211,21 @@ class TurnRunner:
                 if match and not (
                     requests_physical_space(user_text) or asks_about_gesture(user_text)
                 ):
+                    from app.core.touch.gesture_preferences import blocks_action, waiting_kinds
+
+                    kind = match.group(1).strip().lower()
+                    label = (match.group(3) or "").strip()
                     try:
-                        on_touch(
-                            match.group(1).strip().lower(),
-                            (match.group(2) or "").strip(),
-                            (match.group(3) or "").strip(),
-                        )
+                        blocked = set(telemetry.waiting_gestures)
+                        # Another window may have set a boundary during generation.
+                        if outcome.user_message_id:
+                            blocked.update(waiting_kinds(
+                                self._db, session_key, "", after_id=outcome.user_message_id,
+                            ))
+                        if not blocks_action(blocked, kind, label):
+                            on_touch(kind, (match.group(2) or "").strip(), label)
                     except Exception:
-                        log.debug("on_touch raised", exc_info=True)
+                        log.debug("touch dispatch failed", exc_info=True)
         # Reconcile against the SAME normalization the streaming path used.
         # The streamed `visible` (and therefore `ui_sent_chars` /
         # `tts_appended_chars`) is derived from the reaction-parsed body,

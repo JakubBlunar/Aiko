@@ -1,0 +1,124 @@
+"""Resolve explicit directions about Aiko initiating a particular kind of touch."""
+import re
+
+from app.core.conversation.implicit_need import unquoted_text
+from app.core.infra.archive_schema import OWNER_SQL
+
+
+_NOUN = r"(?P<kind>hugs?|cuddles?|head[ -]pats?|high[ -]fives?|boops?|pokes?|nudges?)"
+_ACTION = r"(?P<act>hug me|cuddle me|pat my head|boop me|poke me|nudge me)"
+_ASK = r"I ask(?: for (?:one|it))?(?: first)?"
+_STOP = re.compile(
+    rf"(?:please )?(?:don't|do not) (?:(?:offer(?: me)?|initiate) (?:a )?{_NOUN}|{_ACTION})"
+    rf"(?: anymore| any more| unless {_ASK})", re.I)
+_WAIT = re.compile(rf"(?:please )?no {_NOUN} unless {_ASK}", re.I)
+_ONLY = re.compile(rf"(?:{_NOUN} only|(?:please )?only {_ACTION}) (?:if|when) {_ASK}", re.I)
+_LET_ASK = re.compile(rf"(?:please )?(?:let me ask for {_NOUN} from now on|"
+                      rf"wait for me to ask before you {_ACTION})", re.I)
+_ALLOW = re.compile(rf"(?:you can|feel free to) (?:offer(?: me)?|initiate) {_NOUN} again", re.I)
+_WELCOME = re.compile(rf"(?:surprise |unsolicited )?{_NOUN} (?:are|is) welcome again", re.I)
+_TEMP = re.compile(rf"(?:please )?(?:no {_NOUN}|(?:don't|do not) {_ACTION})"
+                   r"(?: (?:right now|for now|just now))?", re.I)
+_INVITE = re.compile(rf"(?:(?:could|can|may) I (?:have|get)|I'd (?:love|like)|I want) "
+                     rf"(?:a|another|one) {_NOUN}(?: (?:please|now|this time))?", re.I)
+_DIRECT = re.compile(rf"(?:please |could you |can you |would you |you can )?{_ACTION}"
+                     r"(?: (?:please|now|again|this time))?", re.I)
+_GIVE = re.compile(rf"(?:please |could you |can you |would you )?give me "
+                   rf"(?:a|another|one) {_NOUN}(?: (?:please|now|again|this time))?", re.I)
+_OFFER = re.compile(rf"(?:would you like|do you want|want|how about|up for) (?:a|another) "
+                    rf"{_NOUN}\?\s*$", re.I)
+_ACTIONS = {"pat my head": "head_pat"}
+_STANDING = ((_STOP, "wait"), (_WAIT, "wait"), (_ONLY, "wait"), (_LET_ASK, "wait"),
+             (_ALLOW, "allow"), (_WELCOME, "allow"))
+_THIS_TURN = (*_STANDING, (_TEMP, "wait"), (_INVITE, "allow"), (_DIRECT, "allow"), (_GIVE, "allow"))
+
+# SQLite maintains this small index for historical, edited and deleted source
+# messages. The inexpensive filter is deliberately broader than the interpreter.
+_OWNER = OWNER_SQL.removesuffix(" = ?")
+_MARKERS = ("unless", "only", "anymore", "any more", "again", "from now on", "wait for me")
+_GESTURES = ("hug", "cuddle", "pat", "five", "boop", "poke", "nudge")
+
+
+def _contains(words):
+    return "(" + " OR ".join(f"instr(lower(content), '{word}') > 0" for word in words) + ")"
+
+
+_SOURCES = ("role = 'user' AND session_id NOT LIKE '%:noremember' AND "
+            + _contains(_MARKERS) + " AND " + _contains(_GESTURES))
+INDEX_SQL = (f"CREATE INDEX IF NOT EXISTS idx_messages_gesture_preferences "
+             f"ON messages({_OWNER}, id) WHERE {_SOURCES}")
+_READ = f"SELECT content FROM messages WHERE {OWNER_SQL} AND {_SOURCES} AND id > ? ORDER BY id"
+
+
+def _kind(noun):
+    return noun.casefold().rstrip("s").replace("-", "_").replace(" ", "_")
+
+
+def _directions(text, *, current=False):
+    text = unquoted_text(text).replace("’", "'").casefold()
+    rules = _THIS_TURN if current else _STANDING
+    for sentence in re.findall(r"[^.!?;\n]+[.!?;]?", text):
+        clause = sentence.strip().rstrip(".!?;")
+        if current and sentence.endswith("?") and (match := re.fullmatch(_NOUN, clause)):
+            yield _kind(match["kind"]), "allow"
+            continue
+        clause = re.sub(r"^(?:(?:actually|from now on|on second thought),?\s+)+", "",
+                        clause.strip()).removesuffix(", please")
+        for pattern, direction in rules:
+            match = pattern.fullmatch(clause)
+            if match:
+                parts = match.groupdict()
+                noun = parts.get("kind") or ""
+                act = parts.get("act") or ""
+                kind = _kind(noun) or _ACTIONS.get(act, act.removesuffix(" me"))
+                yield kind, direction
+                break
+
+
+def waiting_kinds(db, session_key, user_text, previous="", *, after_id=0):
+    """Source dialogue owns durable instructions. A direct invitation applies to this turn."""
+    owner, sep, _ = session_key.partition(":")
+    blocked = set()
+    if owner and sep and not session_key.endswith(":noremember"):
+        for row in db.execute_fetchall(_READ, (owner, after_id)):
+            for kind, direction in _directions(row[0]):
+                if direction == "wait":
+                    blocked.add(kind)
+                else:
+                    blocked.discard(kind)
+    if re.fullmatch(r"(?:no thanks[, ]*|maybe )?(?:not (?:right )?now|later)(?:,? thanks)?[.!]?",
+                    user_text.strip(), re.I):
+        offer = _OFFER.fullmatch(re.split(r"(?<=[.!?])\s+", unquoted_text(previous).strip())[-1])
+        if offer:
+            blocked.add(_kind(offer["kind"]))
+    for kind, direction in _directions(user_text, current=True):
+        if direction == "wait":
+            blocked.add(kind)
+        else:
+            blocked.discard(kind)
+    return blocked
+
+
+_CUSTOM = {
+    "hug": r"\b(?:hugs?|hugged|hugging|embrac(?:e|ed|ing))\b",
+    "head_pat": r"\b(?:head pats?|pat(?:ted|ting)? (?:your|their) head)\b",
+    "high_five": r"\bhigh fiv(?:e|ed|ing)\b",
+    "cuddle": r"\bcuddl(?:e|es|ed|ing)\b",
+    "boop": r"\bboop(?:s|ed|ing)?\b",
+    "poke": r"\bpok(?:e|es|ed|ing)\b",
+    "nudge": r"\bnudg(?:e|es|ed|ing)\b",
+}
+
+
+def blocks_action(blocked, kind, label):
+    action = (kind + " " + label).replace("_", " ").replace("-", " ")
+    return kind in blocked or any(re.search(_CUSTOM[item], action, re.I) for item in blocked)
+
+
+def guidance(blocked):
+    if not blocked:
+        return ""
+    names = ", ".join(sorted(kind.replace("_", " ") + "s" for kind in blocked))
+    return (f"They have asked you to hold off on {names}. Leave those out of your reply, "
+            "including offers, stage directions and touch tags. You can stay with what "
+            "they're saying or respond to a different gesture they invite.")

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from app.core.infra import timephrase
 from app.core.infra.archive_schema import ARCHIVE_SCHEMA, OWNER_SQL
+from app.core.touch.gesture_preferences import INDEX_SQL as GESTURE_PREFERENCE_INDEX
 from app.core.world.idle_life_schema import IDLE_LIFE_SCHEMA
 from app.core.world.apartment_schema import install_apartment_schema
 from app.core.infra.message_outcomes import MessageOutcomesMixin, OUTCOME_SCHEMA
@@ -1573,6 +1574,7 @@ class ChatDatabase(MessageOutcomesMixin):
         conn.executescript(_CREATE_TABLES)
         conn.executescript(OUTCOME_SCHEMA)
         conn.executescript(ARCHIVE_SCHEMA)
+        conn.execute(GESTURE_PREFERENCE_INDEX)
         conn.executescript(RESULT_SCHEMA)
         conn.executescript(SPEECH_GUIDE_SCHEMA)
         conn.executescript(WORK_REPORT_SCHEMA)

@@ -1090,6 +1090,7 @@ class PromptTelemetry:
     history_diverged_at: int = -1
     history_slid: int = 0
     graph_stage_ms: dict[str, float] = field(default_factory=dict)
+    waiting_gestures: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
