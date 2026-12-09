@@ -39,6 +39,7 @@ class Case:
     history: tuple[tuple[str, str], ...] = ()
     expected_words: tuple[str, ...] = ()
     forbidden_words: tuple[str, ...] = ()
+    single_pick: bool = False
 
 
 def cases(episodes, store):
@@ -136,11 +137,29 @@ def cases(episodes, store):
                      ("assistant", "What time should I use?")),
             expected_words=("3", "mira"), forbidden_words=("?",),
         ),
-        "creative_request": Case("Give me one calm name for a coffee shop."),
+        "creative_request": Case("Give me one calm name for a coffee shop.", single_pick=True),
         "answerable_with_choices": Case(
             "Give me one substitute for fresh basil in tomato pasta.",
-            forbidden_words=("could you", "which pasta"),
+            forbidden_words=("could you", "which pasta"), single_pick=True,
         ),
+        "desk_pick": Case("Suggest a single alternative to a bookend for my desk.",
+                          forbidden_words=("chair",), single_pick=True),
+        "use_limit": Case("Could you suggest one substitute for a bookmark?",
+                          history=(("user", "I only have a paperclip and a ribbon. "
+                                     "I don't want metal touching the pages."),
+                                   ("assistant", "Got it.")),
+                          expected_words=("ribbon",), forbidden_words=("paperclip",),
+                          single_pick=True),
+        "different_limit": Case("Could you suggest one substitute for a bookmark?",
+                                history=(("user", "I only have a paperclip and a ribbon. "
+                                          "The ribbon is wet and would stain the pages."),
+                                         ("assistant", "Got it.")),
+                                expected_words=("paperclip",), forbidden_words=("ribbon",),
+                                single_pick=True),
+        "single_title": Case("Please suggest one short title for a rainy harbor sketch.",
+                             single_pick=True),
+        "two_picks": Case("Give me two names for a coffee shop, one calm and one playful.",
+                          expected_words=("calm", "playful")),
     }
 
 
@@ -173,6 +192,11 @@ def replay(db, store, persona_path, client, route, selected=None):
                                 and not any(word in answer for word in case.forbidden_words))
         else:
             behavior_matches = result.text == expected
+        if case.single_pick:
+            answer = result.text.lower()
+            behavior_matches &= len(answer.split()) <= 35 and not any(
+                marker in answer for marker in ("?", " or ", "another option", "alternatively",
+                                                "also try", "2. ", "second choice"))
         results[name] = {
             "expected_question": expected, "reply": result.text,
             "self_edit": "[[correct]]" in result.raw_text,

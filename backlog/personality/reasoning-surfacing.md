@@ -236,6 +236,24 @@ the names and used the stated cell range. After a clarification the
 requested formula was correct but surrounded by extra prose. Exact
 formatting after a goal answer remains open.
 
+**9 Dec single suggestion follow-up.** The basil reply previously expanded
+into several substitutes and hit the token limit. A shorter prompt alone
+still asked for details about a desk bookend. In a constrained bookmark
+trial Aiko suggested using a wet ribbon after choosing a paperclip.
+The existing reply reader now considers available options and exclusions
+before choosing one suggestion. No public list or second planning call
+is needed.
+
+Run the isolated clarification replay with `--case answerable_with_choices`,
+`--case creative_request --case single_title --case desk_pick` and
+`--case use_limit --case different_limit --case two_picks`. Review the
+answers as well as the length and list checks. A short answer can still
+be impractical. The desk suggestion, for example, depends on a pot heavy
+enough to hold the books. Local Qwen 9B passed all 14 checks across seeds
+71 and 97. It picked oregano, chose ribbon when metal was excluded and
+paperclip when the ribbon was wet. The explicit two-name request still
+got both alternatives. These are isolated replay results.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

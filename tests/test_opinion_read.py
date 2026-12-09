@@ -53,6 +53,38 @@ def test_help_with_subject_can_use_an_earlier_task_or_ask_once(data, expected):
     assert client.messages[-1]["content"].endswith(HELP_GOAL_CONTRACT)
 
 
+@pytest.mark.parametrize(("data", "expected"), [
+    ({"reply": "Use a ribbon."}, "Use a ribbon."),
+    ({"need": "detail"}, "Could you tell me a little more?"),
+    ({"reply": "[[remember:I used a ribbon.]]"}, ""),
+    ({"need": "goal"}, ""),
+])
+def test_one_pick_keeps_constraints_and_can_decline_to_guess(data, expected):
+    from app.core.conversation.clarification_reply import (
+        SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE, ordinary_reply_guidance,
+    )
+    latest = "Could you suggest one substitute for a bookmark?"
+    prior = "I have a ribbon and a paperclip. No metal, please."
+    assert ordinary_reply_guidance(latest, prior) == SINGLE_PICK_GUIDANCE
+    for text in ("Offer a single alternative to a vase.",
+                 "Give me one quiet title for my story.",
+                 "Please recommend just one idea for the picnic."):
+        assert ordinary_reply_guidance(text) == SINGLE_PICK_GUIDANCE
+    for text in ("Suggest two ideas for my party.", "Can you give me one more day?",
+                 "Give me one name for my shop and then explain the other options.",
+                 "They said 'Give me one name for my shop.'",
+                 "Which one should I choose?", "Give me one alternative to that. Compare them."):
+        assert ordinary_reply_guidance(text) != SINGLE_PICK_GUIDANCE
+    messages = [{"role": "system", "content": SINGLE_PICK_GUIDANCE},
+                {"role": "user", "content": prior},
+                {"role": "user", "content": latest}]
+    client = Client(data, "stop")
+    assert read_opinion(client, messages, SINGLE_PICK_GUIDANCE, model="fixture",
+                        options={}, stop_event=Event()) == expected
+    assert client.messages[1] == messages[1]
+    assert client.messages[-1]["content"].endswith(SINGLE_PICK_CONTRACT)
+
+
 def test_story_read_uses_the_current_telling_and_checks_the_quote():
     from app.core.conversation.clarification_reply import STORY_GUESS, STORY_PAUSE
     from scripts.opinion_replay import ENVELOPE

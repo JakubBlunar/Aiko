@@ -185,6 +185,24 @@ _HELP_WITH = re.compile(
     r"(?:i(?:'d| would) like|i need|we need|i could use) (?:some )?help|"
     r"(?:please )?help (?:me|us)) with [^.!?;]{2,130}[.!?]?", re.I,
 )
+SINGLE_PICK_GUIDANCE = (
+    "They want one suggestion. Pick one that fits the request and their stated limits. "
+    "Start with your pick. If helpful, add one short reason or tip, then stop. "
+    "No other options, imagined situation or follow-up question. A reasonable choice "
+    "is enough unless a missing detail is essential."
+)
+SINGLE_PICK_CONTRACT = (
+    'Return JSON. First "options": list what they have, or null if unrestricted. '
+    'Then "excluded": unsuitable items or null. Last "reply": ONE practical fit '
+    'for the requested purpose in a short phrase. If limited, name one available '
+    'item only. If blocked return {"need":"detail"}.'
+)
+_SINGLE_PICK = re.compile(
+    r"(?:(?:can|could|would) you )?(?:please )?(?:give|suggest|recommend|offer)"
+    r"(?: me| us)? (?:just )?(?:one|a single) (?:[\w-]+ ){0,2}"
+    r"(?:alternative|substitute|replacement|suggestion|name|title|idea) "
+    r"(?:for|to|instead of) [^.!?;]{2,130}[.!?]?", re.I,
+)
 
 
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
@@ -241,6 +259,9 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return shared
     if _HELP_WITH.fullmatch(report.strip()):
         return HELP_GOAL_GUIDANCE
+    if (_SINGLE_PICK.fullmatch(report.strip())
+            and not re.search(r"\b(?:and|then|also)\b", report, re.I)):
+        return SINGLE_PICK_GUIDANCE
     return CURRENT_REPLY_GUIDANCE
 
 

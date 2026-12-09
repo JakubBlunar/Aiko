@@ -734,6 +734,11 @@ checks the conversation for an actual task. Aiko can answer a task already
 given or ask one goal question. Naming the contents of a project alone
 doesn't establish the desired result. The decision uses the current turn
 and conversation history without a separate planning pass.
+When the user explicitly asks for one suggestion, such as a substitute,
+title or name, the same reader can weigh the stated constraints before
+giving one pick. Only the reply reaches the conversation. The reader can
+ask for an essential detail. Requests for multiple options stay on the
+ordinary path.
 If the user explicitly says what to answer when a fact is missing, the
 turn-local guidance asks Aiko to match the exact subject and use that
 fallback when needed. A similar item's value cannot fill the gap. This
