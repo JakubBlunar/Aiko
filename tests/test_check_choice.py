@@ -82,6 +82,30 @@ def test_overlapping_factor_names_ask_for_distinction_before_any_comparison():
     assert "what sets them apart" in spoken.lower() and not selected_check(text, spoken)
 
 
+@pytest.mark.parametrize(("left", "right"), [
+    ("shelf depth", "box depth"), ("front caster", "rear caster"),
+    ("table length", "table width"), ("morning bus route", "evening bus route"),
+])
+def test_parallel_factor_names_allow_a_choice_instead_of_forcing_clarification(left, right):
+    text = f"How can I tell if the gap is due to the {left} or the {right}?"
+    trial = repeat_trial(text)
+    assert not trial.overlapping
+    for changed, kept in ((left, right), (right, left)):
+        spoken = check_reply({"change": changed, "match": "alignment"}, text)
+        option = selected_check(text, spoken)
+        assert (option.yes, option.no) == ("the " + kept, "the " + changed)
+    assert not selected_check(text, check_reply({"skip": True}, text))
+
+
+@pytest.mark.parametrize("names", ["route or the bus route", "position or the seating position",
+                                   "departure time or the time we left"])
+def test_containment_and_rephrasing_cannot_bind_a_comparison(names):
+    text = f"How can I tell if the delays are due to the {names}?"
+    trial = repeat_trial(text)
+    assert trial.overlapping
+    assert not trial.past_option(trial.items[0], "weather")
+
+
 @pytest.mark.parametrize("text", [
     "How can I tell whether I prefer the blue poster or the yellow one?",
     "How can I tell if my headache is caused by stress or dehydration?",

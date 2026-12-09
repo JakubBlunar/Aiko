@@ -788,6 +788,17 @@ reply picked up an unrelated studio network incident. With `--case limited_load`
 the guided reply left both causes open. With `--case overlap` it asked
 what distinguishes the descriptions. Neither control saved a prediction pair.
 
+**9 Dec clarification follow-up.** Run the same replay at seed 71 with
+`--guided-only --case heights --case cycles --case nested --case overlap`.
+Previously all four asked for clarification. Local Qwen 9B now compared
+chair and desk heights and wash and rinse temperatures. It still asked
+about route versus bus route and departure time versus the time we left.
+All six two-turn trials for heights and cycles passed with persistence,
+disappearance and changed controls. Parallel names with one contrasting
+word now go to the model, which can still abstain. Parallel synonyms can
+still fool it and distinct terms with more than one difference can still
+prompt a clarification.
+
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**
 

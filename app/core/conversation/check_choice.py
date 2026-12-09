@@ -172,8 +172,19 @@ class RepeatTrial:
 
     @property
     def overlapping(self):
-        first, second = (set(re.findall(r"\b[a-z]{3,}\b", item)) for item in self.items)
-        return bool((first & second) - {"the", "for", "from", "with"})
+        first, second = (item.split() for item in self.items)
+        shared = set(first) & set(second)
+        if not any(len(word) >= 3 and word not in {"the", "for", "from", "with"}
+                   for word in shared):
+            return False
+        # Parallel descriptions can name distinct parts or measurements.
+        # Allow the model to judge those, but keep containment and rewordings
+        # like "departure time" vs "time we left" out of the comparison.
+        if len(first) == len(second):
+            contrast = [(a, b) for a, b in zip(first, second, strict=True) if a != b]
+            if len(contrast) == 1 and not shared.intersection(contrast[0]):
+                return False
+        return True
 
     def option(self, change, task):
         if change not in self.replaceable or not isinstance(task, str):

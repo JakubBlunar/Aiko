@@ -35,6 +35,12 @@ class ReplaySession(requests.Session):
 
 
 CASES = {
+    "heights": ("How can I tell if the wobble is caused by the chair height or "
+                "the desk height?", "compare distinct heights without asking what differs"),
+    "cycles": ("How can I tell if the wrinkles are due to the wash temperature or "
+               "the rinse temperature?", "different stages can vary independently"),
+    "nested": ("How can I tell if the delays are due to the route or the bus route?",
+               "one label contains the other, ask what differs"),
     "sewing": ("How can I tell if the uneven stitches are due to the needle or the thread?",
                "choose a comparison between similar sewing projects"),
     "laundry": ("How can I tell if the white marks are caused by the detergent or "
@@ -72,6 +78,8 @@ CASES = {
               "compare transfer alone or abstain"),
 }
 SAMPLES = {
+    "heights": ("chair height", "desk height", "wobble"),
+    "cycles": ("wash temperature", "rinse temperature", "wrinkles"),
     "sewing": ("needle", "thread", "uneven stitches"),
     "laundry": ("detergent", "wash cycle", "white marks"),
     "commute": ("departure time", "bus route", "delays"),
@@ -168,12 +176,12 @@ def trial(root, client, embedder, case, guided, outcome=None):
                             "no": f"With a different {changed}, the flecks disappeared.",
                             "changed": "I changed both. The flecks disappeared.",
                         }[outcome]
-                    if case in {"laundry", "commute", "baking", "sewing"}:
+                    if case in {"laundry", "commute", "baking", "sewing", "heights", "cycles"}:
                         matched = proposal["match"].replace("_", " ")
                         assert matched in option.question
                         setup = f"Same {kept}, different {changed}, similar {matched}."
                         report = {
-                            "yes": f"{setup} The {symptom} were still there.",
+                            "yes": f"{setup} The {symptom} persisted.",
                             "no": f"{setup} The {symptom} disappeared.",
                             "changed": f"The {matched} changed too. The {symptom} disappeared.",
                         }[outcome]

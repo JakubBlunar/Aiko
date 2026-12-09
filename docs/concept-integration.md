@@ -602,9 +602,10 @@ For other short questions naming two causes, Aiko can compare past examples.
 She chooses which factor differed and a third detail worth matching. For
 example, she might ask about two loads washed on the same cycle with
 different detergents but similar water hardness. She can decline. A single
-observation alone gets no new task. When the descriptions share a key word,
-she asks what distinguishes them before treating them as independent.
-This conservative check can also catch distinct factors with similar names.
+observation alone gets no new task. Parallel descriptions that differ in
+one word, such as chair height and desk height, can go straight to Aiko
+for judgment. If one description contains the other or they share a key
+word without that parallel structure, she asks what distinguishes them.
 The comparison only suggests which explanation fits better. Other differences
 between examples or an interaction between factors can still matter.
 
