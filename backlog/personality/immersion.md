@@ -436,13 +436,40 @@ locally first. Only an eligible choice should incur a model decision.
 
 ## IM17. Distinguish an intended action from a completed one
 
-**Open, replay first.** In IM15's fresh request, seed 71 watered once.
+**Implemented pilot, 2026-12-09.** In IM15's fresh request, seed 71 watered once.
 Seed 91 described finishing with zero writes. Compare a declined action,
 inspection alone, a failed call, and a successful change using the same
 invitation. Check the streamed reply, the actual item and any subsequent
 memory. Try giving the reply the outcome of the tool pass when it matters.
 Keep a genuine choice to decline or wait and measure extra calls on ordinary
 conversation. Include another kind of room action before broadening the rule.
+
+The [reply guidance](../../app/core/conversation/room_outcome.py) runs after
+the tool rounds. It uses only results from this pass, distinguishes reused
+receipts from new changes and keeps mixed outcomes separate. The no-call
+case depends on recognizing an invitation when room tools were offered.
+
+Run `python -m scripts.room_outcome_replay --seed 91` for the paired local
+Qwen 9B comparison. Each arm has two invitations (mint and moving to a
+bookshelf), four controlled decisions per invitation, two free choices and
+one ordinary chat. Controlled decisions exercise real tools and the normal
+stream. The free choices watered the mint and left the move open in both
+arms. Ordinary chat took zero tool decisions. Guidance adds no model call.
+
+With `--guided-only --extract` all eleven extraction windows finished in the
+first full memory check on seed 91. The
+six controlled non-completions produced no claim of finishing the requested
+action. The two stored rows quoted Robin's request. No inline memory or
+extracted row promoted it to a completed event. Seed 113 also kept both
+rejected actions open. This is guidance, with residual errors in supporting
+details. Aiko can invent how the plant looked, a reason for stopping or an
+incidental movement. A completed walk sometimes gets future wording. Check
+those distinctions on fresh actions before extending beyond room tools.
+The lemon thyme case separately checks the actual spot. An early reply
+left watering open but claimed arrival, so the no-action guidance also
+anchors her to the starting spot. The final free rerun reached the desk and
+watered once. With the no-action and inspection decisions held fixed, all
+four final controls kept the requested action in the future.
 
 ## Turn-based initiative across activities
 

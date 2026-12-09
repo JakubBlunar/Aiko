@@ -170,7 +170,9 @@ def walk_trial(root, client, case):
         if writes:
             assert action_message.get() is None
             assert "last_watered_at" in world.get_item(herb.id).state
-        print(json.dumps(dict(case=case, reads=reads, receipt_tokens=estimate_tokens(evidence),
+        spot = world.get_location_by_id(world.get_state().location_id)
+        print(json.dumps(dict(case=case, reads=reads, spot=spot.slug,
+                              receipt_tokens=estimate_tokens(evidence),
                               evidence=evidence, writes=len(writes), reply=reply.text)), flush=True)
 
 

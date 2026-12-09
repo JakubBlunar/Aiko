@@ -668,7 +668,7 @@ latest measured delays, completed checks and storage counts.
 - [IM16](immersion.md#im16-choose-between-two-uses-of-the-same-thing) — **open**. Decide between two real projects competing for the last available supply.
   A print can dry while Aiko does something else. Signing it remains her choice.
 
-- [IM17](immersion.md#im17-distinguish-an-intended-action-from-a-completed-one) — **open**. Check claimed completion against execution on fresh invitations.
+- [IM17](immersion.md#im17-distinguish-an-intended-action-from-a-completed-one) — **implemented pilot**. Ground replies in room results after Aiko chooses whether to act.
 
 ### Live mode: remaining runtime work
 

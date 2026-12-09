@@ -43,6 +43,7 @@ from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
 from app.llm.search.turn_receipts import SearchReceipts, active_searches
 from app.core.conversation.lookup_request import asks_for_lookup, lookup_report
 from app.core.conversation.action_status import previous_garden_action
+from app.core.conversation.room_outcome import ground_room_reply
 from app.core.world.watering_receipts import action_message
 from app.core.session.prompt_assembler import (
     PromptAssembler,
@@ -803,8 +804,10 @@ class TurnRunner:
             gate_decision = self._gate_tool_pass(cleaned_user, messages,
                                                  decision_reason=decision_reason)
             telemetry.tool_gate_event = gate_decision.as_event()
+            grounded_room = False
             if gate_decision.run:
                 tool_pass_t0 = time.monotonic()
+                exchange_start = len(messages)
                 # Brain-lane skill router: narrow the tool schema list to
                 # the matched families + always-on core when enabled.
                 # ``None`` (router off / widen-case) sends the full set.
@@ -838,6 +841,8 @@ class TurnRunner:
                     log.exception("tool pre-pass failed; falling back to plain stream")
                 finally:
                     action_message.reset(source_token)
+                grounded_room = ground_room_reply(
+                    messages, exchange_start, cleaned_user, self._last_active_tools)
                 telemetry.tool_pass_ms = round(
                     (time.monotonic() - tool_pass_t0) * 1000.0, 2,
                 )
@@ -857,7 +862,7 @@ class TurnRunner:
             telemetry.tool_schema_tokens = self._last_tool_schema_tokens
             # Tool-pass appendments grow the prompt; refresh telemetry so the
             # post-turn metrics reflect what actually got streamed.
-            if tool_usage.prompt_tokens or tool_usage.completion_tokens:
+            if grounded_room or tool_usage.prompt_tokens or tool_usage.completion_tokens:
                 tool_text_total = self._estimate_messages_tokens(messages)
                 # Hardening: the appended tool-call + tool-result messages can
                 # push the prompt back over budget (a large tool result on an

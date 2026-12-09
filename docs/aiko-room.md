@@ -534,6 +534,17 @@ When a chat tool call fails, the next model pass receives `{"ok": false, "error"
 The error describes the outcome, including any completed movement, so Aiko can
 choose a corrected call if a tool round remains or explain what happened.
 
+After the last tool decision, [room outcome guidance](../app/core/conversation/room_outcome.py)
+uses this turn's results to ground the streamed reply. It distinguishes
+inspection, an unconfirmed attempt, a recovered earlier result and a new
+change. For instance, a successful walk can coexist with failed watering.
+The reply gets guidance alongside the last room result. For a recognized
+invitation with no room call, it gets a short reminder before the latest
+user message that the action remains open. This leaves the original tool
+choice, callbacks and stored user text intact. There is no additional model
+call. The guidance also applies to inline memories and leaves the model
+free to decline, wait or change the subject.
+
 ### How item names are resolved
 
 Every item-taking tool goes through `WorldStore.find_item`, and it has to

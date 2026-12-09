@@ -788,7 +788,13 @@ class WaterPlantTool:
         if destination is not None and (
             loc is None or loc.slug != destination or loc.scene_id != store.current_scene_id()
         ):
-            raise ToolError("water_plant: plant isn't at that spot. Inspect its current location.")
+            location = (f"{item.name} is at {loc.name}."
+                        if loc and loc.scene_id == store.current_scene_id()
+                        else "Inspect its current location.")
+            raise ToolError(
+                f"water_plant: plant isn't at that spot. {location} "
+                "This attempt stopped before walking or watering."
+            )
         moved_to = None
         if not reachable:
             if loc is None:
