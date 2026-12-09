@@ -51,6 +51,11 @@ overwritten. Duplicate text, invalid output and failed saves earn no creation.
 The bounds are 40–1,400 characters, eight revisions per work and three saved
 writing steps per local day. Earlier works are retained.
 
+Writing suggestions, practice evidence and revision saves require an intact
+sequence of Aiko's own creative fiction. The planner and save path both check
+authorship, revision order and each text hash. A work with an outside edit
+can still be inspected while its revision history is ineligible for reuse.
+
 The journal records a canonical title/revision receipt, not the model's claim
 about what happened. Fiction stays in the work, outside autobiographical
 memory. A pursuit note can record the act of saving a revision with its receipt.

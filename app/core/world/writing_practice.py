@@ -14,21 +14,29 @@ _WRITE = re.compile(r"\b(?:write|tell|compose) (?:me |us )?(?:a |an |another )?"
                     r"(?:little |short |new |fresh )*(?:poem|scene|story)\b", re.I)
 
 
+def verified_revisions(item):
+    """Only a complete, intact history can establish an original work of Aiko's."""
+    state = getattr(item, "state", None) or {}
+    rows = state.get("revisions")
+    if state.get("creation_schema") != 1 or not isinstance(rows, list):
+        return []
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            return []
+        text = row.get("text")
+        if not (row.get("author") == "aiko" and row.get("mode") == "creative_fiction"
+                and type(row.get("revision")) is int and row["revision"] == number
+                and isinstance(text, str) and text and isinstance(row.get("at"), str)
+                and isinstance(row.get("title"), str)
+                and row.get("text_sha256") == hashlib.sha256(text.encode()).hexdigest()):
+            return []
+    return rows
+
+
 def _works(items):
     for item in items:
-        state = item.state or {}
-        rows = state.get("revisions")
-        if state.get("creation_schema") != 1 or not isinstance(rows, list):
-            continue
-        for number, row in enumerate(rows, 1):
-            if not isinstance(row, dict):
-                continue
-            text = row.get("text")
-            if (row.get("author") == "aiko" and row.get("mode") == "creative_fiction"
-                    and row.get("revision") == number and isinstance(text, str) and text
-                    and isinstance(row.get("at"), str) and isinstance(row.get("title"), str)
-                    and row.get("text_sha256") == hashlib.sha256(text.encode()).hexdigest()):
-                yield item.id, row
+        for row in verified_revisions(item):
+            yield item.id, row
 
 
 def reference(item_id, row):

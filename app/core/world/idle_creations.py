@@ -87,7 +87,7 @@ def parse_draft(raw: Any, visible_items: list[Any], *, cut_sources=None) -> Crea
     if type(item_id) is not int or type(base) is not int:
         return None
     item = next((i for i in visible_items if i.id == item_id), None)
-    rows = revisions(item)
+    rows = writing_practice.verified_revisions(item)
     if not rows or len(rows) >= MAX_REVISIONS or base != len(rows):
         return None
     return CreationDraft(title, form, text, item_id, base, item.updated_at, **practice)
@@ -143,7 +143,7 @@ def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
         item = result[0]
     else:
         item = store.get_item(draft.item_id)
-        prior = revisions(item)
+        prior = writing_practice.verified_revisions(item)
         if len(prior) != draft.base_revision or not prior:
             return None
         item = store.update_item(
@@ -160,7 +160,7 @@ def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
 
 
 def prompt_context(items: list[Any], *, can_write: bool = True) -> str:
-    works = [(item, revisions(item)) for item in items if revisions(item)]
+    works = [(item, rows) for item in items if (rows := writing_practice.verified_revisions(item))]
     works.sort(key=lambda pair: pair[1][-1].get("at", ""), reverse=True)
     lines = []
     for item, rows in works[:4]:

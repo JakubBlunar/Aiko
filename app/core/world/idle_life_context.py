@@ -12,7 +12,7 @@ from typing import Any
 from app.core.concepts.concept_support import memory_revision, revision_hash
 from app.core.infra import timephrase
 from app.core.memory.memory_origin import memory_origin
-from app.core.world.idle_creations import revisions
+from app.core.world.writing_practice import verified_revisions
 from app.core.world.idle_life_trace import emit
 from app.llm.token_utils import estimate_tokens
 
@@ -258,7 +258,7 @@ class IdleLifeContextProvider:
                 type="project", id="current", revision=revision_hash(project))
         # Actual saved objects supply optional continuations even when the latest chat is unrelated.
         for item in items:
-            saved = revisions(item)
+            saved = verified_revisions(item)
             book = item.state.get("home_sketchbook") or {}
             pages = book.get("pages") or []
             if saved:

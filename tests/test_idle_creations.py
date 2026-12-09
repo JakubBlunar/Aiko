@@ -71,6 +71,25 @@ def test_revision_survives_reopen_and_stale_proposal_cannot_overwrite_edit(world
         reloaded.close()
 
 
+@pytest.mark.parametrize("change", [{"author": "robin"}, {"text": "Edited outside the draft"},
+                                   {"revision": True}, {"mode": "report"}])
+def test_unverified_history_is_neither_offered_nor_revised(world, change):
+    from app.core.world.idle_creations import prompt_context
+
+    now = timephrase.utcnow()
+    receipt = save_draft(world, draft(), location_id=None, now=now)
+    item = world.get_item(receipt["item_id"])
+    raw = {"item_id": item.id, "base_revision": 1, "title": item.name, "form": "poem",
+           "text": draft().text + " The sail unfolded."}
+    proposal = parse_draft(raw, [item])
+    assert proposal
+    item.state["revisions"][0].update(change)
+    assert item.name not in prompt_context([item])
+    assert parse_draft(raw, [item]) is None
+    assert save_draft(world, proposal, location_id=None, now=now) is None
+    assert len(revisions(item)) == 1
+
+
 def test_failed_save_does_not_claim_a_creation_or_mutate_original(world):
     now = timephrase.utcnow()
     receipt = save_draft(world, draft(), location_id=world.get_location("desk").id, now=now)

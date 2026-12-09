@@ -2422,6 +2422,24 @@ revision IDs and distinguish a tried change from one she only considered.
 Start with one optional action on an eligible turn. Count decision calls, saved
 variants and spurious writing offers before adding any shared prompt text.
 
+**2026-12-09 · Pilot complete, keep the offer in replay.** Run
+`python -m scripts.draft_experiment_replay --seed 127` with local Qwen 9B.
+The real idle worker saw two stories and two controls in each arm. The extra
+interest came from a supplied want when both sources were present. It reached
+both relevant trials and neither control. Ordinary choice used four decision
+calls, saved one changed opening (the pool after the jump) and one same-text
+revision. The extra interest used seven calls including retries and saved no
+variants. This tests a later idle opportunity after urgent news, not a live
+interruption. The ordinary path already made the connection.
+
+An isolated later question used reopened revision IDs and explicitly ordered
+first paragraphs. It distinguished the pool change, a scripted cut and an
+ending-only edit, but overclaimed that the entire story was unchanged for
+the latter. Earlier unlabeled trials invented edits or reversed the versions.
+Keep the comparison scoped to the passage and test broader paraphrases before
+promotion. The live fix checks the whole authorship and hash chain before
+offering or appending a revision. Original text survived every run.
+
 ## L93. Keep the association when the explanation changes
 
 **Open, replay first.** Aiko likes a hollow sound because it makes her think

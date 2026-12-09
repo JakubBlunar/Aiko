@@ -358,7 +358,7 @@ tracks startup and embedding measurements.
   Recognize when an unrelated story offers a possible answer to something she wondered earlier.
 - [L91](concepts.md#l91-untangle-a-choice-made-out-of-consideration) — **implemented pilot**.
   Notice when each person has been trying to accommodate the other.
-- [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **open**. Follow an association with an optional, reversible experiment on her own work.
+- [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **pilot complete, promotion open**. Verify her drafts. Ordinary choice already tried the idea. Check passage-specific readback.
 - [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open**. Revise a factual explanation while retaining the personal association it evoked.
 
 ### Companion patterns
