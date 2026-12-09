@@ -31,7 +31,7 @@ class Client:
     ("", "assistant", False),
     ("From your notes:", None, False),
     ("Learned world knowledge (not personal user testimony):", None, False),
-    ("Snippets you remembered from past chats:", None, True),
+    ("Snippets you remembered from past chats:", None, False),
     ("What you know about Robin (long-term memory):", None, True),
 ])
 def test_invited_connection_requires_prior_personal_evidence(system, role, accepted):
@@ -43,6 +43,26 @@ def test_invited_connection_requires_prior_personal_evidence(system, role, accep
         messages.append({"role": role, "content": detail})
     messages.append({"role": "user", "content": detail + " Does it relate to what I said?"})
     client = Client({"quote": detail, "link": link, "answer": "We talked about this."}, "stop")
+    reply = read_opinion(client, messages, CONNECTION_GUIDANCE, model="fixture",
+                         options={}, stop_event=Event())
+    assert reply == (link if accepted else "Nothing specific comes to mind.")
+
+
+@pytest.mark.parametrize(("speaker", "age", "query", "accepted"), [
+    ("Robin", "[4 days ago] ", "anything I told you", True),
+    ("You", "[4 days ago] ", "anything I told you", False),
+    ("Robin Lee", "", "something I've mentioned", True),
+    ("You", "", "what I said", False),
+    ("You", "", "anything we discussed", True),
+])
+def test_recalled_chat_preserves_the_requested_speaker(speaker, age, query, accepted):
+    detail = "A jar could hold the sea glass."
+    link = "That reminds me of the idea of a jar for the sea glass."
+    head = (f'Snippets you remembered from past chats:\n- {age}{speaker} said: "{detail}"\n'
+            + CONNECTION_GUIDANCE)
+    messages = [{"role": "system", "content": head},
+                {"role": "user", "content": f"Does this relate to {query}?"}]
+    client = Client({"quote": detail, "link": link}, "stop")
     reply = read_opinion(client, messages, CONNECTION_GUIDANCE, model="fixture",
                          options={}, stop_event=Event())
     assert reply == (link if accepted else "Nothing specific comes to mind.")

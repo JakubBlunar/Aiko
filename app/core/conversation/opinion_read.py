@@ -23,7 +23,7 @@ from app.core.conversation.noticing_walk import (
     FIELD_NOTE, FIELD_NOTE_CONTRACT, INVITE_CONTRACT, WALK_INVITE, invite_contract,
 )
 from app.core.conversation.conversation_link import (
-    CONNECTION_CONTRACT, CONNECTION_GUIDANCE, LINK_ONLY_CONTRACT, connection_only, connection_reply,
+    CONNECTION_CONTRACT, CONNECTION_GUIDANCE, connection_contract, connection_reply,
 )
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE,
@@ -271,8 +271,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
-    if guidance == CONNECTION_GUIDANCE and connection_only(latest):
-        contract = LINK_ONLY_CONTRACT
+    if guidance == CONNECTION_GUIDANCE:
+        contract = connection_contract(latest, before + after)
     if guidance == CHECK_CHOICE:
         request = strip_history_age_prefix(latest)
         trial = repeat_trial(request)
@@ -645,7 +645,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(result, dict):
         return ""
     if guidance == CONNECTION_GUIDANCE:
-        return connection_reply(result, sources[:-1], before + after, latest)
+        return connection_reply(result, turns[:-1], before + after, latest)
     if guidance in (HELP_GOAL_GUIDANCE, SINGLE_PICK_GUIDANCE, ANSWER_ONLY_GUIDANCE):
         need = {HELP_GOAL_GUIDANCE: "goal", SINGLE_PICK_GUIDANCE: "detail",
                 ANSWER_ONLY_GUIDANCE: "reference"}[guidance]

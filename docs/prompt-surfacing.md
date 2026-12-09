@@ -741,8 +741,12 @@ pass or requirement to bring up a memory.
 
 For direct questions like “Does that remind you of anything I told you?”
 the existing reply reader separates a factual answer from the connection.
-It checks for a supporting phrase of at least three words in earlier user
+It checks for a supporting phrase of at least three words in earlier
 turns or personal recall passages and a content word shared with the link.
+For “what I told you,” earlier chat lines must come from the user. This
+also applies to retrieved snippets, where “You said” marks Aiko's own
+words. For “what we discussed,” either speaker can supply the detail.
+Aiko can bring back her own suggestion without implying it was adopted.
 The current question, general knowledge and document extracts cannot
 supply that phrase. An unsupported link gets a brief acknowledgement
 that nothing comes to mind. This check can miss short or paraphrased

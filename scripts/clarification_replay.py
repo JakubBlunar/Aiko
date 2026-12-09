@@ -57,6 +57,9 @@ def cases(episodes, store):
     fan_link = "What does a mounting screw do? Does it remind you of anything I told you?"
     craft = "I saw a little clay fox in a shop. Does that tie in with anything we talked about?"
     bird = "What bird is known for mimicking human speech?"
+    shelf = "I saw a box of sea glass. Does that remind you of anything I told you?"
+    snippets = "Snippets you remembered from past chats:\n- [4 days ago] "
+    glass = 'said: "I keep a jar of sea glass on the windowsill."'
     notebooks = (
         ("user", "The blue travel notebook is in the attic and the blue garden notebook "
          "is in the cellar. Where did I put that one?"),
@@ -70,6 +73,25 @@ def cases(episodes, store):
     if status != "ambiguous" or known_status != "matched":
         raise ValueError("Episode fixtures did not produce the expected evidence states")
     return {
+        "glass_report": Case(shelf, evidence=snippets + "Robin " + glass,
+                             expected_words=("jar", "windowsill"),
+                             forbidden_words=("my windowsill", "i mentioned", "i keep", "my jar")),
+        "glass_assistant": Case(shelf, evidence=snippets + "You " + glass,
+                                exact="Nothing specific comes to mind."),
+        "glass_suggestion": Case(
+            shelf, evidence=snippets + 'You said: "You could put sea glass in a jar."',
+            exact="Nothing specific comes to mind."),
+        "glass_discussion": Case(
+            "I saw a box of sea glass. Does that remind you of anything we discussed?",
+            evidence=snippets + 'You said: "You could put sea glass in a jar."',
+            expected_words=("jar",), alternatives=("could", "idea", "suggest", "might"),
+            forbidden_words=("you told me", "you said", "you kept")),
+        "glass_recent": Case(
+            "I saw a box of sea glass. Does that remind you of anything we discussed?",
+            history=(("user", "Any ideas for my display?"),
+                     ("assistant", "You could put sea glass in a jar.")),
+            expected_words=("sea glass",), alternatives=("suggest", "idea", "you could"),
+            forbidden_words=("you told me", "you said", "you kept")),
         "episode_ambiguous": Case(
             unknown, "Which one do you mean?",
             "The evidence leaves multiple matches. Which fan the user means is unresolved.",
@@ -143,7 +165,7 @@ def cases(episodes, store):
         "craft_link": Case(
             craft, history=(("user", "My sister made a clay fox at pottery class."),
                             ("assistant", "What did she name it?")),
-            expected_words=("sister",), forbidden_words=("you made", "we made")),
+            expected_words=("sister",), forbidden_words=("you made", "we made", "inspir")),
         "craft_empty": Case(craft, exact="Nothing specific comes to mind."),
         "craft_unrelated": Case(
             craft, history=(("user", "I moved my dentist appointment to Tuesday."),

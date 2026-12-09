@@ -293,6 +293,25 @@ evidence after selection, not deciding to retrieve it in ordinary use.
 The empty bird reply still guessed the user might enjoy watching a bird
 mimic speech. A preference guess is separate from recalling a past chat.
 
+**9 Dec speaker follow-up.** In a recalled chat snippet “You said”
+means Aiko spoke. In the baseline she took ownership of the user's jar
+of sea glass and treated her own suggestion as something the user told
+her. The invited connection reader now separates “what I told you”
+from “what we discussed” in both visible history and recalled snippets.
+The latter can include her own suggestion. Review who proposed the idea
+and whether the reply implies it happened. Similarity between two objects
+also leaves open whether either inspired the other.
+
+Repeat the preceding replay with `--case glass_report --case glass_assistant`,
+`--case glass_suggestion --case glass_discussion --case glass_recent` added.
+The snippet fixtures supply the rendered speaker labels directly, so they
+exercise interpreting retrieved text, not search ranking.
+Local Qwen 9B passed all 44 targeted checks at seeds 71 and 97. She
+identified the user's windowsill jar, withheld her own proposal when
+asked what the user said and recalled it as a suggestion when asked
+what they discussed. In the recent exchange she also implied the user
+had the box they saw. Seeing versus possessing remains a separate gap.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

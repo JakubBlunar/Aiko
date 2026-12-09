@@ -20,14 +20,27 @@ CONNECTION_CONTRACT = (
     'diagnosis or added history.'
 )
 LINK_ONLY_CONTRACT = (
-    'What specific detail do the new subject and an earlier user message or memory '
-    'have in common? Return JSON {"shared":"concrete overlap","quote":"verbatim earlier '
-    'words","link":"one natural sentence connecting them"}. If a link needs an invented '
-    'purpose or story, return {"quote":null,"link":null}.'
+    'What specific detail do the new subject and an earlier exchange have in common? '
+    'Return JSON {"shared":"concrete overlap","quote":"exact earlier words by either '
+    'speaker","link":"one sentence about the earlier detail or suggestion alone"}. '
+    'If a link needs an invented purpose or story, return {"quote":null,"link":null}.'
 )
+_SHARED_LINK = (
+    'In recalled chat "You said" means I, Aiko, said it. Return JSON '
+    '{"quote":"verbatim earlier words from a related exchange","link":"one sentence '
+    'recalling that specific detail, keeping my suggestions as my suggestions"}. '
+    'If unrelated return {"quote":null,"link":null}.'
+)
+_USER_LINK = (
+    'They ask about THEIR words. In recalled chat, "You said" is Aiko, never evidence '
+    'of what the user said. Return {"quote":"exact earlier user words","link":"one '
+    'sentence addressing that speaker as you, preserving ownership"}. If no relevant '
+    'user words, return {"quote":null,"link":null}.'
+)
+_SNIPPETS = "Snippets you remembered from past chats:"
 _CONNECTION = re.compile(
     r"\b(?:reminds? you of|(?:tie|connect|relate|link)s? (?:in )?(?:to|with)) "
-    r"(?:anything|something|what) (?:I(?:['’]ve)? (?:told you|said|mentioned|shared)|"
+    r"(?:anything|something|what) (?:(?P<user>I)(?:['’]ve)? (?:told you|said|mentioned|shared)|"
     r"we(?:['’]ve)? (?:discussed|talked about))\b", re.I,
 )
 
@@ -45,16 +58,37 @@ def connection_only(request):
         r"\b(?:what|who|where|when|how|why|which)\b[^.!?]*\band\b", before, re.I)
 
 
-def _personal_rows(system):
+def _their_words(request):
+    match = _CONNECTION.search(request)
+    return bool(match and match["user"])
+
+
+def connection_contract(request, system):
+    if not connection_only(request):
+        return CONNECTION_CONTRACT
+    if _SNIPPETS in system:
+        return _USER_LINK if _their_words(request) else _SHARED_LINK
+    return LINK_ONLY_CONTRACT
+
+
+def _personal_rows(system, *, user_only):
     # The prompt also contains examples, general knowledge and document extracts.
     # Only the personal recall sections and source-labelled episode lines qualify.
     personal = False
+    snippets = False
     for line in system.splitlines():
         if line.endswith(("(long-term memory):", "Memories about your shared relationship:",
-                          "Snippets you remembered from past chats:", REPORT_HEADER)):
+                          _SNIPPETS, REPORT_HEADER)):
             personal = True
+            snippets = line.endswith(_SNIPPETS)
         elif personal and line.lstrip().startswith("- "):
-            yield line
+            if snippets:
+                # recall_format labels Aiko's own lines "You said".
+                source = re.match(r'^\s*- (?:\[[^]]+\] )?(.+?) said: "(.*)"$', line)
+                if source and (not user_only or source[1] != "You"):
+                    yield source[2]
+            else:
+                yield line
         else:
             personal = False
             if re.match(r"^(?:\[[^]]+\] )?User: (?:Problem|Action taken|Latest reported result):",
@@ -85,8 +119,11 @@ def connection_reply(result, earlier, system, request):
                           answer.strip(), maxsplit=1, flags=re.I)[0]
         if answer[-1] not in ".!?":
             answer += "."
-    rows = [s for s in earlier if isinstance(s, str)]
-    rows.extend(_personal_rows(system))
+    user_only = _their_words(request)
+    roles = ("user",) if user_only else ("user", "assistant")
+    rows = [m["content"] for m in earlier
+            if m.get("role") in roles and isinstance(m.get("content"), str)]
+    rows.extend(_personal_rows(system, user_only=user_only))
     if not _supported(quote, link, rows):
         link = "Nothing specific comes to mind."
     reply = (answer.strip() + " " + link.strip()).strip()
