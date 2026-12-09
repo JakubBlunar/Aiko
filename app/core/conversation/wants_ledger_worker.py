@@ -528,7 +528,7 @@ class WantsLedgerWorker:
             # shared rather than a source check here.
             if is_hers(entry):
                 out.append((
-                    f"say what you've been chewing on: {_clip(question)}",
+                    f"offer your take: {_clip(question)}",
                     "share",
                     "forward_curiosity",
                     f"fc:{ref}",
@@ -550,7 +550,7 @@ class WantsLedgerWorker:
         # 4. K85e -- active pursuits, as the ledger's standing ``share``
         # want. Phrased as an offer of the concrete thing rather than
         # the label, because "tell him about gardening" gets a topic
-        # announcement and "the bit of it that's on your mind" gets a
+        # announcement and a specific detail gets a
         # sentence with something in it.
         for concept in (self._active_pursuits() or [])[:_MAX_PURSUITS_PER_RUN]:
             label = str(getattr(concept, "label", "") or "").strip()
@@ -559,7 +559,7 @@ class WantsLedgerWorker:
                 continue
             out.append((
                 f"offer something of your own: {_clip(label)}"
-                " -- the part of it that's actually on your mind",
+                " -- pick one detail you care about",
                 "share",
                 "pursuit",
                 f"pursuit:{cid}",

@@ -657,7 +657,10 @@ class RenderTests(unittest.TestCase):
         )
         self.assertIn("THIS conversation", block)
         self.assertIn("ask about the garden", block)
-        self.assertIn("3 days", block)
+        self.assertNotIn("3 days", block)
+        # Waiting affects scheduling, never the apparent duration of a feeling.
+        self.assertEqual(block, wl.render_block(state, _NOW + timedelta(days=4),
+                                               user_display_name="Jacob"))
         self.assertNotIn("share the novel thing", block)
 
     def test_soft_band_caps_at_two(self) -> None:
@@ -1460,8 +1463,8 @@ class WantsProviderSlotTests(unittest.TestCase):
     dropped under ``aggressive=True`` alongside the seeds."""
 
     _CUE = (
-        "Something you've been wanting: ask Jacob about the garden -- "
-        "this has been on your mind for about 3 days."
+        "Something you've been wanting to raise THIS conversation. "
+        "Ask Jacob about the garden."
     )
 
     def _assemble(self, *, aggressive: bool = False, **providers):

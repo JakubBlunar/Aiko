@@ -101,9 +101,9 @@ def _draft_age_note(created_at: str | None) -> str:
     ):
         return ""
     return (
-        " (you first noticed this "
-        f"{timephrase.humanize_past(str(created_at), now)}, not just now -- "
-        "bring it up as something you've been sitting on)"
+        " (Timing context: you first noticed this "
+        f"{timephrase.humanize_past(str(created_at), now)}. "
+        "Mention when only if it matters. Go straight to the thought itself.)"
     )
 
 

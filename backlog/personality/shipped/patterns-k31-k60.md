@@ -764,6 +764,35 @@ A small kv_meta-backed store (`aiko.wants_ledger`, namespaced like K15/K27) of t
 
 ## K53. Initiative turns — deterministic floor-taking
 
+**9 Dec 2026 wording review.** Repeated introductions were audible even
+when the words changed. The persona, initiative and wants prompts now
+encourage going straight to the subject. Waiting time still affects
+selection. A stored cue's age gives timing context only. Floor timing,
+thread ownership and the option to add a thought later in a reply stay
+the same.
+
+Run `python -m scripts.cue_voice_replay --seed 71` and repeat with 97,
+then repeat both with `--fresh`. This uses the Git index for the two
+prompt excerpts and the checkout for the renderers. It exercises wording
+with supplied offers and consecutive fictional replies, without the live
+chat model, scheduler or a test of cue consumption.
+
+In the original local Qwen 9B run both seeds introduced the ferry
+choice by explaining they had been wondering about it. In the revised
+run both asked the choice without a waiting-time claim. Across the six
+main pier, ferry and drawing offers both seeds reached all three topics.
+The older clock control now includes the real forward-question rendering
+and handling section. One run skipped it, the other assumed a loud tick.
+Both gave the right interval when asked but invented circumstances.
+One repeated a transition across two replies. In six fresh offers after
+two scripted introductions, four reached the intended topic. One made
+up a day of deliberation. The same seed also varied across reruns.
+
+**Still open for ordinary use.** Check repeated introductions across
+consecutive initiatives, changes in uptake and unsupported backstory.
+Keep an eye on indirect questions being treated as established facts.
+These small trials don't establish an improvement rate in ordinary chat.
+
 The structural counter to the assistant prior, applying the proven tool-under-calling lesson (force the choice, don't ask more nicely) to conversational initiative: every N turns the prompt carries a one-turn directive — "This turn is yours. Still answer what {user} said — briefly — but don't stop there… Answering politely and asking a follow-up back is NOT enough this turn" — with content pulled from the strongest live K52 want when one exists, generic (open a topic / share unprompted / steer) otherwise.
 
 **Pure module** ([`initiative_director.py`](../../../app/core/conversation/initiative_director.py)): `compute_effective_period` modulates `initiative_base_period=8` by arc (casual_check_in / playful / silly −2) and relationship axes (closeness+comfort mean < 0.25 → +2, < −0.1 → +4, floor 3 — a new relationship earns less steering). `decide` walks the gates in order: **support/reflection arcs block outright** (even `force=True` respects this), K23 misattunement cooldown and K8 pending rupture suppress (pulling back and taking the floor are opposites), `initiative_warmup_turns=3` keeps turn 1 from being a floor-grab, a live K52 imperative defers AND resets the counter (the imperative IS this turn's floor-taking beat — prevents two consecutive grabs), and a user message >= `initiative_substantial_chars=240` defers **without** resetting (the escape hatch, mirroring the `respond_directly` escape-tool pattern — the directive fires on the next short turn). `InitiativeDirector` holds the two per-session ints; recreated on session switch and history wipe so warmup re-applies.

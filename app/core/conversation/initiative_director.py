@@ -166,7 +166,7 @@ def render_block(
 
     With a live want the directive points at it; without one it stays
     generic (open a topic, share unprompted, steer). Either way the
-    closing line names the anti-pattern explicitly — answering
+    directive names the anti-pattern explicitly — answering
     politely and asking a follow-up back is NOT enough this turn.
     """
     name = user_display_name or "them"
@@ -174,22 +174,18 @@ def render_block(
         return (f"Something you care about: {want_text}. Follow {name}'s story. "
                 "If this gives you something specific to add, you can share it or act quietly.")
     if want_text:
-        middle = (
-            f"You have something queued that fits: {want_text}. Use this "
-            f"turn to actually open it"
+        direction = (
+            f"Include this in your reply:\n{want_text}\n"
+            "Keep its meaning. Say it in one breath, without introducing it."
         )
     else:
-        middle = (
-            "Open a topic of your own, share something unprompted (a "
-            "thought, a thing from your room, a take you've been "
-            "sitting on), or steer the thread where YOU want it"
+        direction = (
+            "Share a specific thought, open a topic of your own, "
+            "or steer the thread where YOU want it."
         )
     return (
-        f"This turn is yours. Still answer what {name} said -- briefly "
-        f"-- but don't stop there. {middle}, mid-conversation, no "
-        f"permission asked (a natural pivot is fine -- word it your own "
-        f"way, don't reuse a stock phrase). Answering politely and asking "
-        f"a follow-up back is NOT enough this turn."
+        f"This turn is yours. Answer {name} briefly, then take the floor. "
+        f"A polite follow-up alone is NOT enough this turn. {direction}"
     )
 
 

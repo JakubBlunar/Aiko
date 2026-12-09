@@ -469,7 +469,11 @@ Two mechanisms, and they anchor against **different** timestamps:
   before it is ever frozen into a cue.
 - **At surface time**, `CuePoolMixin.take_pool_cue` appends a short
   "(you first noticed this yesterday)" once draft-to-surface lag exceeds
-  6h, anchored on the **row's own** `created_at`. This one is stamped
+  6h, anchored on the **row's own** `created_at`. This is timing context.
+  Mentioning it makes sense when the timing matters to the conversation.
+  Aiko can ask directly or share the detail itself, even in the middle of
+  a reply. A cue's age alone says nothing about how long she has actively
+  thought about it. This note is stamped
   onto a *copy*: post-turn consumption has to judge the text the producer
   actually wrote, so rewriting the stored row would corrupt the
   used/unused verdict described above.

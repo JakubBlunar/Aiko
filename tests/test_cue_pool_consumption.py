@@ -1100,6 +1100,9 @@ class DraftAgeDisclosureTests(_Fixture):
         row = self.host.take_pool_cue("interest_drift")
         self.assertIn("you first noticed this", row.text)
         self.assertIn("yesterday", row.text)
+        self.assertIn("only if it matters", row.text)
+        self.assertNotIn("sitting on", row.text)
+        self.assertEqual(self.store.get(cue_id).text, "cue")
 
     def test_a_fresh_cue_is_left_clean(self) -> None:
         self.store.add("interest_drift", "film photography", "cue")

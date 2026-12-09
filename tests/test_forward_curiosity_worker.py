@@ -333,7 +333,7 @@ class QuestionCueRenderTests(unittest.TestCase):
         # Older journal entries predate ``source_at``; they must still
         # render rather than blow up or lose their text.
         line = render_question_cue({"question": "how the move went today"})
-        self.assertEqual(line, "You've been wondering how the move went today.")
+        self.assertEqual(line, "Open question: how the move went today")
 
     def test_an_empty_question_renders_nothing(self) -> None:
         self.assertEqual(render_question_cue({"question": "  "}), "")
@@ -443,14 +443,16 @@ class SubjectSourceTests(unittest.TestCase):
             "source": "wondering",
         })
         self.assertIn("yours to say", line)
-        self.assertNotIn("You've been wondering", line)
+        self.assertIn("Cold brew tastes better on the second day.", line)
+        self.assertNotIn("chewing on", line)
+        self.assertNotIn("Open question:", line)
 
     def test_a_user_centred_entry_keeps_the_question_frame(self) -> None:
         line = render_question_cue({
             "question": "how the move went",
             "source": "future_plan",
         })
-        self.assertTrue(line.startswith("You've been wondering"))
+        self.assertEqual(line, "Open question: how the move went")
 
 
 class ConceptSourceTests(unittest.TestCase):

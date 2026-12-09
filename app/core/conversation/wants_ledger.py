@@ -489,7 +489,7 @@ _SUBSTANCE_TIERS: dict[str, int] = {
     "goal": TIER_ANCHORED,
     "pursuit": TIER_ANCHORED,
     # K87's predicate already split this source in the worker: an entry
-    # of *hers* becomes a ``share`` ("say what you've been chewing on")
+    # of *hers* becomes a ``share`` ("offer your take")
     # and one about him becomes an ``ask`` ("ask {name} ..."). The
     # worker's own comment calls the ask shape "an interview line under a
     # different label", so the two do not belong on the same tier.
@@ -628,24 +628,16 @@ def render_block(
             return (f"Something you've been wanting: {strongest.text}. "
                     "Weigh what has changed and where the conversation is going. "
                     "You can leave this in the background.")
-        days = age_days(strongest, now)
-        if days >= 2:
-            since = f"for about {int(round(days))} days"
-        elif days >= 1:
-            since = "since yesterday"
-        else:
-            since = "for a while now"
+        # The age of a ledger entry measures waiting, not continuous thought.
+        # Keep the prefix used by the session to open the corresponding thread.
         return (
-            f"Something you've been wanting: {strongest.text} -- this has "
-            f"been on your mind {since}. Bring it up THIS conversation; "
-            f"changing the subject to do it is allowed (pivot in your own "
-            f"words, not a stock phrase). Once you've raised it, it's off "
-            f"your mind -- don't force it mid-heavy-moment, but a normal "
-            f"lull counts."
+            f"Something you've been wanting to raise THIS conversation:\n{strongest.text}\n"
+            "At an ordinary pause, ask that question or share that thought directly "
+            "in your own words. Let it wait if they're hurting or mid-thought."
         )
     lines = [
         f"Things you've been wanting from a conversation with {name} "
-        f"(spend one when a lull lands -- don't wait for a perfect segue):"
+        "(pick one at a lull, in your own words):"
     ]
     for want in ranked[: max(1, soft_max)]:
         lines.append(f"- {want.text}")

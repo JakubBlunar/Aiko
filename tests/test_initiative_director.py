@@ -319,11 +319,13 @@ class RenderTests(unittest.TestCase):
         self.assertIn("This turn is yours", block)
         self.assertIn("ask Jacob about the garden", block)
         self.assertIn("NOT enough this turn", block)
+        self.assertNotIn("queued", block)
 
     def test_without_want_generic(self) -> None:
         block = idir.render_block(None, user_display_name="Jacob")
         self.assertIn("This turn is yours", block)
         self.assertIn("steer the thread", block)
+        self.assertNotIn("sitting on", block)
 
 
 class InitiativeProviderSlotTests(unittest.TestCase):

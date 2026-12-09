@@ -42,7 +42,7 @@ the concept's subject says it belongs to.
 The consumer is :meth:`InnerLifeProvidersMixin._render_forward_curiosity_block`,
 which on the first turn after a >= ``forward_curiosity_min_gap_hours``
 gap folds the newest unseen question into the prompt as one optional,
-casual "you've been wondering ..." line. This worker never speaks or
+casual check-in. This worker never speaks or
 fires a proactive nudge.
 
 Distinct from the existing curiosity systems: G3 ``IdleCuriosityWorker``
@@ -211,10 +211,8 @@ def render_question_cue(entry: dict[str, Any]) -> str:
     handling that used to trail this now arrives with the hoisted persona
     section, so it is only in the prompt on the turns the cue fires.
 
-    Entries of hers get a different line. "You've been wondering how the
-    interview went" reads as a prompt to ask; the same frame around a
-    subject of hers would too, and the whole point of the subject side is
-    that it is hers to offer rather than his to answer.
+    Distinguish a question about the other person from an idea of her
+    own without suggesting a spoken lead-in for either.
     """
     question = str(entry.get("question") or "").strip()
     if not question:
@@ -227,11 +225,11 @@ def render_question_cue(entry: dict[str, Any]) -> str:
     context = source_context(entry)
     if is_hers(entry):
         return (
-            f"Something of your own you've been chewing on: {question} "
+            f"Your own thought: {question} "
             "Offer it if there's room -- it's yours to say, not his to "
             "answer."
         ) + ("\n" + context if context else "")
-    return f"You've been wondering {question}." + ("\n" + context if context else "")
+    return f"Open question: {question}" + ("\n" + context if context else "")
 
 
 def source_context(entry: dict[str, Any]) -> str:

@@ -112,7 +112,7 @@ class PendingSlotTests(unittest.TestCase):
     def test_fires_and_clears_slot(self) -> None:
         host = _Host(questions=[_q()], pending_seconds=5 * 3600.0)
         out = host._render_forward_curiosity_block()
-        self.assertTrue(out.startswith("You've been wondering"))
+        self.assertTrue(out.startswith("Open question:"))
         self.assertIn("espresso", out)
         self.assertIsNone(host._pending_forward_curiosity_seconds)
         # Sets the gap-cue flag so nothing else surfaces this assembly.
@@ -156,7 +156,7 @@ class OneOfGuardTests(unittest.TestCase):
             gap_cue_surfaced=True,
         )
         out = host._render_forward_curiosity_block()
-        self.assertTrue(out.startswith("You've been wondering"))
+        self.assertTrue(out.startswith("Open question:"))
         # Force flag consumed.
         self.assertFalse(host.debug_overrides.peek("forward_curiosity_force_next"))
 
