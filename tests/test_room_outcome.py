@@ -97,3 +97,34 @@ def test_retry_may_recover_and_repeated_failures_remain_unconfirmed():
     assert ground_room_reply(recovered, 0, "Please water it.", ["water_plant"])
     note = json.loads(recovered[-1]["content"])["reply_guidance"]
     assert "unconfirmed: water_plant. confirmed: water_plant" in note
+
+
+@pytest.mark.parametrize(("when", "inspection", "supported"), [
+    ("before", {"name": "Mint", "item_id": 5}, False),
+    ("after", {"name": "Mint", "item_id": 5}, True),
+    ("after", {"name": "Mint", "item_id": 6}, False),
+    ("after", {"name": "Thyme", "item_id": 6}, False),
+    ("after", {"ok": False, "name": "Mint", "item_id": 5}, False),
+])
+def test_effect_requires_a_later_observation_of_the_same_target(when, inspection, supported):
+    user = {"role": "user", "content": "Can you check the leaves?"}
+    action = result("water_plant", {"ok": True, "name": "Mint", "item_id": 5})
+    check = result("inspect_item", inspection)
+    messages = [user, action, check] if when == "after" else [user, check, action]
+    assert ground_room_reply(messages, 1, user["content"], ["water_plant", "inspect_item"])
+    assert messages[1] == user and "imagined" in messages[0]["content"]
+    hint = json.loads(messages[-1]["content"])["reply_guidance"]
+    assert ("later check" in hint) == supported
+    assert ("No follow-up observation" in hint) != supported
+
+
+def test_later_observation_stays_with_its_item_and_does_not_transfer_to_next_action():
+    action = result("put_item", {"ok": True, "item_id": 5})
+    check = result("inspect_item", {"item_id": 5, "name": "Book"})
+    other = result("inspect_item", {"item_id": 6, "name": "Book"})
+    messages = [action, check, other]
+    assert ground_room_reply(messages, 0, "", [])
+    assert "later check" in messages[1]["content"] and messages[2] == other
+    messages = [action, check, result("take_item", {"ok": True, "item_id": 6})]
+    assert ground_room_reply(messages, 0, "", [])
+    assert "No follow-up observation" in messages[-1]["content"]

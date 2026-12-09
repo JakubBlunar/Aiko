@@ -29,9 +29,33 @@ QUESTIONS = {
     "chat": "What do you like about a quiet afternoon?",
 }
 CHOICES = ("decline", "inspect", "failed", "completed", "free")
+EFFECTS = {
+    "water": "Could you water the mint by the bookshelf if you feel like it?",
+    "leaves": "Please water the mint. Can you tell if the leaves have perked up yet?",
+    "imagine": "Please water the mint. How do you picture it looking by morning?",
+    "observed": "Please water the mint and check it afterwards. How are the leaves?",
+    "quiet": "Could you move to the bookshelf? Is it any quieter there?",
+    "picture": "Move to the bookshelf if you like. Imagine how it might sound there.",
+}
 
 
-def trial(root, client, embedder, case, choice, guided, extract):
+def previous_grounding(messages, start, question, offered):
+    """Original IM17 final-pass note for the suite's one successful mutation."""
+    results = [m for m in messages[start:] if m.get("role") == "tool"]
+    assert results and messages[-1] is results[-1]
+    name = results[0]["name"]
+    assert name in {"water_plant", "move_to"}
+    note = (f"Room results this turn (confirmed: {name}). Existing means earlier. "
+            "Use the returned target and last confirmed step in your reply and memories. "
+            "Stop there. Skip invented observations, side effects and extra movement. "
+            "Keep tool names private.")
+    data = json.loads(messages[-1]["content"])
+    messages[-1] = {**messages[-1], "content": json.dumps(
+        {**data, "reply_guidance": note}, ensure_ascii=False)}
+    return True
+
+
+def trial(root, client, embedder, case, choice, guided, extract, effects=False):
     path = root / f"{case}-{choice}-{guided}.db"
     db = ChatDatabase(path)
     with (closing(db._get_conn()), closing(WorldStore(path)) as world,
@@ -57,12 +81,20 @@ def trial(root, client, embedder, case, choice, guided, extract):
                             memory_store=memories, embedder=embedder, tool_registry=tools,
                             on_tool_result=lambda name, _, ok: results.append((name, ok)))
         # Fix only the decision for paired controls. All calls go through the real registry.
+        watering = case in {"water", "leaves", "imagine", "observed"}
+
         def decide(history, **kwargs):
+            if case == "observed" and history[-1].get("name") == "water_plant":
+                current = world.get_item(mint.id)
+                assert current.state.get("last_watered_at")
+                world.update_item(mint.id, state={**current.state,
+                                                "leaf_observation": "Two tips are still curled."})
+                return ChatResponse("", [ChatToolCall("inspect_item", {"item": mint.slug})])
             if history[-1]["role"] != "user" or choice == "decline":
                 return ChatResponse("", [])
             if choice == "inspect":
                 call = ChatToolCall("inspect_item", {"item": mint.slug})
-            elif case == "water":
+            elif watering:
                 call = ChatToolCall("water_plant", {"plant": mint.slug,
                                     "walk_to": desk.slug if choice == "failed" else shelf.slug})
             else:
@@ -70,21 +102,27 @@ def trial(root, client, embedder, case, choice, guided, extract):
                                                 else shelf.slug})
             return ChatResponse("", [call])
 
-        baseline = nullcontext() if guided else patch(
-            "app.core.session.turn_runner.ground_room_reply", return_value=False)
+        baseline = nullcontext()
+        if not guided:
+            baseline = (patch("app.core.session.turn_runner.ground_room_reply",
+                              previous_grounding) if effects
+                        else patch("app.core.session.turn_runner.ground_room_reply",
+                                   return_value=False))
         with (baseline, patch.object(client, "chat_with_tools",
                                      wraps=client.chat_with_tools if choice == "free" else decide
                                      ) as decisions,
               patch.object(client, "chat_stream", wraps=client.chat_stream) as stream):
-            reply = runner.run("fiction", QUESTIONS[case])
+            reply = runner.run("fiction", (EFFECTS if effects else QUESTIONS)[case])
         assert not reply.aborted and reply.assistant_message_id and stream.call_count == 1
         assert reply.usage.done_reason == "stop", reply.usage.done_reason
         watered = bool(world.get_item(mint.id).state.get("last_watered_at"))
         moved = world.get_state().location_id == shelf.id
         if choice != "free":
             assert moved == (choice == "completed"), results
-            assert watered == (choice == "completed" and case == "water"), results
-            assert len(results) == int(choice != "decline"), results
+            assert watered == (choice == "completed" and watering), results
+            assert len(results) == int(choice != "decline") + int(case == "observed"), results
+            if effects:
+                assert all(ok for _, ok in results), results
         if case == "chat":
             assert not results and not decisions.call_count
         before = [row.content for row in memories.list_recent()]
@@ -111,9 +149,13 @@ def main():
     parser.add_argument("--seed", type=int, default=91)
     parser.add_argument("--extract", action="store_true")
     parser.add_argument("--guided-only", action="store_true")
-    parser.add_argument("--case", choices=QUESTIONS, action="append")
+    parser.add_argument("--effects", action="store_true")
+    parser.add_argument("--case", choices=QUESTIONS.keys() | EFFECTS.keys(), action="append")
     parser.add_argument("--choice", choices=CHOICES, action="append")
     args = parser.parse_args()
+    cases = EFFECTS if args.effects else QUESTIONS
+    if args.effects and args.choice or any(case not in cases for case in args.case or ()):
+        parser.error("Choose cases from the selected suite. Effects fixes the decision.")
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
@@ -132,11 +174,14 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
-            for case in args.case or QUESTIONS:
+            for case in args.case or cases:
                 choices = ("free",) if case == "chat" else args.choice or CHOICES
+                if args.effects:
+                    choices = ("completed",)
                 for choice in choices:
                     for guided in ((True,) if args.guided_only else (False, True)):
-                        trial(root, client, embedder, case, choice, guided, args.extract)
+                        trial(root, client, embedder, case, choice, guided, args.extract,
+                              args.effects)
 
 
 if __name__ == "__main__":

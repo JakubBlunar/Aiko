@@ -471,6 +471,23 @@ anchors her to the starting spot. The final free rerun reached the desk and
 watered once. With the no-action and inspection decisions held fixed, all
 four final controls kept the requested action in the future.
 
+**Follow-up · action versus effect.** Run `python -m scripts.room_outcome_replay
+--effects --seed 137 --extract` for paired local Qwen 9B trials. Six fictional
+turns hold the successful decision fixed and compare the earlier IM17 wording
+with explicit evidence limits. Watering supplies no leaf observation. In the
+positive control the harness injects two curled tips between watering and a
+real inspection. A movement control checks whether reaching a spot proves it
+sounds quieter. Both subjects also have invitations to imagine an outcome.
+
+The earlier guidance sometimes asserted fresher leaves or a quieter room.
+After refinement, both seeds 91 and 137 kept the mint's recovery open, used
+the specific inspected detail and marked imagined outcomes. Seed 91 still
+assumed the leaves were already green and fresh inside one comparison.
+Seed 137 described one completed watering as a plan. The six guided seed 91
+extractor runs stored no rows, so they show no leaked effects but cannot
+establish positive retention. Keep checking tense and sensory comparisons
+in ordinary use.
+
 ## Turn-based initiative across activities
 
 [Architecture review and ranked follow-ups](../reviews/turn-based-initiative-2026-12-09.md)

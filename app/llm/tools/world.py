@@ -539,6 +539,7 @@ class InspectItemTool:
             else None
         )
         out = _format_item(item, resolve=getattr(store, "get_item", None))
+        out["item_id"] = item.id
         out["location"] = loc.name if loc is not None else None
         if item.location_id is None:
             out["location"] = "carried"
@@ -707,6 +708,7 @@ class ConsumeItemTool:
         return json.dumps(
             {
                 "ok": True,
+                "item_id": item.id,
                 "ate": result["consumed"],
                 "remaining": int(snap.get("quantity", 0)),
                 "name": item.name,
@@ -851,6 +853,7 @@ class WaterPlantTool:
         return json.dumps(
             {
                 "ok": True,
+                "item_id": item.id,
                 "name": item.name,
                 **({"moved_to": moved_to} if moved_to else {}),
                 "stage": str((updated.state or {}).get("stage", "")),
@@ -965,6 +968,7 @@ class PlantSeedTool:
         return json.dumps(
             {
                 "ok": True,
+                "item_id": new_plant["id"],
                 "planted": fact["display_name"],
                 "where": loc.name,
                 "stage": "sprout",

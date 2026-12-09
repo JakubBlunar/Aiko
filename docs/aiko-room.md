@@ -545,6 +545,13 @@ choice, callbacks and stored user text intact. There is no additional model
 call. The guidance also applies to inline memories and leaves the model
 free to decline, wait or change the subject.
 
+On a confirmed change the reply also gets a brief distinction between
+the recorded action and any later effect. A subsequent successful
+`inspect_item` for the same item ID can supply an observation. An earlier
+inspection or a different item with the same name cannot. The model may
+express a hope or imagine a possible outcome. The action alone establishes
+neither improvement nor lack of change. This uses the existing reply call.
+
 ### How item names are resolved
 
 Every item-taking tool goes through `WorldStore.find_item`, and it has to

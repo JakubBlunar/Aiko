@@ -71,6 +71,7 @@ class TakeItemTool:
         return json.dumps(
             {
                 "ok": True,
+                "item_id": taken.id,
                 "holding": taken.name,
                 "kind": taken.kind,
                 "slots_used": len(held),
@@ -146,6 +147,7 @@ class PutItemTool:
         return json.dumps(
             {
                 "ok": True,
+                "item_id": placed.id,
                 "item": placed.name,
                 "where": loc.name if loc is not None else "carried",
             },

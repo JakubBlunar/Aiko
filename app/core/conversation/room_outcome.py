@@ -44,7 +44,7 @@ def _outcome(name, data):
     return "confirmed" if confirmed else "unconfirmed"
 
 
-def _guidance(question, offered, outcomes):
+def _guidance(question, offered, outcomes, *, later_read=False):
     if not outcomes:
         if not _INVITATION.search(question) or not _CHANGES.intersection(offered or ()):
             return ""
@@ -57,16 +57,24 @@ def _guidance(question, offered, outcomes):
                 "I am still at my last confirmed spot.")
         return note + (" I haven't tried again." if len(outcomes["unconfirmed"]) == 1 else "")
     facts = [f"{kind}: {', '.join(sorted(names))}" for kind, names in outcomes.items()]
-    return ("Room results this turn (" + ". ".join(facts) + "). Existing means earlier. "
-            "Use the returned target and last confirmed step in your reply and memories. "
-            "Stop there. Skip invented observations, side effects and extra movement. "
-            "Keep tool names private.")
+    summary = "Room results this turn (" + ". ".join(facts) + "). Existing means earlier. "
+    if "confirmed" not in outcomes:
+        return summary + "No new completion is confirmed. Keep tool names private."
+    boundary = ("Use only the later check's exact observations about that target. "
+                "Leave its overall condition and the cause open." if later_read else
+                "No follow-up observation. I can't tell yet whether anything looks, sounds "
+                "or feels different.")
+    return (summary + "Report the action briefly in past tense. " + boundary +
+            " If you add an image or prediction, introduce it as imagination or hope "
+            "before the detail. Keep that distinction in memory. Keep tool names private.")
 
 
 def ground_room_reply(messages, start, question, offered):
     """Keep the original dispatch results intact for listeners and subsequent decisions."""
     outcomes = {}
     last_result = None
+    later_read = None
+    target = None
     for index in range(start, len(messages)):
         msg = messages[index]
         name = msg.get("name")
@@ -81,13 +89,30 @@ def ground_room_reply(messages, start, question, offered):
         outcome = _outcome(name, data)
         if outcome != "inspection":
             outcomes.setdefault(outcome, []).append(name)
-    note = _guidance(question, offered, outcomes)
+            later_read = None
+            target = data if outcome == "confirmed" else None
+        elif (target and name == "inspect_item" and isinstance(data, dict)
+              and not data.get("error") and data.get("ok") is not False
+              and type(data.get("item_id")) is int and data["item_id"] == target.get("item_id")):
+            later_read = index, data
+    note = _guidance(question, offered, outcomes, later_read=later_read is not None)
     if not note:
         return False
     if last_result:
-        index, data = last_result
+        index, data = later_read or last_result
+        if "confirmed" in outcomes and (data.get("moved_to") or data.get("arrived")):
+            note += (" I moved there myself. This records my location. "
+                     "It tells me nothing about a change in the surroundings.")
         body = json.dumps({**data, "reply_guidance": note}, ensure_ascii=False)
         messages[index] = {**messages[index], "content": body}
+        if "confirmed" in outcomes and start and messages[start - 1].get("role") == "user":
+            evidence = ("Quote only the specific observation from the later check."
+                        if later_read else "No later observation is available. Both change "
+                        "and lack of change are unknown.")
+            messages.insert(start - 1, {"role": "system", "content": (
+                "Answer in one or two sentences. Distinguish the confirmed action from any "
+                "after-effect. " + evidence + " Mark anything imagined as such, including "
+                "in stage directions.")})
         return True
     if start and messages[start - 1].get("role") == "user":
         messages.insert(start - 1, {"role": "system", "content": note})
