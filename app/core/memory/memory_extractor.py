@@ -61,6 +61,7 @@ from app.core.infra import timephrase
 from app.core.proactive.worker_prompt_budget import (
     pack_worker_prompt, report_worker_prompt,
 )
+from app.core.memory.item_reference import prepare_item_references
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.request_wording import immediate_changes, prepare_changes
 
@@ -724,6 +725,7 @@ class MemoryExtractor:
         # allowance before the candidate that cites its correction.
         if changes:
             candidates = prepare_changes(candidates, changes)
+        candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
         historical_ids = set()
         for cand in candidates:
             # Rejected proposals do not spend the write allowance and hide a
@@ -787,6 +789,8 @@ class MemoryExtractor:
                     == [admission.source_message_id]):
                 continue
             if "claim_fidelity" in admission.metadata:
+                if "item_context" in cand:
+                    admission.metadata["claim_fidelity"]["sources"].append(cand["item_context"])
                 cand["event_time"] = admission.metadata["claim_fidelity"]["event_time"]
             if cand.get("contextual_relation") is not None:
                 from app.core.memory.memory_relations import admit_relation

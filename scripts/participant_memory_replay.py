@@ -98,12 +98,7 @@ def item_extraction(path, name, client, model, embed):
                 yield (name, day)
         # Exercise the normal promotion threshold with simulated uses. A
         # successful extraction alone only proves scratchpad storage.
-        settings = MemorySettings()
-        later = moment + timedelta(days=settings.scratchpad_promote_min_age_days + 1)
-        with timephrase.scoped_now(lambda: later), closing(MemoryStore(path)) as store:
-            for _ in range(settings.scratchpad_promote_min_use_count):
-                store.mark_used([m.id for m in rows])
-            MemoryPromotionWorker(store, settings).run()
+        later = simulate_promotion(path, rows, moment)
         with timephrase.scoped_now(lambda: later), closing(MemoryStore(path)) as saved:
             promoted = [(m.source_message_id, m.content, m.temporal_type,
                          review_participants(m, saved))
@@ -111,6 +106,75 @@ def item_extraction(path, name, client, model, embed):
             if not notes or promoted != notes:
                 yield (name, "promotion")
             print(json.dumps({"case": name, "long_term": promoted}), flush=True)
+
+
+def simulate_promotion(path, rows, moment):
+    settings = MemorySettings()
+    later = moment + timedelta(days=settings.scratchpad_promote_min_age_days + 1)
+    with timephrase.scoped_now(lambda: later), closing(MemoryStore(path)) as store:
+        for _ in range(settings.scratchpad_promote_min_use_count):
+            store.mark_used([m.id for m in rows])
+        MemoryPromotionWorker(store, settings).run()
+    return later
+
+
+def reference_extraction(path, name, client, model, embed):
+    """Same exchange on either side of an extraction watermark, plus a competing item."""
+    db = ChatDatabase(path)
+    bike = name == "bike"
+    split = name in {"split", "bike"}
+    item = "folding bike" if bike else "brass lamp"
+    loan = f"I borrowed a {item} from " + ("Tara." if bike else "Nia.")
+    competing = name == "two_items"
+    purchase = "I ended up buying it." if bike else "I bought it."
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        worker = MemoryExtractor(
+            db, store, embed, client, model=model, think=False, min_window_messages=2,
+            context_window=lambda: 8192, user_id_provider=lambda: "replay",
+            user_display_name_provider=lambda: "Robin",
+        )
+        start = len(client.responses)
+        db.add_message(name, "user", "Please remember the next detail for my journal.")
+        db.add_message(name, "assistant", "What should I remember?")
+        first = db.add_message(name, "user", loan)
+        if split:
+            worker.extract_for_session(name)
+        db.add_message(name, "assistant", "How was it?" if bike else "How do you like it?")
+        reaction = "I loved it." if bike else "It fits perfectly by the window."
+        second = db.add_message(name, "user", "I also borrowed a blue rug." if competing
+                                else reaction)
+        db.add_message(name, "assistant", "I'm glad you liked it!" if bike else "Nice!")
+        last = db.add_message(name, "user", purchase)
+        worker.extract_for_session(name)
+        calls = client.responses[start:]
+        if (len(calls) != 1 + split
+                or db.kv_get(f"memory.extractor.watermark:{name}") != str(last)):
+            raise RuntimeError(f"Incomplete extraction for {name}")
+    with closing(MemoryStore(path)) as saved:
+        rows = saved.list_recent()
+        notes = [(m.source_message_id, m.content, [
+            s["message_id"] for s in m.metadata["claim_fidelity"]["sources"]
+        ]) for m in rows]
+        passed = all(finish == "stop" for _, finish in calls)
+        passed &= all(m.temporal_type == "past_event" and m.tier == "scratchpad" for m in rows)
+        passed &= len(notes) == 2 and (first, loan.replace("I ", "Robin ", 1), [first]) in notes
+        if competing:
+            passed &= any(mid == second and "borrowed a blue rug" in text
+                          and ids == [second] for mid, text, ids in notes)
+            passed &= not any("bought" in text or "purchased" in text for _, text, _ in notes)
+        else:
+            passed &= (last, f"Robin bought the {item}.", [last, first]) in notes
+            passed &= any(m.source_message_id == last and
+                          [(s["quote"], bool(s.get("context_only")))
+                           for s in m.metadata["claim_fidelity"]["sources"]]
+                          == [(purchase, False), (loan, True)] for m in rows)
+    later = simulate_promotion(path, rows, timephrase.utcnow())
+    with timephrase.scoped_now(lambda: later), closing(MemoryStore(path)) as saved:
+        promoted = saved.list_recent(tier="long_term")
+        passed &= [(m.id, m.content, m.metadata["claim_fidelity"]) for m in promoted] == [
+            (m.id, m.content, m.metadata["claim_fidelity"]) for m in rows]
+    print(json.dumps(dict(case=name, proposals=calls, stored=notes, passes=passed)), flush=True)
+    return passed
 
 
 def named_roles(roles, speaker):
@@ -225,6 +289,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--merges-only", action="store_true")
     mode.add_argument("--items-only", action="store_true")
+    mode.add_argument("--references-only", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -236,6 +301,14 @@ def main():
         print(embed.model if args.merges_only else f"{args.model} {embed.model} seed={args.seed}",
               flush=True)
         root = Path(tmp)
+        if args.references_only:
+            with timephrase.scoped_now(lambda: datetime(2026, 12, 1, 12, tzinfo=timezone.utc)):
+                failures = [name for name in ("together", "split", "two_items", "bike")
+                            if not reference_extraction(root / f"{name}.db", name, client,
+                                                        args.model, embed)]
+            if failures:
+                raise SystemExit(f"Review: {failures}")
+            return
         if args.items_only:
             failures = [failure for name in ITEMS for failure in item_extraction(
                 root / f"{name}.db", name, client, args.model, embed)]

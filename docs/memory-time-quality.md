@@ -226,12 +226,25 @@ Neither establishes ownership. A later purchase can coexist with a
 prior loan or sighting. The merge check also distinguishes different
 sources, beneficiaries and stated locations.
 
+For a short follow-up such as “I bought it”, the worker looks back up
+to eight messages in the same session, using only text offered in that
+extraction. It needs one supported earlier encounter and a continuous
+exchange of short reactions or acknowledgements. A competing item or an
+unrecognized intervening turn leaves the purchase unassigned. A proposal
+citing both reports can produce two past events within the usual write
+limit. A loan from an earlier extraction is context only and isn't written
+again. The purchase cites the new action first and keeps the earlier
+message as evidence for the item alone. It doesn't inherit a seller or
+event date. A change to either message invalidates the link at recall.
+
 The usual scratchpad and promotion rules still apply. The model decides
 what matters enough to propose. Complex reports outside these short
 English forms keep the ordinary extraction and evidence checks.
 `python -m scripts.participant_memory_replay --items-only` checks the
 saved wording, role spans and separate events with an isolated local
 worker, then simulates use and elapsed time for the promotion worker.
+Use `--references-only` for delayed purchases, including an extraction
+between the loan and purchase and a two-item ambiguity check.
 
 The observer runs after ordinary admission, for a single literal citation of
 a whole short message with a reported basis. It recognizes a limited set of

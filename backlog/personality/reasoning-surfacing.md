@@ -349,6 +349,21 @@ They test preservation, not how often casual mentions earn promotion.
 The separate merge replay still retained the nickname-as-actor pair
 in both arms. The item changes did not address that earlier limitation.
 
+**9 Dec delayed purchase follow-up.** In the original lamp replay the
+worker combined two events in a single batch. Across batches it saved a
+named purchase supported only by “I bought it.” With a competing rug it
+guessed the rug. The [memory guide](../../docs/memory-time-quality.md)
+describes the bounded reference check and its limits.
+
+Run `python -m scripts.participant_memory_replay --references-only --seed 71`
+and repeat at seed 97. Local Qwen 9B and Qwen3 embedding 0.6B passed
+8/8 fictional cases after reopening SQLite and after simulated promotion.
+Both lamp schedules and “I ended up buying it” for a folding bike kept
+the loan and purchase distinct, with both messages behind the purchase.
+The competing case retained both loans and assigned no purchase.
+These journal requests exercise extraction and retention. Spontaneous
+recall in conversation and longer topic changes remain untested.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

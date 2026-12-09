@@ -143,10 +143,22 @@ def observation_context(memory):
     )
 
 
+def reference_sources_current(meta, store):
+    """A resolved pronoun depends on the earlier wording as well as the new report."""
+    fidelity = meta.get("claim_fidelity") or {}
+    sources = fidelity.get("sources") if isinstance(fidelity, dict) else None
+    if isinstance(sources, list) and any(
+            isinstance(s, dict) and s.get("context_only") for s in sources):
+        return receipt_sources_current(fidelity, store)
+    return True
+
+
 def earlier_observation_current(memory, store):
     """Before recalling an earlier qualifier, recheck both ends of the receipt."""
     meta = getattr(memory, "metadata", None) or {}
     if not receipt_sources_current(meta.get("memory_repair"), store):
+        return False
+    if not reference_sources_current(meta, store):
         return False
     value = meta.get("observation")
     if not isinstance(value, dict) or value.get("earlier_context") is not True:

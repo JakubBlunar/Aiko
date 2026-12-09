@@ -9,6 +9,7 @@ from app.core.infra import timephrase
 from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
 from app.core.memory.participant_observation import participant_words
+from app.core.memory.observation_receipts import reference_sources_current
 
 
 STALE_REPORT = object()
@@ -123,6 +124,8 @@ def has_report_receipt(memory):
 def recalled_report(memory, store):
     """None keeps the ordinary rendering. A changed source withholds the old hit."""
     meta = getattr(memory, "metadata", None) or {}
+    if not reference_sources_current(meta, store):
+        return STALE_REPORT
     if (getattr(memory, "kind", "") not in {"event", "fact", "self", "self_tagged"}
             or meta.get("content_versions") or meta.get("follow_through")
             or meta.get("contextual_relation") or meta.get("pursuit_evidence")
