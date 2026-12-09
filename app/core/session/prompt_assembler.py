@@ -59,7 +59,7 @@ from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guida
 from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.clock_reading import check_clock
 from app.core.conversation.shared_game import shared_game
-from app.core.conversation.action_status import garden_status
+from app.core.conversation.action_status import GardenReceipt, garden_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
 from app.core.conversation.lookup_request import (
@@ -4031,7 +4031,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         prior_assistant = (history_msgs[-1].content if history_msgs and
                            history_msgs[-1].role == "assistant" else "")
         if world_block and not practical.guidance and not pursuit_guidance:
-            practical = garden_status(user_text, self._db)
+            practical = garden_status(user_text, self._db, session_key, current_user_message_id)
             practical_kind = "garden_status"
         if not practical.guidance and not pursuit_guidance:
             practical = shared_game(user_text, prior_assistant, self._db)
@@ -4518,6 +4518,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             ) if (attempt and current_reply_guidance in (LOOKUP_GUIDANCE, CURRENT_REPLY_GUIDANCE)
                   and asks_for_report_only(user_text or "")) else None,
             practical_reply_kind=practical_reply_kind,
+            garden_receipt=(isinstance(practical, GardenReceipt)
+                            and current_reply_guidance == practical.guidance
+                            and practical.guidance in system_prompt),
             opinion_guidance=(opinion_guidance if opinion_guidance in OPINION_CONTRACTS else ""),
             album_sources=(album_reply_sources(media_context_block)
                           if media_context_block and album_reply_guidance(media_context_block)

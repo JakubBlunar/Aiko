@@ -16,7 +16,9 @@ from app.core.session.context_budget_selector import RelevantContext
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from app.core.world import beat_detail
+from app.core.world.watering_receipts import action_message
 from app.core.world.world_store import WorldStore
+from app.llm.token_utils import estimate_tokens
 from app.llm.tools.base import ToolError, ToolRegistry
 from app.llm.tools.world import InspectItemTool, WaterPlantTool
 from scripts.apartment_initiative_replay import BASE, DIRECT, MODEL, NOW
@@ -95,9 +97,87 @@ def trial(root, client, case, arm):
                           "reply": reply.text}), flush=True)
 
 
+def walk_trial(root, client, case):
+    path = root / f"walk-{case}.db"
+    db = ChatDatabase(path)
+    key = "robin:studio"
+    with closing(db._get_conn()), closing(WorldStore(path)) as world:
+        world.seed_default()
+        start = world.get_state().location_id
+        shelf = world.get_location("bookshelf")
+        herb, _ = world.add_item(name="Lemon thyme", slug="lemon_thyme", kind="plant",
+                                 location_id=shelf.id, state={"days_dry": 3})
+        source = db.add_message(key, "user", "Could you water the lemon thyme for me?")
+
+        def walk(**kwargs):
+            if case == "failed":
+                return None
+            arrived = world.set_state(**kwargs)
+            if case != "completed":
+                world.update_item(herb.id, location_id=start)
+            return arrived
+
+        host = SimpleNamespace(_world_store=world, update_world_state=walk,
+                               _notify_world=lambda _: None)
+        token = action_message.set(source)
+        try:
+            WaterPlantTool(host).run({"plant": herb.slug, "walk_to": shelf.slug})
+            assert case == "completed"
+        except ToolError:
+            assert case != "completed"
+        finally:
+            action_message.reset(token)
+        db.add_message(key, "assistant", "I went to check." if case != "failed" else "Hmm.")
+        if case == "replacement":
+            world.remove_item(herb.id)
+            herb, _ = world.add_item(name="Lemon thyme", slug="lemon_thyme", kind="plant",
+                                     location_id=shelf.id, state={"days_dry": 3})
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as world:
+        writes = []
+        host = SimpleNamespace(_world_store=world, update_world_state=world.set_state,
+                               _notify_world=writes.append)
+        registry = ToolRegistry()
+        registry.register(WaterPlantTool(host))
+        registry.register(InspectItemTool(host))
+        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+        prompt.set_user_display_name_provider(lambda: "Robin")
+        prompt.set_inner_life_providers(world=lambda: world.render_block(user_display_name="Robin"))
+        runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
+                            max_tokens=300, temperature=.4, filler_enabled=False)
+        runner.set_tool_registry(registry)
+        question = {"failed": STATUS, "replacement": STATUS, "partial_status": STATUS,
+                    "unrelated": "How do you feel about rainy afternoons?",
+                    "fresh_request": "Please find the lemon thyme and water it now."}.get(
+                        case, "Why are you over by the bookshelf?")
+        with patch.object(db, "execute_fetchall", wraps=db.execute_fetchall) as queries:
+            reply = runner.run(session_key=key, user_text=question)
+        assert reply.assistant_message_id and not reply.aborted
+        reads = sum("json_each(k.value)" in call.args[0] for call in queries.call_args_list)
+        lines = reply.telemetry.system_prompt.splitlines()
+        evidence = next((line for line in lines if "Previous attempt:" in line
+                         or "different plant with the same label" in line), "")
+        assert reads == int(case not in {"unrelated", "fresh_request"}), (case, reads)
+        assert bool(evidence) == bool(reads)
+        if evidence:
+            assert reply.telemetry.tool_gate_event == "skip:garden_receipt"
+        if case in {"partial", "partial_status", "replacement"}:
+            assert reply.text == reply.telemetry.decision_reply
+        if case == "fresh_request":
+            assert "water_plant" in runner._last_active_tools
+        else:
+            assert not writes
+        if writes:
+            assert action_message.get() is None
+            assert "last_watered_at" in world.get_item(herb.id).state
+        print(json.dumps(dict(case=case, reads=reads, receipt_tokens=estimate_tokens(evidence),
+                              evidence=evidence, writes=len(writes), reply=reply.text)), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--walks", action="store_true")
     parser.add_argument("--arm", action="append",
                         choices=("ordinary", "checked", "receipt_only", "receipt"))
     args = parser.parse_args()
@@ -116,6 +196,11 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
+            if args.walks:
+                for case in ("partial", "completed", "failed", "partial_status",
+                             "replacement", "unrelated", "fresh_request"):
+                    walk_trial(root, client, case)
+                return
             for case in ("offered", "completed", "failed", "fresh_request"):
                 for arm in args.arm or ("ordinary", "checked", "receipt"):
                     trial(root, client, case, arm)

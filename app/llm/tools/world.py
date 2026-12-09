@@ -47,6 +47,7 @@ from typing import Any, TYPE_CHECKING
 
 from app.llm.tools.base import ToolError, ToolSchema
 from app.core.infra import timephrase
+from app.core.world.watering_receipts import checkpoint
 
 
 if TYPE_CHECKING:
@@ -798,14 +799,32 @@ class WaterPlantTool:
                     f"water_plant: {item.name} is at {loc.name} and wasn't watered. "
                     f"If you choose to walk over and water it, use {call}"
                 )
+        prior = checkpoint(store, item, target, "started")
+        if prior:
+            if prior["item"] != item.id:
+                raise ToolError("water_plant: the target changed since this request.")
+            if prior["step"] == "watered":
+                return json.dumps({"ok": True, "name": item.name, "already_applied": True})
+            reached = " You reached the spot." if prior.get("location") else ""
+            raise ToolError(f"water_plant: already attempted this turn.{reached} "
+                            "Watering was not confirmed. No new action taken.")
+        if not reachable:
             if self._session.update_world_state(location_id=loc.id) is None:
+                checkpoint(store, item, target, "move_failed")
                 raise ToolError("water_plant: move failed. The plant wasn't watered.")
             moved_to = loc.slug
+            arrived = store.get_state()
+            if arrived.location_id != loc.id:
+                raise ToolError("water_plant: arrival unconfirmed. The plant wasn't watered.")
+            checkpoint(store, item, target, "arrived", arrived=arrived)
         try:
             if moved_to is not None:
                 current = store.find_item(item.slug, kinds=("plant",))
                 if (current is None or current.id != item.id or current.location_id != loc.id
                         or not _within_reach(store, current)):
+                    relocated = (current is not None and current.id == item.id
+                                 and current.location_id != loc.id)
+                    checkpoint(store, item, target, "relocated" if relocated else "unreachable")
                     raise ToolError(
                         f"water_plant: moved to {moved_to}, but the plant is out of reach."
                     )
@@ -821,6 +840,7 @@ class WaterPlantTool:
         if updated is None:
             prefix = f"moved to {moved_to}, but " if moved_to else ""
             raise ToolError(f"water_plant: {prefix}failed to water {item.name}")
+        checkpoint(store, item, target, "watered")
         self._session._notify_world({"item": updated.to_dict()})
         return json.dumps(
             {

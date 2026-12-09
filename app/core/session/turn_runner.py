@@ -43,6 +43,7 @@ from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
 from app.llm.search.turn_receipts import SearchReceipts, active_searches
 from app.core.conversation.lookup_request import asks_for_lookup, lookup_report
 from app.core.conversation.action_status import previous_garden_action
+from app.core.world.watering_receipts import action_message
 from app.core.session.prompt_assembler import (
     PromptAssembler,
     PromptTelemetry,
@@ -797,6 +798,8 @@ class TurnRunner:
         if not fixed_reply and self._tool_registry is not None and len(self._tool_registry) > 0:
             decision_reason = (telemetry.concepts_surfaced.get("reason", "")
                                if telemetry.decision_reply else "")
+            if getattr(telemetry, "garden_receipt", False) is True:
+                decision_reason = "garden_receipt"
             gate_decision = self._gate_tool_pass(cleaned_user, messages,
                                                  decision_reason=decision_reason)
             telemetry.tool_gate_event = gate_decision.as_event()
@@ -819,6 +822,8 @@ class TurnRunner:
                     if previous_action in available:
                         allow = available - {previous_action}
                         strict = True
+                source_token = action_message.set(
+                    None if session_key.endswith(":noremember") else outcome.user_message_id)
                 try:
                     tool_usage = self._maybe_run_tool_pass(
                         messages, stop_requested=stop_requested, allow=allow,
@@ -831,6 +836,8 @@ class TurnRunner:
                 except Exception:
                     tool_usage.cached_tokens = None
                     log.exception("tool pre-pass failed; falling back to plain stream")
+                finally:
+                    action_message.reset(source_token)
                 telemetry.tool_pass_ms = round(
                     (time.monotonic() - tool_pass_t0) * 1000.0, 2,
                 )
@@ -1593,11 +1600,11 @@ class TurnRunner:
         quo).
         """
         self._tool_gate_turns += 1
-        if decision_reason == "decision_unresolved":
-            # The user just declined our archived decision clarification. A
-            # lookup here would reopen it and replace the acknowledgement.
+        if decision_reason in {"decision_unresolved", "garden_receipt"}:
+            # A fresh lookup would reopen a declined clarification or substitute
+            # a plant's present condition for the outcome of an earlier action.
             self._tool_gate_force_next = False
-            decision = GateDecision(run=False, reason="decision_unresolved")
+            decision = GateDecision(run=False, reason=decision_reason)
             self._tool_gate_last = decision
             return decision
         if not self._tool_pass_gate_enabled:

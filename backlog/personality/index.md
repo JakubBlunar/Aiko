@@ -664,9 +664,11 @@ latest measured delays, completed checks and storage counts.
 - [IM13](immersion.md#im13-lend-each-other-something-from-the-apartment) — **implemented for pencil sets**.
   An accepted loan changes which supplies Aiko can use while sketching.
 - [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **implemented pilot**. A print dries between visits and signing remains optional.
-- [IM15](immersion.md#im15-remember-where-an-action-stopped) — **open**. Recall which step of a room action succeeded before it stopped.
+- [IM15](immersion.md#im15-remember-where-an-action-stopped) — **implemented pilot**. Recall where watering stopped and recognize a resend.
 - [IM16](immersion.md#im16-choose-between-two-uses-of-the-same-thing) — **open**. Decide between two real projects competing for the last available supply.
   A print can dry while Aiko does something else. Signing it remains her choice.
+
+- [IM17](immersion.md#im17-distinguish-an-intended-action-from-a-completed-one) — **open**. Check claimed completion against execution on fresh invitations.
 
 ### Live mode: remaining runtime work
 

@@ -515,6 +515,21 @@ exact, unambiguous plant name in view, the reply can use the recorded watering
 time. Watering through chat, an idle activity or a garden visit records Aiko
 as the actor. A historical timestamp without an actor supports the time alone.
 
+Chat watering also saves up to 64 attempts in `home_actions.watering.v1`.
+The original user message ID and exact plant ID bind a retry to its attempt.
+A reservation precedes the first movement or watering. Arrival and the outcome
+are recorded separately. An interrupted attempt can therefore leave watering
+unconfirmed. Resending that message while the receipt is retained cannot repeat
+the watering. A fresh request has its own ID. Private no-memory turns skip
+these receipts, and resetting home life clears them.
+
+An immediate standalone question about that watering or why Aiko walked there
+can use one receipt read in the existing T6 answer guidance. A location question
+also needs the same room state and a matching destination. A resolved receipt
+skips the tool pass. The practical-answer path supplies the answer directly
+when the plant was confirmed elsewhere on arrival or an unverified replacement
+has the earlier slug. A new invitation leaves tools available.
+
 When a chat tool call fails, the next model pass receives `{"ok": false, "error": "..."}`.
 The error describes the outcome, including any completed movement, so Aiko can
 choose a corrected call if a tool round remains or explain what happened.

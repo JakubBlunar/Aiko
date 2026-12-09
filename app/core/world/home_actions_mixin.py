@@ -36,8 +36,17 @@ def _actions(items, locations, room, at, conn):
             + print_actions(active, locations, room, at))
 
 RECEIPTS_KEY = "home_actions.receipts.v1"
+WATERING_KEY = "home_actions.watering.v1"
 SEED_KEY = "home_actions.drinks_seed.v1"
 RECEIPT_LIMIT = 64
+
+
+def save_receipts(conn, key, receipts, at):
+    conn.execute(
+        "INSERT INTO kv_meta (key,value,updated_at) VALUES (?,?,?) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        (key, json.dumps(receipts[-RECEIPT_LIMIT:]), at.isoformat()),
+    )
 
 
 class HomeActionsMixin:
@@ -247,13 +256,7 @@ class HomeActionsMixin:
                     "created_item_ids": created_ids,
                     "drawing_sha256": drawing_hash(parsed_drawing) if parsed_drawing else None,
                 }
-                conn.execute(
-                    "INSERT INTO kv_meta (key,value,updated_at) VALUES (?,?,?) "
-                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value, "
-                    "updated_at=excluded.updated_at",
-                    (RECEIPTS_KEY, json.dumps((receipts + [receipt])[-RECEIPT_LIMIT:]),
-                     at.isoformat()),
-                )
+                save_receipts(conn, RECEIPTS_KEY, receipts + [receipt], at)
                 trace_store = getattr(self, "idle_life_store", None)
                 if trace_store is not None:
                     run = current_run()
@@ -340,8 +343,8 @@ class HomeActionsMixin:
         from app.core.world.home_lifecycle_mixin import LIFECYCLE_SEED_KEY
         from app.core.world.home_sketchbook_mixin import PRINT_SEED_KEY, SKETCH_SEED_KEY
 
-        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?)",
-                     (SEED_KEY, RECEIPTS_KEY, BATHROOM_SEED_KEY, LIFECYCLE_SEED_KEY,
+        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?,?)",
+                     (SEED_KEY, RECEIPTS_KEY, WATERING_KEY, BATHROOM_SEED_KEY, LIFECYCLE_SEED_KEY,
                       SKETCH_SEED_KEY, PRINT_SEED_KEY))
         conn.commit()
         self.ensure_home_drinks()

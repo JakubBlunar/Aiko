@@ -1030,6 +1030,7 @@ class PromptTelemetry:
     concept_shadow: Any = field(default=None, repr=False)
     decision_reply: str = field(default="", repr=False)
     practical_reply_kind: str = ""
+    garden_receipt: bool = False
     opinion_guidance: str = field(default="", repr=False)
     album_sources: tuple[str, ...] = field(default=(), repr=False)
     lookup_sources: tuple[tuple[str, str], ...] | None = field(default=None, repr=False)

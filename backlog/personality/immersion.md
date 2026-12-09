@@ -390,7 +390,7 @@ checks the separate hanging and signing memories.
 
 ## IM15. Remember where an action stopped
 
-**Open, first prototype.** Aiko walks to the shelf to water a plant. Someone
+**Implemented pilot, 2026-12-09.** Aiko walks to the shelf to water a plant. Someone
 moved the pot, so she reached the shelf and the watering failed. When Robin
 asks why she is over there, both parts matter. She can answer and leave the
 pot alone, or respond to a new invitation to look for it.
@@ -403,6 +403,20 @@ turn, restart, and replace the item with one of the same name. The readback
 must preserve the last confirmed step, avoid a second write and leave any new
 item's history open. This extends the garden status check to partial execution.
 Look up a receipt only for the referenced action. Measure reads and T6 tokens.
+
+Run `python -m scripts.apartment_action_followup_replay --walks` with seeds
+71 and 91. Each trial executes a controlled tool attempt, reopens a fictional
+room and runs the normal next turn. All ten status and location follow-ups
+across both runs used one receipt read, 35–61 estimated T6 tokens and zero
+new writes. Unrelated chat and new invitations used zero receipt reads.
+The normal resend test uses a scripted tool decision and the original message
+ID. It confirms one write across a resend and a second for a new request.
+
+The model sometimes invented a reason for the walk or credited the wrong plant.
+Confirmed relocation and same-slug replacement therefore use direct factual
+answers. Other outcomes use guidance. The failed walk at seed 91 still drew
+an invented garden destination. Keep the scope to the next turn and chat
+watering while evaluating how to convey other actions.
 
 ## IM16. Choose between two uses of the same thing
 
@@ -419,6 +433,16 @@ free clips and a clip used by someone else before execution. Verify the
 number of prints and occupied clips after the turn, and whether a later
 explanation fits her actual choice. Test the allocation and stale token
 locally first. Only an eligible choice should incur a model decision.
+
+## IM17. Distinguish an intended action from a completed one
+
+**Open, replay first.** In IM15's fresh request, seed 71 watered once.
+Seed 91 described finishing with zero writes. Compare a declined action,
+inspection alone, a failed call, and a successful change using the same
+invitation. Check the streamed reply, the actual item and any subsequent
+memory. Try giving the reply the outcome of the tool pass when it matters.
+Keep a genuine choice to decline or wait and measure extra calls on ordinary
+conversation. Include another kind of room action before broadening the rule.
 
 ## Turn-based initiative across activities
 
