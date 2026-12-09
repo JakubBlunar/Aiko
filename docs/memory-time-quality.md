@@ -215,6 +215,24 @@ notebook to Jules,” the five spans capture “I,” “handed,” “notebook,
 and “Jules.” Ownership here means the possessive wording in that report.
 The source role supplies the perspective for “I,” “my,” and “your.”
 
+For short first-person reports of seeing, trying on, borrowing, renting
+or buying an item, the extractor can keep the reported event even when
+the item's owner is unknown. Once a single reported citation passes
+admission and covers the item in a supported whole-message action, the
+worker uses the speaker's action wording and checks the resulting past
+event again. It quotes “for myself” in the speaker's own voice. A name
+after “from” records the source, a name after “for” the beneficiary.
+Neither establishes ownership. A later purchase can coexist with a
+prior loan or sighting. The merge check also distinguishes different
+sources, beneficiaries and stated locations.
+
+The usual scratchpad and promotion rules still apply. The model decides
+what matters enough to propose. Complex reports outside these short
+English forms keep the ordinary extraction and evidence checks.
+`python -m scripts.participant_memory_replay --items-only` checks the
+saved wording, role spans and separate events with an isolated local
+worker, then simulates use and elapsed time for the promotion worker.
+
 The observer runs after ordinary admission, for a single literal citation of
 a whole short message with a reported basis. It recognizes a limited set of
 direct English active and passive actions. It can retain the action and item

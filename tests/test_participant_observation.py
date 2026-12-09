@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from app.core.infra.chat_database import ChatDatabase
-from app.core.memory.memory_admission import admit_memory
+from app.core.memory.memory_admission import admit_memory, admit_source_note
 from app.core.memory.memory_integrity import compatible_memories
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.participant_observation import review_participants
@@ -53,6 +53,16 @@ def capture(db, sentence, *, speaker="user", quote=None, content=None, basis="re
     ('“I repaired your compass.”', {}),
     ("Robin packed my compass and my folder.", {}),
     ("Robin sent her mine.", {}),
+    ("I saw a box of sea glass.", dict(actor="I", action="saw", item="box of sea glass")),
+    ("I borrowed a lamp from Ana.", dict(actor="I", action="borrowed", item="lamp",
+                                         origin="Ana")),
+    ("I tried on a linen jacket.", dict(actor="I", action="tried on", item="linen jacket")),
+    ("I bought a key for Liv.", dict(actor="I", action="bought", item="key", beneficiary="Liv")),
+    ("I saw a bike at the market.", dict(actor="I", action="saw", item="bike", place="market")),
+    ("I almost bought the lamp.", {}),
+    ("I saw a lamp and bought it.", {}),
+    ("I saw a lamp I might buy.", {}),
+    ("I saw a friend of mine.", {}),
 ])
 def test_direct_roles_keep_only_source_spans(storage, sentence, expected):
     db, store = storage
@@ -61,6 +71,47 @@ def test_direct_roles_keep_only_source_spans(storage, sentence, expected):
     assert review_participants(row, store) == expected
     assert ("participant_observation" in meta) == bool(expected)
     assert recall_context(row) == ""
+
+
+@pytest.mark.parametrize(("report", "citation", "proposal", "expected"), [
+    ("I spotted a blue bicycle at the market.", "a blue bicycle", "Robin owns a blue bicycle.",
+     "Robin spotted a blue bicycle at the market."),
+    ("I borrowed a lamp from Nia.", "I borrowed a lamp", "Robin has Nia's lamp.",
+     "Robin borrowed a lamp from Nia."),
+    ("I rented a canoe.", "I rented a canoe.", "Robin bought a canoe.", "Robin rented a canoe."),
+    ("I bought a coat for myself.", "I bought a coat for myself.", "Robin saw a coat.",
+     'Robin said: "I bought a coat for myself."'),
+    ("I bought a kite for Mira.", "I bought a kite for Mira.", "Robin owns a kite.",
+     "Robin bought a kite for Mira."),
+])
+def test_extractor_retains_action_when_proposed_owner_is_unsupported(
+        storage, report, citation, proposal, expected):
+    db, store = storage
+    mid = db.add_message("scene", "user", report)
+    candidate, decision = admit_source_note(
+        {"content": proposal, "kind": "fact", "temporal_type": "durable",
+         "evidence": [{"message_id": mid, "quote": citation}], "supersedes_memory_id": 45},
+        [db.get_message_row(mid)], session_key="scene", writer="extractor", user_name="Robin")
+    assert decision.accepted and candidate["content"] == expected
+    assert (candidate["kind"], candidate["temporal_type"]) == ("event", "past_event")
+    assert decision.metadata["admission"]["supersedes_memory_id"] is None
+    assert decision.metadata["claim_fidelity"]["sources"][0]["quote"] == report
+    fields = review_participants(SimpleNamespace(metadata=decision.metadata), store)
+    assert fields and "owner" not in fields
+
+
+def test_item_report_cannot_restore_stale_time_or_fabricate_a_citation(storage):
+    db, _ = storage
+    sentence = "I saw a lamp yesterday."
+    mid = db.add_message("scene", "user", sentence)
+    for quote, expected in ((sentence, True), ("I bought a lamp.", False)):
+        candidate, result = admit_source_note(
+            {"content": "Robin saw a lamp.", "kind": "event",
+             "evidence": [{"message_id": mid, "quote": quote}]},
+            [db.get_message_row(mid)], session_key="scene", writer="extractor", user_name="Robin")
+        assert result.accepted is expected
+        assert "yesterday" not in candidate["content"]
+        assert "participant_observation" not in result.metadata
 
 
 def test_role_observation_uses_speakers_words_even_when_summary_swaps_them(storage):
@@ -128,6 +179,12 @@ def save_report(db, store, sentence, *, wording=None, force=False):
     ("I lent my lamp to Jennifer (also called Jen).", "I lent my lamp to Jen.", 1),
     ("I lent my lamp to Jen.", "I lent my lamp to Jennifer (also called Jen).", 2),
     ("Kit packed my backpack.", "My backpack was packed by Kit.", 1),
+    ("I saw a lamp.", "I bought a lamp.", 2),
+    ("I borrowed a lamp from Mia.", "I bought a lamp from Mia.", 2),
+    ("I borrowed a lamp from Mia.", "I borrowed a lamp from Lia.", 2),
+    ("I bought a lamp for Mia.", "I bought a lamp for Lia.", 2),
+    ("I saw a lamp at the market.", "I saw a lamp at the fair.", 2),
+    ("I rented a lamp from Mia.", "I rented a lamp from Mia.", 1),
     ("I lent my lamp to Kim.", "I returned my lamp to Kim.", 2),
 ])
 def test_role_check_even_when_generated_notes_and_vectors_are_identical(storage,

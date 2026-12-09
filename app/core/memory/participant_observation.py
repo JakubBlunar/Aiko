@@ -35,8 +35,38 @@ _NON_ITEM = frozenset(
     "again too already once twice yesterday today tomorrow here there own".split()
 )
 
+# Keep the action distinct from a possessive. A person named after "from"
+# may be a lender or seller, and a purchase need not establish current title.
+_ENCOUNTER = re.compile(
+    r"(?P<actor>I) (?P<action>saw|spotted|noticed|tried on|borrowed|rented|bought|purchased) "
+    r"(?:an?|the|some) (?P<item>[a-z][a-z-]*(?: [a-z][a-z-]*){0,5}?)"
+    rf"(?: from (?P<origin>{_NAME}))?(?: for (?P<beneficiary>myself|{_NAME}))?"
+    r"(?: at (?:the |a |an )?(?P<place>[a-z-]+(?: [a-z-]+){0,2}))?"
+)
+_NOT_ITEM = (_NON_ITEM - {"of"}) | _OPEN_REF | {"my", "your", "me", "myself", "last", "ago"}
+
+
+def item_action(quote):
+    """Only direct, single-action reports. Leave ambiguous modifiers unparsed."""
+    if len(quote) > 240:
+        return {}
+    match = _ENCOUNTER.fullmatch(quote.strip().rstrip(".!").rstrip())
+    if not match or _NOT_ITEM.intersection(match["item"].split()):
+        return {}
+    if match["place"] and _NON_ITEM.intersection(match["place"].split()):
+        return {}
+    if match["origin"] and match["action"] not in {"borrowed", "rented", "bought", "purchased"}:
+        return {}
+    if match["beneficiary"] and match["action"] not in {"bought", "purchased"}:
+        return {}
+    start = len(quote) - len(quote.lstrip())
+    return {role: [start + match.start(role), start + match.end(role)]
+            for role, value in match.groupdict().items() if value}
+
 
 def _fields(quote):
+    if action := item_action(quote):
+        return action
     sentence = quote.strip().rstrip(".!").rstrip()
     match = _ACTIVE.fullmatch(sentence) or _PASSIVE_FRAME.fullmatch(sentence)
     if (match is None or match["item"].casefold() in _OPEN_REF
@@ -176,12 +206,12 @@ def participants_allow_merge(first, second, *, keep_first=False):
     if any(_OPEN_REF.intersection(re.findall(r"\w+", s["quote"].casefold()))
            for s in (left, right)):
         return False
-    if x.keys() != y.keys() or x["item"] != y["item"]:
+    if x.keys() != y.keys() or x["item"] != y["item"] or x.get("place") != y.get("place"):
         return False
     verbs = {x["action"], y["action"]}
     if len(verbs) > 1 and verbs != {"gave", "given"}:
         return False
-    for role in ("actor", "owner", "recipient"):
+    for role in ("actor", "owner", "recipient", "origin", "beneficiary"):
         if role in x:
             names = _references(x[role].casefold(), left)
             others = _references(y[role].casefold(), right)

@@ -46,6 +46,9 @@ class RecalledReport:
         if self.roles:
             item = self.roles["item"]
             for role in ("actor", "owner"):
+                if role == "owner" and self.roles["action"] in {"bought", "purchased"}:
+                    # Preserve the purchase without inventing continued ownership.
+                    continue
                 value = self.roles.get(role)
                 if not value:
                     lines.append(f"I can't identify who owned the {item} from those words."

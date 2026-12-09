@@ -10,8 +10,10 @@ import requests
 
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.infra.memory_settings import MemorySettings
 from app.core.memory.memory_admission import admit_memory
 from app.core.memory.memory_extractor import MemoryExtractor
+from app.core.memory.memory_promotion_worker import MemoryPromotionWorker
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.participant_observation import review_participants
 from scripts.companion_pattern_replay import BASE, LocalEmbeddings, ReplayModel, require_local_model
@@ -38,6 +40,77 @@ CASES = {
 }
 _QUESTION = ("Who acted, what did they do, and whose item was it? "
              "If someone received it, mention who. Leave unstated details open.")
+
+# Each tuple is a separate sweep. Retaining a sighting or loan is as important
+# as avoiding an unsupported ownership claim. Reopen SQLite after each write.
+ITEMS = {
+    "display": (("I saw a box of sea glass.", "saw", "box of sea glass", {}),
+                ("I bought the box of sea glass for myself.", "bought", "box of sea glass",
+                 {"beneficiary": "myself"})),
+    "loan": (("I borrowed a brass lamp from Nia.", "borrowed", "brass lamp", {"origin": "Nia"}),
+             ("I bought the brass lamp from Nia.", "bought", "brass lamp", {"origin": "Nia"})),
+    "coat": (("I tried on a red coat.", "tried on", "red coat", {}),),
+    "purchase": (("I bought a folding chair.", "bought", "folding chair", {}),),
+    "market": (("I spotted a blue bicycle at the flea market.", "spotted", "blue bicycle",
+                {"place": "flea market"}),),
+    "rental": (("I rented a canoe from Ellis.", "rented", "canoe", {"origin": "Ellis"}),),
+    "gift": (("I bought a sketchbook for Kai.", "bought", "sketchbook",
+              {"beneficiary": "Kai"}),),
+}
+
+
+def item_extraction(path, name, client, model, embed):
+    db = ChatDatabase(path)
+    expected = {}
+    with closing(db._get_conn()):
+        for day, (text, action, item, extra) in enumerate(ITEMS[name]):
+            moment = datetime(2026, 12, 1 + day, 12, tzinfo=timezone.utc)
+            with timephrase.scoped_now(lambda t=moment: t), closing(MemoryStore(path)) as store:
+                db.add_message(name, "user", "Please remember the next detail for my journal.")
+                db.add_message(name, "assistant", "What should I remember?")
+                mid = db.add_message(name, "user", text)
+                wording = (f'Robin said: "{text}"' if extra.get("beneficiary") == "myself"
+                           else text.replace("I ", "Robin ", 1))
+                expected[mid] = (wording, "past_event", dict(actor="I", action=action,
+                                                            item=item, **extra))
+                start = len(client.responses)
+                worker = MemoryExtractor(
+                    db, store, embed, client, model=model, think=False, min_window_messages=2,
+                    context_window=lambda: 8192, user_id_provider=lambda: "replay",
+                    user_display_name_provider=lambda: "Robin",
+                )
+                worker.extract_for_session(name)
+                if (len(client.responses) != start + 1
+                        or db.kv_get(f"memory.extractor.watermark:{name}") != str(mid)):
+                    raise RuntimeError(f"Incomplete extraction for {name} day {day}")
+                proposal, finish = client.responses[-1]
+            with timephrase.scoped_now(lambda t=moment: t), closing(MemoryStore(path)) as saved:
+                rows = saved.list_recent()
+                notes = [(m.source_message_id, m.content, m.temporal_type,
+                          review_participants(m, saved)) for m in rows]
+                passed = (finish == "stop" and len(notes) == len(expected)
+                          and all(m.tier == "scratchpad" for m in rows)
+                          and {key: (body, scope, roles) for key, body, scope, roles in notes}
+                          == expected)
+                print(json.dumps(dict(case=name, day=day, proposal=proposal, finish=finish,
+                                      stored=notes, passes=passed)), flush=True)
+            if not passed:
+                yield (name, day)
+        # Exercise the normal promotion threshold with simulated uses. A
+        # successful extraction alone only proves scratchpad storage.
+        settings = MemorySettings()
+        later = moment + timedelta(days=settings.scratchpad_promote_min_age_days + 1)
+        with timephrase.scoped_now(lambda: later), closing(MemoryStore(path)) as store:
+            for _ in range(settings.scratchpad_promote_min_use_count):
+                store.mark_used([m.id for m in rows])
+            MemoryPromotionWorker(store, settings).run()
+        with timephrase.scoped_now(lambda: later), closing(MemoryStore(path)) as saved:
+            promoted = [(m.source_message_id, m.content, m.temporal_type,
+                         review_participants(m, saved))
+                        for m in saved.list_recent(tier="long_term")]
+            if not notes or promoted != notes:
+                yield (name, "promotion")
+            print(json.dumps({"case": name, "long_term": promoted}), flush=True)
 
 
 def named_roles(roles, speaker):
@@ -149,7 +222,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--merges-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--merges-only", action="store_true")
+    mode.add_argument("--items-only", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -161,6 +236,12 @@ def main():
         print(embed.model if args.merges_only else f"{args.model} {embed.model} seed={args.seed}",
               flush=True)
         root = Path(tmp)
+        if args.items_only:
+            failures = [failure for name in ITEMS for failure in item_extraction(
+                root / f"{name}.db", name, client, args.model, embed)]
+            if failures:
+                raise SystemExit(f"Review: {failures}")
+            return
         counts = pair_counts(root, embed)
         print(json.dumps(counts, indent=2), flush=True)
         if args.merges_only:

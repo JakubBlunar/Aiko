@@ -88,6 +88,28 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         admission.metadata["request_change"] = {"earlier": earlier.id, "replacement": later.id}
     if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":
         from app.core.memory.claim_fidelity import unsupported_ownership_mixup
+        from app.core.memory.participant_observation import item_action
+
+        # A compact, fully cited item report can be retained verbatim without
+        # accepting a paraphrase that turns a sighting or loan into ownership.
+        # Re-admit the actual stored wording so its identity and tier agree.
+        evidence = admission.metadata["admission"]["evidence"]
+        if len(evidence) == 1 and not pair and candidate.get("basis", "reported") == "reported":
+            source = next(row for row in rows if row.id == admission.source_message_id)
+            report = source.content.strip()
+            spans = item_action(report)
+            if spans and report[slice(*spans["item"])] in evidence[0]["quote"]:
+                content = (f'{user_name} said: "{report}"' if "myself" in report
+                           else user_name + report[1:])
+                candidate = {**candidate, "kind": "event", "temporal_type": "past_event",
+                             "content": content,
+                             "evidence": [{"message_id": source.id, "quote": report}],
+                             "supersedes_memory_id": None}
+                return candidate, admit_memory(
+                    candidate, rows, session_key=session_key, writer=writer,
+                    proposal_message_id=proposal_message_id, context_rows=context_rows,
+                    lookup_turn=lookup_turn,
+                )
 
         if unsupported_ownership_mixup(candidate["content"], user_name,
                                       admission.metadata["admission"]["evidence"], rows):

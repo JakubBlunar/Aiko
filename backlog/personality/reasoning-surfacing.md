@@ -329,6 +329,26 @@ the same turn, including a named third-party owner. These fictional
 replays check replies and their stored text. They don't test long-term
 extraction or resolve conflicting ownership records.
 
+**9 Dec item extraction follow-up.** The original six fictional
+extractions retained the event verbs but had no structured participant
+spans. One paraphrase assigned an unsupported gender to the buyer.
+The [memory guide](../../docs/memory-time-quality.md) describes the
+bounded source check. Run
+`python -m scripts.participant_memory_replay --items-only --seed 71`
+and repeat at seed 97. Inspect proposals and
+reopened SQLite rows separately. The two-day cases cover seeing then
+buying the same box and borrowing then buying the same lamp. Controls
+cover trying on a coat, an ordinary purchase, a sighting at a market,
+a rental and a purchase for another person.
+
+Local Qwen 9B with Qwen3 embedding 0.6B retained all nine events on
+each seed. All 18 saved notes matched their source, action and expected
+participants after reopening SQLite and again after promotion. The
+fixtures ask for a journal entry, then simulate uses and elapsed time.
+They test preservation, not how often casual mentions earn promotion.
+The separate merge replay still retained the nickname-as-actor pair
+in both arms. The item changes did not address that earlier limitation.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

@@ -44,6 +44,22 @@ def test_recalled_report_time_focus(question, expected):
     assert report_time_focus(question) == expected
 
 
+@pytest.mark.parametrize(("quote", "open_owner"), [
+    ("I borrowed a lamp from Nia.", True),
+    ("I spotted a lamp at the market.", True),
+    ("I bought a lamp for myself.", False),
+    ("I purchased a lamp for Nia.", False),
+])
+def test_item_report_recall_keeps_the_purchase_and_distinguishes_the_lender(
+        records, quote, open_owner):
+    db, store = records
+    row = seed(db, store, "lamp", quote, "Robin mentioned a lamp.", None)
+    text = recalled_report(row, store).render("Robin", "")
+    assert quote in text and "Robin performed the action." in text
+    assert ("can't identify who owned" in text) is open_owner
+    assert "Nia owned" not in text and "Robin owned" not in text
+
+
 def test_recalled_report_normal_retrieval_and_fast_lookup(records):
     db, store = records
     row = seed(db, store, "bag", "I repaired her bag.", "Robin repaired Aiko's bag.", None)
