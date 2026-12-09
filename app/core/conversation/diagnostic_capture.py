@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass, replace
 import json
 import re
 
-from app.core.conversation.check_choice import EVIDENCE_ONLY, check_options
+from app.core.conversation.check_choice import SAMPLE_QUESTION, repeat_result, selected_check
 from app.core.conversation.conversation_situation import (
     ACTIVE, MAX_EVIDENCE_IDS, _extract_json_object, starts_detour, state_age_seconds,
 )
@@ -95,6 +95,16 @@ def changed_test_condition(question, observation):
     from app.core.conversation.implicit_need import unquoted_text
 
     text = unquoted_text(observation).casefold()
+    trial = SAMPLE_QUESTION.fullmatch(question)
+    if trial:
+        kept, swapped = map(re.escape, trial.groups()[:2])
+        if re.search(
+            rf"\b(?:changed|swapped|switched|replaced) (?:only |both |also )?"
+            rf"(?:(?:the |my )?{kept}|both|everything)\b|"
+            rf"\b(?:kept|used) (?:the )?same {swapped}\b", text,
+        ):
+            return True
+        return _changed_item(kept, text)
     # A report may give the result in a later sentence. Keep the scope of
     # the performed check; a subsequent test of the original can supersede it.
     return any(_changed_item(re.escape(noun.casefold()), text) for noun in required)
@@ -182,6 +192,10 @@ class DiagnosticCapture:
         if self.recap:
             self.notes["suspended"] = False
         elif self.report:
+            observed = repeat_result(self.notes["next_check"]["text"], self.report["text"])
+            if observed is not None:
+                yes = self.notes["causal_check"]["expects_yes"]
+                selected = yes if observed == 0 else 1 - yes
             if selected is None and verdict != "inconclusive":
                 return raw
             # An explicit change to a required test condition takes priority
@@ -268,20 +282,19 @@ def diagnostic_capture(rows, previous):
     last = rows[-1]
     if previous and last.id <= previous.source_message_id:
         return None
-    if (len(rows) >= 2 and rows[-2].role == "user" and last.role == "assistant"
-            and not EVIDENCE_ONLY.search(rows[-2].content)):
+    if len(rows) >= 2 and rows[-2].role == "user" and last.role == "assistant":
         goal = rows[-2]
-        for option in check_options(goal.content).values():
-            if last.content.strip() == option.reply():
-                notes = {"question": _note(goal.content, goal),
-                         "next_check": _note(option.question, last),
-                         "hypotheses": [_note(c.capitalize(), last)
-                                        for c in (option.yes, option.no)],
-                         "decision_check": {"if_yes": option.yes + " fits better",
-                                            "if_no": option.no + " fits better"},
-                         "causal_check": {"assumptions": list(option.predictions),
-                                          "expects_yes": 0, "result_applies": False}}
-                return DiagnosticCapture(notes, {goal.id, last.id}, "", explicit=True)
+        option = selected_check(goal.content, last.content.strip())
+        if option:
+            notes = {"question": _note(goal.content, goal),
+                     "next_check": _note(option.question, last),
+                     "hypotheses": [_note(c.capitalize(), last)
+                                    for c in (option.yes, option.no)],
+                     "decision_check": {"if_yes": option.yes + " fits better",
+                                        "if_no": option.no + " fits better"},
+                     "causal_check": {"assumptions": list(option.predictions),
+                                      "expects_yes": 0, "result_applies": False}}
+            return DiagnosticCapture(notes, {goal.id, last.id}, "", explicit=True)
     proposal = proposed_test(last.content) if last.role in {"user", "assistant"} else None
     if proposal is None:
         return None

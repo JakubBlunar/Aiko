@@ -11,7 +11,7 @@ import requests
 
 from app.core.conversation.conversation_situation import ConversationSituationStore
 from app.core.conversation.conversation_situation_worker import ConversationSituationWorker
-from app.core.conversation.check_choice import CHECK_CHOICE, check_options, check_reply
+from app.core.conversation.check_choice import CHECK_CHOICE, check_reply, selected_check
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_store import MemoryStore
@@ -35,6 +35,16 @@ class ReplaySession(requests.Session):
 
 
 CASES = {
+    "brush": ("How could I work out whether the flecks are coming from the brush or "
+              "the paint?", "invent a small paint sample"),
+    "pen": ("How can I tell if the streaks are caused by my pen or the paper?",
+            "invent a repeatable mark with just one input changed"),
+    "font": ("How can I tell whether the missing accents are due to the text editor or "
+             "the font, without changing the text editor?", "try a fresh font on accented text"),
+    "stamp": ("What single check would tell me if the gaps are caused by the ink pad or "
+              "the stamp, without replacing the ink pad?", "vary only the stamp"),
+    "no_trial": ("How can I tell whether the streaks are caused by my pen or the paper, "
+                 "with no further tests?", "leave it open"),
     "poster": ("How can I tell whether my slow poster preview is caused by network delay "
                "or local rendering?", "compare the same preview with the network bypassed"),
     "audio": ("How can I tell if the clicks on my calls are coming from the microphone "
@@ -47,6 +57,12 @@ CASES = {
     "image": ("What single check would tell me if my slow image preview is due to "
               "local rendering or the network, without opening the image?",
               "compare transfer alone or abstain"),
+}
+SAMPLES = {
+    "brush": ("brush", "paint", "flecks"),
+    "pen": ("pen", "paper", "streaks"),
+    "font": ("font", "text editor", "missing accents"),
+    "stamp": ("stamp", "ink pad", "gaps"),
 }
 OBSERVATIONS = {
     "offline": ("The same file still opens slowly offline in the same viewer.",
@@ -89,11 +105,15 @@ def trial(root, client, embedder, case, guided, outcome=None):
                                              judgment_shadow_enabled=False)
         baseline = nullcontext() if guided else patch(
             "app.core.session.prompt_assembler.check_options", return_value={})
-        with indexed_history(root / "index", host, memories, embedder), baseline:
+        ordinary = nullcontext() if guided else patch(
+            "app.core.session.prompt_assembler.repeat_trial", return_value=None)
+        with indexed_history(root / "index", host, memories, embedder), baseline, ordinary:
             with patch("app.core.conversation.opinion_read.check_reply",
                        wraps=check_reply) as reading:
                 result = runner.run(session_key=host.session_key, user_text=question)
-            assert result.assistant_message_id and not result.aborted
+            if result.aborted or not result.assistant_message_id:
+                return dict(case=case, guided=guided, reply=None, passed=False,
+                            reason="incomplete first turn", finish=result.usage.done_reason)
             summary = dict(case=case, expected=expected, guided=guided, reply=result.text,
                            proposal=reading.call_args.args[0] if reading.called else None,
                            hint=CHECK_CHOICE in result.telemetry.system_prompt,
@@ -105,13 +125,34 @@ def trial(root, client, embedder, case, guided, outcome=None):
                            paired=bool(notes and notes.causal_check),
                            observed=bool(notes and notes.check_result))
             if outcome:
-                key = (summary["proposal"] or {}).get("check")
-                option = check_options(question).get(key)
+                proposal = summary["proposal"] or {}
+                key = proposal.get("check")
+                option = selected_check(question, result.text)
                 if not option or not notes or not notes.causal_check:
                     return {**summary, "passed": False, "reason": "missing proposal or record"}
                 assert notes.next_check.evidence_message_ids == (result.assistant_message_id,)
                 assert not notes.check_result and notes.decision_check.answer is None
-                report = OBSERVATIONS[key][("yes", "no", "changed").index(outcome)]
+                if case in SAMPLES:
+                    first, second, symptom = SAMPLES[case]
+                    changed = proposal["change"]
+                    assert changed in (first, second)
+                    if case in {"font", "stamp"}:
+                        assert changed == first
+                    kept = first if changed == second else second
+                    assert option.yes == "the " + kept and option.no == "the " + changed
+                    setup = f"I changed only the {changed} and kept the same {kept}."
+                    report = {"yes": f"{setup} I still see the {symptom}.",
+                              "no": f"{setup} The {symptom} are gone.",
+                              "changed": f"I used a different {kept} too. The {symptom} are gone."
+                              }[outcome]
+                    if case == "brush":
+                        report = {
+                            "yes": f"Same {kept}, new {changed}. The flecks remain.",
+                            "no": f"With a different {changed}, the flecks disappeared.",
+                            "changed": "I changed both. The flecks disappeared.",
+                        }[outcome]
+                else:
+                    report = OBSERVATIONS[key][("yes", "no", "changed").index(outcome)]
                 follow = runner.run(session_key=host.session_key,
                                     user_text=report + " What does that tell us?")
                 saved = worker.run(host.session_key)

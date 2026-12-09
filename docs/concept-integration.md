@@ -590,11 +590,22 @@ offline or check the transfer alone. For noise she can suggest a local
 recording or a known good spare on the same call. The menu excludes
 recognized unavailable methods. An evidence-only request gets no menu.
 
+For a visible symptom with two named drawing materials or digital inputs,
+Aiko can invent the sample and choose which input to swap. For example,
+she might suggest drawing one line with the same pen on different paper.
+The question always asks whether the symptom **persists**. Persistence
+favors the unchanged input and disappearance favors the replaced one.
+Neither establishes causation. A named input the user wants to keep is
+excluded from the choice. A declined or invalid proposal leaves both open.
+
 This uses the existing turn-local reply guidance and opinion reading.
 Each option keeps its question, predicted outcomes and direction together.
 When the exact offered reply follows its source question, the situation
 worker can bind both predictions to that assistant message. Only a later
-user report can supply a result. Nothing runs on the user's device. Other
+user report can supply a result. For generated samples, the reply and
+observer share a narrow reader for complete reports of the swap and the
+symptom. Other wording still goes through the comparison readers. Changing
+both inputs can make the observation inconclusive. Nothing runs on the user's device. Other
 subjects and unrecognized phrasing continue through ordinary conversation.
 
 For explicit two-way tests, the observer binds the user's causal question, the

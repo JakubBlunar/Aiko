@@ -736,6 +736,32 @@ and no more tests allowed, Aiko explained that both stages contribute to
 the total. The observer rejected that turn's successor field, so this is
 reply evidence only. A poster color preference stayed in ordinary chat.
 
+**9 Dec generated samples.** Aiko can now choose one input and invent
+the sample for a repeatable comparison. The app derives both predictions
+from the swap. Early replays pulled in an unrelated print job, proposed
+changing pressure and reversed two reports of a disappearing symptom.
+The proposal now describes only the action and sample. The turn and
+observer share the same reading of explicit swap and symptom reports.
+An invalid sample leaves the question open.
+
+Run `python -m scripts.check_choice_replay --case pen --case font --case stamp`
+with each of `--outcome yes`, `--outcome no` and `--outcome changed` at
+seed 71. Repeat with `--case brush --seed 97` for a fresh case with
+different report wording. Local Qwen 9B and Qwen3 Embedding 0.6B passed
+12/12 isolated two-turn comparisons. The replies and stored results
+agreed, preserved the original predictions and cited the later user
+message. All four changed setups left both causes open.
+
+Without `--outcome`, the three seed 71 guided samples retained three
+prediction pairs. The ordinary pen turn brought in unrelated recycled
+labels and the stamp turn requested clarification. Neither retained a
+pair. The ordinary font turn hit the 320-token cap and was incomplete.
+In `--case no_trial` the guided reply respected the limit while the
+ordinary reply suggested a comparison. The guided observer rejected an
+unrelated successor field, so count only the reply for this control.
+This tests single substitutions in a bounded vocabulary. Other causal
+structures, less explicit reports and RS2 support sets remain open.
+
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**
 

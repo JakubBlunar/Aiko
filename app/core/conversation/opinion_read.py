@@ -5,7 +5,7 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation.check_choice import (
-    CHECK_CHOICE, CHECK_CONTRACT, check_contract, check_reply,
+    CHECK_CHOICE, CHECK_CONTRACT, check_contract, check_reply, repeat_trial,
 )
 
 from app.core.conversation.activity_role import (
@@ -264,7 +264,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     contract = OPINION_CONTRACTS[guidance]
     if guidance == CHECK_CHOICE:
-        contract = check_contract(strip_history_age_prefix(latest))
+        request = strip_history_age_prefix(latest)
+        trial = repeat_trial(request)
+        if trial and not trial.replaceable and found:
+            return check_reply({}, request)
+        contract = check_contract(request)
     if guidance == WALK_INVITE:
         contract = invite_contract(strip_history_age_prefix(latest))
     if guidance == PRACTICAL_CHECK_GUIDANCE:
@@ -624,10 +628,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == CALLBACK_GUIDANCE:
         return personal_callback_reply(result if isinstance(result, dict) else {},
                                        [head, *turns[:-1]], question=turns[-1]["content"])
+    if guidance == CHECK_CHOICE:
+        return check_reply(result if isinstance(result, dict) else {},
+                           strip_history_age_prefix(latest))
     if not isinstance(result, dict):
         return ""
-    if guidance == CHECK_CHOICE:
-        return check_reply(result, strip_history_age_prefix(latest))
     if guidance == WALK_INVITE:
         invitation = result.get("invitation")
         if isinstance(invitation, str) and re.fullmatch(r"Can you find [^.!?\n\[\]]{4,155}\?",

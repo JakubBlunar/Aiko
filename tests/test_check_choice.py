@@ -6,13 +6,16 @@ import pytest
 
 from app.core.conversation.check_choice import (
     CHECK_CHOICE, CHECK_LIMIT_CONTRACT, check_contract, check_options, check_reply,
+    repeat_result, repeat_trial, selected_check,
 )
-from app.core.conversation.diagnostic_capture import diagnostic_capture
+from app.core.conversation.comparison_report import ComparisonReport
+from app.core.conversation.diagnostic_capture import changed_test_condition, diagnostic_capture
 from app.core.conversation.opinion_read import read_opinion
 from tests.test_opinion_read import Client
 
 REQUEST = "How can I tell if the slow image preview is caused by the network or local rendering?"
 AUDIO = "What single check would tell us if the hiss is due to the call app or my mic?"
+SKETCH = "How could we tell whether the smudges are down to the paper or my pencil?"
 
 
 @pytest.mark.parametrize("text", [
@@ -28,6 +31,101 @@ AUDIO = "What single check would tell us if the hiss is due to the call app or m
 ])
 def test_unrelated_or_open_ended_question_stays_in_chat(text):
     assert not check_options(text)
+    assert not repeat_trial(text)
+
+
+@pytest.mark.parametrize(("change", "kept"), [("paper", "pencil"), ("pencil", "paper")])
+def test_generated_sample_carries_both_predictions_in_the_order_of_the_test(change, kept):
+    task = "shade a small square"
+    assert len(check_contract(SKETCH)) + 2 <= len(CHECK_CHOICE)
+    reply = check_reply({"change": change, "task": task}, SKETCH)
+    option = selected_check(SKETCH, reply)
+    assert task in option.question
+    assert option.yes == "the " + kept and option.no == "the " + change
+    assert not selected_check(SKETCH, reply.replace("If yes", "If no"))
+    assert not selected_check(SKETCH.replace("paper", "cardstock"), reply)
+    rows = [SimpleNamespace(role="user", id=7, content=SKETCH),
+            SimpleNamespace(role="assistant", id=8, content=reply)]
+    capture = diagnostic_capture(rows, None)
+    raw = json.dumps({"operation": "replace", "diagnostic_verdict": option.no,
+                      "evidence_message_ids": [7, 8]})
+    notes = json.loads(capture.bind(raw))["working_set"]
+    assert notes["causal_check"]["expects_yes"] == 0
+    assert notes["causal_check"]["assumptions"] == list(option.predictions)
+    assert notes["next_check"]["evidence_message_ids"] == [8]
+    assert "check_result" not in notes
+
+
+@pytest.mark.parametrize("data", [
+    {"change": "pencil", "task": "draw with another pencil"},
+    {"change": "paper", "task": "shade a square and change pencils"},
+    {"change": "paper", "task": "draw if the smudges disappear"},
+    {"change": "paper", "task": "draw a line", "yes": "paper"},
+    {"change": "ink", "task": "draw a line"}, {"skip": True}, {"reply": "If yes, paper."},
+])
+def test_rejected_sample_never_invites_a_second_free_form_prediction(data):
+    reply = check_reply(data, SKETCH)
+    assert reply and "fits better" not in reply and not selected_check(SKETCH, reply)
+
+
+def test_truncated_sample_leaves_the_cause_open():
+    messages = [{"role": "system", "content": CHECK_CHOICE},
+                {"role": "user", "content": SKETCH}]
+    reply = read_opinion(Client({"change": "paper", "task": "draw a line"}, "length"),
+                         messages, CHECK_CHOICE, model="fixture", options={}, stop_event=Event())
+    assert reply and not selected_check(SKETCH, reply)
+
+
+def test_fixed_input_and_changed_setup():
+    text = ("How can I tell if the gaps are due to the ink pad or stamp, "
+            "without changing my ink pad?")
+    trial = repeat_trial(text)
+    assert trial.replaceable == ("stamp",)
+    assert repeat_trial(text.replace(",", "")) == trial
+    assert not trial.option("ink pad", "stamp a circle")
+    option = trial.option("stamp", "stamp a circle")
+    assert selected_check(text, option.reply()) == option
+    assert not changed_test_condition(option.question, "I changed only the stamp.")
+    assert not changed_test_condition(option.question, "I used a different ink color.")
+    for report in ("I changed both.", "I replaced the ink pad too.", "I kept the same stamp.",
+                   "I used a different ink pad. The gaps are gone."):
+        assert changed_test_condition(option.question, report)
+    limit = SKETCH[:-1] + ", with no further tests?"
+    assert check_contract(limit) == CHECK_LIMIT_CONTRACT
+    assert not selected_check(limit, check_reply({"change": "paper", "task": "draw a line"},
+                                                SKETCH))
+
+
+@pytest.mark.parametrize(("report", "index"), [
+    ("Same paper, new pencil. The smudges remain.", 0),
+    ("I swapped just the pencil. I still see the smudges.", 0),
+    ("With a different pencil, the smudges disappeared.", 1),
+    ("We changed the pencil and kept the same paper. The smudges are gone.", 1),
+    ("The smudges are gone.", None),
+    ("If I changed the pencil, the smudges disappeared.", None),
+    ("I replaced the pencil. The smudges are gone, I think.", None),
+    ("New paper, new pencil. The smudges are gone.", None),
+    ("I changed the paper. The smudges persist.", None),
+    ("I changed the pencil. The dots are gone.", None),
+])
+def test_only_a_complete_matching_observation_can_bypass_interpretation(report, index):
+    option = repeat_trial(SKETCH).option("pencil", "shade a square")
+    assert repeat_result(option.question, report) == index
+    if index is None:
+        return
+    comparison = ComparisonReport(option.question, option.predictions, (option.yes, option.no),
+                                  report, "2026-01-01")
+    reply = comparison.assess(None, model="unused", context_window=1024, stop_event=Event())
+    assert comparison.causes[index] + " fits better" in reply
+    rows = [SimpleNamespace(role="user", id=7, content=SKETCH),
+            SimpleNamespace(role="assistant", id=8, content=option.reply())]
+    capture = diagnostic_capture(rows, None)
+    capture.report = {"text": report, "evidence_message_ids": [9]}
+    wrong = comparison.causes[1 - index]
+    raw = json.dumps({"operation": "keep", "diagnostic_verdict": wrong,
+                      "evidence_message_ids": [7, 8, 9]})
+    notes = json.loads(capture.bind(raw))["working_set"]
+    assert notes["decision_check"]["answer"] == ("yes", "no")[index]
 
 
 @pytest.mark.parametrize(("request_text", "key", "yes", "no"), [

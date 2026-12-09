@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 
+from app.core.conversation.check_choice import repeat_result
 from app.core.conversation.diagnostic_capture import changed_test_condition
 from app.core.infra import timephrase
 
@@ -54,6 +55,9 @@ class ComparisonReport:
                 f'{self.causes[1 - index]} remains possible.')
 
     def assess(self, client, *, model, context_window, stop_event):
+        observed = repeat_result(self.question, self.observation)
+        if observed is not None:
+            return self.reply(("first", "second")[observed])
         answer = "".join(client.chat_stream(
             self.messages(),
             options={"temperature": 0, "num_predict": 12, "num_ctx": context_window},
