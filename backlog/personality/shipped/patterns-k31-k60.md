@@ -788,6 +788,32 @@ One repeated a transition across two replies. In six fresh offers after
 two scripted introductions, four reached the intended topic. One made
 up a day of deliberation. The same seed also varied across reruns.
 
+**9 Dec 2026 open-question follow-up.** Run
+`python -m scripts.cue_voice_replay --seed 71 --questions` and repeat
+with 97. Use `--without-read` for the same guidance with ordinary
+generation. The six fictional cases supply a rendered offer, assemble
+the prompt against a temporary conversation and remove the offer before
+the follow-up. Inspect the delivered reply separately from the private
+draft. These runs exercise local Qwen 9B, without the live scheduler,
+memory workers or production chat.
+
+Ordinary generation sometimes assumed a previous noise level or supplied
+a scene to explain the question. With the structured reply, both seeds
+asked about volume without that claim and checked attendance before
+asking about a class. Both left the start of an undated thought open
+and kept Monday when explicitly stated. One private draft still implied
+earlier noise with “anymore”. One draft added a question to a supported
+reason and fell through to clarification. After prioritizing the cited
+reason, both `--check reason` reruns kept the stated interest in night
+insects. One broadened moths to bugs in the initial question.
+
+Without an invitation one seed asked about volume and the other let it
+go. Neither reasked about quiet after the train answer. One asked about
+waking up instead. **Open recall gap** in `--check answered` — both
+asked for clarification when asked what Robin had said about the noise,
+even with the silent cabin in recent history. Check the reference and
+recall path separately, including a genuinely ambiguous control.
+
 **Still open for ordinary use.** Check repeated introductions across
 consecutive initiatives, changes in uptake and unsupported backstory.
 Keep an eye on indirect questions being treated as established facts.

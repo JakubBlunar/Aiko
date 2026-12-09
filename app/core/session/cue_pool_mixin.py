@@ -80,7 +80,7 @@ _DRAFT_AGE_DISCLOSE_HOURS = 6.0
 
 
 def _draft_age_note(created_at: str | None) -> str:
-    """A parenthetical telling Aiko when a cue was actually noticed.
+    """Timing of the draft, without assigning an experience to Aiko.
 
     The pool's whole design is that a worker drafts a line while the user
     is away and it waits for a fitting moment -- but the line is written
@@ -101,9 +101,9 @@ def _draft_age_note(created_at: str | None) -> str:
     ):
         return ""
     return (
-        " (Timing context: you first noticed this "
+        "\nTiming only: This thought was recorded "
         f"{timephrase.humanize_past(str(created_at), now)}. "
-        "Mention when only if it matters. Go straight to the thought itself.)"
+        "Mention when only if it matters. No event time or reason follows from that."
     )
 
 

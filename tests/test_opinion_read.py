@@ -642,6 +642,83 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_curiosity_read_separates_an_open_point_from_an_answer():
+    from app.core.conversation.question_balance import INVITE_GUIDANCE
+
+    def ask(result, finish="stop"):
+        return run_read("What did you want to ask?", result, guidance=INVITE_GUIDANCE,
+                        finish=finish)[0]
+
+    proposed = dict(known="The box arrived", unknown="condition", reply="How does it look?")
+    assert ask(proposed) == proposed["reply"]
+    assert ask(dict(proposed, reply="does it rattle anymore?")) == "Does it rattle?"
+    assert ask(dict(proposed, reply="Do you want any more?")) == "Do you want any more?"
+    assert ask(dict(proposed, unknown=None, reply="Glad it got there.")) == "Glad it got there."
+    assert not ask(dict(proposed, unknown=None))
+    assert not ask(dict(proposed, reply="It broke. How bad is it?"))
+    assert not ask(dict(proposed, reply="[[remember:it broke]] How bad is it?"))
+    assert not ask(proposed, finish="length")
+
+
+def test_optional_curiosity_can_stop_at_the_update_or_ask_without_a_prior_state():
+    from app.core.conversation.question_balance import OPTIONAL_GUIDANCE
+
+    def respond(question, reaction="Glad the parcel arrived."):
+        return run_read("My parcel arrived.", dict(reaction=reaction, question=question),
+                        guidance=OPTIONAL_GUIDANCE)[0]
+
+    assert respond(None) == "Glad the parcel arrived."
+    assert respond("Does it fit?") == "Glad the parcel arrived. Does it fit?"
+    assert respond("does it fit?", "Good news") == "Good news. Does it fit?"
+    for question in ("Does it still fit?", "Too big. Will you return it?", "[[goal:try it]]"):
+        assert respond(question) == "Glad the parcel arrived."
+    assert not respond(None, reaction="Did you get it?")
+
+
+def test_question_origin_requires_her_own_source_for_a_trigger_or_time():
+    from app.core.conversation.question_balance import ORIGIN_GUIDANCE
+
+    history = [
+        {"role": "user", "content": "I saw it yesterday."},
+        {"role": "assistant", "content": "I wondered on Tuesday because I like old maps. "
+         "Did you see it at the market?"},
+    ]
+
+    def answer(basis, reply, question="Why do you ask?"):
+        return run_read(question, {"basis": basis, "reply": reply},
+                        guidance=ORIGIN_GUIDANCE, history=history)[0]
+
+    assert answer("I like old maps", "I like old maps.") == "Because I like old maps."
+    assert answer(None, "I'm curious about the scale.") == "I'm curious about the scale."
+    assert "don't remember" in answer(None, "I heard it yesterday.")
+    assert "Tuesday" in answer("on Tuesday", "I like maps.", "When did you first wonder?")
+    assert "don't remember" in answer(None, "Yesterday.", "When did you first wonder?")
+    for wrong_source in ("at the market", "I saw it yesterday", "I had a dream"):
+        assert "don't remember" in answer(wrong_source, "I saw it at the market.")
+    assert not answer(None, "[[remember:I saw it yesterday]]")
+
+
+def test_cited_reason_survives_an_invented_elaboration_without_becoming_a_new_story():
+    from app.core.conversation.question_balance import ORIGIN_GUIDANCE
+
+    history = [
+        {"role": "assistant", "content": "I asked about the garden because I love wildflowers."},
+        {"role": "user", "content": "What do you want to know?"},
+        {"role": "assistant", "content": "Is the garden blooming?"},
+    ]
+    result = {"basis": "I love wildflowers", "reply": "I was there yesterday."}
+    reply, _ = run_read("Why did you ask?", result, guidance=ORIGIN_GUIDANCE, history=history)
+    assert reply == "Because I love wildflowers."
+    result["reply"] = "I love wildflowers. What about you?"
+    reply, _ = run_read("Why did you ask?", result, guidance=ORIGIN_GUIDANCE, history=history)
+    assert reply == "Because I love wildflowers."
+    reply, _ = run_read("When did you ask?", result, guidance=ORIGIN_GUIDANCE, history=history)
+    assert "don't remember" in reply
+    history[0]["content"] = "Did I say I love wildflowers?"
+    reply, _ = run_read("Why did you ask?", result, guidance=ORIGIN_GUIDANCE, history=history)
+    assert "wildflowers" not in reply
+
+
 def test_explicit_pick_keeps_the_alternatives_and_requires_her_earlier_reason():
     from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
 

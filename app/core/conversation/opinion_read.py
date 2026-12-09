@@ -4,6 +4,9 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.question_balance import (
+    INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE, curiosity_reply,
+)
 from app.core.conversation.check_choice import (
     CHECK_CHOICE, CHECK_CONTRACT, check_contract, check_reply, repeat_trial,
 )
@@ -110,6 +113,25 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     OPTIONAL_GUIDANCE: (
+                         'Return {"reaction":"one brief sentence","question":null}. '
+                         'React to what they said. Only ask the open question itself if '
+                         'unanswered and worth asking. Otherwise keep null. No new topics, '
+                         'implied results, comparisons or personal observations.'
+                     ),
+                     INVITE_GUIDANCE: (
+                         'Return {"known":"stated fact","unknown":"first unresolved detail",'
+                         '"reply":"one short neutral question"}. Keep the exact '
+                         'subject. For plans ask whether it happened. No assumed prior state '
+                         'or comparison. For settled or unrelated cases set unknown null and '
+                         'react instead.'
+                     ),
+                     ORIGIN_GUIDANCE: (
+                         'Return {"basis":null,"reply":"one brief statement"}. If you already '
+                         'stated a reason or time, copy the exact words into basis and use it. '
+                         'Otherwise say what interests you now or admit you cannot date it. '
+                         'No speculation, personal anecdote, or follow-up.'
+                     ),
                      ANSWER_ONLY_GUIDANCE: ANSWER_ONLY_CONTRACT,
                      ITEM_OWNERSHIP: OWNERSHIP_CONTRACT,
                      CONNECTION_GUIDANCE: CONNECTION_CONTRACT,
@@ -646,6 +668,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                            strip_history_age_prefix(latest))
     if not isinstance(result, dict):
         return ""
+    if guidance in (INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE):
+        earlier = (strip_history_age_prefix(m["content"]) for m in turns[:-1]
+                   if m["role"] == "assistant" and isinstance(m.get("content"), str))
+        return curiosity_reply(result, guidance=guidance,
+                               user_text=latest, earlier=earlier)
     if guidance == CONNECTION_GUIDANCE:
         return connection_reply(result, turns[:-1], before + after, latest)
     if guidance == ITEM_OWNERSHIP:

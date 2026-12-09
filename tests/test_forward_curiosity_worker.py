@@ -21,6 +21,7 @@ from types import SimpleNamespace
 from app.core.proactive.forward_curiosity_worker import (
     FORWARD_CURIOSITY_JOURNAL_KEY,
     ForwardCuriosityWorker,
+    QuestionCandidate,
     load_questions,
     render_question_cue,
 )
@@ -231,7 +232,25 @@ class DraftingTests(unittest.TestCase):
         ring = load_questions(kv.get)
         self.assertEqual(len(ring), 1)
         self.assertIn("espresso", ring[0]["question"])
+        self.assertTrue(ring[0]["question"].startswith("any news about"))
         self.assertEqual(ring[0]["source_id"], "7")
+
+    def test_drafting_a_plan_leaves_fulfilment_open(self) -> None:
+        worker = _make_worker(store=_FakeMemoryStore(), kv=_FakeKV())
+        calls = []
+
+        def capture(messages, **kwargs):
+            calls.append(messages)
+            return '{"question":"Did you get to the fair?"}', None
+
+        worker._ollama = SimpleNamespace(chat_json=capture)
+        worker._model = "fixture"
+        candidate = QuestionCandidate("future_plan", "3", "Planning to visit the fair.",
+                                      source_at="2026-01-03T08:00:00Z")
+        self.assertEqual(worker._compose_question("Robin", candidate), "Did you get to the fair?")
+        self.assertEqual(len(calls), 1)
+        self.assertIn("whether it went ahead", calls[0][0]["content"])
+        self.assertIn(candidate.topic, calls[0][1]["content"])
 
     def test_drafts_from_callback_when_no_future_plan(self) -> None:
         kv = _FakeKV()

@@ -585,9 +585,7 @@ class ForwardCuriosityWorker:
             return fallback
         hint = self._context_hint()
         hint_clause = f" What you know of them: {hint}." if hint else ""
-        # K-time10: the note's age changes the question that fits. "How's
-        # the interview prep going?" for a note from this morning becomes
-        # "how did the interview go?" for one from three weeks ago.
+        # K-time10: age can change the tense, never establish completion.
         age = ""
         if timephrase.parse_iso(candidate.source_at) is not None:
             age = " (noted {})".format(
@@ -604,8 +602,10 @@ class ForwardCuriosityWorker:
         )
         system = (
             timephrase.today_anchor()
-            + " Phrase the question against the note's age -- ask "
-            "retrospectively about something long past -- and do not use "
+            + " Ask only for what the note leaves open. A plan is not proof it "
+            "happened. Ask whether it went ahead before asking about results. "
+            "Allow either answer without implying a previous state or a personal "
+            "observation. Use the note's age for tense only. Do not use "
             "'today' / 'tonight' / 'tomorrow' in it, because the question "
             "waits in a queue before it is asked.\n\n"
             'Reply with JSON only: {"question": "<one short first-person '
@@ -656,7 +656,8 @@ class ForwardCuriosityWorker:
                 "of ONE warm, natural question you'd want to ask "
                 f"{user_name} about that next time it fits -- first "
                 "person, no greeting, no preamble, ONE short question, no "
-                "emoji. Curious, not an audit."
+                "emoji. Ask about their experience without assuming the reading "
+                "is right or that it has changed."
             )
         if self._ollama is None or not self._model:
             return fallback
@@ -734,7 +735,7 @@ class ForwardCuriosityWorker:
         snippet = (topic or "").strip()
         if len(snippet) > 100:
             snippet = snippet[:97].rsplit(" ", 1)[0] + "…"
-        return f"how {snippet} is going" if snippet else ""
+        return f"any news about {snippet}" if snippet else ""
 
     def _context_hint(self) -> str:
         """Context for the question, concepts first and profile as floor.

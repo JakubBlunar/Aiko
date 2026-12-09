@@ -4062,6 +4062,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         providers so the turn reads as "offer something of yours" rather
         than another interview question."""
         from app.core.conversation.question_balance import (
+            asks_about_question,
             render_curiosity_pacing_cue,
             render_share_first_cue,
             yields_curiosity,
@@ -4083,7 +4084,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             answered = receipt.get("question_delivery") in QUESTION_RECEIPTS
         opening = any(opens_on_question(q, user_text) for q in questions)
         if (self._question_balance_suppressed()
-                and not (previous and (answered or opening or yields_curiosity(user_text)))):
+                and not (previous and (answered or opening or yields_curiosity(user_text)
+                                       or asks_about_question(user_text)))):
             return render_share_first_cue(self.user_display_name)
         if previous:
             return render_curiosity_pacing_cue(

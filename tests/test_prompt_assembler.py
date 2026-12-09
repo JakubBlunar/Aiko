@@ -1577,6 +1577,36 @@ class ForwardCuriosityProviderTests(unittest.TestCase):
     defers to the higher-priority gap cues via the shared
     ``_gap_cue_surfaced`` flag (set by turning_over / away_activities)."""
 
+    def test_question_read_requires_a_specific_invitation_or_origin_context(self):
+        from app.core.conversation.question_balance import (
+            INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE,
+        )
+
+        with _TempDb() as db:
+            assembler = _make_assembler(db, persona_text="P")
+            for user, offer, pacing, expected in (
+                ("What did you want to ask?", "Open question: how the trial went", "",
+                 INVITE_GUIDANCE),
+                ("What did you want to ask?", "Your own thought: I like gardening", "", ""),
+                ("I have news!", "Open question: how the trial went", "", ""),
+                ("The quilt arrived.", "Open question: how the quilt feels", "",
+                 OPTIONAL_GUIDANCE),
+                ("Can you help me wash the quilt?", "Open question: how the quilt feels", "", ""),
+                ("Anyway, the quilt arrived.", "Open question: how the quilt feels", "", ""),
+                ("Why do you ask?", "", ORIGIN_GUIDANCE, ORIGIN_GUIDANCE),
+                ("Why do you ask?", "", "", ""),
+            ):
+                assembler.set_inner_life_providers(forward_curiosity=lambda s=offer: s,
+                                                   question_balance=lambda s=pacing: s)
+                messages, tel = assembler.assemble_with_budget(
+                    "fiction", user, context_window=4096, response_budget=256)
+                if expected:
+                    self.assertEqual(tel.opinion_guidance, expected)
+                    self.assertIn(expected, messages[0]["content"])
+                else:
+                    self.assertNotIn(tel.opinion_guidance, (
+                        INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE))
+
     def test_forward_curiosity_block_lands_in_system_prompt(self) -> None:
         with _TempDb() as db:
             assembler = _make_assembler(db, persona_text="P")

@@ -468,7 +468,7 @@ Two mechanisms, and they anchor against **different** timestamps:
   draft. A memory saying "Jacob mowed the lawn today" becomes "on May 27"
   before it is ever frozen into a cue.
 - **At surface time**, `CuePoolMixin.take_pool_cue` appends a short
-  "(you first noticed this yesterday)" once draft-to-surface lag exceeds
+  note saying when the thought was recorded once draft-to-surface lag exceeds
   6h, anchored on the **row's own** `created_at`. This is timing context.
   Mentioning it makes sense when the timing matters to the conversation.
   Aiko can ask directly or share the detail itself, even in the middle of
@@ -481,6 +481,26 @@ Two mechanisms, and they anchor against **different** timestamps:
 Workers drafting cue text should not rely on either. Both are backstops;
 `timephrase.STORED_TEXT_TIME_RULE` in the drafting prompt is the actual
 fix.
+
+## Asking about an open detail
+
+Forward curiosity (K34) drafts from the source. Aiko can ask whether a
+plan went ahead, accept an answer or skip the topic. The draft's wording
+doesn't establish the outcome or an earlier state. The same applies to
+older drafts already waiting in the pool.
+
+With an open question in the prompt, an invitation to ask or a statement
+sharing subject words with the draft can use the existing structured reply
+path. It separates the unknown from the question for an invitation and
+keeps the question optional after an update. Stronger reply guidance takes
+precedence. A successful read supplies the reply directly. An unusable
+read can fall back to ordinary generation.
+
+If the next turn asks why or when she asked, K47 can use that path even
+during share-first pacing. Earlier statements by Aiko can supply a reason
+or time. A question, the other speaker's words and the note's age cannot
+do that on their own. Present interest or uncertainty is enough. This
+doesn't mark the question answered or change pool selection or expiry.
 
 ## Which cues belong in the pool: the lexical-trace test
 

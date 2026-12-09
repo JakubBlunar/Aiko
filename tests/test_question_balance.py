@@ -165,6 +165,36 @@ class _ProviderHost(InnerLifeProvidersMixin):
 
 
 class ProviderTests(unittest.TestCase):
+    def test_curiosity_about_the_question_does_not_count_as_an_answer_or_pivot(self):
+        from app.core.conversation.question_balance import (
+            asks_about_question, render_curiosity_pacing_cue, yields_curiosity,
+        )
+        for line in ("What made you ask about the noise?", "Why did you want to know?",
+                     "When did you first wonder about that?", "How long have you been curious?",
+                     "So, what got you thinking about it?", "When did you start wondering?"):
+            with self.subTest(line=line):
+                self.assertTrue(asks_about_question(line))
+                self.assertFalse(yields_curiosity(line))
+                self.assertIn("your own curiosity", render_curiosity_pacing_cue(line))
+        for line in ("Why did you leave?", "When did I first ask?", "Why do you ask? Can we go?",
+                     "What made you change your mind?", "I asked why you were curious."):
+            self.assertFalse(asks_about_question(line))
+        self.assertIn("handoff", render_curiosity_pacing_cue("Why do you ask? Anyway, news!"))
+
+    def test_origin_needs_a_recent_question_and_still_works_during_share_first(self):
+        from app.core.session.surfacing_attempt import SurfaceAttempt, current_attempt
+
+        token = current_attempt.set(SurfaceAttempt(user_text="Why do you ask?"))
+        try:
+            for remaining in (0, 2):
+                host = _ProviderHost(suppress_remaining=remaining)
+                host._question_turn_flags = deque([False], maxlen=10)
+                self.assertNotIn("your own curiosity", host._render_question_balance_block())
+                host._question_turn_flags.append(True)
+                self.assertIn("your own curiosity", host._render_question_balance_block())
+        finally:
+            current_attempt.reset(token)
+
     def test_handoff_cue_reflects_the_transition_without_assuming_an_answer(self):
         from app.core.conversation.question_balance import render_curiosity_pacing_cue
 

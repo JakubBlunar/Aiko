@@ -75,6 +75,9 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
+from app.core.conversation.question_balance import (
+    ORIGIN_GUIDANCE, forward_guidance,
+)
 from app.core.conversation.reference_reply import REFERENCE_GAP
 from app.core.memory.detail_repair import offered_question, tentative_reply_guidance
 from app.core.conversation.media_thread import (
@@ -4058,6 +4061,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not current_reply_guidance or current_reply_guidance == CURRENT_REPLY_GUIDANCE:
             current_reply_guidance = (
                 mixed_outlook_guidance(user_text, history_msgs) or current_reply_guidance)
+        if (current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)
+                and question_balance_block != ORIGIN_GUIDANCE):
+            current_reply_guidance = (
+                forward_guidance(user_text, forward_curiosity_block) or current_reply_guidance)
         reply_guidance_slot = len(system_parts)
         prompt_history = history_msgs
         if current_reply_guidance:
@@ -4447,6 +4454,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         )
 
         opinion_guidance = current_reply_guidance
+        if (question_balance_block == ORIGIN_GUIDANCE
+                and current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)):
+            opinion_guidance = ORIGIN_GUIDANCE
         instruction = current_reply_guidance.partition("\n")[0]
         if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
                            RITUAL_VIEW_GUIDANCE, OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
