@@ -23,6 +23,7 @@ from app.core.conversation.noticing_walk import (
     FIELD_NOTE, FIELD_NOTE_CONTRACT, INVITE_CONTRACT, WALK_INVITE, invite_contract,
 )
 from app.core.conversation.clarification_reply import (
+    ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, clarification_question,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
@@ -105,6 +106,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     ANSWER_ONLY_GUIDANCE: ANSWER_ONLY_CONTRACT,
                      HELP_GOAL_GUIDANCE: HELP_GOAL_CONTRACT,
                      SINGLE_PICK_GUIDANCE: SINGLE_PICK_CONTRACT,
                      CHECK_CHOICE: CHECK_CONTRACT,
@@ -636,11 +638,20 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                            strip_history_age_prefix(latest))
     if not isinstance(result, dict):
         return ""
-    if guidance in (HELP_GOAL_GUIDANCE, SINGLE_PICK_GUIDANCE):
-        need = "goal" if guidance == HELP_GOAL_GUIDANCE else "detail"
+    if guidance in (HELP_GOAL_GUIDANCE, SINGLE_PICK_GUIDANCE, ANSWER_ONLY_GUIDANCE):
+        need = {HELP_GOAL_GUIDANCE: "goal", SINGLE_PICK_GUIDANCE: "detail",
+                ANSWER_ONLY_GUIDANCE: "reference"}[guidance]
         if result.get("need") == need:
             return clarification_question(f"[[clarify:{need}]]")
         reply = result.get("reply")
+        if guidance == ANSWER_ONLY_GUIDANCE:
+            if type(reply) is int:
+                return str(reply)
+            # A comparison sign may be part of a formula. Reject embedded
+            # directives without clipping the expression or its units.
+            if isinstance(reply, str) and not re.search(r"\[\[|\]\]|</?[a-zA-Z][^>]*>", reply):
+                return reply.strip()
+            return ""
         if isinstance(reply, str) and not re.search(r"\[\[|\]\]|[<>]", reply):
             return reply.strip()
         return ""

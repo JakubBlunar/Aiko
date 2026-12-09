@@ -26,6 +26,23 @@ class Client:
 
 
 @pytest.mark.parametrize(("data", "expected"), [
+    ({"reply": 0}, "0"), ({"reply": "4.5 kg"}, "4.5 kg"),
+    ({"reply": '=IF(A1>0,"yes","no")'}, '=IF(A1>0,"yes","no")'),
+    ({"need": "reference"}, "Which one do you mean?"),
+    ({"reply": "[[remember:25]]"}, ""), ({"reply": False}, ""),
+])
+def test_answer_only_preserves_the_value_without_control_markup(data, expected):
+    from app.core.conversation.clarification_reply import ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE
+
+    messages = [{"role": "system", "content": ANSWER_ONLY_GUIDANCE},
+                {"role": "user", "content": "What is it? Just the answer."}]
+    client = Client(data, "stop")
+    assert read_opinion(client, messages, ANSWER_ONLY_GUIDANCE, model="fixture",
+                        options={}, stop_event=Event()) == expected
+    assert client.messages[-1]["content"].endswith(ANSWER_ONLY_CONTRACT)
+
+
+@pytest.mark.parametrize(("data", "expected"), [
     ({"need": "goal"}, "What would you like to achieve?"),
     ({"reply": "Sort by surname."}, "Sort by surname."),
     ({"reply": "[[remember:Sort by surname.]]"}, ""),

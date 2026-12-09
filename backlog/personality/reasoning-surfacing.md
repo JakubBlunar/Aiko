@@ -233,8 +233,8 @@ and `--case goal_supplied --case goal_in_history --case goal_answered`.
 All 14 goal checks passed on local Qwen 9B at seeds 71 and 97. She asked
 once for an unspecified goal, ignored a completed unrelated goal, sorted
 the names and used the stated cell range. After a clarification the
-requested formula was correct but surrounded by extra prose. Exact
-formatting after a goal answer remains open.
+requested formula was correct but surrounded by extra prose. The
+answer-only follow-up below covers this case.
 
 **9 Dec single suggestion follow-up.** The basil reply previously expanded
 into several substitutes and hit the token limit. A shorter prompt alone
@@ -253,6 +253,26 @@ enough to hold the books. Local Qwen 9B passed all 14 checks across seeds
 71 and 97. It picked oregano, chose ribbon when metal was excluded and
 paperclip when the ribbon was wet. The explicit two-name request still
 got both alternatives. These are isolated replay results.
+
+**9 Dec answer-only follow-up.** The baseline added prose around the
+formula and a greeting to a sum. In an early trial the short-answer
+reader guessed a choice without any options in history. A bare unresolved
+reference now keeps ordinary clarification available.
+
+Run `python -m scripts.clarification_replay --isolated --seed 71` with
+`--case goal_answered --case formula_normal --case answer_only --case just_give`,
+`--case normal_answer --case first_instruction --case normal_city --case time_only`,
+`--case still_unknown --case ambiguous_brief --case known_brief --case quoted_style`
+and `--case explain_again --case followup_answered --case different_request`.
+Repeat at seed 97. Local Qwen 9B passed all 30 targeted checks including
+streamed and saved text. Both runs gave exactly `=SUM(B2:B8)` on request,
+explained the formula otherwise and asked which item when the choice
+was missing. A later explanation request got a conversational reply.
+
+**Open grounding check.** In both baseline and revised `normal_city` the
+correct city came with an unsupported reference to prior chats. Pair
+an empty history with a genuine shared discussion before changing that
+behavior. The format checks don't establish factual grounding or live use.
 
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 

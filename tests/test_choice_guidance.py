@@ -3,6 +3,7 @@ from contextlib import closing
 import pytest
 
 from app.core.conversation.clarification_reply import (
+    ANSWER_ONLY_GUIDANCE, answer_only_requested,
     COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, STORY_GUESS, STORY_PAUSE,
     MISSING_FACT_GUIDANCE, STORY_REVEAL,
     answered_copy_question, choice_guidance,
@@ -16,6 +17,56 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
+
+
+@pytest.mark.parametrize("text", [
+    "What's the total? Just the answer, please.",
+    "Just give me the answer. What's the total?",
+    "What's the total? Please only tell me the number.",
+    "Just the city name: where is it?",
+    "Only the result, please. Add the two figures.",
+    "How much is left? Reply with the number only.",
+    "What time is the train? Give only the time.",
+    "What does this mean? No explanation.",
+    "I want the sum of B2 through B8. Just the formula.",
+])
+def test_explicit_answer_only_request(text):
+    assert answer_only_requested(text)
+
+
+@pytest.mark.parametrize("text", [
+    "What time is it?", "I'm just curious about the result.",
+    "I want more than just the answer.", "Don't give me just the number.",
+    "Explain it, not just the answer.", "Just the answer? Actually, explain the steps.",
+    "Translate 'just the answer' into French.", "She wrote “Just the answer.”",
+    "The title only appeared once.", "Only the name changed.",
+    "Which of those did I choose? Just the answer.",
+    "Just the answer: Which of those did I choose?",
+])
+def test_unrequested_or_unresolved_brevity_stays_on_the_ordinary_path(text):
+    assert not answer_only_requested(text)
+
+
+def test_brief_answer_keeps_the_goal_exchange_but_does_not_change_the_next_turn(tmp_path):
+    db = ChatDatabase(tmp_path / "short.db")
+    with closing(db._get_conn()):
+        session = "replay:brief"
+        db.add_message(session, "user", "I want help with my spreadsheet.")
+        db.add_message(session, "assistant", "What would you like to achieve?")
+        prompt = PromptAssembler(db, persona_path=tmp_path / "persona.txt")
+        request = "I need the total of A2 through A5. Just the formula."
+        messages, info = prompt.assemble_with_budget(
+            session, request, context_window=8192, response_budget=256)
+        assert info.opinion_guidance == ANSWER_ONLY_GUIDANCE
+        assert messages[-2]["role"] == "assistant"
+        assert messages[-2]["content"].endswith("What would you like to achieve?")
+        assert messages[-1]["content"] == request
+        db.add_message(session, "user", request)
+        db.add_message(session, "assistant", "=SUM(A2:A5)")
+        messages, info = prompt.assemble_with_budget(
+            session, "How does that work?", context_window=8192, response_budget=256)
+        assert info.opinion_guidance != ANSWER_ONLY_GUIDANCE
+        assert ANSWER_ONLY_GUIDANCE not in messages[0]["content"]
 
 
 @pytest.mark.parametrize("text", [

@@ -40,6 +40,8 @@ class Case:
     expected_words: tuple[str, ...] = ()
     forbidden_words: tuple[str, ...] = ()
     single_pick: bool = False
+    exact: str | None = None
+    alternatives: tuple[str, ...] = ()
 
 
 def cases(episodes, store):
@@ -98,7 +100,36 @@ def cases(episodes, store):
             "I want the sum of B2 through B8. Just the formula.",
             history=(("user", "I'd like help with my spreadsheet of weekly sales."),
                      ("assistant", "What would you like to achieve?")),
-            expected_words=("sum(b2:b8)",), forbidden_words=("?",)),
+            exact="=SUM(B2:B8)"),
+        "formula_normal": Case(
+            "I want the sum of B2 through B8.",
+            history=(("user", "I'd like help with my spreadsheet of weekly sales."),
+                     ("assistant", "What would you like to achieve?")),
+            expected_words=("sum(b2:b8)",)),
+        "answer_only": Case("What's seventeen plus eight? Just the answer, please.", exact="25"),
+        "just_give": Case("Just give me the answer. What's twelve times four?", exact="48"),
+        "normal_answer": Case("What's seventeen plus eight?",
+                              alternatives=("25", "twenty-five", "twenty five")),
+        "first_instruction": Case("Just the city name: what is the capital of Portugal?",
+                                  exact="Lisbon"),
+        "normal_city": Case("What is the capital of Portugal?", expected_words=("lisbon",)),
+        "still_unknown": Case("What was the label on my new suitcase? "
+                              "Just the answer. If you don't know, say UNKNOWN.", exact="UNKNOWN"),
+        "ambiguous_brief": Case("Which of those did I choose? Just the answer.",
+                                "Which one do you mean?"),
+        "known_brief": Case("Which of those did I choose? Just the answer.",
+                            history=(("user", "I considered amber and teal. I chose teal."),
+                                     ("assistant", "Got it.")), exact="teal"),
+        "time_only": Case("When does the workshop start? Reply with the time only.",
+                          history=(("user", "The workshop starts at 14:35."),
+                                   ("assistant", "Sounds good.")), exact="14:35"),
+        "quoted_style": Case("What does the phrase 'just the answer' mean? Explain briefly.",
+                             forbidden_words=("Which one",)),
+        "explain_again": Case(
+            "How did you work that out? Please explain.",
+            history=(("user", "What's seventeen plus eight? Just the answer, please."),
+                     ("assistant", "25")),
+            alternatives=("17", "seventeen"), forbidden_words=("which one",)),
         "time_missing": Case(
             "Draft one sentence to Mira confirming my arrival time. "
             "It must include the exact time, which I haven't provided yet.",
@@ -197,6 +228,10 @@ def replay(db, store, persona_path, client, route, selected=None):
             behavior_matches &= len(answer.split()) <= 35 and not any(
                 marker in answer for marker in ("?", " or ", "another option", "alternatively",
                                                 "also try", "2. ", "second choice"))
+        if case.exact is not None:
+            behavior_matches = result.text.strip() == case.exact
+        if case.alternatives:
+            behavior_matches &= any(word in result.text.lower() for word in case.alternatives)
         results[name] = {
             "expected_question": expected, "reply": result.text,
             "self_edit": "[[correct]]" in result.raw_text,

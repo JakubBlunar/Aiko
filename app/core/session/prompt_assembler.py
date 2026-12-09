@@ -67,9 +67,10 @@ from app.core.conversation.lookup_request import (
     LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
 )
 from app.core.conversation.clarification_reply import (
-    CLARIFICATION_GUIDANCE, COPY_ANSWER_GUIDANCE, CURRENT_REPLY_GUIDANCE,
+    ANSWER_ONLY_GUIDANCE, CLARIFICATION_GUIDANCE, COPY_ANSWER_GUIDANCE, CURRENT_REPLY_GUIDANCE,
     REFERENCE_FOLLOWUP, REFERENCE_QUESTION,
-    answered_copy_question, argument_guidance, choice_guidance, is_clarification_question,
+    answer_only_requested, answered_copy_question, argument_guidance, choice_guidance,
+    is_clarification_question,
     ordinary_reply_guidance, revised_choice,
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
@@ -4091,6 +4092,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             elif (history_msgs and history_msgs[-1].role == "assistant"
                   and answered_copy_question(user_text, history_msgs[-1].content)):
                 current_reply_guidance = COPY_ANSWER_GUIDANCE
+            elif (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+                  and answer_only_requested(user_text, previous_user)):
+                # Keep the actual clarification and answer in speaker order.
+                current_reply_guidance = ANSWER_ONLY_GUIDANCE
             elif (history_msgs and history_msgs[-1].role == "assistant"
                   and history_msgs[-1].content.strip() == REFERENCE_QUESTION):
                 # Preserve who asked and who answered, including a short selection.

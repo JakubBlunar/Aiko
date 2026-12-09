@@ -739,6 +739,13 @@ title or name, the same reader can weigh the stated constraints before
 giving one pick. Only the reply reaches the conversation. The reader can
 ask for an essential detail. Requests for multiple options stay on the
 ordinary path.
+An explicit format request such as “just the formula” or “give me the
+answer only” applies to that reply. The existing reader uses the exchange
+in speaker order and asks for the answer with its symbols and units intact.
+It can still ask which item the user means or acknowledge a missing fact.
+Quoted phrases, short questions alone and later turns don't set a brevity
+preference. This guidance adds no planning pass and leaves specialized
+requests such as an explicit fallback for a missing fact on their own path.
 If the user explicitly says what to answer when a fact is missing, the
 turn-local guidance asks Aiko to match the exact subject and use that
 fallback when needed. A similar item's value cannot fill the gap. This

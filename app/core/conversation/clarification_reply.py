@@ -38,6 +38,48 @@ CURRENT_REPLY_GUIDANCE = (
     "space alone leaves open whether another activity fits and whether they chose it."
 )
 
+ANSWER_ONLY_GUIDANCE = (
+    "For this turn only, give the requested value or answer by itself. Use the "
+    "conversation to resolve the question. No introduction, restatement, markdown, "
+    "explanation or follow-up. Preserve meaningful symbols, units and uncertainty. "
+    "If the answer is unknown, use their fallback or say so briefly. If the subject "
+    "itself is ambiguous, ask which one."
+)
+ANSWER_ONLY_CONTRACT = (
+    'If the reference is unclear or missing, return {"need":"reference"}. Never invent '
+    'personal facts. Otherwise return {"reply":"only the requested value, including '
+    'necessary symbols or units"}. No markup, label or explanation. For unknown facts '
+    'use their fallback or say you do not know.'
+)
+_VALUE = (r"(?:answer|result|number|formula|total|value|date|time|code|word|"
+          r"(?:[\w-]+ )?name|translation|title|yes or no)")
+_DELIVER = r"(?:give(?: me)?|reply with|answer with|send me|tell me)"
+_ONLY = re.compile(
+    rf"(?:^|[.!?;:,]\s*|\n\s*)(?:please,? )?"
+    rf"(?:(?:just|only) {_DELIVER} (?:the )?{_VALUE}|"
+    rf"(?:{_DELIVER} )?(?:(?:just|only) (?:the )?{_VALUE}|(?:the )?{_VALUE} only)|"
+    r"no explanation)(?:,? please)?(?:[.!?:,;]|$)", re.I,
+)
+
+
+def answer_only_requested(text, previous_user=""):
+    """A local format request, never a preference inferred from a short turn."""
+    request = unquoted_text(text)
+    if not _ONLY.search(request):
+        return False
+    # A bare back-reference without its conversation still needs ordinary
+    # reference resolution (including retrieval), even with a format request.
+    question = _ONLY.sub(" ", request).strip()
+    if not previous_user and re.match(
+            r"^(?:which (?:one|of (?:those|these|them))|what (?:about|was|did) "
+            r"(?:that|this|it))\b[^.!?:,]*[?]?$", question, re.I):
+        return False
+    return not re.search(
+        r"\b(?:explain|show (?:me )?(?:the |your )?(?:work|steps)|walk me through|"
+        r"tell me why|give (?:me )?(?:a|your) reason|with (?:an )?explanation)\b",
+        request, re.I)
+
+
 CHANGE_NEWS_GUIDANCE = (
     "Respond to what changed for the speaker and what they value in that. An earlier wish "
     "can stay in the background. An opportunity leaves the decision with them. If they "
