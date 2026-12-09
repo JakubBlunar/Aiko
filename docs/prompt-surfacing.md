@@ -729,6 +729,11 @@ The response boundary turns that into one short question using fixed wording.
 It discards text and action tags after the directive before display and
 persistence. The model decides when clarification is necessary. A clear
 request or an answer supplied by the conversation should proceed directly.
+For a short request for help with a subject, the existing reply reader
+checks the conversation for an actual task. Aiko can answer a task already
+given or ask one goal question. Naming the contents of a project alone
+doesn't establish the desired result. The decision uses the current turn
+and conversation history without a separate planning pass.
 If the user explicitly says what to answer when a fact is missing, the
 turn-local guidance asks Aiko to match the exact subject and use that
 fallback when needed. A similar item's value cannot fill the gap. This

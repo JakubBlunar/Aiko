@@ -25,6 +25,34 @@ class Client:
         yield json.dumps(self.data)
 
 
+@pytest.mark.parametrize(("data", "expected"), [
+    ({"need": "goal"}, "What would you like to achieve?"),
+    ({"reply": "Sort by surname."}, "Sort by surname."),
+    ({"reply": "[[remember:Sort by surname.]]"}, ""),
+    ({"need": "unknown"}, ""),
+])
+def test_help_with_subject_can_use_an_earlier_task_or_ask_once(data, expected):
+    from app.core.conversation.clarification_reply import (
+        HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, ordinary_reply_guidance,
+    )
+    latest = "Could you help me with my address book?"
+    prior = "I'd like to arrange people by family name."
+    assert ordinary_reply_guidance(latest, prior) == HELP_GOAL_GUIDANCE
+    assert ordinary_reply_guidance("I need help with my address book.") == HELP_GOAL_GUIDANCE
+    for text in ("She said 'I need help with my address book.'",
+                 "I need help with my address book. Can you export it?",
+                 "I could use a hand with this, but just listen for now."):
+        assert ordinary_reply_guidance(text) != HELP_GOAL_GUIDANCE
+    messages = [{"role": "system", "content": HELP_GOAL_GUIDANCE},
+                {"role": "user", "content": prior},
+                {"role": "user", "content": latest}]
+    client = Client(data, "stop")
+    assert read_opinion(client, messages, HELP_GOAL_GUIDANCE, model="fixture",
+                        options={}, stop_event=Event()) == expected
+    assert client.messages[1] == messages[1]
+    assert client.messages[-1]["content"].endswith(HELP_GOAL_CONTRACT)
+
+
 def test_story_read_uses_the_current_telling_and_checks_the_quote():
     from app.core.conversation.clarification_reply import STORY_GUESS, STORY_PAUSE
     from scripts.opinion_replay import ENVELOPE

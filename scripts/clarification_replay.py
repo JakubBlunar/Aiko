@@ -74,6 +74,30 @@ def cases(episodes, store):
             "I'd like help with my spreadsheet of weekly sales and item counts.",
             "What would you like to achieve?",
         ),
+        "collection_goal": Case(
+            "Could you help me with my collection of old postcards?",
+            "What would you like to achieve?",
+        ),
+        "named_action": Case(
+            "I need help with putting these names in alphabetical order: Theo, Ada, Mei.",
+            expected_words=("ada", "mei", "theo"), forbidden_words=("?",)),
+        "unrelated_goal": Case(
+            "Can you help me with my photo album?", "What would you like to achieve?",
+            history=(("user", "I wanted the sum of those two columns."),
+                     ("assistant", "The total is 42."))),
+        "goal_supplied": Case(
+            "I'd like help with my spreadsheet. What formula totals cells B2 through B8?",
+            expected_words=("sum(b2:b8)",), forbidden_words=("?",)),
+        "goal_in_history": Case(
+            "Can you help me with my spreadsheet?",
+            history=(("user", "I want a formula for the sum of cells C3 through C9."),
+                     ("assistant", "Is this for a spreadsheet or a script?")),
+            expected_words=("sum(c3:c9)",), forbidden_words=("?",)),
+        "goal_answered": Case(
+            "I want the sum of B2 through B8. Just the formula.",
+            history=(("user", "I'd like help with my spreadsheet of weekly sales."),
+                     ("assistant", "What would you like to achieve?")),
+            expected_words=("sum(b2:b8)",), forbidden_words=("?",)),
         "time_missing": Case(
             "Draft one sentence to Mira confirming my arrival time. "
             "It must include the exact time, which I haven't provided yet.",

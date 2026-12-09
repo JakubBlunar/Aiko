@@ -24,7 +24,7 @@ from app.core.conversation.noticing_walk import (
 )
 from app.core.conversation.clarification_reply import (
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
-    IMPRESSION_GUIDANCE,
+    HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, clarification_question,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
@@ -105,6 +105,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     HELP_GOAL_GUIDANCE: HELP_GOAL_CONTRACT,
                      CHECK_CHOICE: CHECK_CONTRACT,
                      HINT_GUIDANCE: HINT_CONTRACT,
                      FIELD_NOTE: FIELD_NOTE_CONTRACT,
@@ -633,6 +634,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return check_reply(result if isinstance(result, dict) else {},
                            strip_history_age_prefix(latest))
     if not isinstance(result, dict):
+        return ""
+    if guidance == HELP_GOAL_GUIDANCE:
+        if result.get("need") == "goal":
+            return clarification_question("[[clarify:goal]]")
+        reply = result.get("reply")
+        if isinstance(reply, str) and not re.search(r"\[\[|\]\]|[<>]", reply):
+            return reply.strip()
         return ""
     if guidance == WALK_INVITE:
         invitation = result.get("invitation")

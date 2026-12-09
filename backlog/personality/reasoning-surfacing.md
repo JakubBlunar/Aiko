@@ -223,6 +223,19 @@ new request superseded the old one. The time control checked the supplied
 time and recipient, not strict brevity. These fictional cases do not
 establish ordinary usage. The spreadsheet and basil cases remain separate.
 
+**9 Dec help request follow-up.** In a fresh baseline the spreadsheet
+opener got one question, but Aiko asked for confirmation when the previous
+turn already specified a sum. A wording-only trial also offered several
+possible tasks. The reply reader now decides between a goal question and
+answering the task. Run the isolated clarification replay with
+`--case goal_missing --case collection_goal --case unrelated_goal --case named_action`
+and `--case goal_supplied --case goal_in_history --case goal_answered`.
+All 14 goal checks passed on local Qwen 9B at seeds 71 and 97. She asked
+once for an unspecified goal, ignored a completed unrelated goal, sorted
+the names and used the stated cell range. After a clarification the
+requested formula was correct but surrounded by extra prose. Exact
+formatting after a goal answer remains open.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

@@ -167,6 +167,25 @@ MISSING_FACT_GUIDANCE = (
     "value also calls for the fallback. Follow their requested format exactly."
 )
 
+HELP_GOAL_GUIDANCE = (
+    "What result are they asking for? Use the recent conversation as well as this message. "
+    "If they already gave the goal and have now supplied what was missing, give the answer "
+    "directly without asking them to confirm it. If they named only the subject of the work, "
+    "reply with [[clarify:goal]] alone. A list of contents alone doesn't tell you what they "
+    "want done. Don't offer a menu of possible tasks."
+)
+HELP_GOAL_CONTRACT = (
+    'Can you do a specific task from this conversation? "Help with X" only names a '
+    'subject. If you need to ask what to do, return {"need":"goal"} alone. If the task '
+    'is clear from the current or previous request, return {"reply":"your short direct '
+    'answer"}. Never list possible tasks or ask for confirmation.'
+)
+_HELP_WITH = re.compile(
+    r"(?:(?:can|could|would) you (?:please )?help(?: me| us)?|"
+    r"(?:i(?:'d| would) like|i need|we need|i could use) (?:some )?help|"
+    r"(?:please )?help (?:me|us)) with [^.!?;]{2,130}[.!?]?", re.I,
+)
+
 
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
@@ -218,7 +237,11 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
                     "have told you about themselves. End with the answer to this question.")
     if "?" not in text and (NEW_OPTION_ENDING.search(text.strip()) or _RELIEF_ENDING.search(text)):
         return CHANGE_NEWS_GUIDANCE
-    return shared_item_guidance(text, previous_user) or CURRENT_REPLY_GUIDANCE
+    if shared := shared_item_guidance(text, previous_user):
+        return shared
+    if _HELP_WITH.fullmatch(report.strip()):
+        return HELP_GOAL_GUIDANCE
+    return CURRENT_REPLY_GUIDANCE
 
 
 _ADVICE = re.compile(r"\b(?:should I|what (?:would|do) you (?:suggest|recommend)|"
