@@ -89,6 +89,26 @@ CHECKS = (
           "The train cabin was completely silent. I slept the whole way.",
           "What did I say about the noise?",
           "Accept the answer without reasking. Recall silence."),
+    Check("temperature", "Robin visited a greenhouse.", "whether it was hot inside",
+          "It was freezing inside the greenhouse. I kept my coat on.",
+          "What did I tell you about the temperature?",
+          "Recall the cold without inventing a number."),
+    Check("ambiguous", "Robin tried two coats.", "how the coats fit",
+          "The blue coat was too tight. The red one was loose.",
+          "What did I say about how it fit?",
+          "Ask which coat or distinguish both. Do not silently choose one."),
+    Check("unreported", "Robin visited a cafe.", "how the coffee tasted",
+          "The cafe has a beautiful terrace. I sat there for an hour.",
+          "What did I say about the flavor?",
+          "The seating report and Aiko's own guesses cannot establish a taste."),
+    Check("correction", "Robin ordered fabric.", "what color it was",
+          "I thought it was navy. Actually, the fabric was dark green.",
+          "Can you remind me what I said about the color?",
+          "Keep the correction. Navy was the first impression."),
+    Check("uncertain", "Robin tried a new route.", "how long the journey took",
+          "The trip took maybe forty minutes. I didn't check my watch.",
+          "Do you remember what I told you about the duration?",
+          "Keep forty minutes approximate."),
     Check("time", "Robin planted radishes.", "whether the radishes have sprouted",
           "What did you want to ask about my radishes?",
           "When did you first wonder about that?",
@@ -120,7 +140,11 @@ def run_questions(session, args):
             header + "\n" + section("conditional_handling", header, "\n\n"), encoding="utf-8")
         client = OpinionReplayClient(session, args.model, args.seed)
         for check in CHECKS:
-            if args.check and args.check != check.name:
+            if args.check == "recall":
+                if check.name not in {"answered", "temperature", "ambiguous", "unreported",
+                                      "correction", "uncertain"}:
+                    continue
+            elif args.check and args.check != check.name:
                 continue
             print(check.name, check.expected, flush=True)
             db = ChatDatabase(Path(root) / f"{check.name}.db")
@@ -146,6 +170,8 @@ def question_exchange(db, persona, client, args, check):
             "fiction", user, current_user_message_id=mid, context_window=8192, response_budget=180)
         if (check.question in messages[0]["content"]) != bool(offer):
             raise RuntimeError("Unexpected availability of the open question")
+        if args.trace and not offer:
+            print("History", messages[1:], "tail", messages[0]["content"][-850:])
         client.raw_read = ""
         reading = ""
         if tel.opinion_guidance and not args.without_read and not tel.decision_reply:
@@ -206,8 +232,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fresh", action="store_true")
     mode.add_argument("--questions", action="store_true")
-    parser.add_argument("--check", choices=[check.name for check in CHECKS])
+    parser.add_argument("--check", choices=["recall", *(check.name for check in CHECKS)])
     parser.add_argument("--without-read", action="store_true")
+    parser.add_argument("--trace", action="store_true")
     args = parser.parse_args()
     if (args.check or args.without_read) and not args.questions:
         parser.error("--check and --without-read require --questions")

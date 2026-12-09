@@ -6,9 +6,9 @@ from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_GUIDANCE, answer_only_requested,
     CONNECTION_GUIDANCE, COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE,
-    MISSING_FACT_GUIDANCE, STORY_REVEAL,
+    MISSING_FACT_GUIDANCE, REPORT_GUIDANCE, STORY_REVEAL,
     answered_copy_question, choice_guidance,
-    clarification_question, is_clarification_question, ordinary_reply_guidance,
+    clarification_question, is_clarification_question, ordinary_reply_guidance, report_contract,
 )
 from app.core.conversation.clock_reading import LOOKUP_GUIDANCE, check_clock
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
@@ -18,6 +18,34 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
+
+
+@pytest.mark.parametrize("text", [
+    "What did I say about the noise?",
+    "Wait, what did I just tell you about the package?",
+    "Do you remember what I mentioned about the trip?",
+    "Can you remind me what I said about the color?",
+])
+def test_direct_report_question_needs_earlier_user_words(text):
+    assert ordinary_reply_guidance(text, "It was quite a surprise.") == REPORT_GUIDANCE
+    assert ordinary_reply_guidance(text, "", "Was it quiet?") != REPORT_GUIDANCE
+
+
+def test_report_read_names_the_requested_aspect_within_the_existing_turn_budget():
+    assert "about the texture." in report_contract("What did I say regarding the texture?")
+    longest = report_contract("What did I tell you about " + "x" * 120 + "?")
+    assert len(longest) + 2 <= len(REPORT_GUIDANCE)
+
+
+@pytest.mark.parametrize("text", [
+    "What did you say about the noise?",
+    "Translate 'What did I say about the noise?'",
+    "What did I say about the noise? Can you help me fix it?",
+    "What did I say about the noise? Just the answer.",
+    "What did I say about the noise? If you don't remember, say unknown.",
+])
+def test_report_read_leaves_other_tasks_alone(text):
+    assert ordinary_reply_guidance(text, "The cabin was quiet.") != REPORT_GUIDANCE
 
 
 @pytest.mark.parametrize("request_text", [
@@ -52,13 +80,14 @@ def test_connection_question_keeps_the_source_and_speaker_in_the_turn(tmp_path):
             ("I saw a little clay fox in a shop. Does that tie in with anything we talked about?",
              CONNECTION_GUIDANCE),
             ("What is origami?", CURRENT_REPLY_GUIDANCE),
+            ("What did I say about my brother?", REPORT_GUIDANCE),
         ):
             messages, info = prompt.assemble_with_budget(
                 session, request_text, context_window=8192, response_budget=256)
             assert guidance in messages[0]["content"], messages[0]["content"][-900:]
             assert messages[-3]["role"] == "user"
             assert messages[-3]["content"].endswith(detail)
-            assert info.opinion_guidance == (guidance if guidance == CONNECTION_GUIDANCE else "")
+            assert info.opinion_guidance == ("" if guidance == CURRENT_REPLY_GUIDANCE else guidance)
 
 
 @pytest.mark.parametrize("text", [

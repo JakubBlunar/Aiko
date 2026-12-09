@@ -809,10 +809,29 @@ insects. One broadened moths to bugs in the initial question.
 
 Without an invitation one seed asked about volume and the other let it
 go. Neither reasked about quiet after the train answer. One asked about
-waking up instead. **Open recall gap** in `--check answered` — both
+waking up instead. **Initial recall gap** in `--check answered` — both
 asked for clarification when asked what Robin had said about the noise,
-even with the silent cabin in recent history. Check the reference and
-recall path separately, including a genuinely ambiguous control.
+even with the silent cabin in recent history.
+
+**9 Dec 2026 answered-question replay.** The trace showed the complete
+user statement in the assembled history. Ordinary generation also
+sometimes found it and guessed what Robin expected. One intermediate
+reading cited silence correctly and invented sleep as its cause. The
+reply now uses the selected user statement itself. Naming the requested
+aspect in the read helped distinguish an actual answer from a related
+sentence about something else.
+
+Run `python -m scripts.cue_voice_replay --questions --check recall --seed 71`
+and repeat with 97. Use `--trace` to see the fictional conversation and
+prompt tail. In the final local Qwen 9B run all 12 follow-up answers
+across six cases met their checks. Both seeds recovered silence and
+freezing temperatures, distinguished both coats, kept the corrected
+color and approximate duration, and left flavor unknown after a terrace
+description. The checks score the recall turn separately from the
+preceding reaction, which can still add guesses or ask another question.
+Earlier runs varied, including with the same seed. This closes the
+specific recent-history replay gap. It doesn't establish recall after
+the messages leave context or a success rate in everyday use.
 
 **Still open for ordinary use.** Check repeated introductions across
 consecutive initiatives, changes in uptake and unsupported backstory.

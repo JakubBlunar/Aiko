@@ -17,6 +17,10 @@ from app.llm.ollama_client import OllamaUsage
 from app.llm.token_utils import estimate_tokens
 
 
+class _ExchangeHost(SimpleNamespace, InnerLifePart1Mixin):
+    """Include the real context exposure callbacks used when a decision wins."""
+
+
 def test_correction_recalls_original_morning_exchange_across_sessions(tmp_path, monkeypatch):
     db = ChatDatabase(tmp_path / "exchange.db")
     now = datetime(2026, 11, 17, 19, 51).astimezone()
@@ -105,7 +109,7 @@ def test_decision_context_marks_the_users_proposal_and_clears_prior_selections(t
     with closing(db._get_conn()):
         first = db.add_message("owner:lamp", "user", "We could try the amber lamp.")
         second = db.add_message("owner:lamp", "assistant", "Yes, for the first reading.")
-        host = SimpleNamespace(
+        host = _ExchangeHost(
             _chat_db=db, user_display_name="Robin", _memory_settings=SimpleNamespace(),
             _last_surfaced_items=["old"], _last_context_concept_ids={9},
         )
@@ -131,8 +135,8 @@ def test_open_recap_is_the_same_in_chat_speech_and_history_on_repeat(tmp_path, s
         other_plan = "I'll open the gallery first."
         db.add_message("owner:museum", "assistant", proposal)
         db.add_message("owner:museum", "user", other_plan)
-        host = SimpleNamespace(_chat_db=db, _memory_settings=SimpleNamespace(),
-                               user_display_name="Robin")
+        host = _ExchangeHost(_chat_db=db, _memory_settings=SimpleNamespace(),
+                             user_display_name="Robin")
         persona = tmp_path / "persona.txt"
         persona.write_text("You are Aiko.", encoding="utf-8")
         prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
@@ -222,8 +226,8 @@ def test_missing_then_date_then_named_second_proposal_through_chat(tmp_path, sel
             for session in ("stranger:lamps", "owner:noremember"):
                 db.add_message(session, "assistant", "We could use the secret lantern.")
                 db.add_message(session, "user", "I'll bring it.")
-            host = SimpleNamespace(_chat_db=db, _memory_settings=SimpleNamespace(),
-                                   user_display_name="Robin")
+            host = _ExchangeHost(_chat_db=db, _memory_settings=SimpleNamespace(),
+                                 user_display_name="Robin")
             persona = tmp_path / "persona.txt"
             persona.write_text("You are Aiko.", encoding="utf-8")
             prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)

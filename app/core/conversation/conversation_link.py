@@ -4,6 +4,16 @@ import re
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.shared_item import reports_encounter
 from app.core.memory.recalled_report import REPORT_HEADER
+from app.core.services.history_metadata import strip_history_age_prefix
+
+
+REPORT_CONTRACT = (
+    'Find what the USER reported about the requested aspect. Match meaning. A negative '
+    'or absence counts. Ignore assistant guesses. If the story omits this detail, return '
+    '{"value":null}. For competing subjects return {"status":"ambiguous"}. Otherwise '
+    'return {"quote":"complete user sentence giving the final answer after corrections",'
+    '"value":"exact words answering the question"}.'
+)
 
 
 CONNECTION_GUIDANCE = (
@@ -80,7 +90,7 @@ def connection_contract(request, system):
     return LINK_ONLY_CONTRACT
 
 
-def _personal_rows(system, *, user_only):
+def _personal_rows(system, *, user_only, verbatim=False):
     # The prompt also contains examples, general knowledge and document extracts.
     # Only the personal recall sections and source-labelled episode lines qualify.
     personal = False
@@ -96,12 +106,13 @@ def _personal_rows(system, *, user_only):
                 source = re.match(r'^\s*- (?:\[[^]]+\] )?(.+?) said: "(.*)"$', line)
                 if source and (not user_only or source[1] != "You"):
                     yield source[2]
-            else:
+            elif not verbatim:
                 yield line
         else:
             personal = False
-            if re.match(r"^(?:\[[^]]+\] )?User: (?:Problem|Action taken|Latest reported result):",
-                        line):
+            if not verbatim and re.match(
+                r"^(?:\[[^]]+\] )?User: (?:Problem|Action taken|Latest reported result):", line
+            ):
                 yield line
 
 
@@ -111,6 +122,48 @@ def _supported(quote, link, rows):
     if len(quote.split()) < 3 or not terms(quote) & terms(link):
         return False
     return any(quote.strip().casefold() in row.casefold() for row in rows)
+
+
+def report_reply(result, earlier, system):
+    """Aiko's own guesses and the current request cannot establish a prior report."""
+    def missing():
+        # A summary can still inform ordinary recall, but isn't a verbatim quotation.
+        return ("" if any(_personal_rows(system, user_only=True))
+                else "I don't see that detail in what you told me here.")
+
+    if "value" in result and result["value"] is None:
+        return missing()
+    quote, value = result.get("quote"), result.get("value")
+    if not isinstance(quote, str) or not isinstance(value, str) or not value.strip():
+        return ""
+    quote = quote.strip()
+    value = value.strip().rstrip(".!").casefold()
+    if (len(quote) > 320 or not quote.isprintable() or re.search(r"[\[\]<>]", quote)
+            or not value):
+        return ""
+    rows = [strip_history_age_prefix(m["content"]) for m in earlier
+            if m.get("role") == "user" and isinstance(m.get("content"), str)]
+    rows.extend(_personal_rows(system, user_only=True, verbatim=True))
+    if quote.endswith("?") and any(
+        m.get("role") == "assistant" and quote in m["content"]
+        for m in earlier if isinstance(m.get("content"), str)
+    ):
+        return missing()
+    if value not in quote.casefold():
+        return ""
+    # Require the whole statement so dropping a negation or a qualifier can't
+    # create evidence. Keep the actual wording if the retelling adds anything.
+    for row in reversed(rows):
+        sentences = re.split(r"(?<=[.!?])\s+", row.strip())
+        for i, sentence in enumerate(sentences):
+            for passage in (sentence, " ".join(sentences[i:i + 2])):
+                if passage.rstrip(".!") != quote.rstrip(".!") or "?" in passage:
+                    continue
+                if re.match(r"^(?:The|It|They|That|There)\b", passage) and not re.search(
+                        r"\b(?:I|me|my|we|us|our|you|your)\b|[.!?]\s", passage, re.I):
+                    return "You said " + passage[0].lower() + passage[1:]
+                return f'You said, “{passage}”'
+    return ""
 
 
 def connection_reply(result, earlier, system, request):

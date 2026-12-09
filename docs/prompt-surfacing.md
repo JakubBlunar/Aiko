@@ -729,6 +729,20 @@ The response boundary turns that into one short question using fixed wording.
 It discards text and action tags after the directive before display and
 persistence. The model decides when clarification is necessary. A clear
 request or an answer supplied by the conversation should proceed directly.
+
+For direct requests such as “What did I say about the size?” with earlier
+user messages, the existing reply reader looks for the requested detail
+even when the user expressed it differently. An explicit absence can answer
+a question. The reader selects the value and a short passage containing it.
+The reply uses whole sentences from an earlier user message or a verbatim
+user snippet. This preserves qualifications and keeps Aiko's own guesses
+out of the report. A summary can still inform ordinary recall but cannot
+serve as a direct quotation. Competing subjects can lead to a reference
+question. A missing detail can be acknowledged as missing from the
+available conversation. Invalid readings fall back to ordinary chat.
+This uses the existing per-turn guidance slot without an extra retrieval
+pass or a memory write.
+
 For a short request for help with a subject, the existing reply reader
 checks the conversation for an actual task. Aiko can answer a task already
 given or ask one goal question. Naming the contents of a project alone

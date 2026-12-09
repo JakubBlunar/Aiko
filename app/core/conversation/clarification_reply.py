@@ -2,7 +2,9 @@
 
 import re
 
-from app.core.conversation.conversation_link import CONNECTION_GUIDANCE, asks_for_connection
+from app.core.conversation.conversation_link import (
+    CONNECTION_GUIDANCE, REPORT_CONTRACT, asks_for_connection,
+)
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.playful_reply import (
@@ -42,6 +44,27 @@ CURRENT_REPLY_GUIDANCE = (
     "and limits of the account intact. Otherwise omit the callback. For a straightforward "
     "question, one friendly sentence is enough."
 )
+
+REPORT_GUIDANCE = (
+    "They ask what they told you. Read their earlier words for the answer, even if they "
+    "described the subject differently. A negative or absence can fully answer a question. "
+    "Your own reactions, guesses and questions are not evidence of what they said. "
+    "Give just the reported detail in one short sentence, preserving uncertainty and "
+    "corrections. If two things fit, distinguish both or ask which one. If the detail is "
+    "missing, say you don't see it here. No explanations, imagined details or follow-up."
+)
+_REPORT_REQUEST = re.compile(
+    r"\s*(?:(?:so|wait|hey)[, ]+)?(?:what did i (?:just )?(?:say|mention|tell you)|"
+    r"(?:do you remember|can you (?:recall|remind me)) what i (?:just )?"
+    r"(?:said|mentioned|told you)) (?:about|regarding) ([^.!?\n]{1,120})[?.!]?\s*", re.I,
+)
+
+
+def report_contract(request):
+    match = _REPORT_REQUEST.fullmatch(request)
+    subject = match[1].strip() if match else "the requested detail"
+    return REPORT_CONTRACT.replace("the requested aspect", subject)
+
 
 ANSWER_ONLY_GUIDANCE = (
     "For this turn only, give the requested value or answer by itself. Use the "
@@ -272,6 +295,9 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return MISSING_FACT_GUIDANCE
     if asks_for_connection(report):
         return CONNECTION_GUIDANCE
+    if (previous_user and _REPORT_REQUEST.fullmatch(report)
+            and not answer_only_requested(text, previous_user)):
+        return REPORT_GUIDANCE
     if ("?" not in text and re.match(r"\s*(?:my|our|the)\b", report, re.I)
             and re.search(r"\b(?:per|for (?:each|every))\s+\w+", report, re.I)
             and re.search(r"\b(?:has elected|charg(?:es?|ing) (?:a toll|rent)|demands? tribute)\b",

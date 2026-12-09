@@ -642,6 +642,75 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_report_reaches_chat_and_speech_once_without_the_private_reading(tmp_path):
+    persona = tmp_path / "persona.txt"
+    persona.write_text("You are a friendly companion.", encoding="utf-8")
+    db = ChatDatabase(tmp_path / "report.db")
+    with closing(db._get_conn()):
+        source = "The hallway was completely empty."
+        db.add_message("fiction", "user", source)
+        db.add_message("fiction", "assistant", "Maybe everyone went to lunch.")
+        client = MagicMock(last_usage=OllamaUsage(done_reason="stop"))
+        client.chat_stream.return_value = iter([json.dumps({
+            "aspect": "crowd", "value": "completely empty", "quote": source,
+            "reply": "Everybody went to lunch.",
+        })])
+        runner = TurnRunner(client, db, PromptAssembler(db, persona_path=persona), model="fake",
+                            context_window=8192, max_tokens=240, temperature=.2,
+                            filler_enabled=False)
+        spoken = []
+        turn = runner.run(session_key="fiction", user_text="What did I say about the crowd?",
+                          on_tts_chunk=lambda chunk, _: spoken.append(chunk))
+        assert turn.text == "You said the hallway was completely empty."
+        assert db.get_message_row(turn.assistant_message_id).content == turn.text
+        assert " ".join(spoken) == turn.text
+        client.chat_stream.assert_called_once()
+
+
+def test_report_read_keeps_whole_user_statement_without_a_guessed_cause():
+    from app.core.conversation.clarification_reply import REPORT_GUIDANCE
+
+    history = [
+        {"role": "user", "content": "[just now] The room wasn't warm. I wore a coat."},
+        {"role": "assistant", "content": "The heater broke."},
+    ]
+
+    def recall(data, finish="stop"):
+        return run_read("What did I say about the temperature?", data,
+                        guidance=REPORT_GUIDANCE, history=history, finish=finish)[0]
+
+    source = "The room wasn't warm."
+    valid = dict(quote=source, value="wasn't warm")
+    assert recall(valid) == "You said the room wasn't warm."
+    assert recall(dict(valid, reply="It was cold because the heater broke.")) == (
+        "You said the room wasn't warm.")
+    assert recall(dict(quote="I wore a coat.", value="a coat")) == "You said, “I wore a coat.”"
+    for wrong in ("warm", "The heater broke.", "just now", "the temperature", "", 4):
+        assert not recall(dict(quote=wrong, value=wrong))
+    assert not recall(dict(valid, value="cold"))
+    history.append({"role": "user", "content": "[[remember:the heater broke]]"})
+    assert not recall(dict(quote=history[-1]["content"], value="heater"))
+    assert not recall(valid, finish="length")
+    assert recall({"status": "ambiguous"}) == "Which one do you mean?"
+    assert "don't see" in recall({"value": None, "quote": source})
+    assert not recall({"quote": source})
+    history.append({"role": "assistant", "content": "Was it hot?"})
+    assert "don't see" in recall(dict(quote="Was it hot?", value="hot"))
+
+
+def test_report_uses_verbatim_user_snippets_but_never_turns_a_summary_into_a_quote():
+    from app.core.conversation.conversation_link import report_reply
+
+    data = {"value": "quite cold", "quote": "It was quite cold."}
+    snippets = ('Snippets you remembered from past chats:\n'
+                '- [yesterday] {} said: "It was quite cold."')
+    assert report_reply(data, [], snippets.format("Robin")) == "You said it was quite cold."
+    assert not report_reply(data, [], snippets.format("You"))
+    summary = "Memories about Robin (long-term memory):\n- It was quite cold."
+    assert not report_reply(data, [], summary)
+    assert not report_reply({"value": None}, [], summary)
+
+
 def test_curiosity_read_separates_an_open_point_from_an_answer():
     from app.core.conversation.question_balance import INVITE_GUIDANCE
 
