@@ -692,8 +692,7 @@ with its source message and leave both explanations open.
 The [paired local replay](../../scripts/preview_hunch_replay.py) gives both
 arms the same earlier memory and proposed test. It checks the spoken judgment,
 whether the result applies, and the source retained by the worker. Choosing
-a new test independently, retrieving the old memory, and evaluating RS2
-support sets remain open.
+a new test independently and evaluating RS2 support sets remain open.
 
 **9 Dec follow-up.** With `python -m scripts.preview_hunch_replay --followup
 --guided-only`, local Qwen 9B at seed 71 lost the result in all three
@@ -701,6 +700,16 @@ observer runs when the report ended with an interpretation question. After
 separating the closing question, all three replies and stored results agreed
 with the test conditions. The changed poster stayed inconclusive. The full
 message remains the source of the observation.
+
+**Historical evidence control.** Add `--retrieve` to that command to run
+each case twice with a disposable SQLite database and LanceDB index. The
+regular context selector searches two distractors and, in one arm, the
+spring network incident. At seeds 71 and 97, local Qwen 9B with Qwen3 Embedding
+0.6B surfaced the old memory in all six present arms and none of the
+absent arms. All twelve replies and worker receipts matched the new evidence.
+This tests retrieval into the assembled context. The comparison classifier
+itself receives only the frozen predictions and current report, so these
+results do not measure free-form reasoning over conflicting memories.
 
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**

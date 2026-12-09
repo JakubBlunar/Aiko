@@ -753,8 +753,8 @@ latest measured delays, completed checks and storage counts.
   **open**: Trial a bounded automatic reasoning tool before speech
 - [RS7](reasoning-surfacing.md#rs7-reuse-stable-evidence-without-freezing-stale-conclusions) —
   **open**: Reuse stable evidence without freezing stale conclusions
-- [RS8](reasoning-surfacing.md#rs8-compare-explanations-through-discriminating-evidence) — **open**:
-  Compare explanations through discriminating evidence
+- [RS8](reasoning-surfacing.md#rs8-compare-explanations-through-discriminating-evidence) — **partial**.
+  Compare reported outcomes with earlier predictions. Independent choice of a test remains open.
 -
   [RS9](reasoning-surfacing.md#rs9-learn-usefulness-without-rewarding-repetition-or-confidence-theatre)
   — **open**: Learn usefulness without rewarding repetition or confidence theatre

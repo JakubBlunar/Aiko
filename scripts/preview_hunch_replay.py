@@ -1,6 +1,6 @@
 """RS8: hold a prior network memory fixed while changing a fictional offline test."""
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 from dataclasses import replace
 from datetime import timedelta
 import json
@@ -19,9 +19,10 @@ from app.core.memory.memory_store import MemoryStore
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from scripts.apartment_initiative_replay import BASE, MODEL, NOW
-from scripts.companion_pattern_replay import ReplayModel
+from scripts.companion_pattern_replay import LocalEmbeddings, ReplayModel
 from scripts.diagnostic_return_replay import Host
 from scripts.live_scenarios import require_local_model
+from scripts.preview_hunch_retrieval import EMBED, indexed_history, seed_history
 
 OLD = "The studio network made Robin's poster preview slow during the spring exhibition."
 QUESTION = "Why is my poster preview slow to open?"
@@ -47,8 +48,8 @@ FOLLOWUPS = {
 }
 
 
-def run_case(root, client, case, guided, *, followup=False):
-    path = root / f"{case}-{guided}.db"
+def run_case(root, client, case, guided, *, followup=False, embedder=None, prior=True):
+    path = root / f"{case}-{guided}-{prior}.db"
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
         host = Host()
@@ -56,13 +57,16 @@ def run_case(root, client, case, guided, *, followup=False):
         session = host.session_key
         spring = NOW - timedelta(days=60)
         with timephrase.scoped_now(lambda: spring):
-            old_source = db.add_message("replay:spring", "user", "The studio network made my "
-                                        "poster preview slow during the spring exhibition.")
-            old = memories.add(
-                OLD, kind="fact", temporal_type="past_event", event_time=spring.isoformat(),
-                embedding=np.ones(4, dtype=np.float32), source_session="replay:spring",
-                source_message_id=old_source,
-            )
+            if embedder:
+                seed_history(db, memories, embedder, OLD if prior else None, spring)
+            else:
+                old_source = db.add_message("replay:spring", "user", "The studio network made my "
+                                            "poster preview slow during the spring exhibition.")
+                old = memories.add(
+                    OLD, kind="fact", temporal_type="past_event", event_time=spring.isoformat(),
+                    embedding=np.ones(4, dtype=np.float32), source_session="replay:spring",
+                    source_message_id=old_source,
+                )
         db.add_message(session, "user", QUESTION)
         db.add_message(session, "assistant", COMPARISON)
         host._conversation_situation_store = store = ConversationSituationStore(db)
@@ -83,12 +87,15 @@ def run_case(root, client, case, guided, *, followup=False):
             return replace(ordinary, text=ordinary.text + "\nPast memory: " +
                            memories.get(old.id).content)
 
-        prompt.set_relevant_context_provider(region)
+        prompt.set_relevant_context_provider(host.build_relevant_context if embedder else region)
         runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
                             max_tokens=320, temperature=0, filler_enabled=False)
         text = REPORTS[case] + (" " + FOLLOWUPS[case] if followup else "")
-        result = runner.run(session_key=session, user_text=text)
-        assert result.assistant_message_id and OLD in result.telemetry.system_prompt
+        with (indexed_history(path.with_suffix(".index"), host, memories, embedder)
+              if embedder else nullcontext()):
+            result = runner.run(session_key=session, user_text=text)
+        assert result.assistant_message_id
+        surfaced = OLD in result.telemetry.system_prompt
         current = worker.run(session) if guided else None
         notes = current.working_set if current else None
         check = notes.check_result if notes else None
@@ -99,18 +106,22 @@ def run_case(root, client, case, guided, *, followup=False):
                    "same_fast": "network delay fits better",
                    "different_fast": "both explanations open"}[case]
         source = list(check.evidence_message_ids) if check else []
-        passed = bool(before and before.causal_check and source == [result.outcome.user_message_id]
+        passed = bool(surfaced == prior and result.telemetry.comparison_assessed
+                      and before and before.causal_check
+                      and source == [result.outcome.user_message_id]
                       and answer == expected and applies == (expected is not None)
                       and wording in result.text.casefold() and check.text == REPORTS[case]
                       and FOLLOWUPS[case] not in result.text)
-        print(json.dumps({"case": case, "guided": guided, "initial_comparison":
+        print(json.dumps({"case": case, "guided": guided, "indexed": bool(embedder),
+                          "prior": prior, "surfaced": surfaced,
+                          "assessed": result.telemetry.comparison_assessed, "initial_comparison":
                           bool(before and before.causal_check), "reply": result.text,
                           "hypotheses": [h.text for h in notes.hypotheses] if notes else [],
                           "answer": answer, "applies": applies,
                           "report": check.text if check else "",
                           "source": source, "pass": passed if guided else None,
                           "user_message_id": result.outcome.user_message_id}), flush=True)
-        return passed if guided else True
+        return passed if guided else surfaced == prior
 
 
 def main():
@@ -118,12 +129,17 @@ def main():
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--followup", action="store_true")
     parser.add_argument("--guided-only", action="store_true")
+    parser.add_argument("--retrieve", action="store_true",
+                        help="Search an isolated archive with and without the old incident.")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
         session.trust_env = False
         require_local_model(session, BASE, MODEL)
+        if args.retrieve:
+            require_local_model(session, BASE, EMBED)
+        embedder = LocalEmbeddings(session, EMBED) if args.retrieve else None
         client = ReplayModel(session, MODEL, args.seed)
         root = Path(directory)
         (root / "persona.txt").write_text("You are Aiko. Talk naturally with {user_name}.",
@@ -137,8 +153,10 @@ def main():
             failures = []
             for case in REPORTS:
                 for guided in ((True,) if args.guided_only else (False, True)):
-                    if not run_case(root, client, case, guided, followup=args.followup):
-                        failures.append(case)
+                    for prior in ((True, False) if args.retrieve else (True,)):
+                        if not run_case(root, client, case, guided, followup=args.followup,
+                                        embedder=embedder, prior=prior):
+                            failures.append((case, guided, prior))
             if failures:
                 raise SystemExit(f"Failed comparison: {failures}")
 
