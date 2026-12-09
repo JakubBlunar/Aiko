@@ -729,6 +729,11 @@ The response boundary turns that into one short question using fixed wording.
 It discards text and action tags after the directive before display and
 persistence. The model decides when clarification is necessary. A clear
 request or an answer supplied by the conversation should proceed directly.
+If the user explicitly says what to answer when a fact is missing, the
+turn-local guidance asks Aiko to match the exact subject and use that
+fallback when needed. A similar item's value cannot fill the gap. This
+is guidance, so it does not enforce an exact output string. Explicit
+requests to ask or check stay on their normal path.
 On the next turn, the prior question is supplied as prompt context so the model
 can use the user's answer without echoing the question. It remains in the
 conversation transcript.

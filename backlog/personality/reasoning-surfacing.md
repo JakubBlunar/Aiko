@@ -188,6 +188,22 @@ The scorer tests also inject an incorrect answer with the right evidence
 present. These fixtures start at sourced memory admission. Extraction,
 ordinary conversational answers, worker and audio timing remain open.
 
+**9 Dec clarification follow-up.** With explicit fallback guidance, the
+same two cases passed all 16 source paths and exact replies across both
+seeds. The earlier six unnecessary drawer questions disappeared. The
+additional workshop ticket question reverses the order of the fallback
+and answer instructions. It matched the exact response in four of eight
+trials. In the other four it explained its uncertainty before saying
+UNKNOWN. No incorrect identifier or clarification appeared in those replies.
+Total exact replies were 20/24. This is a prompt-sensitive result on one
+local model. It does not establish exact formatting in ordinary chat.
+
+Running the separate clarification fixtures through a synthetic route at
+seed 71 passed 7/10, including all three unresolved references. A resolved
+office fan drew another question, the spreadsheet goal got several
+questions, and the basil substitute reply ran to the token limit. Those
+requests do not contain a fallback and remain separate follow-ups.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

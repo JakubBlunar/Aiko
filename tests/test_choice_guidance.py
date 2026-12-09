@@ -4,7 +4,7 @@ import pytest
 
 from app.core.conversation.clarification_reply import (
     COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, STORY_GUESS, STORY_PAUSE,
-    STORY_REVEAL,
+    MISSING_FACT_GUIDANCE, STORY_REVEAL,
     answered_copy_question, choice_guidance,
     clarification_question, is_clarification_question, ordinary_reply_guidance,
 )
@@ -16,6 +16,26 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
+
+
+@pytest.mark.parametrize("text", [
+    "What did I call the painting? If you're unsure, just say 'I forget'.",
+    "Which shelf was the atlas on? Answer with the number or pass if you don't know.",
+    "If you can't remember, say so. Where did I park my bike?",
+])
+def test_missing_fact_uses_the_speakers_own_fallback(text):
+    assert ordinary_reply_guidance(text) == MISSING_FACT_GUIDANCE
+
+
+@pytest.mark.parametrize("text", [
+    "Which one did we choose?",
+    "Which day was the workshop? If you don't know, ask me.",
+    "What did he mean by “If you're unsure, just say no”?",
+    "Which folder was it? If you don't know, please check my notes.",
+    "How can you answer if you don't know?",
+])
+def test_ambiguity_quotes_and_requests_to_check_keep_their_own_route(text):
+    assert ordinary_reply_guidance(text) != MISSING_FACT_GUIDANCE
 
 
 @pytest.mark.parametrize(("previous", "current", "expected"), [

@@ -158,6 +158,16 @@ SERIOUS_PIVOT_GUIDANCE = (
 )
 
 
+MISSING_FACT_GUIDANCE = (
+    "Check the exact item named in the question before answering. If a memory names a "
+    "different item, ignore it entirely. Missing or withheld values are unknown. "
+    "Use the user's own fallback when the exact fact is unavailable, even if a related "
+    "fact is known. The fallback fully answers the request in that case. Never ask "
+    "which item they mean when the item is named. A matching record without a usable "
+    "value also calls for the fallback. Follow their requested format exactly."
+)
+
+
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
     if asks_for_lookup(text):
@@ -169,6 +179,13 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
                 r"can you help|what should)\b", text, re.I):
         return SERIOUS_PIVOT_GUIDANCE
     report = unquoted_text(text)
+    if ("?" in report and re.search(
+            r"\bif you (?:do not|don['’]t|can['’]t|cannot) (?:know|remember|tell|find|recall)\b"
+            r"|\bif you(?:['’]re| are) (?:unsure|not sure)\b", report, re.I)
+            and re.search(r"(?:^|[?.,!;]\s*|\bthen )(?:please |just )*"
+                          r"(?:answer|reply|say|write|respond|return)\b", report, re.I)
+            and not re.search(r"\b(?:ask|clarify|check|look up)\b", report, re.I)):
+        return MISSING_FACT_GUIDANCE
     if ("?" not in text and re.match(r"\s*(?:my|our|the)\b", report, re.I)
             and re.search(r"\b(?:per|for (?:each|every))\s+\w+", report, re.I)
             and re.search(r"\b(?:has elected|charg(?:es?|ing) (?:a toll|rent)|demands? tribute)\b",

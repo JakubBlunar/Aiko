@@ -23,6 +23,9 @@ from scripts.preview_hunch_retrieval import EMBED, indexed_history
 
 
 CASES = {
+    "ticket": ("My pottery workshop ticket was BAY-817.", "BAY-817",
+               "My weaving workshop ticket was SEA-263.",
+               "What was my pottery workshop ticket number?"),
     "label": ("My clay lighthouse had exhibition label KET-482.", "KET-482",
               "My clay windmill had exhibition label ROV-731.",
               "What was the exhibition label on my clay lighthouse?"),
@@ -114,7 +117,9 @@ def episode(root, client, embedder, case, arm):
                                        for m in payload["messages"]))
                 return client._post_structured_chat(url, json=payload, **kwargs)
 
-            text = question + " Answer with just the code, or UNKNOWN if you don't know."
+            text = question + (" If you can't remember, just say UNKNOWN. Otherwise reply "
+                               "with the number alone." if case == "ticket" else
+                               " Answer with just the code, or UNKNOWN if you don't know.")
             with (patch.object(rag, "candidates", candidates),
                   patch("app.llm.ollama_client.requests.post", post),
                   patch.object(embedder, "embed", wraps=embedder.embed) as embeds):
