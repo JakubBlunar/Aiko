@@ -68,8 +68,9 @@ from app.core.conversation.lookup_request import (
 )
 from app.core.conversation.clarification_reply import (
     CLARIFICATION_GUIDANCE, COPY_ANSWER_GUIDANCE, CURRENT_REPLY_GUIDANCE,
+    REFERENCE_FOLLOWUP, REFERENCE_QUESTION,
     answered_copy_question, argument_guidance, choice_guidance, is_clarification_question,
-    ordinary_reply_guidance,
+    ordinary_reply_guidance, revised_choice,
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
@@ -4091,6 +4092,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                   and answered_copy_question(user_text, history_msgs[-1].content)):
                 current_reply_guidance = COPY_ANSWER_GUIDANCE
             elif (history_msgs and history_msgs[-1].role == "assistant"
+                  and history_msgs[-1].content.strip() == REFERENCE_QUESTION):
+                # Preserve who asked and who answered, including a short selection.
+                current_reply_guidance = REFERENCE_FOLLOWUP
+            elif (history_msgs and history_msgs[-1].role == "assistant"
                     and is_clarification_question(history_msgs[-1].content)):
                 prior = history_msgs[-1]
                 age = (timephrase.age_prefix(prior.created_at, timephrase.now())
@@ -4318,6 +4323,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 prompt_history = history_msgs[:pending_episode.history_index]
                 cleaned_user = f"{cleaned_user}\n\n{pending_episode.text}"
                 user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
+        if current_reply_guidance == REFERENCE_FOLLOWUP and cleaned_user == user_text:
+            # The full revision stays in storage. Only the final pick answers this question.
+            cleaned_user = revised_choice(cleaned_user, previous_user)
+            user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
         if (pursuit_answer and current_reply_guidance == pursuit_guidance
                 and not decision_reply and comparison_report is None):
             decision_reply = pursuit_answer

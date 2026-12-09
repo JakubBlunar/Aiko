@@ -734,9 +734,18 @@ turn-local guidance asks Aiko to match the exact subject and use that
 fallback when needed. A similar item's value cannot fill the gap. This
 is guidance, so it does not enforce an exact output string. Explicit
 requests to ask or check stay on their normal path.
-On the next turn, the prior question is supplied as prompt context so the model
-can use the user's answer without echoing the question. It remains in the
-conversation transcript.
+After “Which one do you mean?” the ordinary prompt keeps the question in
+its assistant role between the original request and the user's answer.
+Turn-local guidance asks Aiko to use the final selection, distinguish a
+shared description from a unique match and follow a change of topic.
+For a short replacement such as “The tall one, sorry, I meant the short
+one,” the final reply prompt can use just the last selection when both
+descriptions appear in the earlier user message. A relative choice like
+“the other one” or an additional instruction keeps the full wording.
+The stored user message always retains the revision.
+Verified episode matches still use their resolved request. Other clarification
+questions can be supplied as context instead of a separate assistant turn.
+All remain in the conversation transcript.
 
 When someone pauses a story with “you'll never guess what happened,” the
 ordinary reply can give them the floor. An explicit invitation to guess

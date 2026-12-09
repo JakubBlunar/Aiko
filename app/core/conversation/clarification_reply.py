@@ -387,6 +387,36 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
 
 _START = re.compile(r"\s*\[\[clarify:", re.IGNORECASE)
 REFERENCE_QUESTION = "Which one do you mean?"
+REFERENCE_FOLLOWUP = (
+    "The final user message answers your question or starts a new request. "
+    "Match their final choice to the earlier options. If they changed their mind, "
+    "use the last choice directly without showing what it replaced. "
+    "For ONE match, answer the original question with only the requested name or detail "
+    "from their messages. Use plain text. Stop after the answer. No extra facts or question. "
+    "For MULTIPLE matches, reply [[clarify:reference]]. If they change subjects, "
+    "handle the new request on its own."
+)
+
+
+def revised_choice(text, original):
+    """Reduce only two short standalone selections with an explicit replacement."""
+    description = r"[\w-]+(?: [\w-]+){0,2}"
+    match = re.fullmatch(
+        rf"(?:the|that) (?P<old>{description}) one[.!?,;]\s*(?:sorry,?\s+)?"
+        rf"(?:i meant|scratch that|make that|correction)[:,]?\s*"
+        rf"(?P<final>(?:the|that) (?P<new>{description}) one[.!]?)", text.strip(), re.I)
+    if not match or not original:
+        return text
+    # Relative descriptions such as "the other one" need the rejected choice.
+    descriptions = (match["old"], match["new"])
+    if any(re.search(r"\b(?:other|opposite|same|next|previous|not)\b", desc, re.I)
+           or not re.search(rf"\b{re.escape(desc)}\b", original, re.I)
+           for desc in descriptions):
+        return text
+    final = match["final"]
+    return final[:1].upper() + final[1:]
+
+
 _QUESTIONS = {
     "earlier_request": "I remember that you changed the plan. What did you originally ask for?",
     "restore_copy": COPY_QUESTION,

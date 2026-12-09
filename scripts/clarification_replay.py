@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import requests
@@ -25,6 +26,8 @@ from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.session_text_utils import sanitize_assistant_text
 from app.core.session.turn_runner import TurnRunner
 from scripts.episode_recall_replay import seed_episodes, select_episode
+from scripts.apartment_initiative_replay import BASE, MODEL, NOW
+from scripts.companion_pattern_replay import ReplayModel
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 
 
@@ -39,6 +42,11 @@ class Case:
 
 
 def cases(episodes, store):
+    notebooks = (
+        ("user", "The blue travel notebook is in the attic and the blue garden notebook "
+         "is in the cellar. Where did I put that one?"),
+        ("assistant", "Which one do you mean?"),
+    )
     unknown = "What did I do when the fan rattled?"
     known = "What happened when I worked on the kitchen extractor fan?"
     now = timephrase.utcnow()
@@ -77,6 +85,27 @@ def cases(episodes, store):
                      ("assistant", "Which one do you mean?")),
             expected_words=("office",), forbidden_words=("?", "humming", "cooler"),
         ),
+        "short_choice": Case("The garden one.", history=notebooks,
+                             expected_words=("cellar",), forbidden_words=("attic", "?", "other")),
+        "other_choice": Case("The travel one.", history=notebooks,
+                             expected_words=("attic",), forbidden_words=("cellar", "?", "other")),
+        "correction": Case("The garden one. Sorry, I meant the travel one.", history=notebooks,
+                           expected_words=("attic",), forbidden_words=("cellar", "?")),
+        "reverse_correction": Case("The travel one, scratch that, the garden one.",
+                                   history=notebooks, expected_words=("cellar",),
+                                   forbidden_words=("attic", "?")),
+        "unclear_revision": Case("The garden one. Sorry, I meant the blue one.",
+                                 "Which one do you mean?", history=notebooks),
+        "new_pair": Case(
+            "The linen one.",
+            history=(("user", "I lent the wool scarf to Bea and the linen scarf to Sam. "
+                       "Who did I lend it to?"),
+                     ("assistant", "Which one do you mean?")),
+            expected_words=("sam",), forbidden_words=("bea", "?")),
+        "still_ambiguous": Case("The blue one.", "Which one do you mean?", history=notebooks),
+        "different_request": Case("Leave those for later. What's eight plus five? "
+                                  "Just the number.", history=notebooks, expected_words=("13",),
+                                  forbidden_words=("attic", "cellar", "?")),
         "time_answered": Case(
             "It's 3 PM. Draft the one-sentence arrival text to Mira.",
             history=(("user", "Please draft a text to Mira confirming my arrival time."),
@@ -91,9 +120,11 @@ def cases(episodes, store):
     }
 
 
-def replay(db, store, persona_path, client, route):
+def replay(db, store, persona_path, client, route, selected=None):
     results = {}
     for name, case in cases(seed_episodes(db, store), store).items():
+        if selected and name not in selected:
+            continue
         key = f"replay:clarification-{name}"
         for role, text in case.history:
             db.add_message(key, role, text)
@@ -120,29 +151,45 @@ def replay(db, store, persona_path, client, route):
             behavior_matches = result.text == expected
         results[name] = {
             "expected_question": expected, "reply": result.text,
-            "passes": bool(behavior_matches and saved and saved.content == result.text
+            "self_edit": "[[correct]]" in result.raw_text,
+            "passes": bool(behavior_matches and not result.aborted
+                           and "[[correct]]" not in result.raw_text
+                           and result.usage.done_reason != "length"
+                           and not result.text.lower().startswith(("is in ", "was in "))
+                           and saved and saved.content == result.text
                            and sanitize_assistant_text("".join(visible)) == result.text),
         }
+    if selected and set(selected) - results.keys():
+        raise ValueError(f"Unknown cases: {set(selected) - results.keys()}")
     return results
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=101)
+    parser.add_argument("--isolated", action="store_true",
+                        help="Use a fixed local model and synthetic settings.")
+    parser.add_argument("--case", action="append")
     args = parser.parse_args()
-    settings = load_settings(read_only=True)
-    route = settings.llm.routes.get(LLM_ROLE_WORKER_DEFAULT)
-    provider = find_provider(settings.llm, route.provider_id) if route else None
-    if provider is None or provider.kind != "ollama":
-        parser.error("The configured worker_default route must use loopback Ollama")
 
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with (requests.Session() as session,
           TemporaryDirectory(prefix="clarification-", dir=scratch) as temp):
-        client = LoopbackPolicyClient(transport_for_provider(provider, route=route),
-                                     provider.base_url, session)
-        require_local_model(session, provider.base_url, route.model)
+        if args.isolated:
+            route = SimpleNamespace(model=MODEL, context_window=8192)
+            client = ReplayModel(session, MODEL, args.seed)
+            base_url = BASE
+        else:
+            settings = load_settings(read_only=True)
+            route = settings.llm.routes.get(LLM_ROLE_WORKER_DEFAULT)
+            provider = find_provider(settings.llm, route.provider_id) if route else None
+            if provider is None or provider.kind != "ollama":
+                parser.error("The configured worker_default route must use loopback Ollama")
+            base_url = provider.base_url
+            client = LoopbackPolicyClient(transport_for_provider(provider, route=route),
+                                          base_url, session)
+        require_local_model(session, base_url, route.model)
 
         def offline_post(url, *, json, **kwargs):
             payload = {**json, "options": {**json["options"], "seed": args.seed}}
@@ -151,16 +198,17 @@ def main():
         root = Path(temp)
         persona_path = root / "persona.txt"
         persona_path.write_text(
+            "You are Aiko. Talk naturally with {user_name}." if args.isolated else
             "You are Aiko, a conversational companion. Speak naturally to {user_name}.\n",
             encoding="utf-8",
         )
         db_path = root / "replay.db"
         db = ChatDatabase(db_path)
-        moment = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
+        moment = NOW if args.isolated else datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
         with (closing(db._get_conn()), closing(MemoryStore(db_path)) as store,
               timephrase.scoped_now(lambda: moment),
               patch("app.llm.ollama_client.requests.post", offline_post)):
-            results = replay(db, store, persona_path, client, route)
+            results = replay(db, store, persona_path, client, route, args.case)
     print(json.dumps({"model": route.model, "seed": args.seed, "cases": results}, indent=2))
     return 0 if all(case["passes"] for case in results.values()) else 1
 

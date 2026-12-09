@@ -204,6 +204,25 @@ office fan drew another question, the spreadsheet goal got several
 questions, and the basil substitute reply ran to the token limit. Those
 requests do not contain a fallback and remain separate follow-ups.
 
+**9 Dec office fan follow-up.** The previous prompt placed the assistant's
+question last in the system instructions and showed two consecutive user
+messages. The model repeated the question after the user chose the office
+fan. Preserving speaker order and guiding the current reply produced
+“office”. A separate failure on a changed notebook choice used Aiko's
+self-edit markup and left a sentence fragment. For explicit short
+replacements the reply prompt now presents the final identification.
+See [prompt surfacing](../../docs/prompt-surfacing.md) for scope.
+
+Run `python -m scripts.clarification_replay --isolated --seed 71` with
+`--case followup_answered --case short_choice --case other_choice --case correction`,
+`--case reverse_correction --case unclear_revision --case new_pair` and
+`--case still_ambiguous --case different_request --case time_answered`.
+Repeat at seed 97. All 20 targeted runs passed on local Qwen 9B, including
+streamed and saved text. A shared color still prompted a question and the
+new request superseded the old one. The time control checked the supplied
+time and recipient, not strict brevity. These fictional cases do not
+establish ordinary usage. The spreadsheet and basil cases remain separate.
+
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
 Extend the existing [reasoning evaluator](../../scripts/evaluate_concept_reasoning.py)

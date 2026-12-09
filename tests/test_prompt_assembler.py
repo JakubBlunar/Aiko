@@ -14,6 +14,9 @@ import unittest
 from pathlib import Path
 
 from app.core.infra.chat_database import ChatDatabase, MessageRow
+from app.core.conversation.clarification_reply import (
+    REFERENCE_FOLLOWUP, REFERENCE_QUESTION, revised_choice,
+)
 from app.core.conversation.stance import StanceInputs, admits_offer
 from app.core.session.prompt_assembler import (
     PromptAssembler,
@@ -29,6 +32,57 @@ from app.core.session.prompt_support import _SPEECH_GRAMMAR_ADDENDUM
 
 
 class ProviderOutcomeTests(unittest.TestCase):
+    def test_self_revision_only_changes_the_prompt_for_an_explicit_replacement(self):
+        original = "The clay vase is tall and the glass vase is short. Which size is it?"
+        revision = "The glass one, sorry, I meant the clay one."
+        with _TempDb() as db:
+            session = "default:revision"
+            db.add_message(session, "user", original)
+            db.add_message(session, "assistant", REFERENCE_QUESTION)
+            mid = db.add_message(session, "user", revision)
+            assembler = _make_assembler(db, persona_text="P")
+            messages, _ = assembler.assemble_with_budget(
+                session, revision, current_user_message_id=mid, context_window=4096,
+                response_budget=256,
+            )
+            self.assertEqual(messages[-1]["content"], "The clay one.")
+            self.assertEqual(db.get_message_row(mid).content, revision)
+        for unchanged in (
+            "The glass one, scratch that, the other one.",
+            "The glass one, sorry, I meant the brass one.",
+            "The glass one or the clay one.",
+            "The glass one. I meant the clay one. Don't move it.",
+            "The glass one. I meant the clay one?",
+        ):
+            self.assertEqual(revised_choice(unchanged, original), unchanged)
+
+    def test_reference_choice_keeps_the_exchange_in_speaker_order_for_one_turn(self):
+        with _TempDb() as db:
+            session = "default:selection"
+            original = "The yellow bag is upstairs and the red one is outside. Where is it?"
+            db.add_message(session, "user", original)
+            question = db.add_message(session, "assistant", REFERENCE_QUESTION)
+            choice = "The red one."
+            mid = db.add_message(session, "user", choice)
+            assembler = _make_assembler(db, persona_text="P")
+            messages, telemetry = assembler.assemble_with_budget(
+                session, choice, current_user_message_id=mid, context_window=4096,
+                response_budget=256,
+            )
+            self.assertIn(REFERENCE_FOLLOWUP, messages[0]["content"])
+            self.assertNotIn("Prior clarification:", messages[0]["content"])
+            self.assertEqual([m["role"] for m in messages[1:]], ["user", "assistant", "user"])
+            self.assertTrue(messages[1]["content"].endswith(original))
+            self.assertTrue(messages[2]["content"].endswith(REFERENCE_QUESTION))
+            self.assertEqual(messages[3]["content"], choice)
+            self.assertIn("current_reply_guidance", telemetry.block_chars)
+            self.assertEqual(db.get_message_row(question).content, REFERENCE_QUESTION)
+            db.add_message(session, "assistant", "Outside.")
+            later, _ = assembler.assemble_with_budget(
+                session, "Thanks.", context_window=4096, response_budget=256,
+            )
+            self.assertNotIn(REFERENCE_FOLLOWUP, later[0]["content"])
+
     def test_answered_clarification_is_preserved_as_context_for_the_next_reply(self) -> None:
         with _TempDb() as db:
             session = "default:arrival"
