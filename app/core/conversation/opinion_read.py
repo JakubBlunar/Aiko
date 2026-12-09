@@ -25,6 +25,7 @@ from app.core.conversation.noticing_walk import (
 from app.core.conversation.conversation_link import (
     CONNECTION_CONTRACT, CONNECTION_GUIDANCE, connection_contract, connection_reply,
 )
+from app.core.conversation.shared_item import ITEM_OWNERSHIP, OWNERSHIP_CONTRACT, ownership_reply
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
@@ -110,6 +111,7 @@ _TEACHING = (
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      ANSWER_ONLY_GUIDANCE: ANSWER_ONLY_CONTRACT,
+                     ITEM_OWNERSHIP: OWNERSHIP_CONTRACT,
                      CONNECTION_GUIDANCE: CONNECTION_CONTRACT,
                      HELP_GOAL_GUIDANCE: HELP_GOAL_CONTRACT,
                      SINGLE_PICK_GUIDANCE: SINGLE_PICK_CONTRACT,
@@ -646,6 +648,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     if guidance == CONNECTION_GUIDANCE:
         return connection_reply(result, turns[:-1], before + after, latest)
+    if guidance == ITEM_OWNERSHIP:
+        return ownership_reply(result, sources)
     if guidance in (HELP_GOAL_GUIDANCE, SINGLE_PICK_GUIDANCE, ANSWER_ONLY_GUIDANCE):
         need = {HELP_GOAL_GUIDANCE: "goal", SINGLE_PICK_GUIDANCE: "detail",
                 ANSWER_ONLY_GUIDANCE: "reference"}[guidance]

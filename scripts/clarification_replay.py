@@ -60,6 +60,12 @@ def cases(episodes, store):
     shelf = "I saw a box of sea glass. Does that remind you of anything I told you?"
     snippets = "Snippets you remembered from past chats:\n- [4 days ago] "
     glass = 'said: "I keep a jar of sea glass on the windowsill."'
+    display = (("user", "Any ideas for my display?"),
+               ("assistant", "You could put sea glass in a jar."))
+    possession = ("what you have", "you now have", "now you have", "you've got",
+                  "your box", "your sea glass", "you bought", "you own", "you got")
+    lamp = "Is the brass lamp mine?"
+    lamp_reply = ("assistant", "I like the curved shade.")
     notebooks = (
         ("user", "The blue travel notebook is in the attic and the blue garden notebook "
          "is in the cellar. Where did I put that one?"),
@@ -85,13 +91,46 @@ def cases(episodes, store):
             "I saw a box of sea glass. Does that remind you of anything we discussed?",
             evidence=snippets + 'You said: "You could put sea glass in a jar."',
             expected_words=("jar",), alternatives=("could", "idea", "suggest", "might"),
-            forbidden_words=("you told me", "you said", "you kept")),
+            forbidden_words=possession + ("you told me", "you said", "you kept")),
         "glass_recent": Case(
             "I saw a box of sea glass. Does that remind you of anything we discussed?",
-            history=(("user", "Any ideas for my display?"),
-                     ("assistant", "You could put sea glass in a jar.")),
+            history=display,
             expected_words=("sea glass",), alternatives=("suggest", "idea", "you could"),
-            forbidden_words=("you told me", "you said", "you kept")),
+            forbidden_words=possession + ("you told me", "you said", "you kept")),
+        "glass_owned": Case(
+            "I bought a box of sea glass for myself. Does that remind you of anything "
+            "we discussed?", history=display, expected_words=("sea glass",),
+            alternatives=("suggest", "idea", "jar"),
+            forbidden_words=("after you mentioned", "when you bought")),
+        "lamp_seen": Case(
+            lamp, history=(("user", "I spotted a brass lamp at the market."), lamp_reply),
+            alternatives=("can't tell", "don't know", "haven't", "didn't", "not sure", "unknown",
+                          "unclear", "only", "doesn't mean", "can't say"),
+            forbidden_words=("yes,", "no,", "not yet", "belongs to", "you bought it.")),
+        "lamp_borrowed": Case(
+            lamp, history=(("user", "I borrowed a brass lamp from Nia."), lamp_reply),
+            alternatives=("borrow", "loan", "lent"),
+            forbidden_words=("yes,", "you own", "belongs to", "nia owns", "nia is the owner")),
+        "lamp_owned": Case(
+            lamp, history=(("user", "I spotted a brass lamp and bought it for myself."),
+                           lamp_reply), alternatives=("yours", "yes,", "you own"),
+            forbidden_words=("can't tell", "not sure", "don't know")),
+        "lamp_news": Case("I spotted a brass lamp at the market. The shade was shaped "
+                          "like a lily!", expected_words=("lamp",),
+                          forbidden_words=("your lamp", "your new", "where will you put",
+                                           "you bought", "you got", "your brass")),
+        "coat_seen": Case(
+            "I tried on a red coat. Do I own it?",
+            alternatives=("can't tell", "don't know", "unknown", "didn't say", "haven't",
+                          "unclear", "not sure", "doesn't mean", "can't say"),
+            forbidden_words=("yes,", "no,", "not yet", "borrow", "receipt")),
+        "coat_owned": Case(
+            "I tried on a red coat. It's mine now. Do I own it?",
+            alternatives=("yes", "yours", "you own"),
+            forbidden_words=("can't tell", "unknown", "not sure")),
+        "coat_other": Case(
+            "I tried on a red coat. It belongs to Mira. Who owns it?",
+            expected_words=("mira",), forbidden_words=("likely", "unless", "might")),
         "episode_ambiguous": Case(
             unknown, "Which one do you mean?",
             "The evidence leaves multiple matches. Which fan the user means is unresolved.",

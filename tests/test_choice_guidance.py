@@ -352,3 +352,26 @@ def test_credit_can_follow_a_handoff_without_a_catalogued_item_name():
     story = "Uma passed along a stencil for the lanterns."
     assert ordinary_reply_guidance(story) == SHARED_NEWS
     assert ordinary_reply_guidance("Who designed it?", story) == SHARED_CREDIT
+
+
+@pytest.mark.parametrize("report", [
+    "I saw a blue bicycle.", "We came across some old postcards.",
+    "I rented a canoe.", "I tried on a linen jacket.", "I bought a teapot for myself.",
+])
+def test_item_encounters_distinguish_news_from_an_ownership_question(report):
+    from app.core.conversation.shared_item import ITEM_ENCOUNTER, ITEM_OWNERSHIP
+
+    assert ordinary_reply_guidance(report) == ITEM_ENCOUNTER
+    assert ordinary_reply_guidance("Is it mine?", report) == ITEM_OWNERSHIP
+    assert ordinary_reply_guidance(report + " Who owns it?") == ITEM_OWNERSHIP
+    assert ordinary_reply_guidance("What's the weather like?", report) == CURRENT_REPLY_GUIDANCE
+
+
+@pytest.mark.parametrize("request_text", [
+    "Translate 'I saw a vase. Is it mine?' into French.",
+    "I saw a bird. What kind is it?",
+    "Please summarize what I saw at the market.",
+    "I saw a painting. Describe the composition.",
+])
+def test_sightings_leave_other_tasks_alone(request_text):
+    assert ordinary_reply_guidance(request_text) == CURRENT_REPLY_GUIDANCE

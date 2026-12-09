@@ -752,6 +752,16 @@ supply that phrase. An unsupported link gets a brief acknowledgement
 that nothing comes to mind. This check can miss short or paraphrased
 evidence. The model still judges relevance and who did what.
 
+When someone recounts seeing, trying or borrowing an item, ordinary
+conversation can follow what caught their attention without assuming
+they took it home. A connection to an earlier suggestion can stay about
+that suggestion. For direct ownership questions in the report or the
+next turn, the reply reader checks the proposed source phrase against
+the user's statements. A sighting leaves ownership open. Borrowing or
+renting alone supports temporary use. A stated owner or purchase for
+oneself can support a direct answer. This uses the existing turn context
+and does not write an ownership fact or start a separate search.
+
 When the user explicitly asks for one suggestion, such as a substitute,
 title or name, the same reader can weigh the stated constraints before
 giving one pick. Only the reply reaches the conversation. The reader can

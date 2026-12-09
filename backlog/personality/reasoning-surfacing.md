@@ -310,7 +310,24 @@ Local Qwen 9B passed all 44 targeted checks at seeds 71 and 97. She
 identified the user's windowsill jar, withheld her own proposal when
 asked what the user said and recalled it as a suggestion when asked
 what they discussed. In the recent exchange she also implied the user
-had the box they saw. Seeing versus possessing remains a separate gap.
+had the box they saw. The item ownership follow-up covers this gap.
+
+**9 Dec item ownership follow-up.** The baseline treated a sighting as
+“what you have.” Early trials could also identify a lender as the owner
+or mistake trying something on for borrowing it. The existing reply
+reader now checks the speaker's words on direct ownership questions.
+Ordinary reactions and invited links can stay with what was seen or
+suggested without deciding who owns it.
+
+Repeat the preceding 22 cases with `--case glass_owned --case lamp_seen`,
+`--case lamp_borrowed --case lamp_owned --case lamp_news` and
+`--case coat_seen --case coat_owned --case coat_other`. Local Qwen 9B
+passed 60/60 targeted checks across seeds 71 and 97. She recalled the jar
+idea in both versions and mentioned buying the sea glass only after an
+explicit purchase. The lamp and coat pairs covered the next turn and
+the same turn, including a named third-party owner. These fictional
+replays check replies and their stored text. They don't test long-term
+extraction or resolve conflicting ownership records.
 
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 

@@ -30,6 +30,72 @@ _REFERENT = re.compile(r"\s+(?:it|this|that|them|these|those)\b", re.I)
 _SPECIFIC_TASK = re.compile(
     r"(?:^|[.!;]\s+)(?:please\s+)?(?:summarize|translate|edit|rewrite|draft|compare|"
     r"explain|help|check|review|describe)\b", re.I)
+_OWNERSHIP = re.compile(
+    r"\b(?:is|are|was|were) (?:[\w'-]+ ){1,8}(?:mine|ours|theirs|his|hers)\b|"
+    r"\b(?:who owns?|whose (?:is|are|was|were)|do (?:I|we) own|"
+    r"(?:does|do) [^?.!]{1,60} belong to)\b", re.I)
+_ENCOUNTER = re.compile(
+    r"\b(?:I|we)(?:['’]ve)? (?:just |only |also )?(?:saw|seen|spotted|noticed|"
+    r"looked at|came across|tried on|borrowed|rented|held|handled|bought|purchased) "
+    r"(?:an?|the|some|this|that|these|those)\b", re.I)
+_OWNER_CLAIM = re.compile(
+    r"\b(?:belongs? to|own(?:s|ed)?|mine|ours|theirs|hers|bought|purchased|"
+    r"gave me|gifted me|given to me)\b|"
+    r"(?:\b(?:is|was|are|were)|'s) (?:my|our|their|her|his|\w+'s)\b", re.I)
+_UNSETTLED = re.compile(
+    r"\b(?:if|maybe|perhaps|might|could|would|probably|wish|wonder|never|not|"
+    r"almost|unless|whether|apparently)\b|n't\b", re.I)
+
+ITEM_OWNERSHIP = (
+    "What did they tell you about ownership? If they only saw the item, say you can't "
+    "tell whether it's theirs. Neither yes nor no follows. If borrowed, say it's on loan "
+    "and name the lender if given. If explicitly theirs or bought for themselves, say so. "
+    "One sentence about the evidence only. No speculation, questions or next steps."
+)
+OWNERSHIP_CONTRACT = (
+    'Return JSON {"quote":"copy the user clause stating who owns it or bought it, '
+    'else the clause describing what they did","reply":"direct answer in a few words"}. '
+    'An explicit owner settles it. Seeing, trying or borrowing alone leaves ownership '
+    'open. No extra assumptions.'
+)
+ITEM_ENCOUNTER = (
+    "Follow what caught their attention. Seeing or trying something leaves open whether "
+    "they have it. Borrowing or renting gives temporary use. Accept an explicit purchase "
+    "or stated owner. Keep any reaction or question within what they said, without a "
+    "disclaimer about ownership."
+)
+
+
+def reports_encounter(text):
+    return bool(_ENCOUNTER.search(unquoted_text(text)))
+
+
+def ownership_reply(result, sources):
+    """Keep unknown ownership separate from a negative answer."""
+    quote = result.get("quote")
+    unknown = "I can't tell who owns it from that."
+    if not isinstance(quote, str):
+        return unknown
+    quote = quote.strip().replace("’", "'").casefold()
+    # Match the entire assertion so the model can't quote the owner out of a
+    # question or omit a qualification such as "maybe" or "if".
+    if len(quote.split()) < 2:
+        return unknown
+    statement = next((part for s in reversed(sources) if isinstance(s, str)
+                      for part in re.split(r"(?<=[.!?])\s+|\n", unquoted_text(s).casefold())
+                      if "?" not in part and quote.rstrip(".!") in part), "")
+    if not statement or _UNSETTLED.search(statement):
+        return unknown
+    if re.search(r"\bborrowed\b", quote) and not re.search(r"\b(?:belongs? to|owns)\b", quote):
+        return "I only know you borrowed it."
+    if re.search(r"\brented\b", quote):
+        return "I only know you rented it."
+    if _OWNER_CLAIM.search(quote):
+        reply = result.get("reply")
+        if isinstance(reply, str) and reply.strip() and not re.search(r"\[\[|\]\]|[<>]", reply):
+            return reply.strip()
+    return unknown
+
 
 SHARED_NEWS = (
     "Follow the event the speaker is sharing. Read the verbs literally: something they received "
@@ -82,11 +148,18 @@ def shared_item_guidance(text, previous_user=""):
         if ((shared_here or _about_item(previous))
                 and (credit["role"] or _REFERENT.match(target) or named_item)):
             return SHARED_CREDIT
-    if "?" in current or _SPECIFIC_TASK.search(current):
+    if _SPECIFIC_TASK.search(current):
+        return ""
+    if "?" in current and _OWNERSHIP.search(current) and (
+            reports_encounter(current) or reports_encounter(previous_user)):
+        return ITEM_OWNERSHIP
+    if "?" in current:
         return ""
     plan = _PLAN.search(current)
     if shared_here:
         return SHARED_NEWS
     if plan and (plan["capture"] or _ITEM.search(current)):
         return PLANNED_ITEM
+    if reports_encounter(current):
+        return ITEM_ENCOUNTER
     return ""

@@ -8,6 +8,7 @@ import pytest
 
 from app.core.conversation.clarification_reply import IMPRESSION_GUIDANCE, REVISION_GUIDANCE
 from app.core.conversation.conversation_link import CONNECTION_GUIDANCE
+from app.core.conversation.shared_item import ITEM_OWNERSHIP, ownership_reply
 from app.core.conversation.opinion_read import read_opinion
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
@@ -24,6 +25,39 @@ class Client:
     def chat_stream(self, messages, **kwargs):
         self.messages = messages
         yield json.dumps(self.data)
+
+
+@pytest.mark.parametrize(("statement", "quote"), [
+    ("I saw a lamp.", "I saw a lamp."),
+    ("I spotted a lamp at my local shop.", "I spotted a lamp at my local shop."),
+    ("I tried on a coat.", "I bought a coat."),
+    ("What if I bought it?", "I bought it"),
+    ("Maybe it's mine.", "it's mine"),
+    ("It isn't mine.", "mine"),
+    ("She asked, 'Is it mine?'", "Is it mine"),
+])
+def test_sightings_and_partial_quotes_do_not_establish_ownership(statement, quote):
+    result = {"quote": quote, "reply": "Yes, it's yours."}
+    assert ownership_reply(result, [statement, "Is it mine?"]) == (
+        "I can't tell who owns it from that.")
+
+
+@pytest.mark.parametrize(("statement", "proposed", "expected"), [
+    ("I borrowed a bag from Sol.", "It belongs to Sol.", "I only know you borrowed it."),
+    ("I rented a canoe.", "It's yours.", "I only know you rented it."),
+    ("I bought the canoe for myself.", "It's yours.", "It's yours."),
+    ("It belongs to Jo.", "Jo owns it.", "Jo owns it."),
+    ("It’s mine now.", "It's yours.", "It's yours."),
+    ("It belongs to Jo.", "[[remember:Jo owns it]]", "I can't tell who owns it from that."),
+])
+def test_ownership_reader_preserves_the_scope_of_the_report(statement, proposed, expected):
+    messages = [{"role": "system", "content": ITEM_OWNERSHIP},
+                {"role": "user", "content": statement},
+                {"role": "assistant", "content": "I thought you owned it."},
+                {"role": "user", "content": "Is it mine?"}]
+    client = Client({"quote": statement, "reply": proposed}, "stop")
+    assert read_opinion(client, messages, ITEM_OWNERSHIP, model="fixture",
+                        options={}, stop_event=Event()) == expected
 
 
 @pytest.mark.parametrize(("system", "role", "accepted"), [

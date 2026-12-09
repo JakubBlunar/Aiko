@@ -2,6 +2,7 @@
 import re
 
 from app.core.conversation.perspective_sources import terms
+from app.core.conversation.shared_item import reports_encounter
 from app.core.memory.recalled_report import REPORT_HEADER
 
 
@@ -38,6 +39,12 @@ _USER_LINK = (
     'user words, return {"quote":null,"link":null}.'
 )
 _SNIPPETS = "Snippets you remembered from past chats:"
+_ENCOUNTER_LINK = (
+    'What specific detail do the new subject and an earlier exchange have in common? '
+    'Return JSON {"shared":"concrete overlap","quote":"exact earlier words by either '
+    'speaker","link":"recall ONLY the earlier detail or suggestion in one sentence"}. '
+    'Leave the new sighting and ownership out. If unrelated return {"quote":null,"link":null}.'
+)
 _CONNECTION = re.compile(
     r"\b(?:reminds? you of|(?:tie|connect|relate|link)s? (?:in )?(?:to|with)) "
     r"(?:anything|something|what) (?:(?P<user>I)(?:['’]ve)? (?:told you|said|mentioned|shared)|"
@@ -68,6 +75,8 @@ def connection_contract(request, system):
         return CONNECTION_CONTRACT
     if _SNIPPETS in system:
         return _USER_LINK if _their_words(request) else _SHARED_LINK
+    if reports_encounter(request):
+        return _ENCOUNTER_LINK
     return LINK_ONLY_CONTRACT
 
 
