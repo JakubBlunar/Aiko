@@ -734,7 +734,8 @@ latest measured delays, completed checks and storage counts.
 ### Reasoning Surfacing
 
 - [RS1](reasoning-surfacing.md#rs1-establish-an-end-to-end-reasoning-attention-and-cost-baseline) —
-  **open**: Establish an end-to-end reasoning, attention and cost baseline
+  **partial**. A typed baseline traces two synthetic facts through retrieval,
+  assembly and reply. Broader reasoning, cost and voice comparisons remain open.
 -
   [RS2](reasoning-surfacing.md#rs2-preserve-evidence-identity-through-concept-recall-and-compact-context)
   — **partial**. Recall can cite the original and corrected requests for one

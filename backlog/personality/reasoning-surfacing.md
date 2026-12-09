@@ -166,7 +166,27 @@ misdiagnose the model or train a selector against the wrong outcome.
 
 ### RS1. Establish an end-to-end reasoning, attention and cost baseline
 
-**24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.
+**9 Dec typed baseline, partial.** Run `python -m scripts.reasoning_evidence_replay`
+at seed 71 and repeat with `--seed 97`. The [replay](../../scripts/reasoning_evidence_replay.py)
+creates a separate synthetic SQLite store and LanceDB index per episode.
+Each question asks for an exact identifier or UNKNOWN. A similar wrong
+object remains available in every arm. Compare ordinary retrieval, an
+absent fact, withholding its message and memory hits, and masking its
+identifier after selection. The report separates source message identity,
+candidate delivery, rendered context, assembled prompt, actual chat
+requests and exact reply. Inspect path and reply scores separately.
+
+On local Qwen 9B with Qwen3 Embedding 0.6B all 16 paths reached the intended
+condition. The four ordinary turns returned the right identifiers. The
+exhibition label yielded six correct abstentions. All six missing drawer
+answers asked which item the user meant despite the explicit fallback.
+Each typed turn used one query embedding and one chat call after setup,
+with 1,239–1,276 reported input tokens and 2–61 output tokens. Observed
+turns took 84–496 ms. This was an uncontrolled warm local run. Cache and
+reasoning counts were unavailable. No latency threshold follows from it.
+The scorer tests also inject an incorrect answer with the right evidence
+present. These fixtures start at sourced memory admission. Extraction,
+ordinary conversational answers, worker and audio timing remain open.
 
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 
