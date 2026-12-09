@@ -12,6 +12,14 @@ from app.core.infra import timephrase
 RETURN_TO = re.compile(r"^(?:(?:let['’]s (?:get|go) )?back to|returning to|about) "
                        r"(?:the |my )?([\w -]+?)(?:[.,:?!—]|$)", re.I)
 
+# Only a request to interpret this observation can share the comparison reply.
+# Keep questions about new checks, next steps or a different subject intact.
+_INTERPRETATION = re.compile(
+    r"(?<=[.!])\s+(?:so,?\s+)?(?:what does (?:this|that|it) "
+    r"(?:mean|tell (?:us|you)|suggest)|which (?:cause|explanation|hypothesis) "
+    r"fits(?: (?:the (?:test|result)|this|that))?(?: (?:best|better|now))?)\?$", re.I,
+)
+
 
 def return_subject(notes, text):
     match = RETURN_TO.match(text.strip())
@@ -227,10 +235,8 @@ def diagnostic_capture(rows, previous):
             return DiagnosticCapture(asdict(prior), set(previous.evidence_message_ids),
                                      "", recap=True)
         correction = named and re.search(r"\b(?:correction|actually|wrong|mixed up)\b", text, re.I)
-        report_text = text
-        if correction:
-            report_text = re.sub(r"\s+Which (?:cause|explanation|hypothesis) fits[^?]*\?$", "",
-                                 text[RETURN_TO.match(text).end():].strip(), flags=re.I)
+        report_text = text[RETURN_TO.match(text).end():].strip() if correction else text
+        report_text = _INTERPRETATION.sub("", report_text)
         if (text and (not prior.suspended or correction) and not starts_detour(text)
                 and 1 <= len(report_text) <= 160 and "?" not in report_text
                 and not timephrase.has_relative_deictic(report_text)):

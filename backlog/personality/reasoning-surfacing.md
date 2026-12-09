@@ -695,6 +695,13 @@ whether the result applies, and the source retained by the worker. Choosing
 a new test independently, retrieving the old memory, and evaluating RS2
 support sets remain open.
 
+**9 Dec follow-up.** With `python -m scripts.preview_hunch_replay --followup
+--guided-only`, local Qwen 9B at seed 71 lost the result in all three
+observer runs when the report ended with an interpretation question. After
+separating the closing question, all three replies and stored results agreed
+with the test conditions. The changed poster stayed inconclusive. The full
+message remains the source of the observation.
+
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**
 

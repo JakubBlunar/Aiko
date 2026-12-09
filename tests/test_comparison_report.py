@@ -82,6 +82,12 @@ def test_test_result_stays_with_the_item_actually_checked(observation, changed):
 
 
 @pytest.mark.parametrize("text", [
+    "The same input clicks. Can you help me choose a new microphone?",
+    "The same input clicks. What should I test next?",
+    "The same input clicks. Which cause fits and how do I fix it?",
+    "What does that mean?",
+    "Back to the desk microphone clicks. Correction: the recording is clean. "
+    "Which cause fits better and can you show me how to fix it?",
     "Back to the desk microphone clicks. Correction: the recording is clean. "
     "Please show me how to test the call path.",
     "Back to the laptop microphone clicks. Correction: the recording is clean.",
@@ -91,3 +97,18 @@ def test_mixed_request_or_another_subject_stays_in_ordinary_chat(tmp_path, text)
     host, _ = seed(db, "present")
     db.add_message(host.session_key, "user", text)
     assert host.reported_comparison(text) is None
+
+
+@pytest.mark.parametrize("question", [
+    "What does that tell us?", "So, what does this suggest?", "What does it mean?",
+    "Which hypothesis fits the result best?", "So which explanation fits better?",
+])
+def test_interpretation_request_is_not_part_of_the_observation(tmp_path, question):
+    db = ChatDatabase(tmp_path / "followup.db")
+    host, _ = seed(db, "present")
+    observation = "Correction: I tested the same input again. The local recording is clean."
+    text = "Back to the desk microphone clicks. " + observation + " " + question
+    db.add_message(host.session_key, "user", text)
+    report = host.reported_comparison(text)
+    assert report.observation == observation
+    assert question not in report.reply("SECOND")

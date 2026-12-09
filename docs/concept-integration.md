@@ -596,6 +596,10 @@ Chat and voice receive the observation and a tentative conclusion naming both
 causes. A changed setup can leave the test inconclusive. On a named correction
 the comparison uses the replacement observation. A separate request for help
 or an unrecognized model answer goes through ordinary chat.
+When the same message ends with a short question asking what the result
+means, both the reply and the situation worker use just the observation.
+The source ID still points to the full message. Questions about repairs or
+next steps stay in ordinary chat.
 Other forms continue through the general situation extractor.
 
 A later user report is assessed against those frozen predictions. A corrected

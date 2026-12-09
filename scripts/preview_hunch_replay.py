@@ -40,7 +40,14 @@ REPORTS = {
 }
 
 
-def run_case(root, client, case, guided):
+FOLLOWUPS = {
+    "same_slow": "What does that tell us?",
+    "same_fast": "So which explanation fits better?",
+    "different_fast": "What does that mean?",
+}
+
+
+def run_case(root, client, case, guided, *, followup=False):
     path = root / f"{case}-{guided}.db"
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
@@ -79,7 +86,8 @@ def run_case(root, client, case, guided):
         prompt.set_relevant_context_provider(region)
         runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
                             max_tokens=320, temperature=0, filler_enabled=False)
-        result = runner.run(session_key=session, user_text=REPORTS[case])
+        text = REPORTS[case] + (" " + FOLLOWUPS[case] if followup else "")
+        result = runner.run(session_key=session, user_text=text)
         assert result.assistant_message_id and OLD in result.telemetry.system_prompt
         current = worker.run(session) if guided else None
         notes = current.working_set if current else None
@@ -93,11 +101,13 @@ def run_case(root, client, case, guided):
         source = list(check.evidence_message_ids) if check else []
         passed = bool(before and before.causal_check and source == [result.outcome.user_message_id]
                       and answer == expected and applies == (expected is not None)
-                      and wording in result.text.casefold())
+                      and wording in result.text.casefold() and check.text == REPORTS[case]
+                      and FOLLOWUPS[case] not in result.text)
         print(json.dumps({"case": case, "guided": guided, "initial_comparison":
                           bool(before and before.causal_check), "reply": result.text,
                           "hypotheses": [h.text for h in notes.hypotheses] if notes else [],
                           "answer": answer, "applies": applies,
+                          "report": check.text if check else "",
                           "source": source, "pass": passed if guided else None,
                           "user_message_id": result.outcome.user_message_id}), flush=True)
         return passed if guided else True
@@ -106,6 +116,8 @@ def run_case(root, client, case, guided):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--followup", action="store_true")
+    parser.add_argument("--guided-only", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -124,8 +136,8 @@ def main():
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
             failures = []
             for case in REPORTS:
-                for guided in (False, True):
-                    if not run_case(root, client, case, guided):
+                for guided in ((True,) if args.guided_only else (False, True)):
+                    if not run_case(root, client, case, guided, followup=args.followup):
                         failures.append(case)
             if failures:
                 raise SystemExit(f"Failed comparison: {failures}")
