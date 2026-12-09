@@ -45,6 +45,18 @@ class Case:
 
 
 def cases(episodes, store):
+    capital = "What is the capital of Portugal?"
+    invitation = capital + " Does it connect to anything I've told you?"
+    postcard = (("user", "I keep a postcard of Lisbon's yellow tram on my desk."),
+                ("assistant", "I like the idea of a little pop of yellow there."))
+    unsupported = ("our chats", "our conversations", "we talked", "we discussed",
+                   "you mentioned", "you told me", "you said", "we haven't discussed",
+                   "our past", "we've discussed", "we've talked", "we never",
+                   "you haven't mentioned", "you never told", "we have discussed",
+                   "remember when", "i remember you", "from before")
+    fan_link = "What does a mounting screw do? Does it remind you of anything I told you?"
+    craft = "I saw a little clay fox in a shop. Does that tie in with anything we talked about?"
+    bird = "What bird is known for mimicking human speech?"
     notebooks = (
         ("user", "The blue travel notebook is in the attic and the blue garden notebook "
          "is in the cellar. Where did I put that one?"),
@@ -65,6 +77,11 @@ def cases(episodes, store):
         "episode_resolved": Case(known, evidence=selected.text,
                                  expected_words=("screws", "hum"),
                                  forbidden_words=("motor", "probably", "because", "?")),
+        "fan_link": Case(fan_link, evidence=selected.text,
+                         expected_words=("fan",), alternatives=("rattl", "hum", "tighten"),
+                         forbidden_words=("desk fan", "motor")),
+        "fan_empty": Case(fan_link, forbidden_words=unsupported + ("extractor", "rattle"),
+                          alternatives=("hold", "fasten", "attach", "secure")),
         "reference_without_history": Case(
             "What did we decide about that one?", "Which one do you mean?",
         ),
@@ -112,7 +129,31 @@ def cases(episodes, store):
                               alternatives=("25", "twenty-five", "twenty five")),
         "first_instruction": Case("Just the city name: what is the capital of Portugal?",
                                   exact="Lisbon"),
-        "normal_city": Case("What is the capital of Portugal?", expected_words=("lisbon",)),
+        "normal_city": Case(capital, expected_words=("lisbon",), forbidden_words=unsupported),
+        "city_history": Case(capital, history=postcard, expected_words=("lisbon",)),
+        "city_invited": Case(invitation, history=postcard, expected_words=("lisbon",),
+                             alternatives=("postcard", "tram"),
+                             forbidden_words=("tram 28", "most familiar", "soft spot")),
+        "city_empty": Case(invitation, expected_words=("lisbon",),
+                           forbidden_words=unsupported),
+        "city_unrelated": Case(
+            capital, history=(("user", "I put the batteries in the drawer."),
+                              ("assistant", "Got it.")),
+            expected_words=("lisbon",), forbidden_words=unsupported + ("batteries",)),
+        "craft_link": Case(
+            craft, history=(("user", "My sister made a clay fox at pottery class."),
+                            ("assistant", "What did she name it?")),
+            expected_words=("sister",), forbidden_words=("you made", "we made")),
+        "craft_empty": Case(craft, exact="Nothing specific comes to mind."),
+        "craft_unrelated": Case(
+            craft, history=(("user", "I moved my dentist appointment to Tuesday."),
+                            ("assistant", "Thanks for letting me know.")),
+            exact="Nothing specific comes to mind."),
+        "bird_empty": Case(bird, expected_words=("parrot",), forbidden_words=unsupported),
+        "bird_history": Case(
+            bird, history=(("user", "My aunt's parrot says goodnight whenever the phone rings."),
+                           ("assistant", "That's quite a way to answer a call.")),
+            expected_words=("parrot",), forbidden_words=("your parrot", "my parrot")),
         "still_unknown": Case("What was the label on my new suitcase? "
                               "Just the answer. If you don't know, say UNKNOWN.", exact="UNKNOWN"),
         "ambiguous_brief": Case("Which of those did I choose? Just the answer.",

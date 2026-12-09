@@ -734,6 +734,20 @@ checks the conversation for an actual task. Aiko can answer a task already
 given or ask one goal question. Naming the contents of a project alone
 doesn't establish the desired result. The decision uses the current turn
 and conversation history without a separate planning pass.
+Ordinary replies can make a connection when an earlier message or a
+recalled exchange supports it. A familiar topic alone gives no reason
+to imply that the two have discussed it. There is no extra retrieval
+pass or requirement to bring up a memory.
+
+For direct questions like “Does that remind you of anything I told you?”
+the existing reply reader separates a factual answer from the connection.
+It checks for a supporting phrase of at least three words in earlier user
+turns or personal recall passages and a content word shared with the link.
+The current question, general knowledge and document extracts cannot
+supply that phrase. An unsupported link gets a brief acknowledgement
+that nothing comes to mind. This check can miss short or paraphrased
+evidence. The model still judges relevance and who did what.
+
 When the user explicitly asks for one suggestion, such as a substitute,
 title or name, the same reader can weigh the stated constraints before
 giving one pick. Only the reply reaches the conversation. The reader can

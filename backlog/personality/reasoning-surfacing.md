@@ -269,10 +269,29 @@ streamed and saved text. Both runs gave exactly `=SUM(B2:B8)` on request,
 explained the formula otherwise and asked which item when the choice
 was missing. A later explanation request got a conversational reply.
 
-**Open grounding check.** In both baseline and revised `normal_city` the
-correct city came with an unsupported reference to prior chats. Pair
-an empty history with a genuine shared discussion before changing that
-behavior. The format checks don't establish factual grounding or live use.
+**9 Dec shared conversation follow-up.** The baseline `normal_city`
+mentioned prior chats without a source. The invited version described
+nonexistent chats as general. Early trials also treated a detail from
+the current question as a memory and invented a connection between a
+clay fox and a real but unrelated appointment. Ordinary replies now have
+optional guidance. Direct invitations use the existing reply reader to
+look for a concrete connection and check the proposed quotation against
+earlier turns or personal recall. See [prompt surfacing](../../docs/prompt-surfacing.md).
+
+Run `python -m scripts.clarification_replay --isolated --seed 71` with
+`--case normal_city --case city_history --case city_invited --case city_empty`,
+`--case city_unrelated --case fan_link --case fan_empty --case episode_resolved`,
+`--case episode_ambiguous --case answer_only --case goal_answered --case normal_answer`,
+`--case craft_link --case craft_empty --case craft_unrelated` and
+`--case bird_empty --case bird_history`. Repeat at seed 97. Local Qwen 9B
+passed 34/34 checks including streamed and saved text. Review the words
+too. Aiko volunteered the tram postcard and the aunt's parrot only with
+matching history. She connected the clay fox to the sister's pottery
+and left the unrelated appointment out. The fan pair used a selected
+five-day-old episode versus no supplied episode. This tests using the
+evidence after selection, not deciding to retrieve it in ordinary use.
+The empty bird reply still guessed the user might enjoy watching a bird
+mimic speech. A preference guess is separate from recalling a past chat.
 
 **Priority: first. Effort: medium. Owners: L55/T5, P43/G6 and P24.**
 

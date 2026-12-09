@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.core.conversation.clarification_reply import IMPRESSION_GUIDANCE, REVISION_GUIDANCE
+from app.core.conversation.conversation_link import CONNECTION_GUIDANCE
 from app.core.conversation.opinion_read import read_opinion
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
@@ -23,6 +24,39 @@ class Client:
     def chat_stream(self, messages, **kwargs):
         self.messages = messages
         yield json.dumps(self.data)
+
+
+@pytest.mark.parametrize(("system", "role", "accepted"), [
+    ("", "user", True),
+    ("", "assistant", False),
+    ("From your notes:", None, False),
+    ("Learned world knowledge (not personal user testimony):", None, False),
+    ("Snippets you remembered from past chats:", None, True),
+    ("What you know about Robin (long-term memory):", None, True),
+])
+def test_invited_connection_requires_prior_personal_evidence(system, role, accepted):
+    detail = "My aunt taught a parrot to whistle."
+    link = "It reminds me of your aunt's parrot."
+    head = f"{system}\n- {detail}\n" if system else ""
+    messages = [{"role": "system", "content": head + CONNECTION_GUIDANCE}]
+    if role:
+        messages.append({"role": role, "content": detail})
+    messages.append({"role": "user", "content": detail + " Does it relate to what I said?"})
+    client = Client({"quote": detail, "link": link, "answer": "We talked about this."}, "stop")
+    reply = read_opinion(client, messages, CONNECTION_GUIDANCE, model="fixture",
+                         options={}, stop_event=Event())
+    assert reply == (link if accepted else "Nothing specific comes to mind.")
+
+
+def test_unsupported_link_cannot_use_latest_question_or_spill_into_factual_answer():
+    request = "What is a loom? Does it remind you of anything I told you?"
+    messages = [{"role": "system", "content": CONNECTION_GUIDANCE},
+                {"role": "user", "content": request}]
+    client = Client({"quote": request, "link": "You bought a loom.",
+                     "answer": "It weaves fabric. You mentioned your loom."}, "stop")
+    reply = read_opinion(client, messages, CONNECTION_GUIDANCE, model="fixture",
+                         options={}, stop_event=Event())
+    assert reply == "It weaves fabric. Nothing specific comes to mind."
 
 
 @pytest.mark.parametrize(("data", "expected"), [

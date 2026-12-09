@@ -4,7 +4,8 @@ import pytest
 
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_GUIDANCE, answer_only_requested,
-    COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, STORY_GUESS, STORY_PAUSE,
+    CONNECTION_GUIDANCE, COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE,
+    STORY_GUESS, STORY_PAUSE,
     MISSING_FACT_GUIDANCE, STORY_REVEAL,
     answered_copy_question, choice_guidance,
     clarification_question, is_clarification_question, ordinary_reply_guidance,
@@ -17,6 +18,47 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
+
+
+@pytest.mark.parametrize("request_text", [
+    "Does that remind you of anything I mentioned?",
+    "How does that relate to what we've discussed?",
+    "Does this tie in with something I’ve shared?",
+])
+def test_invited_connection_uses_the_specific_exchange(request_text):
+    assert ordinary_reply_guidance(request_text) == CONNECTION_GUIDANCE
+
+
+@pytest.mark.parametrize("request_text", [
+    "What does this remind you of?",
+    "Can you connect to my printer?",
+    "How would you translate 'Does that remind you of anything I said?'",
+    "What does this pattern mean?",
+])
+def test_ordinary_answers_leave_the_connection_optional(request_text):
+    assert ordinary_reply_guidance(request_text) == CURRENT_REPLY_GUIDANCE
+
+
+def test_connection_question_keeps_the_source_and_speaker_in_the_turn(tmp_path):
+    db = ChatDatabase(tmp_path / "connection.db")
+    with closing(db._get_conn()):
+        session = "replay:connection"
+        detail = "My brother folded an origami crane."
+        db.add_message(session, "user", detail)
+        db.add_message(session, "assistant", "What color was it?")
+        prompt = PromptAssembler(db, persona_path=tmp_path / "persona.txt")
+        for request_text, guidance in (
+            ("Does this paper bird remind you of anything I said?", CONNECTION_GUIDANCE),
+            ("I saw a little clay fox in a shop. Does that tie in with anything we talked about?",
+             CONNECTION_GUIDANCE),
+            ("What is origami?", CURRENT_REPLY_GUIDANCE),
+        ):
+            messages, info = prompt.assemble_with_budget(
+                session, request_text, context_window=8192, response_budget=256)
+            assert guidance in messages[0]["content"], messages[0]["content"][-900:]
+            assert messages[-3]["role"] == "user"
+            assert messages[-3]["content"].endswith(detail)
+            assert info.opinion_guidance == (guidance if guidance == CONNECTION_GUIDANCE else "")
 
 
 @pytest.mark.parametrize("text", [

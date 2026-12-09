@@ -2,6 +2,7 @@
 
 import re
 
+from app.core.conversation.conversation_link import CONNECTION_GUIDANCE, asks_for_connection
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.playful_reply import (
@@ -35,7 +36,11 @@ CURRENT_REPLY_GUIDANCE = (
     "with no lead-in or guessed options. Otherwise give the requested answer. When they ask "
     "what happened, give the remembered action and observed result without diagnosis or advice. "
     "For everyday news, an earlier wish can stay in the background. More time, money or "
-    "space alone leaves open whether another activity fits and whether they chose it."
+    "space alone leaves open whether another activity fits and whether they chose it.\n"
+    "Answer a simple fact directly. Only allude to shared history with a specific supporting "
+    "message or recalled exchange. Let a relevant detail fit naturally, keeping the speaker "
+    "and limits of the account intact. Otherwise omit the callback. For a straightforward "
+    "question, one friendly sentence is enough."
 )
 
 ANSWER_ONLY_GUIDANCE = (
@@ -265,6 +270,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
                           r"(?:answer|reply|say|write|respond|return)\b", report, re.I)
             and not re.search(r"\b(?:ask|clarify|check|look up)\b", report, re.I)):
         return MISSING_FACT_GUIDANCE
+    if asks_for_connection(report):
+        return CONNECTION_GUIDANCE
     if ("?" not in text and re.match(r"\s*(?:my|our|the)\b", report, re.I)
             and re.search(r"\b(?:per|for (?:each|every))\s+\w+", report, re.I)
             and re.search(r"\b(?:has elected|charg(?:es?|ing) (?:a toll|rent)|demands? tribute)\b",
