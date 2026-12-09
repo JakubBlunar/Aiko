@@ -2457,6 +2457,23 @@ the correction to a tentative guess and check that the cause stays open.
 Inspect which dependency changed. Run inside the existing synthesis pass
 and compare the turn's selected evidence at the same prompt budget.
 
+**Replay finding, still open.** Run `python -m scripts.association_correction_replay`
+with `--seed 71` or `--seed 97`. The real taste pass runs alone with fictional
+cluster and engagement fixtures. A separate readback probe receives the same
+four dated sources within 1,200 characters and any viable label. This isolates
+the evidence question before testing ordinary opinion routing. It does not
+measure autonomous recall or a live update of an existing concept.
+
+Across clear and tentative reports at both seeds, the baseline stored no
+taste. It commonly cited a cluster and its representative as two sources.
+Guidance produced the right two dependencies in two of four runs. The other
+two included Mira's report and failed the existing subject check. Moving
+that check earlier still let Aiko's recording guess support her taste.
+Even with correct edges, seed 97 called the hall likely on the strength
+of her own guess. Keep the experiment out of production. Next test an
+explicit distinction between evidence of enjoyment and a proposed cause
+within Aiko's own sources, including a control with no expressed enjoyment.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

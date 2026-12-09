@@ -359,7 +359,7 @@ tracks startup and embedding measurements.
 - [L91](concepts.md#l91-untangle-a-choice-made-out-of-consideration) — **implemented pilot**.
   Notice when each person has been trying to accommodate the other.
 - [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **pilot complete, promotion open**. Verify her drafts. Ordinary choice already tried the idea. Check passage-specific readback.
-- [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open**. Revise a factual explanation while retaining the personal association it evoked.
+- [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open after replay**. A guessed cause still sometimes supports an otherwise accurate taste.
 
 ### Companion patterns
 
