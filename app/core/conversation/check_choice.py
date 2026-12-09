@@ -1,4 +1,4 @@
-"""Small, reversible checks for explicit requests to distinguish two technical causes."""
+"""Small comparisons for explicit requests to distinguish two possible causes."""
 from dataclasses import dataclass
 import re
 
@@ -40,6 +40,9 @@ class CheckOption:
     predictions: tuple[str, str]
 
     def reply(self):
+        if PAST_QUESTION.fullmatch(self.question):
+            return (f"{self.question} If the issue persisted, {self.yes} fits better. "
+                    f"If it disappeared, {self.no} fits better.")
         return f"{self.question} If yes, {self.yes} fits better. If no, {self.no} fits better."
 
 
@@ -130,6 +133,47 @@ class RepeatTrial:
     symptom: str
     items: tuple[str, str]
     replaceable: tuple[str, ...]
+    retrospective: bool = False
+
+    def past_contract(self):
+        choices = " or ".join(self.replaceable)
+        return (
+            f'Consider only this question. Could {self.items[0]} vary independently '
+            f'of {self.items[1]}? If they mean the same thing, are inseparable, '
+            'high stakes, personal motives, or no comparison helps, return {"skip":true}. '
+            'Otherwise compare past examples. Return JSON with two fields only. '
+            f'"change": choose exactly {choices}. The other is already fixed. '
+            '"match": invent a THIRD factor to hold similar for fairness '
+            '(short singular noun, neither named cause). No actions or results.')
+
+    def past_option(self, change, match):
+        # A shared term may describe one factor twice. Don't invent independence.
+        if self.overlapping:
+            return None
+        if isinstance(change, str):
+            change = change.strip().lower().replace("_", " ")
+        if change not in self.replaceable or not isinstance(match, str):
+            return None
+        match = re.sub(r"^(?:the |a |an )", "", match.lower().strip().replace("_", " "))
+        if (not re.fullmatch(r"[a-z][a-z -]{1,34}", match)
+                or timephrase.has_relative_deictic(match)
+                or re.search(r"\b(?:and|or|if|then|change|same|different|try|use|you)\b", match)
+                or any(re.search(rf"\b{re.escape(item)}\b", match)
+                       for item in (*self.items, self.symptom[4:]))):
+            return None
+        keep = next(item for item in self.items if item != change)
+        question = (f"With the same {keep} but a different {change}, did you still notice "
+                    f"{self.symptom} with similar {match}?")
+        if len(question) > 160:
+            return None
+        return CheckOption(question, "the " + keep, "the " + change, (
+            f"the {keep} would predict {self.symptom} persisting",
+            f"the {change} would predict {self.symptom} disappearing"))
+
+    @property
+    def overlapping(self):
+        first, second = (set(re.findall(r"\b[a-z]{3,}\b", item)) for item in self.items)
+        return bool((first & second) - {"the", "for", "from", "with"})
 
     def option(self, change, task):
         if change not in self.replaceable or not isinstance(task, str):
@@ -162,8 +206,18 @@ def repeat_trial(text):
         return None
     second, *limits = re.split(r",\s*| (?=without |with no |from )", second, maxsplit=1)
     items = tuple(re.sub(r"^(?:a |an |the |my )", "", c.strip()) for c in (first, second))
-    if len(set(items)) != 2 or not any(set(items) <= group for group in (_MATERIALS, _DIGITAL)):
+    if len(set(items)) != 2:
         return None
+    past = not any(set(items) <= group for group in (_MATERIALS, _DIGITAL))
+    if past:
+        # A compact pair of named factors can support an observational question.
+        # Keep personal symptoms, mixed requests and existing technical checks out.
+        if (subject.startswith("my ") or check_options(text)
+                or not all(re.fullmatch(r"[a-z][a-z -]{1,24}", c) for c in items)
+                or re.search(r"\b(?:and|but|not|instead|maybe|either|both|if|you|i|"
+                             r"network|rendering|microphone|call app)\b", " ".join(items))
+                or any(timephrase.has_relative_deictic(c) for c in items)):
+            return None
     replaceable = items
     if limits:
         limit = limits[0]
@@ -175,7 +229,7 @@ def repeat_trial(text):
             replaceable = ()
         else:
             return None
-    return RepeatTrial("the " + symptom[1], items, replaceable)
+    return RepeatTrial("the " + symptom[1], items, replaceable, retrospective=past)
 
 
 def selected_check(request, spoken):
@@ -186,7 +240,13 @@ def selected_check(request, spoken):
     for option in check_options(request).values():
         if spoken == option.reply():
             return option
-    if trial and " when you " in spoken:
+    if trial and trial.retrospective:
+        match = spoken.partition(" with similar ")[2].partition("?")[0]
+        for change in trial.replaceable:
+            option = trial.past_option(change, match)
+            if option and spoken == option.reply():
+                return option
+    elif trial and " when you " in spoken:
         task = spoken.partition(" when you ")[2].partition("?")[0]
         for change in trial.replaceable:
             option = trial.option(change, task)
@@ -198,6 +258,8 @@ def selected_check(request, spoken):
 def check_contract(text):
     trial = repeat_trial(text)
     if trial and trial.replaceable:
+        if trial.retrospective:
+            return trial.past_contract()
         choices = " or ".join(trial.replaceable)
         verbs = ("type, display, view, preview" if trial.items[0] in _DIGITAL
                  else "draw, write, shade, stamp, paint")
@@ -219,6 +281,14 @@ def check_reply(result, request):
     trial = repeat_trial(request)
     if trial and not trial.replaceable:
         return "The symptom alone doesn't distinguish those two causes. I'd leave both open."
+    if trial and trial.retrospective:
+        if trial.overlapping:
+            return "Those descriptions might refer to the same thing. What sets them apart?"
+        option = trial.past_option(result.get("change"), result.get("match"))
+        if (option and result.get("skip", False) is False
+                and not result.keys() - {"change", "match", "skip"}):
+            return option.reply()
+        return "I can't separate those two from that alone. I'd leave both possibilities open."
     if trial:
         option = trial.option(result.get("change"), result.get("task"))
         if option and set(result) == {"change", "task"}:
@@ -237,27 +307,36 @@ def check_reply(result, request):
 SAMPLE_QUESTION = re.compile(
     r"Keeping the same ([a-z ]+) and changing only the ([a-z ]+), "
     r"do you still notice the ([a-z -]+) when you .+\?")
+PAST_QUESTION = re.compile(
+    r"With the same ([a-z -]+) but a different ([a-z -]+), "
+    r"did you still notice the ([a-z -]+) with similar ([a-z -]+)\?")
 
 
 def repeat_result(question, observation):
     """Resolve direct symptom reports without asking either reader to infer causality."""
-    trial = SAMPLE_QUESTION.fullmatch(question)
+    past = PAST_QUESTION.fullmatch(question)
+    trial = SAMPLE_QUESTION.fullmatch(question) or past
     if not trial:
         return None
-    kept, changed, symptom = map(re.escape, trial.groups())
+    kept, changed, symptom = map(re.escape, trial.groups()[:3])
     # Match the entire report. A plan, hedge or additional change cannot be
     # discarded just because the final words describe a familiar outcome.
     switch = (rf"(?:(?:i |we )?(?:changed|swapped|replaced) (?:only |just )?(?:the )?"
               rf"{changed}|(?:with |using )?(?:a )?(?:different|new) {changed})")
     fixed = rf"(?:(?:i |we )?kept )?(?:the )?same {kept}"
     *setup, result_text = re.split(r"(?:[.,:] | and )", observation.strip().lower())
+    if past:
+        matched = rf"(?:the )?(?:same|similar) {re.escape(past[4])}"
+        if len(setup) != 3 or not any(re.fullmatch(matched, s) for s in setup):
+            return None
+        setup = [s for s in setup if not re.fullmatch(matched, s)]
     if not 1 <= len(setup) <= 2 or not any(re.fullmatch(switch, s) for s in setup):
         return None
     if len(setup) == 2 and not any(re.fullmatch(fixed, s) for s in setup):
         return None
     for index, result in enumerate((
         rf"(?:(?:i|we) still (?:see|notice) the {symptom}|the {symptom} "
-        rf"(?:(?:is|are) still there|persists?|remains?))",
+        rf"(?:(?:is|are|was|were) still there|persists?|remains?|persisted|remained))",
         rf"(?:(?:i|we) no longer (?:see|notice) the {symptom}|the {symptom} "
         rf"(?:(?:is|are) gone|disappeared))",
     )):

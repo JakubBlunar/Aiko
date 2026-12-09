@@ -754,8 +754,8 @@ latest measured delays, completed checks and storage counts.
 - [RS7](reasoning-surfacing.md#rs7-reuse-stable-evidence-without-freezing-stale-conclusions) —
   **open**: Reuse stable evidence without freezing stale conclusions
 - [RS8](reasoning-surfacing.md#rs8-compare-explanations-through-discriminating-evidence) — **partial**.
-  Aiko can choose a technical check or invent a small drawing or display test.
-  Other causal structures and support sets remain open.
+  Aiko can choose a technical check, invent a sample or compare past examples
+  across domains. Interacting causes and support sets remain open.
 -
   [RS9](reasoning-surfacing.md#rs9-learn-usefulness-without-rewarding-repetition-or-confidence-theatre)
   — **open**: Learn usefulness without rewarding repetition or confidence theatre

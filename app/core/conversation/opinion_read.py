@@ -266,7 +266,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == CHECK_CHOICE:
         request = strip_history_age_prefix(latest)
         trial = repeat_trial(request)
-        if trial and not trial.replaceable and found:
+        if (trial and found
+                and (not trial.replaceable or (trial.retrospective and trial.overlapping))):
             return check_reply({}, request)
         contract = check_contract(request)
     if guidance == WALK_INVITE:

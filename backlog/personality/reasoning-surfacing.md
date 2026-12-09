@@ -762,6 +762,32 @@ unrelated successor field, so count only the reply for this control.
 This tests single substitutions in a bounded vocabulary. Other causal
 structures, less explicit reports and RS2 support sets remain open.
 
+**9 Dec comparisons across domains.** The same opinion read can choose
+one factor that differed between past examples and a third detail worth
+matching. No catalogue of activities or extra model call is required.
+Early attempts treated departure time and the time we left as independent.
+Even an explicit synonym judgment failed. Shared terms now prompt a
+clarification. Distinct factors with shared wording can trigger it too,
+and synonyms without a shared term still depend on the model.
+
+Run `python -m scripts.check_choice_replay --case laundry --case commute --case baking`
+with each of `--outcome yes`, `--outcome no` and `--outcome changed` at
+seed 71. Repeat with `--case sewing --seed 97` for the held-out comparison.
+Local Qwen 9B and Qwen3 Embedding 0.6B passed 12/12 isolated two-turn
+trials. Aiko chose water hardness, traffic, humidity and thread tension
+as details to compare. The replies and stored decisions agreed for
+persistence and disappearance. All four reports that the additional
+detail differed left both explanations open. These reports explicitly
+name the conditions. They test direction and retention, not whether the
+chosen control rules out other causes. Traffic, for example, might itself
+be a consequence of departure time.
+
+In paired first turns at seed 71, the three guided comparisons retained
+both predictions and none of the ordinary turns did. The ordinary commute
+reply picked up an unrelated studio network incident. With `--case limited_load`
+the guided reply left both causes open. With `--case overlap` it asked
+what distinguishes the descriptions. Neither control saved a prediction pair.
+
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**
 

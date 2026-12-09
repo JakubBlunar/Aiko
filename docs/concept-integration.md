@@ -598,6 +598,16 @@ favors the unchanged input and disappearance favors the replaced one.
 Neither establishes causation. A named input the user wants to keep is
 excluded from the choice. A declined or invalid proposal leaves both open.
 
+For other short questions naming two causes, Aiko can compare past examples.
+She chooses which factor differed and a third detail worth matching. For
+example, she might ask about two loads washed on the same cycle with
+different detergents but similar water hardness. She can decline. A single
+observation alone gets no new task. When the descriptions share a key word,
+she asks what distinguishes them before treating them as independent.
+This conservative check can also catch distinct factors with similar names.
+The comparison only suggests which explanation fits better. Other differences
+between examples or an interaction between factors can still matter.
+
 This uses the existing turn-local reply guidance and opinion reading.
 Each option keeps its question, predicted outcomes and direction together.
 When the exact offered reply follows its source question, the situation
@@ -605,7 +615,8 @@ worker can bind both predictions to that assistant message. Only a later
 user report can supply a result. For generated samples, the reply and
 observer share a narrow reader for complete reports of the swap and the
 symptom. Other wording still goes through the comparison readers. Changing
-both inputs can make the observation inconclusive. Nothing runs on the user's device. Other
+both inputs or the detail meant to stay similar can make the observation
+inconclusive. Nothing runs on the user's device. Other
 subjects and unrecognized phrasing continue through ordinary conversation.
 
 For explicit two-way tests, the observer binds the user's causal question, the

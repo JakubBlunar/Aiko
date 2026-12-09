@@ -3,7 +3,9 @@ from dataclasses import asdict, dataclass, replace
 import json
 import re
 
-from app.core.conversation.check_choice import SAMPLE_QUESTION, repeat_result, selected_check
+from app.core.conversation.check_choice import (
+    PAST_QUESTION, SAMPLE_QUESTION, repeat_result, selected_check,
+)
 from app.core.conversation.conversation_situation import (
     ACTIVE, MAX_EVIDENCE_IDS, _extract_json_object, starts_detour, state_age_seconds,
 )
@@ -95,9 +97,15 @@ def changed_test_condition(question, observation):
     from app.core.conversation.implicit_need import unquoted_text
 
     text = unquoted_text(observation).casefold()
-    trial = SAMPLE_QUESTION.fullmatch(question)
+    past = PAST_QUESTION.fullmatch(question)
+    trial = SAMPLE_QUESTION.fullmatch(question) or past
     if trial:
         kept, swapped = map(re.escape, trial.groups()[:2])
+        if past:
+            kept = rf"(?:{kept}|{re.escape(past[4])})"
+            if re.search(rf"\b(?:different|new|another) {kept}\b|"
+                         rf"\b{kept} (?:also |was )?(?:changed|different|varied)\b", text):
+                return True
         if re.search(
             rf"\b(?:changed|swapped|switched|replaced) (?:only |both |also )?"
             rf"(?:(?:the |my )?{kept}|both|everything)\b|"

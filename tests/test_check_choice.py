@@ -16,6 +16,70 @@ from tests.test_opinion_read import Client
 REQUEST = "How can I tell if the slow image preview is caused by the network or local rendering?"
 AUDIO = "What single check would tell us if the hiss is due to the call app or my mic?"
 SKETCH = "How could we tell whether the smudges are down to the paper or my pencil?"
+GARDEN = "How can I tell if the brown tips are due to the pot size or the soil mix?"
+
+
+@pytest.mark.parametrize(("change", "kept"), [("pot size", "soil mix"), ("soil mix", "pot size")])
+def test_past_comparisons_bind_the_generated_control_and_both_predictions(change, kept):
+    proposal = {"change": change, "match": "light level"}
+    contract = check_contract(GARDEN)
+    assert len(contract) + 2 <= len(CHECK_CHOICE)
+    client = Client(proposal, "stop")
+    messages = [{"role": "system", "content": CHECK_CHOICE},
+                {"role": "user", "content": GARDEN}]
+    spoken = read_opinion(client, messages, CHECK_CHOICE, model="fixture", options={},
+                          stop_event=Event())
+    assert client.messages[-1]["content"].endswith(contract)
+    option = selected_check(GARDEN, spoken)
+    assert option.yes == "the " + kept and option.no == "the " + change
+    assert "light level" in option.question
+    assert not selected_check(GARDEN, spoken.replace("disappeared", "persisted"))
+    assert not selected_check(GARDEN.replace("pot size", "container"), spoken)
+    assert not selected_check(GARDEN[:-1] + ", no more tests?", spoken)
+    rows = [SimpleNamespace(role="user", id=3, content=GARDEN),
+            SimpleNamespace(role="assistant", id=4, content=spoken)]
+    capture = diagnostic_capture(rows, None)
+    assert capture.notes["next_check"]["evidence_message_ids"] == [4]
+    assert not capture.notes["causal_check"]["result_applies"]
+    prefix = f"Similar light level, same {kept}, different {change}. "
+    assert repeat_result(option.question, prefix + "The brown tips persisted.") == 0
+    assert repeat_result(option.question, prefix + "The brown tips disappeared.") == 1
+    for changed in ("The light level changed too.", f"I also changed the {kept}.",
+                    "I used a different light level.", "The light level was different."):
+        assert changed_test_condition(option.question, changed)
+        assert repeat_result(option.question, changed + " The brown tips disappeared.") is None
+
+
+@pytest.mark.parametrize("proposal", [
+    {"change": "pot size", "match": "soil mix"},
+    {"change": "pot size", "match": "brown tips"},
+    {"change": "pot size", "match": "change the fertilizer"},
+    {"change": "pot size", "match": "light level", "yes": "pot size"},
+    {"change": "pot size", "match": "light level", "skip": True},
+    {"change": "soil mix", "match": "light level"},
+    {"change": "pot size", "match": ["light"]}, {"skip": True}, {},
+])
+def test_inconclusive_or_disallowed_past_proposals_leave_no_comparison(proposal):
+    text = GARDEN[:-1] + ", without changing the soil mix?"
+    spoken = check_reply(proposal, text)
+    assert spoken and "fits better" not in spoken and not selected_check(text, spoken)
+
+
+@pytest.mark.parametrize("limit", ["from one batch alone", "with no further tests"])
+def test_past_evidence_limits_do_not_trigger_a_check(limit):
+    text = GARDEN[:-1] + " " + limit + "?"
+    messages = [{"role": "system", "content": CHECK_CHOICE}, {"role": "user", "content": text}]
+    spoken = read_opinion(None, messages, CHECK_CHOICE, model="unused", options={},
+                          stop_event=Event())
+    assert "leave both open" in spoken and not selected_check(text, spoken)
+
+
+def test_overlapping_factor_names_ask_for_distinction_before_any_comparison():
+    text = "How can I tell if the smears are due to the drying time or the time it dried?"
+    messages = [{"role": "system", "content": CHECK_CHOICE}, {"role": "user", "content": text}]
+    spoken = read_opinion(None, messages, CHECK_CHOICE, model="unused", options={},
+                          stop_event=Event())
+    assert "what sets them apart" in spoken.lower() and not selected_check(text, spoken)
 
 
 @pytest.mark.parametrize("text", [

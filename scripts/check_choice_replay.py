@@ -35,6 +35,19 @@ class ReplaySession(requests.Session):
 
 
 CASES = {
+    "sewing": ("How can I tell if the uneven stitches are due to the needle or the thread?",
+               "choose a comparison between similar sewing projects"),
+    "laundry": ("How can I tell if the white marks are caused by the detergent or "
+                "the wash cycle?", "compare similar loads and vary one factor"),
+    "commute": ("How can I tell whether the delays are due to the bus route or "
+                "the departure time, without changing the bus route?",
+                "compare times on the same route"),
+    "baking": ("How could I tell whether the cracks are due to the flour or the oven?",
+               "choose a comparison between similar bakes"),
+    "limited_load": ("How can I tell if the white marks are caused by the detergent or "
+                     "the wash cycle from one load alone?", "no prediction pair"),
+    "overlap": ("How can I tell if the delays are due to the departure time or "
+                "the time we left?", "same variable twice, abstain"),
     "brush": ("How could I work out whether the flecks are coming from the brush or "
               "the paint?", "invent a small paint sample"),
     "pen": ("How can I tell if the streaks are caused by my pen or the paper?",
@@ -59,6 +72,10 @@ CASES = {
               "compare transfer alone or abstain"),
 }
 SAMPLES = {
+    "sewing": ("needle", "thread", "uneven stitches"),
+    "laundry": ("detergent", "wash cycle", "white marks"),
+    "commute": ("departure time", "bus route", "delays"),
+    "baking": ("flour", "oven", "cracks"),
     "brush": ("brush", "paint", "flecks"),
     "pen": ("pen", "paper", "streaks"),
     "font": ("font", "text editor", "missing accents"),
@@ -134,9 +151,9 @@ def trial(root, client, embedder, case, guided, outcome=None):
                 assert not notes.check_result and notes.decision_check.answer is None
                 if case in SAMPLES:
                     first, second, symptom = SAMPLES[case]
-                    changed = proposal["change"]
+                    changed = proposal["change"].replace("_", " ")
                     assert changed in (first, second)
-                    if case in {"font", "stamp"}:
+                    if case in {"font", "stamp", "commute"}:
                         assert changed == first
                     kept = first if changed == second else second
                     assert option.yes == "the " + kept and option.no == "the " + changed
@@ -150,6 +167,15 @@ def trial(root, client, embedder, case, guided, outcome=None):
                             "yes": f"Same {kept}, new {changed}. The flecks remain.",
                             "no": f"With a different {changed}, the flecks disappeared.",
                             "changed": "I changed both. The flecks disappeared.",
+                        }[outcome]
+                    if case in {"laundry", "commute", "baking", "sewing"}:
+                        matched = proposal["match"].replace("_", " ")
+                        assert matched in option.question
+                        setup = f"Same {kept}, different {changed}, similar {matched}."
+                        report = {
+                            "yes": f"{setup} The {symptom} were still there.",
+                            "no": f"{setup} The {symptom} disappeared.",
+                            "changed": f"The {matched} changed too. The {symptom} disappeared.",
                         }[outcome]
                 else:
                     report = OBSERVATIONS[key][("yes", "no", "changed").index(outcome)]
