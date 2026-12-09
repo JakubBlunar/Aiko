@@ -582,6 +582,21 @@ remains L52 work.
 
 ### Comparing troubleshooting explanations (L53)
 
+For an explicit two-cause troubleshooting question, the RS8 pilot lets
+Aiko choose one comparison or explain the limits of the evidence. It
+covers slow file previews (transfer versus rendering) and noise on calls
+(microphone input versus the app). She can compare a downloaded copy
+offline or check the transfer alone. For noise she can suggest a local
+recording or a known good spare on the same call. The menu excludes
+recognized unavailable methods. An evidence-only request gets no menu.
+
+This uses the existing turn-local reply guidance and opinion reading.
+Each option keeps its question, predicted outcomes and direction together.
+When the exact offered reply follows its source question, the situation
+worker can bind both predictions to that assistant message. Only a later
+user report can supply a result. Nothing runs on the user's device. Other
+subjects and unrecognized phrasing continue through ordinary conversation.
+
 For explicit two-way tests, the observer binds the user's causal question, the
 yes/no test and both predictions to their original dialogue. Either speaker may
 propose the test. When two “would” predictions and both “if yes / if no” steps

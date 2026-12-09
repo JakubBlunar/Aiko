@@ -3,6 +3,7 @@ from dataclasses import asdict, dataclass, replace
 import json
 import re
 
+from app.core.conversation.check_choice import EVIDENCE_ONLY, check_options
 from app.core.conversation.conversation_situation import (
     ACTIVE, MAX_EVIDENCE_IDS, _extract_json_object, starts_detour, state_age_seconds,
 )
@@ -161,6 +162,7 @@ class DiagnosticCapture:
     instruction: str
     report: dict | None = None
     recap: bool = False
+    explicit: bool = False
 
     @property
     def options(self):
@@ -195,6 +197,9 @@ class DiagnosticCapture:
             )
             self.notes["causal_check"]["result_applies"] = selected is not None
         else:
+            if self.explicit:
+                # The exact assistant reply already names both branches in order.
+                selected = 0
             if selected is None:
                 if verdict == "neither" and isinstance(payload.get("working_set"), dict):
                     payload["working_set"]["causal_check"] = None
@@ -263,6 +268,20 @@ def diagnostic_capture(rows, previous):
     last = rows[-1]
     if previous and last.id <= previous.source_message_id:
         return None
+    if (len(rows) >= 2 and rows[-2].role == "user" and last.role == "assistant"
+            and not EVIDENCE_ONLY.search(rows[-2].content)):
+        goal = rows[-2]
+        for option in check_options(goal.content).values():
+            if last.content.strip() == option.reply():
+                notes = {"question": _note(goal.content, goal),
+                         "next_check": _note(option.question, last),
+                         "hypotheses": [_note(c.capitalize(), last)
+                                        for c in (option.yes, option.no)],
+                         "decision_check": {"if_yes": option.yes + " fits better",
+                                            "if_no": option.no + " fits better"},
+                         "causal_check": {"assumptions": list(option.predictions),
+                                          "expects_yes": 0, "result_applies": False}}
+                return DiagnosticCapture(notes, {goal.id, last.id}, "", explicit=True)
     proposal = proposed_test(last.content) if last.role in {"user", "assistant"} else None
     if proposal is None:
         return None

@@ -4,6 +4,9 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.check_choice import (
+    CHECK_CHOICE, CHECK_CONTRACT, check_contract, check_reply,
+)
 
 from app.core.conversation.activity_role import (
     TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
@@ -102,6 +105,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     CHECK_CHOICE: CHECK_CONTRACT,
                      HINT_GUIDANCE: HINT_CONTRACT,
                      FIELD_NOTE: FIELD_NOTE_CONTRACT,
                      WALK_INVITE: INVITE_CONTRACT,
@@ -259,6 +263,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == CHECK_CHOICE:
+        contract = check_contract(strip_history_age_prefix(latest))
     if guidance == WALK_INVITE:
         contract = invite_contract(strip_history_age_prefix(latest))
     if guidance == PRACTICAL_CHECK_GUIDANCE:
@@ -620,6 +626,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                                        [head, *turns[:-1]], question=turns[-1]["content"])
     if not isinstance(result, dict):
         return ""
+    if guidance == CHECK_CHOICE:
+        return check_reply(result, strip_history_age_prefix(latest))
     if guidance == WALK_INVITE:
         invitation = result.get("invitation")
         if isinstance(invitation, str) and re.fullmatch(r"Can you find [^.!?\n\[\]]{4,155}\?",

@@ -27,6 +27,7 @@ from app.core.conversation import cue_register
 from app.core.conversation.conversation_situation import (
     OTHER_COMPARISON_HEADER, PENDING_COMPARISON_HEADER, RETURNED_COMPARISON_HEADER,
 )
+from app.core.conversation.check_choice import CHECK_CHOICE, check_options
 from app.core.conversation.diagnostic_capture import proposed_test
 from app.core.conversation.feasibility import check_feasibility
 from app.core.conversation.word_finding import word_finding
@@ -4083,6 +4084,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     "For a changed or unclear setup, explain why both causes remain open. "
                     "For a proposed test, keep the predictions conditional."
                 )
+            elif current_reply_guidance == CURRENT_REPLY_GUIDANCE and check_options(user_text):
+                current_reply_guidance = CHECK_CHOICE
             elif (history_msgs and history_msgs[-1].role == "assistant"
                   and answered_copy_question(user_text, history_msgs[-1].content)):
                 current_reply_guidance = COPY_ANSWER_GUIDANCE

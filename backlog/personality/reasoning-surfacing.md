@@ -692,7 +692,7 @@ with its source message and leave both explanations open.
 The [paired local replay](../../scripts/preview_hunch_replay.py) gives both
 arms the same earlier memory and proposed test. It checks the spoken judgment,
 whether the result applies, and the source retained by the worker. Choosing
-a new test independently and evaluating RS2 support sets remain open.
+a test is now piloted below. Evaluating RS2 support sets remains open.
 
 **9 Dec follow-up.** With `python -m scripts.preview_hunch_replay --followup
 --guided-only`, local Qwen 9B at seed 71 lost the result in all three
@@ -710,6 +710,31 @@ absent arms. All twelve replies and worker receipts matched the new evidence.
 This tests retrieval into the assembled context. The comparison classifier
 itself receives only the frozen predictions and current report, so these
 results do not measure free-form reasoning over conflicting memories.
+
+**9 Dec check selection pilot.** [Replay](../../scripts/check_choice_replay.py)
+starts with a question and a searchable fictional archive. The earlier test
+is no longer supplied in this trial. Free-form proposals sometimes changed
+both the device and the connection or reversed the meaning of a positive
+result. The existing opinion reading now chooses between two offered checks
+or an explanation. The selected check carries its own predictions into
+the normal situation observer. This is bounded selection. Novel checks,
+other technical families and RS2 support sets remain open.
+
+At seed 71 on local Qwen 9B, all seven two-turn trials matched the
+predictions saved before the result. Run the module with `--outcome yes`,
+`--outcome no` and `--outcome changed` for the preview and microphone.
+The first choice was an offline copy or a local recording. A different file
+or microphone left both explanations open. For the seventh trial use
+`--case image --outcome yes`. The user ruled out opening the image. An
+initial version missed that limit, so the menu now excludes the unavailable
+method. Aiko chose to check download time alone and correctly interpreted
+a slow transfer. Only the user's later message supplied the result.
+
+In the paired first turns the original replies produced no retained pair
+for either technical question. Both guided turns did. With only total time
+and no more tests allowed, Aiko explained that both stages contribute to
+the total. The observer rejected that turn's successor field, so this is
+reply evidence only. A poster color preference stayed in ordinary chat.
 
 **Priority: later vertical slice. Effort: medium-large. Owners: L53/L54, L51/L52
 and K101.**
