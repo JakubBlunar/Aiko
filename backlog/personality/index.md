@@ -665,8 +665,7 @@ latest measured delays, completed checks and storage counts.
   An accepted loan changes which supplies Aiko can use while sketching.
 - [IM14](immersion.md#im14-come-back-to-something-when-it-is-ready) — **implemented pilot**. A print dries between visits and signing remains optional.
 - [IM15](immersion.md#im15-remember-where-an-action-stopped) — **implemented pilot**. Recall where watering stopped and recognize a resend.
-- [IM16](immersion.md#im16-choose-between-two-uses-of-the-same-thing) — **open**. Decide between two real projects competing for the last available supply.
-  A print can dry while Aiko does something else. Signing it remains her choice.
+- [IM16](immersion.md#im16-choose-between-two-uses-of-the-same-thing) — **implemented pilot**. Choose between saved sketches sharing a drying clip, or leave it free.
 
 - [IM17](immersion.md#im17-distinguish-an-intended-action-from-a-completed-one) — **implemented pilot**. Ground replies in room results after Aiko chooses whether to act.
 

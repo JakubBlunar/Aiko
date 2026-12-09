@@ -159,6 +159,13 @@ Two hours of apartment time dry the ink, including time across restarts.
 signed. Choosing `sign_print` dates the signature and frees the clip for
 another drawing. Each action has its own receipt.
 
+When a rack reaches the idle menu and two different sketches can use its
+clip, the planner sees both options and a count of available racks at that
+spot. It may choose either saved revision or leave the clip free. The same
+24-option budget and single planning call apply. A choice remains bound to
+one rack. If someone uses the clip first, the choice expires without moving
+the print to another rack.
+
 The next-start household migration provides a blank sketchbook and portable
 pencil/eraser set. It does not reconstruct a previously narrated sketch. Extra
 books or materials can come from the virtual shop or the user's Give form:

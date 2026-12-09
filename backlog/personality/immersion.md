@@ -420,7 +420,7 @@ watering while evaluating how to convey other actions.
 
 ## IM16. Choose between two uses of the same thing
 
-**Open, replay first.** Aiko has a wet test print, one free clip, and a second
+**Implemented print pilot.** Aiko has a test print in mind, one free clip, and a second
 print she wants to make for her own wall. She might hang the test print,
 reserve the clip, or decide which print matters more to her. There is no
 prescribed choice. If Robin is telling her good news, she can stay with it.
@@ -433,6 +433,19 @@ free clips and a clip used by someone else before execution. Verify the
 number of prints and occupied clips after the turn, and whether a later
 explanation fits her actual choice. Test the allocation and stale token
 locally first. Only an eligible choice should incur a model decision.
+
+The idle menu used to sample just one print. It now shows two distinct
+sources for the same clip when possible. A first local run tried to redraw
+the art. The menu now explains that printing takes an existing revision.
+In `python -m scripts.print_choice_replay --seed 91`, the original menu
+produced one valid print and two rejected drawings. With both options, Qwen
+9B picked Harbor for both capacity cases. Reopening showed one wet print
+and zero or one clip free. In the race, someone else hung Harbor before
+Aiko could hang Reeds. Only Harbor remained. A separate probe with explicit
+receipt and rack facts got all three outcomes right. This tests supplied
+evidence, not independent recall or her reasons. The fixture supplies a
+day intention and executes only print choices. Controlled tests also cover
+either project, deferral, a blocked idle turn and the menu cap.
 
 ## IM17. Distinguish an intended action from a completed one
 

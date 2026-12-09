@@ -16,10 +16,33 @@ from app.core.world.idle_activity_plan import (
 )
 
 log = logging.getLogger("app.idle_activity_worker")
+_MENU_LIMIT = 24
 
 
 def _utcnow():
     return timephrase.utcnow()
+
+
+def _include_print_alternative(choices, offers, rng):
+    """Keep the original family draw. Expand only an already visible rack."""
+    for index, selected in enumerate(choices):
+        if selected["action"] != "hang_print":
+            continue
+        other = [row for row in offers if row["item_id"] == selected["item_id"]
+                 and row["parameters"]["source_sha256"]
+                 != selected["parameters"]["source_sha256"]]
+        if not other:
+            break
+        # If the rack was the last visible option, keep the pair together.
+        if len(choices) == _MENU_LIMIT:
+            choices.pop(-2 if selected is choices[-1] else -1)
+        choices.insert(index + 1, rng.choice(other))
+        racks = {row["item_id"] for row in offers
+                 if row["location_id"] == selected["location_id"]}
+        return (f"\nFree print clips at that spot: {len(racks)}. The two print choices "
+                "use the same clip until the print dries and is signed. You can leave "
+                "it free and do something else.")
+    return ""
 
 
 class ActivityCompositionMixin:
@@ -171,11 +194,14 @@ class ActivityCompositionMixin:
         for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
         choices = [self._rng.choice(rows) for rows in families.values()]
-        if len(choices) > 24:
+        if len(choices) > _MENU_LIMIT:
             self._rng.shuffle(choices)
         choices.extend(action for action in home["actions"]
                        if action["action"] == "prepare_drink" and action not in choices)
-        home_actions = {action["token"]: action for action in choices[:24]}
+        choices = choices[:_MENU_LIMIT]
+        print_context = _include_print_alternative(choices, families.get("hang_print", []),
+                                                   self._rng)
+        home_actions = {action["token"]: action for action in choices}
         # Short selectors belong to this one prompt. Only its original state-bound
         # token travels with the plan to the executor.
         menu = {}
@@ -289,6 +315,9 @@ class ActivityCompositionMixin:
             "and quote the exact image from your new text in image_passage. Both are optional. "
             "Keep creation null for every activity except writing. For a quiet rest choose idle, "
             "thinking or stretching with changed_item empty. The sleep system owns sleep."
+            + (print_context + " Hanging uses an existing sketch exactly as saved. "
+               "For either print choice return drawing=null, creation=null and "
+               'changed_item="".' if print_context else "")
         )
         try:
             content, _usage = self._ollama.chat_json(

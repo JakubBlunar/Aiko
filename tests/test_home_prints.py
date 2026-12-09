@@ -1,6 +1,7 @@
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
+import random
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,9 +11,12 @@ from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.home_prints import DRYING_TIME, print_rack_view
 from app.core.world.home_sketchbook_mixin import PRINT_SEED_KEY
+from app.core.world.idle_activity_composition_mixin import _include_print_alternative
+from app.core.world.idle_activity_worker import IdleAwayActivityWorker
 from app.core.world.world_store import WorldStore
 from app.llm.tools.world import InspectItemTool
 from scripts.print_drying_replay import replay_print
+from scripts.print_choice_replay import trial
 
 NOW = datetime(2026, 11, 12, 9, tzinfo=timezone.utc)
 DRAWING = {"title": "Willow", "strokes": [{"points": [[4, 9], [32, 11]]}]}
@@ -98,3 +102,59 @@ def test_only_one_unsigned_print_and_completed_work_survives_the_next_print(worl
 def test_idle_print_replay(tmp_path):
     embedding = SimpleNamespace(embed=lambda _: np.ones(4, dtype=np.float32))
     assert replay_print(tmp_path, 71, embedding)["controlled_return"] == "signed"
+
+
+@pytest.mark.parametrize("case", ["one", "two", "race"])
+@pytest.mark.parametrize("title", ["Reeds proof", "Harbor wall piece", None])
+def test_optional_print_choice_uses_only_the_selected_clip(tmp_path, case, title):
+    calls = []
+
+    def choose(messages, **kwargs):
+        prompt = messages[-1]["content"]
+        calls.append(prompt)
+        raw = prompt.split("Available household actions (data): ")[1].splitlines()[0]
+        menu = json.loads(raw)
+        prints = [r for r in menu if r["action"] == "hang_print"]
+        assert len(menu) <= 24 and len(prints) == 2
+        assert len({r["item_id"] for r in prints}) == 1
+        assert f"Free print clips at that spot: {2 if case == 'two' else 1}" in prompt
+        options = {r["parameters"]["title"]: r["choice"] for r in prints}
+        assert set(options) == {"Reeds proof", "Harbor wall piece"}
+        return json.dumps({"activity": options.get(title, "thinking"), "location_slug": "desk",
+                           "posture": "sitting", "changed_item": ""}), None
+
+    with timephrase.scoped_now(lambda: NOW):
+        result = trial(tmp_path, SimpleNamespace(chat_json=choose), 71, case)
+    assert len(calls) == 1 and result["choice"] != "invalid"
+    assert result["hung_by_aiko"] == (None if case == "race" else title)
+    assert result["free"] == (2 if case == "two" else 1) - int(bool(title))
+    if title and case == "race":
+        assert result["hung_by_someone_else"] and result["hung_by_someone_else"] != title
+
+
+def test_last_menu_slot_preserves_pair_and_excludes_duplicate_or_distant_work():
+    selected = {"action": "hang_print", "item_id": 1, "location_id": 8,
+                "parameters": {"source_sha256": "a"}}
+    other = {**selected, "parameters": {"source_sha256": "b"}}
+    offers = [selected, dict(selected), {**other, "item_id": 2, "location_id": 9}]
+    choices = [{"action": "elsewhere"}] * 23 + [selected]
+    rng = random.Random(17)
+    assert not _include_print_alternative(choices, offers, rng)
+    note = _include_print_alternative(choices, [*offers, other], rng)
+    assert "at that spot: 1" in note
+    assert len(choices) == 24 and choices[-2:] == [selected, other]
+
+
+def test_return_to_conversation_skips_print_decision(world):
+    for title in ("Proof", "Portrait"):
+        world.perform_home_action(offers(world, "new_sketch")[0]["token"],
+                                  drawing={**DRAWING, "title": title}, now=NOW)
+    assert len(offers(world, "hang_print")) == 2
+    guard = SimpleNamespace(check_autonomous=lambda *a, **kw: SimpleNamespace(
+        allowed=False, reason="conversation"))
+    calls = []
+    worker = IdleAwayActivityWorker(
+        world_store=world, kv_get=lambda k: None, kv_set=lambda k, v: None,
+        mutation_guard=guard, ollama=SimpleNamespace(chat_json=lambda *a, **kw: calls.append(a)),
+        model="fixture", user_display_name_provider=lambda: "Mira")
+    assert worker.run()["skipped_conversation"] and not calls
