@@ -97,8 +97,8 @@ def grounding_edges_match(result):
 
 
 class TrialClient(LoopbackPolicyClient):
-    def __init__(self, http, seed, think):
-        settings = OllamaSettings(BASE, chat_model=MODEL, context_window=65536,
+    def __init__(self, http, seed, think, model):
+        settings = OllamaSettings(BASE, chat_model=model, context_window=65536,
                                   think_num_predict_headroom=0)
         super().__init__(settings, BASE, http)
         self.seed = seed
@@ -159,9 +159,9 @@ def observe(attempt, line):
                        total_ms=round(chunk.get("total_duration", 0) / 1e6))
 
 
-def trial(path, http, vectors, name, seed, think):
+def trial(path, http, vectors, name, seed, think, model=MODEL):
     expected, statements = (CASES | GROUNDING_CASES)[name]
-    client = TrialClient(http, seed, think)
+    client = TrialClient(http, seed, think, model)
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
         for i, words in enumerate(statements):
@@ -188,7 +188,7 @@ def trial(path, http, vectors, name, seed, think):
         concepts = ConceptStore(db)
         worker = ConceptSynthesisWorker(
             concept_store=concepts, topic_graph=SimpleNamespace(topic_clusters=lambda: []),
-            memory_store=memories, embedder=vectors, ollama=client, chat_model=MODEL,
+            memory_store=memories, embedder=vectors, ollama=client, chat_model=model,
             agent_settings=SimpleNamespace(concepts_enabled=True), cancel_event=Event(),
             memory_settings=SimpleNamespace(concept_synthesis_max_tokens=CAP),
             kv_get=db.kv_get, kv_set=db.kv_set, user_display_name_provider=lambda: "Mira",
@@ -211,6 +211,7 @@ def trial(path, http, vectors, name, seed, think):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", default=MODEL)
     parser.add_argument("--seeds", nargs="+", type=int, default=[71, 97])
     parser.add_argument("--grounding", action="store_true",
                         help="Exercise attribution controls with native reasoning off.")
@@ -220,7 +221,7 @@ def main():
     failed = False
     with requests.Session() as http, timephrase.scoped_now(lambda: NOW):
         http.trust_env = False
-        for model in (MODEL, EMBED):
+        for model in (args.model, EMBED):
             require_local_model(http, BASE, model)
         vectors = LocalEmbeddings(http, EMBED)
         for i, seed in enumerate(args.seeds):
@@ -229,7 +230,8 @@ def main():
                 modes = (True, False) if i % 2 else (False, True)
                 for think in ((False,) if args.grounding else modes):
                     with TemporaryDirectory(dir=scratch) as root:
-                        result = trial(Path(root) / "fiction.db", http, vectors, name, seed, think)
+                        result = trial(Path(root) / "fiction.db", http, vectors, name, seed,
+                                       think, args.model)
                     if args.grounding:
                         result["expected_edges_match"] = grounding_edges_match(result)
                         failed |= not result["expected_edges_match"]

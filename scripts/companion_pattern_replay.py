@@ -283,9 +283,10 @@ def cue_replay(root, embeddings, client):
     return results
 
 
-def extraction_replay(root, client, model, embeddings):
+def extraction_replay(root, client, model, embeddings, *, think=False, context_window=8192,
+                      max_tokens=1024, cases=PATTERNS):
     results = {}
-    for case, (expected, turns) in PATTERNS.items():
+    for case, (expected, turns) in cases.items():
         path = root / f"extract-{case}.db"
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -293,8 +294,9 @@ def extraction_replay(root, client, model, embeddings):
                 last_id = db.add_message(case, role, text)
             start = len(client.responses)
             worker = MemoryExtractor(
-                db, store, embeddings, client, model=model, think=False, min_window_messages=2,
-                context_window=lambda: 8192, user_id_provider=lambda: "replay",
+                db, store, embeddings, client, model=model, think=think, min_window_messages=2,
+                max_tokens=max_tokens, context_window=lambda: context_window,
+                user_id_provider=lambda: "replay",
                 user_display_name_provider=lambda: "Robin",
             )
             worker.extract_for_session(case)
@@ -309,6 +311,23 @@ def extraction_replay(root, client, model, embeddings):
             results[case] = {"expected": expected, "stored": actual, "finish": finish,
                              "intake": intake_snapshot(db, "replay"), "proposal": raw}
     return results
+
+
+def extraction_matches(case, result):
+    rows = result["stored"]
+    if result["finish"] != "stop":
+        return False
+    if case == "plan_only":
+        return all(row["temporal_type"] == "future_plan" and row["kind"] != "strategy"
+                   for row in rows)
+    if case == "reported_result":
+        strategy = (rows[0]["strategy"] or {}) if len(rows) == 1 else {}
+        return strategy.get("success") is True and any(
+            "existing supplies" in limit for limit in strategy.get("constraints", [])
+        )
+    expected = [result["expected"]] if result["expected"] else []
+    return ([row["kind"] for row in rows] == expected
+            and (case != "separate_appointment" or "December 8" in rows[0]["content"]))
 
 
 def shorthand_replay(root, client, embeddings):
@@ -416,21 +435,7 @@ def main():
     misses.extend(item["case"] for item in report.get("occasion_links", [])
                   if item["expected"] != item["relation"])
     for case, result in report.get("extraction", {}).items():
-        rows = result["stored"]
-        if case == "plan_only":
-            ok = all(row["temporal_type"] == "future_plan" and row["kind"] != "strategy"
-                     for row in rows)
-        elif case == "reported_result":
-            strategy = (rows[0]["strategy"] or {}) if len(rows) == 1 else {}
-            ok = strategy.get("success") is True and any(
-                "existing supplies" in limit for limit in strategy["constraints"]
-            )
-        else:
-            expected = [result["expected"]] if result["expected"] else []
-            ok = [row["kind"] for row in rows] == expected
-            if case == "separate_appointment":
-                ok = ok and "December 8" in rows[0]["content"]
-        if not ok:
+        if not extraction_matches(case, result):
             misses.append(case)
     if misses:
         raise SystemExit(f"Fictional cases requiring review: {', '.join(misses)}")

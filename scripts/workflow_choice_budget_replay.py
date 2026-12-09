@@ -14,6 +14,7 @@ from app.core.tasks.workflow.workflow_planner import (
 )
 from app.llm.call_scope import CallScope, call_scope
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
+from scripts.workflow_replay_runner import DISTILL_SAMPLING
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ HOLDOUT = (
 )
 
 
-def run_case(client, model, case, headroom, seed, answer_tokens):
+def run_case(client, model, case, headroom, seed, answer_tokens, sampling=None):
     ctx = PlannerInput(goal=case.goal, skills=[], work={
         "contract": {"objective": case.goal, "criteria": [case.goal]},
         "reference_candidates": case.names, "reference_excerpt": case.excerpt,
@@ -69,8 +70,8 @@ def run_case(client, model, case, headroom, seed, answer_tokens):
     start = time.monotonic()
     with call_scope(scope):
         raw, usage = client.chat_json(
-            messages, model=model, options={"num_predict": answer_tokens, "temperature": 0,
-                                           "seed": seed},
+            messages, model=model, options={"num_predict": answer_tokens, "seed": seed,
+                                           **(sampling or {"temperature": 0})},
             think=thinking, format_json=True, surface="workflow_planner", timeout_seconds=180,
         )
     try:
@@ -91,7 +92,7 @@ def run_case(client, model, case, headroom, seed, answer_tokens):
                    and case.decisive in response["quote"].casefold())
     correct = correct and usage.done_reason != "length"
     print(json.dumps({"case": case.label, "headroom": headroom, "answer_tokens": answer_tokens,
-                      "seed": seed,
+                      "seed": seed, "model": model, "sampling": sampling or {"temperature": 0},
                       "passed": correct, "decision": response, "generated": usage.completion_tokens,
                       "input": usage.prompt_tokens, "stop": usage.done_reason,
                       "seconds": round(time.monotonic() - start, 2)}), flush=True)
@@ -106,6 +107,8 @@ def main():
     parser.add_argument("--holdout", action="store_true")
     parser.add_argument("--answer-tokens", type=int, default=512)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--distill-sampling", action="store_true",
+                        help="Use the 9B distill publisher's sampling settings on any model.")
     args = parser.parse_args()
     if any(h != "off" and (not h.isdecimal() or int(h) > 8192) for h in args.headroom):
         parser.error("headroom must be off or an integer from 0 through 8192")
@@ -113,12 +116,14 @@ def main():
         parser.error("answer tokens must be from 1 through 512")
     base = "http://127.0.0.1:11434"
     cases = HOLDOUT if args.holdout else CASES
+    sampling = DISTILL_SAMPLING if args.distill_sampling else None
     with requests.Session() as session:
         client = LoopbackPolicyClient(OllamaSettings(base, chat_model=args.model,
                                       context_window=65536), base, session)
         require_local_model(session, base, args.model)
         for headroom in args.headroom:
-            passed = sum(run_case(client, args.model, case, headroom, args.seed, args.answer_tokens)
+            passed = sum(run_case(client, args.model, case, headroom, args.seed,
+                                  args.answer_tokens, sampling)
                          for case in cases)
             print(json.dumps({"headroom": headroom, "answer_tokens": args.answer_tokens,
                               "passed": passed, "cases": len(cases)}), flush=True)

@@ -236,8 +236,10 @@ class OllamaClient:
         base_url: str | None = None,
         extra_headers: dict[str, str] | None = None,
         keep_alive: str | None = None,
+        json_temperature: float = 0.0,
     ) -> None:
         self._settings = settings
+        self._json_temperature = json_temperature
         self._timeout_seconds = timeout_seconds if timeout_seconds is not None else settings.timeout
         self._base_url = (base_url or "").strip() or settings.base_url
         headers: dict[str, str] = {}
@@ -376,8 +378,8 @@ class OllamaClient:
         options on top so caller values win. The defaults are:
 
         * ``temperature`` — sourced from ``OllamaSettings.temperature``
-          for chat-style calls; the JSON-mode helper overrides to 0.0
-          for determinism.
+          for chat-style calls. Structured calls default to zero unless
+          the local workflow route specifies its own temperature.
         * ``num_ctx`` — sourced from ``OllamaSettings.context_window``
           when set. Critical because Ollama loads the model with the
           context size of the *first* call after a cold start. Without
@@ -792,7 +794,7 @@ class OllamaClient:
         ``json_schema`` becomes Ollama's structured-output ``format``
         object and takes precedence over ``format_json``.
         """
-        merged_options = self._default_options(0.0)
+        merged_options = self._default_options(self._json_temperature)
         if options:
             merged_options.update(options)
         # ``prompt_cache_key`` is an OpenAI/xAI Responses-surface caching

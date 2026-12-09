@@ -23,6 +23,11 @@ Each role targets a provider independently, so a Gemini free-tier
 quota survives a long conversation by keeping `worker_default` on
 `local_ollama` while `main_chat` runs on Gemini.
 
+For a local Ollama workflow, the route's temperature sets the default for
+structured planning, evidence review and report calls. An empty value uses
+zero. An individual operation can specify its own temperature. The two local
+roles can share a GPU gate and use different sampling settings.
+
 ## Curated presets
 
 | Preset | Provider | Endpoint | Recommended models | Free tier |

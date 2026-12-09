@@ -16,7 +16,7 @@ from app.core.tasks.work_outcome import task_outcome
 from app.core.tasks.work_reports import WorkReports
 from app.core.tasks.workflow.work_discussion import WorkDiscussion
 from app.llm.tools.workflow_tools import CheckMyWorkTool, StartWorkflowTool
-from scripts.workflow_replay_runner import run_isolated
+from scripts.workflow_replay_runner import DISTILL_SAMPLING, run_isolated
 
 
 def matches_fixture_prices(text):
@@ -162,10 +162,13 @@ def time_anchor_and_transcript(db, session_key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
+    parser.add_argument("--distill-sampling", action="store_true",
+                        help="Use the 9B distill publisher's sampling settings.")
     parser.add_argument("--large-catalogue", action="store_true",
                         help="Register 512 unrelated fictional lookup skills.")
     args = parser.parse_args()
-    return run_isolated(run, args.model, "workshops-", args.large_catalogue)
+    return run_isolated(run, args.model, "workshops-", args.large_catalogue,
+                        sampling=DISTILL_SAMPLING if args.distill_sampling else None)
 
 
 if __name__ == "__main__":

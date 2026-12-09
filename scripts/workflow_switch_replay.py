@@ -15,7 +15,7 @@ from app.core.tasks.work_reports import WorkReports
 from app.core.tasks.workflow.goal_workflow_handler import GoalWorkflowHandler
 from app.core.tasks.workflow.skill_registry import build_builtin_skill_registry, WorkflowSkill
 from app.llm.tools.workflow_tools import CheckMyWorkTool, StartWorkflowTool
-from scripts.workflow_replay_runner import run_isolated
+from scripts.workflow_replay_runner import DISTILL_SAMPLING, run_isolated
 
 REQUEST = ("Read my latest pickup note for Juniper. Where do I collect it according to the "
            "entry the note references? If the note has no reference, tell me that.")
@@ -193,10 +193,13 @@ def run(db, client, model, case):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
+    parser.add_argument("--distill-sampling", action="store_true",
+                        help="Use the 9B distill publisher's sampling settings.")
     cases = [*LOCATIONS, "missing", *REFERENCE_CASES]
     parser.add_argument("--case", choices=[*cases, "references", "all"], default="all")
     args = parser.parse_args()
     if args.case != "all":
         cases = REFERENCE_CASES if args.case == "references" else [args.case]
-    results = [run_isolated(run, args.model, "switch-", case) for case in cases]
+    sampling = DISTILL_SAMPLING if args.distill_sampling else None
+    results = [run_isolated(run, args.model, "switch-", case, sampling=sampling) for case in cases]
     raise SystemExit(int(any(results)))

@@ -224,10 +224,11 @@ class LlmClientsMixin:
         return self._build_local_route_client(provider, route)
 
     @staticmethod
-    def _build_local_route_client(provider, route):
+    def _build_local_route_client(provider, route, *, json_temperature=0.0):
         from app.llm.factory import resolve_provider_api_key
 
         return OllamaClient(transport_for_provider(provider, route=route),
+            json_temperature=json_temperature,
             base_url=provider.base_url, keep_alive=provider.keep_alive,
             api_key=resolve_provider_api_key(provider) or None,
             extra_headers=dict(provider.extra_headers or {}) or None)
@@ -349,13 +350,18 @@ class LlmClientsMixin:
                 and route.context_window == worker_route.context_window
             )
         )
-        if mirrors_worker:
+        # A local workflow can share the GPU gate with a deterministic worker
+        # while sending its own sampling default on structured planner calls.
+        temperature = getattr(route, "temperature", None) or 0.0
+        if mirrors_worker and (
+            temperature == 0.0 or not isinstance(self._worker_client_inner, OllamaClient)
+        ):
             return GatedChatClient(
                 self._worker_client_inner, worker_gate, task_priority, name="task"
             )
         try:
             provider = self._find_llm_provider(route.provider_id)
-            client = (self._build_local_route_client(provider, route)
+            client = (self._build_local_route_client(provider, route, json_temperature=temperature)
                       if provider is not None and provider.kind == "ollama"
                       else build_client_for_route(self._client_cache, route=route,
                                                   settings=self._settings.llm))

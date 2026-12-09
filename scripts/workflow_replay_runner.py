@@ -5,6 +5,7 @@ import multiprocessing
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import requests
 
@@ -12,15 +13,18 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.infra.settings import OllamaSettings
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 
+DISTILL_SAMPLING = {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "repeat_penalty": 1.05}
+
 
 class ReplayWorker(LoopbackPolicyClient):
-    def __init__(self, settings, base, session):
+    def __init__(self, settings, base, session, sampling=None):
         super().__init__(settings, base, session)
+        self.sampling = sampling or {"temperature": 0}
         self.usage_totals = {"calls": 0, "input": 0, "generated": 0, "planner_calls": 0}
 
     def chat_json(self, messages, *, options=None, **kwargs):
         raw, usage = super().chat_json(
-            messages, options={**(options or {}), "temperature": 0, "seed": 71}, **kwargs,
+            messages, options={**(options or {}), **self.sampling, "seed": 71}, **kwargs,
         )
         trace = {"surface": kwargs.get("surface"), "input": usage.prompt_tokens,
                  "generated": usage.completion_tokens}
@@ -45,26 +49,29 @@ class ReplayWorker(LoopbackPolicyClient):
         return raw, usage
 
 
-def _process(run, tmp, model, args):
+def _process(run, tmp, model, args, sampling):
     base = "http://127.0.0.1:11434"
     with requests.Session() as session:
         client = ReplayWorker(OllamaSettings(base, chat_model=model, context_window=65536),
-                              base, session)
+                              base, session, sampling)
         require_local_model(session, base, model)
         db = ChatDatabase(Path(tmp) / "work.db")
-        with closing(db._get_conn()):
+        # The Ollama client's no-thinking retry also uses requests.post directly.
+        with (closing(db._get_conn()),
+              patch("app.llm.ollama_client.requests.post", client._post_structured_chat)):
             passed = run(db, client, model, *args)
-            print(json.dumps({"usage_totals": client.usage_totals}), flush=True)
+            print(json.dumps({"model": model, "sampling": client.sampling,
+                              "usage_totals": client.usage_totals}), flush=True)
             raise SystemExit(0 if passed else 1)
 
 
-def run_isolated(run, model, prefix, *args):
+def run_isolated(run, model, prefix, *args, sampling=None):
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch, prefix=prefix) as tmp:
         # Process exit releases worker threads' SQLite handles before Windows cleanup.
         proc = multiprocessing.get_context("spawn").Process(target=_process,
-                                                            args=(run, tmp, model, args))
+                                                            args=(run, tmp, model, args, sampling))
         proc.start()
         try:
             proc.join()

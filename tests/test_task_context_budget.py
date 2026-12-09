@@ -594,7 +594,10 @@ def test_same_resource_reconfiguration_keeps_holders_and_waiters_in_one_gate():
     original.release(TASK)
 
 
-def test_divergent_workflow_context_matches_actual_local_transport_and_keeps_resource_gate():
+@pytest.mark.parametrize("workflow_window", [4096, 8192])
+def test_local_workflow_sampling_and_context_reach_transport_and_keep_gate(
+    workflow_window, monkeypatch,
+):
     from app.core.infra.settings import LlmProvider, LlmRoute, transport_for_provider
     from app.core.session.llm_clients_mixin import LlmClientsMixin
     from app.llm.ollama_client import OllamaClient
@@ -603,7 +606,8 @@ def test_divergent_workflow_context_matches_actual_local_transport_and_keeps_res
         id="local", name="Local", kind="ollama", base_url="http://localhost:11434"
     )
     worker = LlmRoute(provider_id="local", model="same", context_window=8192)
-    workflow = LlmRoute(provider_id="local", model="same", context_window=4096)
+    workflow = LlmRoute(provider_id="local", model="same", context_window=workflow_window,
+                        temperature=0.6)
 
     class Host(LlmClientsMixin):
         def _find_llm_provider(self, provider_id):
@@ -619,8 +623,23 @@ def test_divergent_workflow_context_matches_actual_local_transport_and_keeps_res
     gate = LlmPriorityGate()
     host._workflow_client = host._build_workflow_client(gate, TASK)
     assert host._workflow_client._gate is gate
-    assert host._workflow_context_window() == 4096
+    assert host._workflow_context_window() == workflow_window
     assert host._worker_client_inner.request_context_window == 8192
+    sent = []
+
+    def post(url, *, json, **kwargs):
+        sent.append(json["options"])
+        return SimpleNamespace(ok=True, raise_for_status=lambda: None,
+                               json=lambda: {"message": {"content": "{}"}, "done_reason": "stop"})
+
+    monkeypatch.setattr("app.llm.ollama_client.requests.post", post)
+    messages = [{"role": "user", "content": "Return an empty object."}]
+    host._workflow_client.chat_json(messages)
+    host._workflow_client.chat_json(messages, options={"temperature": 0.1})
+    host._worker_client_inner.chat_json(messages)
+    assert [(opts["temperature"], opts["num_ctx"]) for opts in sent] == [
+        (0.6, workflow_window), (0.1, workflow_window), (0.0, 8192),
+    ]
 
 
 def test_unknown_local_context_does_not_claim_the_declared_workflow_window():
