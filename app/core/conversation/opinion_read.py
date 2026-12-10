@@ -44,7 +44,7 @@ from app.core.conversation.clarification_reply import (
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
-    clarification_question,
+    clarification_question, result_news,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
@@ -226,11 +226,12 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"reply":"one short sentence beginning That would, in your own voice"}.'),
                      RESULT_NEWS_GUIDANCE: (
                          'Return {"quote":"copy their entire latest message verbatim",'
-                         '"occasion":"what it was for, or null if unstated",'
-                         '"reply":"one or two warm spoken sentences"}. Start with their '
-                         'specific detail if given, or the bare result. Share the joy or '
-                         'hear the worry. No stock praise, screen references, backstory, '
-                         'predictions, mind reading, advice or tags.'),
+                         '"reply":"a personal line about the specific news, including any '
+                         'explicit feedback they received",'
+                         '"alternative":"just your own warm reaction to their joy or worry '
+                         'in under ten words"}. Each is a standalone reply. Talk directly to your '
+                         'friend. A choice is not praise. Use only reported feelings. No '
+                         'assumptions about effort, motives or future. No tags.'),
                      CHANGE_NEWS_GUIDANCE: (
                          'Return {"quote":"one full sentence from their latest message",'
                          '"known":"what actually happened","open":"what remains possible",'
@@ -299,6 +300,76 @@ _VOTE_ONLY = re.compile(r"(?:I (?:like|prefer) )?(?:the )?(?:draft |version )?"
                         r"(?:first|second|one|two|1|2)(?: one)?[.!]?", re.I)
 _BARE_PICK = re.compile(r"which (?:one )?(?:do|would) you (?:personally )?"
                         r"(?:keep|pick|like|prefer)(?:,? and why)?\?", re.I)
+
+
+_GENERIC_LEAD = re.compile(
+    r"^(?:that(?:['’]s| is)|this is|what) (?:such |so |really |absolutely |just |a |an )*"
+    r"(?:amazing|wonderful|incredible|fantastic|great|awesome|exciting|brilliant|huge)"
+    r"(?: news)?[!.]+\s+", re.I)
+_INFERENCE = re.compile(
+    r"\b(?:must (?:be|have|feel)|probably|clearly|obviously|finally|hard work|"
+    r"(?:means|shows|proves) (?:they|he|she|someone|everyone)|(?:we|i) (?:won|got in)|"
+    r"my (?:own|work)|imagine|picture you|resonat\w* with|touch(?:ed|es) (?:them|him|her))\b",
+    re.I)
+_REACTION = re.compile(
+    r"\b(?:(?i:they|everyone|someone|he|she|the (?:\w+ ){0,2}\w+)|"
+    r"(?!(?:You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
+    r"(?:(?:is|are|seems?|seemed|was|were|really|so|very|absolutely|truly|"
+    r"do|does|did|will|would|must|be|have|going to)\s+)*"
+    r"(?i:love[sd]?|liked|likes|want\w*|felt|thrilled|excited|proud|happy|"
+    r"impressed|delighted|touched|moved|enjoy\w*|unsure|nervous|connected|resonat\w*|"
+    r"appreciat\w*|adore[sd]?|disappointed|relieved|surprised)\b")
+
+
+def _opening(text):
+    match = re.search(r"[^\W\d_]+", strip_history_age_prefix(text).casefold())
+    return match[0] if match else ""
+
+
+def news_line(result, history, report=""):
+    """Prefer grounded lines, breaking ties by how recently the opening was used."""
+    reply, other = result.get("reply"), result.get("alternative")
+    if not isinstance(reply, str):
+        return reply
+    previous = [strip_history_age_prefix(m["content"]).strip().casefold()
+                for m in reversed(history[-6:]) if m["role"] == "assistant"
+                and isinstance(m.get("content"), str)]
+    recent = [_opening(line) for line in previous]
+    endings = {tuple(words[-4:]) for old in previous
+               if len(words := re.findall(r"\w+", old)) >= 4}
+    prior = next((m["content"] for m in reversed(history) if m["role"] == "user"
+                  and isinstance(m.get("content"), str)), "")
+    evidence = [s.casefold() for s in re.split(r"(?<=[.!?])\s+|\n", prior + "\n" + report)
+                if "?" not in s and not re.search(
+                    r"\b(?:if|maybe|perhaps|guess|wonder|think|hope)\b", s, re.I)]
+    options = []
+    for line in (reply, other):
+        if not isinstance(line, str) or not 1 <= len(line.strip()) <= 700:
+            continue
+        line = strip_all_meta_tags(line).strip()
+        if not line or re.search(r"\[\[|\]\]|[<>]|\b1[.)].*\b2[.)]", line, re.S):
+            continue
+        detail = _GENERIC_LEAD.sub("", line)
+        if (len(detail.split()) >= 4 and not detail.endswith("?")
+                and _opening(line) in recent):
+            line = detail
+        options.append(line)
+    if not options:
+        return ""
+
+    def rank(line):
+        start = _opening(line)
+        repetition = (3 - recent.index(start)) if start in recent[:3] else 0
+        unsupported = any(not any(m[0].casefold() in s for s in evidence)
+                          for m in _REACTION.finditer(line))
+        # A leading question can smuggle in praise just as easily as a claim.
+        # Prefer a complete reaction when both are available.
+        repeated = (line.casefold() in previous
+                    or tuple(re.findall(r"\w+", line.casefold())[-4:]) in endings)
+        return (unsupported, repeated,
+                bool(_INFERENCE.search(line)), "?" in line, repetition)
+
+    return min(options, key=rank)
 
 
 def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=()):
@@ -601,6 +672,17 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         report = strip_history_age_prefix(latest).strip()
         # A previous user message can name the occasion. Our guesses cannot.
         context_turns = [m for m in context_turns if m["role"] == "user"][-1:]
+        if context_turns and isinstance(context_turns[0]["content"], str) and result_news(
+                strip_history_age_prefix(context_turns[0]["content"])):
+            context_turns = []
+        if (news := result_news(report)) and news["worry"]:
+            contract = (
+                'Return {"quote":"copy their entire latest message verbatim",'
+                '"reply":"one or two short sentences"}. React to the result '
+                'and their feeling. Name the specific occasion when known. '
+                'Only speak for yourself. No backstory, assumptions about effort, '
+                'predictions, advice, questions or tags.'
+            )
         latest = "Their latest news: " + json.dumps(report, ensure_ascii=False)
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()
@@ -798,6 +880,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == RESULT_NEWS_GUIDANCE:
+        history = [m for m in turns[:-1] if m["role"] == "assistant"][-3:]
+        reply = news_line(result, history + context_turns, report)
+        if isinstance(quote, str) and quote == json.dumps(report, ensure_ascii=False):
+            quote = report
     if guidance == CONSTRAINED_CHOICE_GUIDANCE and quote in (None, "null") and "quote" in result:
         if reply == "[[clarify:time]]" and re.search(r"\bin time for\b", latest, re.I):
             return "What time do you need to be there?"

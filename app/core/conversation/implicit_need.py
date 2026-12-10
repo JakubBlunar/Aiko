@@ -382,10 +382,9 @@ def _steer(mode: str, name: str) -> str:
         )
     if mode == MODE_CELEBRATE:
         return (
-            f"Read: {name} is sharing something good. Match the high. Be happy with "
-            "them about what they actually shared. Leave unstated details open, even "
-            "in questions. Give the moment room before next steps or advice, and "
-            "listen for mixed feelings."
+            f"Read: {name} is sharing something good. Match the high in your own way. "
+            "Let the part that delighted you come first. Leave unstated details open, "
+            "including how anyone else felt. Listen for mixed feelings."
         )
     return ""
 

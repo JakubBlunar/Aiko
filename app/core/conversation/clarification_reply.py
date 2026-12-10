@@ -131,7 +131,9 @@ RESULT_NEWS_GUIDANCE = (
     "They are sharing a result and how it feels. Respond warmly to that moment in your "
     "own voice. Let them supply what the result was for. Use a specific detail if they "
     "named one in this exchange. Your guesses and the previous subject alone do not "
-    "establish a connection. Respect any worry they expressed. Avoid inventing effort, "
+    "establish a connection. Let the detail that caught you shape how you start. A choice "
+    "shows what someone did. Only attribute feelings to them if the speaker reported those "
+    "feelings. Respect any worry they expressed. Avoid inventing effort, "
     "prior expectations, plans or circumstances, even in a question."
 )
 _RESULT = re.compile(
@@ -143,7 +145,18 @@ _OPEN_RESULT = re.compile(
 _FEELING_END = re.compile(
     r"\bi(?:['’]m| am) (?:so |really |absolutely |a little )?"
     r"(?:(?:excited|thrilled|happy|delighted|over the moon|proud)|"
-    r"(?:worried|nervous|anxious)\b[^.!?\n]{0,90})[.!]*\s*$", re.I)
+    r"(?P<worry>worried|nervous|anxious)\b[^.!?\n]{0,90})[.!]*\s*$", re.I)
+
+
+def result_news(text):
+    """Keep earlier complete announcements distinct from background for a new one."""
+    report = unquoted_text(text)
+    if ("?" not in text and len(text) <= 260 and (outcome := _RESULT.search(report))
+            and not _OPEN_RESULT.search(report[:outcome.start()])
+            and not _STORY_TASK.search(report)
+            and not re.search(r"\b(?:help me|tell me|give me|just listen)\b", report, re.I)):
+        return _FEELING_END.search(report, outcome.end())
+    return None
 
 
 CHANGE_NEWS_GUIDANCE = (
@@ -370,10 +383,7 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return CHANGE_NEWS_GUIDANCE
     if shared := shared_item_guidance(text, previous_user):
         return shared
-    if ("?" not in text and len(text) <= 260 and (outcome := _RESULT.search(report))
-            and not _OPEN_RESULT.search(report[:outcome.start()])
-            and _FEELING_END.search(report, outcome.end()) and not _STORY_TASK.search(report)
-            and not re.search(r"\b(?:help me|tell me|give me|just listen)\b", report, re.I)):
+    if result_news(text):
         return RESULT_NEWS_GUIDANCE
     if _HELP_WITH.fullmatch(report.strip()):
         return HELP_GOAL_GUIDANCE

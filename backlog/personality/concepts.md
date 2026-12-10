@@ -2536,6 +2536,22 @@ These are paired fictional cases. Openers still repeated, and seed 97
 inferred other people's reactions to the exhibition and painting. Treat
 third-party feelings as a separate grounding follow-up.
 
+**10 December, celebration and attribution follow-up.** Repeat the news
+cases in `scripts.association_turn_replay` at seeds 71 and 97, including
+`streak`, `reaction`, `reserved`, `paper`, `paper_report` and `paper_guess`.
+The original seed 71 streak opened three of four replies with “That is
+absolutely” and guessed the team's pride. The final two four-win chats
+had no repeated opening phrase within either sequence. In 38 fictional
+turns with local Qwen 3.5 9B, each used one model call. No decision alone
+became a claimed third-party feeling in the final sample. Both seeds
+kept the judges' doubts, one mentioned the praise for the portraits,
+and neither relied on Aiko's earlier guess about Jo.
+
+The comparison only ranks available wording. Independent chats can still
+open alike, and the shorter reply can omit a relevant detail. Watch for
+invented context beyond feelings. One reply assumed previous effort,
+another implied the soil in a newly allocated plot was ready for seeds.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

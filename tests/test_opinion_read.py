@@ -569,6 +569,106 @@ def test_result_news_leaves_tasks_quotes_and_unresolved_outcomes_alone(text):
     assert ordinary_reply_guidance(text) != RESULT_NEWS_GUIDANCE
 
 
+def test_result_news_varies_style_without_changing_the_words():
+    from app.core.conversation.opinion_read import news_line
+
+    lines = {"reply": "That's your poster!", "alternative": "You did it!"}
+    old = {"role": "assistant", "content": "[2 hours ago] That is wonderful!"}
+    user = {"role": "user", "content": "You won't believe it!"}
+    assert news_line(lines, [old, user]) == lines["alternative"]
+    assert news_line(lines, [dict(old, role="user")]) == lines["reply"]
+    assert news_line(lines, [old] + [user] * 6) == lines["reply"]
+    assert news_line(dict(lines, alternative=None), [old]) == lines["reply"]
+    repeated = dict(old, content=lines["alternative"])
+    assert news_line(lines, [repeated, old]) == lines["reply"]
+    echo = dict(old, content="I'm so happy for you!")
+    assert news_line(dict(lines, reply="So happy for you."), [echo]) == lines["alternative"]
+
+
+def test_result_news_remembers_rhythm_without_reusing_assistant_claims():
+    from app.core.conversation.clarification_reply import (
+        RESULT_NEWS_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    news = "They chose my poster! I'm delighted!"
+    earlier = "The judges told me they were unsure about the colors."
+    guidance = ordinary_reply_guidance(news)
+    assert guidance == RESULT_NEWS_GUIDANCE
+    history = [{"role": "system", "content": guidance},
+               {"role": "user", "content": "We won! I'm so excited!"},
+               {"role": "assistant", "content": "[2 hours ago] That's wonderful!"},
+               {"role": "user", "content": earlier},
+               {"role": "assistant", "content": "Wow, maybe they loved the lettering."},
+               {"role": "user", "content": news}]
+    client = Client({"quote": news, "reply": "Your poster made it!"}, "stop")
+    assert read_opinion(client, history, guidance, model="fake", options={},
+                        stop_event=Event()) == "Your poster made it!"
+    assert history[2]["content"].endswith("wonderful!")
+    assert client.messages[1] == history[3]
+    request = client.messages[-1]["content"].lower()
+    assert "wow" not in request
+    assert "lettering" not in request and "wonderful" not in request
+    assert not any(m["role"] == "assistant" for m in client.messages)
+
+
+def test_result_news_prefers_grounding_over_a_different_opener():
+    from app.core.conversation.opinion_read import news_line
+
+    history = [{"role": "assistant", "content": "Jo loved it. That's such a win."}]
+    lines = {"reply": "Jo loved your design!", "alternative": "Your design made it!"}
+    assert news_line(lines, history, "Jo chose my design.") == lines["alternative"]
+    assert news_line(lines, [], "Jo told me Lee loved my design.") == lines["alternative"]
+    assert news_line(lines, [], "Jo loved my design.") == lines["reply"]
+    prior = {"role": "user", "content": "Jo loved my design."}
+    assert news_line(lines, [prior]) == lines["reply"]
+    assert news_line(lines, [], "Maybe Jo loved my design.") == lines["alternative"]
+    assert news_line(lines, [], "Do you think Jo loved my design?") == lines["alternative"]
+    assert news_line(dict(lines, reply="The gallery loves it!"), []) == lines["alternative"]
+    for line in ("They really do appreciate it!", "The whole town is going to love it!"):
+        assert news_line(dict(lines, reply=line), []) == lines["alternative"]
+    implied = "It sounds like they really resonated with your design."
+    assert news_line(dict(lines, reply=implied), []) == lines["alternative"]
+    assert news_line(dict(lines, reply="It resonated with Jo."), []) == lines["alternative"]
+    assert news_line(dict(lines, reply="1) Hello! 2) Wow!"), []) == lines["alternative"]
+    repeated = [{"role": "assistant", "content": "Your project sounds fun."}]
+    assert news_line(lines, repeated, "Jo chose my design.") == lines["alternative"]
+    assert news_line(dict(lines, reply="They must be thrilled!"), repeated) == lines["alternative"]
+    question = "What did the judges love most?"
+    assert news_line(dict(lines, reply=question), repeated) == lines["alternative"]
+    assert news_line({"reply": question}, []) == question
+
+
+def test_result_news_isolates_a_previous_win_and_preserves_a_worry():
+    from app.core.conversation.clarification_reply import RESULT_NEWS_GUIDANCE
+
+    previous = "The council picked my design! I'm delighted!"
+    for news, worry in (("We won the final! I'm thrilled!", False),
+                        ("I got in, but I'm worried about the cost.", True)):
+        history = [{"role": "system", "content": RESULT_NEWS_GUIDANCE},
+                   {"role": "user", "content": previous},
+                   {"role": "assistant", "content": "That's wonderful!"},
+                   {"role": "user", "content": news}]
+        client = Client({"quote": json.dumps(news), "reply": "I'm here with you."}, "stop")
+        assert read_opinion(client, history, RESULT_NEWS_GUIDANCE, model="fake", options={},
+                            stop_event=Event()) == "I'm here with you."
+        assert len(client.messages) == 2
+        assert "council" not in client.messages[-1]["content"]
+        assert ("alternative" in client.messages[-1]["content"]) != worry
+
+
+def test_result_news_only_drops_a_repeated_standalone_lead():
+    from app.core.conversation.opinion_read import news_line
+
+    history = [{"role": "assistant", "content": "That's wonderful!"}]
+    detail = "Your sketch will be on the program!"
+    whole = "That is amazing news! " + detail
+    assert news_line({"reply": whole}, []) == whole
+    assert news_line({"reply": whole}, history) == detail
+    for keep in ("That's amazing!", "That's amazing news about your sketch!",
+                 "That is amazing! What happened next?"):
+        assert news_line({"reply": keep}, history) == keep
+
+
 def test_change_news_keeps_the_reported_option_and_its_qualifier():
     from app.core.conversation.clarification_reply import (
         CHANGE_NEWS_GUIDANCE, CURRENT_REPLY_GUIDANCE, ordinary_reply_guidance,

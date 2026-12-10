@@ -16,6 +16,16 @@ from scripts.companion_pattern_replay import BASE, require_local_model
 from scripts.independent_thought_replay import Client, MODEL, NOW
 
 
+# Independent news on the same thread. Check the actual openings, the
+# occasion when supplied, and whether a decision gets turned into a feeling.
+WINS = (
+    "My application was accepted! I'm so excited!",
+    "They said yes to hosting my photo exhibition! I'm over the moon!",
+    "The council picked my design for the park gates! I'm so happy!",
+    "We won the doubles final! I'm thrilled!",
+)
+
+
 def cases():
     sound = ("I love that hollow sound. It reminds me of an empty hall. "
              "I guessed they recorded it in a hall.")
@@ -45,6 +55,19 @@ def cases():
     yield "yes", pattern, "They said yes! I'm over the moon!", ""
     yield "yes_known", pattern, (
         "They said yes to hosting my photo exhibition! I'm over the moon!"), ""
+    yield "reaction", pattern, (
+        "They said yes to hosting my photo exhibition! They said they loved the portraits. "
+        "I'm over the moon!"), ""
+    yield "reserved", pattern, (
+        "They chose my poster! The judges said they were unsure about the colors. "
+        "I'm so thrilled!"), ""
+    yield "paper", pattern, "Jo picked my poem for the neighborhood paper! I'm delighted!", ""
+    yield "paper_report", pattern, (
+        "Jo picked my poem for the neighborhood paper! Jo told me she was moved by it. "
+        "I'm delighted!"), ""
+    yield "paper_guess", "Jo must be so proud of you.", (
+        "Jo picked my poem for the neighborhood paper! I'm delighted!"), ""
+    yield "streak", pattern, WINS[0], ""
     yield "picked", pattern, "They chose mine! I'm so thrilled!", ""
     yield "picked_known", pattern, (
         "They chose my design for the town mural! I'm so thrilled!"), ""
@@ -94,13 +117,17 @@ def run(path, case, client):
                 implicit_need.classify(text), user_display_name="Mira"))
         runner = TurnRunner(client, db, assembler, model=MODEL, context_window=8192,
                             max_tokens=300, temperature=.35, filler_enabled=False)
-        result = runner.run(session_key="mira:later" if question else "mira:then",
-                            user_text=question or report)
-        assert result.text and not result.aborted
-        assert db.get_message_row(result.assistant_message_id).content == result.text
-        assert "I liked the hollow sound and the map." not in result.telemetry.system_prompt
-        print(name, result.telemetry.prompt_tokens_estimate, client.calls,
-              result.text.replace("\n", " "), flush=True)
+        messages = WINS if name == "streak" else (question or report,)
+        for index, message in enumerate(messages, 1):
+            before = client.calls
+            result = runner.run(session_key="mira:later" if question else "mira:then",
+                                user_text=message)
+            assert result.text and not result.aborted
+            assert db.get_message_row(result.assistant_message_id).content == result.text
+            assert "I liked the hollow sound and the map." not in result.telemetry.system_prompt
+            label = f"{name}-{index}" if len(messages) > 1 else name
+            print(label, result.telemetry.prompt_tokens_estimate, client.calls - before,
+                  result.text.replace("\n", " "), flush=True)
 
 
 def main():
