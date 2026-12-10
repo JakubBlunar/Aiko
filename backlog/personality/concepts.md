@@ -2592,6 +2592,25 @@ Watch for repetitive openings and unsupported interpretations of ambiguous
 details, particularly who did what in a shared activity. These are isolated
 fictional turns with local Qwen 3.5 9B.
 
+**10 December, shared details and individual credit.** Early trials turned
+doing something with someone into doing it for them, inferred who was in a
+picture and put Aiko on the winning team. A private role label was unreliable
+even on solo news. The reader now keeps the speaker's words about company
+in view and can simply enjoy the shared moment. It favors drafts that leave
+unreported participation and appearances open.
+
+The local Qwen 3.5 9B replay above covered 22 fictional turns per seed
+(71 and 97), including reversed contributions to a treasure hunt, a solo
+entry and four consecutive wins. After one reply assumed both people
+appeared in a photo, repeat with `--show-read --case choice_detail --case joint
+--case photo_pair --case photo_self --case photo_other --case photo_sent
+--case team --case cake`. All 16 final turns took one call each. Neither
+seed assigned an unstated photographer or assumed who appeared in the
+picture. Both could praise the brother when explicitly credited. The
+reader often chose group praise even with individual roles available.
+Repeated openings across separate chats and indirect descriptions of
+participation remain worth watching.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

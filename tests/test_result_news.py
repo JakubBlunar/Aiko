@@ -4,6 +4,25 @@ import pytest
 from app.core.conversation.result_news import news_line, stated_plan
 
 
+@pytest.mark.parametrize(("draft", "report", "keep"), [
+    ("We did it together!", "We won the final!", False),
+    ("A win for us!", "Jo and I won the final!", False),
+    ("A win for us!", "We won! I wanted to share this with you.", False),
+    ("Our design won!", "You and I made the design together. It won!", True),
+    ("You two did it!", "We won the final!", True),
+    ("So happy you're both in it!", "We made it together.", False),
+    ("So happy you're both in it!", "We were both in the clip.", True),
+    ("You look great in it!", "I posed for it.", False),
+    ("You look great in it!", "I think I look great in it.", False),
+    ("You look great in it!", "I look great in it.", True),
+    ("You look great in it!", "I might look great in it.", False),
+])
+def test_result_does_not_make_the_listener_a_participant_or_witness(draft, report, keep):
+    lines = {"reply": draft, "alternative": "So happy for you!"}
+    history = [{"role": "assistant", "content": "Wow! You and I did it! You look great in blue!"}]
+    assert news_line(lines, history, report) == lines["reply" if keep else "alternative"]
+
+
 @pytest.mark.parametrize(("opening", "keep"), [
     ("A postcard? I love that!", True),
     ("That's wonderful! A postcard? I love that!", True),

@@ -15,6 +15,13 @@ _INFERENCE = re.compile(
     r"(?:means|shows|proves) (?:they|he|she|someone|everyone)|(?:we|i) (?:won|got in)|"
     r"my (?:own|work)|imagine|picture you|resonat\w* with|touch(?:ed|es) (?:them|him|her))\b",
     re.I)
+_INCLUDES_LISTENER = re.compile(
+    r"\b(?:you and (?:i|me)|(?:me|i) and you|(?:worked|teamed up) with you|you helped)\b")
+_FIRST_PLURAL = re.compile(r"\b(?:we|us|our|ours)\b", re.I)
+_APPEARANCE = re.compile(
+    r"\b(?:both (?:in|on|appear|featured|pictured|shown)\b|"
+    r"looks?(?: (?:so|really|absolutely))? "
+    r"(?:amazing|great|good|beautiful|lovely|stunning|perfect|fantastic|adorable)\b)", re.I)
 _REACTION = re.compile(
     r"\b(?:(?i:they|everyone|someone|he|she|the (?!fact that )(?:\w+ ){0,2}\w+)|"
     r"(?!(?:You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
@@ -139,6 +146,9 @@ def news_line(result, history, report="", *, prefer_brief=False):
     unsettled = _unsettled_details(report)
     if not _UNCERTAIN.search(report.casefold()):
         context.extend(s for s in earlier if anchors & terms(s))
+    # "We" in a friend's story doesn't automatically include the listener.
+    # A description of participating also doesn't give us a view of the scene.
+    included = any(_INCLUDES_LISTENER.search(s) and not _UNCERTAIN.search(s) for s in context)
     options = []
     greetings = []
     for line in ((other, reply) if prefer_brief else (reply, other)):
@@ -162,6 +172,9 @@ def news_line(result, history, report="", *, prefer_brief=False):
         repetition = (3 - recent.index(start)) if start in recent[:3] else 0
         unsupported = any(not any(m[0].casefold() in s for s in evidence)
                           for m in _REACTION.finditer(line))
+        participant = not included and bool(_FIRST_PLURAL.search(line))
+        witness = any(not any(m[0].casefold() in s and not _UNCERTAIN.search(s) for s in context)
+                      for m in _APPEARANCE.finditer(line))
         # A leading question can smuggle in praise just as easily as a claim.
         # Prefer a complete reaction when both are available.
         repeated = (line.casefold() in previous
@@ -169,9 +182,9 @@ def news_line(result, history, report="", *, prefer_brief=False):
         promoted = bool(unsettled) and any(
             terms(part) & unsettled and not _UNCERTAIN.search(part)
             for part in re.split(r"[.!?;\n]", line.casefold()))
-        return (unsupported or _beyond_report(line, context), promoted, repeated,
-                bool(_INFERENCE.search(line)), _asks_question(line, context, report.casefold()),
-                repetition)
+        return (unsupported or _beyond_report(line, context), promoted, participant or witness,
+                repeated, bool(_INFERENCE.search(line)),
+                _asks_question(line, context, report.casefold()), repetition)
 
     best = min(options, key=rank)
     # If both drafts add unsupported context, a complete exclamation Aiko

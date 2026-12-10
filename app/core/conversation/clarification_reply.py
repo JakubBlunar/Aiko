@@ -127,15 +127,17 @@ def answer_only_requested(text, previous_user=""):
         request, re.I)
 
 
+RESULT_ROLES = (
+    "Keep joint actions joint. Credit only the part each person explicitly did."
+)
 RESULT_NEWS_GUIDANCE = (
-    "They are sharing a result and how it feels. Respond warmly to that moment in your "
-    "own voice. Let them supply what the result was for. Notice what stands out in their "
-    "account of this particular moment. You decide whether to mention it. Your guesses "
+    "Respond warmly to their news in your own voice. Let them supply what the result "
+    "was for. Notice what stands out and decide whether to mention it. Your guesses "
     "and the previous subject alone do not establish a connection. A choice "
     "shows what someone did. Only attribute feelings to them if the speaker reported those "
     "feelings. Respect any worry they expressed. The result can stand on its own. "
     "Use their own account for how much work it took and any plans. Leave the rest "
-    "open even in a question."
+    "open even in a question. " + RESULT_ROLES
 )
 _RESULT = re.compile(
     r"\b(?:accepted|approved|selected|chosen|picked|chose|won|passed|said yes|"
@@ -147,6 +149,16 @@ _FEELING_END = re.compile(
     r"\bi(?:['’]m| am) (?:so |really |absolutely |a little )?"
     r"(?:(?:excited|thrilled|happy|delighted|over the moon|proud)|"
     r"(?P<worry>worried|nervous|anxious)\b[^.!?\n]{0,90})[.!]*\s*$", re.I)
+
+
+def shared_result_detail(text):
+    """Look for company within one statement. A thing can also be put together solo."""
+    for sentence in re.split(r"[.!?;\n]", unquoted_text(text).casefold()):
+        if re.search(r"\b(?:not|never|without|might|maybe|if)\b|n['’]t\b", sentence):
+            continue
+        if re.search(r"\bwith (?:me|us)\b|\b(?:we|and i|both)\b.*\btogether\b", sentence):
+            return True
+    return False
 
 
 def skip_news_details(text):

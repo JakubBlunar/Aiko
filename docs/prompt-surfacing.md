@@ -515,6 +515,16 @@ anything about it. The private observation supplies no evidence, earns no
 score for repeating words and never gets appended to her reply. A direct
 request to skip the details favors the brief draft when both rank equally.
 
+When people share an activity, Aiko can enjoy that they did it together
+without assigning individual parts. If the speaker describes separate
+contributions, she can acknowledge those too. The same guidance applies
+when the news includes a plan or worry. A few common expressions of
+company in the speaker's own statement invite a group reaction. The
+reader checks for negation and ignores quoted instructions. It also
+prefers a draft that avoids putting Aiko in the group or judging how
+someone looked without support. These are preferences between drafts,
+and no participant list is inferred or stored.
+
 The [reader](../app/core/conversation/result_news.py) weighs whether the speaker
 described the work, its duration, a definite plan or someone else's reaction.
 It prefers a line that keeps those details grounded. A possible next step

@@ -594,6 +594,46 @@ def test_result_detail_is_private_and_never_required(instruction, preferred):
         assert history[1] in client.messages and history[2] not in client.messages
 
 
+@pytest.mark.parametrize(("detail", "ending", "reaction"), [
+    ("Lee and I made it together.", "I'm delighted!", "I love that you made it together!"),
+    ("Lee drew it and I wrote the words.", "I'm delighted!", "I love that Lee drew it!"),
+    ("I drew it and Lee wrote the words.", "I'm delighted!", "Your drawing made it!"),
+    ("Lee sent it in.", "I'll collect the prize. I'm delighted!", "So happy for you!"),
+    ("Lee sent it in.", "I'm nervous about the ceremony.", "That's a lot to take in."),
+])
+def test_result_roles_follow_the_speakers_account_across_reply_modes(detail, ending, reaction):
+    from app.core.conversation.clarification_reply import (
+        RESULT_NEWS_GUIDANCE, RESULT_ROLES, ordinary_reply_guidance,
+    )
+
+    report = f"They picked our poster! {detail} {ending}"
+    guidance = ordinary_reply_guidance(report)
+    assert guidance == RESULT_NEWS_GUIDANCE and RESULT_ROLES in guidance
+    history = [{"role": "system", "content": guidance},
+               {"role": "assistant", "content": "Did Lee handle the lettering?"},
+               {"role": "user", "content": report}]
+    client = Client({"quote": report, "reply": reaction}, "stop")
+    assert read_opinion(client, history, guidance, model="fake", options={},
+                        stop_event=Event()) == reaction
+    packet = client.messages[-1]["content"]
+    assert packet.count(RESULT_ROLES) == 1 and report in packet
+    assert history[1] not in client.messages
+
+
+@pytest.mark.parametrize(("detail", "shared"), [
+    ("Jo made it with me.", True),
+    ("We worked on it together.", True),
+    ("I put it together myself.", False),
+    ("We won! I put it together myself.", False),
+    ("Jo didn't make it with me.", False),
+    ('Jo wrote "we made it together" on the card.', False),
+])
+def test_shared_news_looks_for_company_in_the_same_statement(detail, shared):
+    from app.core.conversation.clarification_reply import shared_result_detail
+
+    assert shared_result_detail(detail) is shared
+
+
 def test_result_news_does_not_repeat_a_draft_description_for_variety():
     from app.core.conversation.clarification_reply import RESULT_NEWS_GUIDANCE
 

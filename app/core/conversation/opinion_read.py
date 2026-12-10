@@ -44,7 +44,7 @@ from app.core.conversation.clarification_reply import (
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
-    clarification_question, result_news, skip_news_details,
+    RESULT_ROLES, clarification_question, result_news, shared_result_detail, skip_news_details,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
@@ -227,11 +227,12 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"reply":"one short sentence beginning That would, in your own voice"}.'),
                      RESULT_NEWS_GUIDANCE: (
                          'Return {"quote":"copy their entire latest message verbatim",'
-                         '"noticed":"copy an unusual concrete detail verbatim or null",'
+                         '"noticed":"copy a distinctive detail including who did it with whom, '
+                         'or null",'
                          '"reply":"your delighted reaction in under twelve words",'
                          '"alternative":"brief congratulations without details"}. '
-                         'Speak to them. If a detail stands out, you can delight in that '
-                         'exact thing. No need to explain it or repeat it. No assumptions '
+                         'Speak to them. You can enjoy being told a detail without claiming '
+                         'to have seen it. Leave unclear roles open. No assumptions '
                          'about feelings, effort or what happens next. Leave possibilities '
                          'open. No advice, questions or tags.'),
                      CHANGE_NEWS_GUIDANCE: (
@@ -624,6 +625,17 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 'Speak to them. You can echo their plan in their words, changing I to you. '
                 'Keep it in the future. No shared actions, predictions, advice or tags.'
             )
+        elif shared_result_detail(report):
+            contract = (
+                'Return {"quote":"copy their entire latest message verbatim",'
+                '"noticed":"copy the words about being together or null",'
+                '"reply":"your delight for them in under twelve words",'
+                '"alternative":"brief congratulations without details"}. '
+                'Speak to them as a group. You can love that they shared this moment '
+                'without explaining who did what. No guesses about roles, feelings, '
+                'effort or plans. No predictions, questions or tags.'
+            )
+        contract += " " + RESULT_ROLES
         latest = "Their latest news: " + json.dumps(report, ensure_ascii=False)
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()

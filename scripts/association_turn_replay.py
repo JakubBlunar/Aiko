@@ -99,6 +99,29 @@ def cases():
     yield "choice_detail", pattern, (
         "They chose my photo! The part I love is that my brother took it with me. "
         "I'm thrilled!"), ""
+    yield "joint", ask, (
+        "Our entry won! My cousin put it together with me. I'm delighted!"), ""
+    yield "solo", ask, "My entry won! I put it together myself. I'm delighted!", ""
+    # Participation doesn't settle the division of work. Either version
+    # can get a simple celebration. Check any credit against the speaker.
+    for label, detail in (
+        ("photo_pair", "My brother and I were both in it."),
+        ("photo_self", "I took it and my brother posed."),
+        ("photo_other", "My brother took it and I posed."),
+        ("photo_sent", "My brother sent it in for me."),
+    ):
+        yield label, "Did your brother take it?", f"They chose my photo! {detail} I'm thrilled!", ""
+    for label, detail in (
+        ("team", "We worked on the last clue together."),
+        ("team_self", "I solved the last clue and Jo rang the bell."),
+        ("team_other", "Jo solved the last clue and I rang the bell."),
+    ):
+        yield label, ask, f"Jo and I won the treasure hunt! {detail} I'm delighted!", ""
+    for label, detail in (
+        ("cake", "My aunt and I made it together."),
+        ("cake_roles", "My aunt baked it and I painted the sugar flowers."),
+    ):
+        yield label, ask, f"Our cake won first prize! {detail} I'm so happy!", ""
     yield "quiet", pattern, (
         "They picked my sketch! I drew it on a receipt. Let's skip the details. "
         "I'm so happy!"), ""
