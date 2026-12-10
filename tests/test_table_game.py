@@ -17,7 +17,6 @@ def test_together_game_replay(tmp_path):
     ("Not right now.", "Want to play tic-tac-toe?"),
     ("My film got into the festival!", "Want to play tic-tac-toe?"),
     ("Sure, but later.", "Want to play tic-tac-toe?"),
-    ("Sure.", "Want to play tic-tac-toe or cards?"),
     ("Yes.", "Want to play tic-tac-toe? Did the parcel arrive?"),
     ("Sure.", "Do you remember tic-tac-toe?"),
     ("Yes.", 'Eli asked "Want to play tic-tac-toe?"'),
@@ -32,11 +31,19 @@ def test_unrelated_or_unaccepted_turn_skips_even_board_read(user, prior):
     assert not shared_game(user, prior, None).guidance
 
 
+def test_ambiguous_uptake_leaves_board_alone():
+    choice = shared_game("Sure.", "Want to play tic-tac-toe or cards?", None)
+    assert choice.reply.endswith("?") and "Settings" not in choice.reply
+
+
 def test_choice_is_optional_and_acceptance_uses_current_version(tmp_path):
     db = ChatDatabase(tmp_path / "table.db")
     with closing(db._get_conn()):
         choice = shared_game("What shall we do together?", "", db)
         assert choice.guidance and not choice.reply
+        assert "Play with Aiko" not in choice.guidance and "square" not in choice.guidance
+        assert "Which" in shared_game("Sure!", "Want to play tic-tac-toe or draw?", db).reply
+        assert not shared_game("Maybe later.", "Want to play tic-tac-toe?", db).guidance
         assert current(db).version == 0
         board, _ = apply_action(db, 0, "new")
         played, _ = apply_action(db, board.version, "move", 0)

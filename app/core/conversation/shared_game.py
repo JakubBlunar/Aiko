@@ -24,7 +24,7 @@ _NAMED = re.compile(
     rf"(?: together| again| now)?[?.!]*$"
 )
 _OFFER = re.compile(
-    rf"^(?:(?:hey|so|well)[, ]+)?(?:(?:(?:want to|shall we|we could|let's|"
+    rf"^(?:(?:hey|so|well)[, ]+)?(?:(?:(?:(?:do you )?want to|shall we|we could|let's|"
     rf"would you like to|how about we) "
     rf"(?:play|resume)|(?:how about|up for|feel like)(?: playing)?) "
     rf"(?:(?:our (?:shared )?|that |some )|a (?:quick )?(?:round|game) of )?"
@@ -62,6 +62,32 @@ def _offered_game(prior_assistant):
     return offered
 
 
+def invitation_guidance(opportunity):
+    """Offer possibilities without giving the model instructions to carry them out."""
+    return (
+        f"They're leaving the choice to you. {opportunity} "
+        "Pick what appeals to you, including just talking. If you want to do something "
+        "together, ask them in one short question. Leave setup and roles for after "
+        "they agree. Nothing has been arranged or started by this invitation."
+    )
+
+
+BOARD_OFFER = invitation_guidance("Your shared tic-tac-toe board is one possibility.")
+INVITATION_CONTRACT = (
+    'Return JSON {"invitation":"a single casual question"}. Choose what YOU feel like '
+    'doing together, even simply chatting. Your shared tic-tac-toe board is an option. '
+    'Only ask whether they feel like it. No preparations, assigned roles or backstory.'
+)
+
+
+def invitation_reply(result):
+    question = result.get("invitation")
+    if (isinstance(question, str) and len(question) <= 150
+            and re.fullmatch(r"[^?!.[\]<>\n]{3,}\?", question.strip())):
+        return question.strip()
+    return ""
+
+
 def shared_game(user_text, prior_assistant, db):
     """Only read the board for a live choice, direct request or accepted invitation."""
     text = unquoted_text(user_text or "").casefold().replace("’", "'").strip()
@@ -69,14 +95,23 @@ def shared_game(user_text, prior_assistant, db):
         return PracticalAnswer()
     last_sentence = re.split(r"(?<=[.!?])\s+", text)[-1]
     open_choice = _CHOICE.fullmatch(last_sentence)
-    if open_choice and _NO_GAME.search(text):
-        return PracticalAnswer()
+    if open_choice:
+        if _NO_GAME.search(text):
+            return PracticalAnswer()
+        return PracticalAnswer(BOARD_OFFER)
     direct = _NAMED.fullmatch(text)
-    if not open_choice and not direct:
+    if not direct:
         if not _ACCEPT.fullmatch(text):
             return PracticalAnswer()
         # A yes belongs to the last question. An older game suggestion can't claim it.
         if not _offered_game(prior_assistant):
+            last = re.split(r"(?<=[.!?])\s+", unquoted_text(prior_assistant or "").strip())[-1]
+            parts = last.casefold().split(" or ")
+            if (len(parts) > 1 and last.endswith("?")
+                    and any(_OFFER.fullmatch(part.rstrip(",") + "?")
+                            for part in [parts[0], parts[-1].rstrip("?")])):
+                return PracticalAnswer("They agreed without choosing between your offers.",
+                                       "Which one sounds good to you?")
             return PracticalAnswer()
     status = current(db).status
     step = {
@@ -84,8 +119,7 @@ def shared_game(user_text, prior_assistant, db):
         "playing": "Our game is already open. Pick an empty square for your next X.",
         "paused": "Our game is paused. Choose Resume to pick up where we left off.",
     }.get(status, "Our last game ended. Choose Play again to start a fresh board.")
-    lead = ("They're leaving the choice to you. You could suggest your shared board yourself."
-            if open_choice else "They've asked about playing. Give them the actual next step.")
+    lead = "They've asked about playing. Give them the actual next step."
     guidance = (f"{lead} Your shared tic-tac-toe board is in Settings > Together. {step} "
                 "They play X there. Your O follows their move. Chat alone makes no move.")
     # After Aiko offered and they accepted, the remaining task is a factual handoff.
@@ -93,7 +127,7 @@ def shared_game(user_text, prior_assistant, db):
     named_acceptance = (direct and re.match(r"^(?:yes|sure|yeah)\b", text)
                         and re.search(_GAME, unquoted_text(prior_assistant or ""), re.I))
     existing_game = direct and status in {"playing", "paused"} and text.startswith("can we ")
-    handoff = ((not open_choice and not direct) or named_acceptance or existing_game
+    handoff = (not direct or named_acceptance or existing_game
                or text.startswith(("where ", "how ")))
     reply = f"The board's in Settings > Together. {step}" if handoff else ""
     return PracticalAnswer(guidance, reply)

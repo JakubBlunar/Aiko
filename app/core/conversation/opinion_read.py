@@ -11,6 +11,7 @@ from app.core.conversation.check_choice import (
     CHECK_CHOICE, CHECK_CONTRACT, check_contract, check_reply, repeat_trial,
 )
 
+from app.core.conversation.shared_game import BOARD_OFFER, INVITATION_CONTRACT, invitation_reply
 from app.core.conversation.activity_role import (
     TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
 )
@@ -115,6 +116,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+                     BOARD_OFFER: INVITATION_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
                      OPTIONAL_GUIDANCE: (
                          'Return {"reaction":"one brief sentence","question":null}. '
@@ -679,6 +681,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                            strip_history_age_prefix(latest))
     if not isinstance(result, dict):
         return ""
+    if guidance == BOARD_OFFER:
+        return invitation_reply(result)
     if guidance in (INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE):
         earlier = (strip_history_age_prefix(m["content"]) for m in turns[:-1]
                    if m["role"] == "assistant" and isinstance(m.get("content"), str))

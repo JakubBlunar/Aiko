@@ -642,6 +642,18 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_optional_activity_can_be_a_different_invitation():
+    from app.core.conversation.shared_game import BOARD_OFFER
+
+    for suggestion in ("Want to just chat?", "Shall we sketch something together?",
+                       "Want to play? I've started.", "[[touch:hug]]?", None):
+        reply, prompt = run_read("What shall we do together?", {"invitation": suggestion},
+                                 guidance=BOARD_OFFER)
+        assert "invitation" in prompt
+        assert reply == (suggestion if suggestion and suggestion.startswith(("Want to just",
+                                                                            "Shall")) else "")
+
+
 def test_report_reaches_chat_and_speech_once_without_the_private_reading(tmp_path):
     persona = tmp_path / "persona.txt"
     persona.write_text("You are a friendly companion.", encoding="utf-8")
