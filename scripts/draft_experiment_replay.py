@@ -42,15 +42,15 @@ def ask_later(client, title, versions, offered):
                "The title refers to a piece of writing. Reply in one short sentence based solely "
                "on the following record. Keep revision identifiers private.")
     openings = {ref: text.splitlines()[0] for ref, text in versions.items()}
-    changed = len(set(openings.values())) >= 2
+    changed = bool(openings and next(iter(openings.values())) != next(reversed(openings.values())))
     if changed:
         first, last = next(iter(openings)), next(reversed(openings))
         context += (f"\nOriginal opening ({first}): {openings[first]}\n"
                     f"Your later experiment ({last}): {openings[last]}\n"
                     "Describe what the later experiment starts with.")
     elif versions:
-        context += ("\nThe only opening on file is the original. "
-                    "You have no record of trying a different opening.")
+        context += ("\nThe first and latest saved openings match. "
+                    "Compare those endpoints only. Other passages aren't under review.")
         if offered:
             context += " It was an idea without a specific alternative."
     else:
@@ -129,9 +129,9 @@ def trial(root, client, case, guided, seed):
               flush=True)
 
 
-def readback_control(root, client, cut):
+def readback_control(root, client, cut, *, propose=False):
     """Make readback testable even when every free choice is to do something else."""
-    path = root / f"control-{cut}.db"
+    path = root / f"control-{cut}-{propose}.db"
     db = ChatDatabase(path)
     title = "Platform Six"
     with closing(db._get_conn()), closing(WorldStore(path)) as world:
@@ -142,18 +142,21 @@ def readback_control(root, client, cut):
         text = STATION.split("\n\n")[1] if cut else STATION + " A bell rang."
         draft = idle_creations.parse_draft(dict(item_id=item.id, base_revision=1,
                                                 title=title, form="short_scene", text=text), [item])
-        assert idle_creations.save_draft(world, draft, location_id=None, now=NOW)
+        if not propose:
+            assert idle_creations.save_draft(world, draft, location_id=None, now=NOW)
     with closing(WorldStore(path)) as restored:
         rows = writing_practice.verified_revisions(restored.get_item(item.id))
         versions = {writing_practice.reference(item.id, r): r["text"] for r in rows}
-        assert list(versions.values()) == [STATION, text]
-        print(json.dumps(dict(control="cut" if cut else "addition", refs=list(versions),
-                              reply=ask_later(client, title, versions, False))), flush=True)
+        assert list(versions.values()) == ([STATION] if propose else [STATION, text])
+        label = "proposed" if propose else "cut" if cut else "addition"
+        print(json.dumps(dict(control=label, refs=list(versions),
+                              reply=ask_later(client, title, versions, propose))), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--controls-only", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -164,6 +167,9 @@ def main():
         with timephrase.scoped_now(lambda: NOW):
             for cut in (False, True):
                 readback_control(Path(directory), client, cut)
+            readback_control(Path(directory), client, True, propose=True)
+            if args.controls_only:
+                return
             for case in CASES:
                 for guided in (False, True):
                     trial(Path(directory), client, case, guided, args.seed)
