@@ -1705,6 +1705,18 @@ who or what to include on every turn. The checked replies kept both days
 for “Thursday too”, kept Thursday alone for “only Thursday now”, dropped
 a superseded tentative Friday, and carried the same distinction to films.
 
+**December 10, a yes becomes a maybe.** The previous check still counted
+Monday as confirmed after “Tao might be able to do Monday.” The group
+comparison now updates that person's answer for that option. In two
+fictional local Qwen 3.5 9B runs (`python -m scripts.everyday_reasoning_replay
+--section uncertain`, seeds 66 and 166), all nine supported cases per run
+gave the expected checked answer. These included a smaller group, two
+pending answers, reconfirmation, withdrawal and a film choice. The spelling
+and train controls went to ordinary chat. Both runs unnecessarily asked
+about the scope of the group for “Tao can do Monday if his train runs.”
+Follow up on naming the unresolved condition and checking whether it
+matters for the requested people, without assuming the train ran.
+
 ## L67. See what mattered across a stretch of life together
 
 **Pilot.** Requested look-backs use date counts and original excerpts in

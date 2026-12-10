@@ -19,8 +19,12 @@ _LIST = re.compile(rf"({_NAME})(?: (can (?:only )?(?:rehearse|do|meet|watch)|is 
 _CHANGE = re.compile(
     rf"({_NAME}) (might (?:be able to )?(?:switch to|do|watch)|can switch to|"
     r"confirmed(?: (?:she|he|they|I) can (?:do|watch|meet))?|can also (?:do|watch)|"
-    r"can no longer (?:do|watch)|can't (?:do|watch)) (.+)"
+    r"can no longer (?:do|watch)|can't (?:do|watch|make)|(?:am|is) unsure about) (.+)"
 )
+_MAYBE = re.compile(rf"(.+?) is (?:only |just )?a maybe for ({_NAME}|me)(?: now)?")
+_UNSURE = re.compile(rf"(?:(I)(?:'m| am) not|({_NAME}) (?:isn't|is not)) sure about "
+                     r"(.+?)(?: anymore| now)?")
+_AFTER_ALL = re.compile(rf"({_NAME}) (can|can't) (do|make|watch) (.+) after all")
 _ASK = re.compile(
     r"(?:we all overlap with someone, so )?which (nights?|days?|films?|movies?) "
     r"(?:works? for (?:just )?([^?.!]+)|should (?:we|I) (?:book|pick|choose))\?", re.I,
@@ -81,8 +85,12 @@ def _record(statement, people, labels, films):
     if exclusive:
         person.confirmed = options
         person.possible.clear()
-    elif change and verb.startswith(("might", "can switch")):
-        person.possible.update(options)
+    elif change and verb.startswith(("might", "is unsure", "am unsure", "can switch")):
+        # A weaker report about the same choice replaces the old certainty.
+        # Offering to switch doesn't revoke an existing commitment.
+        if not verb.endswith("switch to"):
+            person.confirmed.difference_update(options)
+        person.possible.update(options - person.confirmed)
     elif change and verb.startswith(("can no longer", "can't")):
         person.possible.difference_update(options)
         person.confirmed.difference_update(options)
@@ -138,11 +146,33 @@ def _compare(people, labels, scope, films):
     return " ".join(result)
 
 
+def _normalize(statement):
+    if maybe := _MAYBE.fullmatch(statement):
+        who = "I" if maybe[2] == "me" else maybe[2]
+        return f"{who} {'am' if who == 'I' else 'is'} unsure about {maybe[1]}"
+    if unsure := _UNSURE.fullmatch(statement):
+        who = "I am" if unsure[1] else f"{unsure[2]} is"
+        return f"{who} unsure about {unsure[3]}"
+    if update := _AFTER_ALL.fullmatch(statement):
+        action = "do" if update[3] == "make" else update[3]
+        verb = "can also" if update[2] == "can" else "can't"
+        return f"{update[1]} {verb} {action} {update[4]}"
+    return re.sub(rf"^({_NAME}) can (do|watch) (.+) too$", r"\1 can also \2 \3", statement)
+
+
 def _clauses(text):
-    clauses = [c.strip().rstrip(".!") for c in re.split(r"(?<=[.!?])\s+|[;\n]+", text.strip())
-               if c.strip()]
-    return [re.sub(rf"^({_NAME}) can (do|watch) (.+) too$", r"\1 can also \2 \3", c)
-            for c in clauses]
+    return [_normalize(c.strip().rstrip(".!"))
+            for c in re.split(r"(?<=[.!?])\s+|[;\n]+", text.strip()) if c.strip()]
+
+
+def _question(question):
+    if ask := _ASK.fullmatch(question):
+        return ask[1].lower().startswith(("film", "movie")), ask[2]
+    if re.fullmatch(r"When can we all (?:meet|rehearse)\?", question, re.I):
+        return False, "all of us"
+    if re.fullmatch(r"What can we all watch\?", question, re.I):
+        return True, "all of us"
+    return None
 
 
 def _roster(offers):
@@ -152,29 +182,24 @@ def _roster(offers):
 
 
 def check_group_options(text, recent_users=()):
-    if not text:
+    if not text or "?" not in text:
         return PracticalAnswer()
     clauses = _clauses(text.replace("’", "'"))
     if not clauses:
         return PracticalAnswer()
-    question = clauses.pop()
-    ask = _ASK.fullmatch(question)
-    if ask:
-        films = ask[1].lower().startswith(("film", "movie"))
-        scope = ask[2]
-    elif re.fullmatch(r"When can we all (?:meet|rehearse)\?", question, re.I):
-        films, scope = False, "all of us"
-    elif re.fullmatch(r"What can we all watch\?", question, re.I):
-        films, scope = True, "all of us"
-    else:
+    request = _question(clauses.pop())
+    if request is None:
         return PracticalAnswer()
+    films, scope = request
     # Several people can be introduced in one turn and the rest in another.
     # Keep contiguous offers and updates together, including unparsed clauses.
     borrowed = False
     roster, restrictions = _roster([row for c in clauses if (row := _LIST.fullmatch(c))])
     for depth, prior in enumerate(islice(recent_users, 5), 1):
         earlier = _clauses(prior.replace("’", "'"))
-        if earlier and _ASK.fullmatch(earlier[-1]):
+        if earlier and (prior_request := _question(earlier[-1])):
+            if prior_request[0] != films:
+                break
             earlier.pop()
         if not earlier:
             continue

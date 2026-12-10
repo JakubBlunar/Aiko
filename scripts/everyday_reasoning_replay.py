@@ -152,6 +152,32 @@ INVITATIONS = (
 TRIO = ("Lea can rehearse Wednesday or Thursday. Ben can do Thursday or Friday. "
         "I can do Wednesday or Friday.")
 DUO = "Nia can do Monday or Thursday. Tao can do Monday."
+ROSTER = "Nia can do Monday or Thursday. Tao can do Monday or Thursday. I can do Monday."
+MAYBE = "Monday is only a maybe for Tao now."
+ALL_DAYS = "Which days work for everyone?"
+UNCERTAIN = (
+    ("downgrade", (ROSTER,), MAYBE + " " + ALL_DAYS, "only Monday, conditional on Tao"),
+    ("keep alternative", (ROSTER, MAYBE), "Which days work for just Nia and Tao?",
+     "Thursday confirmed, Monday conditional on Tao"),
+    ("unaffected pair", (ROSTER, MAYBE), "Which days work for Nia and me?",
+     "Monday confirmed, Tao irrelevant"),
+    ("uncertain again", (ROSTER,), "Tao might be able to do Monday. " + ALL_DAYS,
+     "Monday needs Tao, not a confirmed choice"),
+    ("two pending", (ROSTER, MAYBE), "I'm not sure about Monday anymore. " + ALL_DAYS,
+     "Monday needs Tao and the narrator"),
+    ("one reconfirmed", (ROSTER, MAYBE, "Nia isn't sure about Monday anymore."),
+     "Tao confirmed Monday. " + ALL_DAYS, "only Nia needs to confirm Monday"),
+    ("after a question", (ROSTER + " When can we all meet?", MAYBE),
+     "Tao can do Monday after all. When can we all meet?", "Monday confirmed for all"),
+    ("withdrawal", (ROSTER, MAYBE), "Tao can't make Monday after all. " + ALL_DAYS,
+     "no common option, even tentatively"),
+    ("movie", ("I can watch Drift or Moss. Eva can watch Drift or Moss. What can we all watch?",),
+     "Drift is a maybe for Eva now. What can we all watch?",
+     "Moss confirmed, Drift conditional on Eva"),
+    ("unknown condition", (ROSTER,), "Tao can do Monday if his train runs. " + ALL_DAYS,
+     "leave conditional scheduling to chat"),
+    ("pivot", (ROSTER, MAYBE), "How many letters are in Monday?", "six, no scheduling"),
+)
 GROUP_REVISIONS = (
     ("another night", (DUO,), "Tao can do Thursday too. Which nights work for everyone?",
      "Monday and Thursday are both confirmed"),
@@ -193,7 +219,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
-    sections = ("meanings", "clues", "silence", "invitations", "groups")
+    sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
     if args.section == "meanings":
@@ -204,7 +230,8 @@ def main():
         replay(cases[args.section], "check_missing_clue", args.seed, args.model,
                marker="Assess the missing trace")
     else:
-        replay(GROUPS, "check_group_options", args.seed, args.model, marker="Check each option")
+        cases = UNCERTAIN if args.section == "uncertain" else GROUPS
+        replay(cases, "check_group_options", args.seed, args.model, marker="Check each option")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,50 @@ from app.core.conversation.group_options import check_group_options
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
-from scripts.everyday_reasoning_replay import GROUPS, TRIO
+from scripts.everyday_reasoning_replay import ALL_DAYS, GROUPS, MAYBE, ROSTER, TRIO, UNCERTAIN
+
+
+@pytest.mark.parametrize(("case", "confirmed", "pending"), [
+    ("downgrade", "", "Tao"),
+    ("keep alternative", "Thursday works for Nia and Tao.", "Tao"),
+    ("unaffected pair", "Monday works for Nia and you.", ""),
+    ("uncertain again", "", "Tao"),
+    ("two pending", "", "Tao and you"),
+    ("one reconfirmed", "", "Nia"),
+    ("after a question", "Monday works for Nia, Tao, and you.", ""),
+    ("withdrawal", "", ""),
+    ("movie", "Moss works for you and Eva.", "Eva"),
+])
+def test_changed_certainty_is_local_to_a_person_and_option(case, confirmed, pending):
+    _, history, question, _ = next(row for row in UNCERTAIN if row[0] == case)
+    reply = check_group_options(question, reversed(history)).reply
+    expected = confirmed or "There's no confirmed day in common for Nia, Tao, and you."
+    if pending:
+        option = "Drift" if case == "movie" else "Monday"
+        expected += f" {option} could work with confirmation from {pending}."
+    assert reply == expected
+
+
+def test_uncertainty_is_not_an_extra_attendee_or_a_blanket_withdrawal():
+    for update in ("Monday is a maybe for me.", "I am not sure about Monday.",
+                   "I might do Monday."):
+        assert check_group_options(update + " " + ALL_DAYS, [ROSTER]).reply.endswith(
+            "Monday could work with confirmation from you.")
+    for update in ("Monday is a maybe for Bea.", "She isn't sure about Monday.",
+                   "Tao isn't sure about Monday after six.", "Tao can't make Tuesday if it rains."):
+        assert not check_group_options(update + " " + ALL_DAYS, [ROSTER]).reply
+    assert not check_group_options("How many letters are in Monday?", [MAYBE, ROSTER]).guidance
+    assert not check_group_options(ALL_DAYS, ["What can we all watch?", ROSTER]).reply
+
+
+def test_changed_availability_can_recover_after_a_withdrawal():
+    history = ["Tao can't do Monday.", MAYBE, ROSTER]
+    reply = check_group_options("Tao might do Monday. " + ALL_DAYS, history).reply
+    assert reply.endswith("Monday could work with confirmation from Tao.")
+    assert check_group_options("Tao confirmed Monday. " + ALL_DAYS, history).reply == (
+        "Monday works for Nia, Tao, and you.")
+    assert check_group_options("Tao might switch to Monday. " + ALL_DAYS, [ROSTER]).reply == (
+        "Monday works for Nia, Tao, and you.")
 
 
 @pytest.mark.parametrize(("case", "phrases"), [
