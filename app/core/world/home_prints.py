@@ -68,12 +68,14 @@ def print_actions(items, locations, room, now):
     return actions
 
 
-def apply_print_action(action, items, now):
+def apply_print_action(action, items, now, *, by_aiko=False):
     rack = deepcopy(items[action.item_id])
     prints = rack["state"]["home_print_rack"]["prints"]
     if action.action == "hang_print":
         prints.append({**action.parameters, "hung_at": now.isoformat(),
+                       "hung_by": "aiko" if by_aiko else "unknown",
                        "ready_at": (now + DRYING_TIME).isoformat(), "signed_at": None})
     else:
         prints[-1]["signed_at"] = now.isoformat()
+        prints[-1]["signed_by"] = "aiko" if by_aiko else "unknown"
     return [rack], {"print": dict(prints[-1])}

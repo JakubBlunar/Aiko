@@ -450,6 +450,16 @@ evidence, not independent recall or her reasons. The fixture supplies a
 day intention and executes only print choices. Controlled tests also cover
 either project, deferral, a blocked idle turn and the menu cap.
 
+**10 December · Actor readback implemented.** The ordinary turn in
+`python -m scripts.print_choice_replay --seed 91 --ordinary --paired-only`
+now reads the reopened folio. Qwen 9B chose Harbor with one and two clips.
+Both answers named Harbor and left the reason open. The competing print
+had no attributable actor. Deferral produced no claim. All four were
+correct without the diagnostic trace, and unchanged with it. Tests cover
+either work, signing someone else's print and an expired receipt log.
+Reasons still need independent evidence. These direct answers don't
+establish that she will spontaneously explain a choice correctly.
+
 ## IM17. Distinguish an intended action from a completed one
 
 **Implemented pilot, 2026-12-09.** In IM15's fresh request, seed 71 watered once.

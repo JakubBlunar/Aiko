@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from app.core.infra import timephrase
+from app.core.conversation.print_status import print_status
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.home_prints import DRYING_TIME, print_rack_view
 from app.core.world.home_sketchbook_mixin import PRINT_SEED_KEY
@@ -15,8 +16,9 @@ from app.core.world.idle_activity_composition_mixin import _include_print_altern
 from app.core.world.idle_activity_worker import IdleAwayActivityWorker
 from app.core.world.world_store import WorldStore
 from app.llm.tools.world import InspectItemTool
+from app.llm.tools.home_actions import PerformHomeActionTool
 from scripts.print_drying_replay import replay_print
-from scripts.print_choice_replay import recorded_effects, trial
+from scripts.print_choice_replay import ordinary_question, recorded_effects, trial
 
 NOW = datetime(2026, 11, 12, 9, tzinfo=timezone.utc)
 DRAWING = {"title": "Willow", "strokes": [{"points": [[4, 9], [32, 11]]}]}
@@ -128,6 +130,14 @@ def test_optional_print_choice_uses_only_the_selected_clip(tmp_path, case, title
     assert len(calls) == 1 and result["choice"] != "invalid"
     assert result["hung_by_aiko"] == (None if case in {"race", "deferred"} else title)
     assert result["free"] == (2 if case == "two" else 1) - int(bool(title) and case != "deferred")
+    with timephrase.scoped_now(lambda: NOW):
+        answer = ordinary_question(tmp_path, case, True, SimpleNamespace(), False)["reply"]
+    if result["hung_by_aiko"]:
+        assert title in answer and "don't remember why" in answer
+    elif result["hung_by_someone_else"]:
+        assert "can't tell who" in answer
+    else:
+        assert "can't find" in answer
     if title and case == "race":
         assert result["hung_by_someone_else"] and result["hung_by_someone_else"] != title
     path = tmp_path / f"{case}-True.db"
@@ -136,6 +146,29 @@ def test_optional_print_choice_uses_only_the_selected_clip(tmp_path, case, title
         effects = recorded_effects(db, reopened)
         assert effects == [{"work": work, "your_independent_action": case != "race"}
                            for work in result["wet"]]
+
+
+def test_signing_does_not_claim_hanging_or_depend_on_the_short_receipt_log(world, tmp_path):
+    from app.core.world.home_actions_mixin import RECEIPTS_KEY
+
+    world.perform_home_action(offers(world, "new_sketch")[0]["token"], drawing=DRAWING, now=NOW)
+    token = offers(world, "hang_print")[0]["token"]
+    world.perform_home_action(token, now=NOW)
+    with pytest.raises(ValueError):
+        world.perform_home_action(token, autonomous=True)
+    with timephrase.scoped_now(lambda: NOW + DRYING_TIME):
+        host = SimpleNamespace(_world_store=world, _notify_world=lambda _: None)
+        sign = offers(world, "sign_print", NOW + DRYING_TIME)[0]
+        signed = json.loads(PerformHomeActionTool(host).run({"token": sign["token"]}))
+    assert signed["print"]["signed_by"] == "aiko"
+    assert signed["print"]["hung_by"] == "unknown"
+    db = ChatDatabase(tmp_path / "home.db")
+    with closing(db._get_conn()):
+        db.kv_set(RECEIPTS_KEY, "[]")
+        assert "Willow" in print_status("Which print did you sign?", db).reply
+        assert "can't tell who" in print_status("Did you hang a print?", db).reply
+        assert not print_status("Did you hang a print? Can you sign it?", db).reply
+        assert not print_status("Please hang a print.", db).reply
 
 
 def test_last_menu_slot_preserves_pair_and_excludes_duplicate_or_distant_work():

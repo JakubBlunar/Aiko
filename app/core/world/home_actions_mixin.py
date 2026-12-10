@@ -138,7 +138,7 @@ class HomeActionsMixin(SharedTableMixin):
         self, token: str, *, now: datetime | None = None,
         autonomous: bool = False, admit: Callable[[], bool] | None = None,
         relocate: bool = False, drawing: dict[str, Any] | None = None,
-        for_user: bool = False,
+        for_user: bool = False, from_chat_tool: bool = False,
     ) -> dict[str, Any]:
         if not isinstance(token, str) or len(token) != 64:
             raise ValueError("Choose an exact token from available_home_actions")
@@ -153,6 +153,10 @@ class HomeActionsMixin(SharedTableMixin):
                 receipts = json.loads(saved[0]) if saved else []
                 prior = next((entry for entry in receipts if entry["token"] == token), None)
                 if prior is not None:
+                    if prior.get("action") in PRINT_ACTIONS and (autonomous or from_chat_tool):
+                        field = "hung_by" if prior["action"] == "hang_print" else "signed_by"
+                        if prior.get("print", {}).get(field) != "aiko":
+                            raise ValueError("That action was already taken without your receipt")
                     if prior.get("actor") == "user" or bool(prior.get("for_user")) != for_user:
                         raise ValueError("This token already belongs to a different action")
                     if (parsed_drawing is not None
@@ -194,6 +198,7 @@ class HomeActionsMixin(SharedTableMixin):
                 elif action.action in PRINT_ACTIONS:
                     changes, details = apply_print_action(
                         action, {item["id"]: item for item in items}, at,
+                        by_aiko=autonomous or from_chat_tool,
                     )
                 elif action.action in SKETCH_ACTIONS:
                     changes = apply_sketch_action(

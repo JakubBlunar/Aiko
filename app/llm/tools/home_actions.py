@@ -135,6 +135,7 @@ class PerformHomeActionTool:
                 arguments.get("token"), drawing=arguments.get("drawing"),
                 relocate=arguments.get("walk_to_action") is True,
                 for_user=arguments.get("for_user") is True,
+                from_chat_tool=True,
             )
         except ValueError as exc:
             raise ToolError(str(exc)) from exc

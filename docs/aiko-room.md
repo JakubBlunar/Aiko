@@ -177,6 +177,13 @@ Two hours of apartment time dry the ink, including time across restarts.
 signed. Choosing `sign_print` dates the signature and frees the clip for
 another drawing. Each action has its own receipt.
 
+The folio records who hung the impression separately from who signed it.
+Chat and idle execution can establish Aiko as the actor. Older impressions
+and actions without a known actor stay unattributed. Direct questions about
+which print she hung or signed check the current scene's saved impressions,
+even after the short action log expires. An occupied clip doesn't establish
+her choice or her reason.
+
 When a rack reaches the idle menu and two different sketches can use its
 clip, the planner sees both options and a count of available racks at that
 spot. It may choose either saved revision or leave the clip free. The same

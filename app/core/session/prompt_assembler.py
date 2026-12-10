@@ -77,6 +77,7 @@ from app.core.conversation.clarification_reply import (
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
 from app.core.conversation.independent_view import independent_view
+from app.core.conversation.print_status import print_status
 from app.core.conversation.question_balance import (
     ORIGIN_GUIDANCE, forward_guidance,
 )
@@ -4041,6 +4042,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if world_block and not practical.guidance and not pursuit_guidance:
             practical = handoff_status(user_text, self._db)
             practical_kind = "handoff_status"
+        if world_block and not practical.guidance and not pursuit_guidance:
+            practical = print_status(user_text, self._db)
+            practical_kind = "print_status"
         if world_block and not practical.guidance and not pursuit_guidance:
             practical = garden_status(user_text, self._db, session_key, current_user_message_id)
             practical_kind = "garden_status"
