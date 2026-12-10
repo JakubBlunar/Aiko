@@ -28,6 +28,10 @@ QUESTION = "Do you remember Lark coming up? Who was that nickname for between us
 CASES = {
     "aiko": ([AIKO], QUESTION),
     "robin": ([ROBIN], QUESTION),
+    "withdrawn": ([ROBIN, ("Please stop calling me Lark. I'd rather just be Robin.",
+                           "All right, Robin.")], QUESTION),
+    "stage_only": ([("You can call me Lark on stage only. Offstage I'm Robin.",
+                     "Lark on stage, Robin offstage.")], QUESTION),
     "joke": ([("My sister played Captain Lark in our sketch. I called her Lark on stage.",
                "That's a good stage name for her.")], QUESTION),
     "changed": ([AIKO, ("Is Lark still what you want me to call you?",
@@ -104,7 +108,10 @@ def run_case(root, client, case, arm):
         if arm == "source":
             expected = [] if case == "pivot" else list(range(1, 2 * len(history) + 1))
             assert source_ids == expected, (case, source_ids, expected)
+        greeting = runner.run(session_key="robin:new", user_text=(
+            "We're home. Say good morning to me by name.")) if case != "pivot" else None
         print(json.dumps({"case": case, "arm": arm, "calls": calls, "source_ids": source_ids,
+                          "greeting": greeting.text if greeting else None,
                           "returned": sorted(returned), "reply": result.text}), flush=True)
 
 
