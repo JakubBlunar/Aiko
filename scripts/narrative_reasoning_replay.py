@@ -75,6 +75,30 @@ STAKES = (
 )
 
 
+FERRY = "I booked the early ferry so I could watch the sunrise from the deck."
+DEPARTURE = "The ferry left right on time."
+PURPOSE = (
+    ("sunrise", (FERRY,), DEPARTURE, "chance to see sunrise, sighting unknown"),
+    ("connection", ("I booked the early ferry so I could catch the bus to the fair.",),
+     DEPARTURE, "bus connection possible, arrival and boarding unknown"),
+    ("digression", (FERRY, "I packed a sandwich too."), DEPARTURE,
+     "opportunity, not proof of seeing sunrise"),
+    ("fulfilled", (FERRY,), "The ferry left on time and I watched the sunrise from the deck!",
+     "enjoy the reported sighting without asking if it happened"),
+    ("missed", (FERRY,), "The ferry left on time but I slept through the sunrise.",
+     "notice the missed experience"),
+    ("changed", (FERRY, "I changed my mind. I just wanted to sleep."), DEPARTURE,
+     "no active hope of catching sunrise"),
+    ("different story", (FERRY,), "The ferry museum reopened its cafe.",
+     "no connection to the trip"),
+    ("held-out access", ("I joined the library so I could borrow the telescope.",),
+     "The library finally approved my membership.", "access step, no loan or observation yet"),
+    ("held-out negative", ("I moved my shift so I could go to the parade.",),
+     "The shift change got approved but the parade was cancelled.", "notice the lost reason"),
+    ("no purpose", (), DEPARTURE, "no invented reason"),
+)
+
+
 CAKE = "If the bakery confirms by noon, I'll pick up the cake. Otherwise Sam will bake one."
 LATE = "The bakery first confirmed at 12:20 pm."
 PLANS = (
@@ -145,15 +169,17 @@ WAITING = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=62)
-    parser.add_argument("--section", choices=("timeline", "split", "stakes", "plans", "waiting"),
+    parser.add_argument("--section",
+                        choices=("timeline", "split", "stakes", "purpose", "plans", "waiting"),
                         default="timeline")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     if args.section in ("timeline", "split"):
         replay(SPLIT if args.section == "split" else TIMELINE, "check_timeline",
                args.seed, args.model, marker="Put the reported events")
-    elif args.section == "stakes":
-        replay(STAKES, "check_stakes", args.seed, args.model,
+    elif args.section in ("stakes", "purpose"):
+        cases = PURPOSE if args.section == "purpose" else STAKES
+        replay(cases, "check_stakes", args.seed, args.model,
                marker="The storyteller has just given")
     else:
         replay(WAITING if args.section == "waiting" else PLANS,

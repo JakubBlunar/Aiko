@@ -405,6 +405,28 @@ def test_fallback_followup_only_uses_the_original_offer_as_evidence():
             assert "Someone will give us a ride" not in evidence
 
 
+def test_purpose_read_requires_the_update_and_omits_assistant_guesses():
+    from app.core.conversation.story_stakes import PURPOSE_GUIDANCE
+
+    history = [{"role": "system", "content": PURPOSE_GUIDANCE},
+               {"role": "user", "content": "I booked a room so we could rehearse."},
+               {"role": "assistant", "content": "So the whole cast came?"},
+               {"role": "user", "content": "The room booking got confirmed."}]
+    for quote, allowed in (("booking got confirmed", True), ("could rehearse", False),
+                           ("whole cast", False)):
+        client = Client({"quote": quote, "reply": "I hope you got that rehearsal!"}, "stop")
+        reply = read_opinion(client, history, PURPOSE_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == allowed
+        assert "rehearse" in client.messages[-1]["content"] and history[2] not in client.messages
+
+    combined = [history[0], {"role": "user", "content": history[1]["content"] + " "
+                             + history[-1]["content"]}]
+    client = Client({"quote": "could rehearse", "reply": "Great!"}, "stop")
+    assert not read_opinion(client, combined, PURPOSE_GUIDANCE, model="fake", options={},
+                            stop_event=Event())
+
+
 def test_winner_reply_quotes_the_announcement_and_keeps_the_focus_on_the_fan():
     from app.core.conversation.story_stakes import WIN_GUIDANCE
 

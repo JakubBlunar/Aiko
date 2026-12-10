@@ -282,15 +282,58 @@ def _reading(ending, sources, relevant):
             "I hope you got to save some.")
 
 
+_PURPOSE = re.compile(
+    r"(?:^|[.!]\s+)(?:I|we) [^.!?;]{2,100}?\b(?:so (?:that )?(?:I|we) (?:could|can|would)|"
+    r"in order to) (?P<aim>[^.!?;]+)", re.I)
+_REVISED = re.compile(r"\b(?:changed (?:my|our) mind|no longer|decided against|"
+                      r"gave up on|never mind|forget that)\b", re.I)
+_PROGRESS = re.compile(r"\b(?:left|arrived|approved|confirmed|reopened|opened|started|missed|"
+                       r"managed to|came through|went ahead|fell through)\b", re.I)
+PURPOSE_GUIDANCE = (
+    "The storyteller has just given an update. Read the latest fact against their reason "
+    "for taking an earlier step. If they changed their mind or moved to another subject "
+    "that shares a word, let the old purpose go. Otherwise, a step going well might give "
+    "them a chance at what they wanted. Leave open whether they took that chance unless "
+    "they tell you. Respond to a reported success or setback directly. One warm line "
+    "is enough. Avoid assuming they were there or adding scene details."
+)
+
+
+def story_purpose(ending, sources) -> str | None:
+    """Return an aim, an empty string for news alone, or None for ordinary chat."""
+    if re.search(r"\b(?:if|unless|might|maybe|suppose|would|could)\b", ending, re.I):
+        return None
+    subject = terms(ending) - {"left", "got", "made", "finally", "just", "early", "right"}
+    revised = bool(_REVISED.search(ending))
+    for source in sources:
+        source = re.sub(r'“[^”]*”|"[^"]*"', "", source)
+        for reason in reversed(list(_PURPOSE.finditer(source))):
+            shared = subject & terms(reason[0])
+            if not shared:
+                continue
+            if revised or _REVISED.search(source[reason.end():]):
+                return ""
+            # A shared modifier can introduce a different subject ("park"
+            # versus "park entrance"). Don't supply an old aim on that alone.
+            noun = re.match(r"(?:the|my|our) (\w[\w -]*?) (?:reopened|opened|left|arrived|"
+                            r"started|closed)\b", ending, re.I)
+            if noun and not terms(noun[1].split()[-1]) & shared:
+                return ""
+            return reason["aim"]
+        revised |= bool(_REVISED.search(source))
+    return None
+
+
 def check_stakes(text, recent_users=()):
-    if not text or "?" in text or not _OUTCOME.search(text):
+    if not text or "?" in text or not (_OUTCOME.search(text) or _PROGRESS.search(text)):
         return PracticalAnswer()
     if re.search(r"(?:^|[.!]\s+)(?:please|write|tell me|explain|translate|summarize|"
                  r"help|imagine|what if)\b", text, re.I):
         return PracticalAnswer()
     sentences = re.split(r"(?<=[.!])\s+|\n+", text.strip())
     ending = sentences[-1]
-    if not _OUTCOME.search(ending):
+    outcome = _OUTCOME.search(ending)
+    if not outcome and not _PROGRESS.search(ending):
         return PracticalAnswer()
     anchors = _anchors(ending)
     setup = " ".join(sentences[:-1])
@@ -302,9 +345,10 @@ def check_stakes(text, recent_users=()):
                                 r"(?:award|prize|trophy|contest|competition|final))?[.!]*",
                                 ending, re.I):
         return PracticalAnswer(WIN_GUIDANCE)
-    relevant = [s for s in sources if _STAKE.search(s) and anchors & _anchors(s)]
+    relevant = [s for s in sources if outcome and _STAKE.search(s) and anchors & _anchors(s)]
     if not relevant:
-        return PracticalAnswer()
+        return PracticalAnswer(PURPOSE_GUIDANCE if story_purpose(ending, sources) is not None
+                               else "")
     notes = [STAKE_GUIDANCE]
     if any(re.search(r"\bI promised\b", s, re.I) for s in relevant):
         notes.append("A promise was made. Check whether the intended recipient later released "

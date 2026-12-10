@@ -4,15 +4,18 @@ from contextlib import closing, nullcontext
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import patch
 
 import requests
 
 from app.core.infra.chat_database import ChatDatabase
+from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.live_scenarios import require_local_model
-from scripts.story_perspective_replay import BASE, ReplayClient
+from scripts.opinion_replay import OpinionReplayClient
+from scripts.story_perspective_replay import BASE
 
 
 FIXED = ("I arrive at 6:00 pm. The screening starts at 6:00 pm sharp and runs for "
@@ -111,7 +114,7 @@ def replay(cases, route_name, seed, model, *, marker=""):
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
         session.trust_env = False
         require_local_model(session, BASE, model)
-        client = ReplayClient(session, model, seed)
+        client = OpinionReplayClient(session, model, seed)
         root = Path(directory)
         persona = root / "persona.txt"
         persona.write_text("You are a friendly conversational companion.", encoding="utf-8")
@@ -132,12 +135,18 @@ def replay(cases, route_name, seed, model, *, marker=""):
                             case, question, current_user_message_id=mid,
                             context_window=8192, response_budget=240,
                         )
-                    reply = telemetry.decision_reply or "".join(client.chat_stream(
-                        messages, model=model,
-                        options={"temperature": 0.2, "num_ctx": 8192, "num_predict": 240},
-                    ))
+                    options = {"temperature": 0.2, "num_ctx": 8192, "num_predict": 240}
+                    reading = ""
+                    client.raw_read = ""
+                    if telemetry.opinion_guidance and not telemetry.decision_reply:
+                        reading = read_opinion(client, messages, telemetry.opinion_guidance,
+                                               model=model, options=options, stop_event=Event())
+                    reply = telemetry.decision_reply or reading or "".join(client.chat_stream(
+                        messages, model=model, options=options))
                     print(json.dumps({"case": case, "arm": arm, "expected": expected,
                                       "checked": bool(telemetry.decision_reply),
+                                      "admitted": bool(reading),
+                                      "raw_read": client.raw_read,
                                       "guided": bool(marker and marker in telemetry.system_prompt),
                                       "reply": reply}, ensure_ascii=True), flush=True)
 

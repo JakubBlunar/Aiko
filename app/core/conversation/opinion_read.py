@@ -58,13 +58,15 @@ from app.core.conversation.shared_influence import (
     IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, acknowledge_endpoint, outcome_background,
     outcome_endpoint, preceding_observation, reported_trial_sentences, separate_trial_result,
 )
+from app.core.conversation.perspective_sources import terms
 from app.core.conversation.shared_item import (
     PLANNED_ITEM, SHARED_CREDIT, SHARED_NEWS, handoff_without_credit, has_possible_credit,
 )
 from app.core.conversation.story_stakes import (
-    FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, WIN_GUIDANCE,
+    FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, PURPOSE_GUIDANCE,
+    WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer, fallback_reaction, qualified_fallback,
-    recall_anticipation,
+    recall_anticipation, story_purpose,
 )
 from app.core.conversation.taste_development import (
     REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
@@ -259,6 +261,9 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"reply":"a brief acknowledgment of what they actually reported"}. '
                          'Choose whether to share your earlier hope or just acknowledge the '
                          'news. No guesses about what happened or what comes next.'),
+                     PURPOSE_GUIDANCE: (
+                         'Return {"quote":"copy NEWS verbatim","reply":"one very short natural '
+                         'reaction to NEWS alone"}. No extra details or assumptions.'),
                      WIN_GUIDANCE: (
                          'Return {"quote":"exact words of result","reply":"one warm sentence '
                          'about seeing the person YOU rooted for win"}. Address the fan as '
@@ -670,6 +675,25 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         anticipated, occasion = pair
         latest = (f"Beforehand you said: {json.dumps(anticipated)}\n"
                   f"Now they say: {json.dumps(latest)}")
+    if guidance == PURPOSE_GUIDANCE:
+        context_turns = []
+        account = re.split(r"(?<=[.!])\s+|\n+", strip_history_age_prefix(latest).strip())
+        update = account.pop()
+        recent = [strip_history_age_prefix(s) for s in reversed(sources[:-1][-5:])
+                  if isinstance(s, str)]
+        aim = story_purpose(update, [" ".join(account), *recent])
+        latest = "NEWS: " + json.dumps(update, ensure_ascii=False)
+        if aim:
+            latest = "My original aim was to " + aim + ".\n" + latest
+            if terms(aim) & terms(update):
+                contract += (" Notice what happened to my aim. Keep a cancelled event distinct "
+                             "from one I missed. Stick to what I said.")
+            else:
+                contract = (
+                    'Return {"quote":"copy NEWS verbatim","reply":"one short hope or open '
+                    'question addressed to me as you"}. NEWS is the enabling step. Wonder '
+                    'whether I got the chance to do what I hoped for next. Keep that order. '
+                    'No assumptions or preamble.')
     if guidance == WIN_GUIDANCE:
         context_turns = []
         latest = "They were rooting for the winner. Their news: " + json.dumps(latest)
@@ -881,7 +905,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
         SHARED_NEWS, SHARED_CREDIT, PLANNED_ITEM,
-        STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
+        STORY_PAUSE, STORY_GUESS, STORY_REVEAL, PURPOSE_GUIDANCE,
     ) or requested_pick):
         reply = strip_all_meta_tags(reply)
     elif isinstance(reply, str) and (
@@ -941,6 +965,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if isinstance(quote, str) and quote.rstrip().endswith("?"):
             return ""
         sources = [latest]
+    elif guidance == PURPOSE_GUIDANCE:
+        sources = [update]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
                       TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, IMAGINED_TRIAL_GUIDANCE,
                       STORY_PAUSE, STORY_REVEAL):

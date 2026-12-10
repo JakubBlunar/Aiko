@@ -1511,6 +1511,18 @@ recognized endings received short grounded responses, including a released
 promise and a sketch selected for a programme. Three controls used ordinary
 chat. Indirect stakes and the naturalness of repeated responses remain open.
 
+**December 10, reasons behind an update.** In the fictional local Qwen 3.5
+9B replay (`python -m scripts.narrative_reasoning_replay --section purpose`,
+seeds 61 and 117), ordinary chat sometimes treated a timely departure as a
+successful connection. The reply reader now sees the earlier aim separately
+and checks its quote against the news. It accepted nine readings per run.
+The tenth case had no stated purpose and stayed with ordinary chat.
+Both runs left the sunrise and telescope loan open, noticed the missed
+sunrise and cancelled parade, and dropped the old aim after a change of
+mind. The fair questions still offered speculative alternatives, the café
+reply guessed about coffee, and one confirmed sighting drew a surprised
+question. Keep natural phrasing and unnecessary follow-ups open.
+
 ## L62. Follow a story told out of order
 
 **Ordinary-chat pilot.** “I handed Jo the spare key at rehearsal. Oh, I should back up.

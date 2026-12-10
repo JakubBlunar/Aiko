@@ -1,7 +1,40 @@
 import pytest
 
-from app.core.conversation.story_stakes import check_stakes
-from scripts.narrative_reasoning_replay import PRAISE, SISTER, SOUP, STAKES
+from app.core.conversation.story_stakes import PURPOSE_GUIDANCE, check_stakes, story_purpose
+from scripts.narrative_reasoning_replay import (
+    DEPARTURE, FERRY, PRAISE, PURPOSE, SISTER, SOUP, STAKES,
+)
+
+
+@pytest.mark.parametrize(("name", "history", "ending", "expected"), PURPOSE)
+def test_purpose_is_optional_guidance_only(name, history, ending, expected):
+    answer = check_stakes(ending, reversed(history))
+    assert not answer.reply
+    if name == "no purpose":
+        assert not answer.guidance
+    else:
+        assert answer.guidance == PURPOSE_GUIDANCE
+
+
+def test_purpose_distinguishes_a_new_subject_and_the_latest_revision():
+    assert story_purpose(DEPARTURE, [FERRY]) == "watch the sunrise from the deck"
+    assert story_purpose(DEPARTURE, ["I changed my mind.", FERRY]) == ""
+    assert story_purpose(DEPARTURE, ["I changed my mind. " + FERRY])
+    assert story_purpose("The ferry museum reopened its cafe.", [FERRY]) == ""
+    assert story_purpose("The early ferry arrived.", [FERRY])
+    assert story_purpose("The train arrived.", [FERRY]) is None
+
+
+def test_purpose_stays_with_its_speaker_and_current_story():
+    assert check_stakes(FERRY + " " + DEPARTURE).guidance == PURPOSE_GUIDANCE
+    assert check_stakes("The studio opened.", [
+        "We rented the studio in order to practise together."]).guidance == PURPOSE_GUIDANCE
+    for history in (['Mia said "' + FERRY + '"'], ['Mia said "Hello. ' + FERRY + '"'],
+                    ["Something else."] * 5 + [FERRY]):
+        assert not check_stakes(DEPARTURE, history).guidance
+    for ending in ("What time did the ferry arrive?", "Imagine the ferry left on time.",
+                   "The train left early.", "If the ferry left on time, we'd be fine."):
+        assert not check_stakes(ending, [FERRY]).guidance
 
 
 @pytest.mark.parametrize(("name", "history", "ending", "expected"), STAKES)

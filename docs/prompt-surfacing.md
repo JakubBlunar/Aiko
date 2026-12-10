@@ -311,8 +311,17 @@ When a user reports a story's outcome, Aiko can relate it to an explicit
 hope or promise in the same message or five recent user turns. A small set
 of responses covers shared food and getting selected for a programme or
 set list. These can acknowledge two stakes or a released promise. Other
-related endings use current-reply guidance. The [story stakes check](../app/core/conversation/story_stakes.py)
-uses the current conversation and writes no long-term record.
+related endings use current-reply guidance.
+
+A reason expressed as “so I could” or “in order to” can also explain why
+an update matters. When a recent reason and the update share a subject,
+the [story stakes check](../app/core/conversation/story_stakes.py) can
+pass the aim separately from the news to the existing reply reader.
+An intermediate step leaves the desired experience open. A change of mind
+or a shared word describing a different subject can leave just the news.
+The reader checks the model's quote against the update itself. An invalid
+reading falls back to ordinary chat. This uses the current conversation
+and writes no long-term record.
 
 If Aiko has voiced a worry and the speaker offers a way out, the opinion
 reader can consider whether it helps. For an explicitly qualified offer,
