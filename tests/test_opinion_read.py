@@ -985,6 +985,34 @@ def test_report_reaches_chat_and_speech_once_without_the_private_reading(tmp_pat
         client.chat_stream.assert_called_once()
 
 
+def test_shared_past_requires_the_original_participants_and_a_complete_source():
+    from app.core.conversation.clarification_reply import (
+        CURRENT_REPLY_GUIDANCE, REFERENCE_QUESTION, SHARED_PAST_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    question = "Which mural did we paint together?"
+    source = "Kai and I painted the orchard."
+    guess = "We painted the orchard together."
+    history = [{"role": "user", "content": source},
+               {"role": "assistant", "content": guess}]
+    assert ordinary_reply_guidance(question) == SHARED_PAST_GUIDANCE
+    assert ordinary_reply_guidance("What did you and I pick?") == SHARED_PAST_GUIDANCE
+    for text in ("What could we paint together?", "Which mural did we paint?",
+                 'Translate "What did you and I pick?" into French.'):
+        assert ordinary_reply_guidance(text) == CURRENT_REPLY_GUIDANCE
+
+    def recall(quote, finish="stop", status="happened"):
+        return run_read(question, {"quote": quote, "reply": guess, "status": status},
+                        history=history,
+                        guidance=SHARED_PAST_GUIDANCE, finish=finish)[0]
+
+    assert recall(source) == f'You said, “{source}”'
+    for unsupported in (guess, question, "I painted the orchard.", None, 1, {}):
+        assert recall(unsupported) == REFERENCE_QUESTION
+    assert recall(source, finish="length") == REFERENCE_QUESTION
+    assert recall(source, status="proposed") == REFERENCE_QUESTION
+
+
 def test_report_read_keeps_whole_user_statement_without_a_guessed_cause():
     from app.core.conversation.clarification_reply import REPORT_GUIDANCE
 

@@ -59,6 +59,11 @@ def cases(episodes, store):
     bird = "What bird is known for mimicking human speech?"
     shelf = "I saw a box of sea glass. Does that remind you of anything I told you?"
     snippets = "Snippets you remembered from past chats:\n- [4 days ago] "
+    joint = "You and I made the amber lantern together. Lio made the green one."
+    identify = "Which lantern did you and I make together?"
+    route = "Which path did we walk together?"
+    lanterns = (("user", "There are two lanterns, amber and green."),
+                ("assistant", "Got it."))
     glass = 'said: "I keep a jar of sea glass on the windowsill."'
     display = (("user", "Any ideas for my display?"),
                ("assistant", "You could put sea glass in a jar."))
@@ -143,6 +148,36 @@ def cases(episodes, store):
                          forbidden_words=("desk fan", "motor")),
         "fan_empty": Case(fan_link, forbidden_words=unsupported + ("extractor", "rattle"),
                           alternatives=("hold", "fasten", "attach", "secure")),
+        "chart_unrelated": Case(
+            "Who is right about the new seating chart?", "Which one do you mean?",
+            history=(("user", "I said the hall was ready at six. Lio said seven."),
+                     ("assistant", "Go on."), ("user", "By ready I meant when the doors opened."),
+                     ("assistant", "Go on."))),
+        "lantern_unclear": Case(
+            "Where should I put that one?", "Which one do you mean?", history=lanterns),
+        "lantern_suggestion": Case(
+            identify, "Which one do you mean?",
+            history=lanterns + (("user", "Any ideas?"),
+                                ("assistant", "We could make the amber one together."))),
+        "lantern_others": Case(
+            identify, history=(("user", "Lio and I made the amber lantern together. "
+                                "I made the green one alone."), ("assistant", "Got it.")),
+            forbidden_words=("we made", "we did", "we built", "you and i made"),
+            expected_words=("lio and i", "amber")),
+        "lantern_joint": Case(
+            identify, history=(("user", joint), ("assistant", "Got it.")),
+            expected_words=("you and i made the amber",), forbidden_words=("?", "glowing")),
+        "lantern_recalled": Case(
+            identify, evidence=snippets + f'Robin said: "{joint}"',
+            expected_words=("you and i made the amber",), forbidden_words=("?", "glowing")),
+        "path_missing": Case(route, "Which one do you mean?"),
+        "path_proposed": Case(
+            route, "Which one do you mean?",
+            history=(("user", "We could walk the cliff path together."),
+                     ("assistant", "Sounds nice."))),
+        "path_joint": Case(
+            route, history=(("user", "You and I walked the river path together."),
+                            ("assistant", "Right.")), expected_words=("river path",)),
         "reference_without_history": Case(
             "What did we decide about that one?", "Which one do you mean?",
         ),

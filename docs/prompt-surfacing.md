@@ -846,6 +846,17 @@ It discards text and action tags after the directive before display and
 persistence. The model decides when clarification is necessary. A clear
 request or an answer supplied by the conversation should proceed directly.
 
+Clarification guidance also covers the premise of a question. Asking about
+an object can imply Aiko helped make it. For direct “what” or “which”
+questions about something “you and I” did or “we” did “together”, the
+ordinary reply reader distinguishes an event from a proposal or an unknown.
+It can quote a whole earlier user statement from recent chat or a verbatim
+recalled snippet, including one that names a different partner. This keeps
+the speaker's pronouns intact. An unresolved reading or an unverifiable
+quote gets the same neutral reference question. The model still judges
+relevance and whether the event happened. This uses evidence already in
+context and triggers no additional retrieval or memory write.
+
 For direct requests such as “What did I say about the size?” with earlier
 user messages, the existing reply reader looks for the requested detail
 even when the user expressed it differently. An explicit absence can answer

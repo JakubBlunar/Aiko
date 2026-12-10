@@ -44,6 +44,7 @@ from app.core.conversation.conversation_link import (
 from app.core.conversation.shared_item import ITEM_OWNERSHIP, OWNERSHIP_CONTRACT, ownership_reply
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, REPORT_GUIDANCE,
+    SHARED_PAST_CONTRACT, SHARED_PAST_GUIDANCE,
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
@@ -142,6 +143,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      BOARD_OFFER: INVITATION_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
+                     SHARED_PAST_GUIDANCE: SHARED_PAST_CONTRACT,
                      OPTIONAL_GUIDANCE: (
                          'Return {"reaction":"one brief sentence","question":null}. '
                          'React to what they said. Only ask the open question itself if '
@@ -806,6 +808,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == CHECK_CHOICE:
         return check_reply(result if isinstance(result, dict) else {},
                            strip_history_age_prefix(latest))
+    if guidance == SHARED_PAST_GUIDANCE:
+        # The question itself may suggest the wrong partner. Keep the original
+        # speaker's perspective even if the model offers a rewritten answer.
+        quote = (result.get("quote") if isinstance(result, dict)
+                 and result.get("status") == "happened" else None)
+        if isinstance(quote, str) and quote.strip() and "?" not in quote:
+            reply = report_reply({"quote": quote, "value": quote}, turns[:-1], before + after)
+            if reply:
+                return reply
+        return clarification_question("[[clarify:reference]]")
     if not isinstance(result, dict):
         return ""
     if guidance in ASSOCIATION_CONTRACTS:

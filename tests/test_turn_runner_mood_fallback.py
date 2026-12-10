@@ -218,6 +218,8 @@ class InlineSleepTagTests(unittest.TestCase):
 class ClarificationReplyTests(unittest.TestCase):
     def test_clarification_discards_invented_options_and_side_effects(self) -> None:
         for raw, expected in (
+            ("[[reaction:curious]][[clarify:reference]] Do you mean the one we drew together?",
+             "Which one do you mean?"),
             (" \n[[clarify: reference ]] The kitchen fire or the garage leak? "
              "[[outfit:day]][[remember:self:There was a fire.]]", "Which one do you mean?"),
             ("[[reaction:curious]]\n[[clarify:time]] Was it Tuesday or Thursday?",

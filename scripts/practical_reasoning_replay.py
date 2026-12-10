@@ -10,8 +10,10 @@ from unittest.mock import patch
 import requests
 
 from app.core.infra.chat_database import ChatDatabase
+from app.core.conversation.clarification_reply import clarification_question
 from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.services.response_text_service import parse_reaction_stack_at_start
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.live_scenarios import require_local_model
 from scripts.opinion_replay import OpinionReplayClient
@@ -141,14 +143,19 @@ def replay(cases, route_name, seed, model, *, marker=""):
                     if telemetry.opinion_guidance and not telemetry.decision_reply:
                         reading = read_opinion(client, messages, telemetry.opinion_guidance,
                                                model=model, options=options, stop_event=Event())
-                    reply = telemetry.decision_reply or reading or "".join(client.chat_stream(
+                    draft = telemetry.decision_reply or reading or "".join(client.chat_stream(
                         messages, model=model, options=options))
+                    # This probe bypasses TurnRunner. Keep discarded guesses out of the
+                    # reported question while retaining the model output for diagnosis.
+                    mood, _, body = parse_reaction_stack_at_start(draft)
+                    question_text = clarification_question(body if mood else draft)
                     print(json.dumps({"case": case, "arm": arm, "expected": expected,
                                       "checked": bool(telemetry.decision_reply),
                                       "admitted": bool(reading),
                                       "raw_read": client.raw_read,
                                       "guided": bool(marker and marker in telemetry.system_prompt),
-                                      "reply": reply}, ensure_ascii=True), flush=True)
+                                      "draft": draft, "reply": question_text or draft},
+                                     ensure_ascii=True), flush=True)
 
 
 def main():

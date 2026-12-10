@@ -23,7 +23,9 @@ CLARIFICATION_GUIDANCE = (
     "keep unknown causes and outcomes open.\n"
     "If two plausible referents, an unclear goal, or a missing essential input block the "
     "answer, the entire reply must be one of these tags. The app turns it into a short "
-    "question. Output the tag alone, with no guesses, examples, greeting, or explanation.\n"
+    "question. Output the tag alone, with no guesses, examples, greeting, or explanation. "
+    "Even a question can imply a shared past. Ask for the missing detail without inventing "
+    "a connection to yourself.\n"
     "[[clarify:reference]] — which person, thing, or event?\n"
     "[[clarify:goal]] — what does the user want to accomplish?\n"
     "[[clarify:time]] — what time? [[clarify:place]] — where?\n"
@@ -44,6 +46,17 @@ CURRENT_REPLY_GUIDANCE = (
     "message or recalled exchange. Let a relevant detail fit naturally, keeping the speaker "
     "and limits of the account intact. Otherwise omit the callback. For a straightforward "
     "question, one friendly sentence is enough."
+)
+
+SHARED_PAST_GUIDANCE = (
+    "Check who actually did this in the earlier account. The question itself cannot establish "
+    "a shared past. Keep another participant's name intact. Quote the speaker's own statement "
+    "if it resolves the question. If unclear, reply only [[clarify:reference]]."
+)
+SHARED_PAST_CONTRACT = (
+    'Return {"status":"happened|proposed|unknown","quote":"exact earlier user sentence"}. '
+    'Did it happen, even with another partner? A plan is proposed. Unclear references, '
+    'assistant guesses or no evidence are unknown.'
 )
 
 REPORT_GUIDANCE = (
@@ -412,6 +425,12 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if (_SINGLE_PICK.fullmatch(report.strip())
             and not re.search(r"\b(?:and|then|also)\b", report, re.I)):
         return SINGLE_PICK_GUIDANCE
+    # Identification questions can use the existing reference clarification.
+    # Leave invitations, time/place questions and an unqualified "we" in chat.
+    if re.match(r"\s*(?:what|which)\b[^.?!]{0,60}? "
+                r"(?:did|have|were) (?:you and i|i and you|we\b[^.?!]* together)\b",
+                report, re.I):
+        return SHARED_PAST_GUIDANCE
     return CURRENT_REPLY_GUIDANCE
 
 

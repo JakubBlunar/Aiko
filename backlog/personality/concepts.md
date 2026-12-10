@@ -1635,9 +1635,20 @@ definitions in either order across up to five preceding user turns.
 In fictional local Qwen 3.5 9B replay (`python -m scripts.everyday_reasoning_replay
 --section definitions`, seeds 64 and 193), all eleven comparisons per run
 got the expected checked answer, including a delivery example. The seating
-chart question stayed with ordinary chat. One clarification implied the pair
-had drawn up the chart together. Follow up on unsupported shared history in
-clarifications. Free paraphrases and ordinary conversation remain open.
+chart question stayed with ordinary chat.
+
+**December 11, shared history in questions.** The seating chart guess was
+in the raw draft after a clarification tag. The normal turn already showed
+and saved “Which one do you mean?” The reasoning replay now distinguishes
+the draft from the rendered question. A separate full turn did replace a
+named collaborator with Aiko. For explicit shared-event identification
+questions the reply reader now checks the earlier speaker's statement
+and distinguishes a proposal from an event. In isolated local Qwen 3.5 9B
+replay (`python -m scripts.clarification_replay --isolated`, seeds 64 and
+193), all 14 selected cases per run passed, including a different partner,
+recent and recalled joint work, a proposed walk and an actual walk.
+The recalled example supplied a fictional snippet directly. Free paraphrases,
+retrieval quality and ordinary conversation remain open.
 
 ## L65. Judge what a missing clue can tell you
 
