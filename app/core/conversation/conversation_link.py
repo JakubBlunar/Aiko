@@ -1,6 +1,7 @@
 """Ground an invited connection in an earlier turn or a personal recall passage."""
 import re
 
+from app.core.conversation.archived_report import numbered_statements
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.shared_item import reports_encounter
 from app.core.memory.recalled_report import REPORT_HEADER
@@ -124,6 +125,13 @@ def _supported(quote, link, rows):
     return any(quote.strip().casefold() in row.casefold() for row in rows)
 
 
+def _attribute(passage):
+    if re.match(r"^(?:The|It|They|That|There)\b", passage) and not re.search(
+            r"\b(?:I|me|my|we|us|our|you|your)\b|[.!?]\s", passage, re.I):
+        return "You said " + passage[0].lower() + passage[1:]
+    return f'You said, “{passage}”'
+
+
 def report_reply(result, earlier, system):
     """Aiko's own guesses and the current request cannot establish a prior report."""
     def missing():
@@ -133,6 +141,18 @@ def report_reply(result, earlier, system):
 
     if "value" in result and result["value"] is None:
         return missing()
+    archived = dict(numbered_statements(system))
+    if archived and result.get("status") == "supported":
+        ids = result.get("ids")
+        if (not isinstance(ids, list) or not 1 <= len(ids) <= 2
+                or any(type(mid) is not int or mid not in archived for mid in ids)):
+            return ""
+        sources = [line for mid, line in archived.items() if mid in ids]
+        if sum(map(len, sources)) > 320:
+            return ""
+        if len(sources) == 1:
+            return _attribute(sources[0])
+        return f'You said, “{sources[0]}” Later you added, “{sources[1]}”'
     quote, value = result.get("quote"), result.get("value")
     if not isinstance(quote, str) or not isinstance(value, str) or not value.strip():
         return ""
@@ -144,6 +164,7 @@ def report_reply(result, earlier, system):
     rows = [strip_history_age_prefix(m["content"]) for m in earlier
             if m.get("role") == "user" and isinstance(m.get("content"), str)]
     rows.extend(_personal_rows(system, user_only=True, verbatim=True))
+    rows.extend(archived.values())
     if quote.endswith("?") and any(
         m.get("role") == "assistant" and quote in m["content"]
         for m in earlier if isinstance(m.get("content"), str)
@@ -159,10 +180,7 @@ def report_reply(result, earlier, system):
             for passage in (sentence, " ".join(sentences[i:i + 2])):
                 if passage.rstrip(".!") != quote.rstrip(".!") or "?" in passage:
                     continue
-                if re.match(r"^(?:The|It|They|That|There)\b", passage) and not re.search(
-                        r"\b(?:I|me|my|we|us|our|you|your)\b|[.!?]\s", passage, re.I):
-                    return "You said " + passage[0].lower() + passage[1:]
-                return f'You said, “{passage}”'
+                return _attribute(passage)
     return ""
 
 

@@ -740,8 +740,30 @@ out of the report. A summary can still inform ordinary recall but cannot
 serve as a direct quotation. Competing subjects can lead to a reference
 question. A missing detail can be acknowledged as missing from the
 available conversation. Invalid readings fall back to ordinary chat.
-This uses the existing per-turn guidance slot without an extra retrieval
-pass or a memory write.
+This uses the existing per-turn guidance slot and makes no memory write.
+
+When direct recall is enabled, those same questions can use original
+messages outside recent history. The relevant-context builder looks for
+subject words in up to 1,500 dialogue rows from the last 180 days or a
+requested time window. It includes the current chat because its older
+messages may no longer fit. Existing message and memory hits can point to
+older originals. If neither route finds a candidate, one wider search
+can nominate up to eight messages with the existing query embedding.
+The ordinary retrieval threshold is unchanged. This search is specific
+to direct questions about the user's words and respects disabled message
+search. It adds no embedding call.
+
+SQLite supplies the text and verifies the owner, speaker, date and
+session. Private `:noremember` chats, questions and assistant messages
+are excluded. A correction in the next user message within ten minutes
+can travel with the original even if it omits the topic. The existing
+context region admits at most six dated statements within its budget
+and records their IDs in `original_exchange_message_ids`. The reader
+decides whether they answer the requested detail. It can select one
+or two in-scope IDs, distinguish both originals in order, or leave
+the answer open. Without recent dialogue or a matching original or
+memory, Aiko can say she couldn't find the message. This bounded
+search cannot establish that the person never said it.
 
 For a short request for help with a subject, the existing reply reader
 checks the conversation for an actual task. Aiko can answer a task already

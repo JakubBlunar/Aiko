@@ -32,7 +32,7 @@ from app.core.conversation.conversation_link import (
 from app.core.conversation.shared_item import ITEM_OWNERSHIP, OWNERSHIP_CONTRACT, ownership_reply
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, REPORT_GUIDANCE,
-    report_contract,
+    report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, clarification_question,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
@@ -299,7 +299,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     contract = OPINION_CONTRACTS[guidance]
     if guidance == REPORT_GUIDANCE:
-        contract = report_contract(strip_history_age_prefix(latest))
+        from app.core.conversation.archived_report import archive_contract, numbered_statements
+
+        request = strip_history_age_prefix(latest)
+        subject = report_subject(request)
+        count = sum(1 for _ in numbered_statements(before + after))
+        contract = (archive_contract(subject, pair=count == 2) if subject and count
+                    else report_contract(request))
     if guidance == CONNECTION_GUIDANCE:
         contract = connection_contract(latest, before + after)
     if guidance == CHECK_CHOICE:
@@ -682,7 +688,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return connection_reply(result, turns[:-1], before + after, latest)
     if guidance == REPORT_GUIDANCE:
         if result.get("status") == "ambiguous":
+            ids = result.get("ids")
+            if count == 2 and isinstance(ids, list) and len(ids) == 2 and ids[0] != ids[1]:
+                # The two original statements can show a correction or distinguish
+                # two examples without the model having to decide between them.
+                pair = report_reply(dict(result, status="supported"), turns[:-1], before + after)
+                if pair:
+                    return pair
             return clarification_question("[[clarify:reference]]")
+        if result.get("status") == "missing":
+            result = {"value": None}
         return report_reply(result, turns[:-1], before + after)
     if guidance == ITEM_OWNERSHIP:
         return ownership_reply(result, sources)

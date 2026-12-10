@@ -1562,7 +1562,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                     concept_trace={"surfaced": [], "reason": "reviewed_comparison"},
                 )
         exchange = None
-        if getattr(getattr(settings, "agent", None), "rag_direct_recall_enabled", True):
+        from app.core.conversation.clarification_reply import answer_only_requested, report_subject
+
+        agent = getattr(settings, "agent", None)
+        direct = getattr(agent, "rag_direct_recall_enabled", True)
+        subject = report_subject(user_text) if direct and not episode_question else ""
+        if subject and answer_only_requested(user_text):
+            subject = ""
+        if direct and not subject:
             try:
                 exchange = lookup_exchange(
                     getattr(self, "_chat_db", None), user_text, session_key, name,
@@ -1626,6 +1633,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         mem_hit_by_id: dict[int, object] = {}
         episode_context = episode_hit = None
         episode_included = False
+        hits = []
         if rag is not None:
             if pooled_hits is not None:
                 hits = pooled_hits
@@ -1644,6 +1652,38 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 except Exception:
                     log.debug("relevant_context: memory candidates failed", exc_info=True)
                     hits = []
+        if subject:
+            from app.core.conversation.archived_report import archived_report
+            from app.core.conversation.clarification_reply import REPORT_GUIDANCE
+
+            try:
+                report, ids = archived_report(
+                    getattr(self, "_chat_db", None), session_key, subject, hits,
+                    min(450, budget_tokens // 2), estimate_tokens,
+                    tz_name=getattr(getattr(settings, "tools", None), "archive_timezone", "system"),
+                    limit=getattr(agent, "rag_direct_recall_max_messages", 6),
+                    neighbors=(lambda: rag.report_neighbors(embedding))
+                    if rag is not None and embedding is not None else None,
+                )
+                if ids:
+                    record_stage("report_lookup")
+                    return RelevantContext(
+                        text=report, reason="archived_report", reply_guidance=REPORT_GUIDANCE,
+                        prefetch_event=prefetch_event, stage_ms=stage_ms,
+                        concept_trace={"surfaced": [], "reason": "archived_report",
+                                       "original_exchange_message_ids": ids},
+                    )
+                if not recent_turns and not any(hit.source == "memory" for hit in hits):
+                    record_stage("report_lookup")
+                    return RelevantContext(
+                        reason="report_unavailable", stage_ms=stage_ms,
+                        prefetch_event=prefetch_event,
+                        decision_reply="I couldn't find your original message about that.",
+                        concept_trace={"surfaced": [], "reason": "report_unavailable"},
+                    )
+            except Exception:
+                log.debug("relevant_context: archived report unavailable", exc_info=True)
+        if rag is not None:
             if not archive_ids and getattr(
                 getattr(settings, "agent", None), "rag_direct_recall_enabled", True,
             ):

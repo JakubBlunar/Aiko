@@ -833,6 +833,28 @@ Earlier runs varied, including with the same seed. This closes the
 specific recent-history replay gap. It doesn't establish recall after
 the messages leave context or a success rate in everyday use.
 
+**10 Dec 2026 archived answers.** Run
+`python -m scripts.archived_report_replay --seed 71`, repeat with 97,
+then run seed 71 with `--sqlite-only`. The fictional chats use separate
+stores, local Qwen 3.5 9B and Qwen3 Embedding 0.6B. The ordinary turn
+runner starts a new chat 64–65 days later. The replay checks that no
+history turns reached generation and verifies the stored reply. Inspect
+the selected message IDs, actual prompt coverage and final words.
+
+The original indexed path found the six initial examples but sometimes
+treated Aiko's own guess about the soup as the user's report. On the
+short noise question the normal similarity cutoff missed the silent
+cabin. The explicit archive read now checks the user statements and
+can widen the candidate search on a miss. The final eight scenarios
+cover sound with and without a subject anchor, temperature, two kinds
+of correction, an estimate, two similar items and a missing property.
+All 16 indexed follow-ups met the checks across the two seeds.
+With the index disabled the six anchored cases were recoverable. The
+other two needed semantic retrieval and received a scoped miss.
+The same-chat regression separately evicts the source with 240 later
+turns. This is controlled replay evidence, with live recall quality
+and phrasing still for ordinary-use review.
+
 **Still open for ordinary use.** Check repeated introductions across
 consecutive initiatives, changes in uptake and unsupported backstory.
 Keep an eye on indirect questions being treated as established facts.

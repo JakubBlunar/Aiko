@@ -706,6 +706,16 @@ class RagRetriever(RecallReadsMixin):
             )
         return hits
 
+    def report_neighbors(self, embedding):
+        """Broaden an explicit archive miss using the turn's existing embedding.
+
+        These pointers only nominate originals for the report reader. They
+        never enter the ordinary recall pool or establish what the user said.
+        """
+        if not self._include_messages or embedding is None:
+            return []
+        return self._store.search_messages(embedding, top_k=8, min_score=0.0)
+
     def _search_all_sources(
         self, embedding: Sequence[float], *, per_source_k: int | None = None,
         diagnostics: dict | None = None,

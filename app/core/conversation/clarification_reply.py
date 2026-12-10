@@ -60,9 +60,13 @@ _REPORT_REQUEST = re.compile(
 )
 
 
-def report_contract(request):
+def report_subject(request):
     match = _REPORT_REQUEST.fullmatch(request)
-    subject = match[1].strip() if match else "the requested detail"
+    return match[1].strip() if match else ""
+
+
+def report_contract(request):
+    subject = report_subject(request) or "the requested detail"
     return REPORT_CONTRACT.replace("the requested aspect", subject)
 
 
@@ -295,7 +299,7 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return MISSING_FACT_GUIDANCE
     if asks_for_connection(report):
         return CONNECTION_GUIDANCE
-    if (previous_user and _REPORT_REQUEST.fullmatch(report)
+    if (previous_user and report_subject(report)
             and not answer_only_requested(text, previous_user)):
         return REPORT_GUIDANCE
     if ("?" not in text and re.match(r"\s*(?:my|our|the)\b", report, re.I)
