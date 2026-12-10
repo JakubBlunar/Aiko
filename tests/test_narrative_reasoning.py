@@ -1,9 +1,67 @@
+from contextlib import closing
+from itertools import permutations
+
 import pytest
 
 from app.core.conversation.narrative_reasoning import check_timeline, timeline_guidance
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
-from scripts.narrative_reasoning_replay import FLASHBACK, TIMELINE
+from scripts.narrative_reasoning_replay import FLASHBACK, HANDOFF, POCKET, RETURN, SPLIT, TIMELINE
+
+
+@pytest.mark.parametrize("order", list(permutations((POCKET, HANDOFF, RETURN))))
+def test_order_of_telling_does_not_change_the_requested_moment(order):
+    history = order[::-1]
+    assert check_timeline("Who has it now?", history).reply == "You have it back."
+    assert check_timeline("Who had it at rehearsal?", history).reply == (
+        "You handed it to Jo at rehearsal.")
+    assert "in your coat" in check_timeline("Where was it on my way to rehearsal?", history).reply
+    location = check_timeline("Where is the key now?", history).reply
+    assert "haven't said where" in location and "coat" not in location
+    assert check_timeline(order[-1] + " Who has it now?", history[1:]).reply == "You have it back."
+
+
+@pytest.mark.parametrize(("label", "expected"), [
+    ("packing last", "It's with Jo."), ("packing first", "It's with Jo."),
+    ("only intended", "with Jo. The handoff was still a plan."),
+    ("casual", "It's with Jo."), ("other occasion", "It's with Pia."),
+])
+def test_split_story_uses_the_named_item_and_the_reported_action(label, expected):
+    _, history, question, _ = next(case for case in SPLIT if case[0] == label)
+    assert expected in check_timeline(question, history[::-1]).reply
+
+
+def test_ambiguous_stories_do_not_merge():
+    for history in (
+        [POCKET, "I handed Jo the spare key."],
+        [POCKET, HANDOFF.replace("spare key", "pass")],
+        [POCKET, HANDOFF.replace("rehearsal", "practice")],
+        [HANDOFF, HANDOFF.replace("Jo", "Kai"), POCKET],
+        [RETURN, HANDOFF.replace("Jo", "Kai"), POCKET],
+        [RETURN, "We talked about something else.", HANDOFF],
+        [RETURN, "After rehearsal I found a coin.", HANDOFF],
+    ):
+        assert not check_timeline("Who has it now?", history).reply
+    assert not check_timeline("Where is the concert tonight?", [POCKET, HANDOFF]).guidance
+    assert not check_timeline("Who had it at practice?", [POCKET, HANDOFF]).reply
+
+
+def test_split_replay_uses_only_speaker_turns_in_the_normal_prompt(tmp_path):
+    db = ChatDatabase(tmp_path / "split.db")
+    with closing(db._get_conn()):
+        persona = tmp_path / "persona.txt"
+        persona.write_text("Answer briefly.", encoding="utf-8")
+        assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+        for statement in (RETURN, HANDOFF, POCKET):
+            db.add_message("fiction", "user", statement)
+            db.add_message("fiction", "assistant", "Did Kai take it?")
+        question = "Who has it now?"
+        mid = db.add_message("fiction", "user", question)
+        _, telemetry = assembler.assemble_with_budget(
+            "fiction", question, current_user_message_id=mid, context_window=8192,
+            response_budget=240)
+        assert telemetry.practical_reply_kind == "story_timeline"
+        assert telemetry.decision_reply == "You have it back."
 
 
 @pytest.mark.parametrize(("name", "history", "question", "expected"), TIMELINE)

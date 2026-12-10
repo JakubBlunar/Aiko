@@ -22,6 +22,7 @@ TIMELINE_GUIDANCE = (
     "Put the reported events in time order. Answer for the moment asked about. "
     "Give just the holder for 'who' or the stated location for 'where', in one short "
     "sentence. A return establishes who got the object, never where they put it afterward. "
+    "Keep different objects separate. If a pronoun could name either, ask which one. "
     "Skip scene-setting and extra details."
 )
 
@@ -51,11 +52,21 @@ def timeline_guidance(text, previous=""):
 
 
 _HOLDER = re.compile(r"who (?:has|holds|last had) (?:the |my )?([\w -]+?)(?: now)?\?", re.I)
+_AT = re.compile(r"who had (?:the |my )?([\w -]+?) at ([\w -]+)\?", re.I)
+_WHERE = re.compile(r"where is (?:the |my )?([\w -]+?) now\?", re.I)
 _JOURNEY = re.compile(r"where was (?:the |my )?([\w -]+) on my way to ([\w -]+)\?", re.I)
-_STAMP = re.compile(r"(before leaving for|before|at|after) ([\w -]+?) (I |[A-Z][\w'-]* )(.+)")
-_ACTION = re.compile(r"(?:(?:planned|intended|meant) to (?:hand|give|lend)|handed|gave|lent) "
-                     r"([A-Z][\w'-]*) (?:the|my) ([\w -]+)")
-_STOW = re.compile(r"(?:put|tucked|placed) (?:the|my) ([\w -]+?) (in(?:side)?|on) (my [\w -]+)")
+_WHEN = r"(before leaving for|before|at|after) ([\w -]+?)"
+_ACTOR = r"([A-Z][\w'-]*) (.+)"
+_STAMP = re.compile(_WHEN + r",? " + _ACTOR)
+_TRAILING = re.compile(_ACTOR + " " + _WHEN)
+_OBJECT = r"(?:(?:the|my) ([\w -]+?)|it)"
+_INTENT = r"(?:planned|intended|meant) to "
+_ACTION = re.compile(rf"(?:{_INTENT}(?:hand|give|lend)|handed|gave|lent) "
+                     rf"(?:([A-Z][\w'-]*) {_OBJECT}|{_OBJECT} to ([A-Z][\w'-]*))")
+_STOW = re.compile(rf"(?:put|tucked|placed) {_OBJECT} (in(?:side|to)?|on) (my [\w -]+?)"
+                   r"(?: so I (?:wouldn't|would not|could) \w+ it)?")
+_RETURN = re.compile(rf"(?:{_INTENT}(?:hand|give) it back(?: to me)?|"
+                     r"(?:handed|gave) it back(?: to me)?|returned it to me)")
 _TWO_TRANSFERS = re.compile(
     r"(?:The (?P<item>[\w-]+(?: [\w-]+)?) went|I (?:lent|gave|handed) the "
     r"(?P<lent>[\w-]+(?: [\w-]+)?)) to (?P<a>[A-Z][\w'-]*) at one (?P<occasion>[\w-]+) "
@@ -64,15 +75,41 @@ _ORDER_GAP = re.compile(r"I (?:forget|forgot|can't remember|don't know) which ([
                         r"(?:came|was) (?:first|last)\.")
 
 
+def _event(clause):
+    clause = clause.replace("’", "'")
+    clause = re.sub(r"\bI(?:'d| had) (?=tucked|put|placed|handed|lent)", "I ", clause)
+    if stamp := _STAMP.fullmatch(clause[:1].lower() + clause[1:]):
+        when, scene, actor, verb = stamp.groups()
+    elif stamp := _TRAILING.fullmatch(clause):
+        actor, verb, when, scene = stamp.groups()
+    else:
+        return None
+    rank = {"before leaving for": 0, "before": 1, "at": 2, "after": 3}[when]
+    if actor == "I" and (move := _ACTION.fullmatch(verb)):
+        name, obj, other, recipient = move.groups()
+        kind = "plan" if re.match(_INTENT, verb) else "give"
+        return rank, scene, obj or other, kind, name or recipient
+    if actor == "I" and (stow := _STOW.fullmatch(verb)):
+        obj, prep, place = stow.groups()
+        prep = "in" if prep == "into" else prep
+        return rank, scene, obj, "stow", prep + " " + place.replace("my ", "your ", 1)
+    if _RETURN.fullmatch(verb):
+        kind = "planned return" if re.match(_INTENT, verb) else "return"
+        return rank, scene, None, kind, actor
+    return None
+
+
 def _possession(text, previous):
     # Compare event times within one narrated occasion. Every assertion must
     # parse before a computed answer can replace ordinary conversation.
     parts = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
     question = parts.pop()
     holder, journey = _HOLDER.fullmatch(question), _JOURNEY.fullmatch(question)
-    if not (holder or journey):
+    at, where = _AT.fullmatch(question), _WHERE.fullmatch(question)
+    target = holder or journey or at or where
+    if not target:
         return ""
-    if previous and (not parts or re.search(r"\b(?:it|back)\b", " ".join(parts), re.I)):
+    if previous:
         parts = re.split(r"(?<=[.!?])\s+|\n+", previous.strip()) + parts
     if holder and len(parts) == 2:
         pair, gap = _TWO_TRANSFERS.fullmatch(parts[0]), _ORDER_GAP.fullmatch(parts[1])
@@ -89,49 +126,46 @@ def _possession(text, previous):
         if re.search(r"\b(?:if|unless|except|and|but|maybe|or|until|instead|only if)\b",
                      clause, re.I):
             return ""
-        stamp = _STAMP.fullmatch(clause[:1].lower() + clause[1:])
-        if not stamp:
+        event = _event(clause)
+        if not event:
             return ""
-        when, scene, actor, verb = stamp.groups()
-        rank = {"before leaving for": 0, "before": 1, "at": 2, "after": 3}[when]
+        rank, scene, obj, kind, value = event
         if (rank in events or (rank < 2 and events.keys() & {0, 1})
                 or (occasion and scene != occasion)):
             return ""
         occasion = scene
-        move, stow = _ACTION.fullmatch(verb), _STOW.fullmatch(verb)
-        if actor == "I " and move:
-            name, obj = move.groups()
-            event = ("plan" if " to " in verb else "give", name)
-        elif actor == "I " and stow:
-            obj, prep, place = stow.groups()
-            event = ("stow", prep + " " + place.replace("my ", "your ", 1))
-        elif re.fullmatch(r"(?:handed|gave) it back(?: to me)?|returned it to me", verb):
-            obj = ""
-            event = ("return", actor.strip())
-        else:
-            return ""
         if obj and item and item != obj:
             return ""
         item = obj or item
-        events[rank] = event
-    asked = (holder or journey)[1].lower()
+        events[rank] = (kind, value)
+    asked = target[1].lower()
     if not item or (asked != "it" and not (item == asked or item.endswith(" " + asked))):
-        return ""
-    if journey:
-        if journey[2].lower() == occasion and 0 in events and events[0][0] == "stow":
-            return f"Last you mentioned, it was {events[0][1]} on the way there."
         return ""
     owner = ""
     planned = False
     for kind, value in (events[k] for k in sorted(events)):
-        if kind == "return" and owner != value:
+        if kind in ("return", "planned return") and owner != value:
             return ""
-        if kind == "plan":
+        if kind in ("plan", "planned return"):
             planned = True
         else:
             owner = value if kind == "give" else "you"
             planned = False
-    if not owner:
+    if journey:
+        if journey[2].lower() == occasion and 0 in events and events[0][0] == "stow":
+            return f"Last you mentioned, it was {events[0][1]} on the way there."
+        return ""
+    if at:
+        if at[2].lower() == occasion and 2 in events and events[2][0] == "give":
+            return f"You handed it to {events[2][1]} at {occasion}."
+        return ""
+    # An isolated packing detail may be a flashback to before another
+    # transfer outside the timed account. It only answers the journey.
+    if not owner or (len(events) == 1 and kind == "stow"):
+        return ""
+    if where:
+        if kind == "return":
+            return "You got it back, but you haven't said where you put it afterward."
         return ""
     if planned:
         return f"Last you mentioned, it was with {owner}. The handoff was still a plan."
@@ -139,5 +173,16 @@ def _possession(text, previous):
 
 
 def check_timeline(text, previous=""):
+    if not _STATE_QUESTION.search(text or ""):
+        return PracticalAnswer()
+    # Newest first. Only contiguous, explicitly timed remarks can
+    # contribute to the same account. Verify object and occasion above.
+    recent = (previous,) if isinstance(previous, str) else previous or ()
+    turns = []
+    for turn in recent[:3]:
+        if not (_TIME.search(turn) or re.search(r"\bat\b", turn, re.I)):
+            break
+        turns.append(turn)
+    previous = "\n".join(reversed(turns))
     guide = timeline_guidance(text, previous)
     return PracticalAnswer(guide, _possession(text, previous)) if guide else PracticalAnswer()

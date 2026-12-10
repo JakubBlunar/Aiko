@@ -4013,7 +4013,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance and not conversation_situation_block.startswith(STORY_HEADER):
             for kind, check, context in (
                 ("conditional_agreement", check_contingency, recent_users),
-                ("story_timeline", check_timeline, previous_user),
+                ("story_timeline", check_timeline, recent_users),
                 ("meaning_disagreement", check_meanings, recent_users),
                 ("missing_clue", check_missing_clue, recent_users),
                 ("group_options", check_group_options, recent_users),

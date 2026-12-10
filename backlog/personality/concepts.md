@@ -1534,6 +1534,17 @@ forgets their order, the checked reply names both possible last holders.
 Broader timelines use the chat model. Incidental scene details and
 ordinary conversation still need validation.
 
+**December 10, split stories.** The previous check answered “It's with
+you” when the speaker described packing the key in an earlier scene
+after telling Aiko about the handoff. The check now reads across up to
+three recent user turns. Tests cover all six orders of packing, handing
+over and getting the object back. In the isolated 9B replay
+(`python -m scripts.narrative_reasoning_replay --section split`, seeds
+62 and 97), all nine clear cases per run got the expected checked answer.
+Both controls stayed with the model. It asked which object the speaker
+meant and left the key out of an unrelated question. Keep the pilot
+open for ordinary conversation with incidental details.
+
 ## L63. Keep track of which backup plan applies
 
 **Ordinary-chat pilot.** “If the bakery confirms by noon, I'll pick up the cake. Otherwise

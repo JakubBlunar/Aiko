@@ -297,10 +297,14 @@ and [paired replay](../scripts/practical_reasoning_replay.py).
 For a question about a story told out of order, the current-reply guidance
 can focus on the moment the user asked about. A small check can answer
 possession questions when all the reported actions refer to one object and
-one occasion. It orders the events, carries the last known holder through
-a proposed handoff, and recognizes a return by the person who received
-the object. Other timelines stay with ordinary chat. The existing viewpoint
-reader takes precedence for questions about what another person knew.
+one occasion. It can use up to three consecutive recent user messages
+with time cues, even when the time comes at the end of a sentence. It
+orders the events, carries the last known holder through a proposed
+handoff, and recognizes a return by the person who received the object.
+A return settles who has it without establishing where they put it.
+Ambiguous objects and unsupported timelines stay with ordinary chat.
+The existing viewpoint reader takes precedence for questions about
+what another person knew.
 See the [timeline check](../app/core/conversation/narrative_reasoning.py).
 
 When a user reports a story's outcome, Aiko can relate it to an explicit

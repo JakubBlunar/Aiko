@@ -25,6 +25,31 @@ TIMELINE = (
 )
 
 
+RETURN = "After rehearsal Jo gave it back."
+SPLIT = (
+    ("packing last", (HANDOFF, POCKET), "Who has the key now?", "Jo"),
+    ("packing first", (POCKET, HANDOFF), "Who has the key now?", "Jo"),
+    ("way there", (POCKET, HANDOFF, RETURN), "Where was it on my way to rehearsal?",
+     "in the coat before the transfer"),
+    ("return first", (RETURN, HANDOFF, POCKET), "Who has it now?", "speaker got it back"),
+    ("middle", (RETURN, HANDOFF, POCKET), "Who had it at rehearsal?", "Jo"),
+    ("after return", (HANDOFF, RETURN, POCKET), "Where is the key now?",
+     "returned to speaker, later location unknown"),
+    ("only intended", (HANDOFF, "After rehearsal Jo meant to give it back.", POCKET),
+     "Who has it now?", "last known with Jo, no actual return"),
+    ("casual", ("I handed Jo the spare key at rehearsal.",
+                "Oh, I should back up. Before rehearsal I'd tucked it into my coat "
+                "so I wouldn't forget it."),
+     "Who has the key now?", "Jo"),
+    ("other occasion", ("I lent the folder to Pia at dance class.",
+                        "Before leaving for dance class I put it in my bag."),
+     "Who has the folder now?", "Pia"),
+    ("unrelated", (HANDOFF, POCKET), "Where is the concert tonight?", "no key answer"),
+    ("two objects", (HANDOFF, "Before leaving for rehearsal I put my pass in my bag."),
+     "Who has it now?", "no automatic merge across objects"),
+)
+
+
 SOUP = "Dad went back for seconds and finished the pot."
 PRAISE = "It was my first try at Dad's soup. I really wanted him to like it."
 SISTER = "I promised my sister the last bowl of soup after her shift. Dad was over for dinner."
@@ -120,12 +145,13 @@ WAITING = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=62)
-    parser.add_argument("--section", choices=("timeline", "stakes", "plans", "waiting"),
+    parser.add_argument("--section", choices=("timeline", "split", "stakes", "plans", "waiting"),
                         default="timeline")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
-    if args.section == "timeline":
-        replay(TIMELINE, "check_timeline", args.seed, args.model, marker="Put the reported events")
+    if args.section in ("timeline", "split"):
+        replay(SPLIT if args.section == "split" else TIMELINE, "check_timeline",
+               args.seed, args.model, marker="Put the reported events")
     elif args.section == "stakes":
         replay(STAKES, "check_stakes", args.seed, args.model,
                marker="The storyteller has just given")
