@@ -161,8 +161,10 @@ def walk_trial(root, client, case):
         assert bool(evidence) == bool(reads)
         if evidence:
             assert reply.telemetry.tool_gate_event == "skip:garden_receipt"
-        if case in {"partial", "partial_status", "replacement"}:
+        if case in {"partial", "partial_status", "replacement", "failed", "completed"}:
             assert reply.text == reply.telemetry.decision_reply
+            arrived = case in {"partial", "partial_status", "completed"}
+            assert ("bookshelf" in reply.text) == arrived
         if case == "fresh_request":
             assert "water_plant" in runner._last_active_tools
         else:

@@ -78,6 +78,9 @@ def test_walk_receipt_survives_restart_and_retry(tmp_path, case, fact):
         why = "Why are you over by the bookshelf?"
         status = "Did you water the lemon thyme?"
         assert fact in garden_status(status, db, key, before).guidance
+        spoken = garden_status(status, db, key, before).reply
+        assert ("bookshelf" in spoken) == (case != "failed")
+        assert ("I watered it" in spoken) == (case == "completed")
         for question in (why, "Why are you over there?"):
             result = garden_status(question, db, key, before).guidance
             assert bool(result) == (case != "failed")

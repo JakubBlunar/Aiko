@@ -128,10 +128,15 @@ def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug=
         "watered": "You watered it.",
     }.get(step, "Watering is unconfirmed.")
     focus = "In one sentence, say what you tried and how far you got."
-    reply = ""
-    if step == "relocated":
-        # The room inventory describes where things are now. It cannot explain the walk.
-        subject = name if re.fullmatch(r"[\w '-]{1,60}", name) else "plant"
-        reply = (f"I went over to water the {subject}, but it was somewhere else "
-                 "when I got there. I didn't water it.")
+    # Keep the purpose, destination and outcome separate. Current inventory
+    # cannot establish any of these facts about the earlier attempt.
+    subject = name if re.fullmatch(r"[\w '-]{1,60}", name or "") else "plant"
+    destination = f"to {place}" if re.fullmatch(r"[\w '-]{1,60}", place or "") else "over"
+    purpose = f"I went {destination} to water the {subject}"
+    reply = {
+        "relocated": f"{purpose}, but it was somewhere else when I got there. I didn't water it.",
+        "watered": f"{purpose}, and I watered it.",
+        "move_failed": f"I tried to water the {subject}, but I couldn't get there.",
+        "unreachable": f"{purpose}. I couldn't confirm it was in reach, so I didn't water it.",
+    }.get(step, "")
     return GardenReceipt(f"Previous attempt: {start} {outcome} {focus}", reply)

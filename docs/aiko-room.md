@@ -534,8 +534,10 @@ An immediate standalone question about that watering or why Aiko walked there
 can use one receipt read in the existing T6 answer guidance. A location question
 also needs the same room state and a matching destination. A resolved receipt
 skips the tool pass. The practical-answer path supplies the answer directly
-when the plant was confirmed elsewhere on arrival or an unverified replacement
-has the earlier slug. A new invitation leaves tools available.
+for known outcomes, separating the destination and purpose from what was
+completed. A failed walk establishes no arrival. An unverified replacement
+with the earlier slug does not inherit the outcome. A new invitation leaves
+tools available.
 
 When a chat tool call fails, the next model pass receives `{"ok": false, "error": "..."}`.
 The error describes the outcome, including any completed movement, so Aiko can
