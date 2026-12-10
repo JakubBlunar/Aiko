@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.world.draft_passage import passage_answer
 
 
 AIM = "end_on_an_image"
@@ -196,8 +197,13 @@ def _review(works, aim):
 
 
 def practice_answer(text, provider):
+    if not provider:
+        return PracticalAnswer()
+    passage = passage_answer(text, lambda: (verified_revisions(item) for item in provider()))
+    if passage.guidance:
+        return passage
     review = _REVIEW.search(text)
-    if not provider or not (review or _WRITE.search(text)):
+    if not (review or _WRITE.search(text)):
         return PracticalAnswer()
     items = provider()
     aim = latest_aim(items)

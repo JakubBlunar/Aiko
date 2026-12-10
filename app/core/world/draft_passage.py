@@ -1,0 +1,60 @@
+"""Compare one boundary of a named work across its verified saved revisions."""
+import re
+
+from app.core.conversation.practical_answer import PracticalAnswer
+
+
+_REQUEST = re.compile(
+    r"(?:(?P<own>did you|have you(?: ever)?) (?:try a different|tried a different|"
+    r"change the|changed the|rewrite the|rewritten the)|(?P<how>how did the)|"
+    r"what changed (?:in|about) the) "
+    r"(?P<part>opening|ending|first line|last line) (?:of|for|in|to) "
+    r"(?P<title>[^?\n!]{2,102}?)(?(how) change)[?.!]*"
+    r"(?:\s+what (?:changed|was different)[?.!]*)?", re.I)
+
+
+def _compare(rows, part):
+    if len(rows) < 2:
+        return f"I only have one saved version, so I can't compare the {part}."
+    index = 0 if part in ("opening", "first line") else -1
+    edge = "first" if index == 0 else "last"
+    lines = [[line.strip() for line in row["text"].splitlines() if line.strip()] for row in rows]
+    if not all(lines):
+        return "I can't verify that passage."
+    unit = "line"
+    if ("line" not in part and any(len(group) == 1 for group in lines)
+            and all(row.get("form") != "poem" for row in rows)):
+        # A one-paragraph story can have a new ending and the same first sentence.
+        lines = [re.split(r"(?<=[.!?])\s+", row["text"].strip()) for row in rows]
+        unit = "sentence"
+    passages = [group[index] for group in lines]
+    original, latest = passages[0], passages[-1]
+    label = f"{edge} {unit}"
+    if all(text == original for text in passages):
+        return f"The {label} stayed the same in every saved version."
+    if latest == original:
+        return f"I tried a different {label}, then went back to the original one."
+    if any(len(s) > 160 or not s.isprintable() or re.search(r"\[\[|[<>]", s)
+           for s in (original, latest)):
+        return f"I changed the {label} between the first and latest drafts."
+    return f"My original {label} was “{original}” The latest is “{latest}”"
+
+
+def passage_answer(text, histories):
+    match = _REQUEST.fullmatch(text.strip()) if text and len(text) <= 210 else None
+    if not match:
+        return PracticalAnswer()
+    title = match["title"].strip(" \"“”*").casefold()
+    if not title or re.search(r"\b(?:and|then) (?:please|can|could|will|write|show)\b", title):
+        return PracticalAnswer()
+    works = [rows for rows in histories()
+             if any(row["title"].strip().casefold() == title for row in rows)]
+    if len(works) > 1:
+        reply = "I have more than one draft by that name. Which one do you mean?"
+    elif not works:
+        if not match["own"]:
+            return PracticalAnswer()
+        reply = "I can't find a draft of my own under that title."
+    else:
+        reply = _compare(works[0], match["part"].lower())
+    return PracticalAnswer("Compare only the requested part of my saved drafts.", reply)

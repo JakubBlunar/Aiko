@@ -56,6 +56,14 @@ sequence of Aiko's own creative fiction. The planner and save path both check
 authorship, revision order and each text hash. A work with an outside edit
 can still be inspected while its revision history is ineligible for reuse.
 
+On a direct question about the opening or ending of a named draft, Aiko
+can compare the first or last nonblank line across all verified versions.
+If a prose version fits on one line, she compares the first or last sentence
+instead, unless asked about a literal line. She names the scope of the
+comparison. A restored opening counts as a change she tried. A lone draft
+cannot establish that she tried a rewrite. A title from an earlier revision
+can identify the work, but two matching works need clarification.
+
 The journal records a canonical title/revision receipt, not the model's claim
 about what happened. Fiction stays in the work, outside autobiographical
 memory. A pursuit note can record the act of saving a revision with its receipt.

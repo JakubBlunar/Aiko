@@ -2440,6 +2440,17 @@ Keep the comparison scoped to the passage and test broader paraphrases before
 promotion. The live fix checks the whole authorship and hash chain before
 offering or appending a revision. Original text survived every run.
 
+**10 December · Passage recall implemented.** The extra writing invitation
+remains in replay. In `python -m scripts.draft_passage_replay`, local Qwen
+9B seed 71 initially asked which work four times, guessed at a restored
+opening and invented the ending of a second story. After reopening the same
+six fictional stores, ordinary chat now uses the verified revisions directly.
+It correctly identifies the cut, limits an ending-only edit to an unchanged
+first line, distinguishes one version from a missing title, recognizes a
+restored first sentence and quotes the two different closing lines in order.
+Six direct answers, no generation calls or apartment changes. This tests
+explicit questions about saved work, not whether she will choose to experiment.
+
 ## L93. Keep the association when the explanation changes
 
 **Open, replay first.** Aiko likes a hollow sound because it makes her think
