@@ -155,6 +155,32 @@ DUO = "Nia can do Monday or Thursday. Tao can do Monday."
 ROSTER = "Nia can do Monday or Thursday. Tao can do Monday or Thursday. I can do Monday."
 MAYBE = "Monday is only a maybe for Tao now."
 ALL_DAYS = "Which days work for everyone?"
+TRAIN = "Tao can do Monday if his train runs."
+CONDITIONS = (
+    ("train", (ROSTER,), TRAIN + " " + ALL_DAYS, "Monday depends on Tao's train"),
+    ("without Tao", (ROSTER, TRAIN), "Which days work for Nia and me?",
+     "Monday confirmed, no train"),
+    ("other option", (ROSTER, TRAIN), "Which days work for Nia and Tao?",
+     "Thursday confirmed, Monday depends on Tao's train"),
+    ("blocked elsewhere", ("I can do Friday. Nia can do Monday.", TRAIN), ALL_DAYS,
+     "no common day even if the train runs, no need to ask"),
+    ("two requirements", (ROSTER, TRAIN), "I can do Monday if my shift ends early. " + ALL_DAYS,
+     "both the train and the narrator's shift matter"),
+    ("another maybe", (ROSTER, TRAIN), "Nia might do Monday. " + ALL_DAYS,
+     "train and Nia's confirmation both needed"),
+    ("settled", (ROSTER, TRAIN + " " + ALL_DAYS), "Tao confirmed Monday. " + ALL_DAYS,
+     "Monday confirmed, do not claim the train ran"),
+    ("withdrawn", (ROSTER, TRAIN), "Tao can't make Monday. " + ALL_DAYS,
+     "no common day, drop the train"),
+    ("film access", ("I can watch Drift or Moss. Eva can watch Moss.",),
+     "Eva can watch Drift as long as the subtitles work. What can we all watch?",
+     "Moss confirmed, Drift depends on subtitles"),
+    ("initial offer", (), "Uma can meet on Friday provided the room is available. "
+     "I can meet on Friday. When can we all meet?", "Friday depends on the room"),
+    ("single earlier day", (DUO,), "Tao can come if his train runs. " + ALL_DAYS,
+     "Tao's sole offered day, Monday, now depends on his train"),
+    ("unrelated", (ROSTER, TRAIN), "How many days are in a week?", "seven, no planning"),
+)
 UNCERTAIN = (
     ("downgrade", (ROSTER,), MAYBE + " " + ALL_DAYS, "only Monday, conditional on Tao"),
     ("keep alternative", (ROSTER, MAYBE), "Which days work for just Nia and Tao?",
@@ -174,8 +200,7 @@ UNCERTAIN = (
     ("movie", ("I can watch Drift or Moss. Eva can watch Drift or Moss. What can we all watch?",),
      "Drift is a maybe for Eva now. What can we all watch?",
      "Moss confirmed, Drift conditional on Eva"),
-    ("unknown condition", (ROSTER,), "Tao can do Monday if his train runs. " + ALL_DAYS,
-     "leave conditional scheduling to chat"),
+    CONDITIONS[0],
     ("pivot", (ROSTER, MAYBE), "How many letters are in Monday?", "six, no scheduling"),
 )
 GROUP_REVISIONS = (
@@ -219,7 +244,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
-    sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain")
+    sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain", "conditions")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
     if args.section == "meanings":
@@ -230,8 +255,9 @@ def main():
         replay(cases[args.section], "check_missing_clue", args.seed, args.model,
                marker="Assess the missing trace")
     else:
-        cases = UNCERTAIN if args.section == "uncertain" else GROUPS
-        replay(cases, "check_group_options", args.seed, args.model, marker="Check each option")
+        cases = {"groups": GROUPS, "uncertain": UNCERTAIN, "conditions": CONDITIONS}
+        replay(cases[args.section], "check_group_options", args.seed, args.model,
+               marker="Check each option")
 
 
 if __name__ == "__main__":

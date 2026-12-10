@@ -7,7 +7,65 @@ from app.core.conversation.group_options import check_group_options
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
-from scripts.everyday_reasoning_replay import ALL_DAYS, GROUPS, MAYBE, ROSTER, TRIO, UNCERTAIN
+from scripts.everyday_reasoning_replay import (
+    ALL_DAYS, CONDITIONS, GROUPS, MAYBE, ROSTER, TRAIN, TRIO, UNCERTAIN,
+)
+
+
+@pytest.mark.parametrize(("case", "expected", "absent"), [
+    ("train", ("no confirmed day", "For Tao, Monday depends on whether his train runs"),
+     ("Monday works", "confirmation from Tao")),
+    ("without Tao", ("Monday works for Nia and you",), ("Tao", "train")),
+    ("other option", ("Thursday works", "For Tao, Monday depends"), ("Monday works",)),
+    ("blocked elsewhere", ("no confirmed day",), ("train", "depends", "confirmation")),
+    ("two requirements", ("his train runs", "For you, Monday depends on whether your shift ends"),
+     ("Monday works",)),
+    ("another maybe", ("his train runs", "confirmation from Nia"), ("confirmation from Tao",)),
+    ("settled", ("Monday works for Nia, Tao, and you",), ("train", "depends")),
+    ("withdrawn", ("no confirmed day",), ("train", "depends")),
+    ("film access", ("Moss works", "For Eva, Drift depends on whether the subtitles work"),
+     ("Drift works",)),
+    ("initial offer", ("For Uma, Friday depends on whether the room is available",),
+     ("Friday works",)),
+    ("single earlier day", ("For Tao, Monday depends on whether his train runs",),
+     ("Monday works",)),
+])
+def test_only_live_requirements_for_the_requested_group(case, expected, absent):
+    _, history, question, _ = next(row for row in CONDITIONS if row[0] == case)
+    reply = check_group_options(question, reversed(history)).reply
+    assert all(part in reply for part in expected)
+    assert not any(part in reply for part in absent)
+    assert "?" not in reply
+
+
+def test_conditions_survive_a_subset_question_but_not_a_replacement():
+    history = [TRAIN + " Which days work for Nia and me?", ROSTER]
+    assert "his train runs" in check_group_options(ALL_DAYS, history).reply
+    assert "train" not in check_group_options("Tao can only do Thursday now. " + ALL_DAYS,
+                                              history).reply
+    assert not check_group_options("How many days are in a week?", history).guidance
+
+
+def test_condition_scope_and_unsupported_evidence():
+    for update in ("Tao can do Monday or Thursday if his train runs.",
+                   "Tao can come if his train runs.",
+                   "Tao can't do Monday if the bridge closes.",
+                   "Tao can do Monday if his train runs and Nia can drive.",
+                   "Tao can do Monday if his train runs, otherwise Tuesday.",
+                   TRAIN + " His train was cancelled.",
+                   TRAIN + " Tao can do Monday if the road is open."):
+        assert not check_group_options(update + " " + ALL_DAYS, [ROSTER]).reply
+    assert not check_group_options(ALL_DAYS, ["His train was cancelled.", TRAIN, ROSTER]).reply
+    reply = check_group_options("Tao can come on Monday only if I finish early. " + ALL_DAYS,
+                                [ROSTER]).reply
+    assert "Tao" in reply and "“I finish early”" in reply and "Monday works" not in reply
+
+
+def test_two_conditions_in_one_turn_do_not_replace_the_rest_of_the_roster():
+    updates = TRAIN + " Nia can do Monday provided that the shop closes early."
+    reply = check_group_options(updates + " " + ALL_DAYS, [ROSTER]).reply
+    assert "train" in reply and "shop" in reply and "you" in reply
+    assert "Thursday works" not in reply
 
 
 @pytest.mark.parametrize(("case", "confirmed", "pending"), [

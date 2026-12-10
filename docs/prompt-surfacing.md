@@ -397,7 +397,13 @@ including tentative ones, before Aiko checks the group again. If a previously
 confirmed option becomes a maybe, only that person's answer for that option
 changes. A later confirmation or withdrawal settles it. A follow-up can
 change which people to include without losing their earlier answers.
-Unsupported constraints stay with ordinary chat.
+
+A condition such as “if the room is available” belongs to one participant
+and one option. Aiko mentions it only when that option could work for the
+requested group. An update without a weekday can qualify a person's sole
+remaining day. Confirming attendance settles their answer without proving
+what happened to the condition. Ambiguous lists, competing conditions for
+the same offer and indirect reports about the condition use ordinary chat.
 See the [group comparison](../app/core/conversation/group_options.py)
 and the [fictional comparisons](../scripts/everyday_reasoning_replay.py).
 

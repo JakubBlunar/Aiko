@@ -1714,8 +1714,16 @@ gave the expected checked answer. These included a smaller group, two
 pending answers, reconfirmation, withdrawal and a film choice. The spelling
 and train controls went to ordinary chat. Both runs unnecessarily asked
 about the scope of the group for “Tao can do Monday if his train runs.”
-Follow up on naming the unresolved condition and checking whether it
-matters for the requested people, without assuming the train ran.
+
+**December 10, conditional offers.** The train follow-up passed in two
+fictional local Qwen 3.5 9B runs (`python -m scripts.everyday_reasoning_replay
+--section conditions`, seeds 66 and 166). All eleven group cases per run
+received the expected checked reply. The condition stayed with the affected
+person and option, including a room, a shift and subtitles. It dropped out
+for an unaffected pair, a blocked option, confirmation and withdrawal.
+The unrelated question stayed with ordinary chat. Both replies gave seven
+days, though one unnecessarily returned to scheduling. Indirect updates
+about the condition itself and ordinary conversations remain open.
 
 ## L67. See what mattered across a stretch of life together
 

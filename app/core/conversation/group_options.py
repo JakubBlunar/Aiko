@@ -11,10 +11,16 @@ _DAYS = {form.lower(): day for day in _WEEK for form in (day, day[:3])}
 _GUIDE = (
     "Check each option against every person included in the question. Separate confirmed "
     "availability from an offered change. Pairwise overlap alone does not give the whole "
-    "group an option. Report actual common choices or say whose confirmation is needed."
+    "group an option. Name a condition only if that person's answer could change a shared "
+    "choice. Keep it open until settled. Report other confirmed choices independently."
 )
+_CONDITION = re.compile(
+    r"(?P<option>.+?) (?:only if|if|provided(?: that)?|as long as) (?P<reason>[\w '’-]{3,100})")
+_COMPOUND = re.compile(r"\b(?:and|or|but|unless|except|if|otherwise|instead|provided|"
+                       r"as long as|then|only)\b", re.I)
+_PERSONAL = re.compile(r"\b(?:I|me|my|we|us|our|you|your)\b", re.I)
 _NAME = r"[A-Z][a-zA-Z'-]{0,30}"
-_LIST = re.compile(rf"({_NAME})(?: (can (?:only )?(?:rehearse|do|meet|watch)|is available|"
+_LIST = re.compile(rf"({_NAME})(?: (can (?:only )?(?:rehearse|do|meet|come|watch)|is available|"
                    rf"am available)(?: on)? |:\s*)(.+)")
 _CHANGE = re.compile(
     rf"({_NAME}) (might (?:be able to )?(?:switch to|do|watch)|can switch to|"
@@ -35,7 +41,8 @@ _ASK = re.compile(
 class Choices:
     name: str
     confirmed: set[str] = field(default_factory=set)
-    possible: set[str] = field(default_factory=set)
+    # A pending option may have a stated condition or just need confirmation.
+    possible: dict[str, str] = field(default_factory=dict)
 
 
 def _options(raw, films):
@@ -68,21 +75,44 @@ def _record(statement, people, labels, films):
     if verb and verb.startswith("confirmed ") and (who == "I") != verb.startswith("confirmed I "):
         return False
     activity = (verb or "").rpartition(" ")[2]
-    if (films and activity in {"meet", "rehearse"}) or (not films and activity == "watch"):
+    if (films and activity in {"come", "meet", "rehearse"}) or (not films and activity == "watch"):
         return False
     exclusive = bool(verb and verb.startswith("can only "))
     if exclusive:
         raw = raw.removesuffix(" now")
-    items = _options(raw, films)
-    if not items:
-        return False
     key = who.casefold()
-    if (change and key not in people) or (not change and key in people and not exclusive):
+    if verb in {"can come", "can meet", "can rehearse"} and re.match(
+            r"(?:only if|if|provided|as long as) ", raw):
+        # A dayless follow-up can qualify a single live offer. Never assign
+        # the condition to a guessed day or introduce a new attendee.
+        if key not in people:
+            return False
+        live = people[key].confirmed | people[key].possible.keys()
+        if len(live) != 1:
+            return False
+        raw = labels[next(iter(live))] + " " + raw
+    condition = _CONDITION.fullmatch(raw)
+    if condition:
+        # A trailing qualifier on a list may apply only to its final item.
+        if (not verb or exclusive or (change and not verb.startswith("can also"))
+                or _COMPOUND.search(condition["reason"])):
+            return False
+        raw = condition["option"]
+    items = _options(raw, films)
+    if not items or (condition and len(items) != 1):
+        return False
+    if (change and key not in people) or (key in people and not (change or exclusive or condition)):
         return False
     person = people.setdefault(key, Choices("you" if key == "i" else who))
     options = {i.casefold() for i in items}
     labels.update((i.casefold(), i) for i in items)
-    if exclusive:
+    if condition:
+        option = items[0].casefold()
+        if person.possible.get(option) and person.possible[option] != condition["reason"]:
+            return False  # It isn't clear whether the new requirement replaces the old one.
+        person.confirmed.discard(option)
+        person.possible[option] = condition["reason"]
+    elif exclusive:
         person.confirmed = options
         person.possible.clear()
     elif change and verb.startswith(("might", "is unsure", "am unsure", "can switch")):
@@ -90,13 +120,15 @@ def _record(statement, people, labels, films):
         # Offering to switch doesn't revoke an existing commitment.
         if not verb.endswith("switch to"):
             person.confirmed.difference_update(options)
-        person.possible.update(options - person.confirmed)
-    elif change and verb.startswith(("can no longer", "can't")):
-        person.possible.difference_update(options)
-        person.confirmed.difference_update(options)
+        for option in options - person.confirmed:
+            person.possible.setdefault(option, "")
     else:
-        person.confirmed.update(options)
-        person.possible.difference_update(options)
+        for option in options:
+            person.possible.pop(option, None)
+        if change and verb.startswith(("can no longer", "can't")):
+            person.confirmed.difference_update(options)
+        else:
+            person.confirmed.update(options)
     return True
 
 
@@ -104,6 +136,27 @@ def _and(items):
     if len(items) < 3:
         return " and ".join(items)
     return ", ".join(items[:-1]) + ", and " + items[-1]
+
+
+def _pending(label, option, group):
+    needed = [p for p in group if option in p.possible]
+    unknown = [p.name for p in needed if not p.possible[option]]
+    if len(unknown) == len(needed):
+        return f"{label} could work with confirmation from {_and(unknown)}."
+    lines = []
+    for person in needed:
+        reason = person.possible[option]
+        if not reason:
+            continue
+        if reason.startswith("my ") and not _PERSONAL.search(reason[3:]):
+            reason = "your " + reason[3:]
+        elif _PERSONAL.search(reason):
+            lines.append(f'For {person.name}, {label} is conditional on “{reason}”.')
+            continue
+        lines.append(f"For {person.name}, {label} depends on whether {reason}.")
+    if unknown:
+        lines.append(f"We'd also need confirmation from {_and(unknown)}.")
+    return " ".join(lines)
 
 
 def _compare(people, labels, scope, films):
@@ -129,7 +182,7 @@ def _compare(people, labels, scope, films):
             return f"I'd need the options for {_and(missing)} to answer for that group."
         group = [people[k] for k in dict.fromkeys(keys)]
     confirmed = set.intersection(*(p.confirmed for p in group))
-    possible = set.intersection(*(p.confirmed | p.possible for p in group)) - confirmed
+    possible = set.intersection(*(p.confirmed | p.possible.keys() for p in group)) - confirmed
     order = list(labels) if films else [day.lower() for day in _WEEK]
     result = []
     if confirmed:
@@ -141,8 +194,7 @@ def _compare(people, labels, scope, films):
         result.append(f"There's no confirmed {what} in common for {_and([p.name for p in group])}.")
     for o in order:
         if o in possible:
-            needed = [p.name for p in group if o not in p.confirmed]
-            result.append(f"{labels[o]} could work with confirmation from {_and(needed)}.")
+            result.append(_pending(labels[o], o, group))
     return " ".join(result)
 
 
@@ -177,7 +229,8 @@ def _question(question):
 
 def _roster(offers):
     names = {row[1] for row in offers}
-    restricted = all((row[2] or "").startswith("can only ") for row in offers)
+    restricted = all((row[2] or "").startswith("can only ") or _CONDITION.fullmatch(row[3])
+                     for row in offers)
     return names, restricted
 
 
