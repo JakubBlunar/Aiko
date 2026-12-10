@@ -118,6 +118,10 @@ class WorldCarryMixin:
             return None
         if item.location_id is None:
             return item
+        from app.core.world.shared_table import reserved
+
+        if reserved(item):
+            return None
         self._enforce_carry_cap(except_id=int(item_id))
         return self.update_item(int(item_id), location_id=None)
 

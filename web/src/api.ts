@@ -941,6 +941,10 @@ export const api = {
   },
   // ── World (Aiko's room) ──────────────────────────────────────────
   getWorld: () => jsonFetch<WorldSnapshot>("/api/world"),
+  receiveFromAiko: (verb: string, token: string) => jsonFetch<WorldSnapshot>("/api/world/receive", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ verb, token }),
+  }),
   getIdleLifeHistory: (hours = 72, beforeId?: number, worker = "", kind = "", actor = "") => {
     const query = new URLSearchParams({ hours: String(hours), worker, kind, actor });
     if (beforeId != null) query.set("before_id", String(beforeId));

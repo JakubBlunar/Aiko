@@ -379,6 +379,10 @@ class Item:
 
         view = drink_view(self)
         if view is not None:
+            from app.core.world.shared_table import recipient_choices
+
+            if self.location_id is not None:
+                view["choices"] = recipient_choices(payload)
             payload["home_drink"] = view
         from app.core.world.home_routines import bathroom_view
 
@@ -912,6 +916,7 @@ class WorldStore(
         self._local = threading.local()
         self._lock = threading.Lock()
         self._home_action_lock = threading.RLock()
+        self._shared_gifts = []
         self.idle_life_store = None
         self._locations: dict[int, Location] = {}
         self._items: dict[int, Item] = {}
@@ -947,6 +952,9 @@ class WorldStore(
                 "scene_id FROM world_state WHERE id = 1",
             ).fetchone()
             scenes = self._load_scenes(conn)
+            from app.core.world.shared_table import gifts
+
+            shared = gifts(conn)
         except sqlite3.OperationalError:
             # Tables don't exist yet (caller hasn't created the schema).
             self._locations = {}
@@ -956,6 +964,7 @@ class WorldStore(
             return
         with self._lock:
             self._scenes = scenes
+            self._shared_gifts = shared
             self._locations = {
                 int(r[0]): Location(
                     id=int(r[0]),
@@ -1582,6 +1591,10 @@ class WorldStore(
                 if key in item.state:
                     new_state[key] = item.state[key]
         if location_id is not ... and new_loc != item.location_id:
+            from app.core.world.shared_table import reserved
+
+            if reserved(item):
+                return None
             new_state.pop("display", None)
             new_state.pop("under_tree_on_delivery", None)
         if new_kind == "vessel":
@@ -1843,6 +1856,8 @@ class WorldStore(
 
     def snapshot(self) -> dict[str, Any]:
         return {
+            "shared_gifts": [dict(row) for row in self._shared_gifts
+                             if row["status"] != "declined"],
             "state": self.get_state().to_dict(),
             "scenes": [scene.to_dict() for scene in self.list_scenes()],
             "locations": [
@@ -1989,6 +2004,8 @@ class WorldStore(
         from app.core.world.home_drinks import drink_view
 
         drinks = [(item, drink_view(item)) for item in items if item.id in visible_ids]
+        drinks.sort(key=lambda pair: not (pair[0].state.get("recipient_action")
+                                           or (pair[1] or {}).get("handoff")))
         for item, view in [(item, view) for item, view in drinks if view is not None][:3]:
             contents = (
                 f"{view['remaining_ml']} ml of {view['temperature_band']} {view['name']}"
@@ -1997,6 +2014,25 @@ class WorldStore(
                 )
             )
             lines.append(f"{item.name}: {contents}.")
+            handoff = view.get("handoff")
+            if handoff == "offered":
+                lines.append(f"Offered to {user_display_name}. Not yet taken or sipped.")
+            action = item.state.get("recipient_action")
+            if isinstance(action, dict):
+                taken = action.get("consumed_ml")
+                event = {"take": "took the cup", "return": "gave the cup back",
+                         "open": "opened the lid", "sip": f"sipped {taken} ml",
+                         "finish": f"finished the last {taken} ml"}.get(str(action.get("verb")))
+                if event:
+                    lines.append(f"Last recorded here: {user_display_name} {event} "
+                                 f"({action.get('drink')}). Total they drank: "
+                                 f"{action.get('total_ml', 0)} ml. Amount above is AFTER that.")
+        if self._shared_gifts:
+            latest = self._shared_gifts[-1]
+            outcome = {"offered": "hasn't responded yet", "kept": "took the copy",
+                       "declined": "declined the copy"}[latest["status"]]
+            lines.append(f"You offered a copy of your drawing “{latest['title']}”. "
+                         f"{user_display_name} {outcome}.")
         from app.core.world.home_routines import bathroom_view
 
         for item in items:

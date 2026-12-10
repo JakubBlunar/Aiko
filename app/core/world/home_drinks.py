@@ -111,6 +111,7 @@ def drink_view(item: Any, *, now: datetime | None = None) -> dict[str, Any] | No
     return {
         "recipe": drink.get("recipe"), "name": drink.get("name"),
         "remaining_ml": drink.get("amount_ml", 0), "temperature_band": band,
+        "handoff": drink.get("handoff"),
         "clean": bool(vessel.get("clean", True)),
         "has_lid": bool(vessel.get("has_lid")),
         "lid_closed": bool(vessel.get("lid_closed")),
@@ -201,6 +202,10 @@ def drink_actions(
 
         if amount > 0:
             name = str(drink.get("name") or "drink")
+            if drink.get("handoff") in ("offered", "held"):
+                continue
+            if not drink.get("handoff") and item["location_id"] is not None:
+                offer("offer_drink", f"set aside the {name} for my companion")
             if not vessel.get("has_lid") or not vessel.get("lid_closed"):
                 offer("sip_drink", f"sipped {name} from {item['name']}")
             for station in stations:
@@ -265,6 +270,7 @@ def apply_drink_action(
         raise ValueError("This item is not a reusable drink vessel")
     drink = vessel.get("drink") or {}
     if action.action == "prepare_drink":
+        item["state"].pop("recipient_action", None)
         facts = RECIPES[action.recipe]
         vessel["drink"] = {
             "recipe": action.recipe, "name": facts["name"],
@@ -275,6 +281,8 @@ def apply_drink_action(
         vessel["clean"] = False
         if station is not None and action.recipe != "water":
             station["state"]["home_drink_station"]["supplies"][action.recipe] -= 1
+    elif action.action == "offer_drink":
+        drink["handoff"] = "offered"
     elif action.action == "sip_drink":
         drink["amount_ml"] = max(0, drink["amount_ml"] - 75)
         vessel["drink"] = drink if drink["amount_ml"] else None

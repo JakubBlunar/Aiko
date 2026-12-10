@@ -20,6 +20,7 @@ import { streamRepinSignature } from "./streamRepin";
 import { ToolActivityStrip } from "./ToolActivityStrip";
 import { VoiceStrip } from "./VoiceStrip";
 import { Walkthrough } from "./Walkthrough";
+import { SharedTable } from "./SharedTable";
 
 interface ChatViewProps {
   send: (cmd: WsClientCommand) => void;
@@ -572,6 +573,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
           component returns null otherwise so the chat layout stays
           unchanged when nothing is running. */}
       <WorkStatusStrip />
+      <SharedTable />
       <Walkthrough key={sessionKey} session={sessionKey} connected={connectionStatus === "connected"}
         talking={turnInProgress} lastMessage={messages.at(-1)?.backendId} />
 

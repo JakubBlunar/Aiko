@@ -50,7 +50,8 @@ class AvailableHomeActionsTool:
             description=(
                 "Read the supported household actions and exact live tokens, including making "
                 "tea, coffee, hot chocolate, water or juice, sipping, reheating, emptying and "
-                "washing reusable vessels. Synchronous, read-only. Use when choosing a home "
+                "washing reusable vessels, offering a drink or gifting a saved drawing. "
+                "Synchronous, read-only. Use when choosing a home "
                 "activity, brushing teeth/hair, washing your face, showering or "
                 "starting/ending a bath, opening a parcel, finding something in a box, "
                 "reading a card, arranging decorations or marking a passage. "
@@ -97,7 +98,9 @@ class PerformHomeActionTool:
                 "strokes; the app renders these locally, with no image-generation model. "
                 "Boxes, cards, bookmarks and decorations use these same tokens. "
                 "Choose walk_to_action to go to its spot as part of the action. "
-                "Effects and receipt are saved together. "
+                "For a drink you're making for the other person, set for_user=true on "
+                "prepare_drink. offer_drink or offer_gift leaves an existing item for "
+                "them to take. Only they can take it. Effects and receipt are saved together. "
                 "Stale actions fail: inspect available actions again. already_applied means "
                 "the original action was recovered, not another completed experience. "
                 "A posture/activity change alone does not prepare or consume a drink."
@@ -105,6 +108,7 @@ class PerformHomeActionTool:
             parameters={"type": "object", "properties": {
                 "token": {"type": "string", "minLength": 64, "maxLength": 64},
                 "walk_to_action": {"type": "boolean"},
+                "for_user": {"type": "boolean"},
                 "drawing": {"type": "object", "properties": {
                     "title": {"type": "string", "minLength": 2, "maxLength": 80},
                     "note": {"type": "string", "maxLength": 240},
@@ -130,6 +134,7 @@ class PerformHomeActionTool:
             receipt = store.perform_home_action(
                 arguments.get("token"), drawing=arguments.get("drawing"),
                 relocate=arguments.get("walk_to_action") is True,
+                for_user=arguments.get("for_user") is True,
             )
         except ValueError as exc:
             raise ToolError(str(exc)) from exc

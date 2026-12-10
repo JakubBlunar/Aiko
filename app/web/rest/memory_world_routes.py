@@ -1067,6 +1067,32 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         return JSONResponse({**store.home_household_snapshot(),
                              "actions": store.available_home_actions()["actions"]})
 
+    @app.get("/api/world/gifts/{key}/drawing.svg")
+    def get_shared_drawing(key: str) -> Response:
+        from app.core.world.home_sketches import render_sketch_svg
+
+        store = session.world_store
+        art = store.gift_drawing(key) if store else None
+        if not art:
+            raise HTTPException(404, "Gift unavailable")
+        return Response(render_sketch_svg(art), media_type="image/svg+xml", headers={
+            "Content-Security-Policy": "default-src 'none'", "Cache-Control": "no-store",
+        })
+
+    @app.post("/api/world/receive")
+    def respond_to_offer(payload: dict[str, Any]) -> JSONResponse:
+        store = session.world_store
+        if store is None:
+            raise HTTPException(503, "world unavailable")
+        try:
+            receipt = store.respond_to_offer(payload.get("verb"), payload.get("token"))
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        snapshot = store.snapshot()
+        if not receipt.get("already_applied"):
+            session._notify_world({"snapshot": snapshot})
+        return JSONResponse({**snapshot, "enabled": True})
+
     @app.post("/api/world/home/action")
     def perform_home_household_action(payload: dict[str, Any]) -> JSONResponse:
         store = session.world_store

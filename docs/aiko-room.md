@@ -69,6 +69,24 @@ for the next season. Startup and household maintenance reconcile the calendar.
 
 ## Household drinks and shared actions
 
+Open **On the table** in chat to take an available cup, open its lid, sip
+75 ml, finish the rest or give it back. Aiko can reserve a new drink with
+`for_user` or set aside an existing one with `offer_drink`. An unreserved
+drink set down in the current scene can also be taken. Offering or taking
+doesn't consume anything. While reserved or in your hands the vessel stays
+anchored to that spot and is unavailable for Aiko's own household actions.
+Your last sip leaves an empty, washable vessel. The room records who drank
+and how much without moving Aiko or inferring that you enjoyed it.
+
+Aiko can choose `offer_gift` during conversation or idle time to leave a
+copy of a saved sketch. **Take gift** keeps that revision under **Settings →
+World → Home shop**, where it can be downloaded. **No thanks** dismisses the
+offer. The original drawing stays in her book. A revision already offered
+doesn't reappear and only one gift can be pending. A whole-room reset clears
+the collection. Neither opening the table nor merely saying thanks accepts
+an offer. Actions use state-bound tokens, survive a restart and sync across
+windows without an extra model call.
+
 Chat and idle life share `available_home_actions` and `perform_home_action`.
 Availability comes from current world objects, supplies, equipment, and scene.
 The read tool returns exact action tokens, target items, required locations,

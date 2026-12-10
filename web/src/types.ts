@@ -2299,6 +2299,8 @@ export interface WorldItem {
   created_at: string;
   updated_at: string;
   home_drink?: {
+    handoff?: "offered" | "held" | "returned" | null;
+    choices?: Partial<Record<"take" | "return" | "open" | "sip" | "finish", string>>;
     recipe: string | null;
     name: string | null;
     remaining_ml: number;
@@ -2328,7 +2330,16 @@ export interface WorldState {
   updated_at: string;
 }
 
+export interface SharedGift {
+  id: string;
+  title: string;
+  status: "offered" | "kept";
+  at: string;
+  answered_at?: string;
+}
+
 export interface WorldSnapshot {
+  shared_gifts?: SharedGift[];
   state: WorldState;
   scenes: WorldScene[];
   locations: WorldLocation[];
@@ -2372,6 +2383,7 @@ export type WorldPatch =
   | { deleted_scene_id: number }
   | {
       snapshot: {
+        shared_gifts?: SharedGift[];
         state: WorldState;
         locations: WorldLocation[];
         items: WorldItem[];

@@ -18,6 +18,7 @@ import { Section } from "./SettingsSection";
 import { WorldSceneBar } from "./WorldSceneBar";
 import { WorldIdleLife } from "./WorldIdleLife";
 import { WorldHousehold } from "./WorldHousehold";
+import { SharedTable } from "../chat/SharedTable";
 import { ApartmentPanel } from "./world/ApartmentPanel";
 import { SettingsSections } from "./SettingsSections";
 import { WorldItemRow as ItemRow } from "./world/WorldItemRow";
@@ -547,7 +548,7 @@ export function WorldTab({
           </div>
         ) : null}
       </Section></>) },
-        { id: "home", label: "Home shop", content: (<WorldHousehold world={world} />) },
+        { id: "home", label: "Home shop", content: (<><SharedTable collection /><WorldHousehold world={world} /></>) },
         { id: "apartment", label: "Apartment", content: (<ApartmentPanel world={world} />) },
         { id: "rhythm", label: "Rhythm", content: (<>{companion ? <><Section title="Sleep rhythm">
           <p className="text-[11px] text-ink-100/50">

@@ -14,6 +14,9 @@ from app.core.world.apartment_placement import PLACEMENT_ACTIONS, apply_placemen
 from app.core.world.idle_life_trace import current_run, item_changes
 from app.core.world.home_drinks import RECIPES, apply_drink_action, drink_actions
 from app.core.world.home_prints import PRINT_ACTIONS, apply_print_action, print_actions
+from app.core.world.shared_table import (
+    COPY, GIFTS, SharedTableMixin, gift_actions, reserved, save_offer,
+)
 from app.core.world.home_routines import ROUTINE_ACTIONS, apply_routine_action, routine_actions
 from app.core.world.home_belongings import (
     LIFECYCLE_ACTIONS, PRODUCTS, active_item, apply_lifecycle_action, lifecycle_actions,
@@ -24,6 +27,7 @@ from app.core.world.home_sketches import (
 
 
 def _actions(items, locations, room, at, conn):
+    items = [item for item in items if not reserved(item)]
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
     return (drink_actions(active, locations, room, at)
@@ -33,7 +37,8 @@ def _actions(items, locations, room, at, conn):
             + box_actions(conn, items, locations, room, at)
             + placement_actions(active, locations, room, at)
             + sketch_actions(items, locations, room, at)
-            + print_actions(active, locations, room, at))
+            + print_actions(active, locations, room, at)
+            + gift_actions(conn, active, locations, room))
 
 RECEIPTS_KEY = "home_actions.receipts.v1"
 WATERING_KEY = "home_actions.watering.v1"
@@ -49,7 +54,7 @@ def save_receipts(conn, key, receipts, at):
     )
 
 
-class HomeActionsMixin:
+class HomeActionsMixin(SharedTableMixin):
     def home_action_receipt(self, token):
         row = self._get_conn().execute("SELECT value FROM kv_meta WHERE key=?",
                                       (RECEIPTS_KEY,)).fetchone()
@@ -88,6 +93,8 @@ class HomeActionsMixin:
             "capabilities": (
                 "Reusable vessels: prepare tea, coffee, hot chocolate, water or juice; "
                 "sip, empty, wash, reheat compatible drinks, open/close an actual lid. "
+                "offer_drink sets a filled cup aside for your companion. offer_gift leaves "
+                "a copy of your saved drawing for them. Only they can accept or decline. "
                 "Recipes require stored supplies and equipment. Temperature changes "
                 "with elapsed simulated indoor time; insulation slows that change. "
                 "Actions are small synchronous simulated steps. Move to the named "
@@ -131,6 +138,7 @@ class HomeActionsMixin:
         self, token: str, *, now: datetime | None = None,
         autonomous: bool = False, admit: Callable[[], bool] | None = None,
         relocate: bool = False, drawing: dict[str, Any] | None = None,
+        for_user: bool = False,
     ) -> dict[str, Any]:
         if not isinstance(token, str) or len(token) != 64:
             raise ValueError("Choose an exact token from available_home_actions")
@@ -145,6 +153,8 @@ class HomeActionsMixin:
                 receipts = json.loads(saved[0]) if saved else []
                 prior = next((entry for entry in receipts if entry["token"] == token), None)
                 if prior is not None:
+                    if prior.get("actor") == "user" or bool(prior.get("for_user")) != for_user:
+                        raise ValueError("This token already belongs to a different action")
                     if (parsed_drawing is not None
                             and prior.get("drawing_sha256") != drawing_hash(parsed_drawing)):
                         raise ValueError("This token already saved different drawing data")
@@ -164,13 +174,18 @@ class HomeActionsMixin:
                 if not (autonomous or relocate) and room.get("location_id") != action.location_id:
                     raise ValueError("Move to the action's location first")
                 target = next(item for item in items if item["id"] == action.item_id)
+                if for_user and (action.action != "prepare_drink" or target["location_id"] is None):
+                    raise ValueError("Prepare their drink in a vessel set down at the station")
                 if target["location_id"] not in (None, action.location_id):
                     raise ValueError("Bring the target item to the action's location first")
                 additions = []
                 if parsed_drawing is not None and action.action not in SKETCH_ACTIONS:
                     raise ValueError("This action does not accept drawing data")
                 details = {}
-                if action.action in BOX_ACTIONS:
+                if action.action == "offer_gift":
+                    details = save_offer(conn, action, target, at)
+                    changes = []
+                elif action.action in BOX_ACTIONS:
                     changes, details = apply_box_action(
                         conn, action, {item["id"]: item for item in items}, at,
                     )
@@ -192,6 +207,9 @@ class HomeActionsMixin:
                     apply_action = (apply_routine_action if action.action in ROUTINE_ACTIONS
                                     else apply_drink_action)
                     changes = apply_action(action, {item["id"]: item for item in items}, at)
+                if for_user:
+                    changes[0]["state"]["home_vessel"]["drink"]["handoff"] = "offered"
+                    details["for_user"] = True
                 end_location = action.location_id
                 if action.action in {"set_out_pencils", "arrange_decoration", "display_belonging"}:
                     end_location = changes[0]["location_id"]
@@ -249,7 +267,8 @@ class HomeActionsMixin:
                     created_ids.append(cursor.lastrowid)
                 receipt = {
                     **details,
-                    "token": token, "action": action.action, "summary": action.summary,
+                    "token": token, "action": action.action,
+                    "summary": action.summary + (" for my companion" if for_user else ""),
                     "item_id": action.item_id, "location_id": action.location_id,
                     "at": at.isoformat(), "mode": "simulated_home_action",
                     "changed_item_ids": [item["id"] for item in changes],
@@ -343,6 +362,7 @@ class HomeActionsMixin:
         from app.core.world.home_lifecycle_mixin import LIFECYCLE_SEED_KEY
         from app.core.world.home_sketchbook_mixin import PRINT_SEED_KEY, SKETCH_SEED_KEY
 
+        conn.execute("DELETE FROM kv_meta WHERE key=? OR key GLOB ?", (GIFTS, COPY + "*"))
         conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?,?)",
                      (SEED_KEY, RECEIPTS_KEY, WATERING_KEY, BATHROOM_SEED_KEY, LIFECYCLE_SEED_KEY,
                       SKETCH_SEED_KEY, PRINT_SEED_KEY))

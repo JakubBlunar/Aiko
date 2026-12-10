@@ -36,6 +36,7 @@ export const useWorldStore = create<WorldSlice>()((set) => ({
               locations: patch.snapshot.locations,
               items: patch.snapshot.items,
               scenes: patch.snapshot.scenes ?? [],
+              shared_gifts: patch.snapshot.shared_gifts,
               enabled: true,
             },
           };
@@ -49,6 +50,7 @@ export const useWorldStore = create<WorldSlice>()((set) => ({
             locations: patch.snapshot.locations,
             items: patch.snapshot.items,
             scenes: patch.snapshot.scenes ?? current.scenes ?? [],
+            shared_gifts: patch.snapshot.shared_gifts ?? current.shared_gifts,
             enabled: true,
           },
         };

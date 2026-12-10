@@ -61,6 +61,7 @@ from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.clock_reading import check_clock
 from app.core.conversation.shared_game import shared_game
 from app.core.conversation.action_status import GardenReceipt, garden_status
+from app.core.conversation.handoff_status import handoff_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
 from app.core.conversation.lookup_request import (
@@ -4036,6 +4037,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_kind = "media_completion"
         prior_assistant = (history_msgs[-1].content if history_msgs and
                            history_msgs[-1].role == "assistant" else "")
+        if world_block and not practical.guidance and not pursuit_guidance:
+            practical = handoff_status(user_text, self._db)
+            practical_kind = "handoff_status"
         if world_block and not practical.guidance and not pursuit_guidance:
             practical = garden_status(user_text, self._db, session_key, current_user_message_id)
             practical_kind = "garden_status"
