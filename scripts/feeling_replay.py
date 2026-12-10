@@ -176,6 +176,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     with (TemporaryDirectory(prefix="feelings-", dir=scratch) as temp, requests.Session() as http,
           timephrase.scoped_now(lambda: NOW)):
+        http.trust_env = False
         client = LoopbackPolicyClient(OllamaSettings(BASE, chat_model=MODEL, context_window=8192),
                                      BASE, http)
         require_local_model(http, BASE, MODEL)
