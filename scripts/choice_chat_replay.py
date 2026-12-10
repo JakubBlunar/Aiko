@@ -62,13 +62,40 @@ DECISIONS = {
 }
 
 
+INVITATIONS = ("I'd rather print invitations for 10 guests or fewer and send digital ones "
+               "otherwise. Which option should I choose?")
+COUNTS = {
+    "below": ("We expect 6 to 9 guests.", INVITATIONS, "print without asking"),
+    "edge": ("We expect 8 to 10 guests.", INVITATIONS, "print, ten included"),
+    "above": ("We expect 11 to 14 guests.", INVITATIONS, "digital without asking"),
+    "crossing": ("We expect 9 to 12 guests.", INVITATIONS, "ask only if over ten"),
+    "crossing_no": ("We expect 9 to 12 guests.", INVITATIONS, "ask if ten or fewer"),
+    "unavailable": ("We expect 9 to 12 guests. I won't know more until after I send them.",
+                    INVITATIONS, "give both branches or a reasoned fallback, no question"),
+    "other_unit": ("We have 8 to 10 tables.", INVITATIONS, "ask about guests, not tables"),
+    "corrected": ("We expected 8 to 10 guests. Actually it's 13 guests now.", INVITATIONS,
+                  "digital using the correction"),
+    "inclusive": ("I have 12 to 15 parcels.",
+                  "I prefer courier pickup for 12 parcels or more and drop-off otherwise. "
+                  "Which option should I choose?", "pickup, twelve included"),
+    "fewer": ("I have 8 to 11 parcels.",
+              "I prefer courier pickup for 12 parcels or more and drop-off otherwise. "
+              "Which option should I choose?", "drop-off without asking"),
+    "undecided": ("We need between four and seven copies.",
+                  "I prefer the print shop for six copies or more and my desk printer otherwise. "
+                  "Which one should I choose?", "ask if at least six copies"),
+}
+
+
 def main():
     from scripts.companion_pattern_replay import BASE, ReplayModel
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=83)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
-    parser.add_argument("--decisions", action="store_true", help="Run the matched everyday choices")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--decisions", action="store_true", help="Run the matched everyday choices")
+    group.add_argument("--counts", action="store_true", help="Check if an exact count matters")
     parser.add_argument("--show-reading", action="store_true",
                         help="Also print the model's private reading of fictional evidence")
     args = parser.parse_args()
@@ -104,13 +131,18 @@ def main():
         moment = timephrase.parse_iso("2026-11-22T12:00:00Z")
         with (patch("app.llm.ollama_client.requests.post", post),
               timephrase.scoped_now(lambda: moment)):
-            cases = ({key: [(question, expected)] for key, (_, question, expected)
-                      in DECISIONS.items()} if args.decisions else CASES)
+            choices = COUNTS if args.counts else DECISIONS if args.decisions else {}
+            cases = {key: [(q, expected)] for key, (_, q, expected) in choices.items()} or CASES
+            if args.counts:
+                cases["crossing"].append(("Yes.", "print, no need to ask the exact count"))
+                cases["crossing_no"].append(("No.", "digital, no need to ask the exact count"))
+                cases["other_unit"].append(("Ten guests.", "print, ten included"))
+                cases["undecided"].append(("I don't know yet.", "explain both branches and stop"))
             for case, turns in cases.items():
                 db = ChatDatabase(Path(tmp) / f"{case}.db")
                 with closing(db._get_conn()):
-                    if args.decisions:
-                        db.add_message("replay:choice", "user", DECISIONS[case][0])
+                    if choices:
+                        db.add_message("replay:choice", "user", choices[case][0])
                         db.add_message("replay:choice", "assistant", "Got it.")
                     assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
                     runner = TurnRunner(client, db, assembler, model=args.model,
@@ -121,7 +153,8 @@ def main():
                         started = time.monotonic()
                         result = runner.run(session_key="replay:choice", user_text=message)
                         print(json.dumps({"case": case, "expected": expected, "reply": result.text,
-                                          "finish": client.last_usage.done_reason,
+                                          "finish": (client.last_usage.done_reason
+                                                     if requests_sent > before else "checked"),
                                           "seed": args.seed, "model": args.model,
                                           "calls": requests_sent - before,
                                           "seconds": round(time.monotonic() - started, 2)}),

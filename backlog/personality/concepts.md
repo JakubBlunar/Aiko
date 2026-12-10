@@ -1167,6 +1167,23 @@ still described 6:10 as before six, so the sole qualifying time in the delivered
 reply comes from a checked clock comparison and a citation to the actual bound.
 Real conversations and broader constraint types remain open.
 
+**Count cutoffs, 10 December.** If the whole reported range points to one
+option, an exact count buys nothing. Earlier replies mixed the two options,
+guessed guests per table, or asked for a number even when the lower endpoint
+already met an inclusive minimum. A prompt-only trial put the boundary on
+the wrong side. When the range straddled the cutoff, a later trial treated
+“yes” to “ten or fewer” as exactly ten.
+
+Run `python -m scripts.choice_chat_replay --counts --seed 83` and repeat with
+97. The local Qwen 3.5 9B replay covers 11 fictional histories and 15 turns
+per seed. With greedy decoding and the same 300-token ceiling, six settled
+choices went through ordinary generation. Nine checked turns asked about
+the relevant boundary, used the answer or kept both branches open. Both
+runs respected inclusive limits, an updated count, different units and
+an unavailable answer. The six earlier `--decisions` controls still used
+one call each. These checks cover simple two-way rules in adjacent turns.
+Broader phrasing, less explicit trade-offs and ordinary use remain open.
+
 ## L55. Evaluate reasoning independently of eloquence
 
 **Status: Partial.**

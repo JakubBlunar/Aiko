@@ -1,9 +1,114 @@
-"""Clock arithmetic for a choice with a stated by-time and two same-period readings."""
+"""Small comparisons for choices with an explicit requirement."""
 import re
 from dataclasses import dataclass
 
+from app.core.conversation.practical_answer import PracticalAnswer
+
 
 _HOURS = "one two three four five six seven eight nine ten eleven twelve".split()
+_COUNTS = {word: n for n, word in enumerate(["zero", *_HOURS])}
+_COUNTS.update({"twenty": 20, "fifty": 50, "a hundred": 100})
+_NUMBER = r"(?:\d{1,6}|" + "|".join(_COUNTS) + ")"
+COUNT_CUTOFF = re.compile(
+    rf"\b(?P<limit>{_NUMBER}) (?P<unit>[a-z]+s) or (?P<side>fewer|more)\b", re.I)
+_RULE = re.compile(
+    r"(?:(?P<count>[^.!?]+)[.!]\s+)?I(?: prefer|(?: would|['’]d) (?:prefer|rather|choose)) "
+    rf"(?P<yes>[\w -]+?) for (?P<cutoff>{COUNT_CUTOFF.pattern}) "
+    r"and (?P<no>[\w -]+?) otherwise[.!] Which (?:option|one) "
+    r"(?:should I|would you) (?:choose|pick|use)\?", re.I)
+_REPORT = re.compile(
+    rf"(?:(?:i|we) (?:have|expect|need)|there are|it['’]s|(?:i|we)['’]re expecting) "
+    rf"(?:between (?P<start>{_NUMBER}) and |(?P<low>{_NUMBER})(?: to |[-–]))?"
+    rf"(?P<high>{_NUMBER}) (?P<unit>[a-z]+s)(?: now)?[.!]?", re.I)
+
+
+def _quantity(text):
+    return int(text) if text.isdecimal() else _COUNTS[text.casefold()]
+
+
+def _address(option):
+    return re.sub(r"\bmy\b", "your", option, flags=re.I)
+
+
+def _conditional_choice(rule):
+    return PracticalAnswer(
+        "The count is unresolved. Keep both choices open.",
+        f"For {rule['cutoff']}, {_address(rule['yes'])}. Otherwise, {_address(rule['no'])}.")
+
+
+def check_count_choice(choice, previous, prior_assistant=""):
+    """Spend a question only if the stated range can change the recommendation."""
+    if not choice:
+        return PracticalAnswer()
+    answer = re.fullmatch(
+        rf"(?P<side>yes|no|I don['’]t know(?: yet)?|not sure)|"
+        rf"(?P<number>{_NUMBER})(?: (?P<unit>[a-z]+s))?", choice.strip().rstrip(".!"), re.I)
+    request = previous if answer else choice
+    if not request or not COUNT_CUTOFF.search(request):
+        return PracticalAnswer()
+    # A later qualification or a second requirement can change the choice.
+    rule = _RULE.fullmatch(request.strip())
+    if not rule or re.search(r"\b(?:if|unless|except|not|but|only)\b", request, re.I):
+        return PracticalAnswer()
+    if any(re.search(r"\b(?:me|mine|your|you|our|us|we|i)\b", rule[k], re.I)
+           for k in ("yes", "no")):
+        return PracticalAnswer()
+    unit, side = rule["unit"], rule["side"]
+    limit = _quantity(rule["limit"])
+    split = f"Are there {limit} {unit} or {side}?"
+    fewer = side.casefold() == "fewer"
+    if answer:
+        # A yes/no resolves the side, not the exact count. Never bind a
+        # short answer to a different or intervening question.
+        if prior_assistant.strip() != split:
+            return PracticalAnswer()
+        if answer["number"]:
+            if answer["unit"] and answer["unit"].casefold() != unit.casefold():
+                return PracticalAnswer()
+            number = _quantity(answer["number"])
+            meets = number <= limit if fewer else number >= limit
+        elif answer["side"].lower() in ("yes", "no"):
+            meets = answer["side"].lower() == "yes"
+        else:
+            return _conditional_choice(rule)
+        pick = _address(rule["yes"] if meets else rule["no"])
+        return PracticalAnswer("Use the answered cutoff.", f"{pick[0].upper()}{pick[1:]}, then.")
+    if rule["yes"].casefold() == rule["no"].casefold():
+        return PracticalAnswer(f"Both branches select '{rule['yes']}'. No count is needed.")
+    source = (rule["count"] or previous).strip()
+    correction = re.fullmatch(r"[^.!?]+[.!]\s+actually,?\s+(.+)", source, re.I)
+    if correction:
+        source = correction[1]
+    unavailable = re.fullmatch(
+        r"([^.!?]+)[.!]\s+(?:I|we) (?:won['’]t|will not|can['’]t) know "
+        r"(?:more|for sure|the (?:exact|final) count)(?: until [^.!?]+)?[.!]?", source, re.I)
+    if unavailable:
+        source = unavailable[1]
+    count = _REPORT.fullmatch(source)
+    if not count:
+        return PracticalAnswer()
+    if count["unit"].casefold() != unit.casefold():
+        if unavailable or correction:
+            return PracticalAnswer()
+        return PracticalAnswer("Don't infer the required count from another unit.", split)
+    high = _quantity(count["high"])
+    low = _quantity(count["start"] or count["low"] or count["high"])
+    if low > high:
+        return PracticalAnswer()
+    if fewer:
+        meets, misses = high <= limit, low > limit
+    else:
+        meets, misses = low >= limit, high < limit
+    if not (meets or misses):
+        if unavailable:
+            return _conditional_choice(rule)
+        return PracticalAnswer("Only which side of the cutoff applies is missing.", split)
+    pick = rule["yes"] if meets else rule["no"]
+    return PracticalAnswer(
+        f"For the entire reported count ({source}), their rule '{rule['cutoff']}' "
+        f"selects '{pick}'. Recommend that option in one sentence. No question.")
+
+
 _READING = re.compile(r"(?<![\w:])(?:[01]?\d|2[0-3]):[0-5]\d(?![\w:])")
 _BOUND = re.compile(
     r"\bby\s+(?:(half past)\s+)?(" + _READING.pattern + "|" + "|".join(_HOURS) + r")\b", re.I,

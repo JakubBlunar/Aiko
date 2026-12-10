@@ -2,6 +2,7 @@
 
 import re
 
+from app.core.conversation.choice_evidence import COUNT_CUTOFF
 from app.core.conversation.conversation_link import (
     CONNECTION_GUIDANCE, REPORT_CONTRACT, asks_for_connection,
 )
@@ -545,12 +546,14 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
             "advise preserving it first. If they have not answered, the entire response is "
             "[[clarify:restore_copy]]. Ask before giving instructions."
         )
-    threshold = re.search(r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|"
-                          r"twenty|fifty|a hundred) ([a-z]+s) or (?:fewer|more)\b", user_text, re.I)
-    if advice and threshold:
-        return (f"The user's exact cutoff is '{threshold[0]}'. Check whether the actual count "
-                f"is already known. If it is missing, ask only: How many {threshold[1]} are there? "
-                "Then wait for the answer. If it is known, apply the user's exact cutoff.")
+    if advice and (threshold := COUNT_CUTOFF.search(unquoted_text(user_text))):
+        unit = threshold["unit"]
+        return (f"Apply '{threshold[0]}' to the whole count of {unit}. Use the speaker's "
+                "latest figure in that unit. Compare both ends of a range. If both imply "
+                "the same choice, recommend it now. If the choice changes, ask only which "
+                "side applies. If they cannot know in time, give conditional advice instead. "
+                f"Never guess a conversion. If no count is given, ask only: How many {unit} "
+                "are there?")
     single_question = user_text.count("?") == 1 and user_text.rstrip().endswith("?")
     if (single_question and _PERSONAL_PICK.search(user_text)
             and _CREATIVE_MATERIAL.search(user_text)):

@@ -58,6 +58,7 @@ from app.core.conversation.missing_clue import check_missing_clue
 from app.core.conversation.group_options import check_group_options
 from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
 from app.core.conversation.outcome_comparison import check_outcomes
+from app.core.conversation.choice_evidence import check_count_choice
 from app.core.conversation.clock_reading import check_clock
 from app.core.conversation.shared_game import shared_game
 from app.core.conversation.action_status import GardenReceipt, garden_status
@@ -4052,6 +4053,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance and not pursuit_guidance:
             practical = shared_game(user_text, prior_assistant, self._db)
             practical_kind = "shared_game"
+        if not practical.guidance and not pursuit_guidance:
+            practical = check_count_choice(user_text, previous_user, prior_assistant)
+            practical_kind = "count_choice"
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
                                    or immediate_view(user_text, prior_assistant)

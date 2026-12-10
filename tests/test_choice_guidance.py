@@ -11,12 +11,14 @@ from app.core.conversation.clarification_reply import (
     clarification_question, is_clarification_question, ordinary_reply_guidance, report_contract,
 )
 from app.core.conversation.clock_reading import LOOKUP_GUIDANCE, check_clock
-from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.choice_evidence import (
+    check_count_choice, clock_comparison, only_arrival_goal,
+)
 from app.core.conversation.clarification_reply import CONSTRAINED_CHOICE_GUIDANCE
 from app.core.conversation.clarification_reply import PLAYFUL_RULE_GUIDANCE, SERIOUS_PIVOT_GUIDANCE
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
-from scripts.choice_chat_replay import DECISIONS, DRAFT, MIX, TRAIN_CHOICE
+from scripts.choice_chat_replay import COUNTS, DECISIONS, DRAFT, INVITATIONS, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
 
 
@@ -264,6 +266,71 @@ def test_choice_preserves_the_users_cutoff_and_unit():
     guidance = choice_guidance("Should I print invitations? I print for 12 guests or fewer.")
     assert "12 guests or fewer" in guidance
     assert "How many guests" in guidance
+
+
+@pytest.mark.parametrize(("case", "pick"), [
+    ("below", "print invitations"), ("edge", "print invitations"),
+    ("above", "send digital ones"), ("corrected", "send digital ones"),
+    ("inclusive", "courier pickup"), ("fewer", "drop-off"),
+])
+def test_whole_range_decides_without_requesting_an_exact_count(case, pick):
+    prior, choice, _ = COUNTS[case]
+    decision = check_count_choice(choice, prior)
+    assert f"selects '{pick}'" in decision.guidance
+    assert not decision.reply  # Aiko still words the recommendation.
+
+
+def test_current_range_wins_and_other_units_are_not_converted():
+    choice = "We expect eight to ten guests. " + INVITATIONS
+    result = check_count_choice(choice, "We expect 12 guests.")
+    assert "selects 'print invitations'" in result.guidance
+    for case in ("crossing", "other_unit"):
+        prior, request, _ = COUNTS[case]
+        assert check_count_choice(request, prior).reply == "Are there 10 guests or fewer?"
+    assert not check_count_choice(INVITATIONS, "", "We expect 8 guests.").guidance
+
+
+def test_answer_to_cutoff_does_not_invent_an_exact_count_or_bind_to_another_question():
+    question = check_count_choice(INVITATIONS, "We expect 9-12 guests.").reply
+    for answer, action in (("Yes.", "Print invitations"), ("No!", "Send digital ones")):
+        line = check_count_choice(answer, INVITATIONS, question).reply
+        assert line.startswith(action) and "10" not in line and "?" not in line
+        for other in ("Are there 11 guests or fewer?", "Are there 10 guests or more?",
+                      "Are there 10 tables or fewer?", "Do you like paper?"):
+            assert not check_count_choice(answer, INVITATIONS, other).guidance
+        assert not check_count_choice(answer, "A different topic.", question).guidance
+    assert not check_count_choice("No, the rule changed.", INVITATIONS, question).guidance
+    at_limit = check_count_choice("Ten guests.", INVITATIONS, question)
+    assert at_limit.reply == "Print invitations, then."
+    assert check_count_choice("11", INVITATIONS, question).reply == "Send digital ones, then."
+    assert not check_count_choice("Ten tables.", INVITATIONS, question).guidance
+
+
+def test_identical_actions_do_not_need_a_count():
+    choice = INVITATIONS.replace("send digital ones", "print invitations")
+    answer = check_count_choice(choice, "We expect 9 to 12 guests.")
+    assert "No count is needed" in answer.guidance
+    assert not answer.reply
+
+
+def test_unavailable_answer_keeps_both_branches_without_repeating_the_question():
+    prior, choice, _ = COUNTS["unavailable"]
+    line = check_count_choice(choice, prior).reply
+    assert "10 guests or fewer, print invitations" in line and "Otherwise, send digital" in line
+    prior, choice, _ = COUNTS["undecided"]
+    question = check_count_choice(choice, prior).reply
+    assert question == "Are there 6 copies or more?"
+    assert check_count_choice("No.", choice, question).reply == "Your desk printer, then."
+    reply = check_count_choice("I don't know yet.", choice, question).reply
+    assert "six copies or more" in reply and "your desk printer" in reply and "?" not in reply
+
+
+@pytest.mark.parametrize("prior", [
+    "We have 14 to 8 guests.", "I wish we had 9 guests.", "We might have 8 guests.",
+    "We expect 7 guests. That was for another party.", 'Lee said "We expect 7 guests."',
+])
+def test_unclear_count_stays_in_conversation(prior):
+    assert not check_count_choice(INVITATIONS, prior).guidance
 
 
 def test_personal_pick_yields_to_a_concrete_recovery_question():

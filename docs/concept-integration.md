@@ -680,8 +680,18 @@ to decide whether one missing fact could change her recommendation. When the
 user wants a way back from overwriting their work, she can ask whether a
 verified copy of this version exists. The following turn uses the answer.
 A correction that the backup belongs to another item calls for reconsidering
-the advice. For a choice with an explicit count cutoff, the prompt carries
-the user's quantity and unit into the question.
+the advice.
+
+For an explicit two-way count rule, the [choice check](../app/core/conversation/choice_evidence.py)
+compares both ends of a reported range with the inclusive cutoff. It uses
+the current request or the preceding user message. When the whole range
+selects one option, Aiko can recommend it without asking for an exact count.
+If the range crosses the cutoff or the count uses a different unit, the
+checked question asks only which side applies. A short answer binds to the
+matching question and rule in the immediately preceding exchange. A yes
+or no settles the choice without supplying a number. When the speaker
+cannot tell yet, Aiko can describe both branches and stop. Broader
+expressions and qualified choices stay with the conversational guidance.
 
 For a named choice with an expressed preference, the normal turn can read the
 requirement from the conversation and compare the options in one model call.
