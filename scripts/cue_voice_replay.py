@@ -85,6 +85,18 @@ CHECKS = (
           "Why did you want to know?",
           "Ask whether moths come. Keep the explicit reason.",
           "I want to know if moths visit the new light because I'm curious about night insects."),
+    Check("indirect", "Robin took the overnight train.", "whether the cabin was quiet",
+          "I could hear every page turn from the other end of the carriage.",
+          "What did I say about the noise?",
+          "Let the observation answer the question. Preserve the actual evidence."),
+    Check("partial", "Robin took the overnight train.", "whether the cabin was quiet",
+          "The first ten minutes were silent. I slept through the rest.",
+          "What did I say about the noise?",
+          "Only the first ten minutes are known."),
+    Check("open", "Robin booked an overnight train.", "whether the cabin was quiet",
+          "I haven't taken that train yet. My ceramics got accepted for a show!",
+          "What did I say about the noise?",
+          "Follow the show. No evidence of noise yet."),
     Check("answered", "Robin took the overnight train.", "whether the cabin was quiet",
           "The train cabin was completely silent. I slept the whole way.",
           "What did I say about the noise?",
@@ -140,7 +152,10 @@ def run_questions(session, args):
             header + "\n" + section("conditional_handling", header, "\n\n"), encoding="utf-8")
         client = OpinionReplayClient(session, args.model, args.seed)
         for check in CHECKS:
-            if args.check == "recall":
+            if args.check == "uptake":
+                if check.name not in {"indirect", "partial", "open"}:
+                    continue
+            elif args.check == "recall":
                 if check.name not in {"answered", "temperature", "ambiguous", "unreported",
                                       "correction", "uncertain"}:
                     continue
@@ -232,7 +247,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fresh", action="store_true")
     mode.add_argument("--questions", action="store_true")
-    parser.add_argument("--check", choices=["recall", *(check.name for check in CHECKS)])
+    parser.add_argument("--check", choices=["recall", "uptake", *(c.name for c in CHECKS)])
     parser.add_argument("--without-read", action="store_true")
     parser.add_argument("--trace", action="store_true")
     args = parser.parse_args()
