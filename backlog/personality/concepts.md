@@ -1722,8 +1722,19 @@ received the expected checked reply. The condition stayed with the affected
 person and option, including a room, a shift and subtitles. It dropped out
 for an unaffected pair, a blocked option, confirmation and withdrawal.
 The unrelated question stayed with ordinary chat. Both replies gave seven
-days, though one unnecessarily returned to scheduling. Indirect updates
-about the condition itself and ordinary conversations remain open.
+days, though one unnecessarily returned to scheduling.
+
+**December 10, indirect updates.** On hearing that a train was cancelled,
+the guided model sometimes ruled Tao out or invented availability for
+others. The group reader now checks a report against a single live
+condition and leaves the person's answer open. In two fictional local
+Qwen 3.5 9B replays (`python -m scripts.everyday_reasoning_replay --section indirect`,
+seeds 66 and 166), all eleven linked cases per run received the expected
+checked replies. They covered a cancellation and restoration, a room,
+subtitles, unaffected groups, and later direct answers. The unrelated
+spelling control used ordinary chat. One run invented a space in Monday
+and the other drifted back to scheduling. Broader paraphrases, variety
+in standalone replies and ordinary conversation still need observation.
 
 ## L67. See what mattered across a stretch of life together
 

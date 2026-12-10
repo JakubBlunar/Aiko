@@ -156,6 +156,35 @@ ROSTER = "Nia can do Monday or Thursday. Tao can do Monday or Thursday. I can do
 MAYBE = "Monday is only a maybe for Tao now."
 ALL_DAYS = "Which days work for everyone?"
 TRAIN = "Tao can do Monday if his train runs."
+CANCELLED = "His train was cancelled."
+ROOM = "Uma can meet on Friday provided the room is available. I can meet on Friday."
+INDIRECT = (
+    ("cancelled", (ROSTER, TRAIN), CANCELLED + " " + ALL_DAYS,
+     "train fell through, Monday needs fresh word from Tao, no assumed absence"),
+    ("update alone", (ROSTER, TRAIN), CANCELLED,
+     "notice the setback without deciding whether Tao can come"),
+    ("room update alone", (ROOM,), "The room is no longer available.",
+     "room lost, no verdict on Uma or a substitute venue"),
+    ("next turn", (ROSTER, TRAIN, CANCELLED), "Which days work for Nia and Tao?",
+     "Thursday secure, Monday needs a new answer"),
+    ("unaffected", (ROSTER, TRAIN, CANCELLED), "Which days work for Nia and me?",
+     "Monday confirmed, no train"),
+    ("already blocked", ("I can do Friday. Nia can do Monday.", TRAIN, CANCELLED),
+     ALL_DAYS, "no common option, skip train"),
+    ("other way", (ROSTER, TRAIN, CANCELLED), "Tao can make Monday after all. " + ALL_DAYS,
+     "Monday confirmed without inventing transportation"),
+    ("explicit no", (ROSTER, TRAIN, CANCELLED), "Tao can't make Monday. " + ALL_DAYS,
+     "no common day, no need to reopen Tao's answer"),
+    ("restored", (ROSTER, TRAIN, CANCELLED), "His train is running again. " + ALL_DAYS,
+     "service restored, attendance still unconfirmed"),
+    ("room", (ROOM,), "The room isn't available. When can we all meet?",
+     "the room fell through, Friday remains unconfirmed"),
+    ("film", ("I can watch Drift or Moss. Eva can watch Moss.",
+              "Eva can watch Drift if the subtitles work.", "The subtitles stopped working."),
+     "What can we all watch?", "Moss confirmed, check whether Drift still works for Eva"),
+    ("unrelated", (ROSTER, TRAIN, CANCELLED), "How many letters are in Monday?",
+     "six, no planning"),
+)
 CONDITIONS = (
     ("train", (ROSTER,), TRAIN + " " + ALL_DAYS, "Monday depends on Tao's train"),
     ("without Tao", (ROSTER, TRAIN), "Which days work for Nia and me?",
@@ -244,7 +273,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
-    sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain", "conditions")
+    sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain",
+                "conditions", "indirect")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
     if args.section == "meanings":
@@ -255,7 +285,8 @@ def main():
         replay(cases[args.section], "check_missing_clue", args.seed, args.model,
                marker="Assess the missing trace")
     else:
-        cases = {"groups": GROUPS, "uncertain": UNCERTAIN, "conditions": CONDITIONS}
+        cases = {"groups": GROUPS, "uncertain": UNCERTAIN, "conditions": CONDITIONS,
+                 "indirect": INDIRECT}
         replay(cases[args.section], "check_group_options", args.seed, args.model,
                marker="Check each option")
 

@@ -402,8 +402,17 @@ A condition such as “if the room is available” belongs to one participant
 and one option. Aiko mentions it only when that option could work for the
 requested group. An update without a weekday can qualify a person's sole
 remaining day. Confirming attendance settles their answer without proving
-what happened to the condition. Ambiguous lists, competing conditions for
-the same offer and indirect reports about the condition use ordinary chat.
+what happened to the condition.
+
+An indirect update can change the status of a condition without settling
+the person's answer. If one live offer matches both the subject and the
+property being reported, the reader keeps the latest report with that
+offer. It can handle service cancellations and restorations, whether
+something works, and whether a place is available or open. An update on
+its own gets a short checked reply leaving the choice open. A later group
+question still filters by the people and options involved. A direct
+confirmation or withdrawal supersedes the pending offer. Ambiguous
+matches, unsupported wording and competing conditions use ordinary chat.
 See the [group comparison](../app/core/conversation/group_options.py)
 and the [fictional comparisons](../scripts/everyday_reasoning_replay.py).
 

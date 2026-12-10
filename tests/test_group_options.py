@@ -8,7 +8,7 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from scripts.everyday_reasoning_replay import (
-    ALL_DAYS, CONDITIONS, GROUPS, MAYBE, ROSTER, TRAIN, TRIO, UNCERTAIN,
+    ALL_DAYS, CANCELLED, CONDITIONS, GROUPS, INDIRECT, MAYBE, ROOM, ROSTER, TRAIN, TRIO, UNCERTAIN,
 )
 
 
@@ -52,13 +52,84 @@ def test_condition_scope_and_unsupported_evidence():
                    "Tao can't do Monday if the bridge closes.",
                    "Tao can do Monday if his train runs and Nia can drive.",
                    "Tao can do Monday if his train runs, otherwise Tuesday.",
-                   TRAIN + " His train was cancelled.",
                    TRAIN + " Tao can do Monday if the road is open."):
         assert not check_group_options(update + " " + ALL_DAYS, [ROSTER]).reply
-    assert not check_group_options(ALL_DAYS, ["His train was cancelled.", TRAIN, ROSTER]).reply
     reply = check_group_options("Tao can come on Monday only if I finish early. " + ALL_DAYS,
                                 [ROSTER]).reply
     assert "Tao" in reply and "“I finish early”" in reply and "Monday works" not in reply
+
+
+@pytest.mark.parametrize(("name", "expected", "absent"), [
+    ("cancelled", ("His train was cancelled", "whether Monday still works for Tao"),
+     ("Monday works", "can't", "whether his train runs")),
+    ("next turn", ("Thursday works for Nia and Tao", "cancelled", "whether Monday"),
+     ("Monday works",)),
+    ("unaffected", ("Monday works for Nia and you",), ("Tao", "train")),
+    ("already blocked", ("no confirmed day",), ("train", "whether")),
+    ("other way", ("Monday works for Nia, Tao, and you",), ("train", "whether")),
+    ("explicit no", ("no confirmed day",), ("train", "whether")),
+    ("restored", ("running again", "whether Monday still works"), ("cancelled", "Monday works")),
+    ("room", ("room isn't available", "whether Friday still works for Uma"), ("Friday works",)),
+    ("film", ("Moss works", "subtitles stopped working", "whether Drift still works for Eva"),
+     ("Drift works",)),
+])
+def test_indirect_report_changes_the_condition_not_the_answer(name, expected, absent):
+    _, history, question, _ = next(row for row in INDIRECT if row[0] == name)
+    reply = check_group_options(question, reversed(history)).reply
+    assert all(part in reply for part in expected)
+    assert not any(part in reply for part in absent)
+
+
+def test_report_requires_one_matching_live_subject_and_property():
+    for update in ("His train might be cancelled.", "Her train was cancelled.",
+                   "His train was not delayed.", "His train was cancelled last year.",
+                   "His train was cancelled but he found a ride."):
+        assert not check_group_options(update + " " + ALL_DAYS, [TRAIN, ROSTER]).reply
+    assert not check_group_options("The room is open. When can we all meet?", [ROOM]).reply
+    for history in ([TRAIN, "Nia can do Monday if his train runs.", ROSTER],
+                    ["Tao confirmed Monday.", TRAIN, ROSTER], [ROSTER], []):
+        assert not check_group_options(CANCELLED, history).guidance
+    assert not check_group_options(ALL_DAYS, [TRAIN, CANCELLED, ROSTER]).reply
+    assert not check_group_options("How many letters are in Monday?", [CANCELLED, TRAIN]).guidance
+
+
+def test_relevant_update_with_no_planning_question():
+    assert check_group_options(CANCELLED, [TRAIN, ROSTER]).reply == (
+        "I wonder if Monday still works for Tao.")
+    assert "Friday still works for Uma" in check_group_options(
+        "The room is no longer available.", [ROOM]).reply
+    assert "cancelled" in check_group_options(
+        TRAIN + " " + CANCELLED + " " + ALL_DAYS, [ROSTER]).reply
+
+
+def test_report_preserves_other_peoples_conditions_and_transfers_to_other_subjects():
+    history = ["I can do Monday if my shift ends early.", TRAIN, ROSTER]
+    reply = check_group_options(CANCELLED + " " + ALL_DAYS, history).reply
+    assert "whether your shift ends early" in reply and "still works for Tao" in reply
+    assert "whether his train runs" not in reply
+    for reason, report in (("the ferry runs", "The ferry has been canceled."),
+                           ("the studio is open", "The studio is closed.")):
+        history = [f"Tao can do Monday if {reason}.", ROSTER]
+        assert "Monday still works for Tao" in check_group_options(report, history).reply
+
+
+def test_standalone_change_and_followup_in_a_normal_turn(tmp_path):
+    db = ChatDatabase(tmp_path / "update.db")
+    persona = tmp_path / "persona.txt"
+    persona.write_text("Answer briefly.", encoding="utf-8")
+    model = MagicMock()
+    runner = TurnRunner(model, db, PromptAssembler(db, persona_path=persona), model="fixture",
+                        context_window=8192, max_tokens=200, temperature=0, filler_enabled=False)
+    for statement in (ROSTER, TRAIN):
+        db.add_message("fiction", "user", statement)
+        db.add_message("fiction", "assistant", "He could get a lift.")
+    update = runner.run("fiction", CANCELLED, on_token=lambda _: None)
+    assert update.telemetry.practical_reply_kind == "group_options"
+    assert "Monday still works for Tao" in db.get_message_row(update.assistant_message_id).content
+    followup = runner.run("fiction", "Which days work for Nia and Tao?", on_token=lambda _: None)
+    assert "Thursday works" in followup.text and "cancelled" in followup.text
+    assert "lift" not in followup.text
+    model.chat_stream.assert_not_called()
 
 
 def test_two_conditions_in_one_turn_do_not_replace_the_rest_of_the_roster():

@@ -12,7 +12,13 @@ _GUIDE = (
     "Check each option against every person included in the question. Separate confirmed "
     "availability from an offered change. Pairwise overlap alone does not give the whole "
     "group an option. Name a condition only if that person's answer could change a shared "
-    "choice. Keep it open until settled. Report other confirmed choices independently."
+    "choice. A change to that condition can change the plan without settling anyone's "
+    "availability. Report other confirmed choices independently."
+)
+_UPDATE_GUIDE = (
+    "A condition behind someone's offer has changed. Respond in one short line about that "
+    "person's still-open availability. You can wonder whether they can still make it. "
+    "Stop there. No new schedule, other people's availability, or invented alternatives."
 )
 _CONDITION = re.compile(
     r"(?P<option>.+?) (?:only if|if|provided(?: that)?|as long as) (?P<reason>[\w '’-]{3,100})")
@@ -38,11 +44,57 @@ _ASK = re.compile(
 
 
 @dataclass
+class Pending:
+    reason: str = ""
+    update: str = ""
+
+
+@dataclass
 class Choices:
     name: str
     confirmed: set[str] = field(default_factory=set)
     # A pending option may have a stated condition or just need confirmation.
-    possible: dict[str, str] = field(default_factory=dict)
+    possible: dict[str, Pending] = field(default_factory=dict)
+
+
+# Match the subject AND the property at issue. A room being open doesn't
+# establish availability, and a service being cancelled says nothing about
+# whether the person who mentioned it has another way to attend.
+_SUBJECT = r"((?:the|my|our|his|her|their|[\w'-]+'s) [\w-]+(?: [\w-]+){0,3})"
+_STATE = r"(?:is|are|was|were)(?: not|n't)? "
+_CHANGES = tuple(
+    (re.compile(_SUBJECT + " " + need, re.I), re.compile(_SUBJECT + " " + report, re.I))
+    for need, report in (
+        (r"runs?", rf"(?:{_STATE}running|(?:{_STATE}|got |has been |have been )cancell?ed|"
+                   r"won't run|didn't run)(?: again| after all)?"),
+        (r"works?", rf"(?:{_STATE}working(?: now| again)?|stopped working|doesn't work|"
+                    r"don't work|works? again)"),
+        (r"(?:is|are) available", rf"{_STATE}(?:no longer )?(?:un)?available(?: again)?"),
+        (r"(?:is|are) open", rf"{_STATE}(?:open|closed)(?: again)?"),
+    )
+)
+
+
+def _report(statement):
+    for need, pattern in _CHANGES:
+        if match := pattern.fullmatch(statement):
+            return need, match[1].casefold()
+    return None
+
+
+def _apply_report(statement, people):
+    report = _report(statement)
+    if not report:
+        return None
+    need, subject = report
+    matches = [(person, option) for person in people.values()
+               for option, pending in person.possible.items()
+               if (match := need.fullmatch(pending.reason)) and match[1].casefold() == subject]
+    if len(matches) != 1:
+        return None
+    person, option = matches[0]
+    person.possible[option].update = statement
+    return person, option
 
 
 def _options(raw, films):
@@ -68,7 +120,7 @@ def _record(statement, people, labels, films):
     change = _CHANGE.fullmatch(statement)
     row = change or _LIST.fullmatch(statement)
     if not row:
-        return False
+        return _apply_report(statement, people) is not None
     who, verb, raw = row.groups()
     if who.lower() in {"they", "she", "he", "we", "you", "everyone", "someone"}:
         return False
@@ -108,10 +160,12 @@ def _record(statement, people, labels, films):
     labels.update((i.casefold(), i) for i in items)
     if condition:
         option = items[0].casefold()
-        if person.possible.get(option) and person.possible[option] != condition["reason"]:
+        prior = person.possible.get(option)
+        if prior and prior.reason and prior.reason != condition["reason"]:
             return False  # It isn't clear whether the new requirement replaces the old one.
         person.confirmed.discard(option)
-        person.possible[option] = condition["reason"]
+        if not prior or not prior.reason:
+            person.possible[option] = Pending(condition["reason"])
     elif exclusive:
         person.confirmed = options
         person.possible.clear()
@@ -121,7 +175,7 @@ def _record(statement, people, labels, films):
         if not verb.endswith("switch to"):
             person.confirmed.difference_update(options)
         for option in options - person.confirmed:
-            person.possible.setdefault(option, "")
+            person.possible.setdefault(option, Pending())
     else:
         for option in options:
             person.possible.pop(option, None)
@@ -140,13 +194,22 @@ def _and(items):
 
 def _pending(label, option, group):
     needed = [p for p in group if option in p.possible]
-    unknown = [p.name for p in needed if not p.possible[option]]
+    unknown = [p.name for p in needed if not p.possible[option].reason]
     if len(unknown) == len(needed):
         return f"{label} could work with confirmation from {_and(unknown)}."
     lines = []
     for person in needed:
-        reason = person.possible[option]
+        pending = person.possible[option]
+        reason = pending.reason
         if not reason:
+            continue
+        if pending.update:
+            news = pending.update
+            if news.lower().startswith("my "):
+                news = "Your " + news[3:]
+            elif news.lower().startswith("our "):
+                news = f'You said “{news}”'
+            lines.append(f"{news}. I'd check whether {label} still works for {person.name}.")
             continue
         if reason.startswith("my ") and not _PERSONAL.search(reason[3:]):
             reason = "your " + reason[3:]
@@ -235,12 +298,15 @@ def _roster(offers):
 
 
 def check_group_options(text, recent_users=()):
-    if not text or "?" not in text:
+    if not text:
+        return PracticalAnswer()
+    update_only = "?" not in text
+    if update_only and not _report(text.strip().rstrip(".!").replace("’", "'")):
         return PracticalAnswer()
     clauses = _clauses(text.replace("’", "'"))
     if not clauses:
         return PracticalAnswer()
-    request = _question(clauses.pop())
+    request = (None, None) if update_only else _question(clauses.pop())
     if request is None:
         return PracticalAnswer()
     films, scope = request
@@ -251,31 +317,41 @@ def check_group_options(text, recent_users=()):
     for depth, prior in enumerate(islice(recent_users, 5), 1):
         earlier = _clauses(prior.replace("’", "'"))
         if earlier and (prior_request := _question(earlier[-1])):
-            if prior_request[0] != films:
+            if films is not None and prior_request[0] != films:
                 break
+            films = prior_request[0]
             earlier.pop()
         if not earlier:
             continue
-        if not any(_LIST.fullmatch(c) or _CHANGE.fullmatch(c) for c in earlier):
+        if not any(_LIST.fullmatch(c) or _CHANGE.fullmatch(c) or _report(c) for c in earlier):
             break
         offers = [row for c in earlier if (row := _LIST.fullmatch(c))]
+        if films is None and offers:
+            films = any((row[2] or "").endswith("watch") for row in offers)
         if offers and all(_options(row[3], not films) for row in offers):
             break  # A preceding film choice cannot add members to a rehearsal.
         prior_names, prior_restrictions = _roster(offers)
         if len(prior_names) >= 2:
             if len(roster) >= 2 and not (restrictions and roster <= prior_names):
-                return PracticalAnswer(_GUIDE)  # Two competing rosters.
+                return PracticalAnswer("" if update_only else _GUIDE)  # Two competing rosters.
             roster, restrictions = prior_names, prior_restrictions
         borrowed = True
         clauses[:0] = earlier
         if depth == 5 and len(roster) < 2:
-            return PracticalAnswer(_GUIDE)
-    if sum(bool(_LIST.fullmatch(c)) for c in clauses) < 2:
+            return PracticalAnswer("" if update_only else _GUIDE)
+    if not update_only and sum(bool(_LIST.fullmatch(c)) for c in clauses) < 2:
         return PracticalAnswer()
     people, labels = {}, {}
-    for statement in clauses:
+    for statement in (clauses[:-1] if update_only else clauses):
         if not _record(statement, people, labels, films):
-            return PracticalAnswer() if borrowed else PracticalAnswer(_GUIDE)
+            return PracticalAnswer() if borrowed or update_only else PracticalAnswer(_GUIDE)
+    if update_only:
+        affected = _apply_report(clauses[-1], people)
+        if not affected:
+            return PracticalAnswer()
+        person, option = affected
+        return PracticalAnswer(_UPDATE_GUIDE,
+                               f"I wonder if {labels[option]} still works for {person.name}.")
     if len(people) < 2:
         return PracticalAnswer()
     return PracticalAnswer(_GUIDE, _compare(people, labels, scope, films))
