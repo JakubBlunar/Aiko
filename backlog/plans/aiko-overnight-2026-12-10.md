@@ -1,7 +1,7 @@
 # Aiko overnight plan · 10 December 2026
 
-Proposed queue, ready to start. Work in order within each group. The first
-five build on the archive changes in `541f1e78`. Later groups are independent
+All 15 items have a first replay pass. See the [results and remaining gaps](../reviews/aiko-overnight-2026-12-10.md).
+The first five build on the archive changes in `541f1e78`. Later groups are independent
 so an inconclusive experiment need not hold up the rest of the night.
 
 ## Remember the right exchange
