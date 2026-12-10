@@ -16,6 +16,7 @@ describes its dated baseline; it is not a specification of the latest code.
 ## Plans
 
 - [15-item overnight plan for Aiko, 10 December](plans/aiko-overnight-2026-12-10.md).
+- [Independent choices, shared drinks and gifts, 10 December](reviews/independent-choices-2026-12-10.md).
 
 ## Reviews
 

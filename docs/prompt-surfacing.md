@@ -416,6 +416,21 @@ opinion reader asks her to choose for that occasion, using her earlier reason
 and whatever new reason the person offered. An invitation to combine methods
 still leaves room for a compromise.
 
+Explicit requests for an independent first impression, a fresh look at an
+earlier preference, a pattern, a passing inclination or an interrupted
+thought can use the same [opinion reader](../app/core/conversation/independent_view.py).
+The reader checks a quoted detail against the exchange. Aiko's previous reason
+must come from her own last reply. When resuming an idea, the source must be
+one of her own messages. The private comparison can leave out a standalone
+demand to agree. The saved exchange stays intact. A matching quote alone
+cannot establish that a test applies in a second setting.
+
+When direct recall is enabled, a standalone question about why Aiko changed
+her mind on a named subject can retrieve her own explicit change and reason
+from one message. The lookup uses the existing 180-day, 1,500-message owner
+window. Distinct matches call for clarification. An adjacent event by itself
+doesn't establish the reason. No additional background worker is involved.
+
 During a shared puzzle, a short request such as “Just a nudge” can use the
 clue from the preceding turn. For a recognized clue the hint draws on its
 wording. A crossword can also use its supplied length and crossing letters.

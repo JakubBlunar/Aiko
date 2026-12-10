@@ -21,6 +21,42 @@ class _ExchangeHost(SimpleNamespace, InnerLifePart1Mixin):
     """Include the real context exposure callbacks used when a decision wins."""
 
 
+def test_archived_reason_requires_aikos_own_matching_change_and_reason(tmp_path):
+    db = ChatDatabase(tmp_path / "view.db")
+    with closing(db._get_conn()):
+        line = "I switched to the green cover because the title was easier to read."
+        question = "What changed your mind about the cover?"
+
+        def find(text=question):
+            return lookup_exchange(db, text, "r:new", "Robin", budget=300,
+                                   estimate_tokens=estimate_tokens)
+
+        db.add_message("r:noremember", "assistant", line)
+        db.add_message("other:old", "assistant", line)
+        db.add_message("r:old", "user", line)
+        db.add_message("r:old", "assistant", "I like the cover.")
+        db.add_message("r:old", "assistant", "I switched seats because the cover was torn.")
+        assert not find().reply
+        mid = db.add_message("r:old", "assistant", line)
+        assert find().message_ids == [mid]
+        assert not find(question + " Can you print it?").reply
+        host = _ExchangeHost(_chat_db=db, _memory_settings=SimpleNamespace(),
+                             user_display_name="Robin")
+        persona = tmp_path / "persona.txt"
+        persona.write_text("You are Aiko.", encoding="utf-8")
+        prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+        prompt.set_relevant_context_provider(
+            lambda **kwargs: InnerLifePart1Mixin.build_relevant_context(host, **kwargs))
+        client = Mock(last_usage=OllamaUsage(prompt_tokens=450, completion_tokens=99))
+        runner = TurnRunner(client, db, prompt, model="test", context_window=8192,
+                            max_tokens=512, temperature=0, filler_enabled=False)
+        result = runner.run(session_key="r:new", user_text=question)
+        assert line in result.text
+        client.chat_stream.assert_not_called()
+        db.add_message("r:later", "assistant", "I now prefer the blue cover because it's plain.")
+        assert "Which change" in find().reply
+
+
 def test_correction_recalls_original_morning_exchange_across_sessions(tmp_path, monkeypatch):
     db = ChatDatabase(tmp_path / "exchange.db")
     now = datetime(2026, 11, 17, 19, 51).astimezone()

@@ -313,6 +313,43 @@ def _decision_followup(db, session_key, user_text, recent_turns):
     return unchanged
 
 
+_REVISED_VIEW = re.compile(
+    r"(?:what changed your mind|why did you change your mind) (?:about|on) "
+    r"(?:the |our |that )?([\w'-]+(?: [\w'-]+){0,4})[?.!]*", re.I)
+_OWN_REVISION = re.compile(
+    r"^(?:well, |actually, |then |so )?i(?:['’]ve changed my mind| changed my mind|"
+    r" switched|['’]d switch|['’]m switching|['’]ve switched| now prefer) "
+    r"(?P<subject>[^.!?]{1,130}?) because (?P<reason>[^.!?]{3,170})[.!]?$", re.I)
+
+
+def _revision_exchange(db, key, question, budget, estimate_tokens):
+    """Only reopen an explicit first-person change with its own stated reason."""
+    request = _REVISED_VIEW.fullmatch((question or "").strip())
+    if not request or re.search(r"\b(?:and|or|then|also|please)\b", request[1], re.I):
+        return None
+    from app.core.conversation.shared_retrospective import original_rows
+
+    subject = re.compile(r"\b" + re.escape(request[1]) + r"\b", re.I)
+    now = timephrase.utcnow()
+    rows = original_rows(db, key.partition(":")[0], key, None, now - timedelta(days=180), now)
+    matches = {}
+    for row in rows:
+        if row["role"] != "assistant" or not _safe_quote(row["content"]):
+            continue
+        change = _OWN_REVISION.fullmatch(row["content"])
+        if change and subject.search(change["subject"]):
+            matches[row["content"]] = row["message_id"]
+    if not matches:
+        return None
+    if len(matches) > 1:
+        return ExchangeLookup(reason="revised_view", reply="Which change of mind do you mean?")
+    line, mid = next(iter(matches.items()))
+    reply = f'I said “{line}”'
+    if estimate_tokens(reply) <= budget:
+        return ExchangeLookup(message_ids=[mid], reason="revised_view", reply=reply)
+    return None
+
+
 def lookup_exchange(
     db, user_text, session_key, speaker, *, budget, estimate_tokens, tz_name="system",
     recent_turns=(),
@@ -320,6 +357,9 @@ def lookup_exchange(
     """Read a small, owner-scoped neighborhood with exact message times."""
     if not db or ":" not in session_key or budget <= 0:
         return ExchangeLookup()
+    revision = _revision_exchange(db, session_key, user_text, budget, estimate_tokens)
+    if revision:
+        return revision
     from app.core.conversation.word_finding import archived_credit
 
     credit = archived_credit(db, session_key, user_text)
