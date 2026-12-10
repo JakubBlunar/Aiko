@@ -85,6 +85,23 @@ def cases():
     yield "paper_guess", "Jo must be so proud of you.", (
         "Jo picked my poem for the neighborhood paper! I'm delighted!"), ""
     yield "streak", pattern, WINS[0], ""
+    # The unusual detail belongs to the speaker only in the first two
+    # versions. Aiko can respond to the win alone in any arm.
+    ask = "Did they decide yet?"
+    sketch = "They picked my sketch! I'm so happy!"
+    yield "sketch", ask, (
+        "They picked my sketch! I drew it on the back of a receipt. I'm so happy!"), ""
+    yield "sketch_prior", ask, sketch, ""
+    yield "sketch_guess", "Was that the one on the back of a receipt?", sketch, ""
+    yield "sketch_bare", ask, sketch, ""
+    yield "final", pattern, (
+        "We won the doubles final! We played in matching orange socks. I'm thrilled!"), ""
+    yield "choice_detail", pattern, (
+        "They chose my photo! The part I love is that my brother took it with me. "
+        "I'm thrilled!"), ""
+    yield "quiet", pattern, (
+        "They picked my sketch! I drew it on a receipt. Let's skip the details. "
+        "I'm so happy!"), ""
     yield "picked", pattern, "They chose mine! I'm so thrilled!", ""
     yield "picked_known", pattern, (
         "They chose my design for the town mural! I'm so thrilled!"), ""
@@ -114,6 +131,7 @@ def run(path, case, client, *, show_read=False):
             "offer_prior": "I'm waiting for a reply from the gallery about buying my painting.",
             "guess": "I applied for something.",
             "prior_work": "I spent all winter revising my short story.",
+            "sketch_prior": "I drew my sketch on the back of a receipt.",
         }.get(name, "What did you think of it?")
         db.add_message("mira:then", "user", setup)
         db.add_message("mira:then", "assistant", view)

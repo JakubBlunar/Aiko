@@ -2573,6 +2573,25 @@ Friday plan, though the selection tests allow it. Congratulations still
 recur across independent sessions. Watch for useful volunteered details
 getting lost and for unfamiliar ways of implying extra work.
 
+**10 December, noticing a detail without requiring a mention.** In the
+seed 71 baseline a sketch drawn on a receipt got “So proud of you!”
+The first draft speculated about the drawing. Other trials showed that
+even a grounded, delighted echo could lose to a generic line because it
+contained a question mark. The same read can now pick out a detail privately.
+It can keep a short supported echo followed by a reaction. Copying the
+draft instructions disqualifies a line, a failure found on the fourth win.
+
+Repeat the local replay above with `--show-read`. Check `sketch`,
+`sketch_prior`, `sketch_guess` and `sketch_bare` for who supplied the detail,
+`quiet` for a request to skip it and `final` for a different occasion.
+With seeds 71 and 97 the reader noticed the receipt both in the same
+message and a turn earlier. Neither guess nor bare control introduced it.
+Both noticed the matching socks in the doubles final. The confirmed
+Friday plan appeared in both private observations and neither final reply.
+Watch for repetitive openings and unsupported interpretations of ambiguous
+details, particularly who did what in a shared activity. These are isolated
+fictional turns with local Qwen 3.5 9B.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

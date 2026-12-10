@@ -509,14 +509,20 @@ or recognize a worry without assuming what the person applied for, won
 or was offered. The broader celebration guidance leaves the work involved
 and what comes next open unless the person supplies those details.
 
-For a celebration the same call can draft two short reactions. The
-[reader](../app/core/conversation/result_news.py) weighs whether the speaker
+For a celebration the same call can privately notice a concrete detail from
+the speaker and draft two short reactions. Aiko decides whether to say
+anything about it. The private observation supplies no evidence, earns no
+score for repeating words and never gets appended to her reply. A direct
+request to skip the details favors the brief draft when both rank equally.
+
+The [reader](../app/core/conversation/result_news.py) weighs whether the speaker
 described the work, its duration, a definite plan or someone else's reaction.
 It prefers a line that keeps those details grounded. A possible next step
 doesn't establish a commitment. If both drafts add unsupported context, a
 standalone celebration Aiko wrote can carry the reply. The reader also
-favors a statement over a question and
-compares openings and repeated endings with Aiko's last three replies. A repeated
+favors a statement over a question. A short echo of the speaker's words
+followed by a reaction can carry delight without asking for an answer. The
+reader compares openings and endings with Aiko's last three replies. A repeated
 standalone exclamation can drop out when a full reaction follows. This
 comparison uses the current history and stores no additional state. It
 cannot verify every paraphrase. A worried update keeps its own single

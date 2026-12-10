@@ -4,6 +4,44 @@ import pytest
 from app.core.conversation.result_news import news_line, stated_plan
 
 
+@pytest.mark.parametrize(("opening", "keep"), [
+    ("A postcard? I love that!", True),
+    ("That's wonderful! A postcard? I love that!", True),
+    ("A card? I love that!", False),
+    ("A postcard?", False),
+    ("A postcard? Who sent it?", False),
+    ("A postcard? All your hard work paid off!", False),
+])
+def test_short_echo_needs_a_source_and_a_complete_reaction(opening, keep):
+    lines = {"reply": opening, "alternative": "So happy for you!", "noticed": "a postcard"}
+    report = "They chose my design! I drew it on a postcard. I'm thrilled!"
+    assert news_line(lines, [], report) == lines["reply" if keep else "alternative"]
+    prior = [{"role": "user", "content": "I drew my design on a postcard."}]
+    assert news_line(lines, prior, "They chose my design! I'm thrilled!") == (
+        lines["reply" if keep else "alternative"])
+    for role, detail in (("assistant", "I drew my design on a postcard."),
+                         ("user", "I drew my map on a postcard."),
+                         ("user", "Maybe I'll draw the design on a postcard.")):
+        assert news_line(lines, [{"role": role, "content": detail}],
+                         "They chose my design! I'm thrilled!") == lines["alternative"]
+
+
+def test_reported_feedback_can_be_embedded_in_a_reaction():
+    lines = {"reply": "The fact that they loved the colors delights me!",
+             "alternative": "So happy for you!"}
+    assert news_line(lines, [], "They loved the colors.") == lines["reply"]
+    assert news_line(lines, [], "They picked mine.") == lines["alternative"]
+
+
+def test_condensed_echo_keeps_the_subject_relation_and_certainty():
+    lines = {"reply": "A portrait in a locket? I love that!", "alternative": "So happy!"}
+    for detail, keep in (("I put it in a locket.", True), ("I put it beside a locket.", False),
+                         ("I might put it in a locket.", False), ("I put it in a frame.", False),
+                         ("I put a flower in a locket.", False)):
+        report = f"They picked my portrait! {detail} I'm happy!"
+        assert news_line(lines, [], report) == lines["reply" if keep else "alternative"]
+
+
 @pytest.mark.parametrize("line", [
     "All your hard work paid off!",
     "You've been working toward this for ages.",

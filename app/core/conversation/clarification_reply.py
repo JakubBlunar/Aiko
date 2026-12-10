@@ -129,9 +129,9 @@ def answer_only_requested(text, previous_user=""):
 
 RESULT_NEWS_GUIDANCE = (
     "They are sharing a result and how it feels. Respond warmly to that moment in your "
-    "own voice. Let them supply what the result was for. Use a specific detail if they "
-    "named one in this exchange. Your guesses and the previous subject alone do not "
-    "establish a connection. Let the detail that caught you shape how you start. A choice "
+    "own voice. Let them supply what the result was for. Notice what stands out in their "
+    "account of this particular moment. You decide whether to mention it. Your guesses "
+    "and the previous subject alone do not establish a connection. A choice "
     "shows what someone did. Only attribute feelings to them if the speaker reported those "
     "feelings. Respect any worry they expressed. The result can stand on its own. "
     "Use their own account for how much work it took and any plans. Leave the rest "
@@ -147,6 +147,14 @@ _FEELING_END = re.compile(
     r"\bi(?:['’]m| am) (?:so |really |absolutely |a little )?"
     r"(?:(?:excited|thrilled|happy|delighted|over the moon|proud)|"
     r"(?P<worry>worried|nervous|anxious)\b[^.!?\n]{0,90})[.!]*\s*$", re.I)
+
+
+def skip_news_details(text):
+    """Only direct requests, not a quoted instruction or a negated preference."""
+    return bool(re.search(
+        r"(?:^|[.!;,]\s*)(?:let['’]s )?(?:skip the details|no details|just celebrate"
+        r"(?: with me)?|just be happy for me)(?: please)?(?=[.!;,]|$)",
+        unquoted_text(text).strip(), re.I))
 
 
 def result_news(text):

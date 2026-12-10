@@ -16,7 +16,7 @@ _INFERENCE = re.compile(
     r"my (?:own|work)|imagine|picture you|resonat\w* with|touch(?:ed|es) (?:them|him|her))\b",
     re.I)
 _REACTION = re.compile(
-    r"\b(?:(?i:they|everyone|someone|he|she|the (?:\w+ ){0,2}\w+)|"
+    r"\b(?:(?i:they|everyone|someone|he|she|the (?!fact that )(?:\w+ ){0,2}\w+)|"
     r"(?!(?:You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
     r"(?:(?:is|are|seems?|seemed|was|were|really|so|very|absolutely|truly|"
     r"do|does|did|will|would|must|be|have|going to)\s+)*"
@@ -95,7 +95,28 @@ def _opening(text):
     return match[0] if match else ""
 
 
-def news_line(result, history, report=""):
+def _asks_question(line, context, report):
+    # A short echo of the speaker's words can be an exclamation of delight.
+    # Don't demote it like a request for information or an invented premise.
+    lead, mark, rest = _GENERIC_LEAD.sub("", line).casefold().partition("?")
+    if not mark:
+        return False
+    if not rest.strip() or "?" in rest or not 1 <= len(lead.split()) <= 5:
+        return True
+    if any(not _UNCERTAIN.search(s) and re.search(r"\b" + re.escape(lead.strip()) + r"\b", s)
+           for s in context):
+        return False
+    # A short echo can name the thing referred to as "it" in the
+    # immediately following sentence. Keep the relation and word order.
+    echo = re.fullmatch(r"(?:a|an|the) (\w+) (in|on|with|at) ((?:an? |the )?\w+)", lead)
+    if not echo:
+        return True
+    subject, relation, obj = echo.groups()
+    pair = rf"\b{subject}[.!]+\s+[\w'’ ]+ it {relation} (?:the \w+ of )?{obj}\b"
+    return bool(_UNCERTAIN.search(report)) or not re.search(pair, report)
+
+
+def news_line(result, history, report="", *, prefer_brief=False):
     """Prefer grounded lines, breaking ties by how recently the opening was used."""
     reply, other = result.get("reply"), result.get("alternative")
     if not isinstance(reply, str):
@@ -120,7 +141,7 @@ def news_line(result, history, report=""):
         context.extend(s for s in earlier if anchors & terms(s))
     options = []
     greetings = []
-    for line in (reply, other):
+    for line in ((other, reply) if prefer_brief else (reply, other)):
         if not isinstance(line, str) or not 1 <= len(line.strip()) <= 700:
             continue
         line = strip_all_meta_tags(line).strip()
@@ -149,7 +170,8 @@ def news_line(result, history, report=""):
             terms(part) & unsettled and not _UNCERTAIN.search(part)
             for part in re.split(r"[.!?;\n]", line.casefold()))
         return (unsupported or _beyond_report(line, context), promoted, repeated,
-                bool(_INFERENCE.search(line)), "?" in line, repetition)
+                bool(_INFERENCE.search(line)), _asks_question(line, context, report.casefold()),
+                repetition)
 
     best = min(options, key=rank)
     # If both drafts add unsupported context, a complete exclamation Aiko

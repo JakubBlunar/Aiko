@@ -44,7 +44,7 @@ from app.core.conversation.clarification_reply import (
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
-    clarification_question, result_news,
+    clarification_question, result_news, skip_news_details,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
@@ -227,13 +227,13 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"reply":"one short sentence beginning That would, in your own voice"}.'),
                      RESULT_NEWS_GUIDANCE: (
                          'Return {"quote":"copy their entire latest message verbatim",'
-                         '"reply":"a personal line about the result and any specific effort, '
-                         'feedback or plans they shared",'
-                         '"alternative":"a short warm sentence of congratulations with no '
-                         'extra claims"}. '
-                         'Talk directly to your friend. Stay with what happened. Only use '
-                         'their words for effort, feelings and next steps. A choice is not '
-                         'praise. Keep maybe open. No predictions or tags.'),
+                         '"noticed":"copy an unusual concrete detail verbatim or null",'
+                         '"reply":"your delighted reaction in under twelve words",'
+                         '"alternative":"brief congratulations without details"}. '
+                         'Speak to them. If a detail stands out, you can delight in that '
+                         'exact thing. No need to explain it or repeat it. No assumptions '
+                         'about feelings, effort or what happens next. Leave possibilities '
+                         'open. No advice, questions or tags.'),
                      CHANGE_NEWS_GUIDANCE: (
                          'Return {"quote":"one full sentence from their latest message",'
                          '"known":"what actually happened","open":"what remains possible",'
@@ -618,15 +618,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         elif stated_plan(report):
             contract = (
                 'Return {"quote":"copy their entire latest message verbatim",'
-                '"reply":"a short warm reaction to the result and their stated plan",'
-                '"alternative":"a brief personal reaction to the win alone"}. '
-                'You can echo their next step in their own words, changing I to you. '
-                'Keep it in the future. No added details, predictions, advice or tags.'
+                '"noticed":"copy their plan verbatim or null",'
+                '"reply":"your delighted reaction in under twelve words",'
+                '"alternative":"brief congratulations without details"}. '
+                'Speak to them. You can echo their plan in their words, changing I to you. '
+                'Keep it in the future. No shared actions, predictions, advice or tags.'
             )
-        elif any(m["role"] == "assistant" and isinstance(m.get("content"), str)
-                 and re.search(r"\bcongrat(?:s|ulations)\b", m["content"], re.I)
-                 for m in turns[-5:-1]):
-            contract = contract.replace("sentence of congratulations", "personal reaction")
         latest = "Their latest news: " + json.dumps(report, ensure_ascii=False)
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()
@@ -825,8 +822,17 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
     if guidance == RESULT_NEWS_GUIDANCE:
+        # A model can copy a JSON field description instead of drafting a
+        # reaction. Never let a fresher opening make that placeholder win.
+        for key in ("reply", "alternative"):
+            draft = result.get(key)
+            if isinstance(draft, str) and f'":"{draft.strip().casefold()}"' in contract.casefold():
+                result[key] = None
+        if result.get("reply") is None:
+            result["reply"] = result.pop("alternative", None)
         history = [m for m in turns[:-1] if m["role"] == "assistant"][-3:]
-        reply = news_line(result, history + context_turns, report)
+        reply = news_line(result, history + context_turns, report,
+                          prefer_brief=skip_news_details(report))
         if isinstance(quote, str) and quote == json.dumps(report, ensure_ascii=False):
             quote = report
     if guidance == CONSTRAINED_CHOICE_GUIDANCE and quote in (None, "null") and "quote" in result:

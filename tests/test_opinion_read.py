@@ -569,6 +569,45 @@ def test_result_news_leaves_tasks_quotes_and_unresolved_outcomes_alone(text):
     assert ordinary_reply_guidance(text) != RESULT_NEWS_GUIDANCE
 
 
+@pytest.mark.parametrize(("instruction", "preferred"), [
+    ("", "reply"),
+    ("Let's skip the details. ", "alternative"),
+    ("Don't skip the details. ", "reply"),
+    ('The card said "just celebrate". ', "reply"),
+])
+def test_result_detail_is_private_and_never_required(instruction, preferred):
+    from app.core.conversation.clarification_reply import RESULT_NEWS_GUIDANCE
+
+    report = f"We won the final! {instruction}I'm thrilled!"
+    history = [{"role": "system", "content": RESULT_NEWS_GUIDANCE},
+               {"role": "user", "content": "We played the final in matching hats."},
+               {"role": "assistant", "content": "The blue ones?"},
+               {"role": "user", "content": report}]
+    for primary in ("I love the matching hats!", "I'm grinning over here!"):
+        result = {"quote": report, "noticed": "matching hats", "reply": primary,
+                  "alternative": "So happy for you!"}
+        client = Client(result, "stop")
+        line = read_opinion(client, history, RESULT_NEWS_GUIDANCE, model="fake", options={},
+                            stop_event=Event())
+        assert line == result[preferred]
+        assert '"noticed"' in client.messages[-1]["content"]
+        assert history[1] in client.messages and history[2] not in client.messages
+
+
+def test_result_news_does_not_repeat_a_draft_description_for_variety():
+    from app.core.conversation.clarification_reply import RESULT_NEWS_GUIDANCE
+
+    report = "We won the final! I'm thrilled!"
+    history = [{"role": "system", "content": RESULT_NEWS_GUIDANCE},
+               {"role": "assistant", "content": "Congrats on getting in!"},
+               {"role": "user", "content": report}]
+    for key in ("reply", "alternative"):
+        result = {"quote": report, "reply": "Congrats!", "alternative": "Congrats!"}
+        result[key] = "Brief congratulations without details"
+        assert read_opinion(Client(result, "stop"), history, RESULT_NEWS_GUIDANCE,
+                            model="fake", options={}, stop_event=Event()) == "Congrats!"
+
+
 def test_result_news_varies_style_without_changing_the_words():
     from app.core.conversation.opinion_read import news_line
 
