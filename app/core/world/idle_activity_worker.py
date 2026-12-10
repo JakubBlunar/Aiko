@@ -66,6 +66,7 @@ from app.core.world import (
 )
 from app.core.world.activity_selection import weighted_pick
 from app.core.world.idle_choice_review import activity_choice_receipt
+from app.core.world import idle_continuity
 from app.core.world.idle_activity_composition_mixin import ActivityCompositionMixin
 from app.core.world.idle_activity_candidates_mixin import (
     ActivityCandidatesMixin,
@@ -436,6 +437,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                     raise RuntimeError("the planned item action did not complete")
             except Exception:
                 self._restore_moved_items(chain, keep_id=None)
+                self._unconfirmed_activity = beat.activity
                 log.warning("away activity failed: key=%s", beat.key, exc_info=True)
                 return {"fired": 0, "errored": True, "reason": "world_action_failed"}
             if beat.key == "home_open_box" and beat_effect and beat_effect.get("contents"):
@@ -479,6 +481,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 used_item_id=last_held,
                 effects=effects,
                 choice_receipt=choice_receipt,
+                next_interest=plan.next_interest,
             )
             if not in_progress_beat.save(self._kv_set, open_beat):
                 # The step already happened. Fall through to its journal,
@@ -528,6 +531,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 entry["reading_spot_choice"] = effect["reading_spot_choice"]
         if len(chain) > 1:
             entry["keys"] = [b.key for b in chain]
+        idle_continuity.record(entry, chain[0].next_interest, effects, choice_receipt)
         journalled = append_journal(
             self._kv_get, self._kv_set, entry, max_entries=self._journal_max,
         )
@@ -538,6 +542,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 key=chain[0].key, activity=chain[-1].activity, posture=chain[-1].posture,
                 summary=summary, now=now, effects=effects, rng=self._rng,
                 choice_receipt=choice_receipt,
+                next_interest=chain[0].next_interest if len(chain) == 1 else "",
             )
             pending.expected_end_at = now.isoformat()
             in_progress_beat.save(self._kv_set, pending)
@@ -642,6 +647,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             "interrupted": beat.interrupted,
         }
         read = next((effect for effect in beat.effects if effect.get("read_at")), None)
+        idle_continuity.record(entry, beat.next_interest, beat.effects, beat.choice_receipt)
         if read and "reading_spot_choice" in read:
             entry["reading_spot_choice"] = read["reading_spot_choice"]
         used_id = beat.used_item_id
@@ -1346,7 +1352,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         if watered is None:
             return None
         self._broadcast({"item": watered.to_dict()})
-        return {"effect": EFFECT_WATER_PLANT, "item": watered.name}
+        return {"effect": EFFECT_WATER_PLANT, "item": watered.name, "item_id": item.id}
 
     def _effect_pour_tea(self, item: Any) -> dict[str, Any] | None:
         from app.core.world import room_evolution as evo
@@ -1360,6 +1366,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         self._broadcast({"item": updated.to_dict()})
         return {
             "effect": EFFECT_POUR_TEA,
+            "item_id": item.id,
             "fullness": new_state.get("fullness"),
         }
 
@@ -1380,6 +1387,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         self._broadcast({"item": updated.to_dict()})
         result: dict[str, Any] = {
             "effect": EFFECT_ADVANCE_BOOK, "read_at": new_state["last_read_at"],
+            "item_id": item.id,
             "location_id": updated.location_id, "version": getattr(updated, "updated_at", None),
         }
         if finished:

@@ -153,6 +153,19 @@ observation after restart.
 General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
 ## Apartment choices
 
+The existing away planner can suggest a direction for later with `next_interest`.
+It can change medium, keep going, release an idea or leave the field empty.
+The journal ties a direction to a completed item action. For drawings it checks
+the saved revision again. Only the newest idea in the last eight entries and
+seven days can surface, when its source and activity are available. An idea
+doesn't reserve an item, execute a tool or create a promise.
+
+Three separate completed choices of the same pursuit with real alternatives
+can invite reflection on the attraction. Prompted choices, fallback picks and
+interruptions don't count. This doesn't write a lasting preference. A failed
+execution can inform the next plan in the running worker without adding a
+retry loop. These hints use the existing planning call.
+
 The idle chooser can hang a print from an existing sketch and return to sign
 it once dry. Reading, wandering and other activities stay available. An
 afternoon spent elsewhere can dry the paper. A signing entry in the idle

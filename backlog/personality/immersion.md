@@ -42,12 +42,15 @@ Coordinate P24; the overlap ring is not full duplex.
 
 ## H12. Aiko-initiated intentional gifts — she leaves you something
 
-**Status: Open implementation.**
+**Status: Implemented for saved drawings. Ordinary frequency still needs observation.**
 
-**Implemented / available:** User-to-Aiko gifts and named hobbies/artifacts exist.
+The [shared table](../../app/core/world/shared_table.py) can offer a copy of a
+real drawing from chat or idle life. You can take it or decline. The source
+stays hers, the copy survives revisions, and only one gift can be pending.
+The same exchange lets you take, sip, finish and return a prepared drink.
 
-**Remaining:** Implement intentional Aiko-to-user gifts with a real saved output/source, permission
-and rare grounded delivery; a narrated gift is not an artifact.
+Check whether distinct drawings get offered too often in ordinary use.
+An isolated replay establishes the mechanics, not the natural cadence.
 
 **Source check:** [world_store.py](../../app/core/world/world_store.py),
 [idle_activity_worker.py](../../app/core/world/idle_activity_worker.py),

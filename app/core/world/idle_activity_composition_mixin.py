@@ -128,6 +128,7 @@ class ActivityCompositionMixin:
             normalize_activity,
         )
         from app.core.world.idle_activity_worker import load_journal
+        from app.core.world import idle_continuity
 
         if not locations:
             return None
@@ -181,9 +182,10 @@ class ActivityCompositionMixin:
             ) < idle_creations.DAILY_WRITES
         except Exception:
             can_write = False
+        journal = load_journal(self._kv_get)
         recent = [
             str(e.get("activity") or "")
-            for e in load_journal(self._kv_get)[-5:]
+            for e in journal[-5:]
             if e.get("activity")
         ]
         recent_line = ", ".join(recent) or "(none yet)"
@@ -223,7 +225,7 @@ class ActivityCompositionMixin:
             + '\nFor a household activity set "activity" to the exact choice from this menu. '
             "The choice already specifies the item, location "
             "and effect. Leave changed_item empty and creation null. "
-            "For a drawing action, include drawing={title,strokes,note}. The title is "
+            "Only new_sketch and revise_sketch take drawing={title,strokes,note}. The title is "
             "2-80 characters and the optional note at most 240. Supply 1-24 strokes, each "
             "with points=[[x,y],...] (2-32 points), width=0.5-8, shade=0-3, filled=true "
             "or false. Coordinates stay within x=0-512 and y=0-320, at most 256 points "
@@ -250,6 +252,23 @@ class ActivityCompositionMixin:
             except Exception:
                 log.debug("away activity hobby context unavailable", exc_info=True)
         inspiration = context.render()
+        directions = idle_continuity.directions(menu, supported_items, can_write)
+        continuity = idle_continuity.inspiration(journal, items, _utcnow(), directions)
+        if can_sketch and "offer_gift" not in directions:
+            directions.append("offer_gift")
+        failed = getattr(self, "_unconfirmed_activity", "")
+        if failed:
+            continuity += (
+                f" Your previous {failed} attempt was unconfirmed. Recheck what is available. "
+                "You can try a different approach, leave it or retry if conditions changed.")
+        if continuity:
+            inspiration += "\n" + continuity + "\n"
+        future = (
+            "If doing something gives you an idea for later, you may add next_interest "
+            "with one direction: " + ", ".join(directions) +
+            ". It can be a different activity. Use release to drop an old idea, or omit "
+            "this field. This is a possibility, never a promise or completed action. "
+        ) if directions else ""
         emit("model_options", {
             "offered": [
                 {"choice": choice, **{k: row[k] for k in ("token", "action", "item_id",
@@ -273,6 +292,7 @@ class ActivityCompositionMixin:
             f"It's currently {period}. Your room's spots: {loc_lines}. "
             f"Things around: {item_names}. {home_context}"
             f"{intent_line}{hobby_line}{inspiration}"
+            f"{future}"
             f"Recently you did: {recent_line}. Variety or a deliberate return can both fit. "
             "You may also write an original short poem, fictional scene, character sketch "
             "or wordplay, or revise one of your own saved writings below. Choose your own "
@@ -300,7 +320,7 @@ class ActivityCompositionMixin:
             + '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
             '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
             "Source refs are optional attribution, not a request for private reasoning. "
-            + ("For a sketch, replace drawing=null with your {title,strokes,note} object. "
+            + ("Only when drawing_required is true, replace drawing=null with your drawing. "
                "A few short strokes are enough for an idle sketch. Keep creation null. "
                if can_sketch else "")
             + 'For writing, replace creation=null with '
@@ -318,6 +338,9 @@ class ActivityCompositionMixin:
             + (print_context + " Hanging uses an existing sketch exactly as saved. "
                "For either print choice return drawing=null, creation=null and "
                'changed_item="".' if print_context else "")
+            + (" For any action using existing work (printing, signing or offering a copy), "
+               'return only {"activity":"<exact choice>"} and any optional next_interest. '
+               "The saved work supplies all the data. Never redraw it." if can_sketch else "")
         )
         try:
             content, _usage = self._ollama.chat_json(
@@ -345,6 +368,8 @@ class ActivityCompositionMixin:
         if not isinstance(blob, dict):
             return self._reject_plan("invalid_object")
         context.attribution(blob)
+        self._unconfirmed_activity = ""
+        next_interest = idle_continuity.selected_direction(blob, directions)
 
         activity_choice = blob.get("activity")
         choice = (activity_choice if isinstance(activity_choice, str)
@@ -384,6 +409,7 @@ class ActivityCompositionMixin:
                 summary=action["summary"], aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True,
                 home_action_drawing=drawing,
+                next_interest=next_interest,
             )
 
         activity = normalize_activity(blob.get("activity"))
@@ -406,6 +432,7 @@ class ActivityCompositionMixin:
                 summary=f'saved revision {draft.base_revision + 1} of my '
                         f'{draft.form.replace("_", " ")} "{draft.title}"',
                 aiko_location_id=loc.id, precomposed=True, creation=draft,
+                next_interest=next_interest,
             )
         effect = self._resolve_named_effect(blob.get("changed_item"), items)
         if (effect is not None and effect.action == EFFECT_POUR_TEA
@@ -460,6 +487,7 @@ class ActivityCompositionMixin:
             item_effect=effect,
             move_item_id=book_id,
             move_to_location_id=loc.id if book_id else None,
+            next_interest=next_interest,
         )
 
     def _resolve_named_effect(

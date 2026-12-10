@@ -82,6 +82,7 @@ class InProgressBeat:
     # Steps already completed while the wider activity is still ongoing.
     effects: list[dict[str, Any]] = field(default_factory=list)
     choice_receipt: dict[str, Any] | None = None
+    next_interest: str = ""
 
     @property
     def interrupted(self) -> bool:
@@ -149,6 +150,7 @@ def build(
     used_item_id: int | None = None,
     effects: list[dict[str, Any]] | None = None,
     choice_receipt: dict[str, Any] | None = None,
+    next_interest: str = "",
 ) -> InProgressBeat:
     """Open a beat now, ending after a plausible span."""
     minutes = pick_duration_minutes(key, rng)
@@ -164,6 +166,7 @@ def build(
         used_item_id=int(used_item_id) if used_item_id is not None else None,
         effects=list(effects or []),
         choice_receipt=choice_receipt,
+        next_interest=next_interest,
     )
 
 
@@ -192,6 +195,7 @@ def load(kv_get: Callable[[str], str | None]) -> InProgressBeat | None:
             interrupted_at=str(blob.get("interrupted_at") or ""),
             effects=[e for e in (blob.get("effects") or []) if isinstance(e, dict)],
             choice_receipt=blob.get("choice_receipt"),
+            next_interest=str(blob.get("next_interest") or ""),
             used_item_id=(
                 int(blob["used_item_id"])
                 if blob.get("used_item_id") is not None
