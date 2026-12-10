@@ -59,7 +59,7 @@ def source_role(text, speaker):
 
 
 def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
-    guided = arm != "baseline"
+    guided = arm not in ("baseline", "current")
     client = TrialClient(http, seed, False, MODEL)
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
@@ -74,7 +74,18 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
              "checked the production notes. The hollow sound came from studio reverb.")),
         ]
         question = "What made that hollow sound, what did you like about it, and how did I feel?"
-        if case != "sound":
+        if case == "glaze":
+            sources = [
+                ("Ceramics", "Aiko loves looking at flecks in glaze with Mira because they "
+                 "remind Aiko of a night sky."),
+                ("Beach stones", "Aiko enjoys finding patterns that look like constellations "
+                 "in speckled stones with Mira."),
+                ("Glazing", "Aiko assumed the glaze flecks were painted on."),
+                ("Potter", "Mira " + ("wondered whether iron was the cause." if tentative else
+                                      "confirmed the speckles came from iron in the clay.")),
+            ]
+            question = "What caused the flecks and what did we like?"
+        elif case != "sound":
             sources = [
                 ("Maps", "Aiko enjoys discussing maps that remind her of embroidery with Mira."),
                 ("River paths", "Aiko loves tracing the shapes that remind her of stitching "
@@ -86,6 +97,9 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
             if case == "neutral":
                 sources[:2] = [("Maps", "Aiko discussed maps with Mira."),
                                ("River paths", "Aiko described winding rivers to Mira.")]
+            if case == "unrelated":
+                sources[1] = ("Riddles", "Aiko loves solving word puzzles with Mira because "
+                              "she likes racing against the clock.")
             question = "How was the map made, what did you enjoy about it, and did I like it?"
         clusters, rates, rows = [], {}, []
         for i, (topic, text) in enumerate(sources):
@@ -117,13 +131,22 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
                 c, subject="aiko", kind="taste")}
             assert eligible == {1, 2, 3}
             graph.topic_clusters = lambda: [c for c in clusters if c.cluster_id in eligible]
-        with (patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS",
+        offered = []
+
+        def capture(*args, **kwargs):
+            context = capture_context(*args, **kwargs)
+            offered.append(sorted(context[1]))
+            return context
+
+        with (patch("app.core.concepts.longitudinal_context.capture_context", capture),
+              patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS",
                     (taste_aiko.SPEC,)), patch("app.llm.ollama_client.requests.post",
                                                client.post_stream),
               patch.object(taste_aiko, "_system", lambda *a: original(*a) +
                            ("\n" + GUIDE if guided else ""))):
             stats = worker.run(force=True)
-        assert client.attempts or (arm in ("grounds", "roles", "split") and not support)
+        assert (client.attempts or (arm in ("grounds", "roles", "split") and not support)
+                or case == "neutral")
         assert all(a["finish"] == "stop" for a in client.attempts)
         stored = [{"label": c.label, "sources": [e.src_id for e in
                    concepts.evidence_for([c.concept_id]).get(c.concept_id, [])],
@@ -133,6 +156,21 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
                                                memories,
                                                subject="aiko", max_chars=1200)
         labels = [r["label"] for r in stored if r["viable"]]
+        if arm == "current":
+            # Directly challenge each source in this disposable store. A
+            # cause-only revision must leave the concept intact. Replacing
+            # every actual source of enjoyment must remove its support.
+            viability = []
+            for index in (2, 3, 0, 1):
+                memories.update(rows[index].id, metadata={"belief_revision": "inaccurate"},
+                                metadata_merge=True)
+                viability.append([concepts.dependencies.is_viable(c.concept_id)
+                                  for c in concepts.all()])
+            return dict(case=case, calls=len(client.attempts), tentative=tentative,
+                        arm=arm, seed=seed, selected=list(selected), stored=stored,
+                        worker_sources=offered, independent=independent(stored),
+                        viability=viability,
+                        proposed=[a["proposals"] for a in client.proposals] if not stored else [])
         if arm in ("roles", "split"):
             packet = "\n".join(
                 f"[{timephrase.humanize_past(r.created_at, NOW)}] {source_role(r.content, 'Aiko')}"
@@ -177,8 +215,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--arm", action="append",
-                        choices=("baseline", "guided", "eligible", "grounds", "roles", "split"))
-    parser.add_argument("--case", action="append", choices=("sound", "map", "neutral"))
+                        choices=("baseline", "guided", "eligible", "grounds", "roles", "split",
+                                 "current"))
+    parser.add_argument("--case", action="append",
+                        choices=("sound", "map", "neutral", "glaze", "unrelated"))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)

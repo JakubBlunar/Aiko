@@ -77,6 +77,7 @@ from app.core.conversation.clarification_reply import (
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
 from app.core.conversation.independent_view import independent_view
+from app.core.conversation.association_view import ASSOCIATION, SEPARATE_FEELING, immediate_view
 from app.core.conversation.print_status import print_status
 from app.core.conversation.question_balance import (
     ORIGIN_GUIDANCE, forward_guidance,
@@ -4053,6 +4054,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_kind = "shared_game"
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
+                                   or immediate_view(user_text, prior_assistant)
                                    or tentative_reply_guidance(user_text, prior_assistant)
                                    or teaching_guidance(user_text, recent_users)
                                    or independent_view(user_text, history_msgs)
@@ -4469,6 +4471,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             opinion_guidance = ORIGIN_GUIDANCE
         instruction = current_reply_guidance.partition("\n")[0]
         if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
+                           ASSOCIATION, SEPARATE_FEELING,
                            RITUAL_VIEW_GUIDANCE, OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction

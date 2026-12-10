@@ -421,6 +421,14 @@ be wrong against `concept_promote_*` for every kind at once:
 `ConceptView.testable` (L30b — is age the *only* thing blocking this
 belief?) and the `/api/concepts/quality` scoreboard.
 
+For Aiko's tastes, the synthesis pass screens out isolated guesses, verification
+reports and plain mentions before recording support for a proposal. Mixed
+topics and digests still go to the model. When two fresh topics are the only
+sources and one describes an association, the proposer checks whether both
+show the same specific pleasure. It can abstain. A correction to an explanation
+outside those supporting sources leaves the taste intact. The ordinary source
+minimum and dependency checks still apply.
+
 The paged Concepts view batches supporting edges for the visible page. The
 quality report batches evidence for the full graph and reuses those edges for
 its confidence, topic-span, and importance metrics. Evidence chains keep their

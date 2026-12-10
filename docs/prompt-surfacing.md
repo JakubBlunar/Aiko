@@ -532,6 +532,15 @@ choose between their actual words. A reason attributed to Aiko in that reply
 must come from her own selected remark. See the
 [opinion reader](../app/core/conversation/opinion_read.py).
 
+When Aiko has just described a mental image and guessed its cause, a matching
+update can invite her to reconsider the guess. She decides whether she still
+likes the image. An explicit question later can retrieve up to 1,200 characters
+of dated remarks from the speaker's permitted history. The reader distinguishes
+Aiko's association, the reported cause, and each person's latest stated reaction.
+For a multipart question it can quote a short factual statement directly and
+acknowledge a missing reaction separately. A tentative account leaves the cause
+open. This uses the existing turn guidance and adds no scheduled work.
+
 When someone names an album and says how far they listened, the shared media
 context can carry that progress into a later conversation about the same title.
 “I listened through track 3” establishes the first three tracks in order.

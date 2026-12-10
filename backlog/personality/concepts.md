@@ -2453,7 +2453,8 @@ explicit questions about saved work, not whether she will choose to experiment.
 
 ## L93. Keep the association when the explanation changes
 
-**Open, replay first.** Aiko likes a hollow sound because it makes her think
+**Implemented for explicit associations, ordinary use still to observe.**
+Aiko likes a hollow sound because it makes her think
 of an empty hall. She guesses the song was recorded in one. Robin tells her
 the effect came from studio reverb. Aiko can change her account of the
 recording, keep liking the sound and remember why it reminded her of a hall.
@@ -2468,7 +2469,7 @@ the correction to a tentative guess and check that the cause stays open.
 Inspect which dependency changed. Run inside the existing synthesis pass
 and compare the turn's selected evidence at the same prompt budget.
 
-**Replay finding, still open.** Run `python -m scripts.association_correction_replay`
+**Initial replay finding before implementation.** Run `python -m scripts.association_correction_replay`
 with `--seed 71` or `--seed 97`. The real taste pass runs alone with fictional
 cluster and engagement fixtures. A separate readback probe receives the same
 four dated sources within 1,200 characters and any viable label. This isolates
@@ -2495,6 +2496,30 @@ Readback could still turn a tentative manufacturing guess into a fact.
 Keep this offline. The next comparison needs independent decisions about
 what each claim supports, including an abstention on cause. The narrow
 experimental filter would also miss implicit tastes in ordinary dialogue.
+
+**10 December, L93 implementation.** The taste pass filters incidental
+singletons before dependency capture. Mixed sources remain eligible. The
+opinion reader can reconsider an explanation immediately and retrieve the
+original exchange for a targeted question later. Neither forces the image
+to remain a favourite.
+
+Run `python -m scripts.association_correction_replay --arm current --case sound --case map --case glaze --case neutral --case unrelated --seed 71`
+and repeat with seed 97. With fictional clusters and engagement, 10 of 12
+positive trials stored the two enjoyment sources alone. Clear and tentative
+variants share the same enjoyment evidence. All ten survived challenges to
+the guess and report and lost support after both enjoyment sources were
+invalidated. Neither control formed a taste in eight trials. Seed 97 skipped
+both glaze variants. One sound label omitted the hall image, which remained
+in the original remark.
+
+Run `python -m scripts.association_turn_replay --seed 71` and repeat with 97.
+These are separate normal turns with seeded fictional dialogue, including
+a new chat three days later. They exercise retrieval independently of concept
+formation. Both seeds accepted the confirmed cause, left a tentative cause
+open, retained the image and respected a later change of taste. Both followed
+the new story on a pivot. In that separate control, seed 71 suggested school
+supplies after an unspecified application succeeded. Watch for unsupported
+context like this, indirect wording and similar subjects in ordinary use.
 
 ## Moved out of the active queue
 

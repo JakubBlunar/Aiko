@@ -21,6 +21,7 @@ she lights up, never a claim about what he should like.
 from __future__ import annotations
 
 from collections.abc import Sequence
+import re
 from typing import Any
 
 from app.core.concepts.proposers.base import (
@@ -31,6 +32,26 @@ from app.core.concepts.proposers.base import (
     ProposerSpec,
     propose_aiko_hybrid,
 )
+
+
+def incidental_topic(cluster, ctx):
+    """A single conjecture or factual report is not an independent taste source."""
+    if cluster.size != 1 or cluster.digest:
+        return False
+    content = cluster.representative.strip()
+    # Keep mixed observations for the model. A correction can coexist with
+    # a personal association, including one expressed without a taste verb.
+    if re.search(r"\b(?:enjoy\w*|lik(?:e|es|ed)|lov\w*|prefer\w*|remind\w*|smil\w*|"
+                 r"brings? to mind|makes? \w+ think|drawn to|keeps? returning|"
+                 r"keeps? coming back|delight\w*|fascinat\w*)\b", content, re.I):
+        return False
+    if re.fullmatch(rf"{re.escape(ctx.assistant_name)} (?:discussed|described|mentioned) "
+                    r"[\w -]{1,60}[.!]?", content, re.I):
+        return True
+    return bool(re.match(
+        rf"^(?:{re.escape(ctx.assistant_name)}|{re.escape(ctx.user_name)}) "
+        r"(?:guessed|wondered whether|assumed|speculated|thought .{1,100} might|"
+        r"checked|confirmed|verified|reported)\b", content, re.I))
 
 
 def _system(user_name: str, assistant_name: str) -> str:
@@ -56,6 +77,10 @@ def _system(user_name: str, assistant_name: str) -> str:
         "- It is NOT an emotion label ('X makes me happy' is affective, not a "
         "taste), NOT a value or principle, and NOT a claim that HE should like "
         "the topic -- only that YOU enjoy it with him.\n"
+        "- Keep what you enjoy picturing separate from what caused the effect. "
+        "A correction about how something was made needn't undo what it evokes. "
+        "A guess, report or mention alone shows neither person's enjoyment. "
+        "Keep unverified explanations out of the taste and its rationale.\n"
         "- Prefer topics that LAND well even if they come up rarely, over "
         "topics merely discussed often. The rate is the signal, not the "
         "frequency -- and read each rate against the 'typical' figure beside "
@@ -91,6 +116,32 @@ def propose_taste_aiko(
     memories: Sequence[Any] = (),
     existing: Sequence[ExistingConcept] = (),
 ) -> list[CandidateProposal]:
+    if (not memories and not existing
+            and len({entry[0] for entry in cluster_index}) < ctx.min_sources):
+        return []
+    pair = sorted({entry[0] for entry in cluster_index})
+    compare = (not memories and not existing and len(pair) == 2 and any(
+        re.search(r"\b(?:remind\w*|evoke\w*|bring\w* to mind|makes? \w+ think of)\b",
+                  fc.representative, re.I) for fc in focus_clusters))
+    if compare:
+        task = (
+            f"Do topics {pair[0]} and {pair[1]} give {ctx.assistant_name} the same specific "
+            "pleasure? Name the common image or association in ONE taste only if BOTH "
+            "support it. A preference for one topic, good engagement, or enjoying two "
+            'unrelated activities is insufficient. In that case return {"concepts":[]}. '
+            f"Otherwise use evidence_cluster_reps={pair} and evidence_memory_ids=[]. "
+            "Mention what she likes noticing in both topics, not a theory about its cause."
+        )
+    else:
+        task = (
+            f"Propose NEW first-person tastes about {ctx.assistant_name} -- "
+            f"topics she genuinely enjoys getting into with {ctx.user_name} -- "
+            "grounded in the topics above. A representative and its cluster count once. "
+            "Reinforce a known taste by id if appropriate. "
+            + ("Use evidence_cluster_reps for topics and evidence_memory_ids for separate notes."
+               if memories else "Only clusters are offered. Cite at least two distinct rep ids "
+               "for each new taste. Use evidence_memory_ids=[].")
+        )
     return propose_aiko_hybrid(
         ctx,
         kind="taste",
@@ -104,14 +155,7 @@ def propose_taste_aiko(
         affect_by_rep=affinity_by_rep,
         rep_annotation_label="lands well",
         mem_annotation_label="lands well",
-        prompt_tail=(
-            f"Propose NEW first-person tastes about {ctx.assistant_name} -- "
-            f"topics she genuinely enjoys getting into with {ctx.user_name} -- "
-            "grounded in the topics above (cite rep ids in "
-            "'evidence_cluster_reps' and/or memory ids in "
-            "'evidence_memory_ids'), favouring the ones that LAND well, or "
-            "reinforce a known one by id."
-        ),
+        prompt_tail=task,
     )
 
 

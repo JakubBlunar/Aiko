@@ -4,6 +4,11 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.association_view import CONTRACTS as ASSOCIATION_CONTRACTS
+from app.core.conversation.association_view import (
+    SEPARATE_FEELING, UNKNOWN_FEELING, association_contract, reported_cause,
+    without_feeling_question,
+)
 from app.core.conversation.independent_view import (
     MOOD, RESUME, REWEIGH, VIEW_CONTRACTS,
 )
@@ -118,7 +123,8 @@ _TEACHING = (
     'Keep personal null for an invented scene. Only fill personal with the speaker’s '
     'exact words if you use a fact they told you about themselves. No tags.'
 )
-OPINION_CONTRACTS = {**VIEW_CONTRACTS, ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      BOARD_OFFER: INVITATION_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
                      OPTIONAL_GUIDANCE: (
@@ -303,6 +309,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == SEPARATE_FEELING:
+        latest = without_feeling_question(strip_history_age_prefix(latest))
+        report_quote = reported_cause(latest, after)
+        contract = association_contract(guidance, after, quoted=bool(report_quote))
+        if report_quote:
+            latest = "What did you personally enjoy or picture in that exchange?"
     if guidance == REPORT_GUIDANCE:
         from app.core.conversation.archived_report import archive_contract, numbered_statements
         from app.core.conversation.clarification_reply import report_version
@@ -695,6 +707,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return check_reply(result if isinstance(result, dict) else {},
                            strip_history_age_prefix(latest))
     if not isinstance(result, dict):
+        return ""
+    if guidance in ASSOCIATION_CONTRACTS:
+        reply = result.get("reply")
+        if isinstance(reply, str):
+            reply = strip_all_meta_tags(reply).strip()
+        if (isinstance(reply, str) and 1 <= len(reply.strip()) <= 700
+                and not re.search(r"\[\[|\]\]|[<>]", reply)):
+            if guidance == SEPARATE_FEELING:
+                return " ".join(filter(None, (report_quote, reply, UNKNOWN_FEELING)))
+            return reply.strip()
         return ""
     if guidance == BOARD_OFFER:
         return invitation_reply(result)

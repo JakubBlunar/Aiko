@@ -3,6 +3,7 @@ from datetime import timedelta
 import json
 import re
 
+from app.core.conversation.association_view import UNKNOWN_FEELING, recalled_view
 from app.core.conversation.perspective_sources import OWN_REASON, evidence, near, remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.shared_retrospective import original_rows
@@ -254,6 +255,8 @@ def _reading_origin(text, previous, db, owner, key, current_id):
 
 
 def check_taste(text, previous, db, owner, key, current_id):
+    if view := recalled_view(text, db, owner, key, current_id):
+        return PracticalAnswer(view, view if view == UNKNOWN_FEELING else "")
     origin = _reading_origin(text, previous, db, owner, key, current_id)
     if origin is not None:
         return origin

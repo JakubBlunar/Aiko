@@ -1727,6 +1727,15 @@ class ConceptSynthesisWorker(
             for rep, _rate, _ct in focus_rows
         ]
 
+        # Filter before routing captures the longitudinal sources and retry
+        # manifest, or a discarded guess can still appear as supporting detail.
+        from app.core.concepts.proposers.taste_aiko import incidental_topic
+
+        excluded = {fc.rep for fc in focus_clusters if incidental_topic(fc, ctx)}
+        if excluded:
+            focus_clusters = [fc for fc in focus_clusters if fc.rep not in excluded]
+            cluster_index = [entry for entry in cluster_index if entry[0] not in excluded]
+            affinity_by_rep = {k: v for k, v in affinity_by_rep.items() if k not in excluded}
         proposals = spec.propose(
             ctx,
             focus_clusters=focus_clusters,
