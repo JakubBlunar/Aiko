@@ -281,9 +281,14 @@ See the [feasibility checks](../app/core/conversation/feasibility.py).
 For a comparison of two groups, Aiko can use the counts in the user's report
 or a directly related follow-up. She compares total output, output per
 session, or the share of sessions with a finish according to the question.
-Several finishes can occur in one session, so that last measure needs the
-number of successful sessions unless each session could produce at most one.
-A missing count leaves the other group's known result available. A group
+Several finishes can occur in one session. When both session counts are
+known, the reader checks whether the comparison holds for every possible
+distribution of finishes. Three pages in ten sessions mean at least one
+and at most three sessions with a finish. Two successful sessions out of
+five beat even that upper bound. When the ranges touch, Aiko can say
+which side could tie but cannot win. Overlapping ranges leave the winner
+open. A follow-up about pages per session uses output counts instead.
+A missing denominator leaves the other group's known result available. A group
 with zero opportunities has no observed rate. Reports with additional
 conditions go through ordinary chat with guidance on the requested measure.
 See the [outcome comparison](../app/core/conversation/outcome_comparison.py)

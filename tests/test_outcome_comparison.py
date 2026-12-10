@@ -6,7 +6,67 @@ from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
-from scripts.practical_reasoning_replay import DRAWINGS, OUTCOMES
+from scripts.practical_reasoning_replay import BOUNDS, CHANCE, DRAWINGS, OUTCOMES
+
+
+@pytest.mark.parametrize(("case", "required"), [
+    ("known beats ceiling", ["higher for evening", "2/5 evening", "at most 3 of 10 morning"]),
+    ("possible tie", ["A tie is possible", "morning sessions can't be ahead",
+                      "number of morning sessions with a finish"]),
+    ("overlap", ["Either group", "1 to 3 of 10 morning", "1 to 5 of 5 evening"]),
+    ("both bounded", ["higher for group", "at least 1 of 3 group", "at most 2 of 12 solo"]),
+    ("reversed", ["higher for weekday shifts", "at most 2 of 12 weekend shifts"]),
+    ("single opportunity", ["higher for morning", "1/1 morning session", "at most 3 of 5"]),
+    ("other measure", ["0.3 pages per morning session", "1.6 pages per evening session"]),
+])
+def test_missing_exact_counts_can_still_settle_the_comparison(case, required):
+    _, history, question, _ = next(row for row in BOUNDS if row[0] == case)
+    reply = check_outcomes(question, next(reversed(history), "")).reply
+    for phrase in required:
+        assert phrase in reply
+    if case in ("possible tie", "overlap"):
+        assert "higher for" not in reply
+    else:
+        assert "need" not in reply
+
+
+def test_unrelated_followup_does_not_borrow_the_denominator():
+    _, history, question, _ = BOUNDS[-1]
+    answer = check_outcomes(question, history[0])
+    assert not answer.reply and not answer.guidance
+
+
+def test_only_possible_source_of_multiple_finishes_tightens_the_ceiling():
+    report = ("I made 4 cards in 10 morning sessions and 2 in 5 evening sessions. "
+              "In the evenings 2 sessions had a finish. Some sessions produced several cards.")
+    assert "at most 3 of 10" in check_outcomes(report + CHANCE).reply
+    assert not check_outcomes(report + " In the mornings 4 sessions had a finish." + CHANCE).reply
+
+
+def test_bounds_respect_incompatible_units_and_zero_opportunities():
+    assert not check_outcomes("I made 3 cards in 1 morning session and 2 in 6 evening shifts."
+                              + CHANCE).reply
+    answer = check_outcomes("I made 3 cards in 1 morning session and 0 in 0 evening sessions."
+                            + CHANCE).reply
+    assert "1/1 morning session with a finish" in answer
+    assert "no evening sessions" in answer and "higher" not in answer
+
+
+def test_winner_matches_all_distributions_of_small_counts():
+    # Independently enumerate which sessions could contain the reported outputs.
+    from itertools import product
+
+    def counts(outputs, sessions):
+        return {len(set(placement)) for placement in product(range(sessions), repeat=outputs)}
+
+    for a, b, na, nb in product(range(5), range(5), range(1, 5), range(1, 5)):
+        text = f"I made {a} cards in {na} morning sessions and {b} in {nb} evening sessions."
+        reply = check_outcomes(text + CHANCE).reply
+        assert reply
+        differences = {x * nb - y * na for x in counts(a, na) for y in counts(b, nb)}
+        assert ("higher for morning" in reply) == (min(differences) > 0)
+        assert ("higher for evening" in reply) == (max(differences) < 0)
+        assert ("was tied" in reply) == (differences == {0})
 
 
 @pytest.mark.parametrize(("case", "required"), [

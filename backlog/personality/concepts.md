@@ -1456,6 +1456,21 @@ missing observations. The replay includes a tie, zero opportunities, indoor
 and outdoor runs, a follow-up and two unrelated controls. Broader phrasing
 and ordinary conversation still need evidence.
 
+**10 December, comparisons with incomplete evidence.** The previous check
+asked for a count even when the maximum possible share was already below
+the other group's known share. In a singular/plural case ordinary generation
+gave four cards in one session a 400% chance of finishing a card.
+
+Run `python -m scripts.practical_reasoning_replay --section bounds --seed 58`
+and repeat with 97. Each fictional comparison used the same 240-token
+allowance and local Qwen 3.5 9B for ordinary generation. Seven of eight
+cases per seed received checked answers without generation. Four had a
+strict winner, one allowed a tie, one could go either way and a follow-up
+switched to output per session. The unrelated question about minutes stayed
+in chat. An independent enumeration checks 400 small count combinations.
+This covers recognized two-group reports. Free-form activity accounts and
+ordinary use remain open.
+
 ## L61. Hear why this part of the story mattered
 
 **Ordinary-chat pilot.** “I finally tried making Dad's soup myself. I really wanted him to

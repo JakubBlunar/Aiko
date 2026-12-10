@@ -82,6 +82,29 @@ OUTCOMES = (
 )
 
 
+PAGES = "I finished 3 pages in 10 morning sessions and 8 in 5 evening sessions."
+CHANCE = " When was I more likely to finish one?"
+BOUNDS = (
+    ("known beats ceiling", (), PAGES + " In the evenings 2 sessions had a finish." + CHANCE,
+     "evening 2/5 beats even the morning maximum of 3/10"),
+    ("possible tie", (), PAGES.replace("3 pages", "4 pages")
+     + " In the evenings 2 sessions had a finish." + CHANCE,
+     "4/10 could tie 2/5, need morning sessions with a finish"),
+    ("overlap", (), PAGES + CHANCE, "morning 1-3/10, evening 1-5/5, no winner established"),
+    ("both bounded", (), "I finished 2 pages in 12 solo sessions and 5 in 3 group sessions."
+     + CHANCE, "group minimum 1/3 beats solo maximum 2/12"),
+    ("reversed", (), "I finished 5 tasks in 3 weekday shifts and 2 in 12 weekend shifts."
+     " Which shifts had the higher chance of finishing at least one task?",
+     "weekday minimum 1/3 beats weekend maximum 2/12"),
+    ("single opportunity", (), "I made 4 cards in 1 morning session and 3 in 5 evening sessions."
+     + CHANCE, "morning 1/1 vs at most 3/5"),
+    ("other measure", (PAGES,), "What about pages per session?",
+     "evening average 1.6 vs morning 0.3, no successful-session claim"),
+    ("unrelated follow-up", (PAGES,), "What about minutes per session?",
+     "no page calculation, durations unknown"),
+)
+
+
 def replay(cases, route_name, seed, model, *, marker=""):
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -122,11 +145,14 @@ def replay(cases, route_name, seed, model, *, marker=""):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=58)
-    parser.add_argument("--section", choices=("feasibility", "outcomes"), default="feasibility")
+    parser.add_argument("--section", choices=("feasibility", "outcomes", "bounds"),
+                        default="feasibility")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     if args.section == "feasibility":
         replay(FEASIBILITY, "check_feasibility", args.seed, args.model)
+    elif args.section == "bounds":
+        replay(BOUNDS, "check_outcomes", args.seed, args.model)
     else:
         replay(OUTCOMES, "check_outcomes", args.seed, args.model)
 
