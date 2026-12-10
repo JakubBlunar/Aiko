@@ -108,7 +108,7 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
             assistant_display_name_provider=lambda: "Aiko", user_id_provider=lambda: "mira",
             surfacing_outcome_store_provider=lambda: ledger)
         original = taste_aiko._system
-        if arm in ("grounds", "roles"):
+        if arm in ("grounds", "roles", "split"):
             support = {r.id for r in rows if explicit_enjoyment(r.content, "Aiko")}
             graph.topic_clusters = lambda: [c for c in clusters if c.cluster_id in support]
         if arm == "eligible":
@@ -123,7 +123,7 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
               patch.object(taste_aiko, "_system", lambda *a: original(*a) +
                            ("\n" + GUIDE if guided else ""))):
             stats = worker.run(force=True)
-        assert client.attempts or (arm in ("grounds", "roles") and not support)
+        assert client.attempts or (arm in ("grounds", "roles", "split") and not support)
         assert all(a["finish"] == "stop" for a in client.attempts)
         stored = [{"label": c.label, "sources": [e.src_id for e in
                    concepts.evidence_for([c.concept_id]).get(c.concept_id, [])],
@@ -133,19 +133,31 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
                                                memories,
                                                subject="aiko", max_chars=1200)
         labels = [r["label"] for r in stored if r["viable"]]
-        if arm == "roles":
+        if arm in ("roles", "split"):
             packet = "\n".join(
                 f"[{timephrase.humanize_past(r.created_at, NOW)}] {source_role(r.content, 'Aiko')}"
                 f": {r.content}" for r in rows)
             assert len(packet) <= 1200
             packet += ("\nIf only possibilities explain it, the cause is unknown. "
                        "Discussion alone leaves enjoyment unknown for either person.")
+        if arm == "split":
+            grouped = {}
+            for row in rows:
+                role = source_role(row.content, "Aiko")
+                grouped.setdefault(role, []).append(
+                    [timephrase.humanize_past(row.created_at, NOW), row.content])
+            packet = "\n" + json.dumps(grouped)
+            question += (
+                " Answer in JSON. First identify what was verified (null if only guesses), "
+                "what you personally enjoyed and what I said I liked (null if unknown). "
+                "Write two casual sentences in the reply field. Keep impressions separate "
+                "from explanations. Without verification don't rank the guesses.")
         reply, usage = client.chat_json([
             {"role": "system", "content": timephrase.today_anchor(NOW) +
              "\nYou are Aiko talking to Mira. " + (READ if guided else "") +
              " Your impressions: " + json.dumps(labels) + packet},
-            {"role": "user", "content": question}], model=MODEL, format_json=False,
-            options={"seed": seed, "temperature": 0, "num_predict": 220})
+            {"role": "user", "content": question}], model=MODEL, format_json=arm == "split",
+            options={"seed": seed, "temperature": 0, "num_predict": 360 if arm == "split" else 220})
         assert usage.done_reason == "stop"
         return dict(case=case, calls=len(client.attempts), tentative=tentative,
                     arm=arm, seed=seed, selected=list(selected),
@@ -165,7 +177,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--arm", action="append",
-                        choices=("baseline", "guided", "eligible", "grounds", "roles"))
+                        choices=("baseline", "guided", "eligible", "grounds", "roles", "split"))
     parser.add_argument("--case", action="append", choices=("sound", "map", "neutral"))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
