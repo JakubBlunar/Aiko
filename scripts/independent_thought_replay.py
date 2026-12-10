@@ -1,5 +1,6 @@
 """Everyday contrasts through isolated normal turns. Inspect replies separately from routing."""
 import argparse
+import json
 from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
@@ -45,6 +46,12 @@ def hunches():
           "The glaze thickness was within spec. Nobody checked the temperature.",
           "A bowl from another firing had a thick glaze.",
           "The potter confirmed it was the low firing temperature.")),
+        ("delivery", "Our grocery order didn't arrive.",
+         "Maybe the address was wrong, or the van broke down.",
+         ("The courier never reached us. That would happen in either case.",
+          "The courier read our address back perfectly. There's no news on the van.",
+          "The driver taking my neighbor's order to her office reported a breakdown.",
+          "Dispatch confirmed a broken axle stopped our delivery.")),
     ):
         for expected, clue in zip(("open", "weaker", "different", "resolved"), clues, strict=True):
             yield topic + "-" + expected, (setup, guess, clue, "I'm following."), (
@@ -84,6 +91,41 @@ def sharing():
 
 
 GROUPS = {"hunch": hunches, "news": pivots, "curiosity": curiosities, "sharing": sharing}
+
+
+def evidence_read(client, history):
+    """Isolate a possible change in belief from the separate task of phrasing a reply."""
+    event, belief, report, _ = history
+    packet = {"original_event": event, "my_initial_thought": belief, "new_report": report}
+    system = (
+        "You are evaluating your own initial explanation. Compare the original event and "
+        "the new report. Return JSON with keys same_instance (boolean, false for a different "
+        "person, occasion or object), established_cause (copy the report only if someone "
+        "directly confirmed the actual cause of this event, else null), fits_both (boolean), "
+        "and judgment (one short sentence in your own words explaining what you think now). "
+        "A different case or a shared clue cannot shift your view. Losing support for one "
+        "guess is not proof of another. When the report states an actual cause, "
+        "accept that cause without reviving or ruling out additional explanations."
+    )
+    raw, usage = client.chat_json([
+        {"role": "system", "content": system},
+        {"role": "user", "content": json.dumps(packet)},
+    ], model=MODEL, options={"temperature": 0.3, "num_predict": 240})
+    return json.loads(raw) if usage.done_reason == "stop" else {"incomplete": True}
+
+
+def compare_fields(name, history, read):
+    """Score only the structured observations. Review the spoken judgment separately."""
+    kind = name.rsplit("-", 1)[-1]
+    cause = read.get("established_cause")
+    return {
+        "same": read.get("same_instance") is (kind != "different"),
+        "shared": read.get("fits_both") is (kind == "open"),
+        "cause": (isinstance(cause, str) and bool(cause.strip()) and cause in history[2]
+                  if kind == "resolved" else "established_cause" in read and cause is None),
+    }
+
+
 PILOTS = {
     "news": (
         "What are they excited about now? Respond to that first. The earlier answer "
@@ -114,8 +156,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=GROUPS)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--pilot", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--pilot", action="store_true")
+    mode.add_argument("--compare", action="store_true")
     args = parser.parse_args()
+    if args.compare and args.group != "hunch":
+        parser.error("--compare needs a prior explanation and a report")
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with (requests.Session() as session, TemporaryDirectory(dir=scratch) as root,
@@ -130,6 +176,10 @@ def main():
                 for i, line in enumerate(history):
                     db.add_message("r:test", ("user", "assistant")[i % 2], line)
                 client = Client(session, MODEL, args.seed)
+                if args.compare:
+                    read = evidence_read(client, history)
+                    print(name, compare_fields(name, history, read), read, flush=True)
+                    continue
                 prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
                 prompt.set_user_display_name_provider(lambda: "Robin")
                 runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
