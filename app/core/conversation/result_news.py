@@ -1,0 +1,159 @@
+"""Compare Aiko's own readings of a result against the speaker's words."""
+import re
+
+from app.core.conversation.perspective_sources import terms
+from app.core.services.history_metadata import strip_history_age_prefix
+from app.core.services.response_text_service import strip_all_meta_tags
+
+
+_GENERIC_LEAD = re.compile(
+    r"^(?:that(?:['’]s| is)|this is|what) (?:such |so |really |absolutely |just |a |an )*"
+    r"(?:amazing|wonderful|incredible|fantastic|great|awesome|exciting|brilliant|huge)"
+    r"(?: news)?[!.]+\s+", re.I)
+_INFERENCE = re.compile(
+    r"\b(?:must (?:be|have|feel)|probably|clearly|obviously|finally|"
+    r"(?:means|shows|proves) (?:they|he|she|someone|everyone)|(?:we|i) (?:won|got in)|"
+    r"my (?:own|work)|imagine|picture you|resonat\w* with|touch(?:ed|es) (?:them|him|her))\b",
+    re.I)
+_REACTION = re.compile(
+    r"\b(?:(?i:they|everyone|someone|he|she|the (?:\w+ ){0,2}\w+)|"
+    r"(?!(?:You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
+    r"(?:(?:is|are|seems?|seemed|was|were|really|so|very|absolutely|truly|"
+    r"do|does|did|will|would|must|be|have|going to)\s+)*"
+    r"(?i:love[sd]?|liked|likes|want\w*|felt|thrilled|excited|proud|happy|"
+    r"impressed|delighted|touched|moved|enjoy\w*|unsure|nervous|connected|resonat\w*|"
+    r"appreciat\w*|adore[sd]?|disappointed|relieved|surprised)\b")
+_EFFORT = re.compile(
+    r"\b(?:hard work|work(?:ed|ing) (?:so |really )?hard|hard you worked|effort|dedication|"
+    r"perseverance|paid off|persistence|work(?:ed|ing) toward\w*|working on|"
+    r"how long you|late nights?|long hours?|"
+    r"(?:all the|all that|how much|so much) work|went all out|no small feat|"
+    r"takes? (?:some |real |serious |a lot of )*(?:hustle|work|practice)|poured your heart|"
+    r"must(?: have|['’]ve) taken|took (?:so much|a lot of|some serious) (?:work|time)|"
+    r"(?:easy|effortless) (?:win|victory)|made it look easy)\b", re.I)
+_NEXT = re.compile(
+    r"\b(?:you['’]ll|you will|you(?:['’]re| are) (?:going to|about to)|"
+    r"now you (?:can|have to|get to)|when you|once you|(?:all |already )?ready for|"
+    r"can['’]t wait (?:for you|to see)|(?:is|are) going to|going to be|next up|"
+    r"all set (?:up|for|to)|(?:bright|great|promising) future|will (?:finally|soon|definitely)|"
+    r"i['’]ll (?:be|come|join)|we['’]ll)\b",
+    re.I)
+_PLAN = re.compile(r"\bi(?:['’]ll| will| plan to|['’]m going to| am going to)\s+([^,.;!?]+)")
+_UNCERTAIN = re.compile(
+    r"\b(?:might|could|may|unsure|not|never|possibly|maybe|perhaps|if|unless|whether)\b|n['’]t\b")
+_MY_WORK = re.compile(
+    r"\b(?:(?:i|we)(?:['’]ve| have)? (?:worked|been working|put in|spent|struggled|devoted|"
+    r"kept|tried|stayed|was working|were working)|(?:my|our) (?:effort|hard work))\b")
+_HARD_WORK = re.compile(r"\b(?:hard work|work(?:ed|ing) (?:so |really )?hard|hard you worked)\b")
+_DURATION = re.compile(
+    r"\b(\w+ (?:minutes|hours|days|weeks|months|years)) of (?:work|practice|effort|hard work)\b",
+    re.I)
+
+
+def _beyond_report(line, evidence):
+    """A win cannot supply its own backstory or turn a possibility into a commitment."""
+    stated = [s for s in evidence if not _UNCERTAIN.search(s)]
+    work = [s for s in stated if _MY_WORK.search(s)]
+    if any(not any(m[1].casefold() in s for s in work) for m in _DURATION.finditer(line)):
+        return True
+    for cue in _EFFORT.finditer(line):
+        phrase = cue[0].casefold()
+        strong = _HARD_WORK.fullmatch(phrase) or phrase == "paid off"
+        if not any(phrase in s or (strong and _HARD_WORK.search(s)) for s in work):
+            return True
+    for cue in _NEXT.finditer(line):
+        # Match the actual activity, not just a shared future tense or date.
+        activity = re.split(r"[,!?.;]", line[cue.end():], maxsplit=1)[0].strip().casefold()
+        if not activity or not any(
+            m[1].strip() == activity for s in stated for m in _PLAN.finditer(s)
+        ):
+            return True
+    return False
+
+
+def _unsettled_details(report):
+    """Keep words unique to an undecided clause out of a definite celebration."""
+    open_terms, known = set(), set()
+    for part in re.split(r"[.!?;\n]|, (?:but |and )?", report.casefold()):
+        (open_terms if _UNCERTAIN.search(part) else known).update(terms(part))
+    return open_terms - known - {"might", "may", "maybe", "perhaps", "unsure", "possibly"}
+
+
+def _statements(text):
+    return [s.casefold() for s in re.split(r"(?<=[.!?])\s+|\n", text)
+            if "?" not in s and not re.search(
+                r"\b(?:if|maybe|perhaps|guess|wonder|think|hope)\b", s, re.I)]
+
+
+def stated_plan(report):
+    """A first-person intention can be echoed as a plan, never as an accomplished step."""
+    return any(_PLAN.search(s) and not _UNCERTAIN.search(s) for s in _statements(report))
+
+
+def _opening(text):
+    match = re.search(r"[^\W\d_]+", strip_history_age_prefix(text).casefold())
+    return match[0] if match else ""
+
+
+def news_line(result, history, report=""):
+    """Prefer grounded lines, breaking ties by how recently the opening was used."""
+    reply, other = result.get("reply"), result.get("alternative")
+    if not isinstance(reply, str):
+        return reply
+    previous = [strip_history_age_prefix(m["content"]).strip().casefold()
+                for m in reversed(history[-6:]) if m["role"] == "assistant"
+                and isinstance(m.get("content"), str)]
+    recent = [_opening(line) for line in previous]
+    endings = {tuple(words[-4:]) for old in previous
+               if len(words := re.findall(r"\w+", old)) >= 4}
+    prior = next((m["content"] for m in reversed(history) if m["role"] == "user"
+                  and isinstance(m.get("content"), str)), "")
+    earlier = _statements(strip_history_age_prefix(prior))
+    current = _statements(report)
+    evidence = earlier + current
+    # Don't transfer work on a different subject or revive a plan after
+    # the speaker has qualified it. Only consider connected earlier clauses.
+    anchors = terms(report) - {"chosen", "picked", "accepted", "excited", "happy", "thrilled"}
+    context = current.copy()
+    unsettled = _unsettled_details(report)
+    if not _UNCERTAIN.search(report.casefold()):
+        context.extend(s for s in earlier if anchors & terms(s))
+    options = []
+    greetings = []
+    for line in (reply, other):
+        if not isinstance(line, str) or not 1 <= len(line.strip()) <= 700:
+            continue
+        line = strip_all_meta_tags(line).strip()
+        if not line or re.search(r"\[\[|\]\]|[<>]|\b1[.)].*\b2[.)]", line, re.S):
+            continue
+        detail = _GENERIC_LEAD.sub("", line)
+        if detail != line:
+            greetings.append(line[:-len(detail)].strip())
+        if (len(detail.split()) >= 4 and not detail.endswith("?")
+                and _opening(line) in recent):
+            line = detail
+        options.append(line)
+    if not options:
+        return ""
+
+    def rank(line):
+        start = _opening(line)
+        repetition = (3 - recent.index(start)) if start in recent[:3] else 0
+        unsupported = any(not any(m[0].casefold() in s for s in evidence)
+                          for m in _REACTION.finditer(line))
+        # A leading question can smuggle in praise just as easily as a claim.
+        # Prefer a complete reaction when both are available.
+        repeated = (line.casefold() in previous
+                    or tuple(re.findall(r"\w+", line.casefold())[-4:]) in endings)
+        promoted = bool(unsettled) and any(
+            terms(part) & unsettled and not _UNCERTAIN.search(part)
+            for part in re.split(r"[.!?;\n]", line.casefold()))
+        return (unsupported or _beyond_report(line, context), promoted, repeated,
+                bool(_INFERENCE.search(line)), "?" in line, repetition)
+
+    best = min(options, key=rank)
+    # If both drafts add unsupported context, a complete exclamation Aiko
+    # already wrote can stand on its own. Never clip a qualification mid-sentence.
+    if any(rank(best)[:2]) and greetings:
+        return min(greetings, key=rank)
+    return best

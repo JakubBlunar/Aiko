@@ -506,12 +506,16 @@ message can supply a missing detail. Another complete announcement and
 Aiko's own guesses are left out of this reading. The reader checks the
 quoted news against the current message. Aiko can share the excitement
 or recognize a worry without assuming what the person applied for, won
-or was offered. The broader
-celebration guidance also leaves unstated details open in questions.
+or was offered. The broader celebration guidance leaves the work involved
+and what comes next open unless the person supplies those details.
 
-For a celebration the same call can draft two short reactions. The reader
-prefers the line with fewer signs of an unsupported inference, especially
-about someone else's feelings. It favors a statement over a question and
+For a celebration the same call can draft two short reactions. The
+[reader](../app/core/conversation/result_news.py) weighs whether the speaker
+described the work, its duration, a definite plan or someone else's reaction.
+It prefers a line that keeps those details grounded. A possible next step
+doesn't establish a commitment. If both drafts add unsupported context, a
+standalone celebration Aiko wrote can carry the reply. The reader also
+favors a statement over a question and
 compares openings and repeated endings with Aiko's last three replies. A repeated
 standalone exclamation can drop out when a full reaction follows. This
 comparison uses the current history and stores no additional state. It

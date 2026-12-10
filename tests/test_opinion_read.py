@@ -638,6 +638,23 @@ def test_result_news_prefers_grounding_over_a_different_opener():
     assert news_line({"reply": question}, []) == question
 
 
+def test_result_news_can_quote_two_sentences_but_cannot_drop_a_condition():
+    from app.core.conversation.clarification_reply import RESULT_NEWS_GUIDANCE
+
+    outcome = "I got in!"
+    plan = "I'll collect the keys on Friday if I can get a ride."
+    report = f"{outcome} {plan} I'm thrilled!"
+    history = [{"role": "system", "content": RESULT_NEWS_GUIDANCE},
+               {"role": "user", "content": report}]
+    for quote, allowed in ((f"{outcome} {plan}", True), (plan, True),
+                           (report.split(" if")[0], False), ("the keys on Friday", False),
+                           ("I got in! I'm thrilled!", False)):
+        client = Client({"quote": quote, "reply": "So happy for you!"}, "stop")
+        reply = read_opinion(client, history, RESULT_NEWS_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) is allowed
+
+
 def test_result_news_isolates_a_previous_win_and_preserves_a_worry():
     from app.core.conversation.clarification_reply import RESULT_NEWS_GUIDANCE
 

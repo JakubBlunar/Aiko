@@ -2552,6 +2552,27 @@ open alike, and the shorter reply can omit a relevant detail. Watch for
 invented context beyond feelings. One reply assumed previous effort,
 another implied the soil in a newly allocated plot was ready for seeds.
 
+**10 December, effort and next steps.** The result reader now compares
+both drafts with the speaker's own account. It checks for effort, duration,
+and commitments separately. One trial turned a possible Friday pickup into
+a certainty. Another dropped an attached condition during a fallback.
+The reader now accepts consecutive complete sentences as evidence and
+rejects a quotation cut off before the condition.
+
+Run `python -m scripts.association_turn_replay --seed 71` and repeat with
+97. Use `--show-read` to compare the fictional drafts. The news comparison
+covered 16 single updates and four successive wins per seed with local
+Qwen 3.5 9B. Both runs left joining open after an audition and kept a
+conditional or possible pickup unconfirmed. Seed 71 acknowledged the stated
+six months of work, seed 97 the ten-minute effort. A final repeat of the
+four wins removed an invented claim about persuading a venue. Each selected
+reply took one call in the final checks.
+
+The trade-off was specificity. Neither final reply used the confirmed
+Friday plan, though the selection tests allow it. Congratulations still
+recur across independent sessions. Watch for useful volunteered details
+getting lost and for unfamiliar ways of implying extra work.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

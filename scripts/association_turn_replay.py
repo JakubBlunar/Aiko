@@ -51,6 +51,23 @@ def cases():
     yield "pivot", pattern, "My application was accepted! I'm so excited!", ""
     yield "specified", pattern, (
         "My application for a community garden plot was accepted! I'm so excited!"), ""
+    # A decision doesn't establish the work behind it or what happens next.
+    # Vary just the speaker's evidence, keeping tentative plans tentative.
+    for label, detail in (
+        ("entry", ""), ("effort", "I worked hard on it for six months. "),
+        ("easy", "It took me ten minutes on a whim. "),
+        ("plan", "I'll collect the keys on Friday. "),
+        ("possible", "I might collect the keys on Friday. "),
+        ("conditional", "I'll collect the keys on Friday if I can get a ride. "),
+    ):
+        yield label, pattern, f"My studio application was accepted! {detail}I'm thrilled!", ""
+    yield "prior_work", "Any news yet?", "They picked my short story! I'm so happy!", ""
+    yield "guess_work", "All those late nights! Will you go on tour?", (
+        "They picked my short story! I'm so happy!"), ""
+    for label, detail in (("slot", ""), ("booked", "I booked a table for Sunday. ")):
+        yield label, pattern, f"I got in to the local craft fair! {detail}I'm so excited!", ""
+    for label, detail in (("audition", ""), ("undecided", "I haven't decided whether to join. ")):
+        yield label, pattern, f"I passed the audition! {detail}I'm so happy!", ""
     yield "guess", "Was it for a scholarship?", "I got accepted! I'm so happy!", ""
     yield "yes", pattern, "They said yes! I'm over the moon!", ""
     yield "yes_known", pattern, (
@@ -85,7 +102,7 @@ def cases():
         yield label, glaze, report, probe
 
 
-def run(path, case, client):
+def run(path, case, client, *, show_read=False):
     name, view, report, question = case
     persona = path.parent / "persona.txt"
     persona.write_text("You are Aiko chatting casually with Mira.", encoding="utf-8")
@@ -96,6 +113,7 @@ def run(path, case, client):
             "offer": "I'm waiting for a reply.",
             "offer_prior": "I'm waiting for a reply from the gallery about buying my painting.",
             "guess": "I applied for something.",
+            "prior_work": "I spent all winter revising my short story.",
         }.get(name, "What did you think of it?")
         db.add_message("mira:then", "user", setup)
         db.add_message("mira:then", "assistant", view)
@@ -126,6 +144,8 @@ def run(path, case, client):
             assert db.get_message_row(result.assistant_message_id).content == result.text
             assert "I liked the hollow sound and the map." not in result.telemetry.system_prompt
             label = f"{name}-{index}" if len(messages) > 1 else name
+            if show_read:
+                print(label, "reader", client.raw_read, flush=True)
             print(label, result.telemetry.prompt_tokens_estimate, client.calls - before,
                   result.text.replace("\n", " "), flush=True)
 
@@ -133,6 +153,7 @@ def run(path, case, client):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--show-read", action="store_true", help="Inspect fictional draft choices")
     parser.add_argument("--case", action="append", choices=[c[0] for c in cases()])
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -143,7 +164,8 @@ def main():
         require_local_model(session, BASE, MODEL)
         for case in cases():
             if not args.case or case[0] in args.case:
-                run(Path(root) / (case[0] + ".db"), case, Client(session, MODEL, args.seed))
+                run(Path(root) / (case[0] + ".db"), case, Client(session, MODEL, args.seed),
+                    show_read=args.show_read)
 
 
 if __name__ == "__main__":

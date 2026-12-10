@@ -72,6 +72,7 @@ from app.core.conversation.taste_development import (
 from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
 )
+from app.core.conversation.result_news import news_line, stated_plan
 from app.core.services.history_metadata import strip_history_age_prefix
 from app.core.services.response_text_service import strip_all_meta_tags, strip_all_reaction_tags
 
@@ -226,12 +227,13 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"reply":"one short sentence beginning That would, in your own voice"}.'),
                      RESULT_NEWS_GUIDANCE: (
                          'Return {"quote":"copy their entire latest message verbatim",'
-                         '"reply":"a personal line about the specific news, including any '
-                         'explicit feedback they received",'
-                         '"alternative":"just your own warm reaction to their joy or worry '
-                         'in under ten words"}. Each is a standalone reply. Talk directly to your '
-                         'friend. A choice is not praise. Use only reported feelings. No '
-                         'assumptions about effort, motives or future. No tags.'),
+                         '"reply":"a personal line about the result and any specific effort, '
+                         'feedback or plans they shared",'
+                         '"alternative":"a short warm sentence of congratulations with no '
+                         'extra claims"}. '
+                         'Talk directly to your friend. Stay with what happened. Only use '
+                         'their words for effort, feelings and next steps. A choice is not '
+                         'praise. Keep maybe open. No predictions or tags.'),
                      CHANGE_NEWS_GUIDANCE: (
                          'Return {"quote":"one full sentence from their latest message",'
                          '"known":"what actually happened","open":"what remains possible",'
@@ -300,76 +302,6 @@ _VOTE_ONLY = re.compile(r"(?:I (?:like|prefer) )?(?:the )?(?:draft |version )?"
                         r"(?:first|second|one|two|1|2)(?: one)?[.!]?", re.I)
 _BARE_PICK = re.compile(r"which (?:one )?(?:do|would) you (?:personally )?"
                         r"(?:keep|pick|like|prefer)(?:,? and why)?\?", re.I)
-
-
-_GENERIC_LEAD = re.compile(
-    r"^(?:that(?:['’]s| is)|this is|what) (?:such |so |really |absolutely |just |a |an )*"
-    r"(?:amazing|wonderful|incredible|fantastic|great|awesome|exciting|brilliant|huge)"
-    r"(?: news)?[!.]+\s+", re.I)
-_INFERENCE = re.compile(
-    r"\b(?:must (?:be|have|feel)|probably|clearly|obviously|finally|hard work|"
-    r"(?:means|shows|proves) (?:they|he|she|someone|everyone)|(?:we|i) (?:won|got in)|"
-    r"my (?:own|work)|imagine|picture you|resonat\w* with|touch(?:ed|es) (?:them|him|her))\b",
-    re.I)
-_REACTION = re.compile(
-    r"\b(?:(?i:they|everyone|someone|he|she|the (?:\w+ ){0,2}\w+)|"
-    r"(?!(?:You|We|Your|So|How|Really|Very|Absolutely)\b)[A-Z]\w+)\s+"
-    r"(?:(?:is|are|seems?|seemed|was|were|really|so|very|absolutely|truly|"
-    r"do|does|did|will|would|must|be|have|going to)\s+)*"
-    r"(?i:love[sd]?|liked|likes|want\w*|felt|thrilled|excited|proud|happy|"
-    r"impressed|delighted|touched|moved|enjoy\w*|unsure|nervous|connected|resonat\w*|"
-    r"appreciat\w*|adore[sd]?|disappointed|relieved|surprised)\b")
-
-
-def _opening(text):
-    match = re.search(r"[^\W\d_]+", strip_history_age_prefix(text).casefold())
-    return match[0] if match else ""
-
-
-def news_line(result, history, report=""):
-    """Prefer grounded lines, breaking ties by how recently the opening was used."""
-    reply, other = result.get("reply"), result.get("alternative")
-    if not isinstance(reply, str):
-        return reply
-    previous = [strip_history_age_prefix(m["content"]).strip().casefold()
-                for m in reversed(history[-6:]) if m["role"] == "assistant"
-                and isinstance(m.get("content"), str)]
-    recent = [_opening(line) for line in previous]
-    endings = {tuple(words[-4:]) for old in previous
-               if len(words := re.findall(r"\w+", old)) >= 4}
-    prior = next((m["content"] for m in reversed(history) if m["role"] == "user"
-                  and isinstance(m.get("content"), str)), "")
-    evidence = [s.casefold() for s in re.split(r"(?<=[.!?])\s+|\n", prior + "\n" + report)
-                if "?" not in s and not re.search(
-                    r"\b(?:if|maybe|perhaps|guess|wonder|think|hope)\b", s, re.I)]
-    options = []
-    for line in (reply, other):
-        if not isinstance(line, str) or not 1 <= len(line.strip()) <= 700:
-            continue
-        line = strip_all_meta_tags(line).strip()
-        if not line or re.search(r"\[\[|\]\]|[<>]|\b1[.)].*\b2[.)]", line, re.S):
-            continue
-        detail = _GENERIC_LEAD.sub("", line)
-        if (len(detail.split()) >= 4 and not detail.endswith("?")
-                and _opening(line) in recent):
-            line = detail
-        options.append(line)
-    if not options:
-        return ""
-
-    def rank(line):
-        start = _opening(line)
-        repetition = (3 - recent.index(start)) if start in recent[:3] else 0
-        unsupported = any(not any(m[0].casefold() in s for s in evidence)
-                          for m in _REACTION.finditer(line))
-        # A leading question can smuggle in praise just as easily as a claim.
-        # Prefer a complete reaction when both are available.
-        repeated = (line.casefold() in previous
-                    or tuple(re.findall(r"\w+", line.casefold())[-4:]) in endings)
-        return (unsupported, repeated,
-                bool(_INFERENCE.search(line)), "?" in line, repetition)
-
-    return min(options, key=rank)
 
 
 def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=()):
@@ -683,6 +615,18 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 'Only speak for yourself. No backstory, assumptions about effort, '
                 'predictions, advice, questions or tags.'
             )
+        elif stated_plan(report):
+            contract = (
+                'Return {"quote":"copy their entire latest message verbatim",'
+                '"reply":"a short warm reaction to the result and their stated plan",'
+                '"alternative":"a brief personal reaction to the win alone"}. '
+                'You can echo their next step in their own words, changing I to you. '
+                'Keep it in the future. No added details, predictions, advice or tags.'
+            )
+        elif any(m["role"] == "assistant" and isinstance(m.get("content"), str)
+                 and re.search(r"\bcongrat(?:s|ulations)\b", m["content"], re.I)
+                 for m in turns[-5:-1]):
+            contract = contract.replace("sentence of congratulations", "personal reaction")
         latest = "Their latest news: " + json.dumps(report, ensure_ascii=False)
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()
@@ -1014,7 +958,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             sources.append(report)
         if isinstance(quote, str) and quote[:1] == quote[-1:] == '"':
             quote = quote[1:-1]
-    elif guidance in (CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE):
+    elif guidance == RESULT_NEWS_GUIDANCE:
+        # A quote can stop before a separate reaction, never inside a condition.
+        if not isinstance(quote, str) or not re.search(
+            r"(?:^|(?<=[.!?])\s+)" + re.escape(quote.strip().rstrip(".!?"))
+            + r"(?:[.!?]+(?=\s|$)|$)", report
+        ):
+            return ""
+        sources = [report]
+    elif guidance == CHANGE_NEWS_GUIDANCE:
         # A whole sentence preserves the speaker's modal and any attached qualification.
         sources = [report, *re.split(r"(?<=[.!?])\s+", report)]
         if not isinstance(quote, str) or not any(

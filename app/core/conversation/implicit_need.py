@@ -384,7 +384,8 @@ def _steer(mode: str, name: str) -> str:
         return (
             f"Read: {name} is sharing something good. Match the high in your own way. "
             "Let the part that delighted you come first. Leave unstated details open, "
-            "including how anyone else felt. Listen for mixed feelings."
+            "including the effort involved, how anyone else felt and what happens next. "
+            "Listen for mixed feelings."
         )
     return ""
 

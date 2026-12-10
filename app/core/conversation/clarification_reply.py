@@ -133,8 +133,9 @@ RESULT_NEWS_GUIDANCE = (
     "named one in this exchange. Your guesses and the previous subject alone do not "
     "establish a connection. Let the detail that caught you shape how you start. A choice "
     "shows what someone did. Only attribute feelings to them if the speaker reported those "
-    "feelings. Respect any worry they expressed. Avoid inventing effort, "
-    "prior expectations, plans or circumstances, even in a question."
+    "feelings. Respect any worry they expressed. The result can stand on its own. "
+    "Use their own account for how much work it took and any plans. Leave the rest "
+    "open even in a question."
 )
 _RESULT = re.compile(
     r"\b(?:accepted|approved|selected|chosen|picked|chose|won|passed|said yes|"

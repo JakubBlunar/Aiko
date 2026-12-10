@@ -1,0 +1,101 @@
+"""Support for a result is distinct from support for the steps around it."""
+import pytest
+
+from app.core.conversation.result_news import news_line, stated_plan
+
+
+@pytest.mark.parametrize("line", [
+    "All your hard work paid off!",
+    "You've been working toward this for ages.",
+    "You've been working so hard on this.",
+    "Those late nights were worth it!",
+    "I can see how much work you put in.",
+    "You really went all out!",
+    "Getting picked takes some real hustle!",
+    "Getting that yes must have taken some serious convincing.",
+    "Now you can move in!",
+    "You'll love it there!",
+    "The results are going to look great!",
+    "It's all ready for you!",
+    "When you collect the keys, who will go with you?",
+])
+def test_result_does_not_supply_the_backstory_or_the_next_step(line):
+    alternative = "So happy for you!"
+    history = [{"role": "assistant", "content": "So happy for you!"}]
+    assert news_line({"reply": line, "alternative": alternative}, history,
+                     "My application was accepted! I'm delighted!") == alternative
+
+
+@pytest.mark.parametrize(("evidence", "supported"), [
+    ("I worked hard on my entry.", True),
+    ("I worked really hard on my entry.", True),
+    ("I've been working so hard on my entry.", True),
+    ("I never worked hard on my entry.", False),
+    ("It came easily to me.", False),
+    ("They worked hard on the event.", False),
+    ("I wonder if they worked hard on their entries.", False),
+])
+def test_effort_needs_the_speakers_own_account(evidence, supported):
+    lines = {"reply": "I love hearing that your hard work was recognized!",
+             "alternative": "I'm delighted for you!"}
+    for history, report in (([], evidence), ([{"role": "user", "content": evidence}], "")):
+        selected = news_line(lines, history, report + " They chose my entry! I'm thrilled!")
+        assert selected == lines["reply" if supported else "alternative"]
+    assert news_line(lines, [{"role": "assistant", "content": evidence}]) == lines["alternative"]
+
+
+@pytest.mark.parametrize(("evidence", "supported"), [
+    ("I'll collect the keys on Friday.", True),
+    ("I might collect the keys on Friday.", False),
+    ("I'll collect the keys on Monday.", False),
+    ("I won't collect the keys on Friday.", False),
+    ("I'll call them to ask if I can collect the keys on Friday.", False),
+    ("She'll collect the keys on Friday.", False),
+])
+def test_next_step_keeps_the_action_actor_and_certainty(evidence, supported):
+    lines = {"reply": "And you'll collect the keys on Friday!", "alternative": "I'm delighted!"}
+    assert news_line(lines, [], evidence) == lines["reply" if supported else "alternative"]
+
+
+def test_only_a_declared_plan_can_invite_an_echo():
+    assert stated_plan("I got in! I'll collect my pass next week. I'm delighted!")
+    assert stated_plan("I plan to call tomorrow.")
+    for words in ("Maybe I'll go.", "I'll go if I can.", "She'll go.", "I might go.",
+                  "Do you think I'll go?", "I won't go.", "I already went."):
+        assert not stated_plan(words)
+
+
+def test_effort_and_duration_are_separate():
+    lines = {"reply": "Six months of hard work paid off!", "alternative": "So happy for you!"}
+    for duration in ("six months", "six weeks"):
+        report = f"I worked hard on my entry for {duration}."
+        assert news_line(lines, [], report) == lines[
+            "reply" if duration == "six months" else "alternative"]
+
+
+def test_possible_next_step_stays_open_even_without_a_future_verb():
+    report = "The proposal was accepted! I might collect the keys on Friday. I'm thrilled!"
+    safe = "Great news about your proposal!"
+    for line in ("Getting the keys on Friday is a big deal!", "Friday it is!"):
+        assert news_line({"reply": line, "alternative": safe}, [], report) == safe
+    tentative = "And maybe the keys on Friday!"
+    assert news_line({"reply": tentative, "alternative": safe}, [], report) == tentative
+
+
+def test_two_guesses_can_still_leave_a_complete_celebration():
+    lines = {"reply": "That's incredible! All your hard work paid off.",
+             "alternative": "You'll love it there!"}
+    assert news_line(lines, [], "My entry was accepted!") == "That's incredible!"
+
+
+def test_unrelated_effort_and_a_reconsidered_plan_do_not_carry_over():
+    history = [{"role": "user", "content": "I worked hard on my essay. I'll take the train."}]
+    lines = {"reply": "All that hard work paid off!", "alternative": "So happy for you!"}
+    assert news_line(lines, history, "They picked my sketch!") == lines["alternative"]
+    # "This" on a separate turn could refer to a different project.
+    vague = [{"role": "user", "content": "I've been working so hard on this."}]
+    assert news_line(lines, vague, "They picked my sketch!") == lines["alternative"]
+    assert news_line(lines, [], "They picked my sketch! I've been working so hard on this.") == (
+        lines["reply"])
+    lines["reply"] = "You'll take the train!"
+    assert news_line(lines, history, "I might take the train.") == lines["alternative"]
