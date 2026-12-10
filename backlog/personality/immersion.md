@@ -572,6 +572,15 @@ registry. The pilot uses a fictional persona, one action tool and a supplied
 initiative opportunity. Wider selection, actual cadence and another kind of
 activity need testing before enabling the route in ordinary conversation.
 
+**Drawing follow-up, 10 December.** In the [gift trial](../../scripts/gift_initiative_replay.py)
+the fixture supplies an earlier idea and a real saved sketch. At local 9B
+seeds 71 and 97 the selector offered a copy both times Robin wished for one.
+It passed in both pauses and both changes of subject. Releasing the idea or
+taking the drawing left zero decision calls in four controls. All ten offer
+outcomes agreed with storage. A reply still described a print drying on an
+empty rack. Keep the extra decision route in replay. The ordinary home tools
+and idle offer remain available.
+
 **Sharing her writing, 8 December (IM4/L88).** A writing question used to lose
 the title, author and revision order when the wants worker picked it up. It
 then reached an initiative turn as a question for the other person. The

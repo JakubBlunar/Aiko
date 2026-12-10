@@ -76,6 +76,7 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS
+from app.core.conversation.independent_view import independent_view
 from app.core.conversation.question_balance import (
     ORIGIN_GUIDANCE, forward_guidance,
 )
@@ -4050,6 +4051,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                    or practical.guidance
                                    or tentative_reply_guidance(user_text, prior_assistant)
                                    or teaching_guidance(user_text, recent_users)
+                                   or independent_view(user_text, history_msgs)
                                    or choice_guidance(user_text, (m.content for m in history_msgs))
                                    or argument_guidance(user_text, previous_user, prior_assistant))
                                   if (user_text or "").strip() else "")

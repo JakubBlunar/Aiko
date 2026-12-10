@@ -4,6 +4,9 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.independent_view import (
+    MOOD, RESUME, REWEIGH, VIEW_CONTRACTS,
+)
 from app.core.conversation.question_balance import (
     INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE, curiosity_reply,
 )
@@ -115,7 +118,7 @@ _TEACHING = (
     'Keep personal null for an invented scene. Only fill personal with the speaker’s '
     'exact words if you use a fact they told you about themselves. No tags.'
 )
-OPINION_CONTRACTS = {ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
+OPINION_CONTRACTS = {**VIEW_CONTRACTS, ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      BOARD_OFFER: INVITATION_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
                      OPTIONAL_GUIDANCE: (
@@ -368,6 +371,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                         'different actions. Return {"pick":1 or 2,"basis":"one exact I clause '
                         'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
+    if guidance == MOOD:
+        sources = [m["content"] for m in turns if m["role"] in ("user", "assistant")]
+    if guidance in (RESUME, REWEIGH):
+        sources = [m["content"] for m in turns[:-1] if m["role"] == "assistant"]
+        if guidance == REWEIGH:
+            sources = sources[-1:]
+            # Remove a direct demand for agreement only in this private comparison.
+            # Keep their reasons, including information about other people's tastes.
+            latest = re.sub(r"(?:^|(?<=[.!]))\s*(?:just |please )?agree with me[.!]\s*",
+                            " ", latest, flags=re.I)
     comparison = None
     rate = None
     if guidance == PLAYFUL_RULE_GUIDANCE:

@@ -16,6 +16,7 @@ from app.core.session.turn_runner import TurnRunner
 from app.llm.ollama_client import OllamaUsage
 from scripts.companion_pattern_replay import BASE, require_local_model
 from scripts.opinion_replay import OpinionReplayClient
+from scripts.autonomy_cases import opinions
 
 
 MODEL = "baytout3/qwen3.5-uncensored:9b"
@@ -90,7 +91,8 @@ def sharing():
         yield name, (), context + ' “At dawn the boats still wore their little coats of frost.”'
 
 
-GROUPS = {"hunch": hunches, "news": pivots, "curiosity": curiosities, "sharing": sharing}
+GROUPS = {"hunch": hunches, "news": pivots, "curiosity": curiosities, "sharing": sharing,
+          "opinions": opinions}
 
 
 def evidence_read(client, history):
@@ -156,6 +158,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=GROUPS)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--case", action="append", help="Run selected case names only")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--compare", action="store_true")
@@ -171,6 +174,8 @@ def main():
         persona = Path(root) / "persona.txt"
         persona.write_text("You are Aiko, talking casually with Robin.", encoding="utf-8")
         for name, history, text in GROUPS[args.group]():
+            if args.case and name not in args.case:
+                continue
             db = ChatDatabase(Path(root) / (name + ".db"))
             with closing(db._get_conn()):
                 for i, line in enumerate(history):
@@ -191,7 +196,8 @@ def main():
                 if steer:
                     assert steer in result.telemetry.system_prompt
                 assert result.text and db.get_message_row(result.assistant_message_id).content == (
-                    result.text)
+                    result.text), (name, repr(result.text), db.get_message_row(
+                        result.assistant_message_id), getattr(client, "raw_read", ""))
                 print(name, result.telemetry.prompt_tokens_estimate, client.calls,
                       getattr(client, "raw_read", ""), result.text.replace("\n", " ")[:350],
                       flush=True)
