@@ -1,8 +1,11 @@
 """Respond to the amount of help requested during a short word search."""
 import re
+from datetime import timedelta
+from types import SimpleNamespace
 
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.infra import timephrase
 
 
 _SEARCH = re.compile(r"\b(?:there(?:'s| is) a word for|trying to (?:remember|find) (?:a|the) "
@@ -38,6 +41,49 @@ def first_letter(result):
 
 def _search_turn(text):
     return _SEARCH.search(unquoted_text(text))
+
+
+def archived_credit(db, key, question):
+    """Only reopen an explicit word search and its contiguous answers."""
+    if not question or not (request := _CREDIT.fullmatch(question.strip())):
+        return None
+    from app.core.conversation.shared_retrospective import original_rows
+
+    word = re.escape(request[1])
+    supply = re.compile(
+        rf"(?:^|\b(?:it['’]s|that['’]s|the word is|you mean|called)\s+)"
+        rf"[*_'\"“]*{word}\b", re.I,
+    )
+    now = timephrase.utcnow()
+    rows = original_rows(db, key.partition(":")[0], key, None, now - timedelta(days=180), now)
+    sessions = {}
+    matches = []
+    for row in rows:
+        if row["role"] not in {"user", "assistant"}:
+            continue
+        key = row["session_id"]
+        line = SimpleNamespace(role=row["role"], content=row["content"])
+        if line.role == "user" and _search_turn(line.content):
+            sessions[key] = (timephrase.parse_iso(row["created_at"]), [], [])
+        if key not in sessions:
+            continue
+        start, history, ids = sessions[key]
+        stamp = timephrase.parse_iso(row["created_at"])
+        if not start or not stamp or stamp - start > timedelta(minutes=10) or len(history) >= 8:
+            del sessions[key]
+            continue
+        history.append(line)
+        ids.append(row["message_id"])
+        answer = word_finding(question, history)
+        if answer.reply:
+            if line.role == "user" or supply.search(line.content):
+                matches.append((answer.reply, ids))
+            del sessions[key]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        return "We looked for that word more than once. Which time do you mean?", []
+    return None
 
 
 def word_finding(text, history):

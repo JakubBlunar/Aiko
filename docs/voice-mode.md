@@ -348,6 +348,9 @@ During a word search Aiko can acknowledge a completed request for a moment,
 offer the initial of a word she has in mind, or supply the word on request.
 The next completed turn can change the level of help. Text and voice use
 the same reply, including when the speaker finds the word and carries on.
+With direct recall enabled, asking who found a particular quoted word can
+also recover a short search from another chat. A hint leaves credit with
+whoever supplied the word. Multiple matching searches can need clarification.
 
 ## Interrupting a spoken reply
 

@@ -37,3 +37,29 @@ def test_speaker_credit_requires_a_linked_exchange():
                                                  row("assistant", "Cygnet.")]).reply
     solved = history + [row("user", "Cygnet! That was it."), row("assistant", "Cygnet, yes.")]
     assert word_finding(question, solved).reply.startswith("You supplied")
+
+
+def test_archived_credit_requires_an_original_contiguous_search(tmp_path):
+    from contextlib import closing
+
+    from app.core.conversation.word_finding import archived_credit
+    from app.core.infra.chat_database import ChatDatabase
+
+    db = ChatDatabase(tmp_path / "credit.db")
+    question = "Who supplied the word 'cygnet'?"
+    with closing(db._get_conn()):
+        for key in ("other:a", "r:noremember", "r:old"):
+            start = db.add_message(key, "user", "There's a word for a baby swan. Give me a hint.")
+            hint = db.add_message(key, "assistant", "It starts with C.")
+            answer = db.add_message(key, "user", "Cygnet! That was it.")
+            db.add_message(key, "assistant", "Cygnet, exactly.")
+        assert not archived_credit(db, "r:noremember", question)
+        assert not archived_credit(None, "r:new", "A cygnet!")
+        assert archived_credit(db, "r:new", question) == (
+            "You supplied the word cygnet.", [start, hint, answer])
+        db.add_message("r:later", "user", "What's the word for a baby swan?")
+        db.add_message("r:later", "assistant", "I saw a cygnet yesterday.")
+        assert archived_credit(db, "r:new", question)[1] == [start, hint, answer]
+        db.add_message("r:later", "user", "What's the word for a baby swan?")
+        db.add_message("r:later", "assistant", "It's cygnet.")
+        assert "Which time" in archived_credit(db, "r:new", question)[0]

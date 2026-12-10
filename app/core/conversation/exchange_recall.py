@@ -320,6 +320,12 @@ def lookup_exchange(
     """Read a small, owner-scoped neighborhood with exact message times."""
     if not db or ":" not in session_key or budget <= 0:
         return ExchangeLookup()
+    from app.core.conversation.word_finding import archived_credit
+
+    credit = archived_credit(db, session_key, user_text)
+    if credit:
+        reply, ids = credit
+        return ExchangeLookup(message_ids=ids, reply=reply, reason="word_credit")
     frequency = occasion_frequency(db, user_text, session_key)
     if frequency:
         reply, ids = frequency
