@@ -16,7 +16,7 @@ from app.core.world.idle_activity_worker import IdleAwayActivityWorker
 from app.core.world.world_store import WorldStore
 from app.llm.tools.world import InspectItemTool
 from scripts.print_drying_replay import replay_print
-from scripts.print_choice_replay import trial
+from scripts.print_choice_replay import recorded_effects, trial
 
 NOW = datetime(2026, 11, 12, 9, tzinfo=timezone.utc)
 DRAWING = {"title": "Willow", "strokes": [{"points": [[4, 9], [32, 11]]}]}
@@ -104,7 +104,7 @@ def test_idle_print_replay(tmp_path):
     assert replay_print(tmp_path, 71, embedding)["controlled_return"] == "signed"
 
 
-@pytest.mark.parametrize("case", ["one", "two", "race"])
+@pytest.mark.parametrize("case", ["one", "two", "race", "deferred"])
 @pytest.mark.parametrize("title", ["Reeds proof", "Harbor wall piece", None])
 def test_optional_print_choice_uses_only_the_selected_clip(tmp_path, case, title):
     calls = []
@@ -126,10 +126,16 @@ def test_optional_print_choice_uses_only_the_selected_clip(tmp_path, case, title
     with timephrase.scoped_now(lambda: NOW):
         result = trial(tmp_path, SimpleNamespace(chat_json=choose), 71, case)
     assert len(calls) == 1 and result["choice"] != "invalid"
-    assert result["hung_by_aiko"] == (None if case == "race" else title)
-    assert result["free"] == (2 if case == "two" else 1) - int(bool(title))
+    assert result["hung_by_aiko"] == (None if case in {"race", "deferred"} else title)
+    assert result["free"] == (2 if case == "two" else 1) - int(bool(title) and case != "deferred")
     if title and case == "race":
         assert result["hung_by_someone_else"] and result["hung_by_someone_else"] != title
+    path = tmp_path / f"{case}-True.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as reopened:
+        effects = recorded_effects(db, reopened)
+        assert effects == [{"work": work, "your_independent_action": case != "race"}
+                           for work in result["wet"]]
 
 
 def test_last_menu_slot_preserves_pair_and_excludes_duplicate_or_distant_work():
