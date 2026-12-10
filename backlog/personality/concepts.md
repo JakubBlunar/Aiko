@@ -2474,6 +2474,17 @@ of her own guess. Keep the experiment out of production. Next test an
 explicit distinction between evidence of enjoyment and a proposed cause
 within Aiko's own sources, including a control with no expressed enjoyment.
 
+**10 December, overnight item 10.** The isolated `grounds` and `roles`
+arms restrict the pilot's cluster pool to explicit enjoyment by the right
+speaker. The latter also distinguishes guesses and reports during readback.
+Run `python -m scripts.association_correction_replay --arm roles --case sound --case map --case neutral --seed 71`.
+Both sound trials stored just the two appropriate dependencies. Neither map
+trial formed an independent taste. Both neutral controls skipped synthesis.
+Readback could still turn a tentative manufacturing guess into a fact.
+Keep this offline. The next comparison needs independent decisions about
+what each claim supports, including an abstention on cause. The narrow
+experimental filter would also miss implicit tastes in ordinary dialogue.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

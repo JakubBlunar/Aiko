@@ -1,6 +1,14 @@
 import pytest
 
-from scripts.association_correction_replay import independent
+from scripts.association_correction_replay import explicit_enjoyment, independent, source_role
+
+
+def test_experimental_support_distinguishes_an_association_from_belief_and_engagement():
+    assert explicit_enjoyment("Sol enjoys talking about how light travels.", "Sol")
+    for line in ("Sol guessed the room faced east.", "Sol discussed shadows.",
+                 "Sol might enjoy talking about light.", "Robin loves shadows."):
+        assert not explicit_enjoyment(line, "Sol")
+    assert "possibility" in source_role("Sol guessed the room faced east.", "Sol")
 
 
 @pytest.mark.parametrize(("sources", "viable", "expected"), [

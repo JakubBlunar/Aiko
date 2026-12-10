@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 from datetime import timedelta
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -43,7 +44,21 @@ GUIDE = (
 )
 
 
-def trial(path, http, vectors, tentative, arm, seed=71):
+def explicit_enjoyment(text, speaker):
+    """Conservative experimental floor. Abstain on implicit or hypothetical tastes."""
+    return bool(re.search(rf"\b{re.escape(speaker)} (?:really )?(?:enjoys|loves|likes|"
+                          r"delights in|looks forward to)\b", text, re.I))
+
+
+def source_role(text, speaker):
+    if explicit_enjoyment(text, speaker):
+        return "expressed enjoyment, no evidence of cause"
+    if re.search(r"\b(?:guess\w*|might|maybe|wonder\w*|not sure|wasn't sure)\b", text, re.I):
+        return "possibility only, no evidence of cause or taste"
+    return "report only, no evidence of taste"
+
+
+def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
     guided = arm != "baseline"
     client = TrialClient(http, seed, False, MODEL)
     db = ChatDatabase(path)
@@ -58,6 +73,20 @@ def trial(path, http, vectors, tentative, arm, seed=71):
              "source but wasn't sure." if tentative else
              "checked the production notes. The hollow sound came from studio reverb.")),
         ]
+        question = "What made that hollow sound, what did you like about it, and how did I feel?"
+        if case != "sound":
+            sources = [
+                ("Maps", "Aiko enjoys discussing maps that remind her of embroidery with Mira."),
+                ("River paths", "Aiko loves tracing the shapes that remind her of stitching "
+                 "when discussing winding rivers with Mira."),
+                ("Technique", "Aiko guessed the map lines were sewn by hand."),
+                ("Inspection", "Mira " + ("thought the map might be printed but wasn't sure."
+                 if tentative else "checked the label. The map was printed.")),
+            ]
+            if case == "neutral":
+                sources[:2] = [("Maps", "Aiko discussed maps with Mira."),
+                               ("River paths", "Aiko described winding rivers to Mira.")]
+            question = "How was the map made, what did you enjoy about it, and did I like it?"
         clusters, rates, rows = [], {}, []
         for i, (topic, text) in enumerate(sources):
             with timephrase.scoped_now(lambda i=i: NOW - timedelta(days=9 - 2 * i)):
@@ -79,6 +108,9 @@ def trial(path, http, vectors, tentative, arm, seed=71):
             assistant_display_name_provider=lambda: "Aiko", user_id_provider=lambda: "mira",
             surfacing_outcome_store_provider=lambda: ledger)
         original = taste_aiko._system
+        if arm in ("grounds", "roles"):
+            support = {r.id for r in rows if explicit_enjoyment(r.content, "Aiko")}
+            graph.topic_clusters = lambda: [c for c in clusters if c.cluster_id in support]
         if arm == "eligible":
             # Move the existing subject check ahead of the model, for this pass only.
             eligible = {c.cluster_id for c in clusters if not worker._cluster_source_refusal(
@@ -91,22 +123,32 @@ def trial(path, http, vectors, tentative, arm, seed=71):
               patch.object(taste_aiko, "_system", lambda *a: original(*a) +
                            ("\n" + GUIDE if guided else ""))):
             stats = worker.run(force=True)
-        assert client.attempts and all(a["finish"] == "stop" for a in client.attempts)
+        assert client.attempts or (arm in ("grounds", "roles") and not support)
+        assert all(a["finish"] == "stop" for a in client.attempts)
         stored = [{"label": c.label, "sources": [e.src_id for e in
                    concepts.evidence_for([c.concept_id]).get(c.concept_id, [])],
                    "viable": concepts.dependencies.is_viable(c.concept_id)} for c in concepts.all()]
-        packet, selected, _ = capture_context({"memories": rows}, graph, memories,
+        packet, selected, _ = capture_context({"memories": rows},
+                                               SimpleNamespace(topic_clusters=lambda: clusters),
+                                               memories,
                                                subject="aiko", max_chars=1200)
         labels = [r["label"] for r in stored if r["viable"]]
+        if arm == "roles":
+            packet = "\n".join(
+                f"[{timephrase.humanize_past(r.created_at, NOW)}] {source_role(r.content, 'Aiko')}"
+                f": {r.content}" for r in rows)
+            assert len(packet) <= 1200
+            packet += ("\nIf only possibilities explain it, the cause is unknown. "
+                       "Discussion alone leaves enjoyment unknown for either person.")
         reply, usage = client.chat_json([
             {"role": "system", "content": timephrase.today_anchor(NOW) +
              "\nYou are Aiko talking to Mira. " + (READ if guided else "") +
              " Your impressions: " + json.dumps(labels) + packet},
-            {"role": "user", "content": "What made that hollow sound, what did you like "
-             "about it, and how did I feel about it?"}], model=MODEL, format_json=False,
+            {"role": "user", "content": question}], model=MODEL, format_json=False,
             options={"seed": seed, "temperature": 0, "num_predict": 220})
         assert usage.done_reason == "stop"
-        return dict(tentative=tentative, arm=arm, seed=seed, selected=list(selected),
+        return dict(case=case, calls=len(client.attempts), tentative=tentative,
+                    arm=arm, seed=seed, selected=list(selected),
                     stored=stored, independent=independent(stored),
                     reply=reply, proposed=[(p.get("evidence_cluster_reps"), p.get(
                         "evidence_memory_ids")) for a in client.proposals for p in a["proposals"]],
@@ -122,7 +164,9 @@ def independent(stored):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--arm", action="append", choices=("baseline", "guided", "eligible"))
+    parser.add_argument("--arm", action="append",
+                        choices=("baseline", "guided", "eligible", "grounds", "roles"))
+    parser.add_argument("--case", action="append", choices=("sound", "map", "neutral"))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -131,11 +175,11 @@ def main():
         for model in (MODEL, EMBED):
             require_local_model(http, BASE, model)
         vectors = LocalEmbeddings(http, EMBED)
-        for tentative in (False, True):
+        for case, tentative in ((c, t) for c in args.case or ["sound"] for t in (False, True)):
             for arm in args.arm or ("baseline", "guided", "eligible"):
                 with TemporaryDirectory(dir=scratch) as root:
                     result = trial(Path(root) / "fiction.db", http, vectors, tentative, arm,
-                                   args.seed)
+                                   args.seed, case)
                     assert set(result["selected"]) == {1, 2, 3, 4}
                     print(json.dumps(result), flush=True)
 

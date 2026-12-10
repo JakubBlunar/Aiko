@@ -13,6 +13,10 @@ describes its dated baseline; it is not a specification of the latest code.
 | Broader plugin/job platform design        | [Platform roadmap](personality/plugin-system.md)                                                                                                                                                |
 | Ordinary-use quality findings             | [17 November continuity review](reviews/companion-continuity-review-2026-11-17.md), [worker cohort summaries](personality/workers.md#memorytime-quality-ordinary-use-follow-up), [12 November review](reviews/ordinary-use-review-2026-11-12.md) |
 
+## Plans
+
+- [15-item overnight plan for Aiko, 10 December](plans/aiko-overnight-2026-12-10.md).
+
 ## Reviews
 
 - Apartment and idle life: [seasonal decorations, containers and gift discovery](plans/seasonal-apartment-and-containers.md).
