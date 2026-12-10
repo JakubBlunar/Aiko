@@ -2521,6 +2521,21 @@ the new story on a pivot. In that separate control, seed 71 suggested school
 supplies after an unspecified application succeeded. Watch for unsupported
 context like this, indirect wording and similar subjects in ordinary use.
 
+**10 December, result follow-up.** The original bare replay lacked the
+implicit-need provider. With the text classifier enabled, the old guidance
+left the application open at seed 71 but turned an unnamed selection into
+a design and a cost worry into tuition. The updated reader keeps the last
+user turn available while omitting Aiko's own guesses from this comparison.
+
+Run `python -m scripts.association_turn_replay --seed 71` and repeat with
+97 using local Qwen 3.5 9B. In the ten news cases per seed, all 12 replies
+with missing context left the occasion open, including the two cost worries.
+Both garden controls used the stated detail. One of two gallery offers
+mentioned the painting from the previous turn. All 20 turns used one call.
+These are paired fictional cases. Openers still repeated, and seed 97
+inferred other people's reactions to the exhibition and painting. Treat
+third-party feelings as a separate grounding follow-up.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

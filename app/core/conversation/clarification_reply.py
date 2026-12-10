@@ -127,6 +127,25 @@ def answer_only_requested(text, previous_user=""):
         request, re.I)
 
 
+RESULT_NEWS_GUIDANCE = (
+    "They are sharing a result and how it feels. Respond warmly to that moment in your "
+    "own voice. Let them supply what the result was for. Use a specific detail if they "
+    "named one in this exchange. Your guesses and the previous subject alone do not "
+    "establish a connection. Respect any worry they expressed. Avoid inventing effort, "
+    "prior expectations, plans or circumstances, even in a question."
+)
+_RESULT = re.compile(
+    r"\b(?:accepted|approved|selected|chosen|picked|chose|won|passed|said yes|"
+    r"got in|got through|made it|made (?:me|us) an offer|got (?:the|an) offer)\b", re.I)
+_OPEN_RESULT = re.compile(
+    r"\b(?:if|maybe|might|could|hope|hoping|wish|imagine|not|never|unless|whether|"
+    r"perhaps|would|will|may|wonder|waiting to see)\b|n['’]t\b", re.I)
+_FEELING_END = re.compile(
+    r"\bi(?:['’]m| am) (?:so |really |absolutely |a little )?"
+    r"(?:(?:excited|thrilled|happy|delighted|over the moon|proud)|"
+    r"(?:worried|nervous|anxious)\b[^.!?\n]{0,90})[.!]*\s*$", re.I)
+
+
 CHANGE_NEWS_GUIDANCE = (
     "Respond to what changed for the speaker and what they value in that. An earlier wish "
     "can stay in the background. An opportunity leaves the decision with them. If they "
@@ -351,6 +370,11 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return CHANGE_NEWS_GUIDANCE
     if shared := shared_item_guidance(text, previous_user):
         return shared
+    if ("?" not in text and len(text) <= 260 and (outcome := _RESULT.search(report))
+            and not _OPEN_RESULT.search(report[:outcome.start()])
+            and _FEELING_END.search(report, outcome.end()) and not _STORY_TASK.search(report)
+            and not re.search(r"\b(?:help me|tell me|give me|just listen)\b", report, re.I)):
+        return RESULT_NEWS_GUIDANCE
     if _HELP_WITH.fullmatch(report.strip()):
         return HELP_GOAL_GUIDANCE
     if (_SINGLE_PICK.fullmatch(report.strip())

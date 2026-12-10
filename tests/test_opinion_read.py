@@ -522,6 +522,53 @@ def test_invited_ritual_view_checks_the_change_against_the_actual_update(addendu
         assert "bakery" not in client.messages[-1]["content"]
 
 
+@pytest.mark.parametrize("news", [
+    "My application was accepted! I'm so excited!",
+    "They chose my design for the town mural! I'm so thrilled!",
+    "They said yes! I'm over the moon!",
+    "I got accepted, but now I'm worried I can't afford it.",
+    "They made me an offer! I'm so excited!",
+])
+def test_result_news_uses_the_speakers_detail_and_leaves_out_our_guess(news):
+    from app.core.conversation.clarification_reply import (
+        RESULT_NEWS_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    guidance = ordinary_reply_guidance(news)
+    assert guidance == RESULT_NEWS_GUIDANCE
+    history = [{"role": "system", "content": guidance},
+               {"role": "user", "content": "I'm waiting to hear from the gallery."},
+               {"role": "assistant", "content": "Was that for a scholarship?"},
+               {"role": "user", "content": news}]
+    for quote in (news, "I got a scholarship!", "a scholarship"):
+        client = Client({"quote": quote, "reply": "I'm right here with you."}, "stop")
+        reply = read_opinion(client, history, guidance, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) == (quote == news)
+        packet = client.messages[-1]["content"]
+        assert history[1] in client.messages and news in packet
+        assert "scholarship" not in packet and history[2] not in client.messages
+        assert "scholarship" in history[2]["content"]
+
+
+@pytest.mark.parametrize("text", [
+    "They said yes! I'm so excited! Can you help me choose a date?",
+    "I hope I get accepted. I'm so excited!",
+    "I'm worried about getting accepted.",
+    "They said yes! Help me choose a date. I'm thrilled!",
+    'She wrote "They chose mine! I am thrilled!"',
+    "Please translate this. I got in! I'm thrilled!",
+    "I got accepted, but I don't want to go.",
+    "What did I say when I got accepted?",
+])
+def test_result_news_leaves_tasks_quotes_and_unresolved_outcomes_alone(text):
+    from app.core.conversation.clarification_reply import (
+        RESULT_NEWS_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    assert ordinary_reply_guidance(text) != RESULT_NEWS_GUIDANCE
+
+
 def test_change_news_keeps_the_reported_option_and_its_qualifier():
     from app.core.conversation.clarification_reply import (
         CHANGE_NEWS_GUIDANCE, CURRENT_REPLY_GUIDANCE, ordinary_reply_guidance,

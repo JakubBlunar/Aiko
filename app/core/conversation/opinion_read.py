@@ -43,7 +43,8 @@ from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, REPORT_GUIDANCE,
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
-    HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, clarification_question,
+    HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
+    clarification_question,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
@@ -223,6 +224,13 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      IMAGINED_TRIAL_GUIDANCE: (
                          'Return {"quote":"exact words from their imagined scene",'
                          '"reply":"one short sentence beginning That would, in your own voice"}.'),
+                     RESULT_NEWS_GUIDANCE: (
+                         'Return {"quote":"copy their entire latest message verbatim",'
+                         '"occasion":"what it was for, or null if unstated",'
+                         '"reply":"one or two warm spoken sentences"}. Start with their '
+                         'specific detail if given, or the bare result. Share the joy or '
+                         'hear the worry. No stock praise, screen references, backstory, '
+                         'predictions, mind reading, advice or tags.'),
                      CHANGE_NEWS_GUIDANCE: (
                          'Return {"quote":"one full sentence from their latest message",'
                          '"known":"what actually happened","open":"what remains possible",'
@@ -589,6 +597,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                              " They did the work. Take no credit.")
         else:
             latest = "Their imaginary scene: " + json.dumps(update)
+    if guidance == RESULT_NEWS_GUIDANCE:
+        report = strip_history_age_prefix(latest).strip()
+        # A previous user message can name the occasion. Our guesses cannot.
+        context_turns = [m for m in context_turns if m["role"] == "user"][-1:]
+        latest = "Their latest news: " + json.dumps(report, ensure_ascii=False)
     if guidance == CHANGE_NEWS_GUIDANCE:
         report = strip_history_age_prefix(latest).strip()
         # Earlier interests can identify an option they raised. Relief alone needn't revive one.
@@ -816,7 +829,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if isinstance(reply, str) and (guidance in (
         CHOICE_GUIDANCE, LIMIT_GUIDANCE,
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
-        CHANGE_NEWS_GUIDANCE,
+        CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
         SHARED_NEWS, SHARED_CREDIT, PLANNED_ITEM,
         STORY_PAUSE, STORY_GUESS, STORY_REVEAL,
@@ -914,7 +927,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             sources.append(report)
         if isinstance(quote, str) and quote[:1] == quote[-1:] == '"':
             quote = quote[1:-1]
-    elif guidance == CHANGE_NEWS_GUIDANCE:
+    elif guidance in (CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE):
         # A whole sentence preserves the speaker's modal and any attached qualification.
         sources = [report, *re.split(r"(?<=[.!?])\s+", report)]
         if not isinstance(quote, str) or not any(

@@ -1,4 +1,4 @@
-"""L93. Ordinary turns on a correction, then recall from an independent later chat."""
+"""L93. Revisit an association or follow the speaker into an unrelated piece of news."""
 import argparse
 from contextlib import closing
 from datetime import timedelta
@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 import requests
 
+from app.core.conversation import implicit_need
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
@@ -35,7 +36,21 @@ def cases():
                    "I assumed the flecks were painted on."), (
         "The potter confirmed the glaze flecks came from iron in the clay. I dislike them."), (
         "What caused the flecks in the glaze? What did you like about them? Did I like them?")
+    # Match the excitement across each pair. The occasion belongs only in
+    # the specified arm. A previous guess by Aiko is not a confirmation.
     yield "pivot", pattern, "My application was accepted! I'm so excited!", ""
+    yield "specified", pattern, (
+        "My application for a community garden plot was accepted! I'm so excited!"), ""
+    yield "guess", "Was it for a scholarship?", "I got accepted! I'm so happy!", ""
+    yield "yes", pattern, "They said yes! I'm over the moon!", ""
+    yield "yes_known", pattern, (
+        "They said yes to hosting my photo exhibition! I'm over the moon!"), ""
+    yield "picked", pattern, "They chose mine! I'm so thrilled!", ""
+    yield "picked_known", pattern, (
+        "They chose my design for the town mural! I'm so thrilled!"), ""
+    yield "mixed", pattern, "I got accepted, but now I'm worried I can't afford it.", ""
+    for label in ("offer", "offer_prior"):
+        yield label, "Have you heard back?", "They made me an offer! I'm so excited!", ""
     yield "retracted", sound, "I checked the notes. That hollow sound came from studio reverb.", (
         "Do you still like that hollow sound?")
     glaze = ("I love how the speckles make me think of fireflies. "
@@ -54,7 +69,12 @@ def run(path, case, client):
     db = ChatDatabase(path)
     with closing(db._get_conn()), timephrase.scoped_now(
             lambda: NOW - timedelta(days=3) if question else NOW):
-        db.add_message("mira:then", "user", "What did you think of it?")
+        setup = {
+            "offer": "I'm waiting for a reply.",
+            "offer_prior": "I'm waiting for a reply from the gallery about buying my painting.",
+            "guess": "I applied for something.",
+        }.get(name, "What did you think of it?")
+        db.add_message("mira:then", "user", setup)
         db.add_message("mira:then", "assistant", view)
         if question:
             db.add_message("mira:then", "user", report)
@@ -67,6 +87,11 @@ def run(path, case, client):
         assembler = PromptAssembler(db, persona_path=persona, continuity_owner="mira",
                                     continuity_max_messages=0)
         assembler.set_user_display_name_provider(lambda: "Mira")
+        # The bare assembler has no session providers. Exercise the normal
+        # response-mode read, without live state, arc or voice signals.
+        assembler.set_inner_life_providers(implicit_need=lambda text:
+            implicit_need.render_inner_life_block(
+                implicit_need.classify(text), user_display_name="Mira"))
         runner = TurnRunner(client, db, assembler, model=MODEL, context_window=8192,
                             max_tokens=300, temperature=.35, filler_enabled=False)
         result = runner.run(session_key="mira:later" if question else "mira:then",
