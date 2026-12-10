@@ -302,11 +302,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     contract = OPINION_CONTRACTS[guidance]
     if guidance == REPORT_GUIDANCE:
         from app.core.conversation.archived_report import archive_contract, numbered_statements
+        from app.core.conversation.clarification_reply import report_version
 
         request = strip_history_age_prefix(latest)
         subject = report_subject(request)
         count = sum(1 for _ in numbered_statements(before + after))
-        contract = (archive_contract(subject, pair=count == 2) if subject and count
+        contract = (archive_contract(subject, pair=count == 2, version=report_version(request))
+                    if subject and count
                     else report_contract(request))
     if guidance == CONNECTION_GUIDANCE:
         contract = connection_contract(latest, before + after)

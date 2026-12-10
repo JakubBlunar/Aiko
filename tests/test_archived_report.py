@@ -8,7 +8,9 @@ import pytest
 from app.core.conversation.archived_report import (
     archive_contract, archived_report, numbered_statements,
 )
-from app.core.conversation.clarification_reply import REPORT_GUIDANCE
+from app.core.conversation.clarification_reply import (
+    REPORT_GUIDANCE, report_subject, report_version,
+)
 from app.core.conversation.conversation_link import report_reply
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -64,6 +66,19 @@ def test_old_report_and_immediate_correction_without_an_index(db):
     assert estimate_tokens(text) <= 450
     assert len(archive_contract("x" * 120)) + 2 <= len(REPORT_GUIDANCE)
     assert len(archive_contract("x" * 120, pair=True)) + 2 <= len(REPORT_GUIDANCE)
+
+
+@pytest.mark.parametrize("request_text,version", [
+    ("What did I originally tell you about my desk?", "first"),
+    ("What did I settle on for my desk?", "latest"),
+    ("What did I finally decide about my desk?", "latest"),
+    ("What did I say about my desk?", ""),
+])
+def test_version_and_subject_are_separate(request_text, version):
+    assert report_subject(request_text) == "my desk"
+    assert report_version(request_text) == version
+    assert len(archive_contract("x" * 120, version=version)) + 2 <= len(REPORT_GUIDANCE)
+    assert not report_subject("What should I settle on for my desk?")
 
 
 @pytest.mark.parametrize("kind", ["memory", "message"])

@@ -15,14 +15,23 @@ _REVISION = re.compile(
 )
 
 
-def archive_contract(subject, *, pair=False):
+def archive_contract(subject, *, pair=False, version=""):
+    if version:
+        select = ("the earliest report before correction" if version == "first"
+                  else "the decision or corrected estimate, if stated")
+        return (
+            f'For {subject} select {select}. Statements are oldest first. '
+            'Check that the subject and property match. Return {"status":"supported, '
+            'ambiguous or missing","ids":[one matching message number]}. '
+            'A different object cannot revise this one. If missing, use empty ids.'
+        )
     if pair:
         return (
-            f'Read BOTH statements about {subject}. Return {{"first":"what the first '
-            'reports","second":"what the second reports","status":"supported, ambiguous '
-            'or missing","ids":[message numbers]}. Include BOTH ids for different items '
-            'answering the question. For a correction select the corrected statement. '
-            'If neither describes that property use missing.'
+            f'Which lines tell you about {subject}, even in other words? '
+            'Return {"first":"how it answers or unrelated","second":"how it answers or '
+            'unrelated","status":"supported, ambiguous or missing","ids":[answering ids]}. '
+            'One answer is enough. Keep both for different subjects. A correction '
+            'replaces an earlier answer. Missing only if neither answers.'
         )
     return (
         f'Which statements actually answer the question about {subject}? '

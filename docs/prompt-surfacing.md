@@ -743,7 +743,10 @@ available conversation. Invalid readings fall back to ordinary chat.
 This uses the existing per-turn guidance slot and makes no memory write.
 
 When direct recall is enabled, those same questions can use original
-messages outside recent history. The relevant-context builder looks for
+messages outside recent history. Explicit requests for what the speaker
+first said or settled on keep the subject separate from the requested
+version. The reply reader sees the dated statements in order and selects
+the original report or a later correction as requested. The relevant-context builder looks for
 subject words in up to 1,500 dialogue rows from the last 180 days or a
 requested time window. It includes the current chat because its older
 messages may no longer fit. Existing message and memory hits can point to

@@ -58,9 +58,24 @@ _REPORT_REQUEST = re.compile(
     r"(?:do you remember|can you (?:recall|remind me)) what i (?:just )?"
     r"(?:said|mentioned|told you)) (?:about|regarding) ([^.!?\n]{1,120})[?.!]?\s*", re.I,
 )
+_VERSION_REQUEST = re.compile(
+    r"\s*what did i (?:(?P<first>first|originally) (?:say|tell you|mention) about|"
+    r"(?P<latest>settle on|finally decide) (?:for|about)) (?P<topic>[^.!?\n]{1,120})[?.!]?\s*",
+    re.I,
+)
+
+
+def report_version(request):
+    match = _VERSION_REQUEST.fullmatch(request)
+    if not match:
+        return ""
+    return "first" if match["first"] else "latest"
 
 
 def report_subject(request):
+    version = _VERSION_REQUEST.fullmatch(request)
+    if version:
+        return version["topic"].strip()
     match = _REPORT_REQUEST.fullmatch(request)
     return match[1].strip() if match else ""
 
