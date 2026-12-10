@@ -350,9 +350,12 @@ speaker's stated milestone with their date or time. A missing definition
 can prompt a focused question. A speaker's guess about what someone else
 meant can support a conditional answer. A later report of that person's
 own explanation can settle the meaning while leaving the disputed date
-open. For a follow-up comparison the reader can use up to three preceding
-user turns, keeping intervening statements in order. Unrecognized evidence
-and broader wording use ordinary chat. See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
+open. The reader can use up to five preceding user turns for a follow-up.
+Either speaker's explanation can come first. If only one meaning is known,
+Aiko can ask about the missing one. A matching explanation with a final
+“too” can still refer to the same event. When labels or speakers change,
+or additional evidence needs interpretation, ordinary chat takes over.
+See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
 
 Aiko can follow the news in a shared recording, photo or piece of writing while
 keeping track of who passed it along and who made it. A later credit question

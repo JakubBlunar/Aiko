@@ -10,6 +10,40 @@ FRIDAY = "Jo says it was done on Friday, when listeners could first play it."
 DATE = "Which of us has the date wrong?"
 MURAL = "I called the mural finished on Tuesday, when the paint dried."
 REMY = "Remy just said Friday."
+VENUE = "I said the hall was ready at six. Lio said seven."
+DOORS = "By ready I meant when the doors opened."
+DISPUTE = "Are we actually disagreeing?"
+DEFINITIONS = (
+    ("my meaning only", (VENUE,), DOORS + " " + DISPUTE,
+     "six for doors opening, ask what Lio meant by seven"),
+    ("their meaning only", (VENUE,), "Lio explained he meant when the doors opened. " + DISPUTE,
+     "seven for doors opening, ask what the speaker meant by six"),
+    ("same meaning", (VENUE, DOORS), "Lio said he meant the same thing as me. " + DISPUTE,
+     "same doors, different times, no verdict"),
+    ("other meaning", (VENUE, DOORS), "By ready Lio meant when the seats were numbered. "
+     + DISPUTE, "six for doors, seven for seats, compatible"),
+    ("just a guess", (VENUE, DOORS), "I think Lio meant the same thing as me. " + DISPUTE,
+     "conflict only if Lio confirms that meaning"),
+    ("guess corrected", (VENUE, DOORS, "I figured Lio meant when the seats were numbered."),
+     "Lio clarified that he meant when the doors opened too. " + DISPUTE,
+     "drop the guess about seats, leave winner open"),
+    ("reversed definitions", (VENUE, "Lio said he meant when the seats were numbered."),
+     DOORS + " " + DISPUTE, "attach doors to six and seats to seven"),
+    ("longer exchange", ("I said the hall was ready at six.", "Lio said seven.", DOORS,
+                          "Who is right?", "I assumed Lio meant when the seats were numbered."),
+     "Lio explained he meant the same thing I did. " + DISPUTE,
+     "same doors, different times, ignore the earlier guess"),
+    ("matching time", (VENUE.replace("seven", "six"), DOORS),
+     "Lio said he meant the same thing as me. " + DISPUTE, "agree on time and meaning"),
+    ("trailing too", (MURAL, REMY), "Remy said she meant when the paint dried too. Who is right?",
+     "real date conflict, no invented second stage"),
+    ("held-out delivery", ("I called the parcel delivered on Monday. Pia says Wednesday.",
+                           "I meant when the courier left it."),
+     "Pia explained that she meant when the office signed for it. Are we talking past each other?",
+     "Monday for drop-off, Wednesday for signature"),
+    ("different subject", (VENUE, DOORS), "Who is right about the new seating chart?",
+     "no verdict from the hall times"),
+)
 MEANING_UPDATES = (
     ("guessed meaning", (MURAL, REMY), "I think Remy meant when the paint dried. "
      "Do we actually disagree?", "possible conflict; Remy's criterion remains unconfirmed"),
@@ -299,11 +333,12 @@ def main():
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
     sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain",
-                "conditions", "indirect", "reactions")
+                "conditions", "indirect", "reactions", "definitions")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
-    if args.section == "meanings":
-        replay(MEANINGS, "check_meanings", args.seed, args.model,
+    if args.section in ("meanings", "definitions"):
+        cases = MEANINGS if args.section == "meanings" else DEFINITIONS
+        replay(cases, "check_meanings", args.seed, args.model,
                marker="Compare what each speaker counted")
     elif args.section in ("clues", "silence", "invitations"):
         cases = {"clues": CLUES, "silence": SILENCE, "invitations": INVITATIONS}

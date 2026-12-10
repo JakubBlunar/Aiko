@@ -19,7 +19,8 @@ _OTHER = re.compile(r"\b(?!I\b|i\b|we\b|We\b)(?:[A-Z][\w'-]*|he|she|they) "
                     r"|\b(?:we both|both of us) (?:mean|meant|count)\b")
 _BARE_ASK = re.compile(r"(?:which of us (?:has (?:the|that) (?:date|time) wrong|is (?:right|wrong))"
                        r"|who(?:'s| is| was) (?:right|wrong)|(?:do|did) we (?:actually |really )?"
-                       r"disagree|are we (?:talking past each other|both right)"
+                       r"disagree|are we (?:actually |really )?(?:disagreeing|talking past "
+                       r"each other|both right)"
                        r"|is (?:one|either) of us wrong|is (?:that|this) a contradiction)\??", re.I)
 _GUIDE = (
     "Compare what each speaker counted as the disputed milestone. If each supplied a different "
@@ -27,7 +28,8 @@ _GUIDE = (
     "same milestone, incompatible claims are a genuine factual dispute; the accounts alone "
     "cannot pick the winner. When a speaker gave only a label or a date, leave their meaning "
     "open and ask what they meant. A guess about someone else's meaning stays tentative "
-    "until their own account settles it. Answer the actual question in a sentence or two."
+    "until their own account settles it. A later explanation can clarify an earlier date. "
+    "Compare the events, not just the wording. Answer the actual question in a sentence or two."
 )
 _DAY = r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
 _HOUR = r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
@@ -36,10 +38,12 @@ _NAME = r"[A-Z][a-zA-Z'-]+"
 _CRITERION = r"[\w '-]{1,120}"
 _PERSONAL = re.compile(r"\b(?:I|me|my|mine|we|our|you|your)\b", re.I)
 _CLARIFICATION = re.compile(
-    rf"(?:(?:I (?:think|suspect|guess)) (?P<guessed>{_NAME}) meant|"
-    rf"(?P<confirmed>{_NAME}) (?:told me|said) (?:she|he|they) meant) "
-    rf"(?:when )?(?P<meaning>{_CRITERION})\."
+    rf"(?:(?:By [“\"]?(?P<label>[\w-]+)[”\"]?,? )?(?P<direct>I|{_NAME}) meant|"
+    rf"I (?:think|thought|suspect|guess|figured|assumed) (?P<guessed>{_NAME}) meant|"
+    rf"(?P<confirmed>{_NAME}) (?:told me|said|clarified|explained) (?:that )?"
+    rf"(?:she|he|they) meant) (?P<when>when )?(?P<meaning>{_CRITERION})\."
 )
+_SAME = {"the same thing i did", "the same thing as me", "the same as me", "what i meant"}
 # Match complete accounts. Additional evidence or a correction needs the full
 # chat context and must never be discarded to produce a short verdict.
 _REPORT = re.compile(
@@ -51,43 +55,69 @@ _REPORT = re.compile(
 )
 
 
+def _definitions(match, tail):
+    """Keep each explanation with its speaker, regardless of telling order."""
+    why, other, shared = match["why"], match["other"], match["shared"]
+    guess = None
+    if not tail:
+        return why, other, shared, guess
+    if shared:
+        return None
+    for sentence in re.split(r"(?<=\.)\s+", tail):
+        detail = _CLARIFICATION.fullmatch(sentence)
+        if not detail or (detail["label"] and detail["label"].lower() != match["label"].lower()):
+            return None
+        speaker = detail["direct"] or detail["guessed"] or detail["confirmed"]
+        meaning = detail["meaning"]
+        if not (detail["when"] or detail["label"] or meaning.casefold() in _SAME):
+            # "I meant to ask" or "Jo meant another episode" changes the reading.
+            if detail["direct"] or meaning.startswith(("to ", "another ", "a different ")):
+                return None
+        if detail["direct"] == "I":
+            if why:
+                return None
+            why = meaning
+        elif speaker != match["speaker"] or other:
+            return None
+        elif detail["guessed"]:
+            guess = meaning
+        else:
+            other, guess = meaning, None
+    return why, other, shared, guess
+
+
+def _same_event(first, second):
+    # A final additive "too" can mark agreement. Keep all other qualifiers.
+    return first.casefold().removesuffix(" too") == second.casefold().removesuffix(" too")
+
+
 def _compare(report):
     report = " ".join(report.split())
     match = _REPORT.match(report)
-    if not match or re.search(r"\b(?:never|not|maybe|might|except|unless|probably)\b",
+    if not match or re.search(r"\b(?:never|not|maybe|might|except|unless|probably)\b|n't\b",
                               report, re.I):
         return ""
     a, b, name = match["first"], match["second"], match["speaker"]
-    why, other, shared = match["why"], match["other"], match["shared"]
     days = bool(re.fullmatch(_DAY, a))
     if days != bool(re.fullmatch(_DAY, b)):
         return ""
-    tail = report[match.end():].strip()
-    if tail:
-        if not why or other or shared:
+    definitions = _definitions(match, report[match.end():].strip())
+    if not definitions:
+        return ""
+    why, other, shared, guess = definitions
+    if guess:
+        if not why:
             return ""
-        updates = re.split(r"(?<=\.)\s+", tail)
-        for index, sentence in enumerate(updates):
-            clarification = _CLARIFICATION.fullmatch(sentence)
-            if not clarification:
-                return ""
-            speaker = clarification["guessed"] or clarification["confirmed"]
-            if speaker != name or (clarification["confirmed"] and index + 1 < len(updates)):
-                return ""
-        meaning = clarification["meaning"]
-        same_as_me = meaning.casefold() == "the same thing i did"
-        if clarification["guessed"]:
-            if a != b and (same_as_me or (meaning == why and not _PERSONAL.search(why))):
-                return (f"If {name} was counting “{why}” too, {a} and {b} conflict. "
-                        f"Has {name} confirmed that's what they meant?")
-            reading = "the same thing you did" if same_as_me else f"“{meaning}”"
-            return (f"You said {a} for “{why}”. It's still a guess that {name} meant "
-                    f"{reading} by {b}. Has {name} said what they were counting?")
-        if same_as_me:
-            shared = why
-        else:
-            other = meaning
-    same = why and other and why.casefold() == other.casefold()
+        same_as_me = guess.casefold() in _SAME
+        if a != b and (same_as_me or (_same_event(why, guess) and not _PERSONAL.search(why))):
+            return (f"If {name} was counting “{why}” too, {a} and {b} conflict. "
+                    f"Has {name} confirmed that's what they meant?")
+        reading = "the same thing you did" if same_as_me else f"“{guess}”"
+        return (f"You said {a} for “{why}”. It's still a guess that {name} meant "
+                f"{reading} by {b}. Has {name} said what they were counting?")
+    if why and other and other.casefold() in _SAME:
+        shared = why
+    same = why and other and _same_event(why, other)
     if same and not shared and _PERSONAL.search(why):
         return ""
     if shared or same:
@@ -103,8 +133,9 @@ def _compare(report):
         return (f"You said {a} for “{why}”. {name} said {b} for “{other}”. "
                 f"Those {unit} can both fit if you're counting different steps.")
     if why:
-        prep = "on" if days else "at"
-        return f"You were counting “{why}” {prep} {a}. What did {name} mean by {b}?"
+        return f"For you, {a} meant “{why}”. What did {name} mean by {b}?"
+    if other and other.casefold() not in _SAME:
+        return f"For {name}, {b} meant “{other}”. What did you mean by {a}?"
     return ""
 
 
@@ -122,7 +153,7 @@ def check_meanings(text, previous=""):
     fallback = PracticalAnswer()
     # Try the shortest complete account. Keep intervening user statements,
     # including corrections; only an earlier comparison question can drop out.
-    for distance, prior in enumerate(("", *islice(history, 3))):
+    for distance, prior in enumerate(("", *islice(history, 5))):
         if distance:
             if not bare or not prior:
                 break
@@ -130,6 +161,8 @@ def check_meanings(text, previous=""):
             last = re.split(r"(?<=[.!?])\s+|\n+", prior)[-1]
             if _BARE_ASK.fullmatch(last):
                 prior = prior[:-len(last)].strip()
+                if not prior:
+                    continue
             if not prior or "?" in prior:
                 break
             report = (prior + " " + report).strip()

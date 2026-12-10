@@ -1627,6 +1627,18 @@ turns, including an agreed oven time. The unrelated poster question used
 ordinary chat. Without the reader, one reply suggested the paint might have
 needed until Friday to cure. Broader everyday wording remains unmeasured.
 
+**December 11, later explanations.** The previous check treated “the paint
+dried too” as potentially different from “the paint dried”. In a separate
+hall example, ordinary chat kept a guess about seating after the other
+speaker confirmed they meant the doors opening. The comparison now follows
+definitions in either order across up to five preceding user turns.
+In fictional local Qwen 3.5 9B replay (`python -m scripts.everyday_reasoning_replay
+--section definitions`, seeds 64 and 193), all eleven comparisons per run
+got the expected checked answer, including a delivery example. The seating
+chart question stayed with ordinary chat. One clarification implied the pair
+had drawn up the chart together. Follow up on unsupported shared history in
+clarifications. Free paraphrases and ordinary conversation remain open.
+
 ## L65. Judge what a missing clue can tell you
 
 **Ordinary-chat pilot.** “The guest book at my exhibition was blank when I closed up.
