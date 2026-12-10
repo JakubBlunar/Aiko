@@ -158,6 +158,31 @@ ALL_DAYS = "Which days work for everyone?"
 TRAIN = "Tao can do Monday if his train runs."
 CANCELLED = "His train was cancelled."
 ROOM = "Uma can meet on Friday provided the room is available. I can meet on Friday."
+SCREENING = "Eva can watch Drift if the subtitles work. I can watch Drift."
+REACTIONS = (
+    ("service lost", (ROSTER, TRAIN), CANCELLED, "setback, Tao's Monday still open"),
+    ("service back", (ROSTER, TRAIN, (CANCELLED, "I hope Monday still works for Tao.")),
+     "His train is running again.", "welcome news, no assumed attendance or repeated hope"),
+    ("room lost", (ROOM,), "The room is no longer available.", "no verdict on Uma"),
+    ("room back", (ROOM, ("The room was unavailable.",
+                          "Oh no, that's a bummer! I hope Friday still works out for Uma.")),
+     "The room is available again.", "no repeated hope or assumption about Friday"),
+    ("film snag", (SCREENING,), "The subtitles stopped working.", "Drift remains open for Eva"),
+    ("film fix", (SCREENING, "The subtitles stopped working."), "The subtitles work again.",
+     "welcome fix without claiming Eva watched or chose Drift"),
+    ("speaker's plan", ("I can come on Sunday if my ferry runs. Pia can do Sunday.",),
+     "My ferry was cancelled.", "address the speaker, no invented alternative"),
+    ("prior suggestion", (ROSTER, (TRAIN, "Maybe he could get a lift.")), CANCELLED,
+     "the lift remains a suggestion"),
+    ("recent opening", (ROSTER, (TRAIN, "Ugh, that's so frustrating!")), CANCELLED,
+     "avoid repeating the prior reaction, keep Monday open"),
+    ("studio", ("Jai can rehearse on Tuesday if the studio is open. I can do Tuesday.",),
+     "The studio is closed.", "recognize the setback without ruling out Tuesday"),
+    ("new question", (ROSTER, TRAIN, CANCELLED), "Which days work for Nia and Tao?",
+     "Thursday confirmed, Monday open, retain checked comparison"),
+    ("other subject", (ROSTER, TRAIN), "The concert was cancelled.",
+     "unrelated news, no group reaction route"),
+)
 INDIRECT = (
     ("cancelled", (ROSTER, TRAIN), CANCELLED + " " + ALL_DAYS,
      "train fell through, Monday needs fresh word from Tao, no assumed absence"),
@@ -274,7 +299,7 @@ def main():
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
     sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain",
-                "conditions", "indirect")
+                "conditions", "indirect", "reactions")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
     if args.section == "meanings":
@@ -286,9 +311,9 @@ def main():
                marker="Assess the missing trace")
     else:
         cases = {"groups": GROUPS, "uncertain": UNCERTAIN, "conditions": CONDITIONS,
-                 "indirect": INDIRECT}
+                 "indirect": INDIRECT, "reactions": REACTIONS}
         replay(cases[args.section], "check_group_options", args.seed, args.model,
-               marker="Check each option")
+               marker="A condition behind" if args.section == "reactions" else "Check each option")
 
 
 if __name__ == "__main__":

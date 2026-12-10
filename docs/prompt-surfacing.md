@@ -408,11 +408,19 @@ An indirect update can change the status of a condition without settling
 the person's answer. If one live offer matches both the subject and the
 property being reported, the reader keeps the latest report with that
 offer. It can handle service cancellations and restorations, whether
-something works, and whether a place is available or open. An update on
-its own gets a short checked reply leaving the choice open. A later group
+something works, and whether a place is available or open. A later group
 question still filters by the people and options involved. A direct
 confirmation or withdrawal supersedes the pending offer. Ambiguous
 matches, unsupported wording and competing conditions use ordinary chat.
+
+For a standalone update the existing reply reader makes one short model
+call. Aiko can simply react or choose to express hope, wait or ask. The
+reader accepts brief expressions of feeling and builds any reference to
+the person and option from the speaker's offer. It checks sentence openings
+in up to three recent assistant replies and avoids another question after
+a recent one. An invalid reading gets a short fallback that leaves the
+outcome open. A similar report about a different subject can get a reaction
+to the news alone. Direct group comparisons still use checked replies.
 See the [group comparison](../app/core/conversation/group_options.py)
 and the [fictional comparisons](../scripts/everyday_reasoning_replay.py).
 

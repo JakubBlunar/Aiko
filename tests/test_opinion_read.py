@@ -27,6 +27,47 @@ class Client:
         yield json.dumps(self.data)
 
 
+@pytest.mark.parametrize(("draft", "expected"), [
+    ({"reaction": "sympathy", "reply": "Oh no, that's rough!"}, "Oh no, that's rough!"),
+    ({"reaction": "hope", "reply": "That's a bummer!"}, "I hope Monday still works out for Tao."),
+    ({"reaction": "ask"}, "Has Tao said anything about Monday since then?"),
+    ({"reaction": "wait"}, "I'd leave Monday open for now."),
+    ({"reaction": "sympathy", "reply": "Oh no! Tao can't make it."}, "Oh, what a pain."),
+    ({"reaction": "relief", "reply": "It's settled! Tao can go."}, "That's one less snag."),
+    ({"reaction": ["ask"], "reply": 5}, "I hope Monday still works out for Tao."),
+    (None, "I hope Monday still works out for Tao."),
+])
+def test_plan_reaction_can_express_a_feeling_but_not_settle_attendance(draft, expected):
+    from app.core.conversation.group_options import UPDATE_GUIDE
+    from scripts.everyday_reasoning_replay import CANCELLED, ROSTER, TRAIN
+
+    news = "His train is running again." if draft and draft["reaction"] == "relief" else CANCELLED
+    history = [{"role": "system", "content": UPDATE_GUIDE},
+               {"role": "user", "content": ROSTER}, {"role": "user", "content": TRAIN},
+               {"role": "assistant", "content": "He could get a lift."},
+               {"role": "user", "content": news}]
+    client = Client(draft, "stop")
+    reply = read_opinion(client, history, UPDATE_GUIDE, model="fake", options={},
+                         stop_event=Event())
+    assert expected in reply and "lift" not in reply
+    assert len(client.messages) == 2 and news in client.messages[-1]["content"]
+    assert "Tao" not in client.messages[-1]["content"]
+
+
+def test_separate_news_does_not_inherit_the_earlier_schedule():
+    from app.core.conversation.group_options import SEPARATE_NEWS
+    from scripts.everyday_reasoning_replay import TRAIN
+
+    history = [{"role": "system", "content": SEPARATE_NEWS},
+               {"role": "user", "content": TRAIN},
+               {"role": "user", "content": "The concert was cancelled."}]
+    client = Client({"reply": "Monday is off."}, "stop")
+    reply = read_opinion(client, history, SEPARATE_NEWS, model="fake", options={},
+                         stop_event=Event())
+    assert reply and "Monday" not in reply
+    assert len(client.messages) == 2 and "concert" in client.messages[-1]["content"]
+
+
 @pytest.mark.parametrize(("statement", "quote"), [
     ("I saw a lamp.", "I saw a lamp."),
     ("I spotted a lamp at my local shop.", "I spotted a lamp at my local shop."),

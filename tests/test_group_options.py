@@ -3,10 +3,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.core.conversation.group_options import check_group_options
+from app.core.conversation.group_options import (
+    SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, check_group_options, read_group,
+)
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
+from app.llm.ollama_client import OllamaUsage
 from scripts.everyday_reasoning_replay import (
     ALL_DAYS, CANCELLED, CONDITIONS, GROUPS, INDIRECT, MAYBE, ROOM, ROSTER, TRAIN, TRIO, UNCERTAIN,
 )
@@ -94,12 +97,32 @@ def test_report_requires_one_matching_live_subject_and_property():
 
 
 def test_relevant_update_with_no_planning_question():
-    assert check_group_options(CANCELLED, [TRAIN, ROSTER]).reply == (
-        "I wonder if Monday still works for Tao.")
-    assert "Friday still works for Uma" in check_group_options(
-        "The room is no longer available.", [ROOM]).reply
+    answer = check_group_options(CANCELLED, [TRAIN, ROSTER])
+    assert answer.guidance == UPDATE_GUIDE and not answer.reply
+    assert read_group(CANCELLED, [TRAIN, ROSTER]) == PlanUpdate("Tao", "Monday")
+    assert read_group("The room is no longer available.", [ROOM]) == PlanUpdate("Uma", "Friday")
     assert "cancelled" in check_group_options(
         TRAIN + " " + CANCELLED + " " + ALL_DAYS, [ROSTER]).reply
+
+
+def test_reaction_respects_recent_openings_and_leaves_space_after_a_question():
+    plan = PlanUpdate("Tao", "Monday")
+    draft = {"reaction": "sympathy", "reply": "Ugh, that's frustrating!"}
+    assert not plan.respond(draft, ["Ugh, that sounds rough."]).startswith("Ugh")
+    assert "?" not in plan.respond({"reaction": "ask"}, ["Has Tao said anything yet?"])
+    assert plan.respond({"reaction": "hope"}, ["I hope that works."]) == (
+        "Fingers crossed for Monday.")
+    assert plan.respond({"reaction": "hope", "reply": "Finally!"},
+                        ["Oh no! I hope Monday still works out for Tao."]) == "Finally!"
+    assert PlanUpdate("you", "Sunday").respond({"reaction": "ask"}, []) == (
+        "Does Sunday still work for you?")
+
+
+def test_another_cancellation_is_not_a_verdict_on_the_group():
+    news = "The concert was cancelled."
+    assert check_group_options(news, [TRAIN, ROSTER]).guidance == SEPARATE_NEWS
+    assert not check_group_options(news, [ROSTER]).guidance
+    assert not check_group_options("Her train was cancelled.", [TRAIN, ROSTER]).guidance
 
 
 def test_report_preserves_other_peoples_conditions_and_transfers_to_other_subjects():
@@ -110,26 +133,29 @@ def test_report_preserves_other_peoples_conditions_and_transfers_to_other_subjec
     for reason, report in (("the ferry runs", "The ferry has been canceled."),
                            ("the studio is open", "The studio is closed.")):
         history = [f"Tao can do Monday if {reason}.", ROSTER]
-        assert "Monday still works for Tao" in check_group_options(report, history).reply
+        assert read_group(report, history) == PlanUpdate("Tao", "Monday")
 
 
 def test_standalone_change_and_followup_in_a_normal_turn(tmp_path):
     db = ChatDatabase(tmp_path / "update.db")
     persona = tmp_path / "persona.txt"
     persona.write_text("Answer briefly.", encoding="utf-8")
-    model = MagicMock()
+    model = MagicMock(last_usage=OllamaUsage(done_reason="stop"))
+    model.chat_stream.return_value = iter(['{"reaction":"hope"}'])
     runner = TurnRunner(model, db, PromptAssembler(db, persona_path=persona), model="fixture",
                         context_window=8192, max_tokens=200, temperature=0, filler_enabled=False)
     for statement in (ROSTER, TRAIN):
         db.add_message("fiction", "user", statement)
         db.add_message("fiction", "assistant", "He could get a lift.")
     update = runner.run("fiction", CANCELLED, on_token=lambda _: None)
-    assert update.telemetry.practical_reply_kind == "group_options"
-    assert "Monday still works for Tao" in db.get_message_row(update.assistant_message_id).content
+    assert update.telemetry.opinion_guidance == UPDATE_GUIDE
+    assert update.text == db.get_message_row(update.assistant_message_id).content
+    assert "Monday" in update.text and "Tao" in update.text
     followup = runner.run("fiction", "Which days work for Nia and Tao?", on_token=lambda _: None)
     assert "Thursday works" in followup.text and "cancelled" in followup.text
     assert "lift" not in followup.text
-    model.chat_stream.assert_not_called()
+    model.chat_stream.assert_called_once()
+    assert model.chat_stream.call_args.kwargs["format_json"]
 
 
 def test_two_conditions_in_one_turn_do_not_replace_the_rest_of_the_roster():

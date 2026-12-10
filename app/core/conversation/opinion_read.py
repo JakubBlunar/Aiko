@@ -4,6 +4,9 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.group_options import (
+    SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, feeling_line, read_group,
+)
 from app.core.conversation.association_view import CONTRACTS as ASSOCIATION_CONTRACTS
 from app.core.conversation.association_view import (
     SEPARATE_FEELING, UNKNOWN_FEELING, association_contract, reported_cause,
@@ -128,6 +131,14 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     SEPARATE_NEWS: (
+                         'Return {"reply":"your immediate feeling in a few words"}. React '
+                         'to the news alone as a friend. No advice, predictions or tags.'),
+                     UPDATE_GUIDE: (
+                         'Return {"reply":"your immediate feeling in a few words",'
+                         '"reaction":"sympathy|relief|hope|ask|wait"}. React to this news alone '
+                         'as a friend. Pick hope, ask or wait if you want to address the '
+                         'still-open plan. No advice, predictions, extra story or tags.'),
                      ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      BOARD_OFFER: INVITATION_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
@@ -540,6 +551,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 'occasion. End there. No new options, invented arrangements or tags.'
             )
     context_turns = turns[:-1]
+    if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
+        recent = [strip_history_age_prefix(m["content"]) for m in context_turns
+                  if m["role"] == "assistant" and isinstance(m["content"], str)][-3:]
+        context_turns = []
+        latest = strip_history_age_prefix(latest)
+        if guidance == UPDATE_GUIDE:
+            accounts = [strip_history_age_prefix(s) for s in sources[-6:-1] if isinstance(s, str)]
+            update = read_group(latest, reversed(accounts))
+            if not isinstance(update, PlanUpdate):
+                return ""
     if guidance in (CHOICE_GUIDANCE, LIMIT_GUIDANCE):
         # The turn-local evidence already distinguishes Aiko's wish from her offer.
         context_turns = []
@@ -762,6 +783,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if stop_event.is_set():
             return ""
         result = None
+    if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
+        choice = result if isinstance(result, dict) else {}
+        if isinstance(choice.get("reply"), str):
+            choice["reply"] = strip_all_meta_tags(choice["reply"])
+        if guidance == SEPARATE_NEWS:
+            return feeling_line(choice, recent) or "Oh, I see."
+        return update.respond(choice, recent)
     if endpoint:
         choices = result if isinstance(result, dict) else {}
         previous = (preceding_observation(update, reports, endpoint)

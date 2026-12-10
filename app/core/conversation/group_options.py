@@ -15,10 +15,17 @@ _GUIDE = (
     "choice. A change to that condition can change the plan without settling anyone's "
     "availability. Report other confirmed choices independently."
 )
-_UPDATE_GUIDE = (
-    "A condition behind someone's offer has changed. Respond in one short line about that "
-    "person's still-open availability. You can wonder whether they can still make it. "
-    "Stop there. No new schedule, other people's availability, or invented alternatives."
+UPDATE_GUIDE = (
+    "A condition behind someone's offer has changed. You can react to that news alone, "
+    "hope the plan works out, let it rest, or ask about the person if a question would help. "
+    "Choose what comes naturally here. Leave the person's answer open even if the obstacle "
+    "went away. Avoid repeating a recent question or opening. No new schedule, claims about "
+    "other people, or invented alternatives."
+)
+SEPARATE_NEWS = (
+    "The new report names a different subject from the condition on the earlier offer. "
+    "React briefly to this news on its own. Leave the unrelated plan and people's "
+    "availability out of it."
 )
 _CONDITION = re.compile(
     r"(?P<option>.+?) (?:only if|if|provided(?: that)?|as long as) (?P<reason>[\w '’-]{3,100})")
@@ -297,7 +304,79 @@ def _roster(offers):
     return names, restricted
 
 
+# Keep the model's expressive wording, but never let a second clause turn a
+# change of circumstances into a claim about someone's decision.
+_FEELING = re.compile(
+    r"(?:(?:ugh|oh(?: no| good)?|oof|ouch|aw+|ah|wow|phew|yay|yikes|finally)[,!. ]+)?"
+    r"(?:(?:that(?:'s| is| sounds)|how|what|such) )?"
+    r"(?:(?:a|so|really|such a|a real|a huge|pretty|very) )?"
+    r"(?:annoying|frustrating|rough|shame|bummer|pain|letdown|disappointing|"
+    r"relief|great news|good news|wonderful|lovely|great|nice|fantastic|too bad|"
+    r"tough|finally|phew|yay|oh no)[.!]*", re.I)
+
+
+def _opening(text):
+    words = re.findall(r"[\w']+", text.lower().replace("’", "'"))
+    return words[:1] if words and words[0] in {"ugh", "oof", "oh", "ah"} else words[:2]
+
+
+def _recent_openings(recent):
+    return [_opening(part) for s in recent for part in re.split(r"(?<=[.!?])\s+", s)]
+
+
+def feeling_line(result, recent):
+    line = result.get("reply")
+    if not isinstance(line, str) or len(line) > 64:
+        return ""
+    line = line.strip().replace("’", "'")
+    if not _FEELING.fullmatch(line) or _opening(line) in _recent_openings(recent):
+        return ""
+    return line[0].upper() + line[1:] + ("" if line.endswith((".", "!")) else ".")
+
+
+@dataclass(frozen=True)
+class PlanUpdate:
+    person: str
+    option: str
+
+    def respond(self, result, recent):
+        """The model chooses the conversational move. Only the offer supplies facts."""
+        who, label = self.person, self.option
+        reaction = result.get("reaction")
+        openings = _recent_openings(recent)
+        lead = feeling_line(result, recent)
+        if lead and reaction in ("sympathy", "relief"):
+            return lead
+        ask = (f"Does {label} still work for you?" if who == "you"
+               else f"Has {who} said anything about {label} since then?")
+        lines = {
+            "sympathy": ("Oh, what a pain.", "Ugh, that's frustrating."),
+            "relief": ("Oh, good! That's one less snag.", "That's a relief."),
+            "hope": (f"I hope {label} still works out for {who}.", f"Fingers crossed for {label}."),
+            "ask": (ask,),
+            "wait": (f"I'd leave {label} open for now.", f"Let's see how {label} pans out."),
+        }
+        for move in (reaction, "hope", "wait"):
+            if not isinstance(move, str) or move not in lines:
+                continue
+            if lead and _opening(lines[move][0]) in openings:
+                return lead
+            if move == "ask" and any("?" in s for s in recent):
+                if lead:
+                    return lead
+                continue
+            for line in lines[move]:
+                if _opening(line) not in openings:
+                    return f"{lead} {line}" if lead else line
+        return lines["wait"][-1]
+
+
 def check_group_options(text, recent_users=()):
+    result = read_group(text, recent_users)
+    return PracticalAnswer(UPDATE_GUIDE) if isinstance(result, PlanUpdate) else result
+
+
+def read_group(text, recent_users=()) -> PracticalAnswer | PlanUpdate:
     if not text:
         return PracticalAnswer()
     update_only = "?" not in text
@@ -348,10 +427,17 @@ def check_group_options(text, recent_users=()):
     if update_only:
         affected = _apply_report(clauses[-1], people)
         if not affected:
+            # A similar change to a different subject (e.g. two different
+            # cancellations) isn't evidence that this group's plans changed.
+            need, subject = _report(clauses[-1])
+            subjects = [match[1].casefold() for person in people.values()
+                        for item in person.possible.values()
+                        if (match := need.fullmatch(item.reason))]
+            if subjects and all(s.split()[-1] != subject.split()[-1] for s in subjects):
+                return PracticalAnswer(SEPARATE_NEWS)
             return PracticalAnswer()
         person, option = affected
-        return PracticalAnswer(_UPDATE_GUIDE,
-                               f"I wonder if {labels[option]} still works for {person.name}.")
+        return PlanUpdate(person.name, labels[option])
     if len(people) < 2:
         return PracticalAnswer()
     return PracticalAnswer(_GUIDE, _compare(people, labels, scope, films))

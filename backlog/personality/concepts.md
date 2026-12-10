@@ -1733,8 +1733,19 @@ seeds 66 and 166), all eleven linked cases per run received the expected
 checked replies. They covered a cancellation and restoration, a room,
 subtitles, unaffected groups, and later direct answers. The unrelated
 spelling control used ordinary chat. One run invented a space in Monday
-and the other drifted back to scheduling. Broader paraphrases, variety
-in standalone replies and ordinary conversation still need observation.
+and the other drifted back to scheduling.
+
+**December 11, conversational reactions.** The old standalone reply
+always began “I wonder if”. Choosing a tone alone repeated “Oh, what a
+pain” for every setback in the first trial. The reply reader now lets the
+model phrase a short reaction and decide whether to follow up. In the
+fictional local Qwen 3.5 9B replay (`python -m scripts.everyday_reasoning_replay
+--section reactions`, seeds 66 and 166), each run gave seven distinct
+replies across ten linked updates. All ten left the outcome open. A recent
+opening and a second-sentence hope were both avoided. The direct question
+kept its checked comparison and a separate cancellation got no scheduling
+claim. Some independent histories still produced the same exclamation.
+Watch for repetition over longer chats and broader everyday phrasing.
 
 ## L67. See what mattered across a stretch of life together
 
