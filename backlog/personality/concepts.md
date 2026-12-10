@@ -1555,6 +1555,21 @@ These included a projector with a strict deadline, a proposed change, an
 accepted change, and a reported delivery. The birthday-card control stayed
 in ordinary chat. Broader agreements and natural-use validation remain open.
 
+**10 December, how far a check reaches.** In the first fictional replay
+the reader treated an 11:50 check as proof of a missed noon deadline once
+the clock read 12:20. It also accepted a confirmation with no time after
+a reported miss. The agreement check now distinguishes a timed observation
+from the time the speaker tells the story. It keeps an open window distinct
+from an unobserved one and checks which party the update concerns.
+
+Run `python -m scripts.narrative_reasoning_replay --section waiting --seed 62`
+and repeat with 97. Twelve fictional cases per seed compare ordinary local
+Qwen 3.5 9B replies with the checked answers. They cover two deadline rules,
+updated observations, a different party, a new setting with a printer and
+the difference between a duty and reported delivery. The checked path uses
+the speaker's statements and no extra model call. Ambiguous times, conflicting
+reports and free-form agreements still need ordinary conversational judgment.
+
 ## L64. Notice when two people mean different things by the same word
 
 **Ordinary-chat pilot.** “I told Jo the episode was done on Tuesday. That's when I sent

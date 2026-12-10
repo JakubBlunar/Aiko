@@ -18,11 +18,16 @@ _RESULT = re.compile(r"(?:do we (?:have|already have)|did we get) (?:the|a|an) "
                      r"([\w-]+)(?: yet)?\?", re.I)
 _PLAN_QUESTION = re.compile(r"\b(?:backup|fallback|which plan|on the hook|supposed to|"
                             r"should .{1,30} (?:bring|pick up|collect|bake))\b", re.I)
+_WAITING = re.compile(
+    rf"(?:(?:it is|it's) (?P<now>{_CLOCK})(?: now)?[,]? and |as of (?P<asof>{_CLOCK}),? )"
+    rf"(?P<party>{_SUBJECT}) (?:still )?(?:has|had)(?:n't| not) confirmed(?: yet)?", re.I)
+_NOW = re.compile(rf"(?:it is|it's) ({_CLOCK})(?: now)?", re.I)
 _GUIDANCE = (
     "Read the user's conditional agreement. Identify the trigger and deadline, then use "
     "what was actually reported. Distinguish a reply from confirmation, a suggested exception "
     "from a joint decision, and responsibility from a completed action. Answer the requested "
-    "part. Ask about the timing only if the answer depends on it."
+    "part. Silence only covers the party and time actually checked. A later clock reading "
+    "alone doesn't extend that observation. Ask about timing only if the answer depends on it."
 )
 
 
@@ -40,6 +45,10 @@ def _minutes(clock):
     if period:
         h = h % 12 + (12 if period == "pm" else 0)
     return h * 60 + m
+
+
+def _in_time(stamp, rule, cutoff):
+    return stamp <= cutoff if rule.casefold() == "by" else stamp < cutoff
 
 
 def _action(subject, verb):
@@ -89,11 +98,39 @@ def check_contingency(text, recent_users=()):
     responsible = None
     confirmed = accepted = complete = False
     offered = False
+    last_wait = None
+    before_deadline = False
     party_name = re.escape(party)
     for line in filter(None, re.split(r"(?<=[.!?])\s+|\n+", evidence)):
         if _RESPONSIBLE.fullmatch(line) or _RESULT.fullmatch(line):
             continue
         fact = line.strip().rstrip(".")
+        wait = _WAITING.fullmatch(fact)
+        if wait:
+            if wait["party"].casefold() != party.casefold():
+                if not result and evidence.rstrip(".") == fact:
+                    return PracticalAnswer(
+                        _GUIDANCE, f"That update was about {wait['party']}. "
+                        f"Did {party} confirm {rule} {deadline}?")
+                return guide
+            observed = _minutes(wait["now"] or wait["asof"])
+            if (confirmed or accepted or observed is None or cutoff is None
+                    or (last_wait is not None and observed < last_wait)):
+                return guide
+            last_wait = observed
+            before_deadline = bool(wait["now"]) and line in current and _in_time(
+                observed, rule, cutoff)
+            if not _in_time(observed, rule, cutoff):
+                responsible = False
+            continue
+        # A clock update is not a new check with the party.
+        clock = _NOW.fullmatch(fact)
+        if clock and last_wait is not None:
+            now = _minutes(clock[1])
+            if now is None or now < last_wait:
+                return guide
+            before_deadline = line in current and _in_time(now, rule, cutoff)
+            continue
         confirmation = re.fullmatch(rf"(?:{party_name} (?:first )?confirmed|{party_name}'s "
                                     rf"first confirmation (?:came|arrived))(?: at ({_CLOCK}))?",
                                     fact, re.I)
@@ -101,9 +138,12 @@ def check_contingency(text, recent_users=()):
             if confirmed or accepted:
                 return guide
             confirmed = True
+            before_deadline = False
             arrival = _minutes(confirmation[1]) if confirmation[1] else None
             if arrival is not None and cutoff is not None:
-                responsible = arrival <= cutoff if rule.lower() == "by" else arrival < cutoff
+                if last_wait is not None and arrival <= last_wait:
+                    return guide
+                responsible = _in_time(arrival, rule, cutoff)
             continue
         if re.fullmatch(rf"{party_name} (?:didn't|did not) confirm {rule} {deadline}",
                         fact, re.I):
@@ -136,13 +176,19 @@ def check_contingency(text, recent_users=()):
     picked, fallback = _action(yes, first), _action(no, second)
     if result:
         if complete:
-            reply = f"Yes, you said the {result[1]} was brought over."
+            reply = f"Yes, you mentioned receiving the {result[1]}."
         else:
             reply = f"You haven't mentioned receiving the {result[1]} yet."
             if responsible is not None:
                 reply += " Under the agreement, " + (picked if responsible else fallback) + "."
+    elif responsible is None and before_deadline:
+        reply = (f"The confirmation window is still open. If {party} confirms {rule} "
+                 f"{deadline}, {picked}. "
+                 f"Otherwise, {fallback}.")
     elif responsible is None:
-        reply = (f"Did {party} confirm {rule} {deadline}? If so, {picked}. "
+        gap = ("The last check was before the cutoff. "
+               if last_wait is not None and last_wait < cutoff and not confirmed else "")
+        reply = (f"{gap}Did {party} confirm {rule} {deadline}? If so, {picked}. "
                  f"Otherwise, {fallback}.")
     elif accepted:
         reply = f"You agreed to the late offer, so {picked}."

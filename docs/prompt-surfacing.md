@@ -320,7 +320,13 @@ her feelings uses the original exchange again.
 
 When an agreement gives someone a confirmation deadline and assigns a backup,
 Aiko can compare the reported confirmation time with the cutoff. “By” includes
-the cutoff and “before” is strict. A proposed late offer leaves the original
+the cutoff and “before” is strict. A report that someone still hasn't confirmed
+only covers the named party through the time of the check. If the last check
+was before the deadline, seeing a later clock time leaves a gap. Aiko can
+ask whether confirmation came in time. When the reported window is still
+open she can explain both possibilities. An explicit check past the cutoff
+settles responsibility even if a later confirmation has no timestamp.
+A proposed late offer leaves the original
 agreement in force. A joint acceptance can change it. A question about actual
 delivery uses the reported outcome even if the confirmation time is unknown.
 See the [agreement check](../app/core/conversation/contingency.py) and the

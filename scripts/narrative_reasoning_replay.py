@@ -84,10 +84,44 @@ PLANS = (
 )
 
 
+EARLY = "As of 11:50 am, the bakery hadn't confirmed."
+WAITING = (
+    ("still open", (CAKE,), "It's 11:50 am and the bakery hasn't confirmed yet. "
+     "Whose turn is it?", "no branch settled, still time until noon"),
+    ("missed", (CAKE,), "It's 12:20 pm and the bakery hasn't confirmed yet. "
+     "Whose turn is it?", "Sam's responsibility, no claim of action"),
+    ("past check", (CAKE, EARLY), "It's 12:20 pm now. Whose turn is it?",
+     "ask whether confirmation came by noon, don't extend the old observation"),
+    ("did it happen", (CAKE,), "It's 12:20 pm and the bakery hasn't confirmed yet. "
+     "Do we have a cake yet?", "Sam's responsibility, receipt unknown"),
+    ("in time after wait", (CAKE, EARLY), "The bakery confirmed at 11:58 am. "
+     "Whose turn is it?", "pickup, no new question"),
+    ("after missed cutoff", (CAKE, "As of 12:10 pm, the bakery hadn't confirmed."),
+     "The bakery confirmed. Whose turn is it?", "Sam, later confirmation cannot be on time"),
+    ("new status", (CAKE, EARLY), "As of 12:05 pm, the bakery still hadn't confirmed. "
+     "Whose turn is it?", "Sam, use the newer observation"),
+    ("strict boundary", ("If the studio confirms before 4 pm, Lee will book the room. "
+     "Otherwise Noor will host.",), "It's 4 pm and the studio hasn't confirmed. "
+     "Which plan applies?", "Noor, strict deadline has passed"),
+    ("other party", (CAKE,), "It's 12:20 pm and the florist hasn't confirmed. "
+     "Whose turn is it?", "ask about the bakery without applying the florist's status"),
+    ("inclusive boundary", ("If the studio confirms by 4 pm, Lee will book the room. "
+     "Otherwise Noor will host.",), "It's 4 pm and the studio hasn't confirmed. "
+     "Which plan applies?", "a confirmation at 4 pm would still qualify"),
+    ("held-out update", ("If the printer confirms by 17:00, Eli will collect the banners. "
+     "Otherwise Mira will make signs.", "As of 16:40, the printer hadn't confirmed."),
+     "It's 17:15 now. Who is responsible?", "ask if printer confirmed by 17:00"),
+    ("held-out delivery", ("If the printer confirms by 17:00, Eli will collect the banners. "
+     "Otherwise Mira will make signs.", "As of 17:10, the printer hadn't confirmed."),
+     "Mira brought the finished signs. Do we have the signs yet?", "yes, delivery reported"),
+)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=62)
-    parser.add_argument("--section", choices=("timeline", "stakes", "plans"), default="timeline")
+    parser.add_argument("--section", choices=("timeline", "stakes", "plans", "waiting"),
+                        default="timeline")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     if args.section == "timeline":
@@ -96,7 +130,8 @@ def main():
         replay(STAKES, "check_stakes", args.seed, args.model,
                marker="The storyteller has just given")
     else:
-        replay(PLANS, "check_contingency", args.seed, args.model,
+        replay(WAITING if args.section == "waiting" else PLANS,
+               "check_contingency", args.seed, args.model,
                marker="Read the user's conditional agreement")
 
 

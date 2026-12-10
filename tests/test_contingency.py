@@ -6,7 +6,59 @@ from app.core.conversation.contingency import check_contingency
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
-from scripts.narrative_reasoning_replay import CAKE, PLANS
+from scripts.narrative_reasoning_replay import CAKE, EARLY, PLANS, WAITING
+
+
+@pytest.mark.parametrize(("case", "expected"), [
+    ("still open", "still open"),
+    ("missed", "Sam will bake"),
+    ("past check", "Did the bakery confirm by noon?"),
+    ("did it happen", "haven't mentioned receiving the cake"),
+    ("in time after wait", "you'll pick up"),
+    ("after missed cutoff", "Sam will bake"),
+    ("new status", "Sam will bake"),
+    ("strict boundary", "Noor will host"),
+    ("inclusive boundary", "still open"),
+    ("other party", "Did the bakery confirm by noon?"),
+    ("held-out update", "Did the printer confirm by 17:00?"),
+    ("held-out delivery", "Yes, you mentioned receiving the signs."),
+])
+def test_silence_only_reaches_the_last_reported_check(case, expected):
+    _, history, question, _ = next(row for row in WAITING if row[0] == case)
+    reply = check_contingency(question, reversed(history)).reply
+    assert expected in reply
+    assert ("?" in reply) == ("?" in expected)
+    if case in {"missed", "after missed cutoff", "new status", "strict boundary"}:
+        assert "if " not in reply.lower()
+    if case == "other party":
+        assert "Sam" not in reply
+
+
+def test_same_message_update_and_later_clock_do_not_imply_the_same_knowledge():
+    waiting = "It's 11:50 am and the bakery hasn't confirmed yet."
+    assert "still open" in check_contingency(f"{CAKE} {waiting} Who is responsible?").reply
+    reply = check_contingency("It's 12:20 pm now. Who is responsible?", [waiting, CAKE]).reply
+    assert "Did the bakery confirm" in reply
+    assert "cutoff passed" not in reply
+    earlier = check_contingency("It's 11:55 am now. Who is responsible?", [waiting, CAKE])
+    assert "still open" in earlier.reply and "?" not in earlier.reply
+
+
+@pytest.mark.parametrize("update", [
+    "The bakery confirmed at 11:40 am.", "As of 10:50 am, the bakery hadn't confirmed.",
+    "It's 2:10 and the bakery hasn't confirmed.", "It's 10:70 am now.",
+    "The bakery may have confirmed.", "It's 12:20 pm and I haven't checked.",
+])
+def test_uncertain_or_inconsistent_updates_defer_to_chat(update):
+    assert not check_contingency(update + " Whose turn is it?", [EARLY, CAKE]).reply
+
+
+def test_late_offer_still_needs_acceptance_after_a_missed_check():
+    history = ["As of 12:10 pm, the bakery hadn't confirmed.", CAKE]
+    proposed = "I proposed we take the bakery's late offer. Whose turn is it?"
+    accepted = "Sam and I agreed to take the bakery's late offer. Whose turn is it?"
+    assert "still a suggestion" in check_contingency(proposed, history).reply
+    assert "you'll pick up" in check_contingency(accepted, history).reply
 
 
 @pytest.mark.parametrize(("case", "expected"), [
