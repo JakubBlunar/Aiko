@@ -22,7 +22,7 @@ from collections.abc import Callable
 from typing import Any
 
 from app.core.infra import secret_store
-from app.core.infra.settings import persist_user_overrides
+from app.core.infra.settings import home_weather_coordinate, persist_user_overrides
 from app.llm.weather import build_geocoder, build_weather_provider
 from app.llm.weather.providers import resolve_api_key
 
@@ -413,6 +413,7 @@ class WeatherMixin:
             new_name = str(patch["location_name"] or "").strip()[:80]
             if new_name != (s.location_name or ""):
                 geocode_needed = True
+                s.latitude = s.longitude = None
             s.location_name = new_name
             if not new_name:
                 s.latitude = None
@@ -423,8 +424,8 @@ class WeatherMixin:
                 lat = float(patch["latitude"])
                 lon = float(patch["longitude"])
                 if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
-                    s.latitude = lat
-                    s.longitude = lon
+                    s.latitude = home_weather_coordinate(lat)
+                    s.longitude = home_weather_coordinate(lon)
                     geocode_needed = False
             except (TypeError, ValueError):
                 pass
@@ -439,8 +440,8 @@ class WeatherMixin:
                 place = None
                 log.debug("weather geocode failed", exc_info=True)
             if place is not None:
-                s.latitude = place.latitude
-                s.longitude = place.longitude
+                s.latitude = home_weather_coordinate(place.latitude)
+                s.longitude = home_weather_coordinate(place.longitude)
                 # Prefer the resolver's canonical label when we have one.
                 if place.label:
                     s.location_name = place.label[:80]
@@ -472,7 +473,8 @@ class WeatherMixin:
         # Kick off an immediate fetch so the UI reflects the new location
         # without waiting for the next idle window.
         try:
-            self.fetch_weather_now()
+            if self._settings.agent.weather_sync_enabled:
+                self.fetch_weather_now()
         except Exception:
             log.debug("post-reconfigure weather fetch failed", exc_info=True)
 

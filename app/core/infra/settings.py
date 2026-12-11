@@ -2020,6 +2020,11 @@ def _parse_plugins(raw: Any) -> PluginsSettings:
     )
 
 
+def home_weather_coordinate(value: float) -> float:
+    """Keep the saved home on a city-scale grid, including legacy coordinates."""
+    return round(value, 1)
+
+
 def _parse_weather_settings(raw: Any) -> WeatherSettings:
     """Validate the ``weather`` config block (H11).
 
@@ -2040,9 +2045,9 @@ def _parse_weather_settings(raw: Any) -> WeatherSettings:
             num = float(val)
         except (TypeError, ValueError):
             return None
-        if num < lo or num > hi:
+        if not lo <= num <= hi:
             return None
-        return num
+        return home_weather_coordinate(num)
 
     units = str(raw.get("units", defaults.units) or defaults.units).strip().lower()
     if units not in ("metric", "imperial"):

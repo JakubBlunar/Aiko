@@ -851,7 +851,7 @@ rig are not in this set. Start at
 - [PR2](../plans/product-surfaces.md#pr2) — **open**. Do not trust a server's readOnlyHint as a silent pass.
 - [PR3](../plans/product-surfaces.md#pr3) — **open**. Name every live route that leaves the machine.
 - [PR4](../plans/product-surfaces.md#pr4) — **open**. Strip activity titles the documented rule already describes.
-- [PR5](../plans/product-surfaces.md#pr5) — **open**. Name Open-Meteo and stop treating a village as GPS-free.
+- [PR5](../plans/product-surfaces.md#pr5) — **closed**. The weather panel names both endpoints. Home uses a 0.1° grid on load and save, and saving with shared sky off skips the conditions fetch.
 - [PR6](../plans/product-surfaces.md#pr6) — **open**. Manage the search key from Settings.
 - [PR7](../plans/product-surfaces.md#pr7) — **open**. Stop logging refused personal text, and rotate crash files.
 - [PR8](../plans/product-surfaces.md#pr8) — **open**. Say that plugin tool text stays with the job.

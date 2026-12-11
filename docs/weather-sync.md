@@ -7,9 +7,7 @@ backdrop, a daily-colour nudge, and seasonal room decor — and can
 answer on-demand "what's the forecast?" questions for the user's home
 or any named place.
 
-The whole feature is **OFF by default** (`agent.weather_sync_enabled`
-= `false`) and the ambient feed only ever runs once a coarse home
-location has been configured.
+Shared sky is off by default. On-demand weather tools are enabled separately.
 
 ## Two consumers, one swappable backend
 
@@ -49,23 +47,20 @@ class + flip `weather.provider`" — the same swap-the-backend pattern as
 
 ## What gets sent over the wire
 
-The only outbound network call is to the configured provider
-(Open-Meteo by default), carrying a **coarse latitude/longitude**:
+Saving a city sends its typed name to `geocoding-api.open-meteo.com`. Shared sky
+sends the rounded home coordinates to the configured weather provider:
 
 ```
-GET https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&...
+GET https://api.open-meteo.com/v1/forecast?latitude=52.5&longitude=13.4&...
 ```
 
 Load-bearing privacy decisions:
 
-- **No GPS, ever.** The home location is a user-typed *city name*
-  geocoded once to a city-level lat/lon (rounded by the provider), or
-  coordinates the user enters by hand. The browser Geolocation API is
-  never called.
-- **No location is sent until the user opts in.** With
-  `weather_sync_enabled = false` (the default) the idle worker's
-  `is_ready` returns `false` and nothing is fetched. Even when enabled,
-  a blank `location_name` keeps the feed silent.
+- The app rounds saved home coordinates to one decimal degree, including legacy
+  coordinates on load. The browser does not request device location.
+- Saving a city geocodes its name even with shared sky off. Ambient conditions
+  require enabled sync and a resolved home. An explicit weather question can
+  geocode a named place and use its resolved coordinates for that request.
 - **Open-Meteo is keyless and anonymous.** No account, no API key, no
   user identifier rides with the request. `api_key` / `api_key_env`
   fields exist only for future keyed backends.

@@ -33,10 +33,10 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
   return (
     <Section title="Weather (shared sky)">
       <p className="text-[11px] text-ink-100/50">
-        When on, Aiko quietly knows the real-world weather + season at your
-        location and can let it colour her mood. Coarse city only — never
-        GPS, off by default. She can also answer forecast questions for any
-        place you name.
+        Shared sky periodically sends your saved area to Open-Meteo (api.open-meteo.com)
+        for local conditions. Home coordinates are rounded to the nearest 0.1°.
+        With weather tools enabled, asking about a place can also contact Open-Meteo
+        while shared sky is off.
       </p>
       <Toggle
         checked={syncOn}
@@ -64,6 +64,7 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
           </button>
         </div>
         <span className="mt-1 block text-[10px] text-ink-100/40">
+          Saving a new city sends its name to geocoding-api.open-meteo.com, even with shared sky off.
           If several places share a name, add the region and country to
           disambiguate — e.g. "City, Region, Country". Check the
           coordinates below resolved to the right spot.
@@ -73,7 +74,7 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
       {hasCoords ? (
         <p className="flex items-center gap-2 text-[10px] text-ink-100/45">
           <span>
-            Resolved: {lat!.toFixed(4)}, {lon!.toFixed(4)}
+            Saved area: {lat!.toFixed(1)}, {lon!.toFixed(1)}
           </span>
           <a
             href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=11/${lat}/${lon}`}
