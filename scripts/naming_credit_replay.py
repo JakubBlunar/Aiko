@@ -1,0 +1,115 @@
+"""Replay who supplied a nickname through the normal turn and both memory writers."""
+import argparse
+from contextlib import closing, nullcontext
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import requests
+
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.memory.inline_memory import memory_awareness
+from app.core.memory.memory_extractor import MemoryExtractor
+from app.core.memory.memory_store import MemoryStore
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from app.llm.ollama_client import OllamaUsage
+from scripts.apartment_initiative_replay import BASE, MODEL, NOW
+from scripts.companion_pattern_replay import LocalEmbeddings, ReplayModel
+from scripts.live_scenarios import require_local_model
+
+CUP = "The gold crescent at the bottom of my cup looks like a little sail. Anyway, rehearsal is on!"
+CLAIM = 'Mira named the gold crescent in their cup "the Golden Sail"'
+PROPOSAL = 'I am calling it the Golden Sail.'
+CASES = {
+    "recorded": ([], CUP, PROPOSAL + " [[remember:" + CLAIM + "]]"),
+    "cited comparison": ([], CUP, PROPOSAL + " [[remember:" + json.dumps(
+        {"content": CLAIM, "quote": "looks like a little sail"}) + "]]"),
+    "adoption tag": ([("assistant", 'How about "Peach Bell" for the lantern?')],
+                     "Yes, let's keep Peach Bell as its name.",
+                     'Peach Bell it is. [[remember:Mira coined the name "Peach Bell".]]'),
+    "fresh pivot": ([], CUP, None),
+    "fresh echo": ([], "The station chime sounds like a sleepy owl. On another note, choir is on!",
+                   None),
+    "user named": ([], 'I named the red lantern "Peach Bell". Anyway, rehearsal is on!', None),
+    "adopted": ([("assistant", 'I would call the lantern "Peach Bell".')],
+                "Yes, let's keep Peach Bell as its name. Anyway, rehearsal is on!", None),
+    "declined": ([("assistant", 'I would call the lantern "Peach Bell".')],
+                 "Let's leave it unnamed. Anyway, rehearsal is on!", None),
+}
+
+
+def trial(root, client, embedder, case, extract):
+    history, user, fixed = CASES[case]
+    path = root / f"{case}.db"
+    db = ChatDatabase(path)
+    key = "fiction:studio"
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        for role, line in history:
+            db.add_message(key, role, line)
+        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+        prompt.set_user_display_name_provider(lambda: "Mira")
+        prompt.set_memory_awareness_provider(lambda: memory_awareness(True, "Mira"))
+        runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192, max_tokens=300,
+                            temperature=.2, filler_enabled=False, memory_store=store,
+                            embedder=embedder)
+        if fixed:
+            client.last_usage = OllamaUsage(done_reason="stop")
+        with patch.object(client, "chat_stream", return_value=iter([fixed])) if fixed else (
+                nullcontext()):
+            reply = runner.run(key, user)
+        assert not reply.aborted and reply.assistant_message_id, (case, reply.text)
+        inline = [r.content for r in store.list_recent()]
+        if case in {"recorded", "cited comparison"}:
+            assert inline == [], (case, inline)
+        elif case == "adoption tag":
+            assert inline == [f'Mira said, “{user}”'], inline
+        assert "[[remember:" not in db.get_message_row(reply.assistant_message_id).content
+        finish = None
+        if extract:
+            worker = MemoryExtractor(db, store, embedder, client, model=MODEL, think=False,
+                                     min_window_messages=2, context_window=lambda: 8192,
+                                     user_display_name_provider=lambda: "Mira",
+                                     user_id_provider=lambda: "fiction")
+            start = len(client.responses)
+            worker.extract_for_session(key)
+            assert len(client.responses) > start
+            finish = client.responses[-1][1]
+            assert db.kv_get(f"memory.extractor.watermark:{key}") == str(reply.assistant_message_id)
+        print(json.dumps(dict(case=case, reply=reply.text, raw=reply.raw_text, inline=inline,
+                              finish=finish, stored=[r.content for r in store.list_recent()])),
+              flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=91)
+    parser.add_argument("--case", choices=CASES, action="append")
+    parser.add_argument("--extract", action="store_true")
+    args = parser.parse_args()
+    scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
+    scratch.mkdir(exist_ok=True)
+    with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
+        session.trust_env = False
+        embeddings = "qwen3-embedding:0.6b"
+        for model in (MODEL, embeddings):
+            require_local_model(session, BASE, model)
+        root = Path(directory)
+        (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
+                                         encoding="utf-8")
+        client = ReplayModel(session, MODEL, args.seed)
+        embedder = LocalEmbeddings(session, embeddings)
+
+        def post(url, *, json, **kwargs):
+            payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
+            return client._post_structured_chat(url, json=payload, **kwargs)
+
+        with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
+            for case in args.case or CASES:
+                trial(root, client, embedder, case, args.extract)
+
+
+if __name__ == "__main__":
+    main()

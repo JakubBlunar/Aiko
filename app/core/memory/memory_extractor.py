@@ -150,6 +150,8 @@ def _build_system_prompt(
         "Never invent a clock for a named day. Keep dates out of content unless stated.\n"
         "Half of this transcript is Aiko talking. The claim owner is who it is ABOUT. "
         f"An Aiko hobby, feeling, taste or intention: never restate it as a fact about {name}. "
+        "A comparison does not name its subject. Keep a nickname suggestion with the person "
+        "who made it and later adoption with the person who accepted it. "
         "Skip unclear speakers. Keep item events with unknown owners. Seeing, trying or "
         "borrowing isn't owning. Record actual purchases separately. "
         "User memories are THIRD person; Aiko's 'self' notes "

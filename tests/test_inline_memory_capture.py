@@ -331,3 +331,35 @@ def test_structured_self_note_spends_for_content_rather_than_its_support_quote()
     quoted_tag = tag("I like jazz", "it matters to me more than I let on", self_note=True)
     quoted = vb.compute_spend_for_self_tags(quoted_tag, state, now, settings=_make_settings())
     assert quoted.total_cost == plain.total_cost
+
+
+def test_visible_reply_and_memory_have_independent_evidence(memory):
+    db, store, embedder = memory
+    claim = 'Mira named the crescent "Little Finch".'
+    user = "The crescent looks like a tiny finch. Anyway, the show is on!"
+    raw = ("I'll call it Little Finch. Good news about the show! "
+           + "[[remember:" + claim + "]] [[remember:"
+           + json.dumps({"content": claim, "quote": "looks like a tiny finch"}) + "]]")
+    runner = _runner(db, raw)
+    runner._memory_store, runner._embedder = store, embedder
+    result = runner.run("s", user)
+    assert result.assistant_message_id and "Little Finch" in result.text
+    assert "[[" not in result.text and store.count() == 0
+
+
+@pytest.mark.parametrize("source", [
+    'I gave the lantern the nickname "Fox\'s Bell".',
+    'I called the lantern "Fox\'s Bell".',
+    "Yes, let's keep Fox's Bell as its nickname.",
+])
+def test_normal_turn_stores_the_actual_naming_or_adoption(memory, source):
+    db, store, embedder = memory
+    db.add_message("s", "assistant", "How about Fox's Bell for the lantern?")
+    raw = 'Glad you like it. [[remember:Mira dubbed the lantern "Fox\'s Bell".]]'
+    runner = _runner(db, raw)
+    runner._prompt._resolve_user_display_name.return_value = "Mira"
+    runner._memory_store, runner._embedder = store, embedder
+    result = runner.run("s", source)
+    note, = store.list_recent()
+    assert result.assistant_message_id and note.content == f'Mira said, “{source}”'
+    assert db.get_message_row(note.source_message_id).content == source

@@ -2655,6 +2655,21 @@ not its later admission to memory. Archived fixtures supplied one actual
 earlier message through the recall formatter. Spontaneous retrieval rates
 and phrasing across days still need ordinary conversations.
 
+**December 11 follow-up, nickname attribution.** Replaying the original raw
+reply through the turn runner confirmed that the plain tag saved “Mira named
+the gold crescent” in SQLite. The user had supplied the resemblance and Aiko
+had supplied “the Golden Sail.” The same proposal and a version quoting the
+actual comparison now leave no naming claim after inline capture or extraction.
+In the local fictional replay, Mira's own naming statement survived, acceptance
+of Aiko's suggestion stayed acceptance, and the worker recorded the choice to
+leave the lantern unnamed. A second seed exposed a worker paraphrase giving
+Mira a motive from Aiko's reply. The writer now retains Mira's own words for
+that decision. Run `python -m scripts.naming_credit_replay --extract`
+to inspect the visible replies, raw tags and stored rows. One spoken-reply
+question for further review is whether Aiko joins two separate developments,
+such as treating a choir announcement as music Mira is already listening to.
+The SQLite rows for that turn retained the station-chime comparison.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later

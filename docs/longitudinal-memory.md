@@ -9,6 +9,14 @@ the same call as ordinary memories. The worker expands them using the messages
 in its packed transcript and checks adoption, speaker, goal, constraints and
 reported outcome before writing. A naming agreement alone supplies no booking.
 
+Inline notes and ordinary extracted memories also check who supplied a nickname.
+For an explicit naming claim, the writer looks for the label in the cited
+speaker's naming or adoption statement. A plain inline tag can use the
+speaker's latest turn. The stored wording keeps the speaker's own account,
+including when they credit someone else or agree to use a suggestion.
+When someone chooses to leave an item unnamed, their own words supply any
+reason recorded with that choice. A comparison can be remembered on its own.
+
 ## Topic evidence profiles
 
 `topic_evidence_profile` is a bounded read model over current eligible topic members.

@@ -2113,6 +2113,7 @@ class TurnRunner:
             session_key=session_key, assistant_message_id=assistant_message_id,
             salience=self._self_tagged_salience, notify=self._on_memory_added,
             lookup_turn=lookup_turn,
+            user_name_provider=getattr(self._prompt, "_resolve_user_display_name", None),
         )
 
     def _extract_diary_memories(

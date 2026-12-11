@@ -84,6 +84,42 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,
                              lookup_turn=lookup_turn)
+    if admission.accepted:
+        from app.core.memory.naming_credit import (
+            mentions_unnamed_choice, naming_label, supporting_words,
+        )
+
+        content = str(candidate.get("content") or "")
+        label = naming_label(content)
+        unnamed = mentions_unnamed_choice(content)
+        if label or unnamed:
+            subject = admission.metadata["admission"]["subject"]
+            owner_rows = [r for r in rows if r.session_id == session_key and r.role == subject]
+            citations = admission.metadata["admission"]["evidence"]
+            # A legacy tag has no citation. Its immediately preceding owner turn
+            # can support a note, but a namesake from an older turn cannot.
+            support = supporting_words(label, owner_rows if citations else owner_rows[-1:],
+                                       citations, unnamed=unnamed)
+            if not support:
+                return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
+                                                  {"claim_fidelity_refusal": "unsupported_naming"})
+            row, words = support
+            if candidate["content"] == words and citations:
+                return candidate, admission
+            speaker = "I" if subject == "assistant" else (
+                user_name if user_name != "the user" else "They")
+            # Store the witnessed speech act. Accepting a name or reporting a
+            # sibling's choice doesn't entitle the proposer to rewrite its origin.
+            kind = ("event" if writer == "extractor" and subject == "user" else candidate["kind"])
+            grounded = {"content": f'{speaker} said, “{words}”', "kind": kind,
+                        "salience": candidate.get("salience", .5), "temporal_type": "past_event",
+                        "destination": "memory", "basis": "reported",
+                        "evidence": [{"message_id": row.id, "quote": words}]}
+            return grounded, admit_memory(
+                grounded, rows, session_key=session_key, writer=writer,
+                proposal_message_id=proposal_message_id, context_rows=context_rows,
+                lookup_turn=lookup_turn,
+            )
     if pair and admission.accepted:
         admission.metadata["request_change"] = {"earlier": earlier.id, "replacement": later.id}
     if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":

@@ -495,6 +495,20 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if (_SINGLE_PICK.fullmatch(report.strip())
             and not re.search(r"\b(?:and|then|also)\b", report, re.I)):
         return SINGLE_PICK_GUIDANCE
+    pivot = re.search(r"[.!;]\s+(?:anyway\b|on another note\b|speaking of something else\b)"
+                      r"[, ]+\S", report, re.I)
+    if pivot and "?" not in report:
+        earlier = report[:pivot.start()]
+        from app.core.memory.naming_credit import leaves_unnamed
+
+        if leaves_unnamed(earlier):
+            return ("They've chosen to leave it unnamed. The choice stands on its own. If you "
+                    "mention it, keep their referent and leave their reason to them. Follow "
+                    "the new development.")
+        if re.search(r"\b(?:looks?|sounds?|looked|sounded|shaped) like\b", earlier, re.I):
+            return ("Follow the new development on its own terms. Treat the topics as separate "
+                    "unless they connect them. You can enjoy their comparison. A nickname "
+                    "you invent is yours to suggest. Keep that distinction in your private notes.")
     return _shared_past_guidance(report) or CURRENT_REPLY_GUIDANCE
 
 

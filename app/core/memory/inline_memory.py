@@ -29,7 +29,9 @@ def memory_awareness(enabled: bool, user_name: str = "the user") -> str:
         "For a user memory, write a short third-person note in an invisible tag: "
         '[[remember:{"content":"...","quote":"exact words from the user"}]]. '
         "Quote literally from the current or previous user turn; do not quote yourself "
-        "as evidence of their preference. Example, only after the user actually says that: "
+        "as evidence of their preference. A comparison can inspire your own nickname. "
+        "Credit a name to its speaker. Their later adoption establishes that they use it. "
+        "Example, only after the user actually says that: "
         f"[[remember:{example}]].\n"
         "For your own chosen stance or interaction practice, use "
         '[[remember:self:{"content":"I ...","quote":"your exact words in this reply"}]]. '
@@ -76,7 +78,8 @@ def _candidate(body: str, kind: str, rows) -> dict:
 
 
 def capture_inline_memories(raw_text, *, db, store, embedder, session_key,
-                            assistant_message_id, salience, notify=None, lookup_turn=False):
+                            assistant_message_id, salience, notify=None, lookup_turn=False,
+                            user_name_provider=None):
     if store is None or embedder is None or not raw_text or not assistant_message_id:
         return
     try:
@@ -106,6 +109,7 @@ def capture_inline_memories(raw_text, *, db, store, embedder, session_key,
         candidate, admission = admit_source_note(
             candidate, rows, session_key=session_key, writer="inline",
             proposal_message_id=assistant_message_id, lookup_turn=lookup_turn,
+            user_name=user_name_provider() if user_name_provider else "the user",
         )
         if not admission.accepted:
             log.info("inline memory refused: reason=%s",
