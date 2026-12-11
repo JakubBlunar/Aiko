@@ -399,7 +399,10 @@ which rule applies, and a stated in-person confirmation still counts.
 inbox leaves both acceptances and declines unreported. The order of updates
 also matters. If the speaker last checked before reporting that the deadline
 passed, later replies are unknown. A fresh “still no replies” settles the
-inbox status through that check.
+inbox status through that check. A rewritten invitation can change both
+the requested response and the deadline. A check before the rewrite
+leaves later replies open. Withdrawing the request for replies leaves
+attendance open and preserves a separate in-person answer.
 For a review with an explicit agreement about silence, it checks whether
 the review closed and repeats the agreed scope. A request for feedback on
 its own leaves clearance open. Qualified or unfamiliar accounts can use

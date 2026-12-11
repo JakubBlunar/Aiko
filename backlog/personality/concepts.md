@@ -1753,6 +1753,15 @@ for either answer. An empty inbox reported before the cutoff update left
 later replies unknown. An explicit second check established continued silence.
 The cases run in the invitations section of the paired replay.
 
+**11 December, amended instructions.** A switch to declines only led the
+ordinary model to count everyone in. The reader now distinguishes a
+rewritten instruction, a withdrawn request for replies and a withdrawn
+invitation. Only an inbox check after a rewrite supports the new rule.
+In isolated local Qwen 9B replay (`python -m scripts.everyday_reasoning_replay
+--section amendments`, seeds 65 and 124), nine checked answers per run
+kept turnout open, including a revised deadline and an in-person answer.
+Mixed audiences and unrecognized cancellations still use ordinary chat.
+
 ## L66. Find an option that works for the whole group
 
 **Ordinary-chat pilot.** “Lea can rehearse Wednesday or Thursday. Ben can do Thursday or

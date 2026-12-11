@@ -3,7 +3,7 @@ import pytest
 from app.core.conversation.missing_clue import check_missing_clue
 from scripts.everyday_reasoning_replay import (
     AFTER_TEXT, BOOK, BREAK, CLUES, COVERED, INVITATIONS, SILENCE, SUPPER, TEXT_IF_IN,
-    TEXT_IF_OUT, VISITS,
+    AMEND, DROP, HEADCOUNT, RULE_CHANGES, TEXT_IF_OUT, VISITS,
 )
 
 
@@ -97,6 +97,33 @@ def test_invitation_rule_survives_wording_and_turn_boundaries(case, reported):
     _, history, ask, _ = next(row for row in INVITATIONS if row[0] == case)
     reply = check_missing_clue(ask, reversed(history)).reply
     assert reported in reply and "headcount open" in reply
+
+
+@pytest.mark.parametrize(("label", "expected"), [
+    ("replace", "they can't come"), ("reverse", "they can come"),
+    ("withdraw", "took back the request"), ("withdraw in story", "took back the request"),
+    ("old inbox", "whether anyone replied afterward"), ("rechecked", "they can't come"),
+    ("fresh deadline", "deadline has passed and no one has replied to say they can come"),
+    ("separate group", "same RSVP instructions?"), ("direct answer", "Nia said in person"),
+])
+def test_changed_rule_only_applies_to_subsequent_checks(label, expected):
+    _, history, ask, _ = next(row for row in RULE_CHANGES if row[0] == label)
+    for reply in (check_missing_clue(ask, reversed(history)).reply,
+                  check_missing_clue(" ".join((*history, ask))).reply):
+        assert expected in reply
+        if label in ("old inbox", "withdraw", "withdraw in story", "direct answer"):
+            assert "no one has replied to say" not in reply
+
+
+def test_amendment_needs_a_matching_attendance_rule_and_fresh_timing():
+    for other in ("I asked everyone to RSVP about rides.", "I might invite everyone."):
+        assert not check_missing_clue(AFTER_TEXT, [DROP, other]).reply
+    no_check = "Noon has passed. " + HEADCOUNT
+    assert not check_missing_clue(no_check, [AMEND, TEXT_IF_IN]).reply
+    assert not check_missing_clue("Noon has passed. Still nothing. " + HEADCOUNT,
+                                  [AMEND, TEXT_IF_IN]).reply
+    assert not check_missing_clue(AFTER_TEXT, ["I considered withdrawing the request.",
+                                               TEXT_IF_IN]).reply
 
 
 @pytest.mark.parametrize("intervening", [

@@ -18,6 +18,15 @@ _FOLLOWUP = re.compile(r"what (?:can|should) I (?:make of|infer from) (?:that|th
                        re.I)
 _QUIET = re.compile(r"(?:still nothing|nothing yet|not a peep)(?: from anyone)?", re.I)
 _CORRECTION = re.compile(r"^actually,?\s+", re.I)
+_REVISED = re.compile(
+    r"""(?:then )?I (?:changed|updated) (?:my|the) (?:invitation|invite|message) """
+    r"""to (?:say|read)[:,]?\s*(["'])(.+)\1""", re.I,
+)
+_INSTEAD = re.compile(r"(?:then )?(I (?:asked|told) (?:them|everyone) to .+) instead", re.I)
+_WITHDRAWN = re.compile(
+    r"(?:then )?I told (?:them|everyone) (?:that )?they (?:didn't|did not|don't|do not) "
+    r"need to (?:reply|respond|RSVP)(?: anymore| after all)?", re.I,
+)
 _INVITED = re.compile(r"I (?:also )?invited [\w '-]{2,75}", re.I)
 _IN_PERSON = re.compile(r"([A-Z][\w'-]+) (?:told me|said) in person (?:that )?"
                         r"((?:(?:he|she)(?:'s| is)|they(?:'re| are)) (?:not )?coming)")
@@ -104,6 +113,40 @@ def _deadline_passed(fact, cutoff):
     return timing == "the deadline has passed" or (cutoff and timing == cutoff + " has passed")
 
 
+def _amendment(facts):
+    """A new instruction cannot explain an inbox check made before it was issued."""
+    invited = bool(facts and _INVITED.fullmatch(facts[0]))
+    account = facts[1:] if invited else facts
+    if len(account) < 2 or not _rule(account[0], invited=invited):
+        return ""
+    index = 2 if _quiet(account[1]) else 1
+    if index >= len(account):
+        return ""
+    change, later = account[index], account[index + 1:]
+    if _WITHDRAWN.fullmatch(change):
+        if later and _quiet(later[-1]):
+            later = later[:-1]
+        if not later:
+            return ("You took back the request for replies. Silence doesn't tell you "
+                    "who's coming.")
+        if len(later) == 1 and (person := _IN_PERSON.fullmatch(later[0])):
+            return (f"{person[1]} said in person {person[2]}. Since replies are optional "
+                    "now, the rest of the headcount is open.")
+        return ""
+    if revised := _REVISED.fullmatch(change):
+        replacement = f'My invitation said: "{revised[2]}"'
+    elif instead := _INSTEAD.fullmatch(change):
+        replacement = instead[1]
+    else:
+        return ""
+    if not _rule(replacement, invited=invited):
+        return ""
+    if not later and index == 2:
+        return ("You checked before changing the instructions. I don't know whether "
+                "anyone replied afterward.")
+    return _read_account([*facts[:1], replacement, *later] if invited else [replacement, *later])
+
+
 def _read_account(facts):
     if not facts:
         return ""
@@ -164,6 +207,6 @@ def invitation_reply(parts, ask, recent_users):
     for prior in ("", *recent_users):
         if prior:
             facts[:0] = [part.rstrip(".!") for part in sentences(prior)]
-        if answer := _read_account(facts):
+        if answer := _amendment(facts) or _read_account(facts):
             return answer
     return ""

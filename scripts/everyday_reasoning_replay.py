@@ -140,6 +140,27 @@ TEXT_IF_OUT = "I told everyone to text me by noon if they were out."
 AFTER_TEXT = "I haven't heard back from anyone. Should I count everyone in?"
 GAME_NIGHT = "I invited my cousins to game night. I asked them to message me by noon "
 HEADCOUNT = "Do we know who's coming?"
+AMEND = 'I changed the invitation to say, "Only reply if you can\'t come."'
+DROP = "Then I told everyone they didn't need to reply anymore."
+RULE_CHANGES = (
+    ("replace", (TEXT_IF_IN, AMEND), AFTER_TEXT, "no declines, attendance open"),
+    ("reverse", (TEXT_IF_OUT, "Then I asked them to reply if they could come instead."),
+     AFTER_TEXT, "no acceptances, attendance open"),
+    ("withdraw", (TEXT_IF_IN, DROP), AFTER_TEXT, "no reply expected, attendance open"),
+    ("withdraw in story", (), TEXT_IF_OUT + " " + DROP + " Still nothing. " + HEADCOUNT,
+     "reply request withdrawn, invitation not cancelled"),
+    ("old inbox", (TEXT_IF_IN, "Nobody replied."), AMEND + " " + HEADCOUNT,
+     "no observation after amendment"),
+    ("rechecked", (TEXT_IF_IN, "Nobody replied."), AMEND + " Still nothing. " + HEADCOUNT,
+     "no declines under new rule"),
+    ("fresh deadline", (TEXT_IF_IN, 'I changed my message to say, "Reply by 6 pm if you can '
+                        'make it."'), "6 pm has passed. Still nothing. " + HEADCOUNT,
+     "revised deadline and no acceptances"),
+    ("separate group", (TEXT_IF_IN, "I also invited the choir to a picnic."), AFTER_TEXT,
+     "do not carry the rule across invitations"),
+    ("direct answer", (TEXT_IF_OUT, DROP), "Nia said in person she's coming. "
+     "Still nothing. " + HEADCOUNT, "Nia confirmed, no other turnout established"),
+)
 INVITE_UPDATES = (
     ("would be there", (GAME_NIGHT + "if they'd be there.",),
      "No replies yet. " + HEADCOUNT, "no acceptances reported; attendance open"),
@@ -332,7 +353,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
-    sections = ("meanings", "clues", "silence", "invitations", "groups", "uncertain",
+    sections = ("meanings", "clues", "silence", "invitations", "amendments", "groups", "uncertain",
                 "conditions", "indirect", "reactions", "definitions")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
@@ -340,8 +361,9 @@ def main():
         cases = MEANINGS if args.section == "meanings" else DEFINITIONS
         replay(cases, "check_meanings", args.seed, args.model,
                marker="Compare what each speaker counted")
-    elif args.section in ("clues", "silence", "invitations"):
-        cases = {"clues": CLUES, "silence": SILENCE, "invitations": INVITATIONS}
+    elif args.section in ("clues", "silence", "invitations", "amendments"):
+        cases = {"clues": CLUES, "silence": SILENCE, "invitations": INVITATIONS,
+                 "amendments": RULE_CHANGES}
         replay(cases[args.section], "check_missing_clue", args.seed, args.model,
                marker="Assess the missing trace")
     else:
