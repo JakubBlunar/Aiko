@@ -47,6 +47,59 @@ def use(world, verb, iid=None, **params):
     return json.loads(tool.run({"token": token, "walk_to_action": True}))
 
 
+def test_cancel_before_delivery_keeps_package_private_across_restart_and_retry(room):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.web.rest.apartment_routes import register
+
+    app = FastAPI()
+    events = []
+    register(app, SimpleNamespace(
+        world_store=room, note_gift_received=lambda: events.append("gift"),
+        _notify_world=events.append,
+    ))
+    request = package(room, deliver_on="2026-12-05")
+    base = "/api/world/apartment"
+    with TestClient(app) as client:
+        parcel = client.post(base + "/packages", json=request).json()
+        url = f"{base}/packages/{parcel['id']}"
+        assert client.delete(url).json() == {"cancelled": True}
+        row, = client.get(base).json()["packages"]
+        assert row["cancelled_at"] and not row["delivered_at"]
+        assert client.delete(url).is_success
+        assert client.get(base).json()["packages"] == [row]
+        assert client.post(base + "/packages", json=request).status_code == 400
+        assert client.delete(base + "/packages/99999").status_code == 404
+        assert events == []
+        later = START + timedelta(days=2)
+        reopened = WorldStore(room._db_path)
+        try:
+            reopened.reconcile_apartment(now=later)
+            assert not reopened.apartment_due(later)
+            assert reopened.get_item(parcel["id"]) is None
+            assert "Cobalt motet" not in str(reopened.snapshot())
+            assert reopened.authored_packages() == [row]
+        finally:
+            reopened.close()
+
+        delivered = client.post(base + "/packages", json=package(room, request_key="new")).json()
+        assert delivered["delivered"]
+        assert client.delete(f"{base}/packages/{delivered['id']}").status_code == 409
+        assert room.get_item(delivered["id"]) is not None
+
+
+def test_existing_scheduled_parcel_can_be_cancelled_after_schema_upgrade(room):
+    from app.core.world.apartment_schema import install_apartment_schema
+
+    parcel = room.prepare_package(package(room, deliver_on="2026-12-05"))
+    conn = room._get_conn()
+    conn.execute("ALTER TABLE world_packages DROP COLUMN cancelled_at")
+    install_apartment_schema(conn)
+    assert room.cancel_package(parcel["id"])
+    assert room.authored_packages()[0]["cancelled_at"]
+
+
 def test_private_delivery_open_read_reuse_and_disposal(room):
     request = package(room, deliver_on="2026-12-05", together=True)
     iid = room.prepare_package(request)["id"]

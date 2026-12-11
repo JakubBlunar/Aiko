@@ -51,6 +51,16 @@ def register(app, session):
             session._notify_world({"snapshot": world.snapshot()})
         return result
 
+    @app.delete("/api/world/apartment/packages/{box_id}")
+    def cancel_delivery(box_id: int):
+        try:
+            found = store().cancel_package(box_id)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        if not found:
+            raise HTTPException(404, "Package not found.")
+        return {"cancelled": True}
+
     @app.put("/api/world/apartment/season")
     def season(payload: dict):
         world = store()

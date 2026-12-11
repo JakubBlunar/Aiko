@@ -863,7 +863,7 @@ rig are not in this set. Start at
 - [WD3](../plans/product-surfaces.md#wd3) — **closed**. Edit, archive, and restore goals with evidence-checked progress in Settings.
 - [WD4](../plans/product-surfaces.md#wd4) — **open**. Open a moment she noticed, and do not invent its date.
 - [WD5](../plans/product-surfaces.md#wd5) — **open**. Idle-life review in names, with the rejection kinds that matter.
-- [WD6](../plans/product-surfaces.md#wd6) — **open**. Take back an undelivered gift.
+- [WD6](../plans/product-surfaces.md#wd6) — **closed**. Cancel a scheduled gift before delivery.
 - [WD7](../plans/product-surfaces.md#wd7) — **open**. Weather decor should say what it adds, and a failed fetch should not say loading.
 - [WD8](../plans/product-surfaces.md#wd8) — **open**. Do not claim an activity the room did not do.
 

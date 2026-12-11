@@ -28,7 +28,8 @@ def _text(payload, key, limit, required=False):
 def deliver_due(conn, now):
     rows = conn.execute(
         "SELECT p.box_id,i.name FROM world_packages p JOIN world_items i ON i.id=p.box_id "
-        "WHERE delivered_at IS NULL AND due_on<=? ORDER BY due_on,p.box_id",
+        "WHERE delivered_at IS NULL AND cancelled_at IS NULL AND due_on<=? "
+        "ORDER BY due_on,p.box_id",
         (now.astimezone().date().isoformat(),),
     ).fetchall()
     for iid, name in rows:
@@ -97,11 +98,13 @@ class ApartmentMixin:
         conn = self._get_conn()
         with self._home_action_lock, conn:
             conn.execute("BEGIN IMMEDIATE")
-            prior = conn.execute("SELECT box_id,request_digest FROM world_packages "
+            prior = conn.execute("SELECT box_id,request_digest,cancelled_at FROM world_packages "
                                  "WHERE request_key=?", (key,)).fetchone()
             if prior:
                 if digest != prior[1]:
                     raise ValueError("This delivery request already has different contents")
+                if prior[2]:
+                    raise ValueError("This delivery was cancelled")
                 return {"id": prior[0], "already_prepared": True}
             spot = payload.get("location_id")
             if type(spot) is not int or not conn.execute(
@@ -147,11 +150,28 @@ class ApartmentMixin:
             self._reload_mirror()
         return {"id": box_id, "delivered": bool(delivered), "room_changed": changed}
 
+    def cancel_package(self, box_id: int) -> bool:
+        conn = self._get_conn()
+        with self._home_action_lock, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT delivered_at,cancelled_at FROM world_packages WHERE box_id=?", (box_id,),
+            ).fetchone()
+            if row is None:
+                return False
+            if row[0]:
+                raise ValueError("This package has already been delivered.")
+            if not row[1]:
+                conn.execute("UPDATE world_packages SET cancelled_at=? WHERE box_id=?",
+                             (timephrase.utcnow().isoformat(), box_id))
+        return True
+
     def authored_packages(self):
         conn = self._get_conn()
         result = []
-        for iid, name, due, at, seen in conn.execute(
-            "SELECT i.id,i.name,p.due_on,p.delivered_at,p.first_opened_at FROM world_packages p "
+        for iid, name, due, at, seen, cancelled in conn.execute(
+            "SELECT i.id,i.name,p.due_on,p.delivered_at,p.first_opened_at,p.cancelled_at "
+            "FROM world_packages p "
             "JOIN world_items i ON i.id=p.box_id ORDER BY p.box_id DESC",
         ):
             children = conn.execute(
@@ -160,7 +180,8 @@ class ApartmentMixin:
                 "WHERE c.box_id=? ORDER BY i.id", (iid,),
             )
             result.append({"id": iid, "name": name, "deliver_on": due, "delivered_at": at,
-                           "opened_at": seen, "contents": [{"name": n, "text": t}
+                           "cancelled_at": cancelled, "opened_at": seen,
+                           "contents": [{"name": n, "text": t}
                                                           for n, t in children]})
         return result
 

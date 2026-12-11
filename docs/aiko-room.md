@@ -43,7 +43,9 @@ optional visible tag. Add up to eight keepsakes, toys, cards or soft furnishings
 Choose an apartment spot and an optional local delivery date. Leaving the date
 empty delivers the parcel immediately. Preparing a future parcel keeps even
 its exterior out of the room until delivery. The giver can check its status in
-the same panel. Each submission can be retried safely.
+the same panel. Expand a scheduled parcel and choose **Cancel delivery** to take it back.
+Its card and contents stay in the giver’s private list. A cancelled parcel stays out
+of the room after restart and after a retry of the original request.
 
 Aiko can open, close, fill and empty boxes through the same household actions
 in conversation and during quiet time. **Save the first opening for a

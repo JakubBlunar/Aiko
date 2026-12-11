@@ -119,8 +119,12 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
         <button className={button} disabled={busy || !spots.length}>Prepare gift</button></div>
       </fieldset>
     </form>
-    {view?.packages.map(p => <details key={p.id}><summary>{p.name} · {p.opened_at ? "opened" :
-      p.delivered_at ? "delivered" : `scheduled for ${p.deliver_on}`}</summary>
+    {view?.packages.map(p => <details key={p.id}><summary>{p.name} · {p.cancelled_at ? "cancelled" :
+      p.opened_at ? "opened" : p.delivered_at ? "delivered" : `scheduled for ${p.deliver_on}`}</summary>
+      {!p.delivered_at && !p.cancelled_at && <button className={button} type="button" disabled={busy}
+        onClick={() => void save(() => api.cancelPackage(p.id), "Delivery cancelled.")}>
+        Cancel delivery
+      </button>}
       <ul>{p.contents.map((i, index) => <li key={index}>{i.name}{i.text && <p>{i.text}</p>}</li>)}</ul>
     </details>)}
     {view?.boxes.some(b => b.contents.length > 0) && <details>

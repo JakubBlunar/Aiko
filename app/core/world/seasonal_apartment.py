@@ -58,7 +58,8 @@ def due(conn, now):
     day = now.astimezone().date()
     config = settings(conn)
     return config["cycle"] != season_cycle(config, day) or bool(conn.execute(
-        "SELECT 1 FROM world_packages WHERE delivered_at IS NULL AND due_on<=? LIMIT 1",
+        "SELECT 1 FROM world_packages WHERE delivered_at IS NULL AND cancelled_at IS NULL "
+        "AND due_on<=? LIMIT 1",
         (day.isoformat(),),
     ).fetchone())
 

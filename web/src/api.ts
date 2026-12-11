@@ -1038,7 +1038,8 @@ export const api = {
     season: { enabled: boolean; start: string; end: string };
     boxes: { id: number; name: string; scene_id: number; contents: { id: number; name: string }[] }[];
     packages: { id: number; name: string; deliver_on: string; delivered_at: string | null;
-      opened_at: string | null; contents: { name: string; text: string | null }[] }[];
+      opened_at: string | null; cancelled_at: string | null;
+      contents: { name: string; text: string | null }[] }[];
   }>("/api/world/apartment"),
   changeDrawingLoan: (action: string, item_id?: number, version?: number) =>
     jsonFetch("/api/world/apartment/loans", { method: "POST",
@@ -1047,6 +1048,8 @@ export const api = {
     jsonFetch("/api/world/apartment/rearrange", { method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source_id, destination_id, item_id }) }),
+  cancelPackage: (id: number) =>
+    jsonFetch<{ cancelled: boolean }>(`/api/world/apartment/packages/${id}`, { method: "DELETE" }),
   preparePackage: (payload: { name: string; tag: string; location_id: number; deliver_on: string;
     request_key: string; together: boolean; under_tree: boolean;
     contents: { kind: string; name: string; text: string; description: string }[] }) =>

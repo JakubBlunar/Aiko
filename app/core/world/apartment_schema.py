@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS world_packages (
     request_key TEXT NOT NULL UNIQUE,
     due_on TEXT NOT NULL,
     delivered_at TEXT,
+    cancelled_at TEXT,
     first_opened_at TEXT,
     request_digest TEXT NOT NULL
 );
@@ -60,6 +61,11 @@ END;
 
 def install_apartment_schema(conn):
     conn.executescript(APARTMENT_SCHEMA)
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        columns = {r[1] for r in conn.execute("PRAGMA table_info(world_packages)")}
+        if "cancelled_at" not in columns:
+            conn.execute("ALTER TABLE world_packages ADD COLUMN cancelled_at TEXT")
     current = conn.execute("SELECT sql FROM sqlite_master WHERE name='world_exposed_items'")
     if "world_item_loans" not in current.fetchone()[0]:
         with conn:

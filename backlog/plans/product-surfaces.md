@@ -1614,7 +1614,9 @@ reason without opening raw JSON for the common case.
 
 ## WD6. Take back an undelivered gift
 
-**Status: Open.**
+**Closed December 11, 2026.** The giver can cancel a scheduled parcel from
+Gifts and seasons. The room keeps cancelled parcels private across retries,
+restarts and the delivery date. A parcel already delivered stays with Aiko.
 
 **What exists.** Prepare creates a package. Undelivered packages are
 hidden from the room snapshot, so they are not in Belongings where Delete
@@ -1624,8 +1626,8 @@ again with a new request key creates a second package.
 **Why.** A wrong card or day waits until delivery; the reveal cannot be
 undone from the UI.
 
-**Remaining.** Cancel or edit an undelivered package from the Apartment
-panel. Keep delivered packages under the existing reveal rules.
+**Verified.** Cancel twice, retry preparation, reopen the store past the due
+date, and attempt cancellation after a separate parcel has been delivered.
 
 **Do not.** Delete a delivered gift without an explicit separate action.
 
