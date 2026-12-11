@@ -58,6 +58,52 @@ SHARED_PAST_CONTRACT = (
     'Did it happen, even with another partner? A plan is proposed. Unclear references, '
     'assistant guesses or no evidence are unknown.'
 )
+SHARED_CHECK_GUIDANCE = (
+    "They are checking whether something happened or who was there. A question isn't "
+    "evidence. Use the speaker's latest relevant statement, including a correction, "
+    "denial or proposal. Leave the outcome open if all you remember is a plan. If "
+    "there's no evidence either way, say you can't tell."
+)
+SHARED_CHECK_CONTRACT = (
+    'Return {"status":"relevant|unrelated","quote":"exact earlier user sentence"}. '
+    'User messages are newest first. Copy the FIRST relevant statement. A denial, plan '
+    'or correction naming someone else is relevant. No matching account is unrelated.'
+)
+_RECALL_LEAD = re.compile(
+    r"^(?:(?:hey|wait|so|hang on)[, :\-]+)*"
+    r"(?:(?P<recall>remind me|(?:can|could) you remind me|do you (?:happen to )?remember)"
+    r"[, :\-]+)?", re.I,
+)
+_RELATIVE_SHARED = (
+    r"we (?!(?:can|could|might|should|would|will|shall|plan to|want to|are going to)\b)"
+    r"[^.?!]+ together"
+)
+_IDENTIFY_SHARED = re.compile(
+    r"(?:what|which)\b[^.?!]{0,60}? (?:(?:did|have|were) (?:you and i|i and you|"
+    rf"we\b[^.?!]* together)|(?:one|thing|it|that) (?:that )?{_RELATIVE_SHARED})\b", re.I,
+)
+_CHECK_SHARED = re.compile(
+    r"(?:(?:did|have) (?:you and i|i and you|we (?:ever|actually|end up|get around to)|"
+    r"we\b[^.?!]* together)|was (?:it|that) you (?:that )?i\b[^.?!]* with|"
+    rf"was (?:it|that|this) the one (?:that )?{_RELATIVE_SHARED}|"
+    r"(?:if|whether) we (?:ever|actually|ended up|got around to))\b", re.I,
+)
+
+
+def _shared_past_guidance(report):
+    """Distinguish finding a referent from checking whether an event happened."""
+    lead = _RECALL_LEAD.match(report)
+    question = report[lead.end():]
+    if not re.fullmatch(r"[^.?!]+[?]?", question):
+        return ""
+    if question.lower().startswith(("if ", "whether ")) and not lead["recall"]:
+        return ""
+    if _IDENTIFY_SHARED.match(question):
+        return SHARED_PAST_GUIDANCE
+    if _CHECK_SHARED.match(question):
+        return SHARED_CHECK_GUIDANCE
+    return ""
+
 
 REPORT_GUIDANCE = (
     "They ask what they told you. Read their earlier words for the answer, even if they "
@@ -425,13 +471,7 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if (_SINGLE_PICK.fullmatch(report.strip())
             and not re.search(r"\b(?:and|then|also)\b", report, re.I)):
         return SINGLE_PICK_GUIDANCE
-    # Identification questions can use the existing reference clarification.
-    # Leave invitations, time/place questions and an unqualified "we" in chat.
-    if re.match(r"\s*(?:what|which)\b[^.?!]{0,60}? "
-                r"(?:did|have|were) (?:you and i|i and you|we\b[^.?!]* together)\b",
-                report, re.I):
-        return SHARED_PAST_GUIDANCE
-    return CURRENT_REPLY_GUIDANCE
+    return _shared_past_guidance(report) or CURRENT_REPLY_GUIDANCE
 
 
 _ADVICE = re.compile(r"\b(?:should I|what (?:would|do) you (?:suggest|recommend)|"

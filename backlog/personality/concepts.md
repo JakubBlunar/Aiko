@@ -1650,6 +1650,19 @@ recent and recalled joint work, a proposed walk and an actual walk.
 The recalled example supplied a fictional snippet directly. Free paraphrases,
 retrieval quality and ordinary conversation remain open.
 
+**December 11, conversational reminders and checks.** “Did we ever get
+around to taking that ferry?” produced an invented outing from a discussion
+and a missed booking from no history. The reply reader now distinguishes
+identification from checking an event or partner. It selects a relevant
+account newest first and preserves the speaker's words. In isolated local
+Qwen 3.5 9B replay (`python -m scripts.clarification_replay --isolated`,
+seeds 71 and 193), all 35 selected full turns per seed passed the visible
+and saved reply checks. Cases included plans, corrections, another partner,
+an unfinished display, unrelated history and an injected recall snippet.
+One missed contest left “ever” open. An explicit “never” answered it.
+These are repeat runs of fictional cases. Broader paraphrases, retrieval
+outside the supplied context and everyday use remain unverified.
+
 ## L65. Judge what a missing clue can tell you
 
 **Ordinary-chat pilot.** “The guest book at my exhibition was blank when I closed up.

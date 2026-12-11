@@ -62,6 +62,22 @@ def cases(episodes, store):
     joint = "You and I made the amber lantern together. Lio made the green one."
     identify = "Which lantern did you and I make together?"
     route = "Which path did we walk together?"
+    trip = "Hey, did we ever get around to taking that ferry?"
+    partner = "Was it you I took the ferry with?"
+    reminder = "Remind me, which was the one we took together?"
+    sailed = "You and I took the red ferry together."
+    other = "Nia and I took the red ferry together."
+    proposed = "We talked about taking the red ferry together."
+    uncertain = "I can't tell from what I remember."
+
+    def shared_account(request, source, expected=None):
+        return Case(request, history=(("user", source), ("assistant", "Got it.")),
+                    exact=f'You said, "{expected or source}"')
+
+    exhibit = "Do you remember if we ever finished that display?"
+    done = "You and I finished the display on Friday."
+    cancelled = "We never finished the display."
+    contest = "Have we ever entered a contest together?"
     lanterns = (("user", "There are two lanterns, amber and green."),
                 ("assistant", "Got it."))
     glass = 'said: "I keep a jar of sea glass on the windowsill."'
@@ -170,6 +186,47 @@ def cases(episodes, store):
         "lantern_recalled": Case(
             identify, evidence=snippets + f'Robin said: "{joint}"',
             expected_words=("you and i made the amber",), forbidden_words=("?", "glowing")),
+        "trip_joint": shared_account(trip, sailed),
+        "trip_idea": shared_account(trip, proposed),
+        "trip_unknown": Case(trip, exact=uncertain),
+        "partner_joint": shared_account(partner, sailed),
+        "partner_other": shared_account(partner, other),
+        "partner_corrected": Case(
+            partner, history=(("user", sailed), ("assistant", "Right."),
+                              ("user", "Sorry, it was Nia who came with me on the ferry."),
+                              ("assistant", "Got it.")),
+            expected_words=("nia",), forbidden_words=("you and i", "yes", "we took")),
+        "trip_reminder": shared_account(reminder, sailed + " Nia took the blue ferry.", sailed),
+        "trip_reminder_missing": Case(reminder, "Which one do you mean?"),
+        "display_done": shared_account(exhibit, done),
+        "display_unfinished": shared_account(exhibit, cancelled),
+        "display_interrupted": Case(
+            exhibit, history=(("user", done), ("assistant", "Right."),
+                              ("user", other), ("assistant", "Got it.")),
+            exact=f'You said, "{done}"'),
+        "display_recalled": Case(
+            exhibit, evidence=snippets + f'Robin said: "{done}"', exact=f'You said, "{done}"'),
+        "display_guess": Case(
+            exhibit, history=(("user", "I like the colors."), ("assistant", done)),
+            exact=uncertain),
+        "display_unrelated": Case(
+            exhibit, history=(("user", sailed), ("assistant", "Right.")), exact=uncertain),
+        "contest_joint": shared_account(contest, "You and I entered a photo contest together."),
+        "contest_missed": shared_account(
+            "Did we end up entering that contest?", "We didn't enter the contest after all."),
+        # A single missed occasion cannot establish that they never entered any contest.
+        "contest_ever": Case(
+            contest, history=(("user", "We didn't enter the contest after all."),
+                              ("assistant", "Got it.")),
+            alternatives=("can't tell", "didn't enter the contest after all"),
+            forbidden_words=("never", "yes", "no,", "we haven't")),
+        "contest_never": shared_account(
+            contest, "You and I have never entered a contest together."),
+        "contest_other": shared_account(contest, "I entered the contest with Anya."),
+        "contest_unrelated": Case(
+            contest, history=(("user", done), ("assistant", "Got it.")), exact=uncertain),
+        "relative_question": shared_account(
+            "Was that the one we designed together?", "You and I designed the striped kite."),
         "path_missing": Case(route, "Which one do you mean?"),
         "path_proposed": Case(
             route, "Which one do you mean?",

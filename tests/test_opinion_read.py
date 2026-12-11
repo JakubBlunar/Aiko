@@ -1013,6 +1013,47 @@ def test_shared_past_requires_the_original_participants_and_a_complete_source():
     assert recall(source, status="proposed") == REFERENCE_QUESTION
 
 
+def test_indirect_shared_history_checks_differ_from_requests_and_invitations():
+    from app.core.conversation.clarification_reply import (
+        SHARED_CHECK_GUIDANCE, SHARED_PAST_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    for text in ("Hey, did we ever sort that out?", "Have we actually met before?",
+                 "Was that you I went to the fair with?", "Did you and I finish it?",
+                 "Do you remember whether we ended up staying?"):
+        assert ordinary_reply_guidance(text) == SHARED_CHECK_GUIDANCE
+    for text in ("Remind me, which was the one we picked together?",
+                 "Wait, what did you and I settle on?"):
+        assert ordinary_reply_guidance(text) == SHARED_PAST_GUIDANCE
+    for text in ("Can we finish that together?", "We actually finished it.",
+                 "Hey, if we ever meet, what should I bring?",
+                 "Which photo should we frame together?",
+                 "Which is the one we should try together?",
+                 'Translate "Did we ever meet?" for me.', "Did we win? Who scored?",
+                 "What did we decide?", "Were you busy when I called?"):
+        assert ordinary_reply_guidance(text) not in (SHARED_CHECK_GUIDANCE, SHARED_PAST_GUIDANCE)
+
+
+def test_a_clear_history_check_can_be_unanswered_without_guessing_or_asking_which():
+    from app.core.conversation.clarification_reply import SHARED_CHECK_GUIDANCE
+
+    request = "Did we ever get around to planting the seeds?"
+    plan = "We could plant them after the frost."
+    guess = "We planted them by the gate."
+    history = [{"role": "user", "content": plan}, {"role": "assistant", "content": guess}]
+
+    def check(quote, finish="stop", status="relevant"):
+        return run_read(request, dict(quote=quote, status=status),
+                        guidance=SHARED_CHECK_GUIDANCE,
+                        history=history, finish=finish)[0]
+
+    assert check(plan) == f'You said, “{plan}”'
+    for unsupported in (request, guess, None, "plant them", [plan]):
+        assert check(unsupported) == "I can't tell from what I remember."
+    assert check(plan, finish="length") == check(None)
+    assert check(plan, status="unknown") == check(plan, status="unrelated") == check(None)
+
+
 def test_report_read_keeps_whole_user_statement_without_a_guessed_cause():
     from app.core.conversation.clarification_reply import REPORT_GUIDANCE
 

@@ -857,6 +857,16 @@ quote gets the same neutral reference question. The model still judges
 relevance and whether the event happened. This uses evidence already in
 context and triggers no additional retrieval or memory write.
 
+Conversational reminders such as “Which was the one we picked together?”
+use that same identification path. Checks such as “Did we ever get around
+to it?” or “Was it you I went with?” ask a different question. The reader
+sees earlier user turns newest first, without Aiko's own guesses. It selects
+a relevant statement and the reply preserves the original words, including
+corrections, negative answers and proposals. If no statement can be verified,
+Aiko can say she can't tell. An unclear referent can still prompt “Which one
+do you mean?” These patterns cover single questions. Invitations and more
+open-ended phrasing remain with ordinary conversation.
+
 For direct requests such as “What did I say about the size?” with earlier
 user messages, the existing reply reader looks for the requested detail
 even when the user expressed it differently. An explicit absence can answer

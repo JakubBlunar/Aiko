@@ -45,6 +45,7 @@ from app.core.conversation.shared_item import ITEM_OWNERSHIP, OWNERSHIP_CONTRACT
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, REPORT_GUIDANCE,
     SHARED_PAST_CONTRACT, SHARED_PAST_GUIDANCE,
+    SHARED_CHECK_CONTRACT, SHARED_CHECK_GUIDANCE,
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
@@ -144,6 +145,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      BOARD_OFFER: INVITATION_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
                      SHARED_PAST_GUIDANCE: SHARED_PAST_CONTRACT,
+                     SHARED_CHECK_GUIDANCE: SHARED_CHECK_CONTRACT,
                      OPTIONAL_GUIDANCE: (
                          'Return {"reaction":"one brief sentence","question":null}. '
                          'React to what they said. Only ask the open question itself if '
@@ -769,6 +771,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # Their new arrangement answers the last conversational turn. Repeating
         # the original proposal here repeatedly lent its schedule to the replacement.
         context_turns = [m for m in turns[-2:-1] if m["role"] == "assistant"]
+    if guidance == SHARED_CHECK_GUIDANCE:
+        # Aiko's earlier suggestions cannot establish what the speaker did.
+        context_turns = [m for m in reversed(context_turns) if m["role"] == "user"]
     if len(contract) + 2 > len(found):
         return ""
     prompt = [{**head, "content": before + after}, *context_turns,
@@ -808,15 +813,19 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == CHECK_CHOICE:
         return check_reply(result if isinstance(result, dict) else {},
                            strip_history_age_prefix(latest))
-    if guidance == SHARED_PAST_GUIDANCE:
+    if guidance in (SHARED_PAST_GUIDANCE, SHARED_CHECK_GUIDANCE):
         # The question itself may suggest the wrong partner. Keep the original
         # speaker's perspective even if the model offers a rewritten answer.
-        quote = (result.get("quote") if isinstance(result, dict)
-                 and result.get("status") == "happened" else None)
+        checking = guidance == SHARED_CHECK_GUIDANCE
+        reading = result if isinstance(result, dict) else {}
+        expected = "relevant" if checking else "happened"
+        quote = reading.get("quote") if reading.get("status") == expected else None
         if isinstance(quote, str) and quote.strip() and "?" not in quote:
             reply = report_reply({"quote": quote, "value": quote}, turns[:-1], before + after)
             if reply:
                 return reply
+        if checking:
+            return "I can't tell from what I remember."
         return clarification_question("[[clarify:reference]]")
     if not isinstance(result, dict):
         return ""
