@@ -90,6 +90,52 @@ def _label(text):
     return re.sub(r"^(?:the|an?)\s+", "", text.strip().casefold())
 
 
+def trial_pair(observation):
+    """Two reported trials; changes of mind and hypothetical comparisons stay whole."""
+    if re.search(r"\b(?:actually|correction|wrong|would|might|if|imagine|instead)\b",
+                 observation, re.I):
+        return ()
+    match = re.search(
+        r"\b(?:sometimes|one (?:run|attempt|time)) (.{2,80}?)[,; ]+"
+        r"(?:and |but )?(?:sometimes|the other(?: (?:run|time|attempt))?) "
+        r"([^.!?;]{2,80})[.!]?$", observation, re.I)
+    return tuple(s.strip() for s in match.groups()) if match else ()
+
+
+def repeated_timing(question, observation):
+    """Return yes/no/mixed for two unqualified elapsed-time reports on a named check."""
+    pair = trial_pair(observation)
+    dimension = re.fullmatch(r"(?:is|was) (?:the )?same ([\w -]{1,60}?) "
+                             r"(?:still |also )?(slow|quick|fast)(?: to [\w -]{1,42})?"
+                             r"(?: (?:fully )?offline)?\?", question, re.I)
+    if not pair or not dimension or re.search(r"\b(?:not|or|and)\b", question, re.I):
+        return ""
+    if re.search(r"\b(?:not|never|until|except|unless|different|another)\b", observation, re.I):
+        return ""
+    if "offline" in question.casefold() and "offline" not in observation.casefold():
+        return ""
+    # Stay with the checked item. Comparing the runtimes of other subjects
+    # is not two observations on this one.
+    head = re.escape(dimension[1].split()[-1])
+    if not re.search(rf"\b(?:same|identical) (?:[\w-]+ ){{0,3}}{head}\b", observation, re.I):
+        return ""
+    dimensions = []
+    for part in pair:
+        # Refuse additional objects or qualifications in either result.
+        match = re.fullmatch(r"(?:(?:it|the preview) )?(?:(?:was|is|opened|opens|comes up|"
+                             r"pops up|ran|runs|finished|finishes) )?"
+                             r"(slow(?:ly)?|quick(?:ly)?|fast|immediately|at once|"
+                             r"straight away|takes ages(?: to open)?|took ages(?: to open)?)",
+                             part, re.I)
+        if not match:
+            return ""
+        dimensions.append(bool(re.match(r"slow|takes ages|took ages", match[1], re.I)))
+    expects_slow = dimension[2].casefold() == "slow"
+    if dimensions[0] != dimensions[1]:
+        return "mixed"
+    return "yes" if dimensions[0] == expects_slow else "no"
+
+
 def changed_test_condition(question, observation):
     required = re.findall(r"\b(?:the )?same ([a-z]+)\b", question, re.I)
     if not required:
@@ -200,11 +246,15 @@ class DiagnosticCapture:
         if self.recap:
             self.notes["suspended"] = False
         elif self.report:
-            observed = repeat_result(self.notes["next_check"]["text"], self.report["text"])
+            question = self.notes["next_check"]["text"]
+            timing = repeated_timing(question, self.report["text"])
+            observed = {"yes": 0, "no": 1}.get(timing, repeat_result(question, self.report["text"]))
             if observed is not None:
                 yes = self.notes["causal_check"]["expects_yes"]
                 selected = yes if observed == 0 else 1 - yes
-            if selected is None and verdict != "inconclusive":
+            if timing == "mixed":
+                selected = None
+            elif selected is None and verdict != "inconclusive":
                 return raw
             # An explicit change to a required test condition takes priority
             # over a model that matches only the surface outcome ("clean").
@@ -269,6 +319,10 @@ def diagnostic_capture(rows, previous):
                 and not timephrase.has_relative_deictic(report_text)):
             report = _note(report_text, users[0])
             yes = prior.causal_check.expects_yes
+            pair = trial_pair(report_text)
+            compare = (" The user reported two trials. Consider each outcome separately. "
+                       "If they match different predictions the verdict is inconclusive, "
+                       "even if you could explain one of the trials." if pair else "")
             return DiagnosticCapture(
                 asdict(prior), {*previous.evidence_message_ids, users[0].id},
                 f"Classify the newest USER observation in message {users[0].id} against this "
@@ -280,7 +334,7 @@ def diagnostic_capture(rows, previous):
                 "prediction matches the latest observed outcome under the stated conditions, "
                 '"inconclusive" for a performed check with unclear or changed conditions, '
                 'or "unrelated" for a plan, guess, social turn or another problem. '
-                "Keep the original predictions fixed.", report,
+                "Keep the original predictions fixed." + compare, report,
             )
     # Post-turn observers usually see Aiko's reply after a user-proposed check.
     # Read the source turn itself; never treat that subsequent reply as a test result.

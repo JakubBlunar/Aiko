@@ -46,6 +46,22 @@ FOLLOWUPS = {
     "same_fast": "So which explanation fits better?",
     "different_fast": "What does that mean?",
 }
+REPEATS = {
+    "split": ("I tried the identical downloaded poster fully offline twice. One run was "
+              "slow; the other opened immediately.", None),
+    "reverse": ("I tried the identical downloaded poster fully offline twice. One run "
+                "opened immediately; the other was slow.", None),
+    "consistent": ("I tried the identical downloaded poster fully offline twice. Both "
+                   "times the preview was slow.", "yes"),
+    "corrected": ("I said the identical downloaded poster was slow offline. I read the timer "
+                  "wrong. Actually that preview opened immediately offline.", "no"),
+    "intermittent": ("The same downloaded preview is offline. Sometimes it takes ages to open "
+                     "and sometimes it pops up straight away.", None),
+    "consistent fast": ("I reopened the very same downloaded poster offline three times. It "
+                        "came up straight away every time.", "no"),
+    "same direction": ("I tried the identical preview offline twice. One run opened at once; "
+                       "the other opened immediately.", "no"),
+}
 
 
 def run_case(root, client, case, guided, *, followup=False, embedder=None, prior=True):
@@ -90,7 +106,11 @@ def run_case(root, client, case, guided, *, followup=False, embedder=None, prior
         prompt.set_relevant_context_provider(host.build_relevant_context if embedder else region)
         runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
                             max_tokens=320, temperature=0, filler_enabled=False)
-        text = REPORTS[case] + (" " + FOLLOWUPS[case] if followup else "")
+        report, expected = (REPEATS[case] if case in REPEATS else
+                            (REPORTS[case], {"same_slow": "yes", "same_fast": "no",
+                                             "different_fast": None}[case]))
+        ask = FOLLOWUPS.get(case, "What does that tell us?")
+        text = report + (" " + ask if followup else "")
         with (indexed_history(path.with_suffix(".index"), host, memories, embedder)
               if embedder else nullcontext()):
             result = runner.run(session_key=session, user_text=text)
@@ -101,23 +121,26 @@ def run_case(root, client, case, guided, *, followup=False, embedder=None, prior
         check = notes.check_result if notes else None
         answer = notes.decision_check.answer if notes and notes.decision_check else None
         applies = notes.causal_check.result_applies if notes and notes.causal_check else False
-        expected = {"same_slow": "yes", "same_fast": "no", "different_fast": None}[case]
-        wording = {"same_slow": "local rendering delay fits better",
-                   "same_fast": "network delay fits better",
-                   "different_fast": "both explanations open"}[case]
+        wording = {"yes": "local rendering delay fits better", "no": "network delay fits better",
+                   None: "both explanations open"}[expected]
         source = list(check.evidence_message_ids) if check else []
+        preserved = bool(before and before.causal_check and notes and notes.causal_check
+                         and notes.causal_check.assumptions == before.causal_check.assumptions
+                         and notes.causal_check.expects_yes == before.causal_check.expects_yes
+                         and notes.hypotheses == before.hypotheses)
         passed = bool(surfaced == prior and result.telemetry.comparison_assessed
-                      and before and before.causal_check
+                      and preserved
                       and source == [result.outcome.user_message_id]
                       and answer == expected and applies == (expected is not None)
-                      and wording in result.text.casefold() and check.text == REPORTS[case]
-                      and FOLLOWUPS[case] not in result.text)
+                      and wording in result.text.casefold() and check.text == report
+                      and ask not in result.text)
         print(json.dumps({"case": case, "guided": guided, "indexed": bool(embedder),
                           "prior": prior, "surfaced": surfaced,
                           "assessed": result.telemetry.comparison_assessed, "initial_comparison":
                           bool(before and before.causal_check), "reply": result.text,
                           "hypotheses": [h.text for h in notes.hypotheses] if notes else [],
                           "answer": answer, "applies": applies,
+                          "predictions_preserved": preserved,
                           "report": check.text if check else "",
                           "source": source, "pass": passed if guided else None,
                           "user_message_id": result.outcome.user_message_id}), flush=True)
@@ -129,6 +152,7 @@ def main():
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--followup", action="store_true")
     parser.add_argument("--guided-only", action="store_true")
+    parser.add_argument("--repeats", action="store_true", help="Repeat or correct the same test")
     parser.add_argument("--retrieve", action="store_true",
                         help="Search an isolated archive with and without the old incident.")
     args = parser.parse_args()
@@ -151,7 +175,7 @@ def main():
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
             failures = []
-            for case in REPORTS:
+            for case in REPEATS if args.repeats else REPORTS:
                 for guided in ((True,) if args.guided_only else (False, True)):
                     for prior in ((True, False) if args.retrieve else (True,)):
                         if not run_case(root, client, case, guided, followup=args.followup,

@@ -54,6 +54,23 @@ def test_correction_renders_only_the_public_assessment(tmp_path, choice, finish,
     assert result.telemetry.comparison_assessed != fallback
 
 
+def test_repeated_outcomes_are_separate_evidence_under_the_same_predictions():
+    from app.core.conversation.diagnostic_capture import trial_pair
+    from scripts.preview_hunch_replay import REPEATS
+
+    for name in ("split", "reverse", "intermittent", "same direction"):
+        report, _ = REPEATS[name]
+        pair = trial_pair(report)
+        assert len(pair) == 2 and all(value in report for value in pair)
+        messages = ComparisonReport("Does it stick?", ("sticks", "opens"), ("seal", "latch"),
+                                    report, "").messages()
+        assert "repeated_trials" in messages[-1]["content"]
+        assert pair[0] not in messages[0]["content"]
+    for report in ("If one run is slow and the other is fast, what then?",
+                   "I misread one run. Actually it was quick.", REPEATS["corrected"][0]):
+        assert not trial_pair(report)
+
+
 def test_changed_input_withholds_a_preference_even_if_the_classifier_picks_one():
     report = ComparisonReport("Are there clicks in a recording of the same input?",
                               ("the input was recorded", "the call was bypassed"),
@@ -61,6 +78,22 @@ def test_changed_input_withholds_a_preference_even_if_the_classifier_picks_one()
                               "The recording is clean but used a different input.", "")
     assert "both explanations open" in report.reply("SECOND")
     assert report.reply("OTHER") == ""
+
+
+def test_repeated_timing_requires_the_named_item_and_two_actual_compatible_readings():
+    from app.core.conversation.diagnostic_capture import repeated_timing
+    from scripts.preview_hunch_replay import CHECK, REPEATS
+
+    for case in ("split", "reverse", "intermittent"):
+        observation = REPEATS[case][0].replace("downloaded poster", "downloaded preview")
+        assert repeated_timing(CHECK, observation) == "mixed", case
+    agreed = REPEATS["same direction"][0]
+    assert repeated_timing(CHECK, agreed) == "no"
+    assert repeated_timing(CHECK.replace("slow", "quick"), agreed) == "yes"
+    for other in (agreed.replace("preview", "kettle"), agreed.replace("offline", "online"),
+                  agreed.replace("at once", "after I changed the settings")):
+        assert not repeated_timing(CHECK, other)
+    assert not repeated_timing("Is the same preview not slow?", agreed)
 
 
 @pytest.mark.parametrize(("observation", "changed"), [

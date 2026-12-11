@@ -878,6 +878,16 @@ misses. Do not claim savings from old P44/P52 cohorts or local hashes alone.
 
 ### RS8. Compare explanations through discriminating evidence
 
+**December 11, repeated trials.** In the isolated preview replay
+(`scripts.preview_hunch_replay --repeats --followup`, local 9B seeds 98
+and 198), both original readers accepted the first half of a “sometimes”
+report as support for one cause. An instruction alone could also make two
+equivalent quick results seem inconclusive. The final paired replay passed
+all seven cases per seed for both reply and stored assessment. It kept the
+original hypotheses, predictions and source ID, let agreed trials favor
+one cause, and distinguished alternating results from a corrected reading.
+Broader non-timing trials still rely on the model's interpretation.
+
 **8 Dec pilot.** A fictional poster preview was slow, and the same studio had
 previously had network trouble. When the original poster stayed slow offline,
 Aiko favored a local rendering delay. When it opened quickly offline, she

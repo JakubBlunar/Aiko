@@ -634,6 +634,10 @@ Chat and voice receive the observation and a tentative conclusion naming both
 causes. A changed setup can leave the test inconclusive. On a named correction
 the comparison uses the replacement observation. A separate request for help
 or an unrecognized model answer goes through ordinary chat.
+When the speaker reports two actual trials, the readers compare each outcome
+with the same predictions. Two descriptions of a quick result can agree. A
+quick and a slow result on the same check leave the cause open. For explicit
+elapsed-time reports the reply and observer share the same interpretation.
 When the same message ends with a short question asking what the result
 means, both the reply and the situation worker use just the observation.
 The source ID still points to the full message. Questions about repairs or
