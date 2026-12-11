@@ -17,6 +17,34 @@ def test_bare_announcement_can_keep_an_authored_reaction_without_a_scene(draft, 
     assert announcement_reaction({"reply": draft, "alternative": other}, [], update) == expected
 
 
+def test_comparison_needs_an_action_and_stays_imagined():
+    report = "The exhibit is confirmed! I just framed that sketch for my first show."
+    drafts = {"reply": "Lovely!", "image": "a little window into winter"}
+    assert announcement_reaction(drafts, [], report) == "Like a little window into winter."
+    assert announcement_reaction(drafts, [], "The exhibit is confirmed!") == "Lovely!"
+    recent = [{"role": "assistant", "content": "Like a pocket-sized sun."}]
+    assert announcement_reaction(drafts, recent, report) == "Lovely!"
+    for image in (None, "my first exhibition", "I remember framing that"):
+        assert announcement_reaction({**drafts, "image": image}, [], report) == "Lovely!"
+
+
+def test_a_question_about_the_news_can_stand_without_an_assumption_or_a_repeat():
+    question = "How did you hear the news?"
+    drafts = {"reply": question + " Was the audience loud?"}
+    update = "Separately, the reading is on!"
+    assert announcement_reaction(drafts, [], update) == question
+    recent = [{"role": "assistant", "content": question}]
+    assert announcement_reaction({**drafts, "alternative": "Lovely!"}, recent, update) == "Lovely!"
+
+
+def test_recent_cheer_can_give_way_to_the_question_aiko_actually_wrote():
+    recent = [{"role": "assistant", "content": "That's awesome news!"}]
+    question = "How did you find out about the confirmation?"
+    drafts = {"reply": "That's awesome news! Your solo must have gone well.",
+              "alternative": question}
+    assert announcement_reaction(drafts, recent, "The reading is confirmed!") == question
+
+
 def test_explicit_connection_can_be_reacted_to_in_the_persons_own_terms():
     update = "The exhibit is confirmed! I just framed that sketch for my first show."
     drafts = {"reply": "I love that you just framed that sketch for your first show!",

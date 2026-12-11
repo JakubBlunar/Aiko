@@ -2684,6 +2684,21 @@ Short acknowledgements and literal echoes recur. Keep ordinary-use phrasing
 open for observation, especially when a real connection deserves a more
 personal reaction.
 
+**Follow-up, December 11.** Added a previous announcement and reply to two
+fictional controls. Before the change Aiko repeated the confirmed reading and
+the folded lantern almost verbatim. With the new reader she can supply her
+own image for an action or ask an open question about news. In seed 91 she
+likened the printed comet to a streak across a white canvas and welcomed the
+reading with “Sweet!” Several isolated announcements still drew “Yay!”, and
+some images had little to do with the sound described. Check variety across
+real conversations before closing the ordinary-use item.
+
+**Memory extraction follow-up.** In the paper-lantern replay a saved note said
+Mira designed the label and confirmed its display. Her report only compared
+the label to a star, announced the display, and said she folded the star into
+a lantern. Test adjacent updates with different or unstated actors against
+the worker, including a positive control where the speaker did both things.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later

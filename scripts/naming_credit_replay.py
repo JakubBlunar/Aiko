@@ -21,7 +21,7 @@ from scripts.companion_pattern_replay import LocalEmbeddings, ReplayModel
 from scripts.live_scenarios import require_local_model
 
 UPDATE_CASES = ("fresh echo", "linked chime", "linked pivot", "poster news", "linked poster",
-                "unrelated news")
+                "unrelated news", "returning news", "returning action")
 CUP = "The gold crescent at the bottom of my cup looks like a little sail. Anyway, rehearsal is on!"
 CLAIM = 'Mira named the gold crescent in their cup "the Golden Sail"'
 PROPOSAL = 'I am calling it the Golden Sail.'
@@ -45,6 +45,13 @@ CASES = {
                       "The poster workshop got the go-ahead! "
                       "I just printed that comet on my first poster there.", None),
     "unrelated news": ([], "I picked up the brass key. Separately, the boat trip is on!", None),
+    "returning news": ([("user", "The map sale is on!"),
+                        ("assistant", "That's awesome news!")],
+                       "I returned the brass stamp. Separately, the reading is confirmed!", None),
+    "returning action": ([("user", "The book fair got the go-ahead!"),
+                          ("assistant", "That's awesome news!")],
+                         "The label looks like a star. The display is confirmed! "
+                         "I folded that star into my first paper lantern.", None),
     "user named": ([], 'I named the red lantern "Peach Bell". Anyway, rehearsal is on!', None),
     "adopted": ([("assistant", 'I would call the lantern "Peach Bell".')],
                 "Yes, let's keep Peach Bell as its name. Anyway, rehearsal is on!", None),

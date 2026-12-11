@@ -607,8 +607,10 @@ out of that reading. A reference back can keep it available. Aiko chooses
 which part to react to, with a whole sentence from the update as evidence.
 For a bare announcement, a grounded part of her response or the literal status
 can carry the reply when a draft imagines a scene. If the speaker reports their
-own action, Aiko can refer to it in the second person. This uses the existing
-turn reader and requires no recall search.
+own action, Aiko can refer to it directly or offer a fresh comparison in her
+own voice. With just the news, she can also ask how the speaker heard or feels
+about it. The reader sees her recent opening and can choose another approach.
+This uses the existing turn reader and requires no recall search.
 
 For a celebration the same call can privately notice a concrete detail from
 the speaker and draft two short reactions. Aiko decides whether to say

@@ -196,7 +196,12 @@ def association_reply(value, sources, *, unsolicited=False):
     source = value.get("source")
     if type(source) is int and 1 <= source <= len(sources):
         return _tell(*sources[source - 1])
-    image = value.get("image")
+    return imagined_comparison(value.get("image")) or (
+        "I can picture that." if unsolicited else "Nothing specific comes to mind.")
+
+
+def imagined_comparison(image):
+    """Render a fresh comparison if its words do not claim a personal episode."""
     if isinstance(image, str):
         image = image.strip().rstrip(".!")
         frame = re.match(r"(?:I (?:can (?:almost )?(?:picture|imagine)|picture|imagine)|"
@@ -213,4 +218,4 @@ def association_reply(value, sources, *, unsolicited=False):
             if re.match(r"(?:a|an|the|two)\s", image, re.I):
                 return "Like " + image[:1].lower() + image[1:] + "."
             return f"I'm picturing {image}."
-    return "I can picture that." if unsolicited else "Nothing specific comes to mind."
+    return ""

@@ -727,13 +727,24 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if background:
                 latest = f"Earlier detail: {json.dumps(background)}\n" + latest
             report = update_news
-            if detail := reported_action(report) or bare_status_text(report):
+            action = reported_action(report)
+            if detail := action or bare_status_text(report):
                 latest += f"\nTheir detail, addressed to them: {json.dumps(detail)}"
-                contract = ('Return {"quote":"one whole sentence copied from New update",'
-                            '"reply":"a short personal reaction you would actually say",'
-                            '"alternative":"another short reaction"}. '
-                            'You can use the addressed detail word for word, or simply react. '
-                            'Keep the circumstances as they described them.')
+                last = next((m["content"] for m in reversed(turns[:-1]) if m["role"] == "assistant"
+                             and isinstance(m.get("content"), str)), "")
+                if last:
+                    opening = strip_history_age_prefix(last).partition("\n")[0][:60]
+                    latest += f"\nYour most recent opening: {json.dumps(opening)}"
+                if action:
+                    contract = ('Return {"quote":"copy one entire update sentence","reply":"one '
+                                'short spoken reaction","image":"short noun phrase"}. What does '
+                                'the sound, shape or movement they described bring to mind? Use '
+                                'a concrete image of your own, or null if nothing comes to mind.')
+                else:
+                    contract = ('Return {"quote":"copy the entire New update","reply":"one '
+                                'short reaction","alternative":"another way to respond"}. You can '
+                                'simply welcome the news or ask how they heard or feel about it. '
+                                'Speak in your own words. Their presence and plans are open.')
         else:
             latest = (f"Their news: {json.dumps(report)}\n"
                       "If they take no further action, what is still worth welcoming? "
@@ -1193,6 +1204,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     elif guidance == CHANGE_NEWS_GUIDANCE:
         # A whole sentence preserves the speaker's modal and any attached qualification.
         sources = [report, *re.split(r"(?<=[.!?])\s+", report)]
+        # A discourse marker can be omitted from a citation of the complete status.
+        if (update_news and isinstance(quote, str) and (bare := bare_status_text(report))
+                and quote.strip().rstrip(".!?").casefold() == bare.casefold()):
+            quote = report
         if not isinstance(quote, str) or not any(
             quote.strip().rstrip(".!?") == s.rstrip(".!?") for s in sources
         ):

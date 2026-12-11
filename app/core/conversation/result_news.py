@@ -2,6 +2,7 @@
 import re
 
 from app.core.conversation.adjacent_news import bare_status_text, reported_action
+from app.core.conversation.personal_association import imagined_comparison
 from app.core.conversation.perspective_sources import terms
 from app.core.services.history_metadata import strip_history_age_prefix
 from app.core.services.response_text_service import strip_all_meta_tags
@@ -139,6 +140,14 @@ def announcement_reaction(result, history, update):
     fact = action or bare_status_text(update)
     if not fact:
         return news_line(result, history, update)
+    recent = [strip_history_age_prefix(m["content"]).strip().casefold() for m in history[-6:]
+              if m["role"] == "assistant" and isinstance(m.get("content"), str)]
+    recent_openings = {_opening(line) for line in recent}
+    if action and not _UNCERTAIN.search(action):
+        image = imagined_comparison(result.get("image"))
+        if image and _opening(image) not in recent_openings:
+            return image
+
     # A model can turn even its short alternative into praise for taking part.
     # Her own complete exclamation can carry the reply when the next clause adds a scene.
     literal_fact = re.compile(r"\b" + re.escape(fact) + r"\b", re.I)
@@ -154,8 +163,12 @@ def announcement_reaction(result, history, update):
         for part in parts:
             extra = literal_fact.sub("", part).lower().replace("’", "'")
             if re.fullmatch(r"(?:how (?:do you feel|are you feeling) about (?:that|it|the news)|"
-                            r"what does (?:that|this) mean for you)\?", part, re.I):
-                safe.append(part)
+                            r"what does (?:that|this) mean for you|how did you (?:find out"
+                            r"(?: about (?:it|that|the (?:news|confirmation|approval)))?|"
+                            r"hear (?:about (?:it|that)|the news))|were you (?:hoping|waiting) "
+                            r"for (?:that|this)(?: news)?)\?", part, re.I):
+                if not any(part.casefold() in line for line in recent):
+                    safe.append(part)
             elif (re.search(r"\w", part) and not part.endswith("?")
                   and not re.search(r"[<>{}\[\]\d]", extra)
                   and set(re.findall(r"[\w'-]+", extra)) <= allowed):
@@ -163,9 +176,12 @@ def announcement_reaction(result, history, update):
         if safe:
             grounded.append(" ".join(safe))
     if grounded:
-        chosen = news_line({"reply": grounded[0], "alternative": grounded[-1]}, history, update)
-        if chosen:
-            return chosen
+        fresh = [line for line in grounded if _opening(line) not in recent_openings]
+        choices = fresh or [line for line in grounded if line.casefold() not in recent]
+        if choices:
+            chosen = news_line({"reply": choices[0], "alternative": choices[-1]}, history, update)
+            if chosen:
+                return chosen
     # Echo the reported status or action if neither draft can stand on its own.
     return fact[0].upper() + fact[1:] + ("!" if update.endswith("!") else ".")
 
