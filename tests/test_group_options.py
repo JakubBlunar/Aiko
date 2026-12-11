@@ -11,8 +11,42 @@ from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from app.llm.ollama_client import OllamaUsage
 from scripts.everyday_reasoning_replay import (
-    ALL_DAYS, CANCELLED, CONDITIONS, GROUPS, INDIRECT, MAYBE, ROOM, ROSTER, TRAIN, TRIO, UNCERTAIN,
+    ALL_DAYS, BOTH_DAYS, CANCELLED, CONDITIONS, GROUPS, INDIRECT, LIKE, MAYBE, PREFERENCES,
+    ROOM, ROSTER, TRAIN, TRIO, UNCERTAIN,
 )
+
+
+@pytest.mark.parametrize(("case", "expected", "absent"), [
+    ("soft choice", ("Monday and Thursday work", "Tao prefers Monday"), ()),
+    ("changed mind", ("Monday and Thursday work", "Tao prefers Thursday"), ("prefers Monday",)),
+    ("hard change", ("Thursday works",), ("Monday",)),
+    ("preference only", ("Monday works",), ("Thursday",)),
+    ("unavailable elsewhere", ("Thursday works",), ("Monday",)),
+    ("maybe preferred", ("Thursday works", "confirmation from Tao"), ("prefers", "Monday works")),
+    ("split preferences", ("Nia prefers Thursday", "Tao prefers Monday"), ("decided",)),
+    ("no preference", ("Monday and Thursday work",), ("prefers",)),
+    ("smaller group", ("Monday and Thursday work",), ("Tao",)),
+    ("other domain", ("Drift and Moss work", "You prefer Moss"), ("prefer Drift",)),
+])
+def test_preferences_rank_only_confirmed_shared_options(case, expected, absent):
+    _, history, question, _ = next(row for row in PREFERENCES if row[0] == case)
+    reply = check_group_options(question, reversed(history)).reply
+    assert all(word in reply for word in expected)
+    assert not any(word in reply for word in absent)
+
+
+def test_preference_does_not_restore_a_withdrawn_day_or_override_a_condition():
+    reply = check_group_options(ALL_DAYS, [LIKE, TRAIN, BOTH_DAYS]).reply
+    assert "his train runs" in reply and "Thursday works" in reply and "prefers" not in reply
+    history = ["Tao can also do Monday.", "Tao can't make Monday.", LIKE, BOTH_DAYS]
+    answer = check_group_options(ALL_DAYS, history).reply
+    assert "Monday and Thursday work" in answer and "prefers" not in answer
+    assert "You prefer Thursday" in check_group_options(
+        "I'd rather do Thursday. " + ALL_DAYS, [BOTH_DAYS + " I can do Monday or Thursday."]
+    ).reply
+    for unclear in ("Tao prefers Monday if the hotel is open.", "Ari prefers Thursday.",
+                    "Tao prefers Monday or Tuesday.", "Tao would rather watch Monday."):
+        assert not check_group_options(unclear + " " + ALL_DAYS, [BOTH_DAYS]).reply
 
 
 @pytest.mark.parametrize(("case", "expected", "absent"), [

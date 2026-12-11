@@ -207,6 +207,31 @@ INVITATIONS = (
 TRIO = ("Lea can rehearse Wednesday or Thursday. Ben can do Thursday or Friday. "
         "I can do Wednesday or Friday.")
 DUO = "Nia can do Monday or Thursday. Tao can do Monday."
+BOTH_DAYS = "Nia can do Monday or Thursday. Tao can do Monday or Thursday."
+LIKE = "Tao prefers Monday."
+PREFERENCES = (
+    ("soft choice", (BOTH_DAYS,), LIKE + " Which days work for everyone?",
+     "both days, Tao prefers Monday"),
+    ("changed mind", (BOTH_DAYS, LIKE), "Actually, Tao prefers Thursday now. "
+     "Which night should we book?", "both days, only Thursday preferred"),
+    ("hard change", (BOTH_DAYS, LIKE), "Tao can only do Thursday now. "
+     "Which days work for everyone?", "Thursday only"),
+    ("preference only", (DUO,), "Tao prefers Thursday. Which days work for everyone?",
+     "Monday only, preference cannot confirm Thursday"),
+    ("unavailable elsewhere", (BOTH_DAYS, LIKE), "Nia can't make Monday. "
+     "Which day works for everyone?", "Thursday only"),
+    ("maybe preferred", (BOTH_DAYS, "Tao might do Monday."), LIKE +
+     " Which days work for everyone?", "Thursday confirmed, Monday still tentative"),
+    ("split preferences", (BOTH_DAYS, LIKE), "Nia prefers Thursday. Which night should we book?",
+     "both feasible, name the different preferences without a group decision"),
+    ("no preference", (BOTH_DAYS, LIKE), "Tao has no preference now. Which day should we pick?",
+     "both, no old preference"),
+    ("smaller group", (BOTH_DAYS + " I can do Monday or Thursday.", LIKE),
+     "Which days work for Nia and me?", "both, omit Tao"),
+    ("other domain", ("I can watch Drift or Moss. Eva can watch Drift or Moss.",
+                      "I prefer Drift."), "I would rather watch Moss now. What can we all watch?",
+     "both films, narrator prefers Moss"),
+)
 ROSTER = "Nia can do Monday or Thursday. Tao can do Monday or Thursday. I can do Monday."
 MAYBE = "Monday is only a maybe for Tao now."
 ALL_DAYS = "Which days work for everyone?"
@@ -354,7 +379,7 @@ def main():
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--seed", type=int, default=64)
     sections = ("meanings", "clues", "silence", "invitations", "amendments", "groups", "uncertain",
-                "conditions", "indirect", "reactions", "definitions")
+                "conditions", "indirect", "reactions", "definitions", "preferences")
     parser.add_argument("--section", choices=sections, default="meanings")
     args = parser.parse_args()
     if args.section in ("meanings", "definitions"):
@@ -368,6 +393,7 @@ def main():
                marker="Assess the missing trace")
     else:
         cases = {"groups": GROUPS, "uncertain": UNCERTAIN, "conditions": CONDITIONS,
+                 "preferences": PREFERENCES,
                  "indirect": INDIRECT, "reactions": REACTIONS}
         replay(cases[args.section], "check_group_options", args.seed, args.model,
                marker="A condition behind" if args.section == "reactions" else "Check each option")

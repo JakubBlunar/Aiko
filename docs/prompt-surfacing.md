@@ -418,6 +418,11 @@ confirmed option becomes a maybe, only that person's answer for that option
 changes. A later confirmation or withdrawal settles it. A follow-up can
 change which people to include without losing their earlier answers.
 
+An explicit preference belongs to one participant. Changing or withdrawing
+it leaves availability and outstanding conditions alone. If several choices
+work, Aiko can name the relevant preferences, including conflicting ones.
+She leaves out preferences from people outside the requested group.
+
 A condition such as “if the room is available” belongs to one participant
 and one option. Aiko mentions it only when that option could work for the
 requested group. An update without a weekday can qualify a person's sole

@@ -44,6 +44,11 @@ _MAYBE = re.compile(rf"(.+?) is (?:only |just )?a maybe for ({_NAME}|me)(?: now)
 _UNSURE = re.compile(rf"(?:(I)(?:'m| am) not|({_NAME}) (?:isn't|is not)) sure about "
                      r"(.+?)(?: anymore| now)?")
 _AFTER_ALL = re.compile(rf"({_NAME}) (can|can't) (do|make|watch) (.+) after all")
+_PREFERENCE = re.compile(
+    rf"(?:Actually, )?(?P<who>{_NAME})(?: now)?"
+    r"(?:(?: prefers?|(?: would|'d) rather (?P<activity>do|watch)) (?P<option>.+?)|"
+    r" (?:has|have) no preference)(?: now| instead| after all)?"
+)
 _ASK = re.compile(
     r"(?:we all overlap with someone, so )?which (nights?|days?|films?|movies?) "
     r"(?:works? for (?:just )?([^?.!]+)|should (?:we|I) (?:book|pick|choose))\?", re.I,
@@ -62,6 +67,7 @@ class Choices:
     confirmed: set[str] = field(default_factory=set)
     # A pending option may have a stated condition or just need confirmation.
     possible: dict[str, Pending] = field(default_factory=dict)
+    preferred: str = ""
 
 
 # Match the subject AND the property at issue. A room being open doesn't
@@ -124,6 +130,19 @@ def _options(raw, films):
 
 
 def _record(statement, people, labels, films):
+    if preference := _PREFERENCE.fullmatch(statement):
+        person = people.get(preference["who"].casefold())
+        if person is None or (not films and preference["activity"] == "watch"):
+            return False
+        if preference["option"] is None:
+            person.preferred = ""
+            return True
+        items = _options(preference["option"], films)
+        if len(items) != 1:
+            return False
+        # A wish can't add a date, remove a condition or confirm a tentative offer.
+        person.preferred = items[0].casefold()
+        return True
     change = _CHANGE.fullmatch(statement)
     row = change or _LIST.fullmatch(statement)
     if not row:
@@ -176,6 +195,8 @@ def _record(statement, people, labels, films):
     elif exclusive:
         person.confirmed = options
         person.possible.clear()
+        if person.preferred not in options:
+            person.preferred = ""
     elif change and verb.startswith(("might", "is unsure", "am unsure", "can switch")):
         # A weaker report about the same choice replaces the old certainty.
         # Offering to switch doesn't revoke an existing commitment.
@@ -188,6 +209,8 @@ def _record(statement, people, labels, films):
             person.possible.pop(option, None)
         if change and verb.startswith(("can no longer", "can't")):
             person.confirmed.difference_update(options)
+            if person.preferred in options:
+                person.preferred = ""
         else:
             person.confirmed.update(options)
     return True
@@ -259,6 +282,11 @@ def _compare(people, labels, scope, films):
         choices = [labels[o] for o in order if o in confirmed]
         verb = "works" if len(choices) == 1 else "work"
         result.append(f"{_and(choices)} {verb} for {_and([p.name for p in group])}.")
+        if len(confirmed) > 1:
+            for person in group:
+                if person.preferred in confirmed:
+                    voice = "You prefer" if person.name == "you" else f"{person.name} prefers"
+                    result.append(f"{voice} {labels[person.preferred]}.")
     else:
         what = "film" if films else "day"
         result.append(f"There's no confirmed {what} in common for {_and([p.name for p in group])}.")
@@ -402,7 +430,8 @@ def read_group(text, recent_users=()) -> PracticalAnswer | PlanUpdate:
             earlier.pop()
         if not earlier:
             continue
-        if not any(_LIST.fullmatch(c) or _CHANGE.fullmatch(c) or _report(c) for c in earlier):
+        if not any(_LIST.fullmatch(c) or _CHANGE.fullmatch(c) or _PREFERENCE.fullmatch(c)
+                   or _report(c) for c in earlier):
             break
         offers = [row for c in earlier if (row := _LIST.fullmatch(c))]
         if films is None and offers:

@@ -1831,6 +1831,15 @@ kept its checked comparison and a separate cancellation got no scheduling
 claim. Some independent histories still produced the same exclamation.
 Watch for repetition over longer chats and broader everyday phrasing.
 
+**December 11, preferences and constraints.** In the isolated local 9B
+replay (`scripts.everyday_reasoning_replay --section preferences`, seeds
+66 and 166), all ten checked comparisons per seed preserved the feasible
+set across a changed or withdrawn preference, kept tentative dates open
+and respected a smaller group. Ordinary chat had asked for clarification
+on eight of the ten initial cases. Two different favorites stayed separate,
+even when asked which night to book. This covers explicit day and film
+lists. Indirect tradeoffs and negotiations remain open.
+
 ## L67. See what mattered across a stretch of life together
 
 **Pilot.** Requested look-backs use date counts and original excerpts in
