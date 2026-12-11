@@ -31,6 +31,15 @@ Second pass (work, shell, egress, world):
 4. [PR3](#pr3) — remote workers and embeddings leave more than the chat turn.
 5. [WD1](#wd1) and [WD4](#wd4) — a reminder and a shared moment should keep their origin.
 
+**Review priorities, December 11.** Start with [UX1](#ux1), [UX2](#ux2) and
+[AR3](#ar3) together. A lost acknowledgement and a lost request look alike
+to the sender, but retrying them has different consequences. [PR7](#pr7)
+can be tested independently with fictional log messages. [WD1](#wd1) is
+a small companion-facing follow-up with a two-session acceptance test.
+[SF1](#sf1) matters for installations reachable from another machine.
+Measure startup and turn latency before prioritizing the proposed performance
+work in [AR1](#ar1) and [AR4](#ar4).
+
 <a id="chat"></a>
 
 ## Chat
@@ -77,10 +86,13 @@ socket closing loses the text. Uploaded attachments leave the tray with it.
 **Why.** A slow model and a lost message look the same, and the text is gone
 from the box.
 
-**Remaining.** An optimistic row: pending, saved when `user_message_saved`
-arrives, failed if the socket closes first. Retry resends the same text and
-attachment refs. Match the echo the way `stampUserBackendId` already matches
-unstamped user rows.
+**Remaining.** Give each deliberate send a client-generated ID. Carry it
+through the pending row, server write, echo and acknowledgement. Retry the
+same ID and attachment references when delivery is uncertain. The server
+should return the original saved message for a repeated ID in that session.
+Two deliberate sends with identical text should still create two rows.
+Test disconnects both before the server receives the send and after it saves
+the message but before the client receives confirmation.
 
 **Do not.** Append a second bubble when the echo arrives. Persist file bytes
 in the browser.
@@ -418,15 +430,18 @@ already returns. Do not pretend the one-token ping loaded the full prompt.
 **What exists.** `web_server.host` defaults to `127.0.0.1`. Docker sets
 `AIKO_WEB_HOST=0.0.0.0` and publishes port 6275. CORS allows the Vite and
 Tauri origins. `/ws` calls `accept()` with no check. `GET /api/health`
-returns `session_key`. A browser on the LAN is same-origin, so CORS never
-applies. The debug compose overlay also publishes the embedded MCP server.
+returns `session_key`. A browser loading the UI from that server uses the
+same origin for its API requests. Being on the same LAN alone says nothing
+about origin, and CORS does not authenticate a client. The debug compose
+overlay also publishes the embedded MCP server.
 
 **Why.** Phone-on-LAN and Docker are documented ways to run her. Both
 currently mean anyone who can open the port can read chat and memories and
 change settings.
 
 **Remaining.** When the bind address is not loopback, require a locally
-generated bearer on REST and the websocket, shown once in the UI. Keep
+generated credential on REST and the websocket. Let the trusted local
+operator retrieve the initial pairing secret. Keep
 `/api/health` as `{ok: true}` for the Tauri probe, and stop putting
 `session_key` on that response when the socket is not loopback. The same
 gate covers MCP if that port is published.
@@ -1453,16 +1468,19 @@ write-only.
 
 **Status: Open.**
 
-**What exists.** File logging defaults on. The privacy scrubber logs a
-160-character preview of a claim it just refused, at INFO. Diary workers
-log entry bodies. `data/crashlog.txt` is append-only; Windows also writes
+**What exists.** File logging defaults on. The intact-query refusal logs a
+reason without a preview. Other privacy blocks can log an input preview at
+INFO, and the redaction path logs both the original and the scrubbed preview.
+Diary workers log entry bodies. `data/crashlog.txt` is append-only; Windows also writes
 minidumps. SF3 owns dropping chat response bodies from the turn path.
 
 **Why.** A log mode that drops chat bodies still leaves the exact strings
 the product refused to send out, with no Settings clear.
 
-**Remaining.** Keep the reason code; stop logging refused-claim and diary
-bodies at INFO. Give crashlog and minidumps rotation, and one "clear
+**Remaining.** Keep the decision and reason code in diagnostics. Exercise
+block, redact and diary writes with distinct fictional sentinel strings.
+Assert that none of those strings appear in default INFO logs, including
+the pre-redaction input. Give crashlog and minidumps rotation, and one "clear
 diagnostic files" action that does not touch the chat database.
 
 **Do not.** Delete the database from that action.
@@ -1518,7 +1536,9 @@ panel says there is nothing pending.
 **Remaining.** Deliver into `source_session` when that session still
 exists, else say so. Persist a role or metadata that survives reload as a
 reminder, not her line. Show fired and cancelled history with a jump to
-the message when present.
+the message when present. Set a reminder in session A, switch to B before
+it fires, and run delivery twice. Verify one reminder message in A with its
+reminder marker after reload, and no reminder message or live bubble in B.
 
 **Do not.** Add recurrence or OS notifications here.
 
