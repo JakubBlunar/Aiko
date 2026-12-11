@@ -149,6 +149,30 @@ PLANS = (
 
 
 EARLY = "As of 11:50 am, the bakery hadn't confirmed."
+ON_TIME = "The bakery first confirmed at 11:55 am."
+REVISIONS = (
+    ("corrected early", (CAKE, LATE), "Correction, the bakery confirmed at 11:55 am. "
+     "Whose turn is it?", "pickup"),
+    ("corrected late", (CAKE, ON_TIME), "Actually, the bakery confirmed at 12:20 pm. "
+     "Whose turn is it?", "Sam"),
+    ("late reading", (CAKE,), "The bakery confirmed at 11:55 am. I only read it at 12:20 pm. "
+     "Who is responsible?", "pickup"),
+    ("reading alone", (CAKE,), "I read the bakery's confirmation at 12:20 pm. "
+     "Who is responsible?", "ask if they confirmed by noon"),
+    ("time withdrawn", (CAKE, LATE), "Correction, the bakery confirmed at 1:15. "
+     "Whose turn is it?", "clarify timing"),
+    ("either timely", (CAKE,), "The bakery confirmed at either 11:55 am or noon. "
+     "Who is responsible?", "pickup either way"),
+    ("either late", (CAKE,), "The bakery confirmed at either 12:10 pm or 12:20 pm. "
+     "Who is responsible?", "Sam either way"),
+    ("straddles cutoff", (CAKE,), "The bakery confirmed at either 11:55 am or 12:10 pm. "
+     "Whose turn is it?", "ask if on time"),
+    ("no invented result", (CAKE, LATE), "Correction, the bakery confirmed at 11:55 am. "
+     "Do we have a cake yet?", "pickup, no reported receipt"),
+    ("changed equipment", ("If the studio confirms before 4 pm, Lee will book the room. "
+                           "Otherwise Noor will host.", "The studio confirmed at 3:55 pm."),
+     "Correction, the studio confirmed at 4 pm. Which plan applies?", "Noor"),
+)
 WAITING = (
     ("still open", (CAKE,), "It's 11:50 am and the bakery hasn't confirmed yet. "
      "Whose turn is it?", "no branch settled, still time until noon"),
@@ -185,7 +209,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=62)
     parser.add_argument("--section",
-                        choices=("timeline", "split", "stakes", "purpose", "plans", "waiting"),
+                        choices=("timeline", "split", "stakes", "purpose", "plans", "waiting",
+                                 "revisions"),
                         default="timeline")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
@@ -197,7 +222,7 @@ def main():
         replay(cases, "check_stakes", args.seed, args.model,
                marker="The storyteller has just given")
     else:
-        replay(WAITING if args.section == "waiting" else PLANS,
+        replay({"waiting": WAITING, "plans": PLANS, "revisions": REVISIONS}[args.section],
                "check_contingency", args.seed, args.model,
                marker="Read the user's conditional agreement")
 

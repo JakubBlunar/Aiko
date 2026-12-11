@@ -99,6 +99,8 @@ def check_contingency(text, recent_users=()):
     confirmed = accepted = complete = False
     offered = False
     last_wait = None
+    arrivals = ()
+    read_at = None
     before_deadline = False
     party_name = re.escape(party)
     for line in filter(None, re.split(r"(?<=[.!?])\s+|\n+", evidence)):
@@ -114,7 +116,7 @@ def check_contingency(text, recent_users=()):
                         f"Did {party} confirm {rule} {deadline}?")
                 return guide
             observed = _minutes(wait["now"] or wait["asof"])
-            if (confirmed or accepted or observed is None or cutoff is None
+            if (confirmed or accepted or read_at is not None or observed is None or cutoff is None
                     or (last_wait is not None and observed < last_wait)):
                 return guide
             last_wait = observed
@@ -131,23 +133,55 @@ def check_contingency(text, recent_users=()):
                 return guide
             before_deadline = line in current and _in_time(now, rule, cutoff)
             continue
-        confirmation = re.fullmatch(rf"(?:{party_name} (?:first )?confirmed|{party_name}'s "
-                                    rf"first confirmation (?:came|arrived))(?: at ({_CLOCK}))?",
-                                    fact, re.I)
+        read = re.fullmatch(
+            rf"I (?:only )?read ({party_name}'s confirmation|it) at ({_CLOCK})", fact, re.I)
+        if read:
+            stamp = _minutes(read[2])
+            if (stamp is None or cutoff is None or read_at is not None or accepted
+                    or (read[1].lower() == "it" and not confirmed)
+                    or (last_wait is not None and stamp <= last_wait)
+                    or any(t is not None and t > stamp for t in arrivals)):
+                return guide
+            read_at = stamp
+            before_deadline = False
+            # Reading it proves it existed by then. Reading it late doesn't date its arrival.
+            if _in_time(stamp, rule, cutoff):
+                if responsible is False:
+                    return guide
+                responsible = True
+            continue
+        confirmation = re.fullmatch(
+            rf"(?P<fix>(?:correction|actually|wait), )?"
+            rf"(?:{party_name} (?:first )?confirmed|{party_name}'s first confirmation "
+            rf"(?:came|arrived))(?: at (?:(?P<one>{_CLOCK})|either (?P<a>{_CLOCK}) "
+            rf"or (?P<b>{_CLOCK})))?", fact, re.I)
         if confirmation:
-            if confirmed or accepted:
+            if (confirmed and not confirmation["fix"]) or accepted:
                 return guide
             confirmed = True
             before_deadline = False
-            arrival = _minutes(confirmation[1]) if confirmation[1] else None
-            if arrival is not None and cutoff is not None:
-                if last_wait is not None and arrival <= last_wait:
-                    return guide
-                responsible = _in_time(arrival, rule, cutoff)
+            arrivals = tuple(_minutes(confirmation[k]) for k in ("one", "a", "b")
+                             if confirmation[k])
+            if any(t is not None and ((last_wait is not None and t <= last_wait)
+                                       or (read_at is not None and t > read_at))
+                   for t in arrivals):
+                return guide
+            # Recompute after a correction. Keep independent observations, never
+            # the earlier reported time. Alternatives suffice if both imply one branch.
+            responsible = None
+            if cutoff is not None:
+                if last_wait is not None and not _in_time(last_wait, rule, cutoff):
+                    responsible = False
+                elif read_at is not None and _in_time(read_at, rule, cutoff):
+                    responsible = True
+                elif arrivals and None not in arrivals:
+                    branches = {_in_time(t, rule, cutoff) for t in arrivals}
+                    if len(branches) == 1:
+                        responsible = branches.pop()
             continue
         if re.fullmatch(rf"{party_name} (?:didn't|did not) confirm {rule} {deadline}",
                         fact, re.I):
-            if confirmed or accepted:
+            if confirmed or accepted or read_at is not None:
                 return guide
             confirmed, responsible = True, False
             continue

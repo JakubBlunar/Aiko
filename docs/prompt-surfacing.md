@@ -349,6 +349,10 @@ was before the deadline, seeing a later clock time leaves a gap. Aiko can
 ask whether confirmation came in time. When the reported window is still
 open she can explain both possibilities. An explicit check past the cutoff
 settles responsibility even if a later confirmation has no timestamp.
+A corrected confirmation time replaces the earlier time while keeping
+independent checks. Reading a message by the deadline establishes timely
+confirmation. Reading it later leaves the arrival time open. Two possible
+times settle responsibility if both lead to the same branch.
 A proposed late offer leaves the original
 agreement in force. A joint acceptance can change it. A question about actual
 delivery uses the reported outcome even if the confirmation time is unknown.

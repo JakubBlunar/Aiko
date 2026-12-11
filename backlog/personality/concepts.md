@@ -1612,6 +1612,16 @@ the difference between a duty and reported delivery. The checked path uses
 the speaker's statements and no extra model call. Ambiguous times, conflicting
 reports and free-form agreements still need ordinary conversational judgment.
 
+**11 December, corrected and uncertain times.** In isolated local Qwen
+9B replay (`python -m scripts.narrative_reasoning_replay --section revisions`,
+seeds 63 and 117), all ten checked answers per run followed the deadline,
+including corrections in both directions. The original replies had treated
+a late reading as evidence of pickup and a corrected late confirmation
+as timely. The new checks distinguish reading from arrival, keep conflicting
+observations out of the shortcut, and ask about timing only when it affects
+responsibility. A corrected duty still leaves delivery open. Free wording
+and multi-day arrangements remain open.
+
 ## L64. Notice when two people mean different things by the same word
 
 **Ordinary-chat pilot.** “I told Jo the episode was done on Tuesday. That's when I sent

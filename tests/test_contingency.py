@@ -6,7 +6,36 @@ from app.core.conversation.contingency import check_contingency
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
-from scripts.narrative_reasoning_replay import CAKE, EARLY, PLANS, WAITING
+from scripts.narrative_reasoning_replay import CAKE, EARLY, LATE, PLANS, REVISIONS, WAITING
+
+
+@pytest.mark.parametrize(("case", "expected"), [
+    ("corrected early", "you'll pick up"), ("corrected late", "Sam will bake"),
+    ("late reading", "you'll pick up"), ("reading alone", "Did the bakery confirm by noon?"),
+    ("time withdrawn", "Did the bakery confirm by noon?"),
+    ("either timely", "you'll pick up"), ("either late", "Sam will bake"),
+    ("straddles cutoff", "Did the bakery confirm by noon?"),
+    ("no invented result", "haven't mentioned receiving"), ("changed equipment", "Noor will host"),
+])
+def test_reconsider_timing_without_replacing_the_agreement(case, expected):
+    _, history, question, _ = next(row for row in REVISIONS if row[0] == case)
+    reply = check_contingency(question, reversed(history)).reply
+    assert expected in reply and ("?" in reply) == ("?" in expected)
+
+
+def test_reading_establishes_an_upper_bound_and_corrections_keep_independent_evidence():
+    ask = " Whose turn is it?"
+    early_read = "I read the bakery's confirmation at 11:58 am."
+    assert "you'll pick up" in check_contingency(early_read + ask, [CAKE]).reply
+    assert not check_contingency(early_read + ask, [LATE, CAKE]).reply
+    assert not check_contingency(LATE + ask, [early_read, CAKE]).reply
+    assert not check_contingency("Correction, the florist confirmed at noon." + ask,
+                                 [LATE, CAKE]).reply
+    assert not check_contingency("Correction, the bakery confirmed at 11:45 am." + ask,
+                                 [LATE, EARLY, CAKE]).reply
+    past = "As of 12:05 pm, the bakery hadn't confirmed."
+    assert "Sam will bake" in check_contingency("Correction, the bakery confirmed." + ask,
+                                                [LATE, past, CAKE]).reply
 
 
 @pytest.mark.parametrize(("case", "expected"), [
