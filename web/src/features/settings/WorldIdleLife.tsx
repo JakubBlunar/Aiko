@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { WorldItem } from "@/types";
 import { api } from "@/api";
 import { Section } from "./SettingsSection";
 import type { IdleLifeEvent, IdleLifeHistory, IdleLifeSummary } from "./world/idleLifeTypes";
@@ -6,8 +7,33 @@ import type { IdleLifeEvent, IdleLifeHistory, IdleLifeSummary } from "./world/id
 const control = "rounded border border-white/10 bg-ink-900 px-2 py-1 text-xs text-ink-100";
 const localTime = (value: string | null) => value ? new Date(value).toLocaleString() : "unknown";
 
+const decisionKinds = [
+  "admission", "candidates", "model_options", "plan_rejected", "planning_fallback", "choice",
+  "context", "context_attribution", "context_unavailable", "step_completed", "action_effect",
+  "run_started", "run_result", "run_failed", "run_finished", "capture_failed",
+];
+const rejectionReasons: Record<string, string> = {
+  household_choice_not_offered: "The plan chose a household action that was not offered.",
+  conflicting_household_selectors: "The plan selected two different household actions.",
+  household_choice_with_other_item: "The plan named a different item from the selected action.",
+  household_choice_with_creation: "The plan combined a household action with a separate creation.",
+  household_drink_requires_token: "The drink action needed a current household action token.",
+  unknown_location: "The plan named an unrecognized location.",
+  unsupported_item_action: "The item does not support the proposed action.",
+  missing_supported_action: "The plan did not specify a supported action.",
+  model_call_failed: "The model call failed.",
+  invalid_json: "The model response could not be read as JSON.",
+};
+
 function eventLabel(event: IdleLifeEvent) {
   const p = event.payload;
+  if (event.kind === "plan_rejected" && typeof p.reason === "string")
+    return rejectionReasons[p.reason] ?? p.reason.replaceAll("_", " ");
+  if (event.kind === "model_options" && Array.isArray(p.offered))
+    return `${p.offered.length} options offered to Aiko${p.unavailable_hint ? ` · ${p.unavailable_hint}` : ""}`;
+  if (event.kind === "planning_fallback" && p.reason === "model_failed_or_invalid_plan")
+    return "Using the fallback because the model did not return a usable plan.";
+  if (event.kind === "run_failed" && typeof p.error_type === "string") return p.error_type;
   const skipped = Object.keys(p).find(key => key.startsWith("skipped_") && p[key]);
   return String(p.summary ?? p.reason ?? p.mode ?? p.key ?? p.action ?? skipped
     ?? event.kind.replaceAll("_", " "));
@@ -38,7 +64,9 @@ export function IdleLifeTimeline({ events, onInspect }: {
   </ol>;
 }
 
-export function WorldIdleLife() {
+export function WorldIdleLife({ items }: { items: Pick<WorldItem, "id" | "name">[] }) {
+  const names = useMemo(() => new Map(items.map(item => [String(item.id), item.name])), [items]);
+  const itemLabel = (id: string) => names.get(id) || `Item #${id}`;
   const [hours, setHours] = useState(72);
   const [worker, setWorker] = useState("");
   const [kind, setKind] = useState("");
@@ -111,7 +139,7 @@ export function WorldIdleLife() {
       </select>
       <select className={control} aria-label="Event type" value={kind} onChange={e => setKind(e.target.value)}>
         <option value="">All events</option>
-        {["admission", "choice", "context", "step_completed", "action_effect", "run_result", "run_failed"].map(k =>
+        {[...new Set([...decisionKinds, ...(summary?.counts.map(row => row.kind) ?? []), ...(kind ? [kind] : [])])].map(k =>
           <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}
       </select>
       <select className={control} aria-label="Initiator" value={actor} onChange={e => setActor(e.target.value)}>
@@ -148,7 +176,7 @@ export function WorldIdleLife() {
         {" "}{summary.model_attribution_events ?? 0} model attribution reports.</p>
       <p className="mt-2">{summary.threshold_note}</p>
       {summary.flags?.map((flag, i) => <div key={i} className="mt-2 text-amber-200">
-        <p>Review: {flag.detail}</p>
+        <p>{flag.item_id && <strong>{itemLabel(flag.item_id)} · </strong>}{flag.detail}</p>
         {flag.event_ids.map(id => <button key={id} className={control}
           onClick={() => void inspect(undefined, id)}>Inspect event #{id}</button>)}
       </div>)}
@@ -156,10 +184,10 @@ export function WorldIdleLife() {
         <p className="my-2">{summary.resource_note}</p>
         <p>Canonical household effects:</p>
         <ul>{summary.canonical_home_resource_deltas?.map(row => <li key={`${row.item_id}:${row.field}`}>
-          Item #{row.item_id}, {row.field}: {row.net_change > 0 ? "+" : ""}{row.net_change}</li>)}</ul>
+          {itemLabel(row.item_id)}, {row.field}: {row.net_change > 0 ? "+" : ""}{row.net_change}</li>)}</ul>
         <p className="mt-2">Observed worker changes (may include concurrent edits):</p>
         <ul>{summary.observed_worker_resource_deltas?.map(row => <li key={`${row.item_id}:${row.field}`}>
-          Item #{row.item_id}, {row.field}: {row.net_change > 0 ? "+" : ""}{row.net_change}</li>)}</ul>
+          {itemLabel(row.item_id)}, {row.field}: {row.net_change > 0 ? "+" : ""}{row.net_change}</li>)}</ul>
       </details>
     </details>}
     {!history && busy && <p className="text-xs">Loading history...</p>}

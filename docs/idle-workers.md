@@ -8,7 +8,11 @@ World settings has an **Idle life** section with a 72-hour default, filters,
 pagination, expandable evidence and export of the visible events. REST
 `/api/world/idle-life`, `/summary` and `/decisions/{run_id}` and the MCP tools
 `get_idle_life_history`, `get_idle_life_summary`, `get_idle_life_decision` share
-one read-only store. Queries never force workers to run.
+one read-only store. Queries never force workers to run. The event filter includes
+rejected plans, options offered to the model, fallback decisions, and other kinds
+recorded in the selected window. Rejection reasons appear in the collapsed timeline.
+Object-specific review flags and resource changes use the room’s current item name
+when available. The retained evidence keeps the item ID and drink batch.
 
 Capture includes activity candidates/selection, model fallback, per-step receipts,
 run outcomes, resource/state changes, scheduler holds and passive world workers.

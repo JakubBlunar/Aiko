@@ -34,7 +34,7 @@ export interface IdleLifeSummary {
   actions: Record<string, number>;
   telemetry: IdleLifeTelemetry;
   interpretation: string;
-  flags?: { kind: string; event_ids: number[]; detail: string }[];
+  flags?: { kind: string; event_ids: number[]; detail: string; item_id?: string | null; drink_instance?: string }[];
   autonomous_steps?: number;
   maintenance_steps?: number;
   context_offer_events?: number;

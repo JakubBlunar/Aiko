@@ -1589,7 +1589,9 @@ now. Show when an axis score last moved.
 
 ## WD5. Idle-life review in names, with the rejection kinds that matter
 
-**Status: Open.**
+**Closed December 11, 2026.** The Idle life panel resolves review flags and
+resource changes against the visible room inventory. The timeline exposes
+recorded reasons and lets the reader filter by decision stage.
 
 **What exists.** The timeline, flags, and export shipped. Flag text still
 says `drink {instance}` and `item {id}` while the World tab has the
@@ -1600,9 +1602,9 @@ plan already deferred daily charts.
 **Why.** The November review needed rejection reasons. They are stored,
 and the screen still makes you hunt.
 
-**Remaining.** Resolve ids to World names next to the panel. Add
-`plan_rejected` and the other explanatory kinds to the filter. Show the
-reason without opening raw JSON for the common case.
+**Verified.** A reheat flag retains the vessel ID and drink batch. The panel
+labels available items by name, falls back to the ID for missing items, and
+shows rejection reasons before the evidence is expanded.
 
 **Do not.** Rebuild the recorder. Leave daily charts deferred.
 

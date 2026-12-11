@@ -105,21 +105,23 @@ def review_events(events, *, cutoff=None, time_basis="recorded", window_end=None
             resource_delta(p, resources)
             if actor != "autonomous":
                 continue
-            action, item = p.get("action", "unknown"), str(p.get("item_id"))
+            action = p.get("action", "unknown")
+            item = str(p["item_id"]) if p.get("item_id") is not None else None
             instance = str(p.get("drink_instance") or "unknown")
+            drink = (item, instance)
             steps += 1
             mixes[action] += 1
             maintenance += action in _MAINTENANCE
             if action in {"sip_drink", "empty_vessel", "prepare_drink"}:
-                if reheats[instance]:
-                    reheat_runs.append((instance, list(reheats[instance])))
+                if reheats[drink]:
+                    reheat_runs.append((drink, list(reheats[drink])))
                 if lids[item]:
                     lid_runs.append((item, list(lids[item])))
-                reheats[instance].clear()
+                reheats[drink].clear()
                 lids[item].clear()
             if action == "reheat_drink" and not instance.endswith("unknown"):
-                reheats[instance].append(eid)
-            if action == "toggle_lid":
+                reheats[drink].append(eid)
+            if action == "toggle_lid" and item is not None:
                 lids[item].append(eid)
         elif kind == "step_completed" and actor == "autonomous":
             receipt = p.get("receipt") or {}
@@ -128,13 +130,14 @@ def review_events(events, *, cutoff=None, time_basis="recorded", window_end=None
             steps += 1
             mixes[p.get("key", "unknown")] += 1
 
-    for instance, ids in reheat_runs + list(reheats.items()):
+    for (item, instance), ids in reheat_runs + list(reheats.items()):
         if len(ids) >= 3:
             flags.append(
                 {
                     "kind": "reheating_without_sipping",
                     "event_ids": ids[-12:],
-                    "detail": f"{len(ids)} reheats of drink {instance} "
+                    "item_id": item, "drink_instance": instance,
+                    "detail": f"{len(ids)} reheats of the same drink "
                     "with no intervening recorded sip. "
                     "Later progress may exist; this can be intentional.",
                 }
@@ -145,7 +148,8 @@ def review_events(events, *, cutoff=None, time_basis="recorded", window_end=None
                 {
                     "kind": "lid_cycle",
                     "event_ids": ids[-12:],
-                    "detail": f"{len(ids)} lid changes on item {item} "
+                    "item_id": item,
+                    "detail": f"{len(ids)} lid changes "
                     "without recorded drink progress.",
                 }
             )

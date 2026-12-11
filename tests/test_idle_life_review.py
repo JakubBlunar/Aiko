@@ -36,6 +36,9 @@ def test_reheating_flags_survive_later_progress_but_batches_do_not_merge():
     flags = review_events(rows)["flags"]
     assert flags[0]["kind"] == "reheating_without_sipping"
     assert flags[0]["event_ids"] == [1, 2, 3]
+    assert (flags[0]["item_id"], flags[0]["drink_instance"]) == ("1", "1:batch1")
+    lid_flag, = review_events([action(i, "toggle_lid") for i in range(6)])["flags"]
+    assert lid_flag["item_id"] == "1" and lid_flag["kind"] == "lid_cycle"
     assert not review_events(
         [
             action(1, "reheat_drink", "1:a"),

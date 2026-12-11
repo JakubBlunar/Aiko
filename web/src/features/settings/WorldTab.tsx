@@ -314,7 +314,7 @@ export function WorldTab({
           onRename={onSaveSceneEdit}
         />
       </Section></>) },
-        { id: "idle-life", label: "Idle life", content: <WorldIdleLife /> },
+        { id: "idle-life", label: "Idle life", content: <WorldIdleLife items={allItems} /> },
         { id: "items", label: "Belongings", content: (<><Section title="Give Aiko something">
         <p className="text-[11px] text-ink-100/50">
           Drops an item into the scene you're viewing, attributed to you.
