@@ -43,8 +43,12 @@ export function fitGarment(body:Layer, piece:GarmentPiece):Layer {
   const bindings = piece.mesh ? mesh.xy.filter((_,i)=>i%2===0).map((x,i) =>
     attachment(x,mesh.xy[2*i+1],base.xy,source.indices)) : undefined
   function project(array:number[],stride:number) {
-    return bindings ? bindings.flatMap(({indices,weights}) => Array.from({length:stride},(_,axis) =>
-      indices.reduce((n,id,i) => n+array[id*stride+axis]*weights[i],0))) : array
+    return bindings ? bindings.flatMap(({indices,weights}) => Array.from({length:stride},(_,axis) => {
+      const value = indices.reduce((n,id,i) => n+array[id*stride+axis]*weights[i],0)
+      // A vertex that lands on a fully weighted joint picks up a rounding
+      // error past 1, which the surface check rejects.
+      return stride===1 ? Math.min(1,Math.max(0,value)) : value
+    })) : array
   }
   const shapes:SurfacePose['shapes']={}
   for (const [id,keys] of Object.entries(base.shapes)) {
