@@ -3,6 +3,7 @@ import { Toggle } from "@/components/Toggle";
 import { Section } from "./SettingsSection";
 import { SettingsSections } from "./SettingsSections";
 import { RemindersPanel } from "./RemindersPanel";
+import { CalendarPanel } from "./CalendarPanel";
 import { PluginsSection } from "./plugins/PluginsSection";
 
 export interface ToolsTabProps {
@@ -61,6 +62,14 @@ export function ToolsTab({ settings, apply }: ToolsTabProps) {
       >
         reminders - set and cancel by request
       </Toggle>
+      <Toggle
+        className="ml-4"
+        checked={settings.tools?.calendar ?? false}
+        disabled={!toolsEnabled}
+        onChange={(checked) => void apply({ tools: { calendar: checked } })}
+      >
+        calendar — read and manage local appointments
+      </Toggle>
       {settings.tools?.available && settings.tools.available.length > 0 ? (
         <div className="rounded-md bg-white/[0.02] px-3 py-2 text-[11px] text-ink-100/60">
           Active: {settings.tools.available.join(", ")}
@@ -73,6 +82,7 @@ export function ToolsTab({ settings, apply }: ToolsTabProps) {
       </Section>) },
       { id: "plugins", label: "Plugins", content: <PluginsSection /> },
       { id: "reminders", label: "Reminders", content: <RemindersPanel /> },
+      { id: "calendar", label: "Calendar", content: <CalendarPanel /> },
     ]} />
   );
 }

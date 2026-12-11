@@ -183,7 +183,14 @@ List/get supply the IDs required to change or cancel an event. Listing defaults
 to the next 30 days, capped at 100 entries; narrow the interval for crowded
 calendars. Cancellation is persistent and idempotent.
 
-Enable by merging these keys into `config/user.json`, then restarting the app:
+Settings → Tools → Calendar lets you browse appointments by local start
+month, add a title, start, end and optional notes, or cancel an appointment.
+Use Refresh to pick up appointments changed in chat while the panel is open.
+The panel works with chat tools turned off. To give Aiko calendar access
+in conversation, enable Calendar under Settings → Tools → Permissions.
+That choice takes effect immediately and survives restart.
+
+To enable both chat access and anticipation through configuration, merge the following into `config/user.json`.
 
 ```json
 {
@@ -193,7 +200,7 @@ Enable by merging these keys into `config/user.json`, then restarting the app:
 ```
 
 The flags are independent and both default false. `tools.enabled` must also be
-true to expose CRUD. Anticipation requires the existing idle scheduler and cue
+true to expose the chat tool. Anticipation requires the existing idle scheduler and cue
 store; it makes no chat-generation call and creates no alarm. During idle time it queues
 at most two confirmed events starting within 48 hours, with one showing per
 event revision and a 24-hour cadence. T6 arbitration may withhold the cue for a

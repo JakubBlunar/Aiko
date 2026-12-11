@@ -1537,21 +1537,11 @@ hours and D1-R owns recurrence and OS delivery.
 
 ## WD2. List the one-off appointments the calendar tool already stores
 
-**Status: Open.**
-
-**What exists.** `CalendarTool` stores local one-off events. `tools.calendar`
-defaults false and has no Tools toggle. There is no `/api/calendar`.
-Reminders are a separate panel. K12 owns recurrence, all-day, sync, and
-the broader calendar UI.
-
-**Why.** A person who asked for Thursday's appointment can see the alarm
-and cannot see or change the event.
-
-**Remaining.** A one-shot list beside Reminders from the same store.
-Create and cancel without a model call. A Tools toggle for the family.
-Leave anticipation and sync with K12.
-
-**Do not.** Import dated memories into events.
+**Closed December 11, 2026.** Settings → Tools → Calendar lists appointments
+by local start month and supports manual creation and cancellation through
+the same owner-scoped SQLite store as the chat tool. Permissions controls
+Aiko’s access independently. Coverage includes changes in both directions,
+crowded months, time offsets and isolation between owners.
 
 **Source check:** [calendar.py](../../app/llm/tools/calendar.py),
 [ToolsTab.tsx](../../web/src/features/settings/ToolsTab.tsx),

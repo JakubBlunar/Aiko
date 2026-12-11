@@ -195,6 +195,62 @@ def _build_client() -> tuple[TestClient, MagicMock, _SettingsStub]:
     return client, session, settings
 
 
+def test_calendar_panel_shares_the_chat_tool_store(tmp_path):
+    import json
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.llm.tools.calendar import CalendarTool
+
+    client, session, _ = _build_client()
+    session._user_id, session.session_key = "lena", "lena:practice"
+    session._chat_db = ChatDatabase(tmp_path / "calendar.db")
+    tool = CalendarTool(session._chat_db, session.user_id, session.session_key)
+    fields = {
+        "title": "Quartet practice", "starts_at": "2026-10-01T10:00:00+02:00",
+        "ends_at": "2026-10-01T11:00:00+02:00", "notes": "Bring tuner",
+    }
+    chat_event = json.loads(tool.run({"action": "create", **fields}))["result"]
+    bounds = {"starts_after": "2026-10-01T00:00:00+02:00", "starts_before": "2026-11-01T00:00Z"}
+    response = client.get("/api/calendar", params=bounds)
+    assert response.status_code == 200
+    assert response.json() == {"events": [chat_event], "has_more": False}
+    manual = client.post("/api/calendar", json={**fields, "title": "Instrument repair"})
+    assert manual.status_code == 200
+    event = manual.json()["event"]
+    assert event["source_session"] == session.session_key
+    assert json.loads(tool.run({"action": "get", "event_id": event["id"]}))["result"] == event
+    invalid = client.post("/api/calendar", json={**fields, "ends_at": fields["starts_at"]})
+    assert invalid.status_code == 400
+    session._user_id = "other"
+    assert client.get("/api/calendar", params=bounds).json()["events"] == []
+    assert client.delete(f"/api/calendar/{event['id']}").status_code == 404
+    session._user_id = "lena"
+    for _ in range(2):
+        result = client.delete(f"/api/calendar/{event['id']}")
+        assert result.json()["event"]["status"] == "cancelled"
+    assert client.get("/api/calendar", params=bounds).json()["events"] == [chat_event]
+
+    for n in range(25):
+        tool.run({"action": "create", **fields, "title": f"Slot {n}"})
+    first = client.get("/api/calendar", params=bounds).json()
+    last = client.get("/api/calendar", params={**bounds, "page": 2}).json()
+    assert first["has_more"] and len(first["events"]) == 25
+    assert not last["has_more"] and len(last["events"]) == 1
+    assert len({row["id"] for row in first["events"] + last["events"]}) == 26
+
+
+def test_calendar_permission_rebuilds_registry_and_saves_choice():
+    client, session, _ = _build_client()
+    assert client.get("/api/settings").json()["tools"]["calendar"] is False
+    for value in (True, False):
+        with patch("app.web.rest.sessions_settings_routes.persist_user_overrides") as persist:
+            response = client.patch("/api/settings", json={"tools": {"calendar": value}})
+        assert response.status_code == 200
+        persist.assert_called_once_with({"tools": {"calendar": value}})
+        assert client.get("/api/settings").json()["tools"]["calendar"] is value
+    assert session.rebuild_tool_registry.call_count == 2
+
+
 class GetSettingsTests(unittest.TestCase):
     def test_get_surfaces_typed_proactive_and_activity(self) -> None:
         client, _session, _settings = _build_client()

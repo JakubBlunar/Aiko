@@ -44,6 +44,7 @@ import type {
   LastSystemPromptResponse,
   PersonaRegressionSnapshot,
   RagDocument,
+  CalendarAppointment,
   Reminder,
   ReminderHistoryEntry,
   RequiredModels,
@@ -222,6 +223,18 @@ export const api = {
   retryPlugin: (id: string, revision: string) => jsonFetch<PluginRow>(`/api/plugins/${encodeURIComponent(id)}/retry`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision }),
   }),
+  getCalendar: (startsAfter: string, startsBefore: string, page: number) => {
+    const params = new URLSearchParams({
+      starts_after: startsAfter, starts_before: startsBefore, page: String(page),
+    });
+    return jsonFetch<{ events: CalendarAppointment[]; has_more: boolean }>(`/api/calendar?${params}`);
+  },
+  createAppointment: (fields: Omit<CalendarAppointment, "id">) =>
+    jsonFetch<{ event: CalendarAppointment }>("/api/calendar", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields),
+    }),
+  cancelAppointment: (id: string) =>
+    jsonFetch<{ event: CalendarAppointment }>(`/api/calendar/${encodeURIComponent(id)}`, { method: "DELETE" }),
   getReminders: () => jsonFetch<{ reminders: Reminder[]; history?: ReminderHistoryEntry[] }>(
     "/api/reminders?include_history=true",
   ),

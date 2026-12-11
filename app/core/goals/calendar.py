@@ -48,15 +48,17 @@ class CalendarStore:
         )
         return dict(zip(_FIELDS, row, strict=True)) if row else None
 
-    def list_events(self, starts_after: str, starts_before: str, *, limit: int = 30) -> list[dict]:
+    def list_events(
+        self, starts_after: str, starts_before: str, *, limit: int = 30, offset: int = 0,
+    ) -> list[dict]:
         lower, upper = absolute_time(starts_after), absolute_time(starts_before)
         if upper <= lower:
             raise ValueError("The end of the query must follow its start.")
         rows = self.db.execute_fetchall(
             f"SELECT {', '.join(_FIELDS)} FROM calendar_events "
             "WHERE user_id=? AND status='scheduled' AND starts_at>=? AND starts_at<? "
-            "ORDER BY starts_at, id LIMIT ?",
-            (self.user_id, lower, upper, max(1, min(int(limit), 100))),
+            "ORDER BY starts_at, id LIMIT ? OFFSET ?",
+            (self.user_id, lower, upper, max(1, min(int(limit), 100)), max(0, int(offset))),
         )
         return [dict(zip(_FIELDS, row, strict=True)) for row in rows]
 

@@ -34,6 +34,14 @@ function toDate(value: DateInput): Date | null {
 
 const pad = (n: number): string => String(n).padStart(2, "0");
 
+/** Local minute input. Reject dates or clock times the browser silently normalizes. */
+export function localMinuteDate(value: string): Date | null {
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return null;
+  const day = [String(d.getFullYear()).padStart(4, "0"), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
+  return value === `${day}T${pad(d.getHours())}:${pad(d.getMinutes())}` ? d : null;
+}
+
 /** Local calendar date as ``dd.mm.yyyy``. */
 export function formatDate(value: DateInput, fallback = ""): string {
   const d = toDate(value);

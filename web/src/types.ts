@@ -417,6 +417,14 @@ export interface TtsProviderInfo {
   notes: string;
 }
 
+export interface CalendarAppointment {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  notes: string;
+}
+
 export interface Reminder {
   id: number;
   text: string;
@@ -541,6 +549,7 @@ export interface AssistantSettings {
     recall: boolean;
     web_search: boolean;
     reminders: boolean;
+    calendar?: boolean;
     available: string[];
   };
   /** Debug-log bridge knobs. When ``ui_log_enabled`` is on, the browser

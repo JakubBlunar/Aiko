@@ -403,6 +403,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 "web_search": bool(getattr(s.tools, "web_search", True)),
                 "world": bool(getattr(s.tools, "world", True)),
                 "reminders": bool(getattr(s.tools, "reminders", True)),
+                "calendar": bool(getattr(s.tools, "calendar", False)),
                 "available": list(session.available_tool_names()),
             },
             # Web-search backend. The raw ``api_key`` is never echoed —
@@ -612,9 +613,12 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         tools = payload.get("tools") or {}
         if tools:
             tcfg = session.settings.tools
-            for key in ("enabled", "get_time", "recall", "web_search", "world", "reminders"):
-                if key in tools:
-                    setattr(tcfg, key, bool(tools[key]))
+            keys = ("enabled", "get_time", "recall", "web_search", "world", "reminders", "calendar")
+            changed = {key: bool(tools[key]) for key in keys if key in tools}
+            if changed:
+                persist_user_overrides({"tools": changed})
+                for key, enabled in changed.items():
+                    setattr(tcfg, key, enabled)
             try:
                 session.rebuild_tool_registry()
             except Exception:

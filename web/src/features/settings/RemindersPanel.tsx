@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "@/api";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, localMinuteDate } from "@/lib/time";
 import type { Reminder, ReminderHistoryEntry } from "@/types";
 import { Section } from "./SettingsSection";
 import { SourceReader } from "./archive/ArchiveContent";
@@ -60,14 +60,8 @@ export function RemindersPanel() {
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const date = new Date(dueAt);
-    const localValue = Number.isNaN(date.getTime()) ? "" : [
-      date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"),
-      String(date.getDate()).padStart(2, "0"), "T",
-      String(date.getHours()).padStart(2, "0"), ":",
-      String(date.getMinutes()).padStart(2, "0"),
-    ].join("");
-    if (!localValue || localValue !== dueAt.slice(0, 16) || date.getTime() <= Date.now()) {
+    const date = localMinuteDate(dueAt);
+    if (!date || date.getTime() <= Date.now()) {
       setError("Choose a future local date and time.");
       return;
     }
