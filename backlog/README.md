@@ -15,6 +15,10 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
+- [Product surfaces and the path around them, 11 December](plans/product-surfaces.md).
+  First pass: chat, library, trust, boot/turn path (UX/SF/AR). Second pass:
+  work, shell, egress, world/together (WK/SH/PR/WD). TTS engines and the
+  Live2D rig stay on their existing queues.
 - [15-item overnight plan for Aiko, 10 December](plans/aiko-overnight-2026-12-10.md).
 - [Independent choices, shared drinks and gifts, 10 December](reviews/independent-choices-2026-12-10.md).
 

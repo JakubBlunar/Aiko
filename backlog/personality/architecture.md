@@ -5,6 +5,10 @@ and deferred decisions are listed below. Existing tests were inspected, not reru
 is not live/model/device verification. Completed slices and superseded proposals are in [the shipped
 audit](shipped/audit-2026-10-24.md).
 
+Boot order, the JSON socket, turn-timeout ownership, settings revisions, and
+readiness live in [product surfaces](../plans/product-surfaces.md#path) (AR1–AR8,
+11 December 2026). They sit beside A1–A9 and do not replace them.
+
 <a id="a1-a-real-facade-for-web-and-mcp-instead-of-294-reaches-into-session_"></a>
 
 ## A1. Typed public access for remaining MCP consumers

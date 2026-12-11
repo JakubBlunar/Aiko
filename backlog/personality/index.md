@@ -774,6 +774,99 @@ latest measured delays, completed checks and storage counts.
 - [P8](plugin-system.md#14-implementation-roadmap) — **open**: Supervised processes, packaging and
   approved external writes
 
+## Product surfaces (11 December 2026)
+
+Chat, library, trust, the turn path, then a second pass over work, shell,
+egress, and the room. Full write-ups are in
+[product surfaces](../plans/product-surfaces.md). TTS engines and the Live2D
+rig are not in this set. Start at
+[first pass](../plans/product-surfaces.md#where-to-start) or the
+[second-pass clusters](../plans/product-surfaces.md#second-pass).
+
+### Chat
+
+- [UX1](../plans/product-surfaces.md#ux1) — **open**. Repair the open turn after a reconnect.
+- [UX2](../plans/product-surfaces.md#ux2) — **open**. Keep a send the server has not echoed.
+- [UX3](../plans/product-surfaces.md#ux3) — **open**. Keep a failure on the header, the bubble, or the badge.
+- [UX4](../plans/product-surfaces.md#ux4) — **open**. A way back to the latest line.
+- [UX5](../plans/product-surfaces.md#ux5) — **open**. A draft belongs to the session and survives reload.
+- [UX6](../plans/product-surfaces.md#ux6) — **open**. Edit the latest line and copy any line.
+- [UX7](../plans/product-surfaces.md#ux7) — **open**. Keyboard, touch, and screen-reader behavior on the transcript.
+- [UX8](../plans/product-surfaces.md#ux8) — **open**. Say which window is speaking.
+- [UX9](../plans/product-surfaces.md#ux9) — **open**. Clear uses the REST route that already exists.
+
+### Library and setup
+
+- [UX10](../plans/product-surfaces.md#ux10) — **open**. Find a memory, see where it came from, and retire it without deleting it.
+- [UX11](../plans/product-surfaces.md#ux11) — **open**. Choose replace or keep when a document is uploaded again.
+- [UX12](../plans/product-surfaces.md#ux12) — **open**. Search the diary and stop recalling one entry.
+- [UX13](../plans/product-surfaces.md#ux13) — **open**. Find a setting, and turn memory back on from the screen that says it is off.
+- [UX14](../plans/product-surfaces.md#ux14) — **open**. A failed model test names the next step.
+
+### Ownership and safety
+
+- [SF1](../plans/product-surfaces.md#sf1) — **open**. A pairing token when the server leaves loopback.
+- [SF2](../plans/product-surfaces.md#sf2) — **open**. A consistent copy of the companion.
+- [SF3](../plans/product-surfaces.md#sf3) — **open**. Deleting a chat says what is still remembered.
+- [SF4](../plans/product-surfaces.md#sf4) — **open**. One card for what she can do in this session.
+- [SF5](../plans/product-surfaces.md#sf5) — **open**. Paste a book's passages from the World tab.
+- [SF6](../plans/product-surfaces.md#sf6) — **open**. A quiet window for reminders she already delivers.
+
+### The path a turn takes
+
+- [AR1](../plans/product-surfaces.md#ar1) — **open**. Listen before model warmup finishes.
+- [AR2](../plans/product-surfaces.md#ar2) — **open**. One ordered JSON pump, and a cursor for reconnect.
+- [AR3](../plans/product-surfaces.md#ar3) — **open**. A timed-out waiter must not finish a turn it does not own.
+- [AR4](../plans/product-surfaces.md#ar4) — **open**. Admit the user turn ahead of the next worker on a shared model.
+- [AR5](../plans/product-surfaces.md#ar5) — **open**. A settings revision, and reject patch keys that were not applied.
+- [AR6](../plans/product-surfaces.md#ar6) — **open**. Readiness is a different question from liveness.
+- [AR7](../plans/product-surfaces.md#ar7) — **open**. Count a prompt provider that threw.
+- [AR8](../plans/product-surfaces.md#ar8) — **open**. Cap the audio outbound queue.
+
+### Work (second pass)
+
+- [WK1](../plans/product-surfaces.md#wk1) — **open**. An approval is not a free-text comment.
+- [WK2](../plans/product-surfaces.md#wk2) — **open**. Start a job without hoping she calls the tool.
+- [WK3](../plans/product-surfaces.md#wk3) — **open**. Read the saved answer and its quotes without asking her.
+- [WK4](../plans/product-surfaces.md#wk4) — **open**. A finished bad job should stay on the strip.
+- [WK5](../plans/product-surfaces.md#wk5) — **open**. Retry a safe miss; warn when a write may have landed.
+- [WK6](../plans/product-surfaces.md#wk6) — **open**. Say when a job is stalled or missing a capability.
+- [WK7](../plans/product-surfaces.md#wk7) — **open**. Show the expiry before Resume closes the job.
+- [WK8](../plans/product-surfaces.md#wk8) — **open**. Show this job's allowance while it runs.
+
+### Shell (second pass)
+
+- [SH1](../plans/product-surfaces.md#sh1) — **open**. Reserve the keyboard and the safe area on the phone.
+- [SH2](../plans/product-surfaces.md#sh2) — **open**. Offer install on a secure origin, and say when it cannot.
+- [SH3](../plans/product-surfaces.md#sh3) — **open**. The offline shell should not pretend she is starting.
+- [SH4](../plans/product-surfaces.md#sh4) — **open**. The notification bell is a session log, or it asks the OS.
+- [SH5](../plans/product-surfaces.md#sh5) — **open**. Presence chrome for the boolean the server already folds.
+- [SH6](../plans/product-surfaces.md#sh6) — **open**. Recover windows off a missing monitor, and honor always-on-top.
+- [SH7](../plans/product-surfaces.md#sh7) — **open**. Say when the shell or the service worker changed under you.
+- [SH8](../plans/product-surfaces.md#sh8) — **open**. Keep the backend launch error the shell already built.
+
+### Privacy and egress (second pass)
+
+- [PR1](../plans/product-surfaces.md#pr1) — **open**. Pin bundled plugin packages and say what enable means.
+- [PR2](../plans/product-surfaces.md#pr2) — **open**. Do not trust a server's readOnlyHint as a silent pass.
+- [PR3](../plans/product-surfaces.md#pr3) — **open**. Name every live route that leaves the machine.
+- [PR4](../plans/product-surfaces.md#pr4) — **open**. Strip activity titles the documented rule already describes.
+- [PR5](../plans/product-surfaces.md#pr5) — **open**. Name Open-Meteo and stop treating a village as GPS-free.
+- [PR6](../plans/product-surfaces.md#pr6) — **open**. Manage the search key from Settings.
+- [PR7](../plans/product-surfaces.md#pr7) — **open**. Stop logging refused personal text, and rotate crash files.
+- [PR8](../plans/product-surfaces.md#pr8) — **open**. Say that plugin tool text stays with the job.
+
+### World and together (second pass)
+
+- [WD1](../plans/product-surfaces.md#wd1) — **open**. A reminder keeps its origin and a history on the panel.
+- [WD2](../plans/product-surfaces.md#wd2) — **open**. List the one-off appointments the calendar tool already stores.
+- [WD3](../plans/product-surfaces.md#wd3) — **open**. Edit and archive a goal from the panel that already lists them.
+- [WD4](../plans/product-surfaces.md#wd4) — **open**. Open a moment she noticed, and do not invent its date.
+- [WD5](../plans/product-surfaces.md#wd5) — **open**. Idle-life review in names, with the rejection kinds that matter.
+- [WD6](../plans/product-surfaces.md#wd6) — **open**. Take back an undelivered gift.
+- [WD7](../plans/product-surfaces.md#wd7) — **open**. Weather decor should say what it adds, and a failed fetch should not say loading.
+- [WD8](../plans/product-surfaces.md#wd8) — **open**. Do not claim an activity the room did not do.
+
 ## Keeping it current
 
 Move completed narratives to shipped and leave only a short pointer in the domain file. A partial
