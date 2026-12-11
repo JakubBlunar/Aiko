@@ -303,8 +303,15 @@ orders the events, carries the last known holder through a proposed
 handoff, and recognizes a return by the person who received the object.
 A return settles who has it without establishing where they put it.
 Ambiguous objects and unsupported timelines stay with ordinary chat.
-The existing viewpoint reader takes precedence for questions about
-what another person knew.
+For a reported change of weekday or meeting place, the
+[recipient check](../app/core/conversation/plan_recipients.py) can compare
+the current plan with the last instruction known to have reached each of
+two people. It reads a shared initial instruction, a change communicated
+to one recipient and explicit corrections or acknowledgements in up to
+three preceding user turns and the question. Correcting whom the speaker
+told leaves an independent acknowledgement intact. It qualifies predictions
+about where someone will go. Unclear relays, unconfirmed messages and other
+perspective questions remain with the existing viewpoint reader.
 See the [timeline check](../app/core/conversation/narrative_reasoning.py).
 
 When a user reports a story's outcome, Aiko can relate it to an explicit

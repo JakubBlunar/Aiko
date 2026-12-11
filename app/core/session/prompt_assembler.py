@@ -54,6 +54,7 @@ from app.core.world.writing_practice import practice_answer
 from app.core.conversation.contingency import check_contingency
 from app.core.conversation.narrative_reasoning import check_timeline
 from app.core.conversation.meaning_disagreement import check_meanings
+from app.core.conversation.plan_recipients import check_recipients
 from app.core.conversation.missing_clue import check_missing_clue
 from app.core.conversation.group_options import check_group_options
 from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
@@ -4010,6 +4011,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical = check_taste(user_text, previous_user, self._db, self._continuity_owner,
                                     session_key, current_user_message_id)
             practical_kind = "taste_development"
+        if not practical.guidance:
+            practical = check_recipients(user_text, recent_users)
+            practical_kind = "plan_recipients"
         if not practical.guidance and not conversation_situation_block.startswith(STORY_HEADER):
             for kind, check, context in (
                 ("conditional_agreement", check_contingency, recent_users),

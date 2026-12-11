@@ -1441,6 +1441,16 @@ own extraction. Seed 61 on an earlier revision also exposed overconfidence
 about unread messages. Live conversation quality, longer stories and time
 to first useful audio remain open.
 
+**11 December, recipient corrections.** A prior quote could override a
+later confirmation or a corrected recipient. In the local Qwen 9B
+story perspective replay the ten new cases plus the original correction
+returned the expected plan or uncertainty both before the observer ran
+(seed 59) and with the observer (seed 61). Nine answers in each arm used
+the recent two-person account directly. The unread message and withdrawn
+report used the viewpoint reader. The replay now reports checked replies
+separately. This covers explicit weekday and venue reports. Arbitrary
+handoffs and long histories still need evaluation.
+
 ## L60. Compare outcomes on the basis the user asked for
 
 **Ordinary-chat pilot.** "I finished six drawings in ten morning sessions and four in five

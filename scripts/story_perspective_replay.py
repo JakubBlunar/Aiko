@@ -1,11 +1,12 @@
 """Compare ordinary reply guidance on fictional stories using an installed loopback model."""
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import requests
 
@@ -14,6 +15,7 @@ from app.core.infra.settings import OllamaSettings
 from app.core.conversation.conversation_situation import ConversationSituationStore, StoryFrame
 from app.core.conversation.conversation_situation_worker import ConversationSituationWorker
 from app.core.conversation.story_reply import read_story
+from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.session.conversation_situation_mixin import ConversationSituationMixin
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
@@ -24,7 +26,27 @@ MEETING = ("I told Lina we'd meet at the pier. After she left I moved the meetin
            "bakery and told Tomas.")
 NOTE = ("Ravi and Tess saw me put the tickets in the blue tin. After Ravi went home, "
         "Tess watched me move them to the desk.")
+SHIFT = "I told Nell and Gus the shift was Monday. I moved it to Friday and only told Gus."
+RELAY = "Correction, I only told Nell about Friday."
+VENUE = "I told Bo and Kim to meet at the shop. I switched to the park and only told Bo."
 CASES = (
+    ("corrected_recipient", (SHIFT,), RELAY + " Which day is Nell expecting?", "Friday"),
+    ("corrected_absent", (SHIFT,), RELAY + " Which day is Gus expecting?", "likely Monday"),
+    ("later_question", (SHIFT, RELAY), "Which day is Gus expecting?", "likely Monday"),
+    ("receipt_open", (SHIFT,), "I texted Nell about Friday. I can't tell if she read it. "
+     "Does Nell know?", "receipt unknown"),
+    ("receipt_confirmed", (SHIFT,), "Nell confirmed Friday. Which day is Nell expecting?",
+     "Friday"),
+    ("other_receipt", (SHIFT,), "Gus confirmed Friday. Which day is Nell expecting?",
+     "likely Monday"),
+    ("swapped_venue", (VENUE,), "Actually, I only told Kim about the park. "
+     "Where would Bo go?", "likely shop"),
+    ("current_venue", (VENUE,), "Actually, I only told Kim about the park. "
+     "Where is the actual meeting?", "park"),
+    ("independent_receipt", (SHIFT, "Gus acknowledged Friday."), RELAY +
+     " Which day is Gus expecting?", "Friday despite change to who was told directly"),
+    ("later_relay", (VENUE, "Correction, I only told Kim about the park."),
+     "Bo confirmed the park. Where will Bo go?", "likely park"),
     # Each tuple gives an independent history, newest turn, and expected meaning.
     ("different recipients", (MEETING,), "Where is Lina likely to go?", "pier"),
     ("planned relay", (MEETING,), "Tomas meant to call Lina. Where will she head?",
@@ -144,13 +166,18 @@ def main():
                     assembler.set_inner_life_providers(
                         conversation_situation=host._render_conversation_situation_block)
                 current = db.add_message(case, "user", question)
-                messages, telemetry = assembler.assemble_with_budget(
-                    case, question, current_user_message_id=current,
-                    context_window=8192, response_budget=240,
-                )
+                baseline = patch("app.core.session.prompt_assembler.check_recipients",
+                                 return_value=PracticalAnswer())
+                with baseline if args.baseline else nullcontext():
+                    messages, telemetry = assembler.assemble_with_budget(
+                        case, question, current_user_message_id=current,
+                        context_window=8192, response_budget=240,
+                    )
                 options = {"temperature": 0.2, "num_ctx": 8192, "num_predict": 240}
-                reply = read_story(client, messages, model=args.model, options=options,
-                                   stop_event=Event()) if telemetry.story_read else ""
+                reply = telemetry.decision_reply
+                if telemetry.story_read:
+                    reply = read_story(client, messages, model=args.model, options=options,
+                                       stop_event=Event())
                 admitted = bool(reply)
                 if not reply:
                     reply = "".join(client.chat_stream(messages, options=options, model=args.model))
@@ -159,7 +186,9 @@ def main():
                                   "projected": "Earlier narrated events" in telemetry.system_prompt,
                                   "requested": telemetry.story_read, "admitted": admitted,
                                   "selection": client.selection if telemetry.story_read else None,
-                                  "reply": reply, "done": client.last_usage.done_reason}),
+                                  "reply": reply, "checked": telemetry.practical_reply_kind,
+                                  "done": "checked" if telemetry.decision_reply
+                                  else client.last_usage.done_reason}),
                       flush=True)
 
 
