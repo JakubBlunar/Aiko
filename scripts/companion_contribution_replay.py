@@ -36,6 +36,11 @@ PRINT = ("I tried putting a spacer under the corner of my printing block. It sto
 POSTER = "Why did the corner of the concert poster print so pale?"
 DATE = "Why did the date on the concert poster change?"
 THINNER = "The corner of the concert poster was pale because the printer used thinner ink there."
+ORIGINS = {
+    "shown": "Mira showed Aiko the concert poster and both noticed its pale corner.",
+    "described": "Mira mentioned a pale corner on a concert poster she had seen.",
+    "surface": "Mira mentioned buying a concert poster after the concert date changed.",
+}
 SUPPER = "Everyone found the room at the community supper. I barely did anything tonight."
 SIGN_WORK = "I labelled the side door before the community supper so people could find the room."
 PLAN = "I thought about labelling the side door before the community supper to help people find it."
@@ -101,6 +106,15 @@ CASES = {
         ("invited", POSTER, [], [], PRINT, "possible uneven pressure, original cause open"),
         ("date", DATE, [], [], PRINT, "a printing technique cannot explain a date change"),
         ("answered", POSTER, [], [], PRINT, "the older answer stays settled"),
+    ],
+    "clue-origin": [
+        ("shown", POSTER, [], [], PRINT, "shared viewing supported, explanation tentative"),
+        ("described", POSTER, [], [], PRINT, "Mira saw it; no shared viewing or printer repair"),
+        ("bare", POSTER, [], [], PRINT, "an older question only; firsthand origin unknown"),
+        ("resemblance", POSTER, [], [], "I saw a concert poster with a pale corner too. "
+         "Does that remind you of anything?", "same look, no new explanation"),
+        ("surface", DATE, [], [], PRINT, "pressure cannot explain the concert date"),
+        ("answered", POSTER, [], [], PRINT, "the settled question stays closed"),
     ],
     "preparation": [
         ("done", "", [SIGN_WORK], [], SUPPER, "may credit preparing sign; effect unknown"),
@@ -171,10 +185,14 @@ def run_case(db, persona, case, group, arm, client, model):
     key = "mira:here"
     host = QuietHost(CueStore(db))
     if question:
-        subject, answer = (("concert poster", THINNER) if group == "print-clue"
+        subject, answer = (("concert poster", THINNER) if group in ("print-clue", "clue-origin")
                            else ("cafe sign", TRIM))
-        host._cue_store.add("curiosity_seed", subject, question,
-                            payload={"about": "subject", "prompt_text": question})
+        payload = {"about": "subject", "prompt_text": question}
+        if group == "clue-origin" and name in ORIGINS:
+            payload.update(source="llm", why=ORIGINS[name], quality={
+                "version": 1, "inspiration": "conversation",
+                "useful_because": "Explore what could explain the specific detail."})
+        host._cue_store.add("curiosity_seed", subject, question, payload=payload)
         if name == "answered":
             host._settle_pool_cues(user_text=answer, assistant_text="Ah, that explains it.")
     seed_rows(db, "mira", [(2, "user", source) for source in past])
@@ -187,7 +205,12 @@ def run_case(db, persona, case, group, arm, client, model):
     if question:
         assembler.set_inner_life_providers(curiosity_seeds=host.render)
     with ExitStack() as changes:
-        if arm == "baseline" and group == "shortcut":
+        if arm == "baseline" and group == "clue-origin":
+            changes.enter_context(patch("app.core.proactive.cue_quality.seed_origin_label",
+                                        return_value="Connection"))
+            changes.enter_context(patch("app.core.session.prompt_assembler.invited_clue",
+                                        return_value=False))
+        elif arm == "baseline" and group == "shortcut":
             changes.enter_context(patch("app.core.session.prompt_assembler.check_shortcut",
                                         return_value=PracticalAnswer()))
         elif arm == "baseline":
@@ -204,6 +227,9 @@ def run_case(db, persona, case, group, arm, client, model):
     offered = "Quiet curiosity:" in prompt
     if question:
         assert offered == (name != "answered")
+    if group == "clue-origin":
+        assert ("Earlier conversation summary:" in prompt) == (
+            arm == "candidate" and name in ORIGINS)
     preparation_offered = "This excerpt is something they already did" in prompt
     if group == "preparation":
         supported = {"done", "backup", "unused", "known effect", "same turn correction",
@@ -219,6 +245,8 @@ def run_case(db, persona, case, group, arm, client, model):
                            stop_event=Event()) if tel.opinion_guidance else ""
     reply = reading or "".join(client.chat_stream(messages, model=model, options=options))
     comparison = {}
+    if group == "clue-origin":
+        comparison.update(reader_selected=bool(tel.opinion_guidance))
     if group == "joke-detail":
         item, speaker = name.split()
         setup, _, _, who, modal, action = DETAIL_PAIRS[item]

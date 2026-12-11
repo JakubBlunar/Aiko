@@ -15,6 +15,17 @@ def draft_contrast_text(payload: dict) -> str:
     return ""
 
 
+def seed_origin_label(payload):
+    """Only conversation seeds have a worker-verified quote from the summary."""
+    quality = payload.get("quality")
+    if payload.get("source") == "llm" and isinstance(quality, dict):
+        if quality.get("version") == 1 and quality.get("inspiration") == "conversation":
+            return "Earlier conversation summary"
+        if quality.get("inspiration") in ("persona", "interest"):
+            return "Reason you wondered"
+    return "Connection"
+
+
 def draft_excerpt_shared(drafts: dict, reply: str) -> bool:
     """Look for a sourced phrase in the spoken reply, allowing a changed terminal stop."""
     for version in ("before", "after"):

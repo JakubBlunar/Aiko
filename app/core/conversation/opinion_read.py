@@ -4,6 +4,9 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.curiosity_connection import (
+    CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
+)
 from app.core.conversation.personal_milestone import PREPARATION, REVISED_EFFECT, preparation_reply
 from app.core.conversation.group_options import (
     SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, feeling_line, read_group,
@@ -280,6 +283,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'Return {"mention_preparation":true or false,"reply":"one or two '
                          'words of feeling"}. Would this person welcome credit right now? '
                          'Choose false when they want you to just share the moment. No tags.'),
+                     CLUE_GUIDANCE: CLUE_CONTRACT,
                      REVISED_EFFECT: (
                          'Return {"quote":"copy their discovery verbatim","reply":"your '
                          'reaction in 2-5 words"}. Simply register the update. No extra '
@@ -727,6 +731,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                   f"Now they say: {json.dumps(latest)}")
     if guidance in (PREPARATION, REVISED_EFFECT):
         context_turns = []
+    if guidance == CLUE_GUIDANCE:
+        clue_questions, clue_news, clue_list = clue_input(latest, before + after)
+        if not clue_questions:
+            return ""
+        if not clue_news:
+            return clue_reply({}, clue_questions, [])
+        context_turns = []
+        numbered = "\n".join(f"{i}. {s}" for i, s in enumerate(clue_news, 1))
+        latest = f"Old questions: {clue_list}\nNew account:\n{numbered}"
     if guidance == PURPOSE_GUIDANCE:
         context_turns = []
         account = re.split(r"(?<=[.!])\s+|\n+", strip_history_age_prefix(latest).strip())
@@ -813,6 +826,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if stop_event.is_set():
             return ""
         result = None
+    if guidance == CLUE_GUIDANCE:
+        return clue_reply(result, clue_questions, clue_news)
     if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
         choice = result if isinstance(result, dict) else {}
         if isinstance(choice.get("reply"), str):

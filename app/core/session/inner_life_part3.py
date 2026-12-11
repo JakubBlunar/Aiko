@@ -1417,7 +1417,9 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
         if self._question_balance_suppressed():
             return ""
         from app.core.goals.goal_conversation import curiosity_box_context
-        from app.core.proactive.cue_quality import draft_contrast_text, seed_usable
+        from app.core.proactive.cue_quality import (
+            draft_contrast_text, seed_origin_label, seed_usable,
+        )
         from app.core.session.surfacing_attempt import current_attempt
 
         attempt = current_attempt.get()
@@ -1445,7 +1447,7 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
                 if isinstance(question, str) and question:
                     line += f"\n  Possible direction: {question}"
                 if isinstance(why, str) and why:
-                    line += f"\n  Connection: {why}"
+                    line += f"\n  {seed_origin_label(row.payload)}: {why}"
             if isinstance(value, str) and value:
                 line += f"\n  What it could add: {value}"
             box = curiosity_box_context(self, f"{topic} {question or ''}")

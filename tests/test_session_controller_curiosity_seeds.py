@@ -79,6 +79,13 @@ class _Base(unittest.TestCase):
 
 
 class RenderBlockTests(_Base):
+    def test_summary_is_identified_without_upgrading_it_to_a_firsthand_account(self):
+        self._seed("faded letters", payload={"why": "Lee described the old placard",
+                   "source": "llm", "quality": {"version": 1, "inspiration": "conversation",
+                                                "useful_because": "explore possible causes"}})
+        out = self._render(_Fixture(self.store))
+        self.assertIn("Earlier conversation summary: Lee described the old placard", out)
+
     def test_seed_pair_stays_available_until_its_handling_fits(self) -> None:
         fixture = _Fixture(self.store)
         subjects = ("Quiet spaces in station sketches", "Reflections in tram windows")

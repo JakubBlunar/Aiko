@@ -45,6 +45,7 @@ from app.core.conversation.activity_role import check_activity_role, teaching_gu
 from app.core.conversation.decision_hindsight import check_hindsight
 from app.core.conversation.shared_creation import check_shared_creation
 from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
+from app.core.conversation.curiosity_connection import CLUE_GUIDANCE, invited_clue
 from app.core.conversation.eye_for_detail import check_eye_for_detail
 from app.core.conversation.project_purpose import check_project_purpose
 from app.core.conversation.shared_influence import (
@@ -4255,6 +4256,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if "curiosity_seeds_block" in handling_omissions:
             system_parts[curiosity_seeds_slot] = ""
             curiosity_seeds_block = ""
+        if (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+                and invited_clue(user_text, curiosity_seeds_block)):
+            current_reply_guidance = CLUE_GUIDANCE
+            system_parts[reply_guidance_slot] = current_reply_guidance
         if "interest_drift_block" in handling_omissions:
             system_parts[interest_drift_slot] = ""
             interest_drift_block = ""

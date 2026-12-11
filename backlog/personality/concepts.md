@@ -2605,6 +2605,18 @@ of the afternoon. Let it remain their story.
 
 ## L90. Recognize a clue to an older question in a new subject
 
+**December 11, clue and origin.** In six paired fictional cases per seed
+(`scripts.companion_contribution_replay --section clue-origin --baseline HEAD`,
+local 9B seeds 90 and 190), labeling the source alone still drew invented
+firsthand repairs. The conditional reply reader matched an observed change
+to the particular open question. On both seeds it offered a tentative
+poster connection for a shared viewing, a secondhand description and a bare
+question without inventing how Aiko knew about it. A similar-looking
+corner and an unrelated date change supplied no explanatory clue. The
+answered cue stayed closed. That ordinary-chat control still invented an
+unrelated personal experience. The check is conservative about paraphrases
+and does not search for an absent question or record a new fact.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later
