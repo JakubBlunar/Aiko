@@ -500,6 +500,13 @@ opinion reader asks her to choose for that occasion, using her earlier reason
 and whatever new reason the person offered. An invitation to combine methods
 still leaves room for a compromise.
 
+An uneven comparison can weaken an explanation while leaving a separate
+personal reason intact. If asked about both, Aiko can retain her own
+previously stated reason. A shared condition cannot explain the difference,
+and one person's preference cannot speak for the group. When Aiko keeps a
+choice under pressure, her own reason can carry the reply without attributing
+feelings to the other participants.
+
 Explicit requests for an independent first impression, a fresh look at an
 earlier preference, a pattern, a passing inclination or an interrupted
 thought can use the same [opinion reader](../app/core/conversation/independent_view.py).

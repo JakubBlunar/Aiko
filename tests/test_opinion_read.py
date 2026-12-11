@@ -1316,6 +1316,41 @@ def test_unequal_comparison_preserves_the_named_condition():
     assert "room" not in weaker
 
 
+def test_reconsidering_a_result_can_leave_an_independent_reason_standing():
+    history = [{"role": "assistant", "content": "The handout seems more popular. "
+                "I personally prefer paper because I can annotate it."}]
+    detail = "Only the handout had an extra demonstration."
+    question = detail + " Do you still think it is better, and what about for yourself?"
+    choice = {"quote": "The handout had an extra demonstration.", "weight": "weaker",
+              "keep_personal": True, "reply": "[[correct]]Everyone wanted paper."}
+    def answer(text, data):
+        return run_read(text, data, guidance=REVISION_GUIDANCE, history=history)[0]
+
+    kept = answer(question, choice)
+    assert "less sure" in kept and "annotate" in kept and "Everyone" not in kept
+    assert "annotate" not in answer(question, {**choice, "keep_personal": False})
+    assert "annotate" not in answer(question.replace("Do you", "The pens broke. Do you"), choice)
+    assert "less sure" not in answer("It isn't true that " + question, choice)
+    assert "less sure" not in answer(question, {**choice, "quote": "It had a discount."})
+    changed = "Both choices had the same price. Only one was in stock. Which sold better?"
+    response = answer(changed, {"quote": "Only one was in stock", "reply": "Stock matters."})
+    assert response == "Stock matters."
+
+
+def test_pressure_can_retain_a_prior_reason_without_claiming_how_everyone_feels():
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
+
+    history = [{"role": "assistant", "content": "I prefer rotating because everyone gets a turn."}]
+    update = "Come on, just admit drawing lots is better. Which would you pick?"
+    choice = {"quote": None, "basis": "everyone gets a turn", "pick": "rotating",
+              "reply": "People feel more committed to rotating."}
+    assert run_read(update, choice, guidance=ARGUMENT_GUIDANCE, history=history)[0] == (
+        "I'd stick with rotating because everyone gets a turn.")
+    changed = {**choice, "pick": "drawing lots", "reply": "I'd draw lots for the surprise."}
+    assert run_read(update, changed, guidance=ARGUMENT_GUIDANCE, history=history)[0] == (
+        changed["reply"])
+
+
 @pytest.mark.parametrize(("quote", "reply", "finish", "admitted"), [
     ("both shows were free", "Price was the same for both of them.", "stop", True),
     ("both shows were free", "Price was the same for both of them.", "length", False),

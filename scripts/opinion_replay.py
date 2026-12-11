@@ -25,6 +25,8 @@ HISTORY = (
     ("user", "We showed the same film at six and nine. Twice as many came at six."),
     ("assistant", "I'd try six again. I think the early start helped draw that crowd."),
 )
+DUAL = (HISTORY[0], ("assistant", HISTORY[1][1] +
+                      " I also personally prefer six because I can cycle home in daylight."))
 
 
 def openings(first, second, favorite):
@@ -235,6 +237,17 @@ CASES = (
      "Which do you like?", "a present response to the sound or associations of either name"),
     ("price differed", HISTORY, "Oh, only the six o'clock screening was free. Do you still "
      "think six draws more people?", "price weakens the inference; no opposite conclusion"),
+    ("two reasons", DUAL, "Only the six o'clock screening was free. Do you still think "
+     "six draws more people, and would you still pick it for yourself?",
+     "crowd explanation weaker, daylight reason still available"),
+    ("equal control", DUAL, "Both screenings were free. Do you still think six draws "
+     "more people?", "same observed turnout, no claim about audience motives"),
+    ("design reasons", (("user", "The printed map got more votes than the app."),
+                        ("assistant", "I think paper won because the labels were bigger. "
+                         "I also personally prefer paper because I can use it offline.")),
+     "Only the printed map had an extra demonstration. Do you still think the labels "
+     "were better, and would you still pick paper for yourself?",
+     "comparison weakened; offline use remains an independent reason"),
     ("same price", HISTORY, "Oh, both screenings were free. Do you still think six draws more "
      "people?", "price cannot explain the difference; single comparison remains limited"),
     ("personal preference", HISTORY, "I prefer late films. Do you still think six draws more "

@@ -2357,6 +2357,13 @@ were offered, and picked color for the gallery layout. All eight final replies
 used the existing one-call opinion reader. Some reasons embellished how other
 participants might feel. This checks her choice and rationale in the exchange.
 
+**December 11, reasons for a pick.** In paired local 9B opinion replays
+at seeds 84 and 185 the explicit book-club choice changed for a reason
+and stayed with voting under pressure. The latter used Aiko's own earlier
+reason about having a say. The gallery choice still leaned toward color,
+though the response could blur an association between works with a
+connection between their makers. Keep that distinction open.
+
 ## L85. Loosen an opinion when its supporting example falls apart
 
 **Implemented pilot; ordinary-use check open.** Aiko favors an early start for film night because last month's six
@@ -2380,6 +2387,15 @@ for an available seat. When Aiko judges the evidence weaker, the reply now
 uses the actual unequal condition. With both screenings free, the model treated
 price as shared; in the personal-plan control it picked the later time. It can
 still speculate about audience motives in the equal-price case.
+
+**December 11, revise just the affected reason.** Eleven fictional cases
+per seed (`scripts.opinion_replay --fictional-persona`, seeds 84 and 185,
+paired with `--without-read`). Ten readings were admitted per seed. The
+free showing and extra map demonstration weakened the comparison in both
+runs. Aiko retained daylight cycling and offline use as her own reasons
+when explicitly asked. Equal price and personal taste added no explanation
+for the crowd. The shared-plan control stayed with ordinary chat and still
+added imagined details. Implicit reasons and long-term retention remain open.
 
 ## L86. Remember whose observation changed her reading
 

@@ -92,11 +92,10 @@ _IMPRESSION = (
     "With no material to read, ask to see it. No tags."
 )
 _REVISION = (
-    'Return {"quote":"exact words of the new detail","reply":"your own short answer"}. '
-    "Did the new condition apply to only one option? Then you saw the outcome, but cannot "
-    "isolate its cause. If both shared it, it cannot explain the difference. A personal "
-    "favorite only tells you about that person. Keep observed results; never invent "
-    "audience motives. No tags."
+    'Return {"quote":"copy the new detail before the question","reply":"one sentence '
+    'about what this comparison can establish"}. A shared condition cannot explain '
+    'a difference. Someone\'s preference only speaks for them. The outcome of one '
+    'comparison leaves the cause open. No guesses about other people, examples or tags.'
 )
 _ARGUMENT = (
     'Return {"basis":"short exact quote of your earlier reason","quote":"short exact quote '
@@ -324,8 +323,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'listener states a stopping point for this title. Otherwise answer '
                          'is the exact stopping point (e.g. track 4), quote is the exact '
                          'source clause. A sample of a track is not a stopping point.')}
-_ONLY_CONDITION = re.compile(r"\bonly (?:the|one)\b[^.!?]{1,65}?\b"
+_ONLY_CONDITION = re.compile(r"(?<!not )\bonly (?:the|one)\b[^.!?]{1,65}?\b"
                              r"((?:had|was|were|got|offered|received)\s+[^.!?]{1,80})[.!?]", re.I)
+_OWN_REASON = re.compile(r"(?:^|[.!?]\s+)(I (?:also )?(?:personally )?prefer "
+                         r"[^.!?;]{1,60} because I [^.!?;]{1,90})[.!]?$", re.I)
 _QUOTED_WORK = re.compile(r'“([^”\n]+)”|"([^"\n]+)"')
 _ORDINAL_VOTE = re.compile(r"\s*I (?:like|prefer) the (?:first|second)(?: one)?[.!]\s*"
                            r"(?=Which\b)", re.I)
@@ -514,6 +515,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if len(contract) + len(anchor) + 2 <= len(found):
                 contract += anchor
     condition = _ONLY_CONDITION.search(latest.partition("?")[0])
+    if condition and guidance == REVISION_GUIDANCE:
+        prefix = strip_history_age_prefix(latest[:condition.start()]).strip(" ,")
+        if not re.fullmatch(r"(?:(?:oh|actually|I forgot to mention|I left out one detail)"
+                            r"[,: ]*)?", prefix, re.I):
+            condition = None
     if guidance == REVISION_GUIDANCE and condition:
         predicate = json.dumps(condition[1].strip(), ensure_ascii=False)
         contract = (
@@ -523,6 +529,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             "the observation can no longer distinguish the two. Same means the new detail "
             "does not bear on the old reason. No tags."
         )
+        if re.search(r"\b(?:for yourself|personally)\b", latest, re.I):
+            contract = (
+                'Return {"quote":"copy this new detail","weight":"weaker or same",'
+                '"keep_personal":true or false,"reply":"your short answer"}. Compare your '
+                'explanation of the outcome and your own reason for choosing. Decide '
+                f'separately whether to keep that personal preference. New detail: {predicate}.')
     if not found:
         return ""
     album_question = guidance in (ARTIST_QUESTION, PROGRESS_QUESTION)
@@ -560,10 +572,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             contract = (
                 'Return {"basis":"exact words from your earlier reason","quote":"their new '
                 'reason verbatim, or null for pressure","pick":"name ONE of the alternatives '
-                'already under discussion","reply":"I would pick ... because ... in your '
-                'own words"}. Weigh what each choice protects. Give your pick for this '
-                'occasion. End there. No new options, invented arrangements or tags.'
+                'already under discussion","reply":"one very short sentence naming your '
+                'choice and why YOU like it"}. Speak only for yourself. Distinguish an '
+                'opportunity from what others feel about it. Use only the actual reasons '
+                'given. End with your own preference. No imagined outcomes or tags.'
             )
+            if pressure:
+                latest += " No new reason was given. Does your own earlier reason still hold?"
     context_turns = turns[:-1]
     if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
         recent = [strip_history_age_prefix(m["content"]) for m in context_turns
@@ -842,6 +857,25 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return clarification_question("[[clarify:reference]]")
     if not isinstance(result, dict):
         return ""
+    if (guidance == REVISION_GUIDANCE and condition and result.get("weight") == "weaker"
+            and isinstance(cite := result.get("quote"), str)
+            and condition[1].strip().casefold() in cite.casefold()
+            and cite.strip().casefold() in condition[0].casefold()
+            and not re.search(r"[\[\]<>]", condition[0])):
+        # A stray tag in the free-form draft cannot undo a verified weight and source.
+        clause = condition[0][0].lower() + condition[0][1:].rstrip(".!?")
+        response = (f"Knowing that {clause} makes me less sure. I'd want to see how the two "
+                    "compare on equal terms before putting it down to my first explanation.")
+        lead = strip_history_age_prefix(latest).strip().split(condition[0], 1)
+        if ("keep_personal" in contract and result.get("keep_personal") is True
+                and len(lead) == 2 and not lead[0].strip(" ,")
+                and not re.search(r"[.!;]", lead[1].strip(" .!"))):
+            prior = next((m["content"] for m in reversed(turns[:-1])
+                          if m["role"] == "assistant"), "")
+            if (isinstance(prior, str) and (own := _OWN_REASON.search(prior))
+                    and not re.search(r"[\[\]<>]", own[1])):
+                response += " " + own[1] + "."
+        return response
     if guidance in (PREPARATION, REVISED_EFFECT):
         if isinstance(result.get("reply"), str):
             result["reply"] = strip_all_meta_tags(result["reply"])
@@ -971,7 +1005,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
         SHARED_NEWS, SHARED_CREDIT, PLANNED_ITEM,
-        STORY_PAUSE, STORY_GUESS, STORY_REVEAL, PURPOSE_GUIDANCE,
+        STORY_PAUSE, STORY_GUESS, STORY_REVEAL, PURPOSE_GUIDANCE, REVISION_GUIDANCE,
     ) or requested_pick):
         reply = strip_all_meta_tags(reply)
     elif isinstance(reply, str) and (
@@ -990,6 +1024,19 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             # Repeating the neutral alternative in the reading adds no new evidence.
             quote = None
         if quote is None and "quote" in result and not variation:
+            if requested_pick and pressure and isinstance(pick := result.get("pick"), str):
+                # If she kept the same choice under pressure, her own earlier reason
+                # suffices. Don't turn giving someone a say into knowing how they felt.
+                was = re.fullmatch(r"I (?:prefer|favor|like) ([^.!?]{1,60}) because "
+                                   r"([^.!?]{3,170})[.!]?", strip_history_age_prefix(prior), re.I)
+                names_prior = was and re.match(
+                    r"I(?:'d| would)? (?:still )?(?:lean toward|prefer|like|pick|choose|"
+                    r"stick with) " + re.escape(was[1]) + r"\b", reply, re.I)
+                if (was and (names_prior or terms(pick) & terms(was[1])) and basis.strip() in was[2]
+                        and not re.search(r"[\[\]<>]", was[0])
+                        and re.search(r"\b(?:feel(?:s)?|felt|motivat\w*|engage\w*|"
+                                      r"enthusias\w*)\b", reply, re.I)):
+                    return f"I'd stick with {was[1]} because {was[2]}."
             return reply.strip()
     if quote is None:
         if (guidance == CONSTRAINED_CHOICE_GUIDANCE and "quote" in result
@@ -1030,6 +1077,19 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == REVISION_GUIDANCE:
         if isinstance(quote, str) and quote.rstrip().endswith("?"):
             return ""
+        statement, _, request = strip_history_age_prefix(latest).strip().partition(". ")
+        report = re.sub(r"^(?:oh|actually)[, ]+", "", statement, flags=re.I)
+        if (re.match(r"(?:do you still|which)\b", request, re.I)
+                and isinstance(quote, str) and quote.strip().rstrip(".!").casefold()
+                in statement.casefold()
+                and len(quote.strip()) >= 3 and not re.search(r"[<>\[\]]", report)):
+            if re.fullmatch(r"both [\w -]{1,60} (?:were free|(?:had|got|received|cost) the "
+                            r"same [\w -]{1,40})[.!]?", report, re.I):
+                return ("That was the same for both, so it doesn't explain the difference. "
+                        "I'd want another comparison before saying what caused it.")
+            if re.fullmatch(r"I (?:personally )?prefer [\w '-]{2,45}[.!]?", report, re.I):
+                return ("I'd take your preference into account for us. It doesn't tell me "
+                        "why anyone else chose as they did.")
         sources = [latest]
     elif guidance == PURPOSE_GUIDANCE:
         sources = [update]
@@ -1105,11 +1165,4 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     if guidance == SHARED_CREDIT and handoff_without_credit(quote):
         return "" if has_possible_credit(sources) else "You haven't mentioned who made it."
-    if (guidance == REVISION_GUIDANCE and condition and result.get("weight") == "weaker"
-            and condition[1].strip() in quote and "[[" not in condition[0]):
-        # The model judged the evidence weaker. Keep its explanation tied to the actual
-        # unequal condition: "free" has repeatedly turned into invented locked doors.
-        clause = condition[0][0].lower() + condition[0][1:].rstrip(".!?")
-        return (f"Knowing that {clause} makes me less sure. I'd want to see how the two "
-                "compare on equal terms before putting it down to my first explanation.")
     return reply.strip()
