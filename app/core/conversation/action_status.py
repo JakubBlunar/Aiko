@@ -2,6 +2,9 @@
 import hashlib
 import re
 
+from app.core.conversation.dated_garden_action import (
+    dated_request, prior_request, recorded_intention,
+)
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra import timephrase
 from app.core.world.home_actions_mixin import WATERING_KEY
@@ -43,7 +46,8 @@ def _location_question(question):
 
 def previous_garden_action(question: str) -> str:
     """Keep the particular past action out of the tools offered for its own status check."""
-    action, _ = _past_action(question)
+    dated = dated_request(question)
+    action, _ = _past_action(dated[1] if dated else question)
     return action
 
 
@@ -51,14 +55,17 @@ def garden_status(question, db, session=None, before=None):
     where = _location_question(question)
     if where:
         return last_attempt(db, session, before, spot=where["spot"] or "")
-    action, target = _past_action(question)
+    dated = dated_request(question)
+    action, target = _past_action(dated[1] if dated else question)
     if not action:
         return PracticalAnswer()
     guidance = ("They are checking an earlier action. Use its recorded outcome if available. "
                 "When a record establishes only the item's condition, leave the actor open.")
-    if action != "water_plant":
+    if action != "water_plant" and not dated:
         return PracticalAnswer(guidance)
     target = re.sub(r"^(?:the|our|your|my)\s+", "", target, flags=re.I)
+    if dated:
+        return _dated_status(db, session, before, dated, action, target)
     rows = db.execute_fetchall(
         """SELECT json_extract(i.state_json, '$.last_watered_at'),
                   json_extract(i.state_json, '$.last_watered_by'), i.id, i.slug
@@ -83,7 +90,34 @@ def garden_status(question, db, session=None, before=None):
     return PracticalAnswer(guidance)
 
 
-def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug=""):
+def _dated_status(db, session, before, dated, action, target):
+    verb = {"water_plant": "water", "harvest_plant": "harvest", "plant_seed": "plant"}[action]
+    unknown = "I can't verify what I did on that occasion."
+    source = prior_request(db, session, before, dated[0], verb, target)
+    line = ""
+    imagined = False
+    if source:
+        speech, imagined = recorded_intention(db, session, source, before, verb, target)
+        if action == "water_plant":
+            plants = db.execute_fetchall(
+                "SELECT i.id FROM world_exposed_items i LEFT JOIN world_locations l "
+                "ON l.id=i.location_id WHERE i.kind='plant' AND (i.location_id IS NULL "
+                "OR l.scene_id=(SELECT scene_id FROM world_state)) AND "
+                "(i.slug=? OR i.name=? COLLATE NOCASE) LIMIT 2",
+                (target.lower().replace(" ", "_"), target))
+            if len(plants) == 1:
+                attempt = last_attempt(db, session, before, item_id=plants[0][0], source_id=source)
+                line = attempt.reply
+        if not line and speech:
+            line = speech + " I can't confirm I finished."
+    line = line or unknown
+    if dated[2]:
+        line += (" I pictured a result, but I don't have a confirmed observation of it."
+                 if imagined else " I don't have a confirmed observation of what happened next.")
+    return GardenReceipt("They asked about a dated request. Keep its recorded extent.", line)
+
+
+def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug="", source_id=None):
     """Resolve the previous user turn against the live, exposed item and room."""
     if not session or not before or session.endswith(":noremember"):
         return PracticalAnswer()
@@ -98,12 +132,13 @@ def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug=
            LEFT JOIN world_locations l ON l.id = r.value ->> 'location'
            WHERE k.key=? AND r.value ->> 'message' = (
                SELECT id FROM messages WHERE session_id=? AND role='user' AND id < ?
+               AND (? IS NULL OR id=?)
                ORDER BY id DESC LIMIT 1)
            AND ((i.id IS NOT NULL AND (? IS NULL OR i.id=?)) OR r.value ->> 'slug'=?)
            AND (?='' OR l.slug=? OR l.name=? COLLATE NOCASE)
            AND (i.location_id IS NULL OR i.location_id IN
                 (SELECT id FROM world_locations WHERE scene_id=w.scene_id))
-           LIMIT 2""", (WATERING_KEY, session, before, item_id, item_id, slug,
+           LIMIT 2""", (WATERING_KEY, session, before, source_id, source_id, item_id, item_id, slug,
                         spot, spot.lower().replace(" ", "_"), spot))
     if len(rows) != 1:
         return PracticalAnswer()
@@ -135,7 +170,7 @@ def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug=
     purpose = f"I went {destination} to water the {subject}"
     reply = {
         "relocated": f"{purpose}, but it was somewhere else when I got there. I didn't water it.",
-        "watered": f"{purpose}, and I watered it.",
+        "watered": f"{purpose}, and I watered it." if place else f"I watered the {subject}.",
         "move_failed": f"I tried to water the {subject}, but I couldn't get there.",
         "unreachable": f"{purpose}. I couldn't confirm it was in reach, so I didn't water it.",
     }.get(step, "")

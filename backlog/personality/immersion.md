@@ -462,6 +462,19 @@ establish that she will spontaneously explain a choice correctly.
 
 ## IM17. Distinguish an intended action from a completed one
 
+**December 11, delayed recall.** In `python -m scripts.dated_room_replay`, the
+original exchange was three days old, outside the two-message window, and its
+database was reopened. Seeds 117 and 217 each compared eight ordinary turns
+with eight using the dated lookup. All eight guided turns at each seed
+delivered a reply without changing the room. They distinguished offers,
+decisions, an interrupted walk and successful watering. Picturing an effect
+never established seeing it. Another day's watering, duplicate requests and
+a different plant could not supply completion. Ordinary turns sometimes
+claimed an action or an observed effect, and three delivered no reply.
+The historical decision was fixed in each fixture. This checks later recall,
+not how often she decides to act. See the [overnight review](../reviews/aiko-overnight-2026-12-11.md)
+for the remaining evidence and generalization work.
+
 **Implemented pilot, 2026-12-09.** In IM15's fresh request, seed 71 watered once.
 Seed 91 described finishing with zero writes. Compare a declined action,
 inspection alone, a failed call, and a successful change using the same

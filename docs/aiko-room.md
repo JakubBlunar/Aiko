@@ -564,6 +564,16 @@ completed. A failed walk establishes no arrival. An unverified replacement
 with the earlier slug does not inherit the outcome. A new invitation leaves
 tools available.
 
+A standalone garden status question can also identify the day of the original
+request, for example “When I asked you yesterday, did you water the mint?”
+The lookup reads that local day in the same remembered chat. It requires a
+single matching request for that action and plant. An explicit offer or
+decision in the adjacent reply can establish an intention. Only a retained
+watering record tied to that request and the same exposed plant establishes
+how far the action went. A later watering doesn't settle the earlier question.
+Asking about the aftermath also leaves any observed effect open. This narrow
+form uses the existing direct answer path and never waters the plant again.
+
 When a chat tool call fails, the next model pass receives `{"ok": false, "error": "..."}`.
 The error describes the outcome, including any completed movement, so Aiko can
 choose a corrected call if a tool round remains or explain what happened.

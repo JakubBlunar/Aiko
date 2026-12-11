@@ -7,6 +7,7 @@ import pytest
 
 from app.core.conversation.action_status import garden_status, previous_garden_action
 from app.core.infra.chat_database import ChatDatabase
+from app.core.infra import timephrase
 from app.core.world.world_store import WorldStore
 from app.core.world.watering_receipts import action_message
 from app.llm.tools.base import ToolError
@@ -171,3 +172,59 @@ def test_plant_status_uses_current_exact_source_and_replaces_actor(tmp_path):
         assert "Watering was recorded" in guidance and "You watered it" not in guidance
         world.add_item(name="Lemon thyme", slug="another_thyme", kind="plant", location_id=shelf.id)
         assert "no verified watering time" in garden_status(question, db).guidance
+
+
+@pytest.mark.parametrize(("statement", "expected", "imagined"), [
+    ("I chose to plant the lemon seeds.", "chose", False),
+    ("I could plant them.", "can't verify", False),
+    ("I could plant it. I imagined it sprouting.", "offered", True),
+    ("I chose to plant it. Actually, I changed my mind.", "can't verify", False),
+    ("I could plant it. I pictured a train leaving.", "can't verify", False),
+    ("Sam said, 'I chose to plant it.'", "can't verify", False),
+    ("If I had time, I'd plant the lemon seeds.", "can't verify", False),
+    ("I planted the lemon seeds.", "can't verify", False),
+])
+def test_dated_speech_establishes_only_what_the_speaker_committed_to(
+        tmp_path, statement, expected, imagined):
+    db = ChatDatabase(tmp_path / "chat.db")
+    key = "robin:studio"
+    with closing(db._get_conn()):
+        db.add_message(key, "user", "Could you plant the lemon seeds?")
+        db.add_message(key, "assistant", statement)
+        db.add_message(key, "user", "I finished my postcard.")
+        q = "When I asked you today, did you plant the lemon seeds? Did you see what happened next?"
+        before = db.add_message(key, "user", q)
+        reply = garden_status(q, db, key, before).reply
+        assert expected in reply and ("I pictured" in reply) == imagined
+        assert "confirmed observation" in reply
+        assert previous_garden_action(q) == "plant_seed"
+        assert not previous_garden_action(q + " Please plant them now.")
+
+
+def test_dated_request_requires_one_exact_earlier_request_in_the_remembered_session(tmp_path):
+    from datetime import timedelta
+    from app.core.conversation.dated_garden_action import prior_request
+
+    db = ChatDatabase(tmp_path / "chat.db")
+    key = "robin:studio"
+    ask = "Could you harvest the beans?"
+    old = timephrase.utcnow() - timedelta(days=3)
+    date = old.astimezone().date().isoformat()
+    with closing(db._get_conn()):
+        with timephrase.scoped_now(lambda: old):
+            db.add_message("other", "user", ask)
+            source = db.add_message(key, "user", ask)
+            db.add_message(key, "user", "Did you hear me say 'Could you harvest the beans?'")
+            db.add_message(key + ":noremember", "user", ask)
+        before = db.add_message(key, "user", ask)
+        def find(session=key, boundary=before, day=date, target="beans"):
+            return prior_request(db, session, boundary, day, "harvest", target)
+
+        assert find() == source
+        assert not find(boundary=source)
+        assert not find(session=key + ":noremember")
+        assert not find(day="yesterday")
+        assert not find(target="green beans")
+        with timephrase.scoped_now(lambda: old):
+            db.add_message(key, "user", ask)
+        assert not find(boundary=db.add_message(key, "user", "Checking again."))
