@@ -600,6 +600,16 @@ or recognize a worry without assuming what the person applied for, won
 or was offered. The broader celebration guidance leaves the work involved
 and what comes next open unless the person supplies those details.
 
+When a later sentence announces an event is on or has been approved, the
+ordinary reply reader can focus on the announcement and any action the speaker
+reports after it. An explicit change of subject can leave the earlier detail
+out of that reading. A reference back can keep it available. Aiko chooses
+which part to react to, with a whole sentence from the update as evidence.
+For a bare announcement, a grounded part of her response or the literal status
+can carry the reply when a draft imagines a scene. If the speaker reports their
+own action, Aiko can refer to it in the second person. This uses the existing
+turn reader and requires no recall search.
+
 For a celebration the same call can privately notice a concrete detail from
 the speaker and draft two short reactions. Aiko decides whether to say
 anything about it. The private observation supplies no evidence, earns no

@@ -133,6 +133,28 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         if len(evidence) == 1 and not pair and candidate.get("basis", "reported") == "reported":
             source = next(row for row in rows if row.id == admission.source_message_id)
             report = source.content.strip()
+            from app.core.conversation.adjacent_news import adjacent_status, bare_status_text
+            from app.core.infra import timephrase
+
+            update = adjacent_status(report)
+            cited = _literal(evidence[0]["quote"])
+            words = update if bare_status_text(update) and cited in _literal(update) else report
+            if (update and len(words) <= 350 and len(cited.split()) >= 2
+                    and not timephrase.has_relative_deictic(words)
+                    and (cited in _literal(update) or _literal(update) in cited
+                         or re.search(r"\b(?:while|simultaneously|at the same time)\b",
+                                      candidate["content"], re.I))):
+                # The speech act is witnessed. Preserve the context and avoid turning
+                # an event announcement into an observation about its organizer or audience.
+                candidate = {**candidate, "content": f'{user_name} said, “{words}”',
+                             "kind": "event", "temporal_type": "past_event",
+                             "supersedes_memory_id": None,
+                             "evidence": [{"message_id": source.id, "quote": words}]}
+                return candidate, admit_memory(
+                    candidate, rows, session_key=session_key, writer=writer,
+                    proposal_message_id=proposal_message_id, context_rows=context_rows,
+                    lookup_turn=lookup_turn,
+                )
             spans = item_action(report)
             if spans and report[slice(*spans["item"])] in evidence[0]["quote"]:
                 content = (f'{user_name} said: "{report}"' if "myself" in report

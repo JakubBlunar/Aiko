@@ -1,7 +1,28 @@
 """Support for a result is distinct from support for the steps around it."""
 import pytest
 
-from app.core.conversation.result_news import news_line, stated_plan
+from app.core.conversation.result_news import announcement_reaction, news_line, stated_plan
+
+
+@pytest.mark.parametrize(("draft", "other", "expected"), [
+    ("That's wonderful! You must be in the audience.", "Your voice sounds lovely.",
+     "That's wonderful!"),
+    ("You must be listening.", "Oh, nice!", "Oh, nice!"),
+    ("How do you feel about that?", "Are you listening?", "How do you feel about that?"),
+    ("We should join them.", "Proud of your commitment.", "The reading is on!"),
+    ("So glad the reading is on!", "We can hear it.", "So glad the reading is on!"),
+])
+def test_bare_announcement_can_keep_an_authored_reaction_without_a_scene(draft, other, expected):
+    update = "Separately, the reading is on!"
+    assert announcement_reaction({"reply": draft, "alternative": other}, [], update) == expected
+
+
+def test_explicit_connection_can_be_reacted_to_in_the_persons_own_terms():
+    update = "The exhibit is confirmed! I just framed that sketch for my first show."
+    drafts = {"reply": "I love that you just framed that sketch for your first show!",
+              "alternative": "Your opening speech was great."}
+    assert announcement_reaction(drafts, [], update) == (
+        "I love that you just framed that sketch for your first show!")
 
 
 @pytest.mark.parametrize(("draft", "report", "keep"), [

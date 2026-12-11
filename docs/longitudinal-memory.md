@@ -17,6 +17,13 @@ including when they credit someone else or agree to use a suggestion.
 When someone chooses to leave an item unnamed, their own words supply any
 reason recorded with that choice. A comparison can be remembered on its own.
 
+A short user report can contain an announcement alongside another detail.
+When an ordinary extracted note cites the later update, the writer can retain
+the speaker's words with their message receipt. A citation confined to a bare
+announcement needs only that sentence. A reported action can keep its context,
+including what “that” referred to. This keeps who participated, and when,
+at the level of detail the speaker supplied.
+
 ## Topic evidence profiles
 
 `topic_evidence_profile` is a bounded read model over current eligible topic members.

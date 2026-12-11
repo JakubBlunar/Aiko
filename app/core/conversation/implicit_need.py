@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 log = logging.getLogger("app.implicit_need")
@@ -230,7 +231,7 @@ def _asserted_matches(pattern: re.Pattern[str], text: str) -> list[re.Match[str]
     return matches
 
 
-def unquoted_text(user_text: str, *, replacement: str = " ") -> str:
+def unquoted_text(user_text: str, *, replacement: str | Callable[[re.Match], str] = " ") -> str:
     text = re.sub(r"(?m)^[ \t]*>[^\n]*", replacement, user_text or "")
     text = text.translate(str.maketrans("“”‘’", "\"\"''"))
     return _QUOTED.sub(replacement, text).strip()

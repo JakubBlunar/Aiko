@@ -2670,6 +2670,20 @@ question for further review is whether Aiko joins two separate developments,
 such as treating a choir announcement as music Mira is already listening to.
 The SQLite rows for that turn retained the station-chime comparison.
 
+**December 11, adjacent news.** Before the change Aiko asked if Mira was
+humming along with the choir and what colors she'd tried at a workshop whose
+approval had just been announced. With local Qwen 9B, seeds 91 and 191 each
+ran six fictional turns through the normal reply and memory extractor
+(`python -m scripts.naming_credit_replay --updates --extract --seed 91`).
+All six announcement-only replies across both seeds left participation open.
+In four listening controls Aiko acknowledged the two-note call Mira said
+she was hearing. Of two printing controls, one welcomed the news and one
+mentioned the comet she had printed. The saved notes contained the comparison,
+announcement or reported action, and the worker sometimes saved nothing.
+Short acknowledgements and literal echoes recur. Keep ordinary-use phrasing
+open for observation, especially when a real connection deserves a more
+personal reaction.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later

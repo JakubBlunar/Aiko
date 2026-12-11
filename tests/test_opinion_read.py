@@ -868,6 +868,63 @@ def test_change_news_keeps_the_reported_option_and_its_qualifier():
         assert history[1] in client.messages and history[2] not in client.messages
 
 
+@pytest.mark.parametrize("news", [
+    "I found my skates. Separately, the match is on!",
+    "The scraps look like feathers. The exhibit got the go-ahead!",
+    "The scraps look like feathers. The exhibit got the go-ahead! I used those scraps in it.",
+])
+def test_adjacent_news_leaves_the_connection_to_the_speakers_account(news):
+    from app.core.conversation.clarification_reply import (
+        CHANGE_NEWS_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    assert ordinary_reply_guidance(news) == CHANGE_NEWS_GUIDANCE
+
+
+@pytest.mark.parametrize("text", [
+    "The ferry is on.", "I saw the blue switch. The light is on the wall.",
+    "Only if the field is dry. The match is on!",
+    "She wrote, “The switch works. Anyway, the match is on!”",
+    "The match is on. Anyway, can you help me pack?",
+    "The match is on. Anyway, please translate this line.",
+])
+def test_news_guidance_needs_two_updates_and_yields_to_requests(text):
+    from app.core.conversation.clarification_reply import (
+        CHANGE_NEWS_GUIDANCE, ordinary_reply_guidance,
+    )
+
+    assert ordinary_reply_guidance(text) != CHANGE_NEWS_GUIDANCE
+
+
+@pytest.mark.parametrize(("update", "back_reference"), [
+    ("Separately, the match is on!", False),
+    ("Separately, the match is on! I wore those skates.", True),
+    ("Separately, the match is on! My skates passed inspection.", True),
+])
+def test_clear_topic_change_can_still_refer_back(update, back_reference):
+    from app.core.conversation.adjacent_news import news_background
+
+    earlier = "I picked up my skates."
+    assert bool(news_background(earlier + " " + update, update)) == back_reference
+
+
+def test_adjacent_status_preserves_quoted_names_and_keeps_the_citation_with_the_update():
+    from app.core.conversation.adjacent_news import adjacent_status
+    from app.core.conversation.clarification_reply import CHANGE_NEWS_GUIDANCE
+
+    earlier = 'We called the flower “Red Sky”.'
+    update = 'The “Sky” exhibition is confirmed! I just framed that flower for it.'
+    report = earlier + " " + update
+    assert adjacent_status(report) == update
+    history = [{"role": "system", "content": CHANGE_NEWS_GUIDANCE},
+               {"role": "user", "content": report}]
+    for quote, accepted in [(earlier, False), (update.split("! ")[1], True)]:
+        client = Client({"quote": quote, "reply": "I love that the flower made it in."}, "stop")
+        reply = read_opinion(client, history, CHANGE_NEWS_GUIDANCE, model="fake", options={},
+                             stop_event=Event())
+        assert bool(reply) is accepted
+
+
 def test_invited_ritual_view_can_welcome_a_stated_option():
     from app.core.conversation.routine_continuity import RITUAL_VIEW_GUIDANCE
     from scripts.routine_continuity_cases import ENDS, SLEEP, VIEW

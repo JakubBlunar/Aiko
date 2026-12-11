@@ -84,7 +84,10 @@ from app.core.conversation.taste_development import (
 from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
 )
-from app.core.conversation.result_news import news_line, stated_plan
+from app.core.conversation.adjacent_news import (
+    adjacent_status, bare_status_text, news_background, reported_action,
+)
+from app.core.conversation.result_news import announcement_reaction, news_line, stated_plan
 from app.core.services.history_metadata import strip_history_age_prefix
 from app.core.services.response_text_service import strip_all_meta_tags, strip_all_reaction_tags
 
@@ -716,9 +719,25 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # Earlier interests can identify an option they raised. Relief alone needn't revive one.
         context_turns = ([m for m in context_turns if m["role"] == "user"][-1:]
                          if NEW_OPTION_ENDING.search(report) else [])
-        latest = (f"Their news: {json.dumps(report)}\n"
-                  "If they take no further action, what is still worth welcoming? "
-                  "Respond to that detail in one short sentence.")
+        if update_news := adjacent_status(report):
+            background = news_background(report, update_news)
+            latest = (f"New update: {json.dumps(update_news)}\n"
+                      "They are telling you the status of an event. What does the news itself "
+                      "mean to you? Only their own report of taking part puts them there.")
+            if background:
+                latest = f"Earlier detail: {json.dumps(background)}\n" + latest
+            report = update_news
+            if detail := reported_action(report) or bare_status_text(report):
+                latest += f"\nTheir detail, addressed to them: {json.dumps(detail)}"
+                contract = ('Return {"quote":"one whole sentence copied from New update",'
+                            '"reply":"a short personal reaction you would actually say",'
+                            '"alternative":"another short reaction"}. '
+                            'You can use the addressed detail word for word, or simply react. '
+                            'Keep the circumstances as they described them.')
+        else:
+            latest = (f"Their news: {json.dumps(report)}\n"
+                      "If they take no further action, what is still worth welcoming? "
+                      "Respond to that detail in one short sentence.")
     if guidance == RITUAL_VIEW_GUIDANCE:
         previous = sources[-2] if len(sources) >= 2 else ""
         prior = strip_history_age_prefix(previous) if isinstance(previous, str) else ""
@@ -990,6 +1009,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == CHANGE_NEWS_GUIDANCE and update_news:
+        reply = announcement_reaction(result, turns[:-1], report)
     if guidance == RESULT_NEWS_GUIDANCE:
         # A model can copy a JSON field description instead of drafting a
         # reaction. Never let a fresher opening make that placeholder win.

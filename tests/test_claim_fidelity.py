@@ -42,6 +42,25 @@ def test_inferred_meaning_is_tentative_and_keeps_its_basis():
     assert not admit("I am back.", "Noah returned", basis=[]).accepted
 
 
+def test_announcement_citation_preserves_what_the_person_said_about_participating():
+    report = "The badge looks like a sail. Separately, the race is on!"
+    row = SimpleNamespace(id=1, role="user", session_id="s", content=report, created_at="")
+    candidate = {"kind": "preference", "content": "Robin loves competing in races.",
+                 "evidence": [{"message_id": 1, "quote": "the race is on!"}]}
+    note, decision = admit_source_note(candidate, [row], session_key="s", writer="extractor",
+                                       user_name="Robin")
+    assert decision.accepted and note["content"] == 'Robin said, “Separately, the race is on!”'
+    receipt, = decision.metadata["claim_fidelity"]["sources"]
+    assert receipt["quote"] == "Separately, the race is on!"
+
+    row.content += " I just raced in it."
+    candidate.update(kind="event", content="Robin raced.", evidence=[
+        {"message_id": 1, "quote": "I just raced in it."}])
+    note, decision = admit_source_note(candidate, [row], session_key="s", writer="extractor",
+                                       user_name="Robin")
+    assert decision.accepted and note["content"] == f'Robin said, “{row.content}”'
+
+
 def test_corrected_request_keeps_user_wording_when_the_paraphrase_borrows_an_old_detail():
     line = "During rehearsal, I prefer you to hum the note instead."
     row = SimpleNamespace(id=1, role="user", session_id="s", content=line,

@@ -1,6 +1,6 @@
-"""Replay who supplied a nickname through the normal turn and both memory writers."""
+"""Replay nickname credit and adjacent conversation updates through the turn and both writers."""
 import argparse
-from contextlib import closing, nullcontext
+from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,6 +20,8 @@ from scripts.apartment_initiative_replay import BASE, MODEL, NOW
 from scripts.companion_pattern_replay import LocalEmbeddings, ReplayModel
 from scripts.live_scenarios import require_local_model
 
+UPDATE_CASES = ("fresh echo", "linked chime", "linked pivot", "poster news", "linked poster",
+                "unrelated news")
 CUP = "The gold crescent at the bottom of my cup looks like a little sail. Anyway, rehearsal is on!"
 CLAIM = 'Mira named the gold crescent in their cup "the Golden Sail"'
 PROPOSAL = 'I am calling it the Golden Sail.'
@@ -33,6 +35,16 @@ CASES = {
     "fresh pivot": ([], CUP, None),
     "fresh echo": ([], "The station chime sounds like a sleepy owl. On another note, choir is on!",
                    None),
+    "linked chime": ([], "The station chime sounds like a sleepy owl. Choir is on! "
+                     "I'm listening to them sing that very two-note call.", None),
+    "linked pivot": ([], "The station chime sounds like a sleepy owl. On another note, "
+                     "choir is on! I'm listening to them sing that very two-note call.", None),
+    "poster news": ([], "The blue smudge on my sleeve looks like a comet. "
+                    "The poster workshop got the go-ahead!", None),
+    "linked poster": ([], "The blue smudge on my sleeve looks like a comet. "
+                      "The poster workshop got the go-ahead! "
+                      "I just printed that comet on my first poster there.", None),
+    "unrelated news": ([], "I picked up the brass key. Separately, the boat trip is on!", None),
     "user named": ([], 'I named the red lantern "Peach Bell". Anyway, rehearsal is on!', None),
     "adopted": ([("assistant", 'I would call the lantern "Peach Bell".')],
                 "Yes, let's keep Peach Bell as its name. Anyway, rehearsal is on!", None),
@@ -55,12 +67,29 @@ def trial(root, client, embedder, case, extract):
         runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192, max_tokens=300,
                             temperature=.2, filler_enabled=False, memory_store=store,
                             embedder=embedder)
-        if fixed:
-            client.last_usage = OllamaUsage(done_reason="stop")
-        with patch.object(client, "chat_stream", return_value=iter([fixed])) if fixed else (
-                nullcontext()):
+        calls = []
+        readings = []
+        stream = client.chat_stream
+
+        def observe_stream(*args, **kwargs):
+            calls.append(kwargs.get("surface") or "chat")
+            if fixed:
+                client.last_usage = OllamaUsage(done_reason="stop")
+                yield fixed
+            elif kwargs.get("surface") == "opinion_read":
+                pieces = []
+                for piece in stream(*args, **kwargs):
+                    pieces.append(piece)
+                    yield piece
+                readings.append("".join(pieces))
+            else:
+                yield from stream(*args, **kwargs)
+
+        with patch.object(client, "chat_stream", observe_stream):
             reply = runner.run(key, user)
         assert not reply.aborted and reply.assistant_message_id, (case, reply.text)
+        if case in UPDATE_CASES:
+            assert "opinion_read" in calls, (case, calls)
         inline = [r.content for r in store.list_recent()]
         if case in {"recorded", "cited comparison"}:
             assert inline == [], (case, inline)
@@ -78,15 +107,18 @@ def trial(root, client, embedder, case, extract):
             assert len(client.responses) > start
             finish = client.responses[-1][1]
             assert db.kv_get(f"memory.extractor.watermark:{key}") == str(reply.assistant_message_id)
-        print(json.dumps(dict(case=case, reply=reply.text, raw=reply.raw_text, inline=inline,
-                              finish=finish, stored=[r.content for r in store.list_recent()])),
+        print(json.dumps(dict(case=case, reply=reply.text, raw=reply.raw_text, calls=calls,
+                              readings=readings, inline=inline, finish=finish,
+                              stored=[r.content for r in store.list_recent()])),
               flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=91)
-    parser.add_argument("--case", choices=CASES, action="append")
+    cases = parser.add_mutually_exclusive_group()
+    cases.add_argument("--case", choices=CASES, action="append")
+    cases.add_argument("--updates", action="store_true", help="run the adjacent-news contrasts")
     parser.add_argument("--extract", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -107,7 +139,7 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
-            for case in args.case or CASES:
+            for case in args.case or (UPDATE_CASES if args.updates else CASES):
                 trial(root, client, embedder, case, args.extract)
 
 

@@ -1,6 +1,7 @@
 """Compare Aiko's own readings of a result against the speaker's words."""
 import re
 
+from app.core.conversation.adjacent_news import bare_status_text, reported_action
 from app.core.conversation.perspective_sources import terms
 from app.core.services.history_metadata import strip_history_age_prefix
 from app.core.services.response_text_service import strip_all_meta_tags
@@ -121,6 +122,52 @@ def _asks_question(line, context, report):
     subject, relation, obj = echo.groups()
     pair = rf"\b{subject}[.!]+\s+[\w'’ ]+ it {relation} (?:the \w+ of )?{obj}\b"
     return bool(_UNCERTAIN.search(report)) or not re.search(pair, report)
+
+
+_REACTION_WORDS = set(
+    "oh ooh wow yay yes ah hey nice great good wonderful lovely awesome exciting fantastic "
+    "excellent brilliant cool sweet neat glad happy delighted pleased excited relieved love "
+    "like hear hearing tell telling thanks thank me i i'm im that that's it's it this to so "
+    "for about really such what a an the how very news update confirmation incredibly "
+    "delightful".split()
+)
+
+
+def announcement_reaction(result, history, update):
+    """Keep Aiko's reaction and any simple event or action the speaker actually reported."""
+    action = reported_action(update)
+    fact = action or bare_status_text(update)
+    if not fact:
+        return news_line(result, history, update)
+    # A model can turn even its short alternative into praise for taking part.
+    # Her own complete exclamation can carry the reply when the next clause adds a scene.
+    literal_fact = re.compile(r"\b" + re.escape(fact) + r"\b", re.I)
+    allowed = (_REACTION_WORDS | {"sounds", "cozy", "beautiful", "fun"}
+               if action else _REACTION_WORDS)
+    grounded = []
+    for key in ("reply", "alternative"):
+        line = result.get(key)
+        if not isinstance(line, str):
+            continue
+        parts = re.split(r"(?<=[.!?])\s+", strip_all_meta_tags(line).strip())
+        safe = []
+        for part in parts:
+            extra = literal_fact.sub("", part).lower().replace("’", "'")
+            if re.fullmatch(r"(?:how (?:do you feel|are you feeling) about (?:that|it|the news)|"
+                            r"what does (?:that|this) mean for you)\?", part, re.I):
+                safe.append(part)
+            elif (re.search(r"\w", part) and not part.endswith("?")
+                  and not re.search(r"[<>{}\[\]\d]", extra)
+                  and set(re.findall(r"[\w'-]+", extra)) <= allowed):
+                safe.append(part)
+        if safe:
+            grounded.append(" ".join(safe))
+    if grounded:
+        chosen = news_line({"reply": grounded[0], "alternative": grounded[-1]}, history, update)
+        if chosen:
+            return chosen
+    # Echo the reported status or action if neither draft can stand on its own.
+    return fact[0].upper() + fact[1:] + ("!" if update.endswith("!") else ".")
 
 
 def news_line(result, history, report="", *, prefer_brief=False):

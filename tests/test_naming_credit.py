@@ -5,7 +5,7 @@ import pytest
 
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.naming_credit import naming_label
-from app.core.conversation.clarification_reply import ordinary_reply_guidance
+from app.core.conversation.clarification_reply import CHANGE_NEWS_GUIDANCE, ordinary_reply_guidance
 
 
 def propose(source, claim, writer, *, quote=None, other_role="assistant"):
@@ -79,7 +79,7 @@ def test_non_naming_notes_keep_their_ordinary_admission(ordinary):
 
 def test_pivot_guidance_leaves_actual_questions_available():
     note = ordinary_reply_guidance("The drum sounded like a bee. On another note, the gig is on!")
-    assert "new development" in note
+    assert note == CHANGE_NEWS_GUIDANCE
     assert "leave it unnamed" in ordinary_reply_guidance(
         "Let's keep the piece untitled. Anyway, the show is on!")
     assert "leave it unnamed" not in ordinary_reply_guidance(
