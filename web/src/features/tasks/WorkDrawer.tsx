@@ -9,6 +9,7 @@ import { taskOutcomeLabel } from "./taskOutcome";
 
 function stateLabel(task: TaskSnapshot) {
   if (TERMINAL_TASK_STATUSES.has(task.status)) return taskOutcomeLabel(task);
+  if (task.phase === "waiting_capability") return "Waiting for capability";
   if (task.phase === "budget_exhausted") return "Allowance reached";
   if (task.phase === "user_pause") return "Paused by you";
   if (task.phase === "waiting_child") return "Operation in progress";
@@ -30,6 +31,16 @@ export function WorkUsage({ work }: { work: NonNullable<TaskSnapshot["work"]> })
               {" "}{work.context_budget.answer_reserved} answer + {work.context_budget.reasoning_reserved} reasoning tokens reserved, with {work.context_budget.safety_reserved} safety headroom.
             </p>}
   </details>;
+}
+
+function WorkProgress({ task }: { task: TaskSnapshot }) {
+  if (task.missing_capability) return <p className="text-xs text-amber-200">
+    Waiting for {task.missing_capability} to become available.
+  </p>;
+  if (task.progress_stalled && task.heartbeat_at) return <p className="text-xs text-amber-200">
+    No progress since <time dateTime={task.heartbeat_at}>{new Date(task.heartbeat_at).toLocaleString()}</time>.
+  </p>;
+  return null;
 }
 
 const allowanceFields = [
@@ -151,12 +162,13 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
           {task.work && <span className="text-ink-100/60">{task.work.profile}</span>}</div>
         <h3 className="break-words text-sm font-medium">{task.work?.contract.objective || task.title}</h3>
         {task.last_message && <p className="text-xs text-ink-100/60">{task.last_message}</p>}
+        <WorkProgress task={task} />
         {!finished && task.work && <WorkAllowance work={task.work} />}
         {task.work?.plan?.length ? <details><summary className="cursor-pointer text-xs text-ink-100/70">Plan · {task.work.plan.length} steps</summary>
           <ol className="mt-2 max-h-36 list-decimal space-y-1 overflow-y-auto pl-5 text-xs">{task.work.plan.map((item, i) => <li key={i}>{item}</li>)}</ol>
         </details> : null}
         {!finished && <div className="flex flex-wrap gap-2">
-          {task.work && (task.status === "paused" ? <button type="button"
+          {task.work && !task.missing_capability && (task.status === "paused" ? <button type="button"
             disabled={work.busy || (task.phase === "budget_exhausted" && task.work.continuation_allowance === null)}
             onClick={() => void work.act(() => api.controlWork(task.id, "resume"))}
             className="rounded border border-white/20 px-3 py-1 text-xs disabled:opacity-50">{task.phase === "budget_exhausted" ? continueLabel(task.work.continuation_allowance) : "Resume"}</button>
@@ -189,6 +201,7 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
               <div className="text-xs text-ink-100/50">#{child.id} · {stateLabel(child)}</div><div className="mt-1 break-words text-sm">{child.title}</div>
               {child.last_message && <p className="mt-1 text-xs text-ink-100/60">{child.last_message}</p>}
             </button>
+            <WorkProgress task={child} />
             {step === child.id && <div className="mt-3 border-t border-white/10 pt-3"><WorkResultView key={`${child.id}:${child.status}`} taskId={child.id} /></div>}
           </section>)}
         </div>}

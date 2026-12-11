@@ -176,6 +176,40 @@ READ = {"action": "read_source", "args": {"path": "first"}}
 PARTIAL = {"action": "finish", "outcome": "partial", "findings": "Saved what I found."}
 
 
+def test_work_detail_tracks_missing_skill_and_heartbeat(work):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.web.rest.work_routes import register_work_routes
+
+    store, events, orch, registry = work
+    skills = WorkflowSkillRegistry()
+    orch.register_handler(GoalWorkflowHandler(
+        orchestrator=orch, skill_registry=skills, worker_client_provider=lambda: None,
+    ))
+    state = {"harness_version": 1, "pending": {"skill": "read_source"}}
+    root = store.create(user_id="u", handler_name="goal_workflow", title="Review notes",
+                        args={}, state=state)
+    app = FastAPI()
+    session = SimpleNamespace(user_id="u", tasks=SimpleNamespace(
+        store=store, event_store=events, orchestrator=orch,
+    ))
+    register_work_routes(app, session)
+    with TestClient(app) as client:
+        url = f"/api/tasks/{root}/work"
+        assert not client.get(url).json()["task"]["progress_stalled"]
+        conn = store._db._get_conn()
+        with conn:
+            conn.execute("UPDATE tasks SET heartbeat_at=? WHERE id=?",
+                         ("2000-01-01T10:00:00+00:00", root))
+        assert client.get(url).json()["task"]["progress_stalled"]
+        store.runtime_transition(root, status="paused", phase="waiting_capability", state=state)
+        paused = client.get(url).json()["task"]
+        assert paused["missing_capability"] == "read_source" and not paused["progress_stalled"]
+        assert client.post(url + "/control", json={"action": "resume"}).status_code == 409
+        skills.register(registry.get("read_source"))
+        assert client.get(url).json()["task"]["missing_capability"] is None
+
+
 def test_budget_resume_preserves_totals_and_reuses_child_after_restart(work):
     from app.core.tasks.recovery import recover_interrupted_tasks
 

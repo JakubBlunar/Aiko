@@ -159,6 +159,13 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
         thread.start()
         return state
 
+    def missing_pending_skill(self, state: dict) -> str | None:
+        pending = state.get("pending") or {}
+        skill = pending.get("skill")
+        if skill and not pending.get("child_id") and self._skills.get(skill) is None:
+            return skill
+        return None
+
     def ready_to_resume(self, state: dict) -> bool:
         if time.time() > state.get("expires_at", 0):
             return True
@@ -170,7 +177,7 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
         if pending.get("child_id"):
             child = self._orchestrator.get(pending["child_id"])
             return child is None or child.status not in {"running", "awaiting_input", "paused"}
-        return self._skills.get(pending["skill"]) is not None
+        return self.missing_pending_skill(state) is None
 
     def _message(
         self, task_id: int, text: str, *, kind="update", profile="general", evidence_ids=None

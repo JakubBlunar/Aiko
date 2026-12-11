@@ -52,11 +52,20 @@ def register_work_routes(app, session) -> None:
         row = owned(task_id, root=True)
         store, events = session.tasks.store, session.tasks.event_store
         messages = events.latest_work_messages(task_id, before=before, limit=100) if events else []
+        orchestrator = session.tasks.orchestrator
+
+        def detail_snapshot(record):
+            snapshot = task_snapshot(record)
+            if orchestrator is not None:
+                snapshot["progress_stalled"] = orchestrator.heartbeat.progress_stalled(record)
+                snapshot["missing_capability"] = orchestrator.missing_work_capability(record)
+            return snapshot
+
         children = []
         for child in store.list_children(task_id):
             if child.user_id != row.user_id or not child.visible_to_user:
                 continue
-            brief = task_snapshot(child)
+            brief = detail_snapshot(child)
             brief["args"] = {}
             brief["result"] = (
                 {"summary": str((child.result or {}).get("summary") or "")[:500]}
@@ -65,7 +74,7 @@ def register_work_routes(app, session) -> None:
             )
             children.append(brief)
         return {
-            "task": task_snapshot(row),
+            "task": detail_snapshot(row),
             "children": children,
             "messages": [asdict(event) for event in messages],
             "oldest_event_id": messages[0].id if messages else None,

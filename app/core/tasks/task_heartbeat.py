@@ -260,6 +260,12 @@ class HeartbeatChecker:
 
     # ── helpers ──────────────────────────────────────────────────────
 
+    def progress_stalled(self, row) -> bool:
+        if row.status != "running":
+            return False
+        elapsed = self._approx_stalled_ms(row.heartbeat_at)
+        return elapsed is not None and elapsed > self._stalled_seconds * 1000
+
     @staticmethod
     def _approx_stalled_ms(heartbeat_at: str | None) -> int | None:
         """Approx ms since ``heartbeat_at``. Returns None on parse error."""

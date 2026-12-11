@@ -743,6 +743,8 @@ export interface TaskInputRequest {
 }
 
 export interface TaskSnapshot {
+  progress_stalled?: boolean;
+  missing_capability?: string | null;
   objective_outcome?: {
     version: 1; state: string; verified: boolean; label: string;
   };

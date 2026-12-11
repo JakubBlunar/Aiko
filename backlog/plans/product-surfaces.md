@@ -1019,7 +1019,7 @@ outcome state, not on `status === "failed"` alone.
 
 ## WK6. Say when a job is stalled or missing a capability
 
-**Status: Open.**
+**Closed December 11, 2026.** Work detail shows overdue heartbeats and the unavailable skill. Manual resume checks its current availability.
 
 **What exists.** Stale heartbeats are logged; the default action is warn.
 `heartbeat_at` is on the snapshot and unused in the UI. A missing skill

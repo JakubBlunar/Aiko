@@ -266,6 +266,8 @@ Desktop has a keyboard-accessible shared resize separator when docked.
 The drawer has work history, the current plan and state, Conversation / Steps /
 Result views, pause/resume/cancel, lazy paged source results and approval answers.
 History always includes active roots, even when newer completed jobs fill a page.
+A running job or step shows its last heartbeat when it exceeds the configured stall
+threshold. A job waiting for a skill names it and offers Resume once it is available.
 The chat strip and Work count also keep the latest root that needs review until
 its details are opened or its chip is dismissed. Its saved result remains in Work history.
 Messages can **ask about work** (a bounded, read-only discussion) or **guide the

@@ -83,6 +83,14 @@ class TaskRuntimeMixin:
             return ok
         return self.suspend_work(task_id, phase="user_pause")
 
+    def missing_work_capability(self, row) -> str | None:
+        if row.status != "paused" or row.phase != "waiting_capability":
+            return None
+        handler = self.handler_for(row.handler_name)
+        if handler is None:
+            return row.handler_name
+        return handler.missing_pending_skill(row.state)
+
     def resume_work(self, task_id: int, *, automatic: bool = False) -> bool:
         with self._lock:
             row = self._store.get(task_id)
@@ -94,6 +102,8 @@ class TaskRuntimeMixin:
                 return False
             handler = self.handler_for(row.handler_name)
             if handler is None or (automatic and not handler.ready_to_resume(row.state)):
+                return False
+            if not automatic and self.missing_work_capability(row):
                 return False
             state = deepcopy(row.state)
             state["active_seconds"] += state.pop("active_reserved", 0)
