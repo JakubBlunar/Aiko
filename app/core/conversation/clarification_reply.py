@@ -82,9 +82,33 @@ _IDENTIFY_SHARED = re.compile(
     r"(?:what|which)\b[^.?!]{0,60}? (?:(?:did|have|were) (?:you and i|i and you|"
     rf"we\b[^.?!]* together)|(?:one|thing|it|that) (?:that )?{_RELATIVE_SHARED})\b", re.I,
 )
+_PARTNER = re.compile(
+    r"(?:was (?:it|that) you (?:that )?i (?P<first>[^.?!]+?) with|"
+    r"were you the one (?:who|that) (?P<second>[^.?!]+?) with me)[?]?", re.I,
+)
+
+
+def partner_subject(text):
+    question = _RECALL_LEAD.sub("", unquoted_text(text), count=1)
+    match = _PARTNER.fullmatch(question)
+    if not match:
+        return None
+    # Ignore the leading action verb. The same action can involve another object.
+    return terms((match["first"] or match["second"]).partition(" ")[2])
+
+
+def names_partner(source, subject):
+    if not isinstance(source, str) or (subject and not subject & terms(source)):
+        return False
+    # Quoting "we" back to someone can sound like confirmation that Aiko was there.
+    return bool(re.search(
+        r"\b(?:[A-Z][\w'-]+ and I|I and [A-Z][\w'-]+|[Yy]ou and me|"
+        r"with (?:you|[A-Z][\w'-]+)|[A-Z][\w'-]+ (?:who )?\w+ with me)\b", source))
+
+
 _CHECK_SHARED = re.compile(
     r"(?:(?:did|have) (?:you and i|i and you|we (?:ever|actually|end up|get around to)|"
-    r"we\b[^.?!]* together)|was (?:it|that) you (?:that )?i\b[^.?!]* with|"
+    r"we\b[^.?!]* together)|"
     rf"was (?:it|that|this) the one (?:that )?{_RELATIVE_SHARED}|"
     r"(?:if|whether) we (?:ever|actually|ended up|got around to))\b", re.I,
 )
@@ -100,7 +124,7 @@ def _shared_past_guidance(report):
         return ""
     if _IDENTIFY_SHARED.match(question):
         return SHARED_PAST_GUIDANCE
-    if _CHECK_SHARED.match(question):
+    if _CHECK_SHARED.match(question) or _PARTNER.fullmatch(question):
         return SHARED_CHECK_GUIDANCE
     return ""
 

@@ -1048,10 +1048,31 @@ def test_a_clear_history_check_can_be_unanswered_without_guessing_or_asking_whic
                         history=history, finish=finish)[0]
 
     assert check(plan) == f'You said, “{plan}”'
+    assert check("[just now] " + plan) == check(plan)
+    assert check("[just now] " + guess) == check(None)
     for unsupported in (request, guess, None, "plant them", [plan]):
         assert check(unsupported) == "I can't tell from what I remember."
     assert check(plan, finish="length") == check(None)
     assert check(plan, status="unknown") == check(plan, status="unrelated") == check(None)
+
+
+def test_partner_questions_need_more_than_we_or_the_same_action():
+    from app.core.conversation.clarification_reply import (
+        SHARED_CHECK_GUIDANCE, ordinary_reply_guidance,
+    )
+    request = "Were you the one who repaired the lamp with me?"
+    assert ordinary_reply_guidance(request) == SHARED_CHECK_GUIDANCE
+    for words, known in (("You and I repaired the lamp.", True),
+                         ("I repaired the lamp with Bo.", True),
+                         ("We repaired the lamp with glue.", False),
+                         ("You and I repaired the chair.", False),
+                         ("We repaired the lamp.", False)):
+        answer = run_read(request, dict(status="relevant", quote=words),
+                          guidance=SHARED_CHECK_GUIDANCE,
+                          history=[dict(role="user", content=words)])[0]
+        assert (words in answer) == known
+        if not known:
+            assert answer == "I can't tell from what I remember."
 
 
 def test_report_read_keeps_whole_user_statement_without_a_guessed_cause():

@@ -1663,6 +1663,16 @@ One missed contest left “ever” open. An explicit “never” answered it.
 These are repeat runs of fictional cases. Broader paraphrases, retrieval
 outside the supplied context and everyday use remain unverified.
 
+**11 December, partner after a detour.** A later joint activity displaced
+the earlier object or supplied an invented partner. The ordinary reader
+now checks the requested subject and partner wording. A second failure
+came from an echoed age label on an otherwise exact sentence. In isolated
+local Qwen 9B replay (`python -m scripts.clarification_replay --isolated`,
+seeds 71 and 193), all 40 selected turns per run passed, including five
+new detours. A named third person stayed distinct from Aiko, and “we”
+alone left the answer open. The subject check can miss synonyms or
+corrections that omit the object. This tests supplied history only.
+
 ## L65. Judge what a missing clue can tell you
 
 **Ordinary-chat pilot.** “The guest book at my exhibition was blank when I closed up.

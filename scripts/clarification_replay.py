@@ -74,6 +74,15 @@ def cases(episodes, store):
         return Case(request, history=(("user", source), ("assistant", "Got it.")),
                     exact=f'You said, "{expected or source}"')
 
+    def after_detour(source, *, unclear=False, request=None):
+        return Case(
+            request or "Wait, were you the one who painted the bench with me?",
+            history=(("user", source), ("assistant", "I like that color."),
+                     ("user", "You and I painted the gate on Sunday."),
+                     ("assistant", "Right, the gate.")),
+            exact=uncertain if unclear else f'You said, "{source}"',
+        )
+
     exhibit = "Do you remember if we ever finished that display?"
     done = "You and I finished the display on Friday."
     cancelled = "We never finished the display."
@@ -187,6 +196,12 @@ def cases(episodes, store):
             identify, evidence=snippets + f'Robin said: "{joint}"',
             expected_words=("you and i made the amber",), forbidden_words=("?", "glowing")),
         "trip_joint": shared_account(trip, sailed),
+        "detour_joint": after_detour("You and I painted the bench blue."),
+        "detour_other": after_detour("Mae and I painted the bench blue."),
+        "detour_ambiguous": after_detour("We painted the bench blue.", unclear=True),
+        "detour_original": after_detour("We painted the bench blue.", unclear=True,
+                                         request="Was it you I painted the bench with?"),
+        "detour_no_bench": after_detour("Mae and I painted the wall blue.", unclear=True),
         "trip_idea": shared_account(trip, proposed),
         "trip_unknown": Case(trip, exact=uncertain),
         "partner_joint": shared_account(partner, sailed),

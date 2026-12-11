@@ -867,6 +867,13 @@ Aiko can say she can't tell. An unclear referent can still prompt “Which one
 do you mean?” These patterns cover single questions. Invitations and more
 open-ended phrasing remain with ordinary conversation.
 
+For partner questions such as “Were you the one who painted the bench
+with me?”, the reader filters recent user statements by words in the
+requested object when available. It checks the selected quote again
+for that subject and explicit participant wording. A bare “we” leaves
+the partner open. A copied history age label can be stripped before
+checking the complete statement against the original.
+
 For direct requests such as “What did I say about the size?” with earlier
 user messages, the existing reply reader looks for the requested detail
 even when the user expressed it differently. An explicit absence can answer

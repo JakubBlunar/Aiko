@@ -45,7 +45,7 @@ from app.core.conversation.shared_item import ITEM_OWNERSHIP, OWNERSHIP_CONTRACT
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, REPORT_GUIDANCE,
     SHARED_PAST_CONTRACT, SHARED_PAST_GUIDANCE,
-    SHARED_CHECK_CONTRACT, SHARED_CHECK_GUIDANCE,
+    SHARED_CHECK_CONTRACT, SHARED_CHECK_GUIDANCE, names_partner, partner_subject,
     report_contract, report_subject,
     ARGUMENT_GUIDANCE, CHANGE_NEWS_GUIDANCE, CONSTRAINED_CHOICE_GUIDANCE, EXAMPLE_GUIDANCE,
     HELP_GOAL_CONTRACT, HELP_GOAL_GUIDANCE, IMPRESSION_GUIDANCE, RESULT_NEWS_GUIDANCE,
@@ -774,6 +774,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == SHARED_CHECK_GUIDANCE:
         # Aiko's earlier suggestions cannot establish what the speaker did.
         context_turns = [m for m in reversed(context_turns) if m["role"] == "user"]
+        partner_terms = partner_subject(strip_history_age_prefix(latest))
+        if partner_terms:
+            context_turns = [m for m in context_turns if isinstance(m["content"], str)
+                             and partner_terms & terms(strip_history_age_prefix(m["content"]))]
     if len(contract) + 2 > len(found):
         return ""
     prompt = [{**head, "content": before + after}, *context_turns,
@@ -820,6 +824,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         reading = result if isinstance(result, dict) else {}
         expected = "relevant" if checking else "happened"
         quote = reading.get("quote") if reading.get("status") == expected else None
+        if isinstance(quote, str):
+            # Compare the same sentence even when the reader copied its age label.
+            quote = strip_history_age_prefix(quote)
+        if checking and partner_terms is not None and not names_partner(quote, partner_terms):
+            quote = None
         if isinstance(quote, str) and quote.strip() and "?" not in quote:
             reply = report_reply({"quote": quote, "value": quote}, turns[:-1], before + after)
             if reply:
