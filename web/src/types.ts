@@ -417,6 +417,17 @@ export interface TtsProviderInfo {
   notes: string;
 }
 
+export interface JournalGoal {
+  id: number;
+  summary: string;
+  revision: string;
+  archived: boolean;
+  created_at: string;
+  source: string | null;
+  reflection_count: number;
+  progress: { label: string; text: string; at: string }[];
+}
+
 export interface CalendarAppointment {
   id: string;
   title: string;

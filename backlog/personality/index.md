@@ -860,7 +860,7 @@ rig are not in this set. Start at
 
 - [WD1](../plans/product-surfaces.md#wd1) — **closed**. Reminders return to their source chat and keep a delivery and cancellation history.
 - [WD2](../plans/product-surfaces.md#wd2) — **closed**. Manage local one-off appointments from Settings and enable Aiko’s calendar tool there.
-- [WD3](../plans/product-surfaces.md#wd3) — **open**. Edit and archive a goal from the panel that already lists them.
+- [WD3](../plans/product-surfaces.md#wd3) — **closed**. Edit, archive, and restore goals with evidence-checked progress in Settings.
 - [WD4](../plans/product-surfaces.md#wd4) — **open**. Open a moment she noticed, and do not invent its date.
 - [WD5](../plans/product-surfaces.md#wd5) — **open**. Idle-life review in names, with the rejection kinds that matter.
 - [WD6](../plans/product-surfaces.md#wd6) — **open**. Take back an undelivered gift.

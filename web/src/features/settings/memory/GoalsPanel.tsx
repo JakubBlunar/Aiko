@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
-import { api } from "../../../api";
-import type { Memory } from "../../../types";
+import { useState } from "react";
+import { api } from "@/api";
+import type { JournalGoal } from "@/types";
 import { formatRelative } from "../SettingsSection";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { CheckboxField } from "@/components/CheckboxField";
@@ -9,236 +9,105 @@ import { RefreshButton } from "@/components/RefreshButton";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { EmptyState } from "@/components/EmptyState";
 
-/**
- * K1 long-term goals panel.
- *
- * Shows Aiko's active long-term goals + her most recent reflection
- * note per goal. Mirrors the cooperative shape of
- * {@link CuesPanel}: a "reflect now" button forces one
- * ``GoalWorker.run()`` so a tester can watch the cold-start bootstrap
- * fill the ring or watch a reflection note land on the oldest-touched
- * goal without waiting for the next hourly tick. Archived goals stay
- * in SQLite for audit but are hidden behind a toggle.
- */
+const buttonClass = "rounded border border-white/15 px-2 py-1 hover:border-ink-400 disabled:opacity-40";
+type GoalChange = { summary: string } | { archived: boolean };
+const sourceLabels: Record<string, string> = {
+  self_tag: "From conversation", tool: "Added in chat", worker_bootstrap: "From idle reflection",
+  onboarding_seed: "From onboarding", user: "Added by you",
+};
+
+export function GoalCard({ goal, busy, onChange }: {
+  goal: JournalGoal;
+  busy: boolean;
+  onChange: (id: number, revision: string, change: GoalChange) => Promise<boolean>;
+}) {
+  const [edit, setEdit] = useState<{ summary: string; revision: string } | null>(null);
+  const stale = edit != null && edit.revision !== goal.revision;
+  return (
+    <li className="space-y-2 rounded border border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="min-w-0 break-words font-medium">{goal.summary}</span>
+        {goal.archived && <span className="shrink-0 text-amber-300/80">Archived</span>}
+      </div>
+      {goal.progress.map((entry) => (
+        <p key={entry.label} className="break-words text-ink-100/70">
+          <strong>{entry.label}</strong> · <time dateTime={entry.at}>{formatRelative(entry.at)}</time>
+          <span className="block">{entry.text}</span>
+        </p>
+      ))}
+      <div className="flex flex-wrap gap-x-3 text-[11px] text-ink-100/50">
+        <span>Added {formatRelative(goal.created_at)}</span>
+        {goal.source && <span>{sourceLabels[goal.source] ?? goal.source.replaceAll("_", " ")}</span>}
+        {goal.reflection_count > 0 && <span>{goal.reflection_count} {goal.reflection_count === 1 ? "reflection" : "reflections"}</span>}
+      </div>
+      {edit ? (
+        <form className="space-y-2" onSubmit={async (event) => {
+          event.preventDefault();
+          if (await onChange(goal.id, edit.revision, { summary: edit.summary.trim() })) setEdit(null);
+        }}>
+          <label className="block">Goal summary
+            <textarea autoFocus required minLength={4} value={edit.summary} disabled={busy}
+              onChange={(event) => setEdit({ ...edit, summary: event.target.value })}
+              className="mt-1 block w-full rounded border border-white/20 bg-transparent p-2" />
+          </label>
+          {stale && <p role="status">This goal changed. Cancel this edit to use the current wording.</p>}
+          <div className="flex gap-2">
+            <button type="submit" className={buttonClass} disabled={busy || stale || edit.summary.trim().length < 4}>Save</button>
+            <button type="button" className={buttonClass} disabled={busy} onClick={() => setEdit(null)}>Cancel edit</button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex gap-2">
+          <button type="button" className={buttonClass} disabled={busy}
+            onClick={() => setEdit({ summary: goal.summary, revision: goal.revision })}>Edit</button>
+          <button type="button" className={buttonClass} disabled={busy}
+            onClick={() => void onChange(goal.id, goal.revision, { archived: !goal.archived })}>
+            {goal.archived ? "Restore" : "Archive"}
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function GoalsPanel() {
-  const [running, setRunning] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-
-  const loader = useCallback(async () => {
-    const [goalsRes, progressRes] = await Promise.all([
-      api.listMemories({ kind: "goal", limit: 50, order: "recent" }),
-      api.listMemories({
-        kind: "goal_progress",
-        limit: 100,
-        order: "recent",
-      }),
-    ]);
-    return {
-      goals: (goalsRes.memories as Memory[]) || [],
-      progress: (progressRes.memories as Memory[]) || [],
-    };
-  }, []);
-  const {
-    data: { goals, progress },
-    loading,
-    error,
-    setError,
-    refresh,
-  } = useAsyncResource(loader, {
-    goals: [] as Memory[],
-    progress: [] as Memory[],
-  });
-
-  const onRun = useCallback(async () => {
-    setRunning(true);
+  const { data: { goals }, loading, error, setError, refresh } = useAsyncResource(
+    api.listGoals, { goals: [] as JournalGoal[] },
+  );
+  async function perform(action: () => Promise<unknown>) {
+    setBusy(true);
     setError(null);
     try {
-      await api.runGoalWorker();
+      await action();
       await refresh();
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setRunning(false);
-    }
-  }, [refresh, setError]);
-
-  // Index the most-recent progress note per goal so the panel can
-  // render a single "(recent: ...)" sub-line without scanning the
-  // tail every render.
-  const recentByGoal = useMemo(() => {
-    const map = new Map<number, Memory>();
-    for (const row of progress) {
-      const meta = (row.metadata || {}) as Record<string, unknown>;
-      const goalIdRaw = meta["goal_id"];
-      const goalId =
-        typeof goalIdRaw === "number"
-          ? goalIdRaw
-          : typeof goalIdRaw === "string"
-            ? Number(goalIdRaw)
-            : NaN;
-      if (!Number.isFinite(goalId)) continue;
-      const existing = map.get(goalId);
-      if (!existing) {
-        map.set(goalId, row);
-        continue;
-      }
-      const ts = row.created_at || "";
-      const existingTs = existing.created_at || "";
-      if (ts > existingTs) map.set(goalId, row);
-    }
-    return map;
-  }, [progress]);
-
-  const visible = useMemo(() => {
-    if (showArchived) return goals;
-    return goals.filter((g) => {
-      const meta = (g.metadata || {}) as Record<string, unknown>;
-      return !meta["archived_at"];
-    });
-  }, [goals, showArchived]);
-
-  const activeCount = useMemo(
-    () =>
-      goals.filter((g) => {
-        const meta = (g.metadata || {}) as Record<string, unknown>;
-        return !meta["archived_at"];
-      }).length,
-    [goals],
-  );
-
+      return true;
+    } catch (reason) {
+      await refresh();
+      setError(String(reason));
+      return false;
+    } finally { setBusy(false); }
+  }
+  const active = goals.filter((goal) => !goal.archived);
+  const visible = showArchived ? goals : active;
+  const pending = busy || loading;
   return (
     <Panel>
-      <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span
-          className="font-medium text-ink-100/70"
-          title="Aiko's quiet long-term goals -- the things she's slowly working toward across many sessions. Distinct from agenda TODOs the user gave her. Generated + reflected on by the K1 GoalWorker during idle windows."
-        >
-          Long-term goals
-          <span className="ml-2 text-ink-100/40">({activeCount} active)</span>
-        </span>
-        <div className="flex items-center gap-2 text-ink-100/50">
-          <CheckboxField
-            className="gap-1"
-            checked={showArchived}
-            onChange={setShowArchived}
-          >
-            <span>show archived</span>
-          </CheckboxField>
-          <RefreshButton
-            onClick={onRun}
-            loading={running || loading}
-            label="reflect now"
-            title="Force one GoalWorker.run() now (cold-start bootstrap if the ring is empty; otherwise one reflection note on the oldest-touched goal)."
-          />
-          <RefreshButton onClick={refresh} loading={loading} />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-medium">Long-term goals <span className="text-ink-100/50">({active.length} active)</span></span>
+        <div className="flex flex-wrap items-center gap-2">
+          <CheckboxField className="gap-1" checked={showArchived} onChange={setShowArchived}>Show archived</CheckboxField>
+          <RefreshButton onClick={() => void perform(api.runGoalWorker)} loading={pending} label="Reflect now" />
+          <RefreshButton onClick={refresh} loading={pending} />
         </div>
       </div>
-      {error ? <ErrorBanner compact>{error}</ErrorBanner> : null}
-      {visible.length === 0 ? (
-        <EmptyState>
-          No active goals. The worker runs once an hour during idle
-          windows; click "reflect now" to bootstrap immediately.
-        </EmptyState>
-      ) : (
-        <ul className="space-y-1">
-          {visible.map((goal) => {
-            const meta = (goal.metadata || {}) as Record<string, unknown>;
-            const summary =
-              (typeof meta["summary"] === "string" && meta["summary"]) ||
-              goal.content ||
-              "(unnamed)";
-            const archivedAt =
-              typeof meta["archived_at"] === "string"
-                ? (meta["archived_at"] as string)
-                : null;
-            const archived = Boolean(archivedAt);
-            const lastReflection =
-              typeof meta["last_progress_note"] === "string"
-                ? (meta["last_progress_note"] as string)
-                : "";
-            const lastReflectedAt =
-              typeof meta["last_reflected_at"] === "string"
-                ? (meta["last_reflected_at"] as string)
-                : null;
-            const reflectionCount =
-              typeof meta["reflection_count"] === "number"
-                ? (meta["reflection_count"] as number)
-                : 0;
-            const source =
-              typeof meta["source"] === "string"
-                ? (meta["source"] as string)
-                : null;
-            const createdAt = goal.created_at || null;
-            // Prefer the dedicated progress row's note when available
-            // (carries the slightly longer note + accurate created_at)
-            // but fall back to the goal's own mirror.
-            const recentRow = recentByGoal.get(Number(goal.id));
-            const recentNote =
-              recentRow &&
-              typeof (recentRow.metadata as Record<string, unknown>)["note"] ===
-                "string"
-                ? ((recentRow.metadata as Record<string, unknown>)[
-                    "note"
-                  ] as string)
-                : lastReflection;
-            const recentTs =
-              recentRow?.created_at || lastReflectedAt || null;
-            return (
-              <li
-                key={goal.id}
-                className={`rounded border px-2 py-1.5 text-[11px] ${
-                  archived
-                    ? "border-white/5 bg-white/[0.02] text-ink-100/50"
-                    : "border-white/5 bg-white/[0.03]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`font-medium ${
-                      archived ? "line-through" : "text-ink-100/85"
-                    }`}
-                  >
-                    {summary}
-                  </span>
-                  <span className="shrink-0 text-ink-100/40">
-                    {formatRelative(createdAt)}
-                    {archived ? (
-                      <span className="ml-2 text-amber-300/80">
-                        archived
-                      </span>
-                    ) : null}
-                  </span>
-                </div>
-                {recentNote ? (
-                  <p
-                    className={`mt-0.5 italic text-ink-100/55 ${
-                      archived ? "line-through" : ""
-                    }`}
-                    title={
-                      recentTs
-                        ? `reflected ${formatRelative(recentTs)}`
-                        : undefined
-                    }
-                  >
-                    recent: {recentNote}
-                  </p>
-                ) : null}
-                {reflectionCount > 0 || source ? (
-                  <p className="mt-0.5 text-[10px] text-ink-100/35">
-                    {reflectionCount > 0 ? (
-                      <span>{reflectionCount} reflection(s)</span>
-                    ) : null}
-                    {reflectionCount > 0 && source ? (
-                      <span className="mx-1">•</span>
-                    ) : null}
-                    {source ? <span>source: {source}</span> : null}
-                  </p>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {error && <ErrorBanner compact>{error}</ErrorBanner>}
+      {!visible.length && !loading && !error && <EmptyState>{showArchived ? "No goals yet." : "No active goals."}</EmptyState>}
+      <ul className="space-y-2">
+        {visible.map((goal) => <GoalCard key={goal.id} goal={goal} busy={pending}
+          onChange={(id, revision, change) => perform(() => api.changeGoal(id, revision, change))} />)}
+      </ul>
     </Panel>
   );
 }

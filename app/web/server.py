@@ -1012,6 +1012,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
         tasks_files_routes,
         reminders_routes,
         calendar_routes,
+        goals_routes,
     )
 
     sessions_settings_routes.register(
@@ -1025,6 +1026,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
     )
     reminders_routes.register(app, session)
     calendar_routes.register(app, session)
+    goals_routes.register(app, session)
 
     # ── Avatar / static assets ──────────────────────────────────────
 

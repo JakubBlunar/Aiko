@@ -48,6 +48,9 @@ def claim_revision(memory):
     fields = [memory_revision(row), bool(getattr(row, "pinned", False)),
               getattr(row, "tier", ""), getattr(row, "confidence", None),
               meta.get("question"), meta.get("resolved_at"), meta.get("flags")]
+    if getattr(row, "kind", "") == "goal":
+        # Pinned goals keep their tier even when explicitly archived.
+        fields.extend([meta.get("summary"), meta.get("archived_at")])
     if "memory_repair_ask" in meta:
         fields.append(meta["memory_repair_ask"])
     return revision_hash(fields)

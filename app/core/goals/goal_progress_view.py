@@ -2,7 +2,7 @@
 from app.core.infra import timephrase
 from app.core.memory import promise_lifecycle
 from app.core.memory.plan_timing import historical_plan
-from app.core.memory.reflective_evidence import current, eligible
+from app.core.memory.reflective_evidence import current, eligible, revision
 
 
 LABELS = {"reported_step": "Reported step", "reported_outcome": "Reported outcome",
@@ -41,6 +41,10 @@ def progress_view(store, family, now):
             if data.get("goal_id") != goal.id:
                 continue
             receipt = data.get("reflective_derivation") or {}
+            parent = receipt.get("goal")
+            if parent and (parent.get("memory_id") != goal.id
+                           or parent.get("revision") != revision(goal)):
+                continue
             kind = receipt.get("note_kind", "journal")
             ids = set(receipt.get("cited_memory_ids") or ())
             inputs = [r for r in receipt.get("memory_inputs", []) if r["memory_id"] in ids]

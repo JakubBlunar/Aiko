@@ -1551,22 +1551,11 @@ crowded months, time offsets and isolation between owners.
 
 ## WD3. Edit and archive a goal from the panel that already lists them
 
-**Status: Open.**
-
-**What exists.** `GoalStore.update_summary`, `archive_goal`, and
-`unarchive_goal` exist for a manual path. Nothing in `app/web` calls them.
-`GoalsPanel` lists memories and offers reflect-now. The prompt prefers
-`metadata.summary` and drops notes whose evidence is stale; the panel
-shows the latest progress text with no label. UX10 owns the general
-memory browser.
-
-**Why.** The agent can archive a goal; the person cannot. A musing and a
-reported step look the same under the goal.
-
-**Remaining.** Wire edit, archive, and restore on this panel. Label
-progress the way the prompt already does. Prefer summary over raw content.
-
-**Do not.** Make a raw content edit that leaves `metadata.summary` stale.
+**Closed December 11, 2026.** The Goals panel edits summaries and archives
+or restores a goal through its journal store. It displays the conversation
+progress view for each individual goal. Tests cover a reported step alongside
+a personal note, a corrected source, a changed goal, stale edits, and
+archive and restore. UX10 owns the general memory browser.
 
 **Source check:** [goal_store.py](../../app/core/goals/goal_store.py),
 [GoalsPanel.tsx](../../web/src/features/settings/memory/GoalsPanel.tsx).

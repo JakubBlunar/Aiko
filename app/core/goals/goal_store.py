@@ -125,7 +125,7 @@ def _clean_note(note: str | None, *, max_chars: int | None) -> str | None:
     return cut.rstrip(",;:. ") + "\u2026"
 
 
-def _is_archived(memory: "Memory") -> bool:
+def is_archived_goal(memory: "Memory") -> bool:
     """Return True when the goal row has been retired."""
     meta = getattr(memory, "metadata", None) or {}
     if not isinstance(meta, dict):
@@ -277,7 +277,8 @@ class GoalStore:
                 return None
             parent = reflection_receipt.get("goal") or {}
             live_goal = self._memory_store.get(goal.id)
-            if (live_goal is None or _is_archived(live_goal) or parent.get("memory_id") != goal.id
+            if (live_goal is None or is_archived_goal(live_goal)
+                    or parent.get("memory_id") != goal.id
                     or parent.get("revision") != revision(live_goal)):
                 return None
             meta["reflective_derivation"] = reflection_receipt
@@ -336,7 +337,7 @@ class GoalStore:
         self.prune_progress(int(goal_id))
         return progress
 
-    def archive_goal(self, goal_id: int) -> bool:
+    def archive_goal(self, goal_id: int, *, revision: str = "") -> bool:
         """Mark ``goal_id`` as archived (``tier=archive`` + ``archived_at``).
 
         Returns True when the row existed and the update succeeded.
@@ -344,14 +345,14 @@ class GoalStore:
         toward ``max_active`` and are dropped from the active prompt
         block.
         """
-        goal = self._memory_store.get(int(goal_id))
-        if goal is None or goal.kind != "goal":
+        goal = self.get_goal(goal_id)
+        if goal is None:
             return False
-        if _is_archived(goal):
+        if is_archived_goal(goal):
             return True
         try:
-            self._memory_store.update(
-                int(goal_id),
+            updated = self._memory_store.update(
+                int(goal_id), expected_claim_revision=revision,
                 metadata={"archived_at": _now_iso()},
                 metadata_merge=True,
                 tier="archive",
@@ -359,23 +360,23 @@ class GoalStore:
         except Exception:
             log.debug("archive_goal failed", exc_info=True)
             return False
-        return True
+        return updated is not None
 
-    def unarchive_goal(self, goal_id: int) -> bool:
+    def unarchive_goal(self, goal_id: int, *, revision: str = "") -> bool:
         """Inverse of :meth:`archive_goal` — pulls a row back to ``long_term``.
 
         Used by the REST/UI restore action. Clears
         ``metadata.archived_at`` and bumps the row back to the
         ``long_term`` tier (pinned rows are coerced there anyway).
         """
-        goal = self._memory_store.get(int(goal_id))
-        if goal is None or goal.kind != "goal":
+        goal = self.get_goal(goal_id)
+        if goal is None:
             return False
-        if not _is_archived(goal):
+        if not is_archived_goal(goal):
             return True
         try:
-            self._memory_store.update(
-                int(goal_id),
+            updated = self._memory_store.update(
+                int(goal_id), expected_claim_revision=revision,
                 metadata={"archived_at": None},
                 metadata_merge=True,
                 tier="long_term",
@@ -383,13 +384,14 @@ class GoalStore:
         except Exception:
             log.debug("unarchive_goal failed", exc_info=True)
             return False
-        return True
+        return updated is not None
 
     def update_summary(
         self,
         goal_id: int,
         *,
         summary: str,
+        revision: str = "",
     ) -> bool:
         """Rewrite the goal's text + refresh the embedding to match.
 
@@ -397,22 +399,25 @@ class GoalStore:
         agent tool. Returns True on success, False when the goal
         doesn't exist or the new text fails validation.
         """
-        goal = self._memory_store.get(int(goal_id))
-        if goal is None or goal.kind != "goal":
+        goal = self.get_goal(goal_id)
+        if goal is None:
             return False
         cleaned = _clean_summary(summary)
         if cleaned is None:
             return False
-        embedding = None
-        if self._embedder is not None:
-            try:
-                embedding = self._embedder.embed(cleaned)
-            except Exception:
-                log.debug("goal summary embed failed", exc_info=True)
-                embedding = None
+        if self._embedder is None:
+            return False
         try:
-            self._memory_store.update(
-                int(goal_id),
+            embedding = self._embedder.embed(cleaned)
+            if (embedding is None or not np.any(embedding)
+                    or not np.all(np.isfinite(embedding))):
+                return False
+        except Exception:
+            log.debug("goal summary embed failed", exc_info=True)
+            return False
+        try:
+            updated = self._memory_store.update(
+                int(goal_id), expected_claim_revision=revision,
                 content=cleaned,
                 embedding=embedding,
                 metadata={"summary": cleaned},
@@ -421,21 +426,25 @@ class GoalStore:
         except Exception:
             log.debug("update_summary failed", exc_info=True)
             return False
-        return True
+        return updated is not None
 
     # ── reads ─────────────────────────────────────────────────────────
+
+    def get_goal(self, goal_id: int) -> "Memory | None":
+        row = self._memory_store.get(int(goal_id))
+        return row if row is not None and row.kind == "goal" else None
 
     def list_active(self) -> list["Memory"]:
         """Return active (non-archived) goals, newest first."""
         rows = self._all_goal_rows()
-        active = [m for m in rows if not _is_archived(m)]
+        active = [m for m in rows if not is_archived_goal(m)]
         active.sort(key=lambda m: m.created_at, reverse=True)
         return active
 
     def list_all(self, *, include_archived: bool = True) -> list["Memory"]:
         rows = self._all_goal_rows()
         if not include_archived:
-            rows = [m for m in rows if not _is_archived(m)]
+            rows = [m for m in rows if not is_archived_goal(m)]
         rows.sort(key=lambda m: m.created_at, reverse=True)
         return rows
 

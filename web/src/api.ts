@@ -45,6 +45,7 @@ import type {
   PersonaRegressionSnapshot,
   RagDocument,
   CalendarAppointment,
+  JournalGoal,
   Reminder,
   ReminderHistoryEntry,
   RequiredModels,
@@ -567,6 +568,12 @@ export const api = {
       "/api/curiosity-seeds/run",
       { method: "POST" },
     ),
+  listGoals: () => jsonFetch<{ goals: JournalGoal[] }>("/api/goals"),
+  changeGoal: (id: number, revision: string, change: { summary: string } | { archived: boolean }) =>
+    jsonFetch<{ id: number }>(`/api/goals/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision, ...change }),
+    }),
   runGoalWorker: () =>
     jsonFetch<{ result: Record<string, unknown> }>(
       "/api/goals/run",

@@ -965,6 +965,14 @@ Companion to F1: F1 closes a gap by searching the web; this worker closes it by 
 
 ### K1 — Aiko's long-term goals
 
+In Settings → Memory → Goals, edit a goal’s summary, archive it, or select
+**Show archived** to restore it. Archiving keeps its journal and removes the
+goal from Aiko’s active list. Each goal shows the same evidence-checked
+progress labels used in conversation. A reported step can appear alongside a
+more recent intention or reflection. If its supporting account changes, the
+step drops out of this view. A typed worker note about an earlier version of a
+goal also stays in its journal after an edit.
+
 Persistent first-person goals Aiko quietly carries across sessions. Stored as `goal` / `goal_progress` memory rows; surfaced in the prompt as an inner-life block, declared via the `[[goal:summary]]` self-tag, and the four `add_goal` / `update_goal_progress` / `archive_goal` / `list_goals` agent tools. The `GoalWorker` idle worker handles cold-start bootstrap + periodic reflection.
 
 - `agent.goals_enabled` *(bool, `true`)* — master switch for the whole K1 system. Off → no store init, no worker, no prompt block, no self-tag persistence. Existing rows stay in SQLite (safe to toggle). The four agent tools below are independently gated.
