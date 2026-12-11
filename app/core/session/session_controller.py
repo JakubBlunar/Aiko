@@ -844,7 +844,7 @@ class SessionController(
         self._thread_note_listeners: list[Callable[[dict[str, Any]], None]] = []
         # H11 weather sync — listeners fan out a ``weather_updated`` WS
         # frame; the latest snapshot is cached for cheap REST / hello reads.
-        self._weather_listeners: list[Callable[[dict[str, Any]], None]] = []
+        self._weather_listeners: list[Callable[[dict[str, Any] | None], None]] = []
         try:
             self._world_store = WorldStore(storage_path)
             try:

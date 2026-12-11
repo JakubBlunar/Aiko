@@ -90,7 +90,7 @@ class WeatherMixin:
     # ── snapshot listeners + cache ───────────────────────────────────
 
     def add_weather_listener(
-        self, callback: Callable[[dict[str, Any]], None],
+        self, callback: Callable[[dict[str, Any] | None], None],
     ) -> None:
         """Register a ``callback(snapshot)`` invoked after every fetch.
 
@@ -104,9 +104,9 @@ class WeatherMixin:
         if callback and callback not in listeners:
             listeners.append(callback)
 
-    def _notify_weather(self, snapshot: dict[str, Any]) -> None:
-        # Cache the latest snapshot for cheap REST / hello reads.
-        self._weather_snapshot_cache = dict(snapshot)
+    def _notify_weather(self, snapshot: dict[str, Any] | None) -> None:
+        if snapshot is not None:
+            self._weather_snapshot_cache = dict(snapshot)
         for listener in list(getattr(self, "_weather_listeners", []) or []):
             try:
                 listener(snapshot)
@@ -141,23 +141,12 @@ class WeatherMixin:
         home = self._weather_home()
         if home is None:
             return None
-        lat, lon, label = home
-        try:
-            snap = self._get_weather_provider().current(
-                lat, lon, units=self._weather_units(), location_label=label,
-            )
-        except Exception:
-            log.debug("fetch_weather_now failed", exc_info=True)
-            return None
-        blob = snap.to_dict()
-        try:
-            from app.core.world.weather_worker import persist_weather_snapshot
+        from app.core.world.weather_worker import fetch_home_conditions
 
-            persist_weather_snapshot(self._chat_db, blob)
-        except Exception:
-            log.debug("fetch_weather_now persist failed", exc_info=True)
-        self._notify_weather(blob)
-        return blob
+        return fetch_home_conditions(
+            self._chat_db, self._get_weather_provider, home, self._weather_units(),
+            self._notify_weather,
+        )
 
     # ── seasonal decor (H11 phase 4) ─────────────────────────────────
 
@@ -354,6 +343,14 @@ class WeatherMixin:
         sync_on = bool(getattr(agent, "weather_sync_enabled", False))
         if s is None:
             return {"sync_enabled": sync_on, "location_name": "", "units": "metric"}
+        from app.core.world.weather_worker import last_weather_failure
+
+        home = self._weather_home()
+        current = self.weather_snapshot()
+        if current and (not home or current.get("location_label") != home[2]
+                        or current.get("units") != self._weather_units()
+                        or current.get("home_coordinates", list(home[:2])) != list(home[:2])):
+            current = None
         resolved = resolve_api_key(
             getattr(s, "api_key", "") or "",
             getattr(s, "api_key_env", "") or "",
@@ -371,7 +368,8 @@ class WeatherMixin:
             ),
             "has_api_key": bool(resolved),
             "api_key_env": getattr(s, "api_key_env", ""),
-            "current": self.weather_snapshot(),
+            "current": current,
+            "last_failed_at": last_weather_failure(self._chat_db, home, self._weather_units()),
         }
 
     def reconfigure_weather(self, patch: dict[str, Any]) -> dict[str, Any]:

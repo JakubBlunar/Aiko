@@ -1641,7 +1641,7 @@ date, and attempt cancellation after a separate parcel has been delivered.
 
 ## WD7. Weather decor should say what it adds, and a failed fetch should not say loading
 
-**Status: Open.**
+**Closed December 11, 2026.** Belongings marks weather decor, and the weather panel distinguishes waiting, last success and failed refreshes.
 
 **What exists.** On cold or snowy weather the worker inserts `extra
 blanket` (`given_by="weather"`); on clear warm days, `open window`. The

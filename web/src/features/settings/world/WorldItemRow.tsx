@@ -153,6 +153,11 @@ export function WorldItemRow({
                   ×{item.quantity}
                 </span>
               ) : null}
+              {item.given_by === "weather" && (
+                <span className="ml-1 rounded bg-sky-400/10 px-1.5 py-0.5 text-[10px] text-sky-200">
+                  Weather decor
+                </span>
+              )}
               {item.given_by === "user" ? (
                 <span className="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-emerald-200">
                   gift

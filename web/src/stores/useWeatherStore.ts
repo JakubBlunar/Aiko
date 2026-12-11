@@ -20,10 +20,8 @@ export const useWeatherStore = create<WeatherSlice>()((set) => ({
   weatherSettings: null,
   setWeather: (snapshot) => set({ weather: snapshot }),
   setWeatherSettings: (settings) =>
-    set((state) => ({
+    set({
       weatherSettings: settings,
-      // A settings frame can carry a fresher ``current`` snapshot; adopt
-      // it when present so the overlay updates on a location change too.
-      weather: settings?.current ?? state.weather,
-    })),
+      weather: settings?.sync_enabled ? settings.current ?? null : null,
+    }),
 }));

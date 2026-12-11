@@ -124,6 +124,45 @@ class WeatherWorkerTests(unittest.TestCase):
         self.assertEqual(len(notified), 1)
         self.assertEqual(notified[0]["season"], "autumn")
 
+    def test_worker_and_immediate_refresh_share_failures_and_recovery(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from app.core.infra.settings import WeatherSettings
+        from app.core.session.weather_mixin import WeatherMixin
+
+        db = _FakeDb()
+        home = (51.5, -0.1, "London")
+        provider = Mock(wraps=_FakeProvider())
+        received = []
+        worker = _build(db=db, provider=provider, home=home, notify=received.append)
+        session = WeatherMixin()
+        session._settings = SimpleNamespace(
+            weather=WeatherSettings(latitude=51.5, longitude=-0.1, location_name="London"),
+            agent=SimpleNamespace(weather_sync_enabled=True),
+        )
+        session._chat_db = db
+        session._weather_provider = provider
+        provider.current.side_effect = TimeoutError
+        assert session.fetch_weather_now() is None
+        first = session._weather_public_snapshot()
+        assert first["current"] is None and first["last_failed_at"]
+        provider.current.side_effect = None
+        assert worker.run()["fetched"] == 1
+        good = session._weather_public_snapshot()
+        assert good["current"]["description"] == "light rain" and not good["last_failed_at"]
+        provider.current.side_effect = TimeoutError
+        assert worker.run()["errored"] and received[-1] is None
+        assert session._weather_public_snapshot()["current"] == good["current"]
+        assert db.kv[KV_WEATHER_FETCHED_AT] == good["current"]["fetched_at"]
+        session._settings.weather.longitude = 0.9
+        other = session._weather_public_snapshot()
+        assert not other["current"] and not other["last_failed_at"]
+        session._settings.weather.longitude = -0.1
+        provider.current.side_effect = None
+        assert session.fetch_weather_now()
+        assert not session._weather_public_snapshot()["last_failed_at"]
+
     def test_run_skips_without_home(self) -> None:
         worker = _build(db=_FakeDb(), provider=_FakeProvider(), home=None)
         result = worker.run()

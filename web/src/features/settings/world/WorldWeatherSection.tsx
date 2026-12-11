@@ -45,6 +45,11 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
         Share my real-world weather with Aiko
       </Toggle>
 
+      <p className="text-[11px] text-ink-100/60">
+        Cold or snowy weather can add an extra blanket. A clear, warm day can open the window.
+        These decorations go away when conditions change.
+      </p>
+
       <label className="block text-[11px] text-ink-100/60">
         <span>Your location (city)</span>
         <div className="mt-1 flex gap-2">
@@ -52,7 +57,7 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
             value={locationInput}
             onChange={(e) => setLocationInput(e.target.value)}
             placeholder="e.g. Kamenná Poruba, Žilina, Slovakia"
-            className="flex-1 rounded border border-white/10 bg-black/30 px-2 py-1 text-xs text-ink-100"
+            className="min-w-0 flex-1 rounded border border-white/10 bg-black/30 px-2 py-1 text-xs text-ink-100"
           />
           <button
             type="button"
@@ -106,19 +111,25 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
 
       {current ? (
         <p className="rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 text-[11px] text-ink-100/60">
-          Right now in{" "}
+          Last reading for{" "}
           <span className="text-ink-100/90">
             {current.location_label || weather?.location_name || "your area"}
           </span>
           : {current.description}, {Math.round(current.temperature)}°
           {current.temp_unit}
           {current.season ? ` · ${current.season}` : ""}
-        </p>
-      ) : syncOn && weather?.location_name ? (
-        <p className="text-[11px] text-ink-100/40">
-          Fetching conditions…
+          {current.fetched_at && <time className="mt-1 block" dateTime={current.fetched_at}>
+            Fetched {new Date(current.fetched_at).toLocaleString()}
+          </time>}
         </p>
       ) : null}
+      {syncOn && hasCoords && (weather?.last_failed_at ? (
+        <p role="status" className="text-[11px] text-amber-200">
+          Weather refresh failed at <time dateTime={weather.last_failed_at}>
+            {new Date(weather.last_failed_at).toLocaleString()}</time>.
+          {current ? " Showing the last successful reading." : " No reading is available yet."}
+        </p>
+      ) : !current && <p className="text-[11px] text-ink-100/60">Waiting for the first weather reading.</p>)}
     </Section>
   );
 }

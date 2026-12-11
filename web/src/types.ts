@@ -2490,6 +2490,7 @@ export interface WeatherSettingsSnapshot {
   has_api_key?: boolean;
   api_key_env?: string;
   current?: WeatherSnapshot | null;
+  last_failed_at?: string | null;
 }
 
 export type WsServerEvent =

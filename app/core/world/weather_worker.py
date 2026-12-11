@@ -36,6 +36,7 @@ log = logging.getLogger("app.weather_worker")
 # kv_meta keys, namespaced under ``aiko.*`` like the K27 day-colour state.
 KV_WEATHER_SNAPSHOT = "aiko.weather_snapshot"
 KV_WEATHER_FETCHED_AT = "aiko.weather_fetched_at"
+KV_WEATHER_FAILURE = "aiko.weather_last_failure"
 
 
 def _parse_iso(value: str | None) -> datetime | None:
@@ -83,6 +84,42 @@ def load_weather_snapshot(chat_db: "ChatDatabase") -> "dict[str, Any] | None":
     return blob if isinstance(blob, dict) else None
 
 
+def fetch_home_conditions(chat_db, provider_getter, home, units, notify):
+    """Refresh the shared sky and report the outcome without replacing good data on failure."""
+    lat, lon, label = home
+    blob = None
+    try:
+        snapshot = provider_getter().current(lat, lon, units=units, location_label=label)
+        blob = {**snapshot.to_dict(), "home_coordinates": [lat, lon]}
+    except Exception:
+        log.debug("weather fetch failed", exc_info=True)
+    if blob is not None:
+        persist_weather_snapshot(chat_db, blob)
+    try:
+        failure = {"home": home, "units": units, "at": timephrase.utcnow().isoformat()}
+        chat_db.kv_set(KV_WEATHER_FAILURE, json.dumps(failure) if blob is None else "")
+    except Exception:
+        log.debug("weather status write failed", exc_info=True)
+    if notify is not None:
+        try:
+            notify(blob)
+        except Exception:
+            log.debug("weather notify failed", exc_info=True)
+    return blob
+
+
+def last_weather_failure(chat_db, home, units):
+    if not home:
+        return None
+    try:
+        row = json.loads(chat_db.kv_get(KV_WEATHER_FAILURE) or "{}")
+        if row.get("home") == list(home) and row.get("units") == units:
+            return row.get("at")
+    except Exception:
+        log.debug("weather status read failed", exc_info=True)
+    return None
+
+
 class WeatherWorker:
     """IdleWorker that refreshes the home-location weather snapshot."""
 
@@ -97,7 +134,7 @@ class WeatherWorker:
         units_provider: Callable[[], str],
         enabled_provider: Callable[[], bool],
         interval_provider: Callable[[], float],
-        notify: Callable[[dict[str, Any]], None] | None = None,
+        notify: Callable[[dict[str, Any] | None], None] | None = None,
         seasonal_hook: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self._chat_db = chat_db
@@ -192,26 +229,15 @@ class WeatherWorker:
             home = None
         if home is None:
             return {"fetched": 0, "skipped_no_location": True}
-        lat, lon, label = home
         try:
             units = self._units_provider()
         except Exception:
             units = "metric"
-        try:
-            snap = self._provider_getter().current(
-                lat, lon, units=units, location_label=label,
-            )
-        except Exception:
-            log.debug("weather fetch failed", exc_info=True)
+        blob = fetch_home_conditions(
+            self._chat_db, self._provider_getter, home, units, self._notify,
+        )
+        if blob is None:
             return {"fetched": 0, "errored": True}
-
-        blob = snap.to_dict()
-        persist_weather_snapshot(self._chat_db, blob)
-        if self._notify is not None:
-            try:
-                self._notify(blob)
-            except Exception:
-                log.debug("weather notify failed", exc_info=True)
         if self._seasonal_hook is not None:
             try:
                 self._seasonal_hook(blob)
@@ -220,7 +246,7 @@ class WeatherWorker:
         log.info(
             "weather fetched: condition=%s temp=%.1f%s season=%s loc=%s",
             blob.get("condition"), blob.get("temperature", 0.0),
-            blob.get("temp_unit", "C"), blob.get("season"), label or "?",
+            blob.get("temp_unit", "C"), blob.get("season"), home[2] or "?",
         )
         return {
             "fetched": 1,

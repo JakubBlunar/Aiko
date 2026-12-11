@@ -86,6 +86,11 @@ Load-bearing privacy decisions:
 See [`docs/configuration.md`](configuration.md) for the full field
 reference.
 
+The Weather panel shows when the saved reading was fetched. A failed refresh for
+that area and units keeps the last successful reading and shows the failure time.
+Before a first success, it distinguishes waiting from a failed attempt. Belongings
+marks the blanket and window added by the weather worker as weather decor.
+
 ## K27 day-colour bias + seasonal decor
 
 When weather sync is on and a snapshot is cached, the K27 daily

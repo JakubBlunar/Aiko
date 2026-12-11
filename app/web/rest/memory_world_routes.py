@@ -1010,9 +1010,12 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     # post-reconfigure fetch) call ``_notify_weather(snapshot)``; we relay
     # each snapshot to every connected window as a ``weather_updated`` frame
     # so the persona backdrop overlay stays in sync.
-    def _on_weather(snapshot: dict[str, Any]) -> None:
+    def _on_weather(snapshot: dict[str, Any] | None) -> None:
         try:
-            hub.broadcast({"type": "weather_updated", "snapshot": dict(snapshot)})
+            settings = session._weather_public_snapshot()
+            if snapshot is not None and settings.get("current") == snapshot:
+                hub.broadcast({"type": "weather_updated", "snapshot": snapshot})
+            hub.broadcast({"type": "weather_settings_changed", "weather": settings})
         except Exception:
             log.debug("weather updated broadcast failed", exc_info=True)
 
