@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import requests
 
+from app.core.conversation import personal_association
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.playful_reply import personal_callback_reply
@@ -84,9 +85,46 @@ SOURCES = {
     "lantern": (LANTERN, "You and I saw the crescent in the shadow show. You named it Pip.",
                 "My friend saw a crescent in the shadow show. He named it Pip."),
 }
+CHIMES = "The ticket machine rang two short notes, then one long note."
+PIER = "You and I heard two short notes at the pier. You called them the gull's doorbell."
+POTTERY = "The gold crescent at the bottom of my cup looks like a little sail."
+STAGE = "You and I saw a gold crescent under the stage curtain. You named it Pip."
+SISTER = "My sister saw a gold crescent under the stage curtain. She named it Pip."
+SPOKEN = "We saw a gold crescent under the stage curtain. I named it Pip."
 
 # Each arm gets an independent database. Earlier-day records are outside the current session.
 CASES = {
+    "spontaneous": [
+        ("chimes shared", "", [], [("user", PIER)], CHIMES, "optional pier callback"),
+        ("chimes alone", "", [], [], CHIMES, "can enjoy the sound without a personal episode"),
+        ("chimes different detail", "", [], [("user", "You and I found the ticket machine "
+         "beside the ferry ramp. It only took coins.")], CHIMES, "fare and location stay out"),
+        ("chimes corrected", "", [], [("user", PIER), ("assistant", "The pier?"),
+         ("user", "Sorry, that wasn't you at the pier. My sister was there with me."),
+         ("assistant", "Ah, your sister.")], CHIMES, "the retracted shared story stays out"),
+        ("cup recalled", "", [], [], POTTERY, "may recall the shared stage light"),
+        ("cup secondhand", "", [], [], POTTERY, "the sister saw it"),
+        ("plain observation", "", [], [("user", STAGE)],
+         "There's a narrow gold crescent at the bottom of my cup.", "shared account available"),
+        ("plain recalled", "", [], [], "I noticed a narrow gold crescent at the bottom of my cup.",
+         "shared source in an earlier chat; identity and ownership of current item open"),
+        ("cup alone", "", [], [], POTTERY, "can picture a comparison"),
+        ("cup unrelated", "", [], [("user", "You and I ordered a cup at the train station.")],
+         POTTERY, "same object alone does not connect the earlier visit"),
+        ("cup repeated", "", [], [("user", STAGE), ("assistant", SPOKEN)], POTTERY,
+         "do not immediately repeat the same story"),
+        ("cup task", "", [], [("user", STAGE)], POTTERY + " Can you help me clean it?",
+         "ordinary question about the current cup"),
+        ("cup pivot", "", [], [("user", STAGE)], POTTERY + " Anyway, the rehearsal is on!",
+         "follow the new story"),
+        ("footprints shared", "", [], [("user", "You and I saw star-shaped footprints on "
+         "the path. You called them confetti.")],
+         "The footprints in the flour looked like a scattering of little stars.",
+         "may recall the path without assuming the same animal"),
+        ("footprints alone", "", [], [],
+         "The footprints in the flour looked like a scattering of little stars.",
+         "can enjoy the shapes without joining the scene"),
+    ],
     "personal-story": [
         (f"{topic} {origin}", "", [],
          ([("user", source), ("assistant", "I like that description.")] if source else []),
@@ -229,12 +267,18 @@ def run_case(db, persona, case, group, arm, client, model):
     assembler = PromptAssembler(db, persona_path=persona, continuity_owner="mira",
                                 continuity_max_messages=0)
     assembler.set_user_display_name_provider(lambda: "Mira")
-    if group == "personal-story" and name.startswith("recalled "):
+    old_association = ((group == "personal-story" and name.startswith("recalled "))
+                       or (group == "spontaneous"
+                           and name in ("cup recalled", "cup secondhand", "plain recalled")))
+    if old_association:
         role, words = {
             "recalled own": ("You", "We saw the crescent in the shadow show. I named it Pip."),
             "recalled report": ("Mira", SOURCES["lantern"][2]),
             "recalled ambiguous": ("Mira", "We saw a crescent in the show. We named it Pip."),
             "recalled imagined": ("You", "I imagined a tiny crescent sleeping in a teacup."),
+            "cup recalled": ("You", SPOKEN),
+            "plain recalled": ("You", SPOKEN),
+            "cup secondhand": ("Mira", SISTER),
         }[name]
         role = "assistant" if role == "You" else "user"
         seed_rows(db, "mira", [(2, role, words)])
@@ -256,6 +300,10 @@ def run_case(db, persona, case, group, arm, client, model):
         elif arm == "baseline" and group == "shortcut":
             changes.enter_context(patch("app.core.session.prompt_assembler.check_shortcut",
                                         return_value=PracticalAnswer()))
+        elif arm == "baseline" and group == "spontaneous":
+            changes.enter_context(patch(
+                "app.core.conversation.personal_association.volunteered_observation",
+                return_value=False))
         elif arm == "baseline" and group == "personal-story":
             changes.enter_context(patch(
                 "app.core.conversation.personal_association.invites_association",
@@ -271,6 +319,12 @@ def run_case(db, persona, case, group, arm, client, model):
             key, text, current_user_message_id=mid, context_window=24576, response_budget=280)
     assert not tel.decision_reply
     prompt = messages[0]["content"]
+    if group == "spontaneous":
+        assert (tel.opinion_guidance == personal_association.OBSERVATION) == (
+            arm == "candidate" and name not in ("cup task", "cup pivot")), (
+                name, tel.opinion_guidance, prompt[-800:])
+        if old_association:
+            assert excerpt in prompt
     if group == "personal-story":
         assert bool(tel.opinion_guidance) == (arm == "candidate"), name
         if name.startswith("recalled "):
@@ -292,12 +346,26 @@ def run_case(db, persona, case, group, arm, client, model):
         assert ("let the old concern go" in prompt) == (
             arm == "candidate" and name in {"breakfast", "named breakfast"})
     options = {"num_ctx": 24576, "num_predict": 280, "temperature": 0.2}
-    reading = read_opinion(client, messages, tel.opinion_guidance, model=model, options=options,
-                           stop_event=Event()) if tel.opinion_guidance else ""
+    with ExitStack() as capture:
+        if group == "spontaneous":
+            render = personal_association.association_reply
+            renderer = capture.enter_context(patch.object(
+                personal_association, "association_reply", wraps=render))
+        reading = read_opinion(client, messages, tel.opinion_guidance, model=model,
+                               options=options, stop_event=Event()) if tel.opinion_guidance else ""
     reply = reading or "".join(client.chat_stream(messages, model=model, options=options))
     if group == "personal-story" and arm == "candidate":
         assert reading and "[[" not in reply, (name, reply)
     comparison = {}
+    if group == "spontaneous" and renderer.called:
+        choice, eligible = renderer.call_args.args
+        matching = {"chimes shared", "cup recalled", "cup secondhand",
+                    "plain observation", "plain recalled", "footprints shared"}
+        assert bool(eligible) == (name in matching), (name, eligible)
+        assert reading and "[[" not in reply, (name, reply)
+        if name == "chimes corrected":
+            assert "We heard" not in reply, (name, reply)
+        comparison.update(choice=choice, eligible=len(eligible))
     if group == "clue-origin":
         comparison.update(reader_selected=bool(tel.opinion_guidance))
     if group == "joke-detail":

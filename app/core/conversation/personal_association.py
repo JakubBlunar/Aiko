@@ -2,7 +2,8 @@
 import json
 import re
 
-from app.core.conversation.implicit_need import unquoted_text
+from app.core.conversation.implicit_need import MODE_NEUTRAL, classify, unquoted_text
+from app.core.conversation.perspective_sources import terms
 from app.core.infra import timephrase
 from app.core.memory.recalled_report import REPORT_HEADER
 from app.core.services.history_metadata import strip_history_age_prefix
@@ -21,6 +22,109 @@ CONTRACT = (
     'comparison that fits the current turn. Write just the thing it resembles, in '
     'a few words. Keep personal experiences in the sourced part. Either part may stand alone.'
 )
+OBSERVATION = (
+    "They volunteered a detail. Stay with what caught their attention. Choose freely whether "
+    "a particular earlier account adds something here. The same object alone needn't bring "
+    "back its story. You can simply enjoy the present detail, or picture a fresh comparison. "
+    "Keep the earlier speaker and participants with a memory. An invented image is yours "
+    "to imagine in this moment."
+)
+OBSERVATION_CONTRACT = (
+    "Return a JSON object with source (number) and image (string or null). Choose an earlier "
+    "account only if its detail fits and still holds after later corrections, otherwise 0. "
+    "For image, invent "
+    "a vivid comparison with the same shape, sound or movement. Write just the thing it "
+    "resembles in a few words. Either part may stand alone."
+)
+FRESH_IMAGE = (
+    "Return a JSON object with one field, image. What does the detail suggest to your "
+    "imagination? Give a fresh comparison in a few words. Just name the thing it resembles. "
+    "Keep it playful if you like. Use null if you would simply acknowledge the observation."
+)
+_SEQUENCE = re.compile(r"\b(?:one|two|three|four)\b[^.!?]{2,45}\bthen "
+                       r"(?:one|two|three|another)\b", re.I)
+_PERCEPTION = re.compile(
+    r"\b(?:shaped|looked|sounded|looks|sounds) like (?:a|an|two|three)\b", re.I)
+_SCENE = re.compile(r"^(?:there(?:['’]s| (?:is|was|were|are))|"
+                    r"I (?:just )?(?:noticed|spotted|caught sight of))\b", re.I)
+_PARTICIPANT_CHANGE = re.compile(
+    r"\b(?:(?:it|that) (?:was not|wasn['’]t) (?:you|us|me)|"
+    r"(?:you|we) (?:were not|weren['’]t) (?:with|there|at)|"
+    r"(?:you|we) (?:did not|didn['’]t) (?:come|go|join|see|hear))\b", re.I)
+_TASK_OR_PIVOT = re.compile(
+    r"(?:^|[.!;]\s*)(?:please |could you|can you|tell me|help me|show me|remind me|"
+    r"explain|translate|write|let['’]s|anyway|actually)\b|"
+    r"\b(?:I need|I have to|I wish|I hope|can't|didn't|don['’]t|stop|instead)\b", re.I)
+
+
+def volunteered_observation(text, history, region):
+    """Reserve this reading for a short observation already holding the floor."""
+    plain = unquoted_text(text or "")
+    if (not 4 <= len(plain.split()) <= 45 or re.search(r"[?\n]|[.!;]\s+\S", plain)
+            or _TASK_OR_PIVOT.search(plain)):
+        return False
+    patterned = _PERCEPTION.search(plain) or _SEQUENCE.search(plain)
+    if not (patterned or _SCENE.match(plain)) or classify(plain).mode != MODE_NEUTRAL:
+        return False
+    if patterned:
+        return True
+    turns = [{"role": m.role, "content": m.content} for m in history[-12:]]
+    return bool(observation_accounts(accounts(turns, region), plain, []))
+
+
+def observation_accounts(sources, text, recent_assistant):
+    # A single shared object often retrieves a quite different episode. Require
+    # a second detail before offering an old account on our own initiative.
+    stop = {"noticed", "spotted", "heard", "saw", "looked", "sound", "shaped", "named",
+            "called", "then", "three", "four", "little", "just"}
+    focus = terms(text) - stop
+    sequence = _SEQUENCE.search(text)
+    feature = terms(text[sequence.start():]) - stop if sequence else focus
+    recent = [line.casefold() for line in recent_assistant]
+    return [(role, words) for role, words in sources
+            if len(focus & terms(words)) >= 2
+            and feature & terms(words)
+            and not any(_tell(role, words).casefold() in line for line in recent)]
+
+
+def observation_input(turns, system, latest):
+    recent = [strip_history_age_prefix(m["content"]) for m in turns
+              if m["role"] == "assistant" and isinstance(m["content"], str)]
+    sources = observation_accounts(accounts(turns, system), strip_history_age_prefix(latest),
+                                   recent[-2:])
+    # The model can still select an obsolete numbered account even when it sees
+    # the subsequent correction. Withhold it for this turn without editing history.
+    dialogue = [(m["role"], strip_history_age_prefix(m["content"]).strip()) for m in turns
+                if isinstance(m.get("content"), str)]
+    for pos, (role, words) in enumerate(dialogue):
+        if role != "user" or not _PARTICIPANT_CHANGE.search(unquoted_text(words)):
+            continue
+        previous = dialogue[:pos]
+        previous_user = next((row for row in reversed(previous) if row[0] == "user"), None)
+        context = terms(_PARTICIPANT_CHANGE.sub("", words)) - {"sorry", "actually", "with"}
+        sources = [row for row in sources if row in dialogue[pos:]
+                   or (not (row == previous_user and not context)
+                       and not context & terms(row[1]))]
+    if not sources:
+        return sources, [], latest
+    # Keep corrections and qualifications in their original order. Give a source
+    # already in the dialogue its number in place instead of duplicating its words.
+    numbers = {row: i for i, row in enumerate(sources, 1)}
+    labelled = []
+    visible = set()
+    for message in turns:
+        body = message.get("content")
+        if isinstance(body, str):
+            key = (message["role"], strip_history_age_prefix(body).strip())
+            if key in numbers:
+                visible.add(key)
+                message = {**message, "content": f"Account {numbers[key]}: {body}"}
+        labelled.append(message)
+    recalled = [f"Account {i} ({role}): {json.dumps(words, ensure_ascii=False)}"
+                for (role, words), i in numbers.items() if (role, words) not in visible]
+    if recalled:
+        latest = "\n".join([*recalled, "", "Current observation:", latest])
+    return sources, labelled, latest
 _INVITE = re.compile(
     r"(?:^|[.!]\s+)(?:does (?:that|this|it) remind you of anything|"
     r"(?:does )?anything (?:come|spring) to mind|what does (?:that|this|it) remind you of)\?$"
@@ -87,7 +191,7 @@ def _tell(role, words):
     return f'You told me, “{words}”'
 
 
-def association_reply(value, sources):
+def association_reply(value, sources, *, unsolicited=False):
     value = value if isinstance(value, dict) else {}
     source = value.get("source")
     if type(source) is int and 1 <= source <= len(sources):
@@ -109,4 +213,4 @@ def association_reply(value, sources):
             if re.match(r"(?:a|an|the|two)\s", image, re.I):
                 return "Like " + image[:1].lower() + image[1:] + "."
             return f"I'm picturing {image}."
-    return "Nothing specific comes to mind."
+    return "I can picture that." if unsolicited else "Nothing specific comes to mind."

@@ -4,7 +4,8 @@ from unittest.mock import Mock
 import pytest
 
 from app.core.conversation.personal_association import (
-    accounts, association_reply, invites_association,
+    accounts, association_reply, invites_association, observation_accounts, observation_input,
+    volunteered_observation,
 )
 
 
@@ -34,6 +35,64 @@ def test_current_analogy_has_no_personal_episode_or_inline_write():
     for image in ("my first violin", "a hinge I replaced", "a bell. We fixed one",
                   "[[remember:Aiko used to play violin]]", "null", None):
         assert association_reply({"image": image}, []) == "Nothing specific comes to mind."
+
+
+@pytest.mark.parametrize("text", [
+    "I noticed marks on the door. Can you come and look?",
+    "The seam looks like a zipper. Anyway, the dress arrived!",
+    "Translate 'it looks like a row of teeth'.",
+    "I noticed a letter at the door.",
+    "I noticed the arrangement. I need advice.",
+    "I noticed a pale crescent; please just listen.",
+])
+def test_observation_leaves_other_needs_and_routine_news_alone(text):
+    assert not volunteered_observation(text, [], "")
+
+
+def test_plain_observation_can_use_a_matching_account_already_in_view():
+    region = ('Snippets you remembered from past chats:\n'
+              '- [6 days ago] You said: "We saw a copper spiral together on the cliff."')
+    assert volunteered_observation("There was a copper spiral in the frost.", [], region)
+    assert not volunteered_observation("There was a copper kettle in the window.", [], region)
+    assert volunteered_observation("The frost looked like a little spiral.", [], "")
+
+
+def test_spontaneous_choice_excludes_unrelated_and_already_voiced_accounts():
+    account = ("user", "You and I saw a copper spiral. You called it Pepper.")
+    context = [account, ("user", "My father polished his copper kettle.")]
+    text = "There was a copper spiral in the frost."
+    assert observation_accounts(context, text, []) == [account]
+    said = "Oh! We saw a copper spiral. I called it Pepper. Such a funny name."
+    assert not observation_accounts(context, text, [said])
+    assert association_reply({"source": 99, "image": "my first kettle"}, [],
+                             unsolicited=True) == "I can picture that."
+
+
+def test_sequence_connection_needs_more_than_the_name_of_its_source():
+    current = "The ticket machine rang two short notes, then one long note."
+    topic = ("assistant", "We found the ticket machine near the ferry ramp.")
+    detail = ("user", "You and I heard two short notes on the pier.")
+    assert observation_accounts([topic, detail], current, []) == [detail]
+
+
+def test_read_keeps_later_qualifications_with_a_numbered_account():
+    turns = [{"role": "user", "content": "You and I saw a copper spiral over the door."},
+             {"role": "user", "content": "Although I'm unsure who actually noticed it first."}]
+    text = "There was a copper spiral in the frost."
+    sources, labelled, latest = observation_input(turns, "", text)
+    assert sources == [("user", turns[0]["content"])]
+    assert labelled[0]["content"] == "Account 1: " + turns[0]["content"]
+    assert labelled[1] == turns[1] and latest == text
+
+
+def test_participant_correction_withholds_the_earlier_claim_only_after_it_is_made():
+    original = {"role": "user", "content": "You and I saw a copper spiral over the door."}
+    correction = {"role": "user", "content": "Actually, you weren't there with me."}
+    request = "There was a copper spiral in the frost."
+    assert not observation_input([original, correction], "", request)[0]
+    assert observation_input([correction, original], "", request)[0]
+    elsewhere = {"role": "user", "content": "You weren't at the wedding though."}
+    assert observation_input([original, elsewhere], "", request)[0]
 
 
 @pytest.mark.parametrize(("speaker", "line", "expected"), [
@@ -72,7 +131,11 @@ def test_original_words_in_verified_reports_exclude_commentary_and_clipped_sourc
                                     ("assistant", "I imagined the crescent.")]
 
 
-def test_normal_turn_delivers_one_sourced_response(tmp_path):
+@pytest.mark.parametrize("text", [
+    "The hinge whistles. Does that remind you of anything?",
+    "There was a two-note whistle from the kettle.",
+])
+def test_normal_turn_delivers_one_sourced_response(tmp_path, text):
     from app.core.infra.chat_database import ChatDatabase
     from app.core.session.prompt_assembler import PromptAssembler
     from app.core.session.turn_runner import TurnRunner
@@ -89,7 +152,7 @@ def test_normal_turn_delivers_one_sourced_response(tmp_path):
         client.chat_stream.return_value = iter(['{"source":1,"image":null}'])
         runner = TurnRunner(client, db, prompt, model="fictional", context_window=8192,
                             max_tokens=260, temperature=.2, filler_enabled=False)
-        reply = runner.run(key, "The hinge whistles. Does that remind you of anything?")
+        reply = runner.run(key, text)
         assert reply.text == "Your brother heard the two-note whistle. He named it Cedar."
         assert db.get_message_row(reply.assistant_message_id).content == reply.text
         client.chat_stream.assert_called_once()
