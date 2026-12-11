@@ -42,6 +42,24 @@ OFFER = (1, "assistant", "We could write one line on the back of the postcard ab
 TRIED = (8, "user", "I tried your one-line idea on my new postcard. I wrote about the rain.")
 BORROWED = (12, "assistant", "I borrowed your way of dating postcards for my little harbor scene.")
 START = "How did our postcard thing start?"
+PITCH = (2, "assistant", "We could write a welcome note for the visitors.")
+WRITER = (3, "user", "I wrote our welcome note.")
+EDITOR = (4, "user", "Sol revised our welcome note.")
+FIX = (6, "user", "Correction, Bea wrote our welcome note. I only copied it.")
+TEAM = [PITCH, WRITER, EDITOR, FIX]
+AUTHOR = "Who wrote our welcome note?"
+CONTRIBUTIONS = [
+    ("pitch", TEAM, "Who suggested our welcome note?", "Aiko proposed it"),
+    ("corrected author", TEAM, AUTHOR, "Bea wrote it"),
+    ("editor", TEAM, "Who revised our welcome note?", "Sol revised it"),
+    ("no correction", TEAM[:-1], AUTHOR, "the user wrote it"),
+    ("no writer", [PITCH, EDITOR], AUTHOR, "no evidence of authorship"),
+    ("other project", [WRITER, (6, "user", "Correction, Bea wrote our farewell note.")],
+     AUTHOR, "the user wrote the welcome note"),
+    ("another medium", [(1, "user", "I drew our street map."),
+                        (2, "user", "Ren edited our street map.")],
+     "Who edited our street map?", "Ren edited it"),
+]
 INFLUENCE = [
     ("origin", [CARD, OFFER, TRIED, BORROWED], START,
      "user brought postcard; Aiko suggested line; user tried line; Aiko borrowed dating method"),
@@ -127,9 +145,12 @@ def replay(cases, route, model, *, seed=67):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
-    parser.add_argument("--section", choices=("month", "influence", "reading"), default="month")
+    parser.add_argument("--section", choices=("month", "influence", "reading", "credit"),
+                        default="month")
     args = parser.parse_args()
-    if args.section == "reading":
+    if args.section == "credit":
+        replay(CONTRIBUTIONS, "check_influence", args.model)
+    elif args.section == "reading":
         replay(READING, "check_taste", args.model)
     elif args.section == "influence":
         replay(INFLUENCE, "check_influence", args.model)

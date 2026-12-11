@@ -9,9 +9,41 @@ from app.core.conversation.shared_influence import (
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.longitudinal_reasoning_replay import (
-    BORROWED, CARD, NOW, OFFER, START, TRIED, seed_rows,
+    AUTHOR, BORROWED, CARD, CONTRIBUTIONS, NOW, OFFER, START, TRIED, seed_rows,
 )
 from scripts.opinion_replay import FOLDING, MIXED, PRINTER, PROGRAMME
+
+
+def test_shared_work_credit_after_reopening_each_history(tmp_path):
+    expected = {
+        "pitch": "I said, “We could", "corrected author": "Bea wrote", "editor": "Sol revised",
+        "no correction": "I wrote", "no writer": "can't tell who wrote",
+        "other project": "I wrote", "another medium": "Ren edited",
+    }
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for owner, rows, question, _ in CONTRIBUTIONS:
+            seed_rows(db, owner, rows)
+            answer = check_influence(question, [], db, owner, owner + ":later", None).reply
+            assert expected[owner] in answer
+            if owner == "corrected author":
+                assert "I wrote" not in answer
+
+
+def test_credit_does_not_resolve_conflicts_by_recency_or_reuse_guesses(tmp_path):
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [(1, "user", "I wrote our welcome note."),
+                              (2, "user", "Nia wrote the welcome note."),
+                              (3, "assistant", "Actually, Jo wrote our welcome note."),
+                              (4, "user", "Correction, Ben wrote our welcome note draft."),
+                              (5, "user", "Maybe Bea wrote our welcome note.")])
+        db.add_message("sam:other:noremember", "user", "Correction, Max wrote our welcome note.")
+        answer = check_influence(AUTHOR, [], db, "sam", "sam:here", None).reply
+        assert "more than one account" in answer and "Nia" in answer and "I wrote" in answer
+        assert all(name not in answer for name in ("Jo", "Ben", "Max", "Bea"))
+        assert not check_influence("Who wrote our note and why?", [], db, "sam",
+                                   "sam:here", None).guidance
 
 
 def test_volunteered_outcome_keeps_original_speaker_across_sessions(tmp_path):

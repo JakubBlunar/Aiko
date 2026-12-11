@@ -1856,6 +1856,15 @@ perfectly good outcome. The [shared moments](../../docs/shared-moments-and-relat
 and [diary authorship](../../docs/diary-journal.md) guides describe existing
 sources that can help locate the originals.
 
+**11 December, role corrections.** In the fictional local Qwen 9B prompt
+replay (`python -m scripts.longitudinal_reasoning_replay --section credit`,
+seed 67), the earlier route found the proposal but asked for clarification
+on the other six questions. All seven now preserve distinct roles and
+missing authorship, including a named correction and a different project.
+The nine influence controls still separated suggesting from adopting.
+This covers explicit statements naming the work. Indirect corrections
+and distinguishing different works with identical names remain open.
+
 ## L70. Let a particular experience refine her taste
 
 **Pilot.** Explicit taste questions and fresh choices can recover Aiko's

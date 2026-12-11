@@ -13,6 +13,12 @@ _ORIGIN = re.compile(r"\bhow did (?:our\b.{0,85}\b(?:start|begin)(?:\s+(?:out|ag
                      r"(?:we|the two of us) (?:get into|start|begin)\b)",
                      re.I)
 _CREDIT = re.compile(r"\b(?:whose idea was|who (?:first )?(?:suggested|came up with))\b", re.I)
+_ROLES = (("wrote", "drafted"), ("drew",), ("designed",), ("revised", "edited"),
+          ("suggested", "proposed"))
+_CONTRIBUTION = re.compile(
+    rf"who (?P<verb>{'|'.join(word for group in _ROLES for word in group)}) "
+    r"our (?P<work>[\w'-]+(?: [\w'-]+){0,5})[?.!]*", re.I,
+)
 _USE = re.compile(r"\bdid (?:i|you) (?:ever |actually )?(?:try|use|take up|pick "
                   r"(?:anything |something |that |it )?up)\b", re.I)
 _PROPOSAL = re.compile(r"\b(?:we could|you could|how about|shall we|let['’]s|"
@@ -287,8 +293,40 @@ def _trace(family, text, selected, terms):
     return "Here's the trail I can find. " + " ".join(_said(r) for r in ordered)
 
 
+def _role_credit(request, rows):
+    """Keep the original words. A correction applies only to the same job and work."""
+    verb = request["verb"].casefold()
+    verbs = "|".join(next(group for group in _ROLES if verb in group))
+    claim = re.compile(
+        rf"(?P<fix>(?i:correction[,.:] |actually,? |sorry, ))?"
+        rf"(?:I|[A-Z][\w'-]*) (?i:(?:{verbs}) (?:our|the) {re.escape(request['work'])})"
+        r"(?=[.!] |[.!]?$)",
+    )
+    accounts = []
+    for row in rows:
+        words = row["content"].strip()
+        if len(words) > 320 or "[[" in words or "<|" in words or "?" in words:
+            continue
+        found = claim.match(words)
+        if not found or (row["role"] != "user" and not words.startswith("I ")):
+            continue
+        if found["fix"]:
+            accounts.clear()
+        accounts.append(row)
+    if not accounts:
+        if verb in ("suggested", "proposed") and _terms(request["work"]):
+            return ""  # An actual proposal can establish this without a later account.
+        return f"I can't tell who {verb} it from the exchanges I found."
+    if len(accounts) > 1:
+        return "I found more than one account. " + " ".join(_said(r) for r in accounts[-2:])
+    return _said(accounts[0])
+
+
 def check_influence(text, history, db, owner, session_key, current_id):
-    match = _request(text)
+    contribution = _CONTRIBUTION.fullmatch(text.strip())
+    if contribution and re.search(r"\b(?:and|or|then)\b", contribution["work"], re.I):
+        return PracticalAnswer()
+    match = contribution or _request(text)
     if not match:
         return _outcome_guidance(text, history, db, owner, session_key, current_id)
     previous = next((m.content for m in reversed(history) if m.role == "user"), "")
@@ -303,13 +341,17 @@ def check_influence(text, history, db, owner, session_key, current_id):
     if family == _USE and not (general or _request(previous) or re.search(
             r"\b(?:idea|suggestion|method|approach|way)\b", text, re.I)):
         return PracticalAnswer()
-    terms = _terms(text)
-    if not terms and previous and (not general or _request(previous)):
+    terms = _terms(contribution["work"] if contribution else text)
+    if not terms and not contribution and previous and (not general or _request(previous)):
         terms = _terms(previous)
-    if not terms and not general:
+    if not terms and not general and not contribution:
         return PracticalAnswer("The activity is unclear. Ask which idea the user means.")
     now = timephrase.now()
     rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=180), now)
+    if contribution:
+        if reply := _role_credit(contribution, rows):
+            return PracticalAnswer("Keep credit with the reported contributor.", reply)
+        family = _CREDIT
     # Keep direct topic mentions and immediately adjacent replies in the same conversation.
     # Never bridge two episodes simply because they both contain an unattributed "your idea".
     groups = {}

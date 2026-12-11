@@ -248,6 +248,11 @@ reports of uptake. The lookup searches up to 1,500 recent messages over
 180 days for the current owner. A short follow-up can use the activity named
 in the preceding user turn. The answer can credit each contribution separately
 and leave uptake open where the conversation only records a proposal.
+For a direct “Who edited our …?” question about a named work the lookup
+matches short, explicit statements of that role and work. A correction
+to the writing credit leaves the editing credit intact. Conflicting
+accounts can be quoted together. The original proposal can establish
+who suggested the work without identifying who carried it out.
 
 Someone can also volunteer what happened after a suggestion. On a short
 report, the reader checks the last twelve turns for a single proposal with
