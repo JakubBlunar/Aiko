@@ -23,6 +23,7 @@ from app.core.conversation.hidden_pick import choose_hidden_option, hidden_pick_
 from app.core.conversation.walkthrough import turn as walkthrough_turn
 from app.core.conversation.story_reply import read_story
 from app.core.conversation.opinion_read import read_opinion
+from app.core.conversation.shared_item import RECALLED_CREDIT
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
 from app.llm.turn_outcome import TurnOutcome
@@ -954,9 +955,10 @@ class TurnRunner:
                              "prompt_cache_key": session_key},
                 )
                 aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
-            elif (not aborted and not decision_reply and not tool_calls
+            elif (not aborted and not decision_reply
                   and isinstance(getattr(telemetry, "opinion_guidance", None), str)
-                  and telemetry.opinion_guidance):
+                  and telemetry.opinion_guidance
+                  and (not tool_calls or telemetry.opinion_guidance == RECALLED_CREDIT)):
                 assessment = read_opinion(
                     self._ollama, messages, telemetry.opinion_guidance, model=self._model,
                     album_sources=getattr(telemetry, "album_sources", ()),

@@ -169,6 +169,29 @@ def test_recalled_report_literal_snippet_outside_participant_grammar(records):
     assert "owned the newspaper" not in text and "action took place" not in text
 
 
+def test_artifact_receipt_can_recover_the_rest_of_the_same_verified_message(records):
+    from app.core.memory.memory_admission import admit_source_note
+
+    db, store = records
+    appearance = "The pin resembles a poppy."
+    original = appearance + " Noor designed it."
+    mid = db.add_message("robin:old", "user", original)
+    candidate = {"content": "Robin designed the pin.", "kind": "fact",
+                 "evidence": [{"message_id": mid, "quote": appearance}]}
+    note, outcome = admit_source_note(candidate, [db.get_message_row(mid)], session_key="robin:old",
+                                      writer="extractor", user_name="Robin")
+    assert outcome.accepted and "Noor" not in note["content"]
+    row = store.add(note["content"], note["kind"], _StubEmbedder().embed(note["content"]),
+                    metadata=outcome.metadata,
+                    temporal_type=note["temporal_type"], source_session="robin:old",
+                    source_message_id=mid)
+    report = recalled_report(row, store)
+    assert report.quote == original and not report.roles and not report.event_when
+    with db._get_conn() as conn:
+        conn.execute("UPDATE messages SET content=? WHERE id=?", (appearance, mid))
+    assert recalled_report(row, store) is STALE_REPORT
+
+
 def test_recalled_report_requires_the_same_whole_source_and_respects_rewrites(records):
     db, store = records
     row = seed(db, store, "case", "I repaired her case.", "Robin repaired Mia's case.", None)

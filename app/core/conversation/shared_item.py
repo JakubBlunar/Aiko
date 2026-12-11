@@ -1,5 +1,8 @@
 """Ground conversation about a shared item in what the speaker says happened to it."""
+import json
 import re
+
+from app.core.conversation.perspective_sources import terms
 
 from app.core.conversation.implicit_need import unquoted_text
 
@@ -19,13 +22,17 @@ _PLAN = re.compile(
     r"(?:(?P<capture>record(?:ed)?|film(?:ed)?|photograph(?:ed)?)|draw|drawn|write|written|"
     r"make|made)"
     r"\b", re.I)
+_CREATIVE_ACT = (r"made|took|filmed|recorded|wrote|drew|painted|created|composed|designed|"
+                 r"carved|built|wove|knitted|crafted|came up with")
 _CREDIT_ASK = re.compile(
-    r"\b(?:who (?:actually |originally |first )?(?:made|took|filmed|recorded|wrote|drew|"
-    r"painted|created|composed|designed|came up with)|who(?:['’]s| is| was) the "
+    rf"\b(?:who (?:actually |originally |first )?(?P<act>{_CREATIVE_ACT})|"
+    r"who(?:['’]s| is| was) the "
     r"(?P<role>artist|author|maker|photographer|creator|composer))\b", re.I)
+_RECALL_CREDIT = re.compile(
+    r"\b(?:remember|remind me|recall|(?:did i|have i) (?:ever )?(?:say|tell|mention|"
+    r"describe|said|told|mentioned|described))\b", re.I)
 _MAKING = re.compile(
-    r"\b(?:by|made|took|shot|filmed|recorded|wrote|drew|painted|created|composed|designed|"
-    r"devised|invented|came up with|author|creator|photographer|artist)\b", re.I)
+    rf"\b(?:{_CREATIVE_ACT}|by|shot|devised|invented|author|creator|photographer|artist)\b", re.I)
 _REFERENT = re.compile(r"\s+(?:it|this|that|them|these|those)\b", re.I)
 _SPECIFIC_TASK = re.compile(
     r"(?:^|[.!;]\s+)(?:please\s+)?(?:summarize|translate|edit|rewrite|draft|compare|"
@@ -113,12 +120,153 @@ SHARED_CREDIT = (
     "If they only named the sender, say the sender passed it along and the creator is unknown. "
     "You needn't guess, inspect the item, or ask them for the answer. Stop after the credit."
 )
+RECALLED_CREDIT = (
+    "Answer each part from the speaker's remembered account of this particular item. "
+    "Give the description they actually shared. For maker credit, find words saying who "
+    "made that same item. Their 'I made it' gives them credit. Describing, using or "
+    "displaying it leaves its maker open, as does a credit about a different item. "
+    "If the account gives no maker, say you don't know who made it and leave it there."
+)
+CREDIT_RECALL_CONTRACT = (
+    'Return {"description":"copy the full sentence describing the item, or null if not asked",'
+    '"credit":"copy the full sentence saying who made that item, or null"}. Use only the '
+    "speaker's accounts of this item. Handling or displaying it does not identify its maker."
+)
 PLANNED_ITEM = (
     "They are talking about the idea of making something. Use the speaker's latest account "
     "of how far it got. If it hasn't happened yet, speak in the conditional about what it "
     "would be like. Treat the work, its contents and how it would be made as possibilities. "
     "Keep that distinction and whose idea it was in any private note too."
 )
+
+
+def credit_tool_sources(turns):
+    """Recover original user words from read-only recall results on the current turn."""
+    last_user = next((i for i in range(len(turns) - 1, -1, -1)
+                      if turns[i]["role"] == "user"), None)
+    if last_user is None:
+        return [], []
+    sources = []
+    for msg in turns[last_user + 1:]:
+        if msg["role"] != "tool":
+            continue
+        if msg.get("name") not in {"recall", "conversation_history"}:
+            return [], []  # Let the normal turn report any other tool's result.
+        try:
+            page = json.loads(msg["content"])
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(page, dict):
+            continue
+        if msg["name"] == "recall":
+            for hit in page.get("hits") or []:
+                if not isinstance(hit, dict) or hit.get("text_omitted"):
+                    continue
+                if hit.get("source") == "message" and hit.get("role") == "user":
+                    sources.append(hit.get("text"))
+                report = hit.get("original_report")
+                if (hit.get("source_state") == "receipts_present" and isinstance(report, dict)
+                        and report.get("speaker_role") == "user"):
+                    sources.append(report.get("quote"))
+        else:
+            for field in ("messages", "context", "message"):
+                records = page.get(field)
+                for row in records if isinstance(records, list) else [records]:
+                    if isinstance(row, dict) and row.get("role") == "user":
+                        sources.append(row.get("text"))
+    return turns[:last_user + 1], [{"role": "user", "content": s} for s in sources
+                                    if isinstance(s, str) and not s.endswith("…")]
+
+
+def _credit_subject(request):
+    return terms(_CREDIT_ASK.sub(" ", request)) - {
+        "tell", "told", "mention", "remember", "recall", "remind", "said", "looked",
+        "made", "describe", "described", "maker", "look", "please",
+    }
+
+
+def credit_accounts(rows, request):
+    """Match the named subject using speaker testimony already present in the turn."""
+    targets = _credit_subject(request)
+    return [words for role, words in rows if role == "user" and targets & terms(words)]
+
+
+def _credit_for(subject, sentence, account, request):
+    # The same report can credit a different object, or credit a different act
+    # (writing a song versus recording it). Keep the verb with its direct object.
+    action = re.search(rf"\b({_CREATIVE_ACT}) (.+)", sentence, re.I)
+    asked = _CREDIT_ASK.search(request)
+    if not action:
+        attribution = re.match(r"(.+?) (?:was|is) by (\S.+)", sentence, re.I)
+        return bool(attribution and subject & terms(attribution[1]) and asked
+                    and (asked["role"] or asked["act"].lower() in {"made", "created"}))
+    verb = action[1].casefold()
+    if asked and asked["act"] and asked["act"].lower() not in {"made", "created", verb}:
+        return False
+    if action[2].lower().startswith("by "):
+        return bool(subject & terms(sentence[:action.start()]))
+    if verb == "took" and not re.search(r"\b(?:photo|picture|shot)", sentence, re.I):
+        return False
+    obj = re.split(r"[,;]|\b(?:for|from|with|on|at|to|of|beside|after|before|and|but|which|"
+                   r"that (?=\w+ed\b)|myself|herself|himself|themselves)\b", action[2],
+                   maxsplit=1, flags=re.I)[0]
+    if re.match(r"^(?:it|them)\b", obj, re.I):
+        prior = re.split(r"(?<=[.!?])\s+", account[:account.index(sentence)].strip())[-1]
+        return bool(subject & terms(prior or sentence))
+    nouns = re.findall(r"[\w'-]+", obj)
+    return bool(nouns and subject & terms(nouns[-1]))
+
+
+def recalled_credit_reply(result, accounts, request):
+    """Only speak complete sentences from a matching first-hand account."""
+    if not isinstance(result, dict):
+        return ""
+    subject = _credit_subject(request)
+    originals = {s.strip().rstrip(".!").casefold(): (s, words) for words in accounts
+                 for s in re.split(r"(?<=[.!?])\s+", words)}
+
+    def selected(field):
+        value = result.get(field)
+        return (originals.get(value.strip().rstrip(".!").casefold())
+                if isinstance(value, str) else None)
+
+    details = selected("description")
+    credit = selected("credit")
+    if credit and not _credit_for(subject, *credit, request):
+        credit = None
+    if not credit:
+        supported = [pair for pair in originals.values() if _credit_for(subject, *pair, request)]
+        if len(supported) == 1:
+            credit = supported[0]
+    parts = []
+    if not details and re.search(r"\b(?:what|how)\b", request, re.I):
+        matches = [pair for pair in originals.values()
+                   if pair != credit and subject & terms(pair[0])]
+        if len(matches) == 1:
+            details = matches[0]
+        elif len(accounts) == 1:
+            # One short first-hand report is a better answer than losing the
+            # description because the model shortened or combined its sentences.
+            parts.append(f'You said, “{accounts[0]}”')
+            if credit:
+                return parts[0]
+    if details and details != credit:
+        detail = details[0]
+        if re.match(r"^(?:The|A|An) ", detail) and not re.search(r"\b(?:my|your|I)\b", detail):
+            parts.append("You said " + detail[:1].lower() + detail[1:])
+        else:
+            parts.append(f'You said, “{detail}”')
+    if credit:
+        sentence = credit[0]
+        if re.fullmatch(r"I [\w -]+ myself[.!]?", sentence) and not re.search(
+            r"\b(?:my|me|your)\b", sentence, re.I
+        ):
+            parts.append("You " + sentence[2:].replace("myself", "yourself"))
+        else:
+            parts.append(f'You said, “{sentence}”')
+    else:
+        parts.append("I don’t remember who made it.")
+    return " ".join(parts)
 
 
 def _about_item(text):
@@ -148,6 +296,9 @@ def shared_item_guidance(text, previous_user=""):
         if ((shared_here or _about_item(previous))
                 and (credit["role"] or _REFERENT.match(target) or named_item)):
             return SHARED_CREDIT
+        if (_RECALL_CREDIT.search(current) and not _SPECIFIC_TASK.search(current)
+                and re.search(r"\b(?:i|my|our|that|those|it|them)\b", current, re.I)):
+            return RECALLED_CREDIT
     if _SPECIFIC_TASK.search(current):
         return ""
     if "?" in current and _OWNERSHIP.search(current) and (

@@ -70,7 +70,9 @@ from app.core.conversation.shared_influence import (
 )
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.shared_item import (
-    PLANNED_ITEM, SHARED_CREDIT, SHARED_NEWS, handoff_without_credit, has_possible_credit,
+    CREDIT_RECALL_CONTRACT, PLANNED_ITEM, RECALLED_CREDIT, SHARED_CREDIT, SHARED_NEWS,
+    credit_accounts, credit_tool_sources, handoff_without_credit, has_possible_credit,
+    recalled_credit_reply,
 )
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, PURPOSE_GUIDANCE,
@@ -209,6 +211,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'specific part or condition they observed, if explaining it helps. Put '
                          'that in comparison. A symptom alone leaves comparison null. Leave the '
                          'new result open. No tags.'),
+                     RECALLED_CREDIT: CREDIT_RECALL_CONTRACT,
                      SHARED_CREDIT: (
                          'Read the whole report, including relative clauses and the last '
                          'sentence. Who performed the creative act asked about? Return '
@@ -353,6 +356,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not messages:
         return ""
     head, *turns = messages
+    tool_sources = []
+    if guidance == RECALLED_CREDIT and turns and turns[-1]["role"] != "user":
+        turns, tool_sources = credit_tool_sources(turns)
     if head["role"] != "system" or not turns or turns[-1]["role"] != "user":
         return ""
     # Put the response contract next to the material. It occupies the space already
@@ -590,6 +596,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if pressure:
                 latest += " No new reason was given. Does your own earlier reason still hold?"
     context_turns = turns[:-1]
+    if guidance == RECALLED_CREDIT:
+        request = strip_history_age_prefix(latest)
+        originals = personal_association.accounts([*context_turns, *tool_sources], before + after)
+        accounts = credit_accounts(originals, request)
+        if not accounts:
+            return ""
+        latest = json.dumps({"their accounts": accounts, "question": request}, ensure_ascii=False)
+        context_turns = []
     if guidance == personal_association.OBSERVATION:
         accounts, context_turns, latest = personal_association.observation_input(
             context_turns, before + after, latest)
@@ -871,6 +885,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if stop_event.is_set():
             return ""
         result = None
+    if guidance == RECALLED_CREDIT:
+        return recalled_credit_reply(result, accounts, request)
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
     if guidance in (personal_association.GUIDANCE, personal_association.OBSERVATION):

@@ -2709,6 +2709,18 @@ incorrect inline design claim kept only the cited comparison in both runs.
 This closes the replay follow-up. Later conversational recall and existing
 installed memories were outside this check.
 
+**Four-day recall follow-up.** The baseline retrieved the compass description
+but guessed that tying the label to the parcel meant Mira made it. It also
+credited her with carving a linocut she had only framed. The delayed replay
+uses real extraction, a fresh chat, local embeddings and an independently
+made bookmark as a distractor. It checks the visible reply for both the
+description and the maker. The six cases cover the label with and without
+“I made it myself,” a handmade parcel carrying the label, and a linocut Mira
+framed, carved herself or attributed to Rowan. At seeds 91 and 191 all six
+replies retained the description and gave the supported credit or left it
+open. The check used local Qwen 9B and separate temporary stores. Run
+`python -m scripts.naming_credit_replay --recall --seed 91`.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later

@@ -123,6 +123,14 @@ joins separate event confirmations, the receipt quotes them in source order.
 These source-based replacements carry `source_note_fallback=artifact_account`
 and go through the ordinary citation, length and stored-time checks.
 
+On a later question about an object's description and maker, a short
+artifact receipt can surface the complete original message after its revision
+is checked. The turn reader selects the description and credit separately
+from the speaker's words. It can also use original messages returned by
+recall or conversation history. A credit must refer to the object and the
+act in the question. If only handling was reported, Aiko can still give
+the description and say that she doesn't remember the maker.
+
 For both deliberate quoted notes and ordinary extraction, a paraphrase rejected
 solely for dropping a condition can be replaced by an explicitly attributed,
 literal source sentence. The rejected interpretation is discarded. The fallback

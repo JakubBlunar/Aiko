@@ -170,6 +170,11 @@ def recalled_report(memory, store):
            for s in sources):
         return STALE_REPORT
     if row[2].strip().rstrip(".!") != quote.strip().rstrip(".!") or re.search(r"[.!?]\s+\S", quote):
+        if (meta.get("source_note_fallback") == "artifact_account" and len(row[2]) <= 240
+                and row[2].isprintable() and not re.search(r"[<>\[\]]", row[2])):
+            # An action and its referent can occupy different sentences. Carry the
+            # complete verified account without deriving a common owner or event time.
+            return RecalledReport(row[0], row[2], str(row[3]), "", None, {})
         return None  # A fragment can omit the very qualifier that matters.
     clause = quote
     event_when, event_day = "", None
