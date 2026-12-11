@@ -6,6 +6,10 @@ The daily foundation stores **extractive outlines**: conversation counts and
 selected, timestamped source quotes. These are reviewable navigation records,
 not generated topic summaries or claims about what happened in the user's day.
 
+In the chat transcript, scrolling up keeps the current reading position. When a new
+message or streaming update arrives, **Jump to latest** returns to the live end.
+Loading an older page keeps the same position.
+
 ## What already existed
 
 `recall` returns semantic snippets from messages, memories and documents.

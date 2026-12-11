@@ -132,7 +132,7 @@ is also "she is looking something up."
 
 ## UX4. A way back to the latest line
 
-**Status: Open.**
+**Closed December 11, 2026.** Jump to latest is available while reading earlier messages, including when a new reply arrives.
 
 **What exists.** The list sticks to the bottom only while Virtuoso reports
 at-bottom. Sending force-scrolls to the end. Nothing else offers a jump.

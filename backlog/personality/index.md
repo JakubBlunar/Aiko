@@ -788,7 +788,7 @@ rig are not in this set. Start at
 - [UX1](../plans/product-surfaces.md#ux1) — **open**. Repair the open turn after a reconnect.
 - [UX2](../plans/product-surfaces.md#ux2) — **open**. Keep a send the server has not echoed.
 - [UX3](../plans/product-surfaces.md#ux3) — **open**. Keep a failure on the header, the bubble, or the badge.
-- [UX4](../plans/product-surfaces.md#ux4) — **open**. A way back to the latest line.
+- [UX4](../plans/product-surfaces.md#ux4) — **closed**. Jump to latest is available while reading earlier messages, including when a new reply arrives.
 - [UX5](../plans/product-surfaces.md#ux5) — **open**. A draft belongs to the session and survives reload.
 - [UX6](../plans/product-surfaces.md#ux6) — **open**. Edit the latest line and copy any line.
 - [UX7](../plans/product-surfaces.md#ux7) — **open**. Keyboard, touch, and screen-reader behavior on the transcript.

@@ -174,6 +174,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   // at the tail and grab the real scroller element so an effect can
   // nudge ``scrollTop = scrollHeight`` on those silent updates.
   const atBottomRef = useRef(true);
+  const [readingEarlier, setReadingEarlier] = useState(false);
   const scrollerElRef = useRef<HTMLElement | null>(null);
   // I6: ``firstItemIndex`` for Virtuoso's prepend-stability. Tracked
   // alongside the session key it belongs to and derived inline, so a
@@ -241,7 +242,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
     if (!atBottomRef.current) return;
     const id = requestAnimationFrame(() => {
       const el = scrollerElRef.current;
-      if (el) el.scrollTop = el.scrollHeight;
+      if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
     });
     return () => cancelAnimationFrame(id);
   }, [streamingSignature, toolActivity.length, activeTaskSignature]);
@@ -509,6 +510,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
 
   const handleAtBottomStateChange = useCallback((bottom: boolean) => {
     atBottomRef.current = bottom;
+    setReadingEarlier(!bottom);
   }, []);
 
   const handleScrollerRef = useCallback((el: HTMLElement | Window | null) => {
@@ -577,7 +579,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
       <Walkthrough key={sessionKey} session={sessionKey} connected={connectionStatus === "connected"}
         talking={turnInProgress} lastMessage={messages.at(-1)?.backendId} />
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         {messages.length === 0 ? (
           <div className="flex-1 overflow-y-auto px-6 py-8">
             <ChatEmptyState booting={connectionStatus !== "connected"} />
@@ -613,6 +615,15 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
             itemContent={renderChatItem}
             components={virtuosoComponents}
           />
+        )}
+        {readingEarlier && messages.length > 0 && (
+          <button type="button" className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/20 bg-ink-900 px-4 py-2 text-sm text-ink-100 shadow-lg"
+            onClick={() => {
+              const el = scrollerElRef.current;
+              if (el) el.scrollTop = el.scrollHeight;
+            }}>
+            Jump to latest
+          </button>
         )}
       </div>
 
