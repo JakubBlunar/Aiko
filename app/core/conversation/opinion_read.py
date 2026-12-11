@@ -71,7 +71,7 @@ from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, PURPOSE_GUIDANCE,
     WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer, fallback_reaction, qualified_fallback,
-    recall_anticipation, story_purpose,
+    purpose_contract, recall_anticipation, story_purpose,
 )
 from app.core.conversation.taste_development import (
     REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
@@ -277,8 +277,9 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'Choose whether to share your earlier hope or just acknowledge the '
                          'news. No guesses about what happened or what comes next.'),
                      PURPOSE_GUIDANCE: (
-                         'Return {"quote":"copy NEWS verbatim","reply":"one very short natural '
-                         'reaction to NEWS alone"}. No extra details or assumptions.'),
+                         'Return {"quote":"copy NEWS verbatim","reply":"a tiny standalone '
+                         'reaction to NEWS alone"}. Plain text, 2-5 words. No tags, '
+                         'speculation, questions, people or scene details.'),
                      WIN_GUIDANCE: (
                          'Return {"quote":"exact words of result","reply":"one warm sentence '
                          'about seeing the person YOU rooted for win"}. Address the fan as '
@@ -710,15 +711,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         latest = "NEWS: " + json.dumps(update, ensure_ascii=False)
         if aim:
             latest = "My original aim was to " + aim + ".\n" + latest
-            if terms(aim) & terms(update):
-                contract += (" Notice what happened to my aim. Keep a cancelled event distinct "
-                             "from one I missed. Stick to what I said.")
-            else:
-                contract = (
-                    'Return {"quote":"copy NEWS verbatim","reply":"one short hope or open '
-                    'question addressed to me as you"}. NEWS is the enabling step. Wonder '
-                    'whether I got the chance to do what I hoped for next. Keep that order. '
-                    'No assumptions or preamble.')
+            contract = purpose_contract(update)
     if guidance == WIN_GUIDANCE:
         context_turns = []
         latest = "They were rooting for the winner. Their news: " + json.dumps(latest)

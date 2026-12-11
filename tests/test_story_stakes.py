@@ -25,6 +25,19 @@ def test_purpose_distinguishes_a_new_subject_and_the_latest_revision():
     assert story_purpose("The train arrived.", [FERRY]) is None
 
 
+def test_purpose_uses_the_final_report_even_after_an_earlier_reversal():
+    from app.core.conversation.story_stakes import purpose_contract
+
+    for ending in ("was cancelled.", "got canceled!", "has been cancelled"):
+        assert "cancellation alone" in purpose_contract("The workshop " + ending)
+    for ending in ("The workshop was cancelled but we met anyway.",
+                   "The hall opened but no one was there."):
+        assert "last clause" in purpose_contract(ending)
+    for ending in ("Our bus arrived too late.", "The workshop never started.",
+                   "The hall opened and we met."):
+        assert "preliminary step" not in purpose_contract(ending)
+
+
 def test_purpose_stays_with_its_speaker_and_current_story():
     assert check_stakes(FERRY + " " + DEPARTURE).guidance == PURPOSE_GUIDANCE
     assert check_stakes("The studio opened.", [

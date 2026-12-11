@@ -468,6 +468,25 @@ def test_purpose_read_requires_the_update_and_omits_assistant_guesses():
                             stop_event=Event())
 
 
+@pytest.mark.parametrize("news", [
+    "The theatre confirmed the hall.",
+    "The theatre opened and we ran through the whole play.",
+    "The theatre opened but we never got to practise.",
+])
+def test_purpose_reader_compares_meaning_even_when_update_repeats_goal_words(news):
+    from app.core.conversation.story_stakes import PURPOSE_GUIDANCE
+
+    history = [{"role": "system", "content": PURPOSE_GUIDANCE},
+               {"role": "user", "content": "I booked a theatre so we could rehearse in the hall."},
+               {"role": "user", "content": news}]
+    client = Client({"quote": news, "reply": "Oh!"}, "stop")
+    read_opinion(client, history, PURPOSE_GUIDANCE, model="fake", options={}, stop_event=Event())
+    prompt = client.messages[-1]["content"]
+    assert "rehearse" in prompt and news in prompt
+    assert ("preliminary step" in prompt) == ("confirmed" in news)
+    assert "without a question" in prompt
+
+
 def test_winner_reply_quotes_the_announcement_and_keeps_the_focus_on_the_fan():
     from app.core.conversation.story_stakes import WIN_GUIDANCE
 

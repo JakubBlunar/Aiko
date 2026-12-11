@@ -1533,6 +1533,17 @@ mind. The fair questions still offered speculative alternatives, the café
 reply guessed about coffee, and one confirmed sighting drew a surprised
 question. Keep natural phrasing and unnecessary follow-ups open.
 
+**December 11, what the update settles.** The previous reader asked about
+another rehearsal even after being told the whole play was run through.
+In isolated local 9B pairs (`scripts.narrative_reasoning_replay --section
+purpose`, seeds 61 and 117), all twelve guided readings per run passed the
+quote check and none asked a question. Approval stayed distinct from an
+archive visit, and the missed sunrise and cancellation received different
+reactions. One archive wish embellished the setting, several hopes opened
+alike and a changed aim drew a terse “Punctual.” The no-aim control stayed
+in ordinary chat and still made assumptions about waiting in one run.
+Keep conversational variety and broader ordinary-use evidence open.
+
 ## L62. Follow a story told out of order
 
 **Ordinary-chat pilot.** “I handed Jo the spare key at rehearsal. Oh, I should back up.

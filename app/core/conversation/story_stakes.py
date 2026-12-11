@@ -299,6 +299,32 @@ PURPOSE_GUIDANCE = (
 )
 
 
+def purpose_contract(update):
+    # A named destination can occur in an enabling step. A separate clause
+    # can describe success or disappointment without repeating any goal words.
+    if re.search(r"\b(?:was|got|is|has been) cancell?ed[.!]*$", update, re.I):
+        return ('Return {"quote":"copy NEWS verbatim","reply":"brief sympathy about the '
+                'cancellation alone"}. The event itself was called off. No other claims '
+                'about me or my plans. Plain words, without a question or tags.')
+    if re.search(r"\bbut |, yet ", update, re.I):
+        return ('Return {"quote":"copy NEWS verbatim","reply":"your own reaction in 2-6 '
+                'words to the last clause"}. Use simple everyday language, without a '
+                'question, metaphors, guesses about me, tags or any added facts.')
+    if re.fullmatch(r"(?:the|my|our) (?!.*\b(?:and|though|I|we|never|too late|missed|"
+                    r"without|not|cancelled|canceled)\b)[^,;.!?]+? (?:left|arrived|"
+                    r"opened|reopened|started|got approved|approved|got confirmed|"
+                    r"confirmed|came through)\b"
+                    r"[^,;.!?]*[.!]*", update, re.I):
+        return ('Return {"quote":"copy NEWS verbatim","reply":"one short hope addressed '
+                'to me as you"}. Only the preliminary step is known. Wish me the chance '
+                'to do exactly what I wanted. Copy the original activity word for word, '
+                'without a question, extra details, emoji or tags.')
+    return ('Return {"quote":"copy NEWS verbatim","reply":"a short conversational '
+            'reaction to the final fact in NEWS"}. Give me a warm acknowledgment in '
+            'under eight words, without a question, explanation or assumptions. No '
+            'scene details, times, tags or recap.')
+
+
 def story_purpose(ending, sources) -> str | None:
     """Return an aim, an empty string for news alone, or None for ordinary chat."""
     if re.search(r"\b(?:if|unless|might|maybe|suppose|would|could)\b", ending, re.I):

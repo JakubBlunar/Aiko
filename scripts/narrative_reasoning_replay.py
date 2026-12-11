@@ -110,6 +110,12 @@ PURPOSE = (
      "The library finally approved my membership.", "access step, no loan or observation yet"),
     ("held-out negative", ("I moved my shift so I could go to the parade.",),
      "The shift change got approved but the parade was cancelled.", "notice the lost reason"),
+    ("same word unfinished", ("I applied for a pass so I could visit the archive.",),
+     "The archive approved my pass!", "access matters, no visit yet"),
+    ("paraphrased success", ("I reserved the studio so we could rehearse.",),
+     "The studio opened and we ran through the whole play!", "enjoy the rehearsal"),
+    ("paraphrased setback", ("I reserved the studio so we could rehearse.",),
+     "The studio opened but we never got to practise.", "notice the missed rehearsal"),
     ("no purpose", (), DEPARTURE, "no invented reason"),
 )
 

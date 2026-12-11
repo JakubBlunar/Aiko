@@ -329,6 +329,10 @@ the [story stakes check](../app/core/conversation/story_stakes.py) can
 pass the aim separately from the news to the existing reply reader.
 An intermediate step leaves the desired experience open. A change of mind
 or a shared word describing a different subject can leave just the news.
+For a simple departure, opening or approval the reader can express hope
+for the stated aim. A contrasting clause or explicit cancellation can
+instead carry the news, even if it uses different words from the goal.
+These reactions can stand on their own without a follow-up question.
 The reader checks the model's quote against the update itself. An invalid
 reading falls back to ordinary chat. This uses the current conversation
 and writes no long-term record.
