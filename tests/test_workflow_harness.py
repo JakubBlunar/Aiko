@@ -90,6 +90,7 @@ def test_profile_evidence_inspection_and_independent_review(work):
             if self.calls == 1:
                 answer = {
                     "action": "read_source",
+                    "reason": "Find the orchard detail",
                     "profile": "reader",
                     "args": {"path": "first"},
                     "plan": [
@@ -133,7 +134,10 @@ def test_profile_evidence_inspection_and_independent_review(work):
     assert client.inspected
     assert len(row.state["inspections"]) == 1
     assert "Already inspected result" in row.state["steps"][-1]["observation"]
-    assert events.list_after(task_id, type="work_message")
+    messages = events.list_after(task_id, type="work_message")
+    assert row.state["steps"][0]["goal"] == "Find the orchard detail"
+    completion = next(event for event in messages if event.data.get("kind") == "step")
+    assert completion.data["evidence_ids"] == [store.list_children(task_id)[0].id]
     assert row.state["pending"] is None
 
 

@@ -7,8 +7,38 @@ import hashlib
 
 from fastapi import HTTPException
 
+from app.core.tasks.search_evidence import returned_hits
 from app.core.tasks.task_execution_mixin import task_snapshot
-from app.core.tasks.workflow.harness_results import result_text
+from app.core.tasks.work_evidence import result_text
+from app.core.tasks.work_sources import answer_sources
+
+
+def _reading_text(row):
+    result = row.result or {}
+    hits = returned_hits(row)
+    if hits is not None:
+        return "\n\n".join(
+            "\n".join(hit[k] for k in ("title", "snippet") if isinstance(hit.get(k), str))
+            for hit in hits if isinstance(hit, dict)
+        ) or "No search results saved."
+    if row.handler_name == "mcp_tool" and row.parent_task_id is not None:
+        # Plugin output can be an unfiltered browser tree. Only display its
+        # human-facing representation by default when the handler produced one.
+        if result.get("has_rendered_content") or result.get("planner_context"):
+            return str(result.get("summary") or "Operation completed.")
+        return "Operation output saved." if result.get("content") else ""
+    return str(result.get("content") or result.get("summary") or "")
+
+
+def _step_label(child, step):
+    if step.get("goal"):
+        return step["goal"]
+    if not child.title.startswith("workflow "):
+        return child.title
+    args = child.args or {}
+    return args.get("question") or args.get("query") or {
+        "mcp_tool": "Run a plugin operation", "vision_describe": "Inspect an image",
+    }.get(child.handler_name, "Run a work step")
 
 
 def register_work_routes(app, session) -> None:
@@ -61,11 +91,19 @@ def register_work_routes(app, session) -> None:
                 snapshot["missing_capability"] = orchestrator.missing_work_capability(record)
             return snapshot
 
+        steps = {step.get("child_id"): step for step in [
+            *(row.state.get("steps") or []), row.state.get("pending") or {},
+        ] if isinstance(step, dict)}
         children = []
         for child in store.list_children(task_id):
             if child.user_id != row.user_id or not child.visible_to_user:
                 continue
             brief = detail_snapshot(child)
+            step = steps.get(child.id, {})
+            brief["step_goal"] = _step_label(child, step)
+            brief["operation_name"] = step.get("skill") or (child.args or {}).get("tool_name") or (
+                child.handler_name
+            )
             brief["args"] = {}
             brief["result"] = (
                 {"summary": str((child.result or {}).get("summary") or "")[:500]}
@@ -90,7 +128,8 @@ def register_work_routes(app, session) -> None:
 
     @app.get("/api/tasks/{task_id}/result")
     def work_result(
-        task_id: int, offset: int = 0, revision: str | None = None, view: str = "rendered"
+        task_id: int, offset: int = 0, revision: str | None = None, view: str = "rendered",
+        reading: bool = False,
     ):
         row = owned(task_id)
         if row.parent_task_id is not None:
@@ -103,13 +142,29 @@ def register_work_routes(app, session) -> None:
             if artifacts and row.parent_task_id is not None and view != "rendered"
             else None
         )
-        text = artifact["content"] if artifact else result_text(row)
+        if reading and view != "rendered" and artifact is None:
+            raise HTTPException(404, "This result view is unavailable")
+        if artifact:
+            text = artifact["content"]
+        else:
+            text = _reading_text(row) if reading else result_text(row)
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         if revision is not None and revision != digest:
             raise HTTPException(409, "The result changed; reopen it to read the current version")
         if not 0 <= offset <= len(text):
             raise HTTPException(400, "Result offset is out of range")
         end = min(len(text), offset + 12000)
+        has_source = bool(artifacts and row.parent_task_id is not None
+                          and artifacts.has_source(row.parent_task_id, row.id))
+        citations = []
+        if (reading and offset == 0 and row.parent_task_id is None
+                and (row.result or {}).get("verification")):
+            orchestrator = session.tasks.orchestrator
+            if orchestrator is not None:
+                for source in answer_sources(orchestrator, row)["sources"]:
+                    child = orchestrator.get(source["task_id"])
+                    if child and child.visible_to_user:
+                        citations.append({"task_id": child.id, "quote": source["quote"]})
         return {
             "task_id": row.id,
             "content": text[offset:end],
@@ -122,6 +177,11 @@ def register_work_routes(app, session) -> None:
             ),
             "view": view if artifact else "rendered",
             "source_artifact": (row.result or {}).get("source_artifact"),
+            "has_source": has_source,
+            "has_saved_output": (not has_source and row.parent_task_id is not None
+                                 and bool((row.result or {}).get("content"))
+                                 and row.handler_name == "mcp_tool"),
+            "citations": citations,
             "receipt": (row.result or {}).get("receipt"),
             "error": row.error,
         }

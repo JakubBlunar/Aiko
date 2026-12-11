@@ -743,6 +743,8 @@ export interface TaskInputRequest {
 }
 
 export interface TaskSnapshot {
+  step_goal?: string;
+  operation_name?: string;
   progress_stalled?: boolean;
   missing_capability?: string | null;
   objective_outcome?: {
@@ -811,6 +813,10 @@ export interface WorkDetail {
 }
 
 export interface WorkResult {
+  view?: "rendered" | "source" | "projection";
+  has_source?: boolean;
+  has_saved_output?: boolean;
+  citations?: { task_id: number; quote: string }[];
   task_id: number;
   content: string;
   next_offset: number | null;

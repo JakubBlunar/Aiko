@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/api";
-import type { TaskSnapshot } from "@/types";
+import type { TaskEvent, TaskSnapshot } from "@/types";
 import { TERMINAL_TASK_STATUSES } from "@/types";
 import { useWorkStore } from "./useWorkStore";
 import { useWorkController } from "./useWorkController";
 import { WorkResultView } from "./WorkResultView";
 import { taskOutcomeLabel } from "./taskOutcome";
+
+function stepMessageId(message: TaskEvent) {
+  const data = message.data;
+  if (data?.role !== "assistant" || data.kind !== "step") return null;
+  if (Array.isArray(data.evidence_ids) && data.evidence_ids.length === 1) return data.evidence_ids[0];
+  const legacy = /Result #(\d+) is saved\.$/.exec(String(data.content));
+  return legacy ? Number(legacy[1]) : null;
+}
 
 function stateLabel(task: TaskSnapshot) {
   if (TERMINAL_TASK_STATUSES.has(task.status)) return taskOutcomeLabel(task);
@@ -94,7 +102,14 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
 
   useEffect(() => { setStep(null); setAnswerTarget(null); setMode("discussion"); }, [selected]);
   useEffect(() => { follow.current = true; }, [selected]);
-  const lastMessage = work.detail?.messages.at(-1)?.id;
+  const activity = new Map<number, TaskEvent[]>(work.detail?.children.map(child => [child.id, []]));
+  const messages = work.detail?.messages.filter(message => {
+    const group = activity.get(stepMessageId(message));
+    if (!group) return true;
+    group.push(message);
+    return false;
+  }) ?? [];
+  const lastMessage = messages.at(-1)?.id;
   useEffect(() => {
     if (tab === "conversation" && follow.current && conversation.current) {
       conversation.current.scrollTop = conversation.current.scrollHeight;
@@ -188,8 +203,8 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
       }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {tab === "conversation" && <div className="space-y-4">
           {work.detail?.has_older && <button type="button" disabled={work.busy} onClick={() => void work.earlier()} className="text-xs underline">Load earlier messages</button>}
-          {!work.detail?.messages.length && <p className="text-sm text-ink-100/50">Ask about her approach or give guidance for her next step. This conversation stays with this job.</p>}
-          {work.detail?.messages.map((message) => <article key={message.id} className={`rounded-lg border border-white/10 p-3 ${message.data?.role === "user" ? "ml-6 bg-white/5" : "mr-3"}`}>
+          {!messages.length && <p className="text-sm text-ink-100/50">Ask about her approach or give guidance for her next step. This conversation stays with this job.</p>}
+          {messages.map((message) => <article key={message.id} className={`rounded-lg border border-white/10 p-3 ${message.data?.role === "user" ? "ml-6 bg-white/5" : "mr-3"}`}>
             <div className="mb-2 flex justify-between gap-2 text-[11px] text-ink-100/50"><span>{message.data?.role === "user" ? "You" : "Aiko"} · {String(message.data?.kind ?? "message")}</span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></div>
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{String(message.data?.content ?? "")}</p>
           </article>)}
@@ -198,17 +213,23 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
           {!work.detail?.children.length && <p className="text-sm text-ink-100/50">No operations dispatched yet.</p>}
           {work.detail?.children.map((child) => <section key={child.id} className="rounded-lg border border-white/10 p-3">
             <button type="button" aria-expanded={step === child.id} onClick={() => setStep(step === child.id ? null : child.id)} className="w-full text-left">
-              <div className="text-xs text-ink-100/50">#{child.id} · {stateLabel(child)}</div><div className="mt-1 break-words text-sm">{child.title}</div>
-              {child.last_message && <p className="mt-1 text-xs text-ink-100/60">{child.last_message}</p>}
+              <div className="text-xs text-ink-100/50">#{child.id} · {stateLabel(child)}</div><div className="mt-1 break-words text-sm">{child.step_goal || child.title}</div>
             </button>
             <WorkProgress task={child} />
-            {step === child.id && <div className="mt-3 border-t border-white/10 pt-3"><WorkResultView key={`${child.id}:${child.status}`} taskId={child.id} /></div>}
+            {step === child.id && <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
+              <WorkResultView key={`${child.id}:${child.status}`} taskId={child.id} />
+              <details className="text-xs"><summary className="cursor-pointer">Operation details</summary>
+                <p>{child.operation_name || child.handler_name}</p>
+                {child.last_message && <p>{child.last_message}</p>}
+                {activity.get(child.id)?.map(event => <p key={event.id}>{String(event.data?.content ?? "")}</p>)}
+              </details>
+            </div>}
           </section>)}
         </div>}
         {tab === "result" && <div className="space-y-4">
           {task.work?.verification && <div className="rounded border border-white/15 p-3 text-xs">Evidence review: {task.work.verification.status}<p className="mt-1">{task.work.verification.reason}</p></div>}
           {task.work?.contract.criteria?.length ? <details><summary className="cursor-pointer text-xs">Completion criteria</summary><ul className="mt-2 list-disc pl-4 text-xs">{task.work.contract.criteria.map((c, i) => <li key={i}>{c}</li>)}</ul></details> : null}
-          <WorkResultView key={`${task.id}:${task.status}`} taskId={task.id} />
+          <WorkResultView key={`${task.id}:${task.status}`} taskId={task.id} onOpenStep={id => { setTab("steps"); setStep(id); }} />
           {task.work && <WorkUsage work={task.work} />}
         </div>}
       </div>

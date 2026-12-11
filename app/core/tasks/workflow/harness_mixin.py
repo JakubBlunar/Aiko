@@ -625,6 +625,7 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
                 state["pending"] = {
                     "step_id": f"{task_id}:{state['iteration']}:0",
                     "skill": decision.skill,
+                    "goal": decision.reason,
                     "args": decision.args,
                     "child_id": None,
                     "effect": skill.effect,
@@ -635,9 +636,7 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
                 }
                 if not self._save(task_id, state):
                     return
-                self._message(
-                    task_id, decision.reason or f"Using {decision.skill}.", profile=state["profile"]
-                )
+
         except LlmCallCancelled:
             return
         except LlmCallDeferred:
@@ -738,6 +737,8 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
                 profile=pending["profile"],
                 effect=pending["effect"],
             )
+            if pending.get("goal"):
+                state["steps"][-1]["goal"] = pending["goal"]
             state.pop("reference_query", None)
             live_skill = self._skills.get(pending["skill"])
             if live_skill is None or _signature(live_skill) != pending["schema_revision"]:
@@ -762,6 +763,7 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
                 task_id,
                 f"{pending['skill']}: {status}. Result #{pending['child_id']} is saved.",
                 kind="step",
+                evidence_ids=[pending["child_id"]],
                 profile=pending["profile"],
             )
             if state["failures"] >= self._max_consecutive_failures:

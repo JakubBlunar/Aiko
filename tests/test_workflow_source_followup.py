@@ -99,7 +99,19 @@ def test_chat_and_drawer_trace_the_prior_report_to_an_older_search_hit(env):
         discussion.shutdown()
     db.add_message("u:s", "assistant", "Let's talk about something else.")
     assert json.loads(tool.run({"view": "sources"}))["status"] == "needs_task"
-    db.execute_commit("UPDATE tasks SET result='{}' WHERE id=?", (child,))
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.web.rest.work_routes import register_work_routes
+
+    app = FastAPI()
+    register_work_routes(app, NS(user_id="u", tasks=NS(store=store, orchestrator=orch)))
+    with TestClient(app) as client:
+        url = f"/api/tasks/{tid}/result?reading=true"
+        assert client.get(url).json()["citations"] == [{"task_id": child, "quote": quote}]
+        db.execute_commit("UPDATE tasks SET visible_to_user=0 WHERE id=?", (child,))
+        assert not client.get(url).json()["citations"]
+        db.execute_commit("UPDATE tasks SET visible_to_user=1, result='{}' WHERE id=?", (child,))
+        assert not client.get(url).json()["citations"]
     assert not answer_sources(orch, store.get(tid))["sources"]
     session._user_id = "other"
     assert json.loads(tool.run({"view": "sources", "task_id": tid}))["status"] == "not_found"

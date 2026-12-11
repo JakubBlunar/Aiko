@@ -192,6 +192,7 @@ class McpToolHandler:
                 "receipt": receipt,
                 "source_artifact": artifact,
                 "truncated": len(perceived.content) > _CONTENT_CAP,
+                "has_rendered_content": True,
             }
             from app.core.tasks.work_evidence import postcondition_payload
 

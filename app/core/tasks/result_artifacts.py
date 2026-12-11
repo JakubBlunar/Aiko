@@ -77,6 +77,12 @@ class ResultArtifacts:
             "source_partial": partial,
         }
 
+    def has_source(self, parent_id: int, task_id: int) -> bool:
+        return self.db._get_conn().execute(
+            "SELECT 1 FROM work_result_artifacts WHERE parent_id=? AND task_id=? AND view='source'",
+            (parent_id, task_id),
+        ).fetchone() is not None
+
     def read(self, parent_id: int, task_id: int, *, view="source"):
         row = (
             self.db._get_conn()

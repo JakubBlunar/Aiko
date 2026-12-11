@@ -265,6 +265,10 @@ Desktop has a keyboard-accessible shared resize separator when docked.
 
 The drawer has work history, the current plan and state, Conversation / Steps /
 Result views, pause/resume/cancel, lazy paged source results and approval answers.
+Result shows the saved answer with read-only quotes traced to visible steps. A quote
+opens its step, and Copy answer reads all pages at the same revision. Steps show
+their purpose and keep tool names and automatic completion messages in Operation
+details. Open Source to read an available plugin artifact.
 History always includes active roots, even when newer completed jobs fill a page.
 A running job or step shows its last heartbeat when it exceeds the configured stall
 threshold. A job waiting for a skill names it and offers Resume once it is available.

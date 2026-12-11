@@ -124,10 +124,17 @@ def test_artifact_rest_paging_keeps_parent_owner_and_revision_checks(tmp_path):
     app = FastAPI()
     register_work_routes(app, session)
     with TestClient(app) as client:
+        reading = client.get(f"/api/tasks/{child}/result?reading=true").json()
+        assert reading["has_source"] and reading["content"] == "Operation output saved."
         response = client.get(f"/api/tasks/{child}/result?view=source&offset=139998")
         assert response.status_code == 200 and "TAIL" in response.json()["content"]
         assert not response.json()["truncated"]
         assert client.get(f"/api/tasks/{child}/result?view=source&revision=old").status_code == 409
+        db.execute_commit("DELETE FROM work_result_artifacts WHERE task_id=?", (child,))
+        reading = client.get(f"/api/tasks/{child}/result?reading=true").json()
+        assert not reading["has_source"] and reading["has_saved_output"]
+        assert client.get(f"/api/tasks/{child}/result").json()["content"] == "compact view"
+        assert client.get(f"/api/tasks/{child}/result?reading=true&view=source").status_code == 404
         session.user_id = "other"
         assert client.get(f"/api/tasks/{child}/result?view=source").status_code == 404
     db._get_conn().close()

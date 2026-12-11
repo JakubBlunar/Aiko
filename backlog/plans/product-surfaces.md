@@ -939,7 +939,7 @@ already has a job.
 
 ## WK3. Read the saved answer and its quotes without asking her
 
-**Status: Open.**
+**Closed December 11, 2026.** The drawer copies the full saved answer, links checked quotes to their steps, and opens source on demand.
 
 **What exists.** The result API accepts rendered, source, and projection.
 The drawer always requests the default view and renders a `<pre>`. The
