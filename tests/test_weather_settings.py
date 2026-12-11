@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from app.core.infra.settings import WeatherSettings
+import pytest
+
+from app.core.infra.settings import WeatherSettings, _parse_weather_settings
 from app.core.session.weather_mixin import WeatherMixin
 
 
@@ -26,15 +28,41 @@ def test_home_location_save_refresh_and_unresolved_replacement():
         result = session.reconfigure_weather({"location_name": "London"})
         geocoder.resolve.assert_called_once_with("London")
         provider.current.assert_not_called()
-        assert (result["latitude"], result["longitude"]) == (51.5, -0.1)
-        assert save.call_args.args[0]["weather"]["longitude"] == -0.1
+        point = (51.50741, -0.12781)
+        assert not result["round_coordinates"]
+        assert (result["latitude"], result["longitude"]) == point
         session.reconfigure_weather({"sync_enabled": True})
         provider.current.assert_called_once_with(
-            51.5, -0.1, units="metric", location_label="London",
+            *point, units="metric", location_label="London",
         )
+        rounded = session.reconfigure_weather({"round_coordinates": True})
+        assert (rounded["latitude"], rounded["longitude"]) == (51.5, -0.1)
+        provider.current.assert_called_with(51.5, -0.1, units="metric", location_label="London")
+        persisted = save.call_args.args[0]["weather"]
+        assert persisted["round_coordinates"] and persisted["longitude"] == point[1]
+        session._settings.weather = _parse_weather_settings(persisted)
+        assert session._weather_home()[:2] == (51.5, -0.1)
+        session.reconfigure_weather({"round_coordinates": False})
+        provider.current.assert_called_with(*point, units="metric", location_label="London")
+        geocoder.resolve.assert_called_once_with("London")
+
+        # A PR5 save may contain only one decimal. Re-resolve the same city on request.
+        session._settings.weather = WeatherSettings(
+            location_name="London", latitude=51.5, longitude=-0.1,
+        )
+        geocoder.resolve.return_value = None
+        with pytest.raises(ValueError, match="saved coordinates have been kept"):
+            session.reconfigure_weather({"location_name": "London"})
+        assert session._weather_home()[:2] == (51.5, -0.1)
+        geocoder.resolve.return_value = SimpleNamespace(
+            latitude=point[0], longitude=point[1], label="London",
+        )
+        session.reconfigure_weather({"location_name": "London"})
+        assert session._weather_home()[:2] == point
+        provider.current.reset_mock()
         geocoder.resolve.return_value = None
         session.reconfigure_weather({"location_name": "Unresolved place"})
         assert session._weather_home() is None
-        assert provider.current.call_count == 1
+        provider.current.assert_not_called()
         session.reconfigure_weather({"latitude": -33.87654, "longitude": 151.21345})
-        assert session._weather_home()[:2] == (-33.9, 151.2)
+        assert session._weather_home()[:2] == (-33.87654, 151.21345)

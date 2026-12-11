@@ -1416,7 +1416,7 @@ model. Keep app-name-only in the chat prompt.
 
 ## PR5. Name Open-Meteo and stop treating a village as GPS-free
 
-**Closed December 11, 2026.** The weather panel names both endpoints. Home uses a 0.1° grid on load and save, and saving with shared sky off skips the conditions fetch.
+**Closed December 11, 2026.** The panel names both endpoints. Home lookups use the resolved point by default, with optional 0.1° rounding. Saving with shared sky off skips the conditions fetch.
 
 **What exists.** The World weather toggle says "Coarse city only — never
 GPS." Saving a city geocodes via Open-Meteo. Refresh sends full float

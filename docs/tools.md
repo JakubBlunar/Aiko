@@ -220,8 +220,8 @@ memories are not imported, and the separate upcoming-memory cue is unchanged.
 ## Weather tools
 
 Real-world weather (`config.weather`; independent of the passive ambient
-`agent.weather_sync_enabled` feed). Coarse city-granularity location only, never
-GPS — see [`weather-sync.md`](weather-sync.md).
+`agent.weather_sync_enabled` feed). Home lookups honor the rounding setting.
+Named-place questions use the resolved coordinates. See [`weather-sync.md`](weather-sync.md).
 
 | Tool | Returns |
 |---|---|

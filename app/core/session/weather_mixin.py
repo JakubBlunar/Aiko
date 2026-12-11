@@ -22,7 +22,7 @@ from collections.abc import Callable
 from typing import Any
 
 from app.core.infra import secret_store
-from app.core.infra.settings import home_weather_coordinate, persist_user_overrides
+from app.core.infra.settings import persist_user_overrides
 from app.llm.weather import build_geocoder, build_weather_provider
 from app.llm.weather.providers import resolve_api_key
 
@@ -81,6 +81,8 @@ class WeatherMixin:
         if lat is None or lon is None:
             return None
         label = (getattr(s, "location_name", "") or "").strip()
+        if getattr(s, "round_coordinates", False):
+            return (round(lat, 1), round(lon, 1), label)
         return (float(lat), float(lon), label)
 
     def _weather_units(self) -> str:
@@ -360,8 +362,9 @@ class WeatherMixin:
             "provider": getattr(s, "provider", "open_meteo"),
             "geocoder": getattr(s, "geocoder", "open_meteo"),
             "location_name": getattr(s, "location_name", ""),
-            "latitude": getattr(s, "latitude", None),
-            "longitude": getattr(s, "longitude", None),
+            "latitude": home[0] if home else None,
+            "longitude": home[1] if home else None,
+            "round_coordinates": s.round_coordinates,
             "units": getattr(s, "units", "metric"),
             "refresh_interval_minutes": int(
                 getattr(s, "refresh_interval_minutes", 30)
@@ -384,6 +387,10 @@ class WeatherMixin:
         """
         s = self._settings.weather
         geocode_needed = False
+        if "round_coordinates" in patch:
+            if not isinstance(patch["round_coordinates"], bool):
+                raise ValueError("round_coordinates must be a boolean")
+            s.round_coordinates = patch["round_coordinates"]
 
         if "sync_enabled" in patch:
             self._settings.agent.weather_sync_enabled = bool(
@@ -409,8 +416,10 @@ class WeatherMixin:
             s.api_key_env = str(patch["api_key_env"] or "").strip()
         if "location_name" in patch:
             new_name = str(patch["location_name"] or "").strip()[:80]
+            geocode_needed = bool(new_name) and (
+                new_name != s.location_name or set(patch) == {"location_name"}
+            )
             if new_name != (s.location_name or ""):
-                geocode_needed = True
                 s.latitude = s.longitude = None
             s.location_name = new_name
             if not new_name:
@@ -422,8 +431,8 @@ class WeatherMixin:
                 lat = float(patch["latitude"])
                 lon = float(patch["longitude"])
                 if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
-                    s.latitude = home_weather_coordinate(lat)
-                    s.longitude = home_weather_coordinate(lon)
+                    s.latitude = lat
+                    s.longitude = lon
                     geocode_needed = False
             except (TypeError, ValueError):
                 pass
@@ -438,11 +447,13 @@ class WeatherMixin:
                 place = None
                 log.debug("weather geocode failed", exc_info=True)
             if place is not None:
-                s.latitude = home_weather_coordinate(place.latitude)
-                s.longitude = home_weather_coordinate(place.longitude)
+                s.latitude = place.latitude
+                s.longitude = place.longitude
                 # Prefer the resolver's canonical label when we have one.
                 if place.label:
                     s.location_name = place.label[:80]
+            elif s.latitude is not None and s.longitude is not None:
+                raise ValueError("City lookup failed. Your saved coordinates have been kept.")
 
         try:
             persist_user_overrides({
@@ -457,6 +468,7 @@ class WeatherMixin:
                     "location_name": s.location_name,
                     "latitude": s.latitude,
                     "longitude": s.longitude,
+                    "round_coordinates": s.round_coordinates,
                     "units": s.units,
                     "refresh_interval_minutes": s.refresh_interval_minutes,
                     "api_key": secret_store.store_or_passthrough(

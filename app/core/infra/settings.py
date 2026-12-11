@@ -1028,9 +1028,9 @@ class WeatherSettings:
     ``agent.weather_sync_enabled`` (ambient feed) / ``tools.weather``
     (brain tools); this block holds the location + backend knobs.
 
-    Privacy posture: coarse, consent-gated location only -- a manually
-    entered city name (geocoded once to ``latitude`` / ``longitude``) or
-    hand-set coordinates. Never GPS, never an address. Off by default.
+    Home uses the geocoded city or manually supplied coordinates. Optional
+    rounding applies at lookup time so changing precision keeps the local point.
+    Ambient sync is off by default.
     See :func:`app.llm.weather.build_weather_provider`. The weather and
     geocoding backends are deliberately independent (``provider`` vs
     ``geocoder``) so swapping one never breaks the other.
@@ -1044,6 +1044,7 @@ class WeatherSettings:
     # ``None`` means "not yet resolved" -> the ambient feed stays silent.
     latitude: float | None = None
     longitude: float | None = None
+    round_coordinates: bool = False  # Round home lookups while keeping the resolved point locally.
     # ``"metric"`` (Celsius / km-h) or ``"imperial"`` (Fahrenheit / mph).
     units: str = "metric"
     # Minutes between ambient fetches. Clamped to >= 15 so the keyless
@@ -2020,11 +2021,6 @@ def _parse_plugins(raw: Any) -> PluginsSettings:
     )
 
 
-def home_weather_coordinate(value: float) -> float:
-    """Keep the saved home on a city-scale grid, including legacy coordinates."""
-    return round(value, 1)
-
-
 def _parse_weather_settings(raw: Any) -> WeatherSettings:
     """Validate the ``weather`` config block (H11).
 
@@ -2047,7 +2043,7 @@ def _parse_weather_settings(raw: Any) -> WeatherSettings:
             return None
         if not lo <= num <= hi:
             return None
-        return home_weather_coordinate(num)
+        return num
 
     units = str(raw.get("units", defaults.units) or defaults.units).strip().lower()
     if units not in ("metric", "imperial"):
@@ -2071,6 +2067,7 @@ def _parse_weather_settings(raw: Any) -> WeatherSettings:
         location_name=str(raw.get("location_name", "") or "").strip()[:80],
         latitude=_coord("latitude", -90.0, 90.0),
         longitude=_coord("longitude", -180.0, 180.0),
+        round_coordinates=raw.get("round_coordinates") is True,
         units=units,
         refresh_interval_minutes=interval,
         api_key=str(raw.get("api_key", "") or ""),

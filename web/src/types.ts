@@ -2485,6 +2485,7 @@ export interface WeatherSettingsSnapshot {
   location_name: string;
   latitude?: number | null;
   longitude?: number | null;
+  round_coordinates?: boolean;
   units: string;
   refresh_interval_minutes?: number;
   has_api_key?: boolean;

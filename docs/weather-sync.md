@@ -48,7 +48,7 @@ class + flip `weather.provider`" — the same swap-the-backend pattern as
 ## What gets sent over the wire
 
 Saving a city sends its typed name to `geocoding-api.open-meteo.com`. Shared sky
-sends the rounded home coordinates to the configured weather provider:
+sends the home lookup coordinates to the configured weather provider:
 
 ```
 GET https://api.open-meteo.com/v1/forecast?latitude=52.5&longitude=13.4&...
@@ -56,8 +56,11 @@ GET https://api.open-meteo.com/v1/forecast?latitude=52.5&longitude=13.4&...
 
 Load-bearing privacy decisions:
 
-- The app rounds saved home coordinates to one decimal degree, including legacy
-  coordinates on load. The browser does not request device location.
+- The app keeps the resolved home point locally and uses it by default. Turn on
+  rounding in World → Weather to send home coordinates on a 0.1° grid for
+  shared sky and home weather questions. Turning rounding off restores the
+  saved point. For a city saved with the older rounding behavior, **Look up
+  city again** gets a fresh point. The browser does not request device location.
 - Saving a city geocodes its name even with shared sky off. Ambient conditions
   require enabled sync and a resolved home. An explicit weather question can
   geocode a named place and use its resolved coordinates for that request.
@@ -78,7 +81,8 @@ Load-bearing privacy decisions:
 | `weather.provider` | `open_meteo` | Weather backend id. |
 | `weather.geocoder` | `open_meteo` | Geocoding backend id (swappable independently). |
 | `weather.location_name` | `""` | Coarse home location (city). Geocoded once on save. |
-| `weather.latitude` / `weather.longitude` | `null` | Cached home coordinates (city-level). |
+| `weather.latitude` / `weather.longitude` | `null` | Locally saved coordinates for the home location. |
+| `weather.round_coordinates` | `false` | Round coordinates for home lookups to 0.1°. |
 | `weather.units` | `metric` | `metric` or `imperial`. |
 | `weather.refresh_interval_minutes` | `30` | Ambient fetch cadence (clamped ≥ 15). |
 | `weather.api_key` / `weather.api_key_env` | `""` | For future keyed backends; unused by Open-Meteo. |

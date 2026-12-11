@@ -5334,8 +5334,9 @@ class WeatherSettingsTests(unittest.TestCase):
         result = load_settings(config_path=path)
         w = result.weather
         self.assertEqual(w.location_name, "Tokyo")
-        self.assertAlmostEqual(w.latitude, 35.7)
-        self.assertAlmostEqual(w.longitude, 139.7)
+        self.assertAlmostEqual(w.latitude, 35.69)
+        self.assertAlmostEqual(w.longitude, 139.69)
+        self.assertFalse(w.round_coordinates)
         self.assertEqual(w.units, "imperial")  # normalised lower
         self.assertTrue(result.agent.weather_sync_enabled)
         self.assertFalse(result.tools.weather)

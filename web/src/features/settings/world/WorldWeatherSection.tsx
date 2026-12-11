@@ -34,7 +34,7 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
     <Section title="Weather (shared sky)">
       <p className="text-[11px] text-ink-100/50">
         Shared sky periodically sends your saved area to Open-Meteo (api.open-meteo.com)
-        for local conditions. Home coordinates are rounded to the nearest 0.1°.
+        for local conditions. By default it uses the coordinates resolved for your city.
         With weather tools enabled, asking about a place can also contact Open-Meteo
         while shared sky is off.
       </p>
@@ -62,24 +62,30 @@ export function WorldWeatherSection({ weather, onPatch }: WeatherSectionProps) {
           <button
             type="button"
             onClick={() => onPatch({ location_name: locationInput.trim() })}
-            disabled={!dirty}
+            disabled={!dirty && !locationInput.trim()}
             className="rounded border border-ink-400/40 bg-ink-500/20 px-3 py-1 text-[11px] text-ink-100 hover:border-ink-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Save
+            {dirty ? "Save" : "Look up city again"}
           </button>
         </div>
         <span className="mt-1 block text-[10px] text-ink-100/40">
-          Saving a new city sends its name to geocoding-api.open-meteo.com, even with shared sky off.
+          Looking up a city sends its name to geocoding-api.open-meteo.com, even with shared sky off.
           If several places share a name, add the region and country to
           disambiguate — e.g. "City, Region, Country". Check the
           coordinates below resolved to the right spot.
         </span>
       </label>
 
+      <Toggle
+        checked={Boolean(weather?.round_coordinates)}
+        onChange={(checked) => onPatch({ round_coordinates: checked })}
+      >
+        Round home weather requests to the nearest 0.1°
+      </Toggle>
       {hasCoords ? (
         <p className="flex items-center gap-2 text-[10px] text-ink-100/45">
           <span>
-            Saved area: {lat!.toFixed(1)}, {lon!.toFixed(1)}
+            Weather lookup coordinates: {lat}, {lon}
           </span>
           <a
             href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=11/${lat}/${lon}`}

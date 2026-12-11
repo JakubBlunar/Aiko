@@ -1270,6 +1270,7 @@ def register(mcp, session: "SessionController") -> None:
                     decor_watermark = None
 
             condition = (snapshot or {}).get("condition")
+            home = session._weather_home()
             return json.dumps(
                 {
                     "enabled": bool(
@@ -1277,8 +1278,9 @@ def register(mcp, session: "SessionController") -> None:
                     ),
                     "home": {
                         "location_name": getattr(s, "location_name", ""),
-                        "latitude": getattr(s, "latitude", None),
-                        "longitude": getattr(s, "longitude", None),
+                        "latitude": home[0] if home else None,
+                        "longitude": home[1] if home else None,
+                        "round_coordinates": getattr(s, "round_coordinates", False),
                         "units": getattr(s, "units", "metric"),
                         "provider": getattr(s, "provider", "open_meteo"),
                         "geocoder": getattr(s, "geocoder", "open_meteo"),

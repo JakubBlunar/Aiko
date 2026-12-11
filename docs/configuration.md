@@ -243,7 +243,7 @@ pull) is in
 
 ### Weather + season sync (H11, opt-in)
 
-- `agent.weather_sync_enabled` *(bool, `false`)* — master switch for the **passive ambient** weather feed. On (with a resolved `weather.location_name`), a low-frequency worker pulls current conditions into a terse "shared sky" prompt cue, tints the persona-window backdrop, and can nudge the K27 daily colour + seasonal room decor. Coarse city-granularity location only, never GPS. Off by default. The on-demand weather *tools* are gated separately by `tools.weather`. Privacy posture: see `docs/weather-sync.md`.
+- `agent.weather_sync_enabled` *(bool, `false`)* — master switch for the **passive ambient** weather feed. On (with a resolved `weather.location_name`), a low-frequency worker pulls current conditions into a terse "shared sky" prompt cue, tints the persona-window backdrop, and can nudge the K27 daily colour + seasonal room decor. Home uses the saved coordinates with optional 0.1° rounding. Off by default. The on-demand weather *tools* are gated separately by `tools.weather`. Privacy posture: see `docs/weather-sync.md`.
 
 ### Mood-drift narrator (H3)
 
@@ -1764,11 +1764,12 @@ LangSearch's Semantic Rerank API is intentionally not wired (Aiko's RAG is alrea
 
 ## `weather` — `WeatherSettings`
 
-H11 real-world co-location. One pluggable backend layer feeds both the passive ambient feed (gated by `agent.weather_sync_enabled`) and the on-demand brain tools (gated by `tools.weather`); see [`app/llm/weather/providers.py`](../app/llm/weather/providers.py). The weather and geocoding backends are deliberately independent so either can be swapped without breaking the other. Privacy posture: coarse city-granularity location only, never GPS — see [`docs/weather-sync.md`](weather-sync.md).
+H11 real-world co-location. One pluggable backend layer feeds both the passive ambient feed (gated by `agent.weather_sync_enabled`) and the on-demand brain tools (gated by `tools.weather`); see [`app/llm/weather/providers.py`](../app/llm/weather/providers.py). The weather and geocoding backends are deliberately independent so either can be swapped without breaking the other. For location precision and outbound requests — see [`docs/weather-sync.md`](weather-sync.md).
 
 - `weather.provider` *(str, `"open_meteo"`)* — weather backend (keyed purely on lat/lon). Open-Meteo is the keyless default.
 - `weather.geocoder` *(str, `"open_meteo"`)* — place-name → coordinate backend, decoupled from `provider`.
 - `weather.location_name` *(str, `""`, ≤80 chars)* — your home city (city granularity). Geocoded once to `latitude`/`longitude` when saved via REST. Blank → the ambient feed stays silent.
+- `weather.round_coordinates` *(bool, `false`)* — send home weather requests using coordinates rounded to 0.1°. The original point is kept locally.
 - `weather.latitude` *(float | null, `null`, clamped `[-90, 90]`)* — cached home latitude. Out-of-range or non-numeric → `null`.
 - `weather.longitude` *(float | null, `null`, clamped `[-180, 180]`)* — cached home longitude.
 - `weather.units` *(str, `"metric"`)* — `"metric"` (°C / km·h) or `"imperial"` (°F / mph). Anything else falls back to `"metric"`.

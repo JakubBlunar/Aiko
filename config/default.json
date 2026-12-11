@@ -575,6 +575,7 @@
     "location_name": "",
     "latitude": null,
     "longitude": null,
+    "round_coordinates": false,
     "units": "metric",
     "refresh_interval_minutes": 30,
     "api_key": "",
