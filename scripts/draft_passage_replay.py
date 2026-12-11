@@ -30,6 +30,12 @@ def cases():
     later = "A child folded a paper boat.\n\nThe current carried it out to sea."
     yield "other_ending", "Downstream", [original, later], (
         "How did the ending of Downstream change?")
+    opening = "Does Platform Six still start the same way?"
+    yield "still_changed", "Platform Six", [STATION, cut], opening
+    yield "still_same", "Platform Six", [STATION, changed_end], opening
+    yield "back_again", "Platform Six", [STATION, cut, changed_end], opening
+    yield "last_sentence", "Downstream", [original, later], (
+        "Remind me, did you ever change how Downstream ends?")
 
 
 def trial(root, client, case, title, versions, question):

@@ -2599,6 +2599,14 @@ restored first sentence and quotes the two different closing lines in order.
 Six direct answers, no generation calls or apartment changes. This tests
 explicit questions about saved work, not whether she will choose to experiment.
 
+**11 December, conversational comparisons.** With local Qwen 9B seed 71,
+the four new paraphrases in `python -m scripts.draft_passage_replay` fell
+through to invented descriptions of music. All ten reopened fictional
+histories now answer from verified revisions without generation or world
+changes. The same question about how a story starts distinguished a cut,
+an unchanged opening and a restoration. An indirect question about a
+different story's ending returned the two closing lines in order.
+
 ## L93. Keep the association when the explanation changes
 
 **Implemented for explicit associations, ordinary use still to observe.**

@@ -20,6 +20,10 @@ def test_reopened_passage_in_normal_chat(tmp_path, fixture):
         "missing": ("can't find",),
         "restored": ("tried a different", "went back"),
         "other_ending": ("between the reeds", "out to sea"),
+        "still_changed": ("last train arrived", "cup of tea went cold"),
+        "still_same": ("first line stayed the same",),
+        "back_again": ("tried a different", "went back"),
+        "last_sentence": ("between the reeds", "out to sea"),
     }
     assert all(fragment in answer for fragment in expected[fixture[0]])
     assert "sha256" not in answer and "revision:" not in answer
@@ -49,10 +53,12 @@ def test_title_alone_cannot_choose_between_similar_works_or_validate_a_broken_ch
 def test_ordinary_talk_and_new_work_do_not_get_a_draft_recap():
     provider = Mock(return_value=[])
     for text in ("I loved the opening.", "Please rewrite the ending of Flood.",
+                 "Could you change how Flood ends?", "Does Flood still start the same way? Why?",
                  "Did you change the opening of Flood? Can you show me the whole thing?"):
         assert not practice_answer(text, provider).guidance
     provider.assert_not_called()
     assert not practice_answer("How did the ending of that film change?", provider).guidance
+    assert not practice_answer("Does that film still end like it used to?", provider).guidance
 
 
 def test_single_line_prose_and_literal_line_requests_have_distinct_scopes():

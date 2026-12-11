@@ -63,6 +63,9 @@ instead, unless asked about a literal line. She names the scope of the
 comparison. A restored opening counts as a change she tried. A lone draft
 cannot establish that she tried a rewrite. A title from an earlier revision
 can identify the work, but two matching works need clarification.
+Questions about whether a named work still starts or ends the same way,
+or whether she changed how it starts or ends, use this same comparison.
+Requests to make a new edit stay outside the comparison.
 
 The journal records a canonical title/revision receipt, not the model's claim
 about what happened. Fiction stays in the work, outside autobiographical

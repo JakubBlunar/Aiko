@@ -11,6 +11,12 @@ _REQUEST = re.compile(
     r"(?P<part>opening|ending|first line|last line) (?:of|for|in|to) "
     r"(?P<title>[^?\n!]{2,102}?)(?(how) change)[?.!]*"
     r"(?:\s+what (?:changed|was different)[?.!]*)?", re.I)
+_BOUNDARY = re.compile(
+    r"(?:does (?P<work>[^?\n!]{2,102}?) still (?P<verb>start|begin|end|finish) "
+    r"(?:the same way|like it used to)|"
+    r"(?P<own>did you(?: ever)? change|have you(?: ever)? changed) how "
+    r"(?P<draft>[^?\n!]{2,102}?) (?P<action>starts|begins|ends|finishes))[?.!]*", re.I,
+)
 
 
 def _compare(rows, part):
@@ -41,10 +47,18 @@ def _compare(rows, part):
 
 
 def passage_answer(text, histories):
-    match = _REQUEST.fullmatch(text.strip()) if text and len(text) <= 210 else None
-    if not match:
+    if not text or len(text) > 210:
         return PracticalAnswer()
-    title = match["title"].strip(" \"“”*").casefold()
+    request = re.sub(r"^remind me[, :]+", "", text.strip(), flags=re.I)
+    if match := _REQUEST.fullmatch(request):
+        title, part = match["title"], match["part"].lower()
+    elif match := _BOUNDARY.fullmatch(request):
+        title = match["work"] or match["draft"]
+        verb = (match["verb"] or match["action"]).lower()
+        part = "opening" if verb.startswith(("start", "begin")) else "ending"
+    else:
+        return PracticalAnswer()
+    title = title.strip(" \"“”*").casefold()
     if not title or re.search(r"\b(?:and|then) (?:please|can|could|will|write|show)\b", title):
         return PracticalAnswer()
     works = [rows for rows in histories()
@@ -56,5 +70,5 @@ def passage_answer(text, histories):
             return PracticalAnswer()
         reply = "I can't find a draft of my own under that title."
     else:
-        reply = _compare(works[0], match["part"].lower())
+        reply = _compare(works[0], part)
     return PracticalAnswer("Compare only the requested part of my saved drafts.", reply)
