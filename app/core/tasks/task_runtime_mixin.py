@@ -8,6 +8,7 @@ import threading
 from typing import Any
 
 from app.core.tasks.task_execution_mixin import _ActiveTask, task_snapshot
+from app.core.tasks.work_allowance import continuation_allowance
 
 log = logging.getLogger("app.tasks.runtime")
 
@@ -97,21 +98,11 @@ class TaskRuntimeMixin:
             state = deepcopy(row.state)
             state["active_seconds"] += state.pop("active_reserved", 0)
             if row.phase == "budget_exhausted":
-                usage = {
-                    "iterations": state["iteration"],
-                    "children": state["children"],
-                    "active_seconds": state["active_seconds"],
-                    "tokens": state["tokens"],
-                }
-                for name, extra, maximum in (
-                    ("iterations", 16, 128),
-                    ("children", 16, 128),
-                    ("active_seconds", 300, 7200),
-                    ("tokens", 10000, 200000),
-                ):
-                    if usage[name] >= maximum:
-                        return False
-                    state["limits"][name] = min(maximum, state["limits"][name] + extra)
+                extra = continuation_allowance(state)
+                if extra is None:
+                    return False
+                for name, increment in extra.items():
+                    state["limits"][name] += increment
             state["epoch"] = int(state.get("epoch", 0)) + 1
             if not self._store.runtime_transition(
                 task_id, status="running", phase="planning", state=state, expected="paused"

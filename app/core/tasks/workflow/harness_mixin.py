@@ -123,6 +123,7 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
                 "children": 0,
                 "active_seconds": 0.0,
                 "tokens": 0,
+                "missing_token_usage": False,
                 "message_cursor": 0,
                 "guidance": [],
                 "inspections": [],
@@ -302,6 +303,8 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
         finally:
             state["active_seconds"] += scope.active_seconds
             state["tokens"] += scope.reported_tokens
+            if scope.missing_token_usage:
+                state["missing_token_usage"] = True
             state["queue_seconds"] = state.get("queue_seconds", 0.0) + scope.queue_seconds
             state["active_reserved"] = 0
             if self._running(task_id, state):

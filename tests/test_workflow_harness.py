@@ -189,6 +189,10 @@ def test_budget_resume_preserves_totals_and_reuses_child_after_restart(work):
         paused = store.get(task_id)
     assert paused.phase == "budget_exhausted"
     assert paused.state["tokens"] == 7
+    from app.core.tasks.task_execution_mixin import task_snapshot
+
+    offered = task_snapshot(paused)["work"]["continuation_allowance"]
+    assert offered["iterations"] == 16 and offered["tokens"] == 10000
     assert len(store.list_children(task_id)) == 1
     old.shutdown(wait=False)
     restarted = TaskOrchestrator(store=store, event_store=events, heartbeat_enabled=False)
@@ -205,6 +209,9 @@ def test_budget_resume_preserves_totals_and_reuses_child_after_restart(work):
         done = wait_status(store, task_id, {"done", "failed"})
         assert done.status == "done", done.error
         assert done.state["tokens"] == 14
+        assert done.state["limits"] == {
+            key: value + offered[key] for key, value in paused.state["limits"].items()
+        }
         assert done.state["iteration"] == 2
         assert done.state["epoch"] == paused.state["epoch"] + 1
         assert len(store.list_children(task_id)) == 1

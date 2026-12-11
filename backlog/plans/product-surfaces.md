@@ -1067,7 +1067,7 @@ retry path in [WK5](#wk5).
 
 ## WK8. Show this job's allowance while it runs
 
-**Status: Open.**
+**Closed December 11, 2026.** The drawer shows usage against all four limits and the extension the runner can grant.
 
 **What exists.** Defaults are planning turns, operations, active seconds,
 and reported tokens. The result tab hides usage inside a disclosure.

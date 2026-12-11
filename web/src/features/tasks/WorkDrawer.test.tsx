@@ -56,6 +56,22 @@ describe("work drawer", () => {
     expect(html).not.toContain("Completed");
     expect(html).not.toContain("Waiting for the shared model");
   });
+  it("shows usage and the actual extension, including a partial token report", () => {
+    const job = data.detail!.task;
+    Object.assign(job.work!, {
+      limits: { iterations: 124, children: 128, active_seconds: 7000, tokens: 199900 },
+      missing_token_usage: true,
+      continuation_allowance: { iterations: 4, children: 0, active_seconds: 200, tokens: 100 },
+    });
+    job.phase = "budget_exhausted";
+    const html = renderToStaticMarkup(<WorkDrawer open mobile docked={false} width={420} />);
+    expect(html).toContain("1 / 124");
+    expect(html).toContain("Some calls had no token count");
+    expect(html).toContain("Continue with +4 planning turns, +200 active seconds, +100 reported tokens");
+    job.work!.continuation_allowance = null;
+    const capped = renderToStaticMarkup(<WorkDrawer open mobile docked={false} width={420} />);
+    expect(capped).toMatch(/<button[^>]*disabled[^>]*>Allowance limit reached/);
+  });
   it("docks only with room for the unchanged avatar and usable chat", () => {
     expect(workCanDock(1920, false, false, 420, 420)).toBe(true);
     expect(workCanDock(1366, false, false, 420, 420)).toBe(false);

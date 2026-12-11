@@ -57,6 +57,7 @@ class CallScope:
     queue_seconds: float = 0.0
     elapsed_seconds: float = 0.0
     reported_tokens: int = 0
+    missing_token_usage: bool = False
     request_deadline: float | None = None
     reasoning_required: bool = False
 
@@ -80,7 +81,10 @@ def current_call_scope():
 def record_call_usage(usage):
     scope = current_call_scope()
     if scope is not None:
-        scope.reported_tokens += max(0, int(getattr(usage, "total_tokens", 0) or 0))
+        tokens = max(0, int(getattr(usage, "total_tokens", 0) or 0))
+        scope.reported_tokens += tokens
+        if not tokens:
+            scope.missing_token_usage = True
 
 
 @contextmanager

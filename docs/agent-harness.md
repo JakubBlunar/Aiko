@@ -139,6 +139,11 @@ locking. Completed/cancelled/failed terminal states cannot overwrite each other.
 
 ## Waiting, recovery and allowance
 
+The Work drawer shows planning turns, operations, active seconds and reported tokens
+against the job’s limits. A missing token report leaves the recorded total partial.
+For a budget pause, the Continue button shows the increase available within each
+hard limit. A job that has exhausted a hard limit cannot extend its allowance.
+
 Waiting for a child, approval, answer or scheduled continuation releases the
 execution slice. A single runtime wake loop resumes ready jobs. Aiko can request
 a bounded delay with `wait`; this continues the same job, rather than creating a

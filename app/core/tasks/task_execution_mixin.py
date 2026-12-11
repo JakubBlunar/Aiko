@@ -21,6 +21,7 @@ from app.core.tasks.task_handler import (
     TaskState,
 )
 from app.core.tasks.task_store import TaskRow
+from app.core.tasks.work_allowance import continuation_allowance
 from app.core.tasks.work_outcome import task_outcome
 
 log = logging.getLogger("app.task_orchestrator")
@@ -59,6 +60,9 @@ def task_snapshot(row: TaskRow) -> dict[str, Any]:
     so the frontend can render the human-readable phase, draw
     parent/child trees, and surface stalled rows.
     """
+    extension = {}
+    if row.status == "paused" and row.phase == "budget_exhausted":
+        extension["continuation_allowance"] = continuation_allowance(row.state)
     return {
         "id": int(row.id),
         "objective_outcome": task_outcome(row),
@@ -76,11 +80,12 @@ def task_snapshot(row: TaskRow) -> dict[str, Any]:
                     "queue_seconds",
                     "context_budget",
                     "tokens",
+                    "missing_token_usage",
                     "limits",
                     "pending",
                     "verification",
                 )
-            }
+            } | extension
             if row.state.get("harness_version") == 1
             else None
         ),

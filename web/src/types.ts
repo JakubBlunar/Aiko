@@ -794,6 +794,8 @@ export interface WorkState {
     answer_reserved: number; reasoning_reserved: number; safety_reserved: number;
   } | null;
   tokens: number;
+  missing_token_usage?: boolean | null;
+  continuation_allowance?: Record<string, number> | null;
   limits: Record<string, number>;
   verification?: { status: string; reason?: string } | null;
 }

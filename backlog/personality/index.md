@@ -832,7 +832,7 @@ rig are not in this set. Start at
 - [WK5](../plans/product-surfaces.md#wk5) — **open**. Retry a safe miss; warn when a write may have landed.
 - [WK6](../plans/product-surfaces.md#wk6) — **open**. Say when a job is stalled or missing a capability.
 - [WK7](../plans/product-surfaces.md#wk7) — **open**. Show the expiry before Resume closes the job.
-- [WK8](../plans/product-surfaces.md#wk8) — **open**. Show this job's allowance while it runs.
+- [WK8](../plans/product-surfaces.md#wk8) — **closed**. The drawer shows usage against all four limits and the extension the runner can grant.
 
 ### Shell (second pass)
 

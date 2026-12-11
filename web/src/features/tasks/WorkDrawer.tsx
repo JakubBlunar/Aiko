@@ -32,6 +32,32 @@ export function WorkUsage({ work }: { work: NonNullable<TaskSnapshot["work"]> })
   </details>;
 }
 
+const allowanceFields = [
+  ["iterations", "planning turns"], ["children", "operations"],
+  ["active_seconds", "active seconds"], ["tokens", "reported tokens"],
+] as const;
+
+function WorkAllowance({ work }: { work: NonNullable<TaskSnapshot["work"]> }) {
+  const usage = { iterations: work.iteration, children: work.children,
+    active_seconds: Math.round(work.active_seconds), tokens: work.tokens };
+  return <div aria-label="Job allowance" className="text-xs text-ink-100/70">
+    <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+      {allowanceFields.map(([key, label]) => <div key={key}>
+        <dt>{label}</dt><dd className="text-ink-100">{usage[key]} / {work.limits[key] ?? "unknown"}</dd>
+      </div>)}
+    </dl>
+    {work.missing_token_usage && <p className="mt-1">Some calls had no token count. The total includes reported usage only.</p>}
+    {work.missing_token_usage == null && <p className="mt-1">Token reporting coverage is unknown for this job.</p>}
+  </div>;
+}
+
+function continueLabel(extra: NonNullable<TaskSnapshot["work"]>["continuation_allowance"]) {
+  if (extra === null) return "Allowance limit reached";
+  if (!extra) return "Continue with more allowance";
+  return "Continue with " + allowanceFields.filter(([key]) => extra[key] > 0)
+    .map(([key, label]) => `+${extra[key]} ${label}`).join(", ");
+}
+
 interface Props { open: boolean; mobile: boolean; docked: boolean; width: number }
 
 export default function WorkDrawer({ open, mobile, docked, width }: Props) {
@@ -125,17 +151,20 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
           {task.work && <span className="text-ink-100/60">{task.work.profile}</span>}</div>
         <h3 className="break-words text-sm font-medium">{task.work?.contract.objective || task.title}</h3>
         {task.last_message && <p className="text-xs text-ink-100/60">{task.last_message}</p>}
+        {!finished && task.work && <WorkAllowance work={task.work} />}
         {task.work?.plan?.length ? <details><summary className="cursor-pointer text-xs text-ink-100/70">Plan · {task.work.plan.length} steps</summary>
           <ol className="mt-2 max-h-36 list-decimal space-y-1 overflow-y-auto pl-5 text-xs">{task.work.plan.map((item, i) => <li key={i}>{item}</li>)}</ol>
         </details> : null}
         {!finished && <div className="flex flex-wrap gap-2">
-          {task.work && (task.status === "paused" ? <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.controlWork(task.id, "resume"))}
-            className="rounded border border-white/20 px-3 py-1 text-xs">{task.phase === "budget_exhausted" ? "Continue with more allowance" : "Resume"}</button>
+          {task.work && (task.status === "paused" ? <button type="button"
+            disabled={work.busy || (task.phase === "budget_exhausted" && task.work.continuation_allowance === null)}
+            onClick={() => void work.act(() => api.controlWork(task.id, "resume"))}
+            className="rounded border border-white/20 px-3 py-1 text-xs disabled:opacity-50">{task.phase === "budget_exhausted" ? continueLabel(task.work.continuation_allowance) : "Resume"}</button>
             : task.status === "running" && <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.controlWork(task.id, "pause"))}
               className="rounded border border-white/20 px-3 py-1 text-xs">Pause</button>)}
           <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.cancelTask(task.id))} className="rounded border border-white/20 px-3 py-1 text-xs">Cancel work</button>
         </div>}
-        {task.phase === "budget_exhausted" && <p className="text-xs text-amber-200">Paused at its allowance. Continuing adds a bounded allowance and keeps previous usage.</p>}
+
       </section>
       <nav aria-label="Work views" className="flex shrink-0 border-b border-white/10 px-3">
         {["conversation", "steps", "result"].map((name) => <button type="button" key={name} aria-pressed={tab === name}
