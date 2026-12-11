@@ -10,6 +10,19 @@ from app.core.memory.shared_shorthand import admit_shorthand
 from app.core.proactive.curiosity_answer import short_answer, specific_ask, volunteered_answer
 
 
+def test_stated_purpose_belongs_to_a_completed_choice_of_the_asked_about_item():
+    from scripts.craft_choice_replay import NEEDLE, PICK, REASONS
+
+    verdict = NS(echoed=True, kind="lexical")
+    for name, (subject, question, _, text, expected) in REASONS.items():
+        assert volunteered_answer(subject, question, text, verdict) == (expected == "used"), name
+    for other in (PICK.replace("I picked", "I might pick"),
+                  PICK.replace("I picked", "She picked"),
+                  PICK.replace("the longer needle", "a bag containing the longer needle"),
+                  PICK.replace("I picked", "I didn't pick")):
+        assert not volunteered_answer(*NEEDLE[:2], other, verdict)
+
+
 def test_preference_is_scoped_and_deduplicated_across_lanes():
     note = "During block printing, show the ink order in a numbered list."
     memory = NS(id=7, kind="preference", source_message_id=12, source_session="u:art",

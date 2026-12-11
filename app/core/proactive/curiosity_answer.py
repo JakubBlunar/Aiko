@@ -15,6 +15,12 @@ _POSSIBLE_CAUSE = re.compile(
     r"\b(?:perhaps|possibly|presumably|my guess|i (?:suspect|wonder)|"
     r"(?:could|may) (?:be|have|explain)|(?:suggests?|reminds me) that)\b", re.I,
 )
+_CAUSE = re.compile(r"\b(?:because|since|so that)\s+\w", re.I)
+# A reported choice can directly express its purpose. A possibility or future
+# choice doesn't establish why the speaker made the earlier one.
+_CHOICE = re.compile(r"^(?:I|we) (?:chose|picked|used|switched to|went with|"
+                     r"settled on|changed to|selected)\b", re.I)
+_PURPOSE = re.compile(r"\bso (?:I|we) could\s+\w", re.I)
 _MATERIAL = re.compile(r"\b(material|made (?:of|from)|fabric|lining)\b", re.I)
 _MATERIAL_WORD = (
     r"cotton|linen|silk|satin|velvet|wool|steel|aluminum|aluminium|plastic|wood|"
@@ -134,7 +140,16 @@ def volunteered_answer(subject, question, text, verdict):
                         return True
                 continue
             if requested == "reason":
-                cause = re.search(r"\b(?:because|since|so that)\s+\w", sentence, re.I)
+                cause = _CAUSE.search(sentence)
+                if not cause and _CHOICE.match(sentence):
+                    cause = _PURPOSE.search(sentence)
+                    if cause:
+                        chosen = re.split(r"\b(?:for|over|with|beside|near|behind|"
+                                          r"containing|holding|using|under|alongside|"
+                                          r"instead of|rather than|next to)\b",
+                                          sentence[:cause.start()], maxsplit=1, flags=re.I)[0]
+                        if not entity <= tokens(chosen):
+                            continue
                 if not cause and re.match(r"^(?:the )?reason\b", sentence, re.I):
                     cause = re.search(r"\b(?:is|was) (?:that|due to)\s+\w", sentence, re.I)
                 # Answer the actual puzzle about the original subject. One object can

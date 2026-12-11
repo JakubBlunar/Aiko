@@ -2520,6 +2520,17 @@ The excerpts are evidence for what she wrote. Her interpretation remains open.
 
 ## L89. Get curious about the judgment inside a familiar skill
 
+**December 11, reasons expressed as purposes.** Nine paired normal-turn
+cases per seed in `scripts.craft_choice_replay --section reasons` (local
+9B, seeds 89 and 189). An explicit first-person past choice and its purpose
+settled five asked questions per run, including sewing and baking. The
+previous matcher recorded those as unanswered. Four controls retired after
+one ask without claiming an answer. She could continue when invited. The
+spoken response still sometimes combined unrelated news with the project
+or assumed who appeared in a photo. Testing a new listening cue with
+`--trial-pacing` did not reliably resolve that. Only the settlement change
+shipped. Keep attribution and natural handoffs open for later replay.
+
 **9 December reply check.** The [craft-choice replay](../../scripts/craft_choice_replay.py)
 uses the normal turn and the question the cue pool recorded Aiko asking. Robin
 can switch blades without explaining why, volunteer the reason, move from that
