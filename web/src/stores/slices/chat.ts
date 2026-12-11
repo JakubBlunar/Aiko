@@ -65,6 +65,7 @@ export interface ChatSlice {
     kind?: "proactive" | "live_micro",
   ) => void;
   pushSystemMessage: (content: string, backendId?: number) => void;
+  historyGeneration: number;
   clearMessages: () => void;
   /** K32: merge a fresh reactions counter map onto the matching message
    * (matched by ``backendId``). */
@@ -80,6 +81,7 @@ export interface ChatSlice {
 
 export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
   messages: [],
+  historyGeneration: 0,
   deletedMessageIds: new Set(),
   streamingDraft: null,
   setMessages: (msgs) =>
@@ -287,7 +289,8 @@ export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
     })),
   clearMessages: () => {
     resetIdCounter();
-    set({ messages: [], streamingDraft: null, deletedMessageIds: new Set() });
+    set(state => ({ messages: [], streamingDraft: null, deletedMessageIds: new Set(),
+      historyGeneration: state.historyGeneration + 1 }));
   },
   applyMessageReactions: (backendId, reactions) =>
     set((state) => ({

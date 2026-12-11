@@ -268,6 +268,7 @@ class SessionController(
         # primordial "main" conversation. Persistence happens in
         # ``switch_session`` — see ``_resolve_initial_session_id`` for
         # the fallback chain.
+        self._session_transition_lock = threading.RLock()
         self._session_id = self._resolve_initial_session_id(default="main")
         # Last value written to ``user.json``. Empty at boot so the first
         # user turn re-asserts whichever session we actually resolved to

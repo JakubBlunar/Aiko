@@ -257,7 +257,7 @@ A single window with no owner id stays quiet.
 
 ## UX9. Clear goes through the route that already exists
 
-**Status: Open.**
+**Closed December 11, 2026.** The sidebar confirms the active chat and clears it over HTTP. A stale selection or failed request surfaces an error.
 
 **What exists.** New, switch, and delete use REST and surface a system line
 on failure. Clear confirms, then `send({ type: "clear" })`. That send is

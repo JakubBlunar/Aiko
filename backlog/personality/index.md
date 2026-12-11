@@ -793,7 +793,7 @@ rig are not in this set. Start at
 - [UX6](../plans/product-surfaces.md#ux6) — **open**. Edit the latest line and copy any line.
 - [UX7](../plans/product-surfaces.md#ux7) — **open**. Keyboard, touch, and screen-reader behavior on the transcript.
 - [UX8](../plans/product-surfaces.md#ux8) — **open**. Say which window is speaking.
-- [UX9](../plans/product-surfaces.md#ux9) — **open**. Clear uses the REST route that already exists.
+- [UX9](../plans/product-surfaces.md#ux9) — **closed**. The sidebar confirms the active chat and clears it over HTTP. A stale selection or failed request surfaces an error.
 
 ### Library and setup
 

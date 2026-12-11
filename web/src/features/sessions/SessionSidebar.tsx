@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api";
 import { useAssistantStore } from "@/store";
-import type { SessionRow, WsClientCommand } from "@/types";
+import type { SessionRow } from "@/types";
+import { applyHistoryCleared } from "./historyCleared";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 interface SessionSidebarProps {
-  send: (cmd: WsClientCommand) => void;
   onOpenSettings: () => void;
   /** Optional handler for toggling the detached persona window. Provided
    * only when the bundle is running inside a Tauri shell; rendered as a
@@ -154,7 +154,6 @@ function shortId(sessionId: string): string {
 }
 
 export function SessionSidebar({
-  send,
   onOpenSettings,
   onTogglePersona,
   personaWindowVisible = false,
@@ -169,6 +168,7 @@ export function SessionSidebar({
 
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [activeKey, setActiveKey] = useState<string>("");
 
   const refresh = useCallback(async () => {
@@ -239,9 +239,17 @@ export function SessionSidebar({
     }
   };
 
-  const handleClear = () => {
-    if (!confirm("Clear all messages in the active session?")) return;
-    send({ type: "clear" });
+  const handleClear = async () => {
+    if (!sessionKey || clearing || !confirm("Clear all messages in the active session?")) return;
+    setClearing(true);
+    try {
+      const result = await api.clearActive(sessionKey);
+      applyHistoryCleared(result.cleared, result.clear_id);
+    } catch (err) {
+      pushSystemMessage(`Failed to clear chat: ${String(err)}`);
+    } finally {
+      setClearing(false);
+    }
   };
 
   const handleOpenSettings = () => {
@@ -378,7 +386,8 @@ export function SessionSidebar({
         </button>
         <button
           type="button"
-          onClick={handleClear}
+            onClick={handleClear}
+            disabled={!sessionKey || clearing}
           title="Clear active session messages"
           className="rounded-md border border-white/10 px-3 py-2 text-xs text-ink-100/70 hover:border-rose-400 hover:text-rose-200"
         >

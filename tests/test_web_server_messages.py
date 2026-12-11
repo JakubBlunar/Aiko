@@ -73,5 +73,35 @@ class SessionMessagesPaginationTests(unittest.TestCase):
         chat_db.get_messages.assert_called_once_with("s1", limit=1000)
 
 
+def test_confirmed_clear_rejects_stale_session_and_broadcasts_one_receipt(tmp_path):
+    from fastapi import FastAPI
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.web.rest.sessions_settings_routes import register
+    from tests.test_voice_merge import _make_controller
+
+    db = ChatDatabase(tmp_path / "clear.db")
+    session = _make_controller(db)
+    app = FastAPI()
+    hub = MagicMock()
+    register(app, session, hub, lambda: None, None)
+    for key in ("u1:s1", "u1:s2"):
+        db.add_message(key, "user", "A fictional note", 4)
+    with TestClient(app) as client:
+        stale = client.post("/api/sessions/clear", params={"expected_session": "u1:s2"})
+        assert stale.status_code == 409
+        hub.broadcast.assert_not_called()
+        assert len(db.get_messages("u1:s1")) == len(db.get_messages("u1:s2")) == 1
+        response = client.post("/api/sessions/clear", params={"expected_session": "u1:s1"})
+        assert response.status_code == 200
+        receipt = response.json()
+        assert receipt["cleared"] == "u1:s1" and receipt["clear_id"]
+        hub.broadcast.assert_called_once_with({
+            "type": "history_cleared", "session": "u1:s1", "clear_id": receipt["clear_id"],
+        })
+        assert not db.get_messages("u1:s1") and len(db.get_messages("u1:s2")) == 1
+        assert client.post("/api/sessions/clear").status_code == 200
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,11 +1,9 @@
 import { useEffect } from "react";
 import { SessionSidebar } from "@/features/sessions/SessionSidebar";
-import type { WsClientCommand } from "@/types";
 
 interface MobileNavDrawerProps {
   open: boolean;
   onClose: () => void;
-  send: (cmd: WsClientCommand) => void;
   onOpenSettings: () => void;
 }
 
@@ -19,7 +17,6 @@ interface MobileNavDrawerProps {
 export function MobileNavDrawer({
   open,
   onClose,
-  send,
   onOpenSettings,
 }: MobileNavDrawerProps) {
   // Close on Escape for keyboard / external-keyboard users.
@@ -53,7 +50,6 @@ export function MobileNavDrawer({
         className="h-full shadow-2xl"
       >
         <SessionSidebar
-          send={send}
           onOpenSettings={onOpenSettings}
           collapsed={false}
           onToggleCollapsed={() => {}}

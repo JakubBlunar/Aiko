@@ -357,7 +357,6 @@ export default function App() {
         <MobileNavDrawer
           open={mobileNavOpen}
           onClose={() => setMobileNavOpen(false)}
-          send={send}
           onOpenSettings={() => setSettingsOpen(true)}
         />
         {settingsMounted ? (
@@ -380,7 +379,6 @@ export default function App() {
   return (
     <div className="flex h-full w-full overflow-hidden">
       <SessionSidebar
-        send={send}
         onOpenSettings={() => setSettingsOpen(true)}
         onTogglePersona={tauri ? togglePersona : undefined}
         personaWindowVisible={personaVisible}

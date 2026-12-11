@@ -2622,7 +2622,7 @@ export type WsServerEvent =
       attachments: AttachmentRef[];
     }
   | { type: "session_changed"; session: string }
-  | { type: "history_cleared"; session: string }
+  | { type: "history_cleared"; session: string; clear_id?: string }
   | { type: "walkthrough_changed"; session: string }
   | { type: "table_game_updated"; board: TableGameBoard }
   | { type: "status"; message: string; session?: string }

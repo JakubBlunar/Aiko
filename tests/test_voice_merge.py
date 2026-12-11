@@ -120,6 +120,7 @@ def _make_controller(
     controller._chat_db = db
     controller._turn_runner = runner if runner is not None else _FakeTurnRunner()
     controller._merge_buffer = {}
+    controller._session_transition_lock = threading.RLock()
     controller._merge_lock = threading.Lock()
     controller._last_vocal_tone = None
     controller._vocal_tone_lock = threading.Lock()

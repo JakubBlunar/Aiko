@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -50,6 +51,7 @@ def _make_controller() -> SessionController:
     tests: ``_user_id`` set, ``_chat_db`` mocked, no other
     dependencies wired."""
     controller = SessionController.__new__(SessionController)
+    controller._session_transition_lock = threading.RLock()
     controller._user_id = "default"
     controller._chat_db = MagicMock()
     controller._chat_db.list_sessions = MagicMock(return_value=[])

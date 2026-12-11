@@ -13,6 +13,7 @@ import { playDone, playThinking } from "../earcons";
 import { playsAudioHere, usesPlaybackMeter } from "../audio/playbackRouting";
 import { debugLog } from "../log";
 import { useAssistantStore } from "../store";
+import { applyHistoryCleared } from "../features/sessions/historyCleared";
 import { useCuePoolStore } from "../stores/useCuePoolStore";
 import { useMemoryStore } from "../stores/useMemoryStore";
 import { useTasksStore } from "../stores/useTasksStore";
@@ -224,8 +225,7 @@ export function useAssistantSocket(): {
         break;
 
       case "history_cleared":
-        store.clearMessages();
-        store.pushSystemMessage("History cleared.");
+        applyHistoryCleared(evt.session, evt.clear_id);
         break;
       case "table_game_updated":
         window.dispatchEvent(new CustomEvent("aiko-table-game", { detail: evt.board }));

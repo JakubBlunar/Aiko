@@ -29,17 +29,19 @@ export function useSessionHistory(): void {
   useEffect(() => {
     if (!sessionKey) return;
     let cancelled = false;
+    const generation = useAssistantStore.getState().historyGeneration;
+    const superseded = () => cancelled || useAssistantStore.getState().historyGeneration !== generation;
     api
       .getMessages(sessionKey, INITIAL_HISTORY_LIMIT)
       .then((rows) => {
-        if (cancelled) return;
+        if (superseded()) return;
         setMessages(mapRawMessages(rows));
         setHistoryHasMore(rows.length >= INITIAL_HISTORY_LIMIT);
       })
       .catch((err) => {
         // Bail on a superseded request: without this a slow fetch for the
         // session we just left lands after the new one and blanks it.
-        if (cancelled) return;
+        if (superseded()) return;
         console.error("Failed to load messages:", err);
         clearMessages();
         setHistoryHasMore(false);

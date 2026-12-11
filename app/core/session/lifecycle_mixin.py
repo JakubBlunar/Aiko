@@ -160,6 +160,10 @@ class LifecycleMixin(DebugOverridesHostMixin):
             listeners.append(callback)
 
     def switch_session(self, session_id: str) -> None:
+        with self._session_transition_lock:
+            self._switch_session(session_id)
+
+    def _switch_session(self, session_id: str) -> None:
         # Drop any pending voice merge buffer; the new session starts
         # without an in-flight phrase A waiting for a continuation.
         self._clear_merge_buffer()
@@ -337,9 +341,18 @@ class LifecycleMixin(DebugOverridesHostMixin):
             log.debug("list_sessions failed during startup", exc_info=True)
         return default
 
-    def clear_conversation_memory(self) -> None:
+    def clear_conversation_memory(self, *, expected_session: str | None = None) -> str | None:
+        """Return the cleared key, or None if the confirmed session is no longer active."""
+        with self._session_transition_lock:
+            key = self.session_key
+            if expected_session is not None and expected_session != key:
+                return None
+            self._clear_active_conversation(key)
+            return key
+
+    def _clear_active_conversation(self, key: str) -> None:
         self._clear_merge_buffer()
-        self._chat_db.clear_messages(self.session_key, full_reset=True)
+        self._chat_db.clear_messages(key, full_reset=True)
         # K29 — wiping the conversation also resets per-session
         # counters; the cap is about *this conversation*, not the
         # process lifetime.

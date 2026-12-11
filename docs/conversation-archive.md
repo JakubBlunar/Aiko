@@ -8,7 +8,9 @@ not generated topic summaries or claims about what happened in the user's day.
 
 In the chat transcript, scrolling up keeps the current reading position. When a new
 message or streaming update arrives, **Jump to latest** returns to the live end.
-Loading an older page keeps the same position.
+Loading an older page keeps the same position. The sidebar’s **Clear** confirms and
+clears the active chat over HTTP. If another window switches chats first, the server
+rejects the request. Connected windows receive the same clear confirmation.
 
 ## What already existed
 

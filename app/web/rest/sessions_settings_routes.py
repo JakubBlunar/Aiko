@@ -4,6 +4,7 @@ import json
 import logging
 import threading
 import time
+from uuid import uuid4
 from typing import Any
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
@@ -86,10 +87,13 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         return JSONResponse({"deleted": session_id})
 
     @app.post("/api/sessions/clear")
-    def clear_active() -> JSONResponse:
-        session.clear_conversation_memory()
-        hub.broadcast({"type": "history_cleared", "session": session.session_key})
-        return JSONResponse({"cleared": session.session_key})
+    def clear_active(expected_session: str | None = None) -> JSONResponse:
+        cleared = session.clear_conversation_memory(expected_session=expected_session)
+        if cleared is None:
+            raise HTTPException(409, "The active chat changed. Open the chat you want to clear.")
+        clear_id = uuid4().hex
+        hub.broadcast({"type": "history_cleared", "session": cleared, "clear_id": clear_id})
+        return JSONResponse({"cleared": cleared, "clear_id": clear_id})
 
     @app.get("/api/sessions/{session_id}/messages")
     def session_messages(

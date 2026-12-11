@@ -1408,8 +1408,8 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     _broadcast_context_window()
 
                 elif msg_type == "clear":
-                    session.clear_conversation_memory()
-                    hub.broadcast({"type": "history_cleared", "session": session.session_key})
+                    cleared = session.clear_conversation_memory()
+                    hub.broadcast({"type": "history_cleared", "session": cleared})
 
                 elif msg_type == "voice_start":
                     # Claim mic ownership for this client. The server

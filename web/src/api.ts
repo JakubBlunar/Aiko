@@ -277,8 +277,10 @@ export const api = {
       `/api/sessions/${encodeURIComponent(session_id)}`,
       { method: "DELETE" },
     ),
-  clearActive: () =>
-    jsonFetch<{ cleared: string }>("/api/sessions/clear", { method: "POST" }),
+  clearActive: (session: string) =>
+    jsonFetch<{ cleared: string; clear_id: string }>(
+      `/api/sessions/clear?expected_session=${encodeURIComponent(session)}`, { method: "POST" },
+    ),
   getMessages: (session_id: string, limit = 200, beforeId?: number) => {
     const params = new URLSearchParams({ limit: String(limit) });
     // Keyset "load older" pagination: ask for rows immediately older than

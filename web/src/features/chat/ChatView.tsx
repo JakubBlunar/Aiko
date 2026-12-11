@@ -265,9 +265,12 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
       setHistoryHasMore(false);
       return;
     }
+    const generation = useAssistantStore.getState().historyGeneration;
     setLoadingOlder(true);
     try {
       const rows = await api.getMessages(sessionKey, OLDER_PAGE_SIZE, oldestId);
+      const current = useAssistantStore.getState();
+      if (current.sessionKey !== sessionKey || current.historyGeneration !== generation) return;
       const mapped = mapRawMessages(rows);
       const known = new Set(
         messages
