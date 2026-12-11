@@ -828,7 +828,7 @@ rig are not in this set. Start at
 - [WK1](../plans/product-surfaces.md#wk1) — **open**. An approval is not a free-text comment.
 - [WK2](../plans/product-surfaces.md#wk2) — **open**. Start a job without hoping she calls the tool.
 - [WK3](../plans/product-surfaces.md#wk3) — **open**. Read the saved answer and its quotes without asking her.
-- [WK4](../plans/product-surfaces.md#wk4) — **open**. A finished bad job should stay on the strip.
+- [WK4](../plans/product-surfaces.md#wk4) — **closed**. The strip and Work count retain the latest root needing review until opened or dismissed.
 - [WK5](../plans/product-surfaces.md#wk5) — **open**. Retry a safe miss; warn when a write may have landed.
 - [WK6](../plans/product-surfaces.md#wk6) — **open**. Say when a job is stalled or missing a capability.
 - [WK7](../plans/product-surfaces.md#wk7) — **open**. Show the expiry before Resume closes the job.

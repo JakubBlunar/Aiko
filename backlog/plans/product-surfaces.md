@@ -967,7 +967,7 @@ quote be edited into a new claim.
 
 ## WK4. A finished bad job should stay on the strip
 
-**Status: Open.**
+**Closed December 11, 2026.** The strip and Work count retain the latest root needing review until opened or dismissed.
 
 **What exists.** `WorkStatusStrip` keeps only roots that are running,
 paused, or awaiting input. The Work count uses the same set. A terminal

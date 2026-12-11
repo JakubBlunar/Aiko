@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/api";
 import type { TaskSnapshot, WorkDetail } from "@/types";
 import { useWorkStore } from "./useWorkStore";
+import { needsWorkReview, reviewKey } from "./workReview";
 import { useTasksStore } from "@/stores/useTasksStore";
 
 export function mergeMessages(previous: WorkDetail["messages"], next: WorkDetail["messages"]) {
@@ -44,6 +45,7 @@ export function useWorkController(open: boolean) {
     const token = generation.current;
     const response = await api.getWork(id);
     if (token !== generation.current || current.current.selected !== id || !current.current.open) return;
+    if (needsWorkReview(response.task)) useWorkStore.getState().acknowledge(reviewKey(response.task));
     setDetail((old) => old?.task.id === id
       ? { ...response, messages: mergeMessages(old.messages, response.messages),
           oldest_event_id: old.oldest_event_id ?? response.oldest_event_id,

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useWorkStore } from "./useWorkStore";
 import { useTasksStore } from "@/stores/useTasksStore";
 import { workCanDock } from "./workLayout";
+import { reviewKey, visibleWork } from "./workReview";
 import { mergeMessages } from "./useWorkController";
 import type { TaskSnapshot, WorkDetail } from "@/types";
 import WorkDrawer, { WorkUsage } from "./WorkDrawer";
@@ -33,6 +34,18 @@ beforeEach(() => {
 });
 
 describe("work drawer", () => {
+  it("counts active roots and only the latest visible outcome needing review", () => {
+    const latest = task({ id: 3, status: "done", result: { outcome: "blocked" } });
+    const rows = [task(), task({ id: 2, status: "failed" }), latest,
+      task({ id: 4, status: "failed", parent_task_id: 1 }),
+      task({ id: 5, status: "failed", visible_to_user: false }),
+      task({ id: 6, status: "done", objective_outcome: {
+        state: "succeeded", version: 1, verified: true, label: "Completed",
+      } })];
+    const byId = Object.fromEntries(rows.map(row => [row.id, row]));
+    expect(visibleWork(byId, [])).toEqual({ active: [rows[0]], review: latest });
+    expect(visibleWork(byId, [reviewKey(latest)]).review).toBeUndefined();
+  });
   it("uses the shared objective outcome even when a terminal row retains an old phase", () => {
     data.detail!.task = task({ status: "done", phase: "waiting_model",
       result: { outcome: "blocked" },
