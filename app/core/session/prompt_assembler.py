@@ -46,6 +46,7 @@ from app.core.conversation.decision_hindsight import check_hindsight
 from app.core.conversation.shared_creation import check_shared_creation
 from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
 from app.core.conversation import personal_association
+from app.core.conversation.shared_item import ITEM_ENCOUNTER
 from app.core.conversation.curiosity_connection import CLUE_GUIDANCE, invited_clue
 from app.core.conversation.eye_for_detail import check_eye_for_detail
 from app.core.conversation.project_purpose import check_project_purpose
@@ -4365,6 +4366,14 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 prompt_history = history_msgs[:pending_episode.history_index]
                 cleaned_user = f"{cleaned_user}\n\n{pending_episode.text}"
                 user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
+        if (current_reply_guidance in (CURRENT_REPLY_GUIDANCE, ITEM_ENCOUNTER)
+                and not (decision_reply or comparison_report or curiosity_seeds_block
+                         or implicit_need_block
+                         or question_balance_block or pending_episode)
+                and personal_association.volunteered_observation(
+                    user_text, history_msgs, relevant_context_block)):
+            current_reply_guidance = personal_association.OBSERVATION
+            system_parts[reply_guidance_slot] = current_reply_guidance
         if current_reply_guidance == REFERENCE_FOLLOWUP and cleaned_user == user_text:
             # The full revision stays in storage. Only the final pick answers this question.
             cleaned_user = revised_choice(cleaned_user, previous_user)

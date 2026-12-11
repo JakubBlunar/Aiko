@@ -286,6 +286,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'Choose false when they want you to just share the moment. No tags.'),
                      CLUE_GUIDANCE: CLUE_CONTRACT,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
+                     personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      REVISED_EFFECT: (
                          'Return {"quote":"copy their discovery verbatim","reply":"your '
                          'reaction in 2-5 words"}. Simply register the update. No extra '
@@ -586,6 +587,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if pressure:
                 latest += " No new reason was given. Does your own earlier reason still hold?"
     context_turns = turns[:-1]
+    if guidance == personal_association.OBSERVATION:
+        accounts, context_turns, latest = personal_association.observation_input(
+            context_turns, before + after, latest)
+        if not accounts:
+            contract = personal_association.FRESH_IMAGE
     if guidance == personal_association.GUIDANCE:
         accounts = personal_association.accounts(context_turns, before + after)
         context_turns = []
@@ -837,8 +843,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = None
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
-    if guidance == personal_association.GUIDANCE:
-        return personal_association.association_reply(result, accounts)
+    if guidance in (personal_association.GUIDANCE, personal_association.OBSERVATION):
+        return personal_association.association_reply(
+            result, accounts, unsolicited=guidance == personal_association.OBSERVATION)
     if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
         choice = result if isinstance(result, dict) else {}
         if isinstance(choice.get("reply"), str):

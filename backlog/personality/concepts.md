@@ -2633,6 +2633,28 @@ took the clue path. The historical cases supply a selected message from a
 temporary database through the ordinary recall formatter. Retrieval ranking,
 unprompted anecdotes on unrelated turns and style over days await ordinary use.
 
+**December 11, spontaneous callbacks.** In the fictional
+`scripts.companion_contribution_replay --section spontaneous --baseline 1eef700c
+--candidate 1eef700c` run, nobody asked Aiko what she remembered. Local Qwen
+9B seeds 91 and 191 each compared 15 pairs. Thirteen pairs per seed exercised
+the new reading. Ten shared-memory opportunities produced eight spontaneous
+callbacks. In the other two the model picked a nonexistent source number
+and used its image instead. Both secondhand accounts kept the sister as the
+witness. Sixteen guided replies in total made fresh comparisons. An earlier
+fare on the same machine, a story Aiko had just told, and an account corrected
+by the speaker all stayed out. In a baseline turn, Aiko placed
+herself within earshot of the ticket machine. With a matching pier memory
+she recalled calling the two notes “the gull's doorbell.” Without it she
+pictured a little mechanical instrument.
+
+Four ordinary control replies (a practical question and a topic change at
+each seed) bypassed the callback reader. The pivot still prompted a spurious
+inline note that Mira had named the crescent. Follow up on who supplied a
+nickname during a change of topic. The replay inspected the emitted note,
+not its later admission to memory. Archived fixtures supplied one actual
+earlier message through the recall formatter. Spontaneous retrieval rates
+and phrasing across days still need ordinary conversations.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later

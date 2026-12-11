@@ -903,6 +903,17 @@ present in recall. The reader keeps the speaker with the selected account.
 Where a change of pronouns would be ambiguous, Aiko quotes the original words.
 The same reply call supplies the image or selects the story.
 
+A short observation can also prompt a callback without an invitation. Aiko can
+pick up a reported resemblance or rhythm, or recognize two details in a scene
+from an account already in view. For a sequence, at least one match must come
+from the sequence itself. A recently voiced account is left out of the choices.
+A later explicit correction about who was there can also remove an earlier
+account from consideration for the reply.
+The existing reply reader can select an account, offer a fresh image, or simply
+acknowledge the observation. Questions, explicit needs and topic changes keep
+their ordinary routing. This uses recent dialogue and already surfaced original
+words. It adds no retrieval pass.
+
 Conversational reminders such as “Which was the one we picked together?”
 use that same identification path. Checks such as “Did we ever get around
 to it?” or “Was it you I went with?” ask a different question. The reader
