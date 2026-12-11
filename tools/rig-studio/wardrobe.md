@@ -28,7 +28,7 @@ The original clothes include baked details such as a glove painted onto a hand, 
 
 ## Add a garment
 
-1. Choose **Body fitting** and **Rest pose**, then use **Export pose PNG** for a transparent 1125 × 2048 drawing reference. Export additional held poses to check hems, cuffs and shoulders. All patterns use the same neutral character coordinate system. A fitted texture uses the attachment's UV layout, which can differ from the full-body drawing.
+1. Choose **Body fitting** and **Rest pose**, then use **Export pose PNG** for a transparent 1125 × 2048 drawing reference. Export additional held poses to check hems, cuffs and shoulders. All patterns use the same neutral character coordinate system. A fitted texture uses the attachment's UV layout, which can differ from the full-body drawing. A generated outfit has to pass [the artwork lock](README.md#generate-registered-art) against the clothed neutral, or against this fitting export when the garment shows skin the clothed plate does not have, before it is traced into a costume.
 2. Put the new garment textures in their own folder inside the wardrobe. Add a JSON file under `costumes/` and append its path to `wardrobe.json`. Give it an unused numeric value. This example reuses the torso mesh and UVs. Paint the top in the UV space of `body/torso.svg` with transparent pixels outside its coverage.
 
    ```json

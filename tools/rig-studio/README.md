@@ -59,6 +59,20 @@ From the repository root on Windows:
 
 An already separated transparent layer uses `"image":"left-sleeve.png"`. Every input plate shares the master canvas size. Pivots and masks are reproducible inputs. Hidden artwork, poses seen from another angle, and alternative garments require painted or generated source layers.
 
+## Generate registered art
+
+`artlock.py` keeps a new outfit, expression, accessory, or repair on the neutral plate. It measures the 1125×2048 rest pose, registers a generated image onto that canvas, copies pixels only inside the requested region, and writes a pass/fail report. Held regions are the head, the hands, the shoes, and the tail. A job has to opt in before those move.
+
+From the repository root:
+
+```powershell
+.venv\Scripts\python.exe tools/rig-studio/artlock.py canon --neutral tools/rig-studio/private/alexia-neutral.png --out tools/rig-studio/private/art-canon
+.venv\Scripts\python.exe tools/rig-studio/artlock.py prompt --canon tools/rig-studio/private/art-canon --job tools/rig-studio/private/art-jobs/example/job.json
+.venv\Scripts\python.exe tools/rig-studio/artlock.py place --canon tools/rig-studio/private/art-canon --job tools/rig-studio/private/art-jobs/example/job.json --generated tools/rig-studio/private/art-jobs/example/generated.png --out tools/rig-studio/private/art-jobs/example
+```
+
+`place` writes `composite.png`, a transparent `layer.png`, and `report.json`. The [generation skill](.agents/skills/generate-persona-art/SKILL.md) has the job format, when to pose an existing control instead of painting, and the handoff into the cutter or the wardrobe. The canon, the masks, and the attempts stay in the ignored private directory.
+
 ## Rig and animate
 
 [The typed model format](src/model.ts) defines version 1. [Pip's rig](example/rig.json) is a complete editable example. Coordinates increase rightward and downward. Positive rotation is clockwise in degrees.
@@ -131,9 +145,10 @@ With the wardrobe Studio running, replay the app actions against the local model
 ## Project skills
 
 - [Prepare persona art](.agents/skills/prepare-persona-art/SKILL.md) covers neutral masters, registered AI edits, occlusion repair, cuts and masks.
+- [Generate persona art](.agents/skills/generate-persona-art/SKILL.md) covers proportion and style locks, region jobs, and accepting a generated plate before cutting.
 - [Animate a persona rig](.agents/skills/animate-persona-rig/SKILL.md) covers pivots, weights, expression timing, wardrobe and frame comparison.
 - [Extend an atlas persona](.agents/skills/extend-atlas-persona/SKILL.md) covers measured deformers, artwork registration, compatibility between controls, and reference comparison.
 
 ## Verification
 
-Run `npm --prefix tools/rig-studio test` for strict TypeScript compilation and runtime regressions. Run the cutter tests with `.venv\Scripts\python.exe scripts/run_tests.py tools/rig-studio/test/test_cut.py`. For a headless browser check after building, run `.venv\Scripts\python.exe tools/rig-studio/test/smoke.py --browser "<path to Chrome>" --reference`. Omit `--reference` for an installation without the purchased model. The smoke check starts and stops its own loopback server on a separate port.
+Run `npm --prefix tools/rig-studio test` for strict TypeScript compilation and runtime regressions. Run the cutter tests with `.venv\Scripts\python.exe scripts/run_tests.py tools/rig-studio/test/test_cut.py` and the artwork lock with `.venv\Scripts\python.exe scripts/run_tests.py tools/rig-studio/test/test_artlock.py`. For a headless browser check after building, run `.venv\Scripts\python.exe tools/rig-studio/test/smoke.py --browser "<path to Chrome>" --reference`. Omit `--reference` for an installation without the purchased model. The smoke check starts and stops its own loopback server on a separate port.

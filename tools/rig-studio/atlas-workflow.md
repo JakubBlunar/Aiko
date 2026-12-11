@@ -85,7 +85,7 @@ The installed `dh` clothing motion drives Param27 from 0 to 10. A direct sweep i
 - [Anatomy](src/anatomy.ts) registers the custom skeleton and wrist weights in neutral artwork coordinates. Its landmarks and source groups belong to Alexia. For a new character, use the same runtime and fit that character's own landmarks.
 - [Surface data](src/surface.ts) describes each triangle mesh. Every coordinate pair in a shape key is a displacement from the corresponding neutral vertex. Shape contributions add. A wardrobe-specific pose may replace the base positions, opacity, order and shape keys for that layer. A single skin influence or an array of influences can share a vertex. The layer joint retains its unassigned weight.
 - [Rendering](src/surface-renderer.ts) uses textured triangles, alpha masks, inverted masks, draw order, and normal, additive or multiply blending. WebGL 2 enables mipmapping for the cropped textures. A WebGL 1 fallback uses linear filtering.
-- [The project skill](.agents/skills/extend-atlas-persona/SKILL.md) describes how to choose, fit and verify a new control. The separate [artwork skill](.agents/skills/prepare-persona-art/SKILL.md) covers generating new registered artwork.
+- [The project skill](.agents/skills/extend-atlas-persona/SKILL.md) describes how to choose, fit and verify a new control. The [artwork skill](.agents/skills/prepare-persona-art/SKILL.md) covers cutting registered layers. [Generate persona art](.agents/skills/generate-persona-art/SKILL.md) covers keeping a new outfit, expression, or accessory on the measured rest pose.
 
 ## Compare reproducibly
 
