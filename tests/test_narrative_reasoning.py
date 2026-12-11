@@ -7,6 +7,27 @@ from app.core.conversation.narrative_reasoning import check_timeline, timeline_g
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.narrative_reasoning_replay import FLASHBACK, HANDOFF, POCKET, RETURN, SPLIT, TIMELINE
+from scripts.narrative_reasoning_replay import GIVEN_BACK, OTHER, PASS
+
+
+@pytest.mark.parametrize("order", list(permutations((HANDOFF, GIVEN_BACK, PASS))))
+def test_late_detail_keeps_the_named_return_separate_from_packing(order):
+    assert check_timeline("Who has the key now?", order).reply == "You have it back."
+    assert "haven't said where" in check_timeline("Where is the key now?", order).reply
+    journey = check_timeline("Where was my pass on my way to rehearsal?", order).reply
+    assert "in your bag" in journey
+
+
+def test_same_time_can_have_two_transfers_but_an_unresolved_return_is_ambiguous():
+    history = [POCKET, OTHER, HANDOFF]
+    assert check_timeline("Who has the spare key now?", history).reply == "It's with Jo."
+    assert check_timeline("Who has the pass now?", history).reply == "It's with Liv."
+    assert not check_timeline("Who has it now?", history).reply
+    assert not check_timeline("Who has the key now?", [RETURN, OTHER, HANDOFF]).reply
+    assert check_timeline("Who has the key now?", [
+        HANDOFF, OTHER.replace("pass", "brass key"), POCKET]).reply == "Which one do you mean?"
+    assert not check_timeline("Who has the spare key now?", [
+        HANDOFF, GIVEN_BACK.replace("spare key", "key")]).reply
 
 
 @pytest.mark.parametrize("order", list(permutations((POCKET, HANDOFF, RETURN))))

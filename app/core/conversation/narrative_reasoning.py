@@ -1,6 +1,7 @@
 """Turn-local guidance for questions about the order of narrated events."""
 import re
 
+from app.core.conversation.clarification_reply import REFERENCE_QUESTION
 from app.core.conversation.story_reply import refers_to_story
 from app.core.conversation.practical_answer import PracticalAnswer
 
@@ -65,8 +66,8 @@ _ACTION = re.compile(rf"(?:{_INTENT}(?:hand|give|lend)|handed|gave|lent) "
                      rf"(?:([A-Z][\w'-]*) {_OBJECT}|{_OBJECT} to ([A-Z][\w'-]*))")
 _STOW = re.compile(rf"(?:put|tucked|placed) {_OBJECT} (in(?:side|to)?|on) (my [\w -]+?)"
                    r"(?: so I (?:wouldn't|would not|could) \w+ it)?")
-_RETURN = re.compile(rf"(?:{_INTENT}(?:hand|give) it back(?: to me)?|"
-                     r"(?:handed|gave) it back(?: to me)?|returned it to me)")
+_RETURN = re.compile(rf"(?:(?:{_INTENT}(?:hand|give)|handed|gave) {_OBJECT} back(?: to me)?|"
+                     rf"returned {_OBJECT} to me)")
 _TWO_TRANSFERS = re.compile(
     r"(?:The (?P<item>[\w-]+(?: [\w-]+)?) went|I (?:lent|gave|handed) the "
     r"(?P<lent>[\w-]+(?: [\w-]+)?)) to (?P<a>[A-Z][\w'-]*) at one (?P<occasion>[\w-]+) "
@@ -93,9 +94,9 @@ def _event(clause):
         obj, prep, place = stow.groups()
         prep = "in" if prep == "into" else prep
         return rank, scene, obj, "stow", prep + " " + place.replace("my ", "your ", 1)
-    if _RETURN.fullmatch(verb):
+    if returned := _RETURN.fullmatch(verb):
         kind = "planned return" if re.match(_INTENT, verb) else "return"
-        return rank, scene, None, kind, actor
+        return rank, scene, returned[1] or returned[2], kind, actor
     return None
 
 
@@ -117,8 +118,7 @@ def _possession(text, previous):
                 and holder[1].lower() in ("it", pair["item"] or pair["lent"])):
             return (f"Either {pair['a']} or {pair['b']} could have had it last. "
                     "That depends on which handoff happened later.")
-    events = {}
-    occasion = item = ""
+    parsed = []
     for part in parts:
         clause = part.strip().rstrip(".")
         if clause.casefold() in ("oh, i should back up", "i should back up"):
@@ -129,18 +129,33 @@ def _possession(text, previous):
         event = _event(clause)
         if not event:
             return ""
-        rank, scene, obj, kind, value = event
-        if (rank in events or (rank < 2 and events.keys() & {0, 1})
-                or (occasion and scene != occasion)):
-            return ""
-        occasion = scene
-        if obj and item and item != obj:
-            return ""
-        item = obj or item
-        events[rank] = (kind, value)
-    asked = target[1].lower()
-    if not item or (asked != "it" and not (item == asked or item.endswith(" " + asked))):
+        parsed.append(event)
+    if len({event[1] for event in parsed}) != 1:
         return ""
+    occasion = parsed[0][1]
+    asked = target[1].lower()
+    items = {event[2] for event in parsed if event[2]}
+    matches = {obj for obj in items
+               if asked == "it" or obj == asked or obj.endswith(" " + asked)}
+    if len(matches) > 1 and asked != "it":
+        return REFERENCE_QUESTION
+    if len(matches) != 1:
+        return ""
+    item = matches.pop()
+    if any(item.endswith(" " + other) for other in items - {item}):
+        # A later "key" could be shorthand for the spare key.
+        return ""
+    events = {}
+    for rank, _, obj, kind, value in parsed:
+        # A pronoun in a multi-object account could change the requested object's
+        # state. Only discard events explicitly attached to a different object.
+        if not obj and len(items) > 1:
+            return ""
+        if obj and obj != item:
+            continue
+        if rank in events or (rank < 2 and events.keys() & {0, 1}):
+            return ""
+        events[rank] = (kind, value)
     owner = ""
     planned = False
     for kind, value in (events[k] for k in sorted(events)):

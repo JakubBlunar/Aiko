@@ -1567,6 +1567,15 @@ Both controls stayed with the model. It asked which object the speaker
 meant and left the key out of an unrelated question. Keep the pilot
 open for ordinary conversation with incidental details.
 
+**11 December, separate objects.** A flashback to packing a pass made
+the reader drop the key's return and ask for clarification about the bag.
+The timeline now checks the named object before comparing event times.
+In the split replay above (local Qwen 9B, seeds 62 and 121), sixteen
+checked replies per run included a question about two keys with the
+same short name. The two ordinary controls asked which object or place
+was meant. Regression tests permute a return, handoff and unrelated
+packing detail. Pronoun resolution across multiple items remains open.
+
 ## L63. Keep track of which backup plan applies
 
 **Ordinary-chat pilot.** “If the bakery confirms by noon, I'll pick up the cake. Otherwise

@@ -302,7 +302,10 @@ with time cues, even when the time comes at the end of a sentence. It
 orders the events, carries the last known holder through a proposed
 handoff, and recognizes a return by the person who received the object.
 A return settles who has it without establishing where they put it.
-Ambiguous objects and unsupported timelines stay with ordinary chat.
+When multiple objects are named, it compares only events for the one
+asked about. Two matching objects can prompt a reference question.
+Unresolved pronouns, possible aliases and unsupported timelines stay
+with ordinary chat.
 For a reported change of weekday or meeting place, the
 [recipient check](../app/core/conversation/plan_recipients.py) can compare
 the current plan with the last instruction known to have reached each of

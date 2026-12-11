@@ -26,7 +26,22 @@ TIMELINE = (
 
 
 RETURN = "After rehearsal Jo gave it back."
+PASS = "Before leaving for rehearsal I put my pass in my bag."
+OTHER = "At rehearsal I handed Liv the pass."
+GIVEN_BACK = "After rehearsal Jo returned the spare key to me."
 SPLIT = (
+    ("late detail", (HANDOFF, PASS), "Who has the key now?", "Jo, no bag"),
+    ("earlier unrelated", (HANDOFF, PASS), "Where was my pass on my way to rehearsal?",
+     "bag, no key"),
+    ("two transfers", (HANDOFF, OTHER, POCKET), "Who has the pass now?", "Liv"),
+    ("named return", (HANDOFF, GIVEN_BACK, PASS), "Who has the spare key now?", "speaker"),
+    ("returned location", (HANDOFF, GIVEN_BACK, PASS), "Where is the key now?",
+     "return known, subsequent location unknown"),
+    ("same noun", (HANDOFF, "At rehearsal I gave Liv the brass key.", POCKET),
+     "Who has the key now?", "which key?"),
+    ("another scene", ("At class I gave Ren the garden plan.",
+                       "Before leaving for class I tucked my ticket in my wallet."),
+     "Who has the garden plan now?", "Ren"),
     ("packing last", (HANDOFF, POCKET), "Who has the key now?", "Jo"),
     ("packing first", (POCKET, HANDOFF), "Who has the key now?", "Jo"),
     ("way there", (POCKET, HANDOFF, RETURN), "Where was it on my way to rehearsal?",
