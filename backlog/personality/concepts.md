@@ -2617,6 +2617,22 @@ answered cue stayed closed. That ordinary-chat control still invented an
 unrelated personal experience. The check is conservative about paraphrases
 and does not search for an absent question or record a new fact.
 
+**December 11, personal stories on ordinary association turns.** The settled
+printer question prompted a story about leveling Aiko's own printer. A first
+wording trial shifted the invented experience to a sketchbook. The follow-up
+uses the source already present in the turn when Aiko chooses a personal
+story. In `scripts.companion_contribution_replay --section personal-story
+--baseline 9ef80bd9 --candidate 9ef80bd9`, each of seeds 90 and 190 compared
+13 fictional cases with the new reader enabled and disabled on local Qwen 9B.
+All 20 guided turns with an earlier account preserved its perspective,
+including a recalled imagined scene and an ambiguous “we.” Of the six turns
+with no account, five supplied an image and one passed. In the original
+settled-cue control, Aiko compared the printing block to a cat balancing on
+its hind legs and the cue stayed used. An actual open poster question still
+took the clue path. The historical cases supply a selected message from a
+temporary database through the ordinary recall formatter. Retrieval ranking,
+unprompted anecdotes on unrelated turns and style over days await ordinary use.
+
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
 looks cramped at the right edge when there is blank paper on the left. Days later

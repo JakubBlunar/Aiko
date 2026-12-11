@@ -26,12 +26,11 @@ how often an unprompted conversation will use the same evidence.
 
 ## What to try next
 
-1. **Ground a spontaneous personal story.** In the L90 comparison, ordinary
-   chat could invent a personal printer anecdote even after the invited
-   connection was grounded. Pair a real shared memory, a secondhand story
-   and a tempting resemblance without a memory. Check whether she can enjoy
-   the resemblance without claiming to have been there. Start with the
-   existing source and recall paths. Measure any extra calls on ordinary chat.
+1. **Ground a spontaneous personal story.** The
+   [L90 follow-up](../personality/concepts.md#l90-recognize-a-clue-to-an-older-question-in-a-new-subject)
+   covered open invitations and occasions when the speaker volunteered a
+   comparison. Ordinary use can show how often Aiko invents a personal
+   anecdote on other turns and whether her callbacks sound varied over time.
 2. **Follow the new thread in her own words.** L89 sometimes connected a
    cousin's cover photo to sewing despite the change of subject. Additional
    wording stayed replay-only. L61 sometimes repeated the same hopeful

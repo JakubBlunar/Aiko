@@ -894,6 +894,15 @@ quote gets the same neutral reference question. The model still judges
 relevance and whether the event happened. This uses evidence already in
 context and triggers no additional retrieval or memory write.
 
+An open invitation such as “Does that remind you of anything?” or a volunteered
+comparison such as “It makes me think of a tiny greeting” can use the existing
+T6 reply reader. A matching open curiosity has priority. Otherwise Aiko chooses
+between a fresh image, a detail from an earlier account, and passing on the
+connection. Accounts come from recent dialogue and original words already
+present in recall. The reader keeps the speaker with the selected account.
+Where a change of pronouns would be ambiguous, Aiko quotes the original words.
+The same reply call supplies the image or selects the story.
+
 Conversational reminders such as “Which was the one we picked together?”
 use that same identification path. Checks such as “Did we ever get around
 to it?” or “Was it you I went with?” ask a different question. The reader

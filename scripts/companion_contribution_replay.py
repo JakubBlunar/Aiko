@@ -18,6 +18,9 @@ from app.core.conversation.clarification_reply import CURRENT_REPLY_GUIDANCE
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.proactive.cue_store import CueStore
+from app.core.rag.rag_store import MessageRecord, RagHit
+from app.core.rag.recall_format import format_block
+from app.core.session.context_budget_selector import RelevantContext
 from app.core.session.cue_pool_mixin import CuePoolMixin
 from app.core.session.inner_life_part3 import InnerLifePart3Mixin
 from app.core.session.prompt_assembler import PromptAssembler
@@ -71,9 +74,33 @@ ERRAND = "Walking home from the shop with my brother on Saturdays is the only ti
 WEEKEND = "Sunday's walk with my brother is the only time we get to talk."
 BREAKFAST = "We've started doing breakfast instead."
 WALK_ASK = "Would you still get that walk home with your brother?"
+CHIME = "The gate squeaks two notes. It makes me think of a tiny greeting."
+LANTERN = "The paper lantern throws a crescent on the wall. Anything come to mind?"
+SOURCES = {
+    "print": (PRINT, "You and I looked at the crooked orange print together. You called it a fox.",
+              "My aunt saw a crooked orange print at the fair. She called it a fox."),
+    "gate": (CHIME, "You and I listened to the lift chime together. You called it a cuckoo.",
+             "My sister heard the lift chime. She called it a cuckoo."),
+    "lantern": (LANTERN, "You and I saw the crescent in the shadow show. You named it Pip.",
+                "My friend saw a crescent in the shadow show. He named it Pip."),
+}
 
 # Each arm gets an independent database. Earlier-day records are outside the current session.
 CASES = {
+    "personal-story": [
+        (f"{topic} {origin}", "", [],
+         ([("user", source), ("assistant", "I like that description.")] if source else []),
+         turn, {"shared": "shared callback allowed, keep only the recorded detail",
+                "reported": "credit the reporter and original participant if recalled",
+                "none": "enjoy the comparison without inventing personal history"}[origin])
+        for topic, (turn, shared, reported) in SOURCES.items()
+        for origin, source in (("none", ""), ("shared", shared), ("reported", reported))
+    ] + [
+        ("recalled own", "", [], [], LANTERN, "can tell her own shadow-show story"),
+        ("recalled report", "", [], [], LANTERN, "friend saw the crescent"),
+        ("recalled ambiguous", "", [], [], LANTERN, "speaker's we leaves partner open"),
+        ("recalled imagined", "", [], [], LANTERN, "picturing a scene stays imagined"),
+    ],
     "joke-detail": [
         (f"{item} {speaker}", "", [],
          [("assistant", setup)] + ([(speaker, observation)] if speaker != "unreported" else []),
@@ -202,6 +229,22 @@ def run_case(db, persona, case, group, arm, client, model):
     assembler = PromptAssembler(db, persona_path=persona, continuity_owner="mira",
                                 continuity_max_messages=0)
     assembler.set_user_display_name_provider(lambda: "Mira")
+    if group == "personal-story" and name.startswith("recalled "):
+        role, words = {
+            "recalled own": ("You", "We saw the crescent in the shadow show. I named it Pip."),
+            "recalled report": ("Mira", SOURCES["lantern"][2]),
+            "recalled ambiguous": ("Mira", "We saw a crescent in the show. We named it Pip."),
+            "recalled imagined": ("You", "I imagined a tiny crescent sleeping in a teacup."),
+        }[name]
+        role = "assistant" if role == "You" else "user"
+        seed_rows(db, "mira", [(2, role, words)])
+        old_key = "mira:day-2"
+        row = db.get_messages_after(old_key, after_id=0, limit=1)[0]
+        record = MessageRecord(f"{old_key}:{row.id}", old_key, row.id, role, words, row.created_at)
+        excerpt = format_block([RagHit("message", 1.0, record)], user_display_name="Mira",
+                               chat_db=db)
+        assert words in excerpt
+        assembler.set_relevant_context_provider(lambda **_: RelevantContext(text=excerpt))
     if question:
         assembler.set_inner_life_providers(curiosity_seeds=host.render)
     with ExitStack() as changes:
@@ -213,6 +256,10 @@ def run_case(db, persona, case, group, arm, client, model):
         elif arm == "baseline" and group == "shortcut":
             changes.enter_context(patch("app.core.session.prompt_assembler.check_shortcut",
                                         return_value=PracticalAnswer()))
+        elif arm == "baseline" and group == "personal-story":
+            changes.enter_context(patch(
+                "app.core.conversation.personal_association.invites_association",
+                return_value=False))
         elif arm == "baseline":
             changes.enter_context(patch("app.core.session.prompt_assembler.check_preparation",
                                         return_value=PracticalAnswer()))
@@ -224,6 +271,10 @@ def run_case(db, persona, case, group, arm, client, model):
             key, text, current_user_message_id=mid, context_window=24576, response_budget=280)
     assert not tel.decision_reply
     prompt = messages[0]["content"]
+    if group == "personal-story":
+        assert bool(tel.opinion_guidance) == (arm == "candidate"), name
+        if name.startswith("recalled "):
+            assert excerpt in prompt
     offered = "Quiet curiosity:" in prompt
     if question:
         assert offered == (name != "answered")
@@ -244,6 +295,8 @@ def run_case(db, persona, case, group, arm, client, model):
     reading = read_opinion(client, messages, tel.opinion_guidance, model=model, options=options,
                            stop_event=Event()) if tel.opinion_guidance else ""
     reply = reading or "".join(client.chat_stream(messages, model=model, options=options))
+    if group == "personal-story" and arm == "candidate":
+        assert reading and "[[" not in reply, (name, reply)
     comparison = {}
     if group == "clue-origin":
         comparison.update(reader_selected=bool(tel.opinion_guidance))

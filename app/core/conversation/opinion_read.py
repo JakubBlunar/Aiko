@@ -4,6 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation import personal_association
 from app.core.conversation.curiosity_connection import (
     CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
 )
@@ -284,6 +285,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'words of feeling"}. Would this person welcome credit right now? '
                          'Choose false when they want you to just share the moment. No tags.'),
                      CLUE_GUIDANCE: CLUE_CONTRACT,
+                     personal_association.GUIDANCE: personal_association.CONTRACT,
                      REVISED_EFFECT: (
                          'Return {"quote":"copy their discovery verbatim","reply":"your '
                          'reaction in 2-5 words"}. Simply register the update. No extra '
@@ -584,6 +586,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if pressure:
                 latest += " No new reason was given. Does your own earlier reason still hold?"
     context_turns = turns[:-1]
+    if guidance == personal_association.GUIDANCE:
+        accounts = personal_association.accounts(context_turns, before + after)
+        context_turns = []
+        latest = json.dumps({"earlier accounts": [
+            {"number": i, "speaker": role, "words": words}
+            for i, (role, words) in enumerate(accounts, 1)
+        ], "current turn": latest}, ensure_ascii=False)
     if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
         recent = [strip_history_age_prefix(m["content"]) for m in context_turns
                   if m["role"] == "assistant" and isinstance(m["content"], str)][-3:]
@@ -828,6 +837,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = None
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
+    if guidance == personal_association.GUIDANCE:
+        return personal_association.association_reply(result, accounts)
     if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
         choice = result if isinstance(result, dict) else {}
         if isinstance(choice.get("reply"), str):
