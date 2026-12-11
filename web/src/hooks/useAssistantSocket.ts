@@ -129,7 +129,7 @@ export function useAssistantSocket(): {
     }
 
     if (
-      ["turn_started", "user_message_saved", "messages_deleted", "reply_replacing",
+      ["message", "turn_started", "user_message_saved", "messages_deleted", "reply_replacing",
         "token", "turn_done", "status", "error"].includes(evt.type) &&
       "session" in evt && evt.session !== undefined && evt.session !== store.sessionKey
     ) return;
@@ -264,7 +264,7 @@ export function useAssistantSocket(): {
         // Exception: proactive nudges aren't streamed -- they arrive as a
         // single complete assistant message and need to be appended here.
         if (evt.role === "system") {
-          store.pushSystemMessage(evt.content);
+          store.pushSystemMessage(evt.content, evt.message_id);
         } else if (evt.role === "user") {
           store.appendUserMessage(evt.content);
           // New user message = new turn boundary. Cancel any pending

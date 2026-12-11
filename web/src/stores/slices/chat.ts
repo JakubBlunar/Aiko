@@ -64,7 +64,7 @@ export interface ChatSlice {
     backendId?: number,
     kind?: "proactive" | "live_micro",
   ) => void;
-  pushSystemMessage: (content: string) => void;
+  pushSystemMessage: (content: string, backendId?: number) => void;
   clearMessages: () => void;
   /** K32: merge a fresh reactions counter map onto the matching message
    * (matched by ``backendId``). */
@@ -259,18 +259,16 @@ export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
       messages[idx] = { ...last, backendId };
       return { messages };
     }),
-  pushSystemMessage: (content) =>
-    set((state) => ({
-      messages: [
-        ...state.messages,
-        {
-          id: nextId(),
-          role: "system",
-          content,
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    })),
+  pushSystemMessage: (content, backendId) =>
+    set((state) => {
+      if (backendId != null && (state.deletedMessageIds.has(backendId)
+        || state.messages.some((m) => m.backendId === backendId))) return state;
+      return {
+        messages: [...state.messages, {
+          id: nextId(), role: "system", content, backendId, createdAt: new Date().toISOString(),
+        }],
+      };
+    }),
   appendProactiveMessage: (content, backendId, kind) =>
     set((state) => ({
       messages: [

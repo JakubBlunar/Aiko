@@ -23,7 +23,7 @@ from app.core.tasks.workflow.procedural_learning import METHOD_SCHEMA
 
 log = logging.getLogger("app.chat_database")
 
-_SCHEMA_VERSION = 54
+_SCHEMA_VERSION = 55
 
 # The single-user id every store defaults to. Only the v29 seed migration
 # needs it at this level: it writes ``cue_pool`` rows directly, before any
@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS reminders (
     text TEXT NOT NULL,
     due_at TEXT NOT NULL,
     fired_at TEXT,
+    message_id INTEGER REFERENCES messages(id) ON DELETE SET NULL,
     cancelled_at TEXT,
     source_session TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
@@ -1618,9 +1619,15 @@ class ChatDatabase(MessageOutcomesMixin):
                 "FROM consolidator_state WHERE user_id GLOB ?",
                 (len(prefix) + 1, prefix + "?*"),
             )
-        from app.core.relationship.message_pin import migrate_message_pin_captions
+        if row[0] < 54:
+            from app.core.relationship.message_pin import migrate_message_pin_captions
 
-        migrate_message_pin_captions(conn)
+            migrate_message_pin_captions(conn)
+        if "message_id" not in {r[1] for r in conn.execute("PRAGMA table_info(reminders)")}:
+            conn.execute(
+                "ALTER TABLE reminders ADD COLUMN message_id INTEGER "
+                "REFERENCES messages(id) ON DELETE SET NULL"
+            )
         conn.execute("UPDATE schema_version SET version = ?", (_SCHEMA_VERSION,))
         conn.commit()
 
@@ -2458,22 +2465,30 @@ class ChatDatabase(MessageOutcomesMixin):
         try:
             conn.execute("BEGIN IMMEDIATE")
             due = conn.execute(
-                "SELECT id, text FROM reminders WHERE user_id=? AND due_at<=? "
+                "SELECT id, text, source_session FROM reminders WHERE user_id=? AND due_at<=? "
                 "AND fired_at IS NULL AND cancelled_at IS NULL ORDER BY due_at, id LIMIT 1",
                 (user_id, now_iso),
             ).fetchone()
             if due is None:
                 conn.commit()
                 return None
-            content = f"Reminder: {due[1]}"
+            reminder_id, text, origin = due
+            content = f"Reminder: {text}"
+            if origin and origin != session_id:
+                if origin.startswith(f"{user_id}:") and conn.execute(
+                    "SELECT 1 FROM messages WHERE session_id=? LIMIT 1", (origin,),
+                ).fetchone():
+                    session_id = origin
+                else:
+                    content += " (Original chat unavailable.)"
             cursor = conn.execute(
-                "INSERT INTO messages (session_id, role, content, token_count, created_at) "
-                "VALUES (?, 'assistant', ?, 0, ?)",
+                "INSERT INTO messages (session_id, role, content, token_count, created_at, "
+                "dialogue_act) VALUES (?, 'assistant', ?, 0, ?, 'reminder')",
                 (session_id, content, now_iso),
             )
             conn.execute(
-                "UPDATE reminders SET fired_at=? WHERE id=? AND user_id=?",
-                (now_iso, due[0], user_id),
+                "UPDATE reminders SET fired_at=?, message_id=? WHERE id=? AND user_id=?",
+                (now_iso, cursor.lastrowid, reminder_id, user_id),
             )
             conn.commit()
         except Exception:
@@ -2481,7 +2496,7 @@ class ChatDatabase(MessageOutcomesMixin):
             raise
         row = MessageRow(
             id=int(cursor.lastrowid), session_id=session_id, role="assistant",
-            content=content, token_count=0, created_at=now_iso,
+            content=content, token_count=0, created_at=now_iso, dialogue_act="reminder",
         )
         self._notify_added_message(row)
         return row

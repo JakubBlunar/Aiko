@@ -106,6 +106,93 @@ def test_due_delivery_is_persistent_once_and_scoped(reminders, monkeypatch):
     ).run_due() == 0
 
 
+def test_delivery_after_switch_goes_only_to_origin_and_survives_reload(reminders, monkeypatch):
+    from app.core.goals.reminder_dispatcher import ReminderDispatcher
+    from app.core.session.proactive_presence_mixin import ProactivePresenceMixin
+
+    origin, active = "owner:music", "owner:books"
+    reminders.db.execute_commit(
+        "INSERT INTO messages(session_id, role, content, created_at) VALUES (?, 'user', ?, ?)",
+        (origin, "Practice tomorrow", timephrase.utcnow().isoformat()),
+    )
+    created = reminders.create("Bring tuner", "2026-10-01T08:00:00Z", source_session=origin)
+    host = ProactivePresenceMixin()
+    host.session_key = active
+    host._live_voice_session_active = True
+    host._turn_in_progress = False
+    events, speech = [], []
+    host._history_listeners = [events.append]
+    host.speak_text = speech.append
+    dispatcher = ReminderDispatcher(reminders, lambda: active, host._on_reminder_delivered)
+    monkeypatch.setattr(timephrase, "utcnow", lambda: datetime(2026, 10, 2, tzinfo=timezone.utc))
+    assert dispatcher.run_due() == 1
+    assert dispatcher.run_due() == 0
+    reopened = ReminderStore(ChatDatabase(reminders.db._db_path), "owner")
+    assert reopened.db.get_messages(active) == []
+    rows = reopened.db.get_messages(origin)
+    notice, = rows[1:]
+    assert (notice.content, notice.dialogue_act) == ("Reminder: Bring tuner", "reminder")
+    assert not events and not speech
+    history = reopened.list_history()
+    assert [(r["id"], r["message_id"]) for r in history] == [(created["id"], rows[1].id)]
+    import json
+
+    from app.llm.tools.conversation_history import ConversationHistoryTool
+
+    archive = ConversationHistoryTool(reopened.db, "owner", "UTC")
+    source = json.loads(archive.run({"mode": "message", "message_id": history[0]["message_id"]}))
+    assert source["message"]["text"] == rows[1].content
+    assert source["message"]["session_id"] == origin
+    reopened.db.delete_session(origin)
+    assert reopened.list_history()[0]["message_id"] is None
+
+
+@pytest.mark.parametrize("origin", ["owner:chat", "owner:deleted", "other:chat"])
+def test_foreground_delivery_and_missing_origin_fallback(reminders, monkeypatch, origin):
+    from app.core.goals.reminder_dispatcher import ReminderDispatcher
+    from app.core.session.proactive_presence_mixin import ProactivePresenceMixin
+
+    reminders.db.execute_commit(
+        "INSERT INTO messages(session_id, role, content, created_at) VALUES (?, 'user', ?, ?)",
+        ("other:chat", "Another person's chat", timephrase.utcnow().isoformat()),
+    )
+    reminders.create("Bring tuner", "2026-10-01T08:00:00Z", source_session=origin)
+    monkeypatch.setattr(timephrase, "utcnow", lambda: datetime(2026, 10, 2, tzinfo=timezone.utc))
+    host = ProactivePresenceMixin()
+    host.session_key = "owner:chat"
+    host._live_voice_session_active = True
+    host._turn_in_progress = False
+    events, speech = [], []
+    host._history_listeners = [events.append]
+    host.speak_text = speech.append
+    dispatcher = ReminderDispatcher(
+        reminders, lambda: host.session_key, host._on_reminder_delivered,
+    )
+    assert dispatcher.run_due() == 1
+    assert dispatcher.run_due() == 0
+    row, = reminders.db.get_messages(host.session_key)
+    expected = "Reminder: Bring tuner"
+    if origin != host.session_key:
+        expected += " (Original chat unavailable.)"
+    assert row.content == expected
+    assert events == [{
+        "type": "message", "role": "system", "speaker": "Reminder",
+        "session": host.session_key, "message_id": row.id, "content": expected,
+    }]
+    assert speech == [expected]
+    assert len(reminders.db.get_messages("other:chat")) == 1
+
+
+def test_v54_reminders_keep_history_without_guessing_a_message_link(reminders):
+    old = reminders.create("Call back", "2026-10-01T08:00:00Z")
+    reminders.db.execute_commit("UPDATE reminders SET fired_at = due_at WHERE id=?", (old["id"],))
+    reminders.db.execute_commit("ALTER TABLE reminders DROP COLUMN message_id")
+    reminders.db.execute_commit("UPDATE schema_version SET version=54")
+    migrated = ReminderStore(ChatDatabase(reminders.db._db_path), reminders.user_id)
+    row, = migrated.list_history()
+    assert row["id"] == old["id"] and row["message_id"] is None
+
+
 def test_delivery_retries_after_insert_failure(reminders, monkeypatch):
     created = reminders.create("Dentist", "2026-10-01T08:00:00Z")
     monkeypatch.setattr(timephrase, "utcnow", lambda: datetime(2026, 10, 1, 8, tzinfo=timezone.utc))
@@ -149,3 +236,7 @@ def test_reminder_rest_routes_are_user_scoped(reminders):
     session.reminder_store = reminders
     assert client.delete(f"/api/reminders/{reminder_id}").json()["reminder"]["cancelled_at"]
     assert client.get("/api/reminders").json()["reminders"] == []
+    history = client.get("/api/reminders?include_history=true").json()["history"]
+    assert [(r["id"], r["message_id"]) for r in history] == [(reminder_id, None)]
+    session.reminder_store = ReminderStore(reminders.db, "other")
+    assert client.get("/api/reminders?include_history=true").json()["history"] == []

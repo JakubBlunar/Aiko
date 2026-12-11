@@ -152,14 +152,21 @@ It is separate from calendar appointments: adding an event does not set a
 reminder. The tool requires an explicit time with timezone offset; it may call
 `get_time` to resolve a relative date and should ask when the request is
 ambiguous. Use Settings → Tools → Reminders to see pending alarms, enter a
-local date/time, or cancel one. `GET/POST /api/reminders` and
+local date/time, or cancel one. Recent reminder history shows the last 100
+deliveries and cancellations. Open message displays the saved notice and its
+chat when a link is available. Deliveries from before schema v55 have no
+saved link. `GET /api/reminders?include_history=true` includes this history.
+`GET/POST /api/reminders` and
 `DELETE /api/reminders/{id}` use the same user-scoped SQLite rows. Set
 `tools.reminders` to false to hide the agent tool (the manual panel and
 delivery of already-set reminders remain available).
 
 While Aiko runs, due reminders become persistent chat messages within about
-30 seconds, even if no browser is connected. In Live voice mode she also
-speaks the notification when no turn is in progress. If Aiko is stopped at
+30 seconds, even if no browser is connected. The notice goes to the chat
+where the reminder was set. If that chat is unavailable, the active chat
+gets the notice with an explanation. Older reminders with no saved origin
+use the active chat. Only delivery into the active chat produces a live
+bubble and, in Live voice mode between turns, speech. If Aiko is stopped at
 the due time, she records the overdue reminder on the next start. A closed
 tab sees it when the chat history reloads; this is not a browser push or
 system notification. There is no recurrence or external sync.

@@ -425,6 +425,10 @@ export interface Reminder {
   cancelled_at: string | null;
 }
 
+export interface ReminderHistoryEntry extends Reminder {
+  message_id: number | null;
+}
+
 export interface AssistantSettings {
   search?: {
     provider: string;
@@ -2576,6 +2580,7 @@ export type WsServerEvent =
   | { type: "audio_level"; level: number }
   | {
       type: "message";
+      session?: string;
       role: string;
       speaker: string;
       content: string;

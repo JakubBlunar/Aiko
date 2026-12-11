@@ -31,7 +31,14 @@ class ProactivePresenceMixin:
         return self._reminder_dispatcher.store
 
     def _on_reminder_delivered(self, message) -> None:
-        self._notify_message("Assistant (proactive)", message.content, message.id)
+        from app.core.session.message_history import notify_history
+
+        if message.session_id != self.session_key:
+            return
+        notify_history(self, {
+            "type": "message", "role": "system", "speaker": "Reminder",
+            "session": message.session_id, "message_id": message.id, "content": message.content,
+        })
         if self._live_voice_session_active and not self._turn_in_progress:
             self.speak_text(message.content)
 

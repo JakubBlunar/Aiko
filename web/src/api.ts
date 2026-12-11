@@ -45,6 +45,7 @@ import type {
   PersonaRegressionSnapshot,
   RagDocument,
   Reminder,
+  ReminderHistoryEntry,
   RequiredModels,
   SessionRow,
   SharedMoment,
@@ -120,11 +121,9 @@ export function mapRawMessages(rows: RawMessage[]): ChatMessage[] {
     id: row.id != null ? `hist_${row.id}` : `hist_${row.created_at}_${idx}`,
     backendId: typeof row.id === "number" ? row.id : undefined,
     role:
-      row.role === "user"
-        ? "user"
-        : row.role === "assistant"
-          ? "assistant"
-          : "system",
+      row.role === "user" || (row.role === "assistant" && row.dialogue_act !== "reminder")
+        ? row.role
+        : "system",
     content: row.content,
     ...(row.reactions ? { reactions: row.reactions } : {}),
     ...(row.gestures && row.gestures.length > 0
@@ -223,7 +222,9 @@ export const api = {
   retryPlugin: (id: string, revision: string) => jsonFetch<PluginRow>(`/api/plugins/${encodeURIComponent(id)}/retry`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision }),
   }),
-  getReminders: () => jsonFetch<{ reminders: Reminder[] }>("/api/reminders"),
+  getReminders: () => jsonFetch<{ reminders: Reminder[]; history?: ReminderHistoryEntry[] }>(
+    "/api/reminders?include_history=true",
+  ),
   setReminder: (text: string, due_at: string) =>
     jsonFetch<{ reminder: Reminder }>("/api/reminders", {
       method: "POST",

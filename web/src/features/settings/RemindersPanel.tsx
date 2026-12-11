@@ -2,11 +2,40 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "@/api";
 import { formatDateTime } from "@/lib/time";
-import type { Reminder } from "@/types";
+import type { Reminder, ReminderHistoryEntry } from "@/types";
 import { Section } from "./SettingsSection";
+import { SourceReader } from "./archive/ArchiveContent";
+
+export function ReminderHistory({ history }: { history: ReminderHistoryEntry[] }) {
+  const [source, setSource] = useState<number | null>(null);
+  if (!history.length) return null;
+  return (
+    <details>
+      <summary className="cursor-pointer text-xs text-ink-100/70">Recent reminder history</summary>
+      <ul className="divide-y divide-white/10">
+        {history.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-baseline gap-2 py-2 text-xs">
+            <span className="min-w-0 flex-1 break-words">{item.text}</span>
+            <span>{item.fired_at ? "Delivered" : "Cancelled"}</span>
+            <time dateTime={item.fired_at ?? item.cancelled_at ?? undefined}>
+              {formatDateTime(item.fired_at ?? item.cancelled_at ?? "")}
+            </time>
+            {item.message_id != null && (
+              <button type="button" className="underline" onClick={() => setSource(item.message_id)}>
+                Open message
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {source != null && <SourceReader id={source} speaker="Reminder" onClose={() => setSource(null)} />}
+    </details>
+  );
+}
 
 export function RemindersPanel() {
   const [items, setItems] = useState<Reminder[]>([]);
+  const [history, setHistory] = useState<ReminderHistoryEntry[]>([]);
   const [text, setText] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +43,9 @@ export function RemindersPanel() {
 
   async function refresh() {
     try {
-      setItems((await api.getReminders()).reminders);
+      const result = await api.getReminders();
+      setItems(result.reminders);
+      setHistory(result.history ?? []);
       setError("");
     } catch (reason) {
       setError(String(reason));
@@ -112,6 +143,7 @@ export function RemindersPanel() {
           ))}
         </ul>
       )}
+      <ReminderHistory history={history} />
     </Section>
   );
 }

@@ -1,9 +1,22 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAssistantStore } from "../../store";
+import { mapRawMessages } from "../../api";
 
 beforeEach(() => useAssistantStore.getState().clearMessages());
 
 describe("message recovery", () => {
+  it("restores reminders as notices and ignores a late duplicate notification", () => {
+    const store = useAssistantStore.getState();
+    const text = "Reminder: bring the tuner";
+    const row = { role: "assistant" as const, content: text, created_at: "2026-10-02" };
+    store.setMessages(mapRawMessages([
+      { ...row, id: 8, dialogue_act: "reminder" },
+      { ...row, id: 9 },
+    ]));
+    store.pushSystemMessage(text, 8);
+    expect(useAssistantStore.getState().messages.map((m) => m.role)).toEqual(["system", "assistant"]);
+  });
+
   it("stamps the matching queued user bubble and ignores duplicate saves", () => {
     const store = useAssistantStore.getState();
     store.appendUserMessage("first");

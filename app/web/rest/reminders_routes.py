@@ -5,8 +5,11 @@ from fastapi import HTTPException
 
 def register(app, session) -> None:
     @app.get("/api/reminders")
-    def list_reminders() -> dict:
-        return {"reminders": session.reminder_store.list_pending()}
+    def list_reminders(include_history: bool = False) -> dict:
+        result = {"reminders": session.reminder_store.list_pending()}
+        if include_history:
+            result["history"] = session.reminder_store.list_history()
+        return result
 
     @app.post("/api/reminders")
     def set_reminder(payload: dict) -> dict:

@@ -34,8 +34,8 @@ Second pass (work, shell, egress, world):
 **Review priorities, December 11.** Start with [UX1](#ux1), [UX2](#ux2) and
 [AR3](#ar3) together. A lost acknowledgement and a lost request look alike
 to the sender, but retrying them has different consequences. [PR7](#pr7)
-can be tested independently with fictional log messages. [WD1](#wd1) is
-a small companion-facing follow-up with a two-session acceptance test.
+can be tested independently with fictional log messages. [WD1](#wd1) passed
+its two-session delivery check.
 [SF1](#sf1) matters for installations reachable from another machine.
 Measure startup and turn latency before prioritizing the proposed performance
 work in [AR1](#ar1) and [AR4](#ar4).
@@ -1522,25 +1522,12 @@ row. Do not store a browser accessibility tree by default.
 
 ## WD1. A reminder keeps its origin and a history on the panel
 
-**Status: Open.**
-
-**What exists.** Delivery writes `Reminder: {text}` as an assistant
-message into the active `session_key`, ignoring `source_session`. The
-stored row is not marked proactive. The Reminders panel lists only
-pending rows. SF6 owns quiet hours; D1-R owns recurrence and OS delivery.
-
-**Why.** A reminder set in one thread surfaces in another, and a backlog
-from while the app was closed looks like she said it. After firing, the
-panel says there is nothing pending.
-
-**Remaining.** Deliver into `source_session` when that session still
-exists, else say so. Persist a role or metadata that survives reload as a
-reminder, not her line. Show fired and cancelled history with a jump to
-the message when present. Set a reminder in session A, switch to B before
-it fires, and run delivery twice. Verify one reminder message in A with its
-reminder marker after reload, and no reminder message or live bubble in B.
-
-**Do not.** Add recurrence or OS notifications here.
+**Closed December 11, 2026.** A two-chat regression reproduced delivery into
+the wrong chat. After the fix, two delivery passes and a database reopen
+left one marked notice in the source chat. The active chat received no
+bubble or speech. The Reminders panel keeps delivered and cancelled entries
+and opens a retained message through the archive reader. SF6 owns quiet
+hours and D1-R owns recurrence and OS delivery.
 
 **Source check:** [chat_database.py](../../app/core/infra/chat_database.py),
 [reminders.py](../../app/core/goals/reminders.py),

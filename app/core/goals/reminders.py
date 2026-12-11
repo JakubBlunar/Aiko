@@ -51,6 +51,16 @@ class ReminderStore:
         )
         return [dict(zip(_FIELDS, row, strict=True)) for row in rows]
 
+    def list_history(self, *, limit: int = 100) -> list[dict]:
+        fields = (*_FIELDS, "message_id")
+        rows = self.db.execute_fetchall(
+            f"SELECT {', '.join(fields)} FROM reminders WHERE user_id=? "
+            "AND (fired_at IS NOT NULL OR cancelled_at IS NOT NULL) "
+            "ORDER BY COALESCE(fired_at, cancelled_at) DESC, id DESC LIMIT ?",
+            (self.user_id, max(1, min(int(limit), 100))),
+        )
+        return [dict(zip(fields, row, strict=True)) for row in rows]
+
     def deliver_next(self, session_id: str):
         if not session_id:
             raise ValueError("An active session is required to deliver a reminder.")

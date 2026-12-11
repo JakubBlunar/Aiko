@@ -72,7 +72,9 @@ export function OverviewContent({ overview, onSource }: {
   );
 }
 
-export function SourceReader({ id, onClose }: { id: number; onClose: () => void }) {
+export function SourceReader({ id, onClose, speaker }: {
+  id: number; onClose: () => void; speaker?: string;
+}) {
   const panel = useRef<HTMLElement | null>(null);
   const [result, setResult] = useState<ArchiveResponse | null>(null);
   const [text, setText] = useState("");
@@ -119,7 +121,7 @@ export function SourceReader({ id, onClose }: { id: number; onClose: () => void 
         <button type="button" className={archiveButton} onClick={onClose}>Close source</button>
       </div>
       {result?.message ? <p className="break-all text-xs text-ink-100/60">
-        {result.message.role === "user" ? "You" : "Aiko"} · {new Date(result.message.created_at).toLocaleString()} · {result.message.session_id}
+        {speaker ?? (result.message.role === "user" ? "You" : "Aiko")} · {new Date(result.message.created_at).toLocaleString()} · {result.message.session_id}
       </p> : null}
       {error ? <p role="alert" className="text-xs text-rose-200">{error}</p> : null}
       {text ? <p className="whitespace-pre-wrap break-words text-sm">{text}</p> : null}
