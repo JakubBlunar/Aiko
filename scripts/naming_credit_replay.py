@@ -22,10 +22,26 @@ from scripts.live_scenarios import require_local_model
 
 UPDATE_CASES = ("fresh echo", "linked chime", "linked pivot", "poster news", "linked poster",
                 "unrelated news", "returning news", "returning action")
+LABEL = "The silver label looks like a little compass."
+PRINT = "The linocut has three crooked towers. I framed it for the hallway."
+AUTHOR_CASES = ("returning action", "label described", "label designed", "print framed",
+                "print carved", "print credited elsewhere", "unsupported design tag")
 CUP = "The gold crescent at the bottom of my cup looks like a little sail. Anyway, rehearsal is on!"
 CLAIM = 'Mira named the gold crescent in their cup "the Golden Sail"'
 PROPOSAL = 'I am calling it the Golden Sail.'
 CASES = {
+    "unsupported design tag": ([], LABEL + " I tied it to the parcel.",
+                               'I like the compass detail. [[remember:{"content":'
+                               '"Mira designed the silver label.","quote":"looks like a little '
+                               'compass"}]]'),
+    "label described": ([], LABEL + " I tied it to the parcel.", "I like the compass detail."),
+    "label designed": ([], LABEL + " I made it myself. I tied it to the parcel.",
+                       "I like the compass detail."),
+    "print framed": ([], PRINT, "Those crooked towers sound distinctive."),
+    "print carved": ([], PRINT + " I carved the linocut myself.",
+                     "Those crooked towers sound distinctive."),
+    "print credited elsewhere": ([], PRINT + " Rowan carved the linocut.",
+                                "Those crooked towers sound distinctive."),
     "recorded": ([], CUP, PROPOSAL + " [[remember:" + CLAIM + "]]"),
     "cited comparison": ([], CUP, PROPOSAL + " [[remember:" + json.dumps(
         {"content": CLAIM, "quote": "looks like a little sail"}) + "]]"),
@@ -100,6 +116,8 @@ def trial(root, client, embedder, case, extract):
         inline = [r.content for r in store.list_recent()]
         if case in {"recorded", "cited comparison"}:
             assert inline == [], (case, inline)
+        elif case == "unsupported design tag":
+            assert inline == [f'Mira said, “{LABEL}”'], inline
         elif case == "adoption tag":
             assert inline == [f'Mira said, “{user}”'], inline
         assert "[[remember:" not in db.get_message_row(reply.assistant_message_id).content
@@ -114,7 +132,9 @@ def trial(root, client, embedder, case, extract):
             assert len(client.responses) > start
             finish = client.responses[-1][1]
             assert db.kv_get(f"memory.extractor.watermark:{key}") == str(reply.assistant_message_id)
+        proposals = client.responses[-1][0] if extract and case in AUTHOR_CASES else None
         print(json.dumps(dict(case=case, reply=reply.text, raw=reply.raw_text, calls=calls,
+                              proposals=proposals,
                               readings=readings, inline=inline, finish=finish,
                               stored=[r.content for r in store.list_recent()])),
               flush=True)
@@ -126,6 +146,7 @@ def main():
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument("--case", choices=CASES, action="append")
     cases.add_argument("--updates", action="store_true", help="run the adjacent-news contrasts")
+    cases.add_argument("--authorship", action="store_true", help="compare descriptions and makers")
     parser.add_argument("--extract", action="store_true")
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -146,7 +167,8 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
-            for case in args.case or (UPDATE_CASES if args.updates else CASES):
+            selected = AUTHOR_CASES if args.authorship else UPDATE_CASES if args.updates else CASES
+            for case in args.case or selected:
                 trial(root, client, embedder, case, args.extract)
 
 

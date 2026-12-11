@@ -486,6 +486,7 @@ def test_diary_tags_are_rejected_while_asleep_without_blocking_other_memory(
         reply = db.add_message("chat-a", "assistant", "I prefer the quiet.")
         runner = object.__new__(TurnRunner)
         runner._db = db
+        runner._prompt = SimpleNamespace()
         runner._memory_store = memory
         runner._embedder = SimpleNamespace(embed=lambda _text: np.array([0.1, 0.2]))
         runner._diary_allowed_provider = lambda: False

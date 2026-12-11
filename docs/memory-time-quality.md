@@ -113,6 +113,16 @@ was repaired without establishing that the speaker ever confused the owners.
 For explicit claims that the named user mixed up ownership, admission checks
 the cited user sentence for a first-person account of the mistake.
 
+For a concrete resemblance or a proposal that assigns credit for making an
+object, the writers can store the speaker's cited words. The receipt keeps
+who described, handled or made which object, including any uncertainty about
+its maker. A short “I made it” can keep the preceding description from the
+same message. The extractor records a neutral description as an event. An
+explicit expression of taste can still become a preference. When a proposal
+joins separate event confirmations, the receipt quotes them in source order.
+These source-based replacements carry `source_note_fallback=artifact_account`
+and go through the ordinary citation, length and stored-time checks.
+
 For both deliberate quoted notes and ordinary extraction, a paraphrase rejected
 solely for dropping a condition can be replaced by an explicitly attributed,
 literal source sentence. The rejected interpretation is discarded. The fallback

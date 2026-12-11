@@ -122,6 +122,30 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             )
     if pair and admission.accepted:
         admission.metadata["request_change"] = {"earlier": earlier.id, "replacement": later.id}
+    if (admission.accepted and not pair
+            and candidate.get("kind") in {"fact", "event", "preference", "self_tagged"}):
+        from app.core.conversation.adjacent_news import bare_status_text
+        from app.core.memory.claim_fidelity import needs_artifact_source
+        from app.core.memory.promise_evidence import source_clause
+
+        receipts = admission.metadata["admission"]["evidence"]
+        owners = {r.id: r.content for r in rows if r.session_id == session_key and r.role == "user"}
+        statements = [source_clause(r["quote"], owners[r["message_id"]]) or r["quote"]
+                      for r in receipts]
+        testimony = " ".join(statements)
+        if not receipts and writer == "inline":
+            # A legacy tag may be checked against the current report, but cannot
+            # borrow its words as a receipt for a claim the model did not cite.
+            testimony = next(reversed(owners.values()), "")
+        # Separate confirmations can coexist in one extraction window. Neither
+        # establishes that the events were one person's project.
+        if (statements and all(bare_status_text(s) for s in statements)
+                or needs_artifact_source(candidate["content"], testimony, cited=bool(receipts),
+                                         kind=candidate["kind"])):
+            # Admission can supply a literal receipt for an exact plain inline tag.
+            candidate = {**candidate, "evidence": receipts}
+            admission = MemoryAdmission(False, "inferred", "scratchpad", None,
+                                        {"claim_fidelity_refusal": "artifact_account"})
     if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":
         from app.core.memory.claim_fidelity import unsupported_ownership_mixup
         from app.core.memory.participant_observation import item_action
@@ -174,16 +198,29 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                              {"claim_fidelity_refusal": "unsupported_role_mixup"})
     reason = admission.metadata.get("claim_fidelity_refusal")
-    if reason not in {"lost_condition", "relayed_lookup_source"}:
+    if reason not in {"lost_condition", "relayed_lookup_source", "artifact_account"}:
         return candidate, admission
     from app.core.infra import timephrase
     from app.core.memory.promise_evidence import source_clause
 
     offered = {row.id: row for row in rows if row.session_id == session_key}
     citations, clauses = [], []
-    for item in candidate.get("evidence") or []:
+    items = candidate.get("evidence") or []
+    if reason == "artifact_account":
+        items = sorted(items, key=lambda item: (
+            item["message_id"], offered[item["message_id"]].content.find(item["quote"])))
+    for item in items:
         row = offered[item["message_id"]]
         clause = source_clause(item["quote"], row.content)
+        if (reason == "artifact_account" and len(row.content) <= 350
+                and re.match(r"^I (?:made|built|drew|wrote|designed|carved|painted) "
+                             r"(?:it|them)\b", clause, re.I)):
+            # Keep the speaker's own preceding description with "I made it".
+            # If it mentions multiple objects, the receipt preserves that ambiguity.
+            original = " ".join(row.content.split())
+            offset = original.find(clause)
+            if offset > 0:
+                clause = original[:offset + len(clause)]
         # Restore original whitespace so the durable receipt remains literal.
         pattern = r"\s+".join(re.escape(word) for word in clause.split())
         match = re.search(pattern, row.content) if pattern else None
@@ -195,10 +232,14 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             citations.append({"message_id": row.id, "quote": match[0]})
     if not clauses:
         return candidate, admission
-    prefix = "" if reason == "relayed_lookup_source" else (
-        "I said: " if candidate.get("kind") == "self" else "The user said: "
-    )
-    text = prefix + " ".join(clauses)
+    if reason == "artifact_account":
+        speaker = user_name if user_name != "the user" else "They"
+        text = f'{speaker} said, “' + "” “".join(clauses) + "”"
+    else:
+        prefix = "" if reason == "relayed_lookup_source" else (
+            "I said: " if candidate.get("kind") == "self" else "The user said: "
+        )
+        text = prefix + " ".join(clauses)
     if len(text) > 2000 or timephrase.has_relative_deictic(text):
         return candidate, admission
     fallback = {
@@ -208,7 +249,11 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         "provenance": "inferred", "event_time": None,
         "destination": "memory", "evidence": citations, "basis": "reported",
     }
-    if candidate.get("observation") is not None:
+    if reason == "artifact_account":
+        if writer == "extractor":
+            fallback["kind"] = "event"
+        fallback["temporal_type"] = "past_event"
+    elif candidate.get("observation") is not None:
         fallback["observation"] = candidate["observation"]
     supported = admit_memory(fallback, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,

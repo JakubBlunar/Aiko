@@ -31,6 +31,7 @@ def memory_awareness(enabled: bool, user_name: str = "the user") -> str:
         "Quote literally from the current or previous user turn; do not quote yourself "
         "as evidence of their preference. A comparison can inspire your own nickname. "
         "Credit a name to its speaker. Their later adoption establishes that they use it. "
+        "When noting who made something, quote the account of making that object. "
         "Example, only after the user actually says that: "
         f"[[remember:{example}]].\n"
         "For your own chosen stance or interaction practice, use "

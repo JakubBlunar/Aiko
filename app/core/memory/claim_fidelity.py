@@ -36,6 +36,49 @@ _BARE_RETURN = re.compile(
 _CLOCK = re.compile(r"\b(\d{1,2}):([0-5]\d)\s*(am|pm)?\b|\b(\d{1,2})\s*(am|pm)\b", re.I)
 
 
+# These proposals assign a creative act or a maker role. Quoting an artifact's
+# appearance, handling or use alone cannot settle that role.
+_CREATION_CREDIT = re.compile(
+    r"\b(?:designed|created|invented|authored|composed|illustrated|sculpted|carved|"
+    r"crafted|knitted|wove|painted|fabricated|handmade|hand[- ]crafted|handiwork|"
+    r"self[- ](?:made|carved|designed|built|drawn|painted)|"
+    r"(?:designer|maker|creator|artist|author) (?:of|behind)|"
+    r"(?:original|own) design|(?:print|piece|artwork|design|recording) by)\b",
+    re.I,
+)
+
+
+_RESEMBLANCE = re.compile(
+    r"\b(?:looks?|sounds?|feels?|smells?|tastes?) (?:a (?:little|bit) )?like (?:an?|the)\b|"
+    r"\b(?:resembles?|reminds? me of)\b", re.I,
+)
+_OBJECT_REPORT = re.compile(
+    r"\b(?:saw|noticed|found|held|framed|mounted|hung|borrowed|shared|displayed|"
+    r"tied|folded|features|depicts|pattern|design|artwork|print|drawing|photograph|"
+    r"myself|herself|himself|themselves)\b|\bI (?:made|built|drew|wrote) (?:it|them)\b|"
+    r"\b(?:the|this|that) [\w -]{1,45} (?:has|is)\b",
+    re.I,
+)
+_MAKING = re.compile(r"\b(?:made|wrote|built|drew) (?:an?|the|this|that|their|her|his|my|our|"
+                     r"it|them)\b", re.I)
+
+
+def needs_artifact_source(content, testimony, *, cited, kind):
+    """Use literal testimony for a resemblance or a maker claim about a described work."""
+    comparison = _RESEMBLANCE.search(testimony)
+    # Keep an actual statement of taste on the preference path; a neutral
+    # description mislabeled as a preference should remain an observation.
+    expressed_taste = kind == "preference" and re.search(
+        r"\bI (?:really |usually |especially )?(?:like|dislike|love|enjoy|prefer|hate)\b",
+        testimony, re.I)
+    if (comparison and cited and not expressed_taste) or _CREATION_CREDIT.search(content):
+        return True
+    # Common verbs also describe decisions, feelings or plans. Look for an
+    # object in the testimony before treating one of those verbs as maker credit.
+    return bool(_MAKING.search(content) and (
+        comparison or _CREATION_CREDIT.search(testimony) or _OBJECT_REPORT.search(testimony)))
+
+
 def unsupported_ownership_mixup(content, user_name, evidence, rows):
     """A claim that the speaker mixed up owners needs their own account of that mistake."""
     if not re.match(

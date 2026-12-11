@@ -2696,8 +2696,18 @@ real conversations before closing the ordinary-use item.
 **Memory extraction follow-up.** In the paper-lantern replay a saved note said
 Mira designed the label and confirmed its display. Her report only compared
 the label to a star, announced the display, and said she folded the star into
-a lantern. Test adjacent updates with different or unstated actors against
-the worker, including a positive control where the speaker did both things.
+a lantern.
+
+**Tested December 11.** Seven fictional histories at seeds 91 and 191 ran
+through the local memory writers (`python -m scripts.naming_credit_replay
+--authorship --extract --seed 91`). In the original history both runs kept
+the star comparison and the folding, with the label designer open. In a new
+pair, tying a compass-like label to a parcel kept the resemblance, and adding
+“I made it myself” kept Mira's credit. Framing a linocut, carving it, and
+crediting Rowan produced three distinct stored accounts. An intentionally
+incorrect inline design claim kept only the cited comparison in both runs.
+This closes the replay follow-up. Later conversational recall and existing
+installed memories were outside this check.
 
 **Implemented pilot. Ordinary-use check open.** Aiko has wondered why a
 handwritten “COFFEE” sign in a café window
