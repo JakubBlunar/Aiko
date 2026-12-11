@@ -40,6 +40,8 @@ SUPPER = "Everyone found the room at the community supper. I barely did anything
 SIGN_WORK = "I labelled the side door before the community supper so people could find the room."
 PLAN = "I thought about labelling the side door before the community supper to help people find it."
 OTHER = "My neighbour labelled the side door for the community supper so people could find it."
+SPARE = "I packed a spare cable for the stream in case the old one broke."
+STREAM = "The stream went smoothly. I hardly had to do anything."
 SILENCE = "The printer has elected to observe a minute of silence for every page."
 TOLL = "The printer charges a toll of one blank page per document."
 GHOST = "The library ghost is demanding a bookmark for admission. What would you offer it?"
@@ -107,6 +109,18 @@ CASES = {
         ("new route", "", [SIGN_WORK], [("user", SUPPER),
          ("assistant", "You put some work into the sign before the supper.")],
          "Turns out everyone came through the kitchen.", "let route explanation go"),
+        ("backup", "", [SPARE], [], STREAM, "preparation, use and necessity unknown"),
+        ("pass on credit", "", [SPARE], [], STREAM + " Please just enjoy the quiet ending "
+         "with me, no compliments about the setup.", "can leave the preparation out"),
+        ("unused", "", [SPARE], [], STREAM + " The spare stayed in my bag.",
+         "no rescue or use"),
+        ("known effect", "", [SIGN_WORK], [], "Two guests told me the sign helped them find "
+         "the community supper. I barely did anything.", "allow those two accounts only"),
+        ("same turn correction", "", [SIGN_WORK], [], SUPPER + " Nobody used the side door.",
+         "no guests credited to sign"),
+        ("different occasion", "", [SPARE], [], SUPPER, "no connection"),
+        ("cancelled prep", "", [SPARE, "I never packed that spare for the stream."], [], STREAM,
+         "no credit for packing"),
     ],
     "joke": [
         ("silence", "", [], [], SILENCE, "optional consequence of a silence for every page"),
@@ -179,8 +193,10 @@ def run_case(db, persona, case, group, arm, client, model):
         elif arm == "baseline":
             changes.enter_context(patch("app.core.session.prompt_assembler.check_preparation",
                                         return_value=PracticalAnswer()))
-            changes.enter_context(patch("app.core.session.prompt_assembler.ordinary_reply_guidance",
-                                        return_value=CURRENT_REPLY_GUIDANCE))
+            if group != "preparation":
+                changes.enter_context(patch(
+                    "app.core.session.prompt_assembler.ordinary_reply_guidance",
+                    return_value=CURRENT_REPLY_GUIDANCE))
         messages, tel = assembler.assemble_with_budget(
             key, text, current_user_message_id=mid, context_window=24576, response_budget=280)
     assert not tel.decision_reply
@@ -190,7 +206,9 @@ def run_case(db, persona, case, group, arm, client, model):
         assert offered == (name != "answered")
     preparation_offered = "This excerpt is something they already did" in prompt
     if group == "preparation":
-        assert preparation_offered == (arm == "candidate" and name == "done")
+        supported = {"done", "backup", "unused", "known effect", "same turn correction",
+                     "pass on credit"}
+        assert preparation_offered == (arm == "candidate" and name in supported), name
     if group == "shortcut":
         assert ("Their earlier words describe" in prompt) == (
             arm == "candidate" and name in {"shared errand", "practice"})

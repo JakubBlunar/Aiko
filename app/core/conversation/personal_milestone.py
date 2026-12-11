@@ -4,6 +4,7 @@ import re
 
 from app.core.conversation.perspective_sources import evidence, remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.group_options import feeling_line
 
 
 _GOAL = re.compile(r"(?:^|[.!?]\s+)(?:my goal is to|i want to|i hope to|"
@@ -50,6 +51,67 @@ _BACKGROUND = {"barely", "hardly", "almost", "anything", "nothing", "everyone", 
                "room", "went", "smoothly", "community", "last", "night"}
 
 
+PREPARATION = (
+    "This excerpt is something they already did before the occasion. You may appreciate "
+    "that work or just enjoy the quiet outcome. Keep preparation separate from its effect. "
+    "Only the speaker can tell you who noticed it or benefited. Leave open what would have "
+    "happened without it. A brief reaction is plenty."
+)
+REVISED_EFFECT = (
+    "Their latest observation can replace any earlier guess. They reported what happened. "
+    "Reporting it gives them no special role in making it happen. A brief reaction to their "
+    "discovery is enough. Stick to the people and actions in their latest message."
+)
+_SOURCE_LABEL = "Their words from the earlier conversation: "
+_APPRECIATION = re.compile(
+    r"(?:(?:that(?:'s| was| is)|how|very|so|really) )?(?:(?:really|very|so) )?"
+    r"(?:thoughtful|smart|kind|considerate|well planned|good thinking|nice work|"
+    r"well done|good call|great job)(?: of you)?[.!]*", re.I)
+_TESTIMONY = re.compile(
+    r"(?:^|[.!?]\s+)((?:one|two|three|four|five|some|several|a few|both|\d+) "
+    r"[a-z]+) told me (?:that )?the [\w -]+ helped them\b", re.I)
+_DECLINES_CREDIT = re.compile(
+    r"(?:^|[,.!;]\s*)(?:please[,]?\s+)?(?:no (?:compliments?|praise|credit)"
+    r"(?=[.! ,]*$|[.!]| (?:please|about|for me)\b)|(?:don['’]t|do not) "
+    r"(?:praise|compliment|credit|thank) me\b)|\bI (?:wasn['’]t|was not|am not) "
+    r"(?:looking|asking) for (?:praise|credit|thanks)\b", re.I)
+
+
+def preparation_reply(reading, context, news, *, revision=False):
+    """Keep factual credit in the actor's words. Let the reader choose the focus."""
+    reaction = feeling_line(reading, [])
+    if revision:
+        return reaction or "Ah, that explains it."
+    if _DECLINES_CREDIT.search(re.sub(r'“[^”]*”|"[^"]*"', "", news)):
+        return "I hear you."
+    # A specific account of benefit says something a smooth outcome alone cannot.
+    # Don't extend it to anyone beyond the people who actually told the speaker.
+    testimony = _TESTIMONY.search(news)
+    if testimony and not _REVISION.search(news):
+        return reaction or "It's good to hear that directly from them."
+    if reading.get("mention_preparation") is True:
+        try:
+            action, _ = json.JSONDecoder().raw_decode(context.partition(_SOURCE_LABEL)[2])
+        except ValueError:
+            return ""
+        if (not isinstance(action, str) or not _DID_WORK.match(action)
+                or re.search(r'[\[\]<>\n"“”]', action)):
+            return ""
+        # A quoted remark can contain other people's words or other actors.
+        # Leave complex attributions to chat instead of rewriting their pronouns.
+        if re.search(r"\b(?:she|he|they|you|we|us|our|ours|me|mine|said|told|I)\b",
+                     action[1:], re.I):
+            return reaction or "That preparation counts, too."
+        address = re.sub(r"^I\b", "You", action, flags=re.I)
+        address = re.sub(r"\bmy\b", "your", address, flags=re.I)
+        address = re.sub(r"\bmyself\b", "yourself", address, flags=re.I)
+        praise = reading.get("reply")
+        if isinstance(praise, str) and _APPRECIATION.fullmatch(praise.strip()):
+            reaction = praise.strip().rstrip(".!") + "!"
+        return address.rstrip(".!?") + ". " + (reaction or "That counts, too.")
+    return reaction or "Ah, I see."
+
+
 def check_preparation(text, previous_user, db, owner, key, current_id):
     """Offer original context when someone discounts their work after a quiet outcome."""
     if "?" in text:
@@ -57,11 +119,7 @@ def check_preparation(text, previous_user, db, owner, key, current_id):
     if not _DOWNPLAY.search(text):
         if _DOWNPLAY.search(previous_user) and re.match(
                 r"\s*(?:actually|turns out|it turns out|in fact)\b", text, re.I):
-            return PracticalAnswer(
-                "Their latest observation can replace any earlier guess. They reported what "
-                "happened. Reporting it gives them no special role in making it happen. A "
-                "brief reaction to their discovery is enough. Stick to the people and actions "
-                "in their latest message.")
+            return PracticalAnswer(REVISED_EFFECT)
         return PracticalAnswer()
 
     subjects = terms(_DOWNPLAY.sub("", text)) - _BACKGROUND
@@ -82,10 +140,7 @@ def check_preparation(text, previous_user, db, owner, key, current_id):
                 # to misread as an observed result when placed beside a later update.
                 action = source[:purpose.start()].rstrip(" ,")
                 return PracticalAnswer(
-                    "This excerpt is something they already did before the occasion. If you "
-                    "bring it up, recognize the effort they put in then. How it turned out "
-                    "for other people is unknown. One warm sentence is plenty.\n"
-                    "Their words from the earlier conversation: " + json.dumps(
+                    PREPARATION + "\n" + _SOURCE_LABEL + json.dumps(
                         action, ensure_ascii=False))
             if purpose:
                 break

@@ -4,6 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation.personal_milestone import PREPARATION, REVISED_EFFECT, preparation_reply
 from app.core.conversation.group_options import (
     SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, feeling_line, read_group,
 )
@@ -276,6 +277,14 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"reply":"a brief acknowledgment of what they actually reported"}. '
                          'Choose whether to share your earlier hope or just acknowledge the '
                          'news. No guesses about what happened or what comes next.'),
+                     PREPARATION: (
+                         'Return {"mention_preparation":true or false,"reply":"one or two '
+                         'words of feeling"}. Would this person welcome credit right now? '
+                         'Choose false when they want you to just share the moment. No tags.'),
+                     REVISED_EFFECT: (
+                         'Return {"quote":"copy their discovery verbatim","reply":"your '
+                         'reaction in 2-5 words"}. Simply register the update. No extra '
+                         'facts, guesses, questions or tags.'),
                      PURPOSE_GUIDANCE: (
                          'Return {"quote":"copy NEWS verbatim","reply":"a tiny standalone '
                          'reaction to NEWS alone"}. Plain text, 2-5 words. No tags, '
@@ -701,6 +710,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         anticipated, occasion = pair
         latest = (f"Beforehand you said: {json.dumps(anticipated)}\n"
                   f"Now they say: {json.dumps(latest)}")
+    if guidance in (PREPARATION, REVISED_EFFECT):
+        context_turns = []
     if guidance == PURPOSE_GUIDANCE:
         context_turns = []
         account = re.split(r"(?<=[.!])\s+|\n+", strip_history_age_prefix(latest).strip())
@@ -831,6 +842,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return clarification_question("[[clarify:reference]]")
     if not isinstance(result, dict):
         return ""
+    if guidance in (PREPARATION, REVISED_EFFECT):
+        if isinstance(result.get("reply"), str):
+            result["reply"] = strip_all_meta_tags(result["reply"])
+        return preparation_reply(result, after, latest, revision=guidance == REVISED_EFFECT)
     if guidance in ASSOCIATION_CONTRACTS:
         reply = result.get("reply")
         if isinstance(reply, str):

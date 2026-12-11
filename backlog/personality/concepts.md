@@ -2238,6 +2238,19 @@ left it out. The plan and neighbour controls supplied no preparation to credit.
 The kitchen correction displaced the sign explanation, though the model could
 still embellish who was present.
 
+**December 11, preparation and consequence.** Eleven fictional cases per
+seed in `scripts.companion_contribution_replay --section preparation
+--baseline HEAD` (local 9B, seeds 80 and 180) compared the same persona
+with and without the preparation check. In the previous reader a cable
+became a rescue and a route correction put the speaker in the doorway.
+In both final runs all seven guided replies kept the work separate from
+its effect, honored the explicit request to skip praise and acknowledged
+two guests' direct feedback. The reader mentioned packing the cable in
+one backup case and left it out in the other. The four unsupported cases
+offered no preparation. Ordinary chat could still embellish the evening,
+and several guided reactions were terse or alike. Observe naturalness
+in ordinary use before closing this pilot.
+
 ## L81. Figure out what a shortcut would cost
 
 **Implemented pilot. Ordinary-use check open.** “I could get my Saturday

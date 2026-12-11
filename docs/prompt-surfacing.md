@@ -465,6 +465,10 @@ guidance. The current or immediately preceding update needs enough context to
 identify the occasion. A plan, someone else's preparation, or a later correction
 can withhold the offer. Aiko decides whether to credit the work, and the
 outcome's cause stays open unless the speaker supplies it.
+The existing reply reader can acknowledge the preparation using the speaker's
+own action or simply react. A direct report from beneficiaries supports
+acknowledging their feedback. A correction about how things happened can
+stand on its own. Neither path adds a witness or an imagined consequence.
 
 When someone considers changing a routine to save time, effort or money, the
 routine path can offer their own earlier account of what they valued about the

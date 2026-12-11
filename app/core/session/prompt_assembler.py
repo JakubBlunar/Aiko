@@ -44,7 +44,7 @@ from app.core.conversation.shared_future import check_shared_future
 from app.core.conversation.activity_role import check_activity_role, teaching_guidance
 from app.core.conversation.decision_hindsight import check_hindsight
 from app.core.conversation.shared_creation import check_shared_creation
-from app.core.conversation.personal_milestone import check_milestone, check_preparation
+from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
 from app.core.conversation.eye_for_detail import check_eye_for_detail
 from app.core.conversation.project_purpose import check_project_purpose
 from app.core.conversation.shared_influence import (
@@ -4479,7 +4479,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             opinion_guidance = ORIGIN_GUIDANCE
         instruction = current_reply_guidance.partition("\n")[0]
         if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
-                           ASSOCIATION, SEPARATE_FEELING,
+                           ASSOCIATION, SEPARATE_FEELING, PREPARATION,
                            RITUAL_VIEW_GUIDANCE, OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction

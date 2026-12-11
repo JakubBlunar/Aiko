@@ -1,6 +1,8 @@
 from contextlib import closing
 
-from app.core.conversation.personal_milestone import check_milestone, check_preparation
+from app.core.conversation.personal_milestone import (
+    check_milestone, check_preparation, preparation_reply,
+)
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.longitudinal_reasoning_replay import NOW, seed_rows
@@ -35,6 +37,32 @@ def test_preparation_is_optional_attributed_scoped_and_current(tmp_path):
         assert not read("How do I pack the signs away?").guidance
         assert "replace any earlier guess" in read("Turns out everyone used the kitchen.",
                                                    SUPPER).guidance
+
+
+def test_optional_credit_is_bound_to_the_source_even_when_the_reader_invents_an_effect():
+    context = '\nTheir words from the earlier conversation: "I packed my spare cable"'
+    update = "The stream went smoothly. I hardly did anything."
+    guess = {"mention_preparation": True, "reply": "Everybody saw you save the stream!"}
+    assert preparation_reply(guess, context, update) == (
+        "You packed your spare cable. That counts, too.")
+    assert preparation_reply(dict(guess, reply="Good thinking!"), context, update).endswith(
+        "Good thinking!")
+    assert preparation_reply(dict(guess, mention_preparation=False, reply="Nice!"),
+                             context, update) == "Nice!"
+    assert preparation_reply(guess, "no source", update) == ""
+    assert "cable" not in preparation_reply(guess, context, update, revision=True)
+    for ending in ("No compliments please.", "Please don't praise me.",
+                   "I wasn't looking for credit."):
+        assert "cable" not in preparation_reply(guess, context, update + " " + ending)
+    for ending in ("No credit card needed.", 'Jo said "Please do not thank me."'):
+        assert "cable" in preparation_reply(guess, context, update + " " + ending)
+    for who in ("Two guests", "Several people", "Both guests"):
+        report = who + " told me the sign helped them find the supper."
+        assert "directly from them" in preparation_reply(guess, context, report)
+        assert "directly from them" not in preparation_reply(
+            guess, context, report + " Actually they meant a different sign.")
+    assert "directly from them" not in preparation_reply(
+        guess, context, "I hope two guests tell me the sign helped them.")
 
 
 def test_requires_the_users_goal_actor_subject_and_qualifier(tmp_path):
