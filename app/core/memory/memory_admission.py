@@ -346,8 +346,16 @@ def admit_memory(
         from app.core.memory.claim_fidelity import refusal, event_support
         from app.core.memory.promise_evidence import source_clause
 
-        if any(figurative_evidence(source_rows[item["message_id"]].content, item["quote"])
-               for item in validated):
+        def comparison_source(item):
+            source = source_rows[item["message_id"]]
+            # Include the preceding extractor window only as context.
+            # It cannot provide a new citation or reinterpret an earlier one.
+            prior = {r.id: r.content for r in (*context_rows, *rows)
+                     if r.session_id == session_key and r.role == "user" and r.id < source.id}
+            recent = [prior[mid] for mid in sorted(prior, reverse=True)[:3]]
+            return figurative_evidence(source.content, item["quote"], recent)
+
+        if any(comparison_source(item) for item in validated):
             return MemoryAdmission(False, "inferred", "scratchpad", None,
                                    {"claim_fidelity_refusal": "temporary_comparison"})
 

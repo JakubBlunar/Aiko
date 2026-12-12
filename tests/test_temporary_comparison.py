@@ -42,3 +42,45 @@ def test_a_mapping_is_neither_a_literal_source_nor_an_adopted_term():
 
     assert not check("the kettle is my tax return").accepted
     assert check("My deadline is Friday.").accepted
+
+
+def _admit(text, quote, context, *, split=True):
+    source = message(9, "user", text)
+    note = {"content": quote, "kind": "fact", "evidence": [{"message_id": 9, "quote": quote}]}
+    return admit_source_note(
+        note, [source] if split else [*context, source],
+        context_rows=context if split else (), session_key="s", writer="extractor",
+    )[1]
+
+
+@pytest.mark.parametrize("split", [True, False])
+@pytest.mark.parametrize("quote", [
+    "Actually, the soup is my tax return. The kettle is my grant application.",
+    "the soup is my tax return", "my grant application",
+])
+def test_remapping_inherits_only_the_recent_frame(split, quote):
+    text = "Actually, the soup is my tax return. The kettle is my grant application."
+    result = _admit(text, quote, [message(1, "user", START)], split=split)
+    assert not result.accepted
+    assert result.metadata["claim_fidelity_refusal"] == "temporary_comparison"
+
+
+def test_independent_statement_survives_unmarked_comparison():
+    context = [message(1, "user", "In this analogy, the lighthouse represents my exam.")]
+    text = "Actually, the lighthouse represents my portfolio. My portfolio is due Friday."
+    assert not _admit(text, "the lighthouse represents my portfolio", context).accepted
+    assert _admit(text, "My portfolio is due Friday.", context).accepted
+    literal = "The lighthouse is my favorite building."
+    assert _admit(literal, literal, context).accepted
+
+
+def test_no_projection_across_pivots_other_sessions_speakers_or_future_turns():
+    origin = message(1, "user", START)
+    elsewhere = message(1, "user", START)
+    elsewhere.session_id = "elsewhere"
+    text = "The soup is my tax return."
+    for history in ([elsewhere], [message(10, "user", START)], [message(1, "assistant", START)],
+                    [origin, message(2, "user", "Anyway, let's talk about the pantry.")]):
+        assert _admit(text, text, history).accepted
+    literal = "Drop the metaphor. The kettle is my favorite purchase."
+    assert _admit(literal, "The kettle is my favorite purchase.", [origin]).accepted

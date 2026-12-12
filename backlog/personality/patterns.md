@@ -938,8 +938,15 @@ Eight fictional Qwen 3.5 9B turns covered a playful inference, five checked
 answers including a correction, literal cooking and a worried pivot. The
 cooking reply briefly mentioned the metaphor. Admission tests rejected a
 figurative claim and retained a separate literal deadline. The gate and
-source checks are bounded to recognized wording. Later free recall, unmarked
-continuations and independent concept extraction still need observation.
+source checks are bounded to recognized wording.
+
+Run `python -m scripts.companion_pattern_replay --section comparisons --seed 71`
+for the memory follow-up. The worker originally saved a swap of two
+figurative meanings as a durable fact. With the preceding frame available,
+admission discarded the same proposal while keeping an independent deadline
+and a real purchase after an explicit exit in the controls. Tests cover a
+split extractor window and scope changes. Later free recall, entirely new
+unmarked meanings and independent concept extraction still need observation.
 
 “My inbox is a kitchen with every burner going.” Aiko might ask
 which pot can simmer while the user handles the one boiling over. “The soup

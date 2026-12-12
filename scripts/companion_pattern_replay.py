@@ -384,12 +384,13 @@ def main():
     parser.add_argument("--seed", type=int, default=71)
     parser.add_argument("--section", default="all", choices=(
         "all", "preferences", "curiosity", "extraction", "occasions", "occasion-links",
-        "shorthand", "rituals", "shared-first",
+        "shorthand", "rituals", "shared-first", "comparisons",
     ))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(prefix="patterns-", dir=scratch) as tmp:
+        session.trust_env = False
         client = ReplayModel(session, args.model, args.seed)
         for model in (args.model, args.embedding):
             require_local_model(session, BASE, model)
@@ -418,6 +419,12 @@ def main():
                 report["curiosity"] = cue_replay(root, embeddings, client)
             if args.section in {"all", "extraction"}:
                 report["extraction"] = extraction_replay(root, client, args.model, embeddings)
+            if args.section in {"all", "comparisons"}:
+                from scripts.comparison_game_cases import COMPARISONS, comparison_matches
+
+                report["comparisons"] = extraction_replay(
+                    root, client, args.model, embeddings, cases=COMPARISONS,
+                )
             if args.section in {"all", "occasions"}:
                 from scripts.occasion_reply_replay import occasion_reply_replay
 
@@ -436,6 +443,9 @@ def main():
                   if item["expected"] != item["relation"])
     for case, result in report.get("extraction", {}).items():
         if not extraction_matches(case, result):
+            misses.append(case)
+    for case, result in report.get("comparisons", {}).items():
+        if not comparison_matches(case, result):
             misses.append(case)
     if misses:
         raise SystemExit(f"Fictional cases requiring review: {', '.join(misses)}")

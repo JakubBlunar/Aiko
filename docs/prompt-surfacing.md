@@ -272,6 +272,11 @@ correction can change the pairing. Straight identification and a two-option
 priority question can use a checked answer. A request to play inside the
 image can use the opinion reader. These readings bypass real tools. Marked
 figurative evidence alone does not establish literal memory or shorthand.
+At memory admission a correction can inherit an explicit comparison
+from up to three prior user messages in the same conversation, including
+the preceding extractor window. The cited clause must use an established
+label with a known meaning or an explicit correspondence such as
+“represents”. Independent facts and statements after a pivot remain eligible.
 
 When asked how a named short work is coming along, the
 [draft update reader](../app/core/world/draft_update.py) checks verified

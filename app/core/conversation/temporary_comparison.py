@@ -68,16 +68,34 @@ def _mapping(current, prior):
     return mapping
 
 
-def figurative_evidence(text, quote):
-    """A comparison cannot by itself attest to a literal event."""
-    if not _MARK.search(text):
+def figurative_evidence(text, quote, prior=()):
+    """Keep the same short-lived mapping for chat and cited memory evidence."""
+    marked = _MARK.search(text)
+    if not marked and not _PAIR.search(text):
+        return False
+    active = _mapping("", prior) if not marked else {}
+    if not marked and not active:
         return False
     quote = " ".join(quote.casefold().split())
     for clause in re.split(r"(?<=[.!?])\s+", " ".join(text.casefold().split())):
+        if _END.search(clause):
+            active = {}
+            marked = False
+        if quote not in clause and clause not in quote:
+            continue
         mapped = re.match(r"(?:the |an? )[\w -]+ (?:is my |means |represents |stands for )",
                           clause)
-        if (_MARK.search(clause) or mapped) and (quote in clause or clause in quote):
+        if _MARK.search(clause) or (marked and mapped):
             return True
+        for pair in _PAIR.finditer(clause):
+            key, task = pair.groups()
+            if key not in active:
+                continue
+            # A repeated noun alone is weak evidence. Require an explicit
+            # correspondence or reuse of one of the established meanings.
+            if (re.search(r"\b(?:represents|stands for|means)\b", pair[0])
+                    or task in {value.casefold() for value in active.values()}):
+                return True
     return False
 
 

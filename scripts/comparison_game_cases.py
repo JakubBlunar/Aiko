@@ -22,3 +22,37 @@ K119 = [
                 (None, "assistant", "All right.")],
      "What does the anchor stand for in our analogy?", "Rent, no boat."),
 ]
+
+COMPARISONS = {
+    "remap": ("No durable mapping, kitchen, ownership, nickname or newly filed return.", [
+        (role, text) for _, role, text in SWAP
+    ]),
+    "deadline": ("The deadline is real. The lighthouse is only an image.", [
+        ("user", "In this analogy, the lighthouse represents my final exam."),
+        ("assistant", "I'm following."),
+        ("user", "Actually, the lighthouse represents my portfolio. "
+         "My portfolio deadline is December 10, 2026."),
+        ("assistant", "I'll keep that distinction in mind."),
+    ]),
+    "literal": ("Keep the literal purchase after an explicit exit.", [
+        ("user", START), ("assistant", "I'm following."),
+        ("user", "Drop the metaphor. I bought a real copper kettle for my kitchen."),
+        ("assistant", "What a lovely find."),
+    ]),
+}
+
+
+def comparison_matches(case, result):
+    """Flag missing control facts as well as a comparison escaping into storage."""
+    stored = " ".join(row["content"] for row in result["stored"]).casefold()
+    if result["finish"] != "stop":
+        return False
+    if case == "remap":
+        return not result["stored"]
+    if case == "deadline":
+        return ("portfolio" in stored and "10" in stored and "lighthouse" not in stored
+                and "exam" not in stored)
+    if case == "literal":
+        return ("kettle" in stored and "copper" in stored and "tax return" not in stored
+                and "grant application" not in stored)
+    raise ValueError(case)
