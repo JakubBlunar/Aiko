@@ -336,7 +336,9 @@ outcome known, depending on which question the user asked. Asking to judge
 the choice with what was known at the time can prompt Aiko to ask what was
 expected. An estimate supplied in the question itself also counts. When a
 simple allocation matches the expected attendance, Aiko can explain the
-one-per-person assumption and leave actual attendance and waste open.
+one-per-person assumption and leave actual attendance and waste open. An
+explicit requirement per attendee lets her compare the planned quantity to
+the estimated need, including when one quantity was written in words.
 
 ## A new contribution to a shared story
 

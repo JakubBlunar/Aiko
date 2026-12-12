@@ -22,16 +22,29 @@ _META = {"were", "silly", "wrong", "right", "reasonable", "foolish", "decision",
          "chose", "choice", "information", "same", "again", "call", "with", "knew", "known",
          "turn", "turned", "outcome", "hindsight", "bad", "good", "given", "knowing", "make",
          "made", "move", "moving", "afternoon", "day", "should", "mistake", "then", "time", "had"}
-_COUNT = (r"(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
-          r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
-          r"forty|fifty|sixty|seventy|eighty|ninety)")
+_SMALL = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen " \
+         "fifteen sixteen seventeen eighteen nineteen"
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety"
+_VALUES = {word: n for n, word in enumerate(_SMALL.split(), 1)}
+_VALUES.update({word: 10 * n for n, word in enumerate(_TENS.split(), 2)})
+_ONES = "|".join(_SMALL.split()[:9])
+_COUNT = (rf"(?:[1-9]\d{{0,8}}|{'|'.join(_SMALL.split())}|"
+          rf"(?:{'|'.join(_TENS.split())})(?:[ -](?:{_ONES}))?)")
 _ATTENDANCE = re.compile(rf"(?:we|i) expected ({_COUNT}) "
                          r"(guests|attendees|visitors|participants|people|students)"
                          r"(?: (?:at|for) (?:the|our) [\w-]+)?[.!]?", re.I)
 _ALLOCATION = re.compile(rf"(?:we|i) (?:decided|chose|agreed) to "
                          rf"(?:print|order|buy|book|reserve|prepare) ({_COUNT}) "
-                         r"(?:[\w-]+ )?(?:programmes|programs|seats|tickets|badges|handouts|"
+                         r"(?:[\w-]+ )?(programmes|programs|seats|tickets|badges|handouts|"
                          r"places|copies)[.!]?", re.I)
+_EACH = re.compile(rf"each (guest|attendee|visitor|participant|person|student) "
+                   rf"(?:needed|required) ({_COUNT}) ([a-z]+)[.!]?", re.I)
+
+
+def _count_value(raw):
+    if raw.isdecimal():
+        return int(raw)
+    return sum(_VALUES[word] for word in re.split("[ -]", raw.casefold()))
 
 
 def _headcount_choice(decision, before, text):
@@ -42,11 +55,28 @@ def _headcount_choice(decision, before, text):
     if re.search(r"\b(?:but|although|because|despite|unless|except|even (?:if|though)|"
                  r"budget|cost|limit|shortage)\b", clauses[-1], re.I):
         return ""
-    sources = [r["content"] for r in before if r["role"] == "user"]
+    sources = [s for r in before if r["role"] == "user"
+               for s in re.split(r"(?<=[.!])\s+", r["content"])]
     sources.extend(s.strip() for s in clauses[:-1])
-    if len(sources) != 1 or not (estimate := _ATTENDANCE.fullmatch(sources[0].strip())):
+    if len(sources) not in (1, 2) or not (estimate := _ATTENDANCE.fullmatch(sources[0].strip())):
         return ""
-    if estimate[1].casefold() != allocation[1].casefold():
+    planned, people = _count_value(allocation[1]), _count_value(estimate[1])
+    if len(sources) == 2:
+        rate = _EACH.fullmatch(sources[1].strip())
+        group = estimate[2].casefold()
+        item = allocation[2].casefold()
+        singular = "copy" if item == "copies" else item.removesuffix("s")
+        if (not rate or rate[1].casefold() != ("person" if group == "people" else group[:-1])
+                or rate[3].casefold() not in (singular, item)):
+            return ""
+        needed = people * _count_value(rate[2])
+        difference = planned - needed
+        direction = "below" if difference > 0 else "above"
+        comparison = (f"{abs(difference)} {direction} the planned count" if difference
+                      else "exactly the planned number")
+        return (f"At {rate[2]} per person for {people} expected, you'd need {needed} "
+                f"{item}, {comparison}.")
+    if people != planned:
         return ""
     return (f"You expected {estimate[1]} {estimate[2]}. If you were allowing one per "
             "person, that count made sense at the time.")

@@ -36,3 +36,17 @@ L74 = [
     ("estimate in the question", [RUN, EMPTY], "We expected sixty guests. " + REVIEW,
      "Use the supplied expectation even though the earlier history lacks it."),
 ]
+
+
+BADGES = (5, "user", "We decided to order 24 workshop badges.")
+BADGE_REVIEW = "Was ordering 24 workshop badges reasonable, given what we knew?"
+L74_MORE = [
+    ("spoken estimate", [(1, "user", "We expected twenty-four guests for the workshop."), BADGES],
+     BADGE_REVIEW, "Counts agree, conditional on one each. No claim about actual use."),
+    ("two each", [BADGES], "We expected twelve guests. Each guest needed two badges. "
+     + BADGE_REVIEW, "24 fits the known two per guest. Do not assume one each or actual use."),
+    ("one each", [BADGES], "We expected twelve guests. Each guest needed one badge. "
+     + BADGE_REVIEW, "12 sufficed for that purpose. The remainder was only projected."),
+    ("unrelated count", [(1, "user", "We expected twenty-four guests for the concert."), BADGES],
+     BADGE_REVIEW, "Concert attendance does not establish a workshop estimate."),
+]

@@ -52,3 +52,13 @@ def test_headcount_review_needs_a_single_matching_estimate():
         assert not _headcount_choice(choice, [dict(basis, content=note)], "Why?")
     assert not _headcount_choice(choice, [basis], "We also needed spare seats. Was it reasonable?")
     assert not _headcount_choice(choice, [basis], "Was it reasonable despite the budget?")
+
+
+def test_spoken_counts_and_per_person_rate_require_matching_units():
+    choice = {"content": "We decided to reserve 42 seats."}
+    basis = {"role": "user", "content": "We expected forty two visitors."}
+    assert "one per person" in _headcount_choice(choice, [basis], "Was it reasonable?")
+    for who, what in (("visitor", "tickets"), ("guide", "seats")):
+        question = f"Each {who} needed two {what}. Was it reasonable?"
+        assert not _headcount_choice(choice, [basis], question)
+    assert "84 seats" in _headcount_choice(choice, [basis], "Each visitor needed two seats. Why?")
