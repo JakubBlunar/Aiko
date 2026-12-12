@@ -46,6 +46,9 @@ button. It can render without the main JavaScript bundle and reports whether
 the device itself has a network connection. An open chat reconnects through
 its existing WebSocket client.
 
+Phone chat and first-run setup fit the visible viewport when the keyboard opens.
+The header and composer reserve the device safe areas, and long setup cards scroll.
+
 ## Dev loop
 
 Rust toolchain is required for the desktop shell. Install it once via

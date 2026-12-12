@@ -10,6 +10,7 @@ import { SessionSidebar } from "@/features/sessions/SessionSidebar";
 import { Toasts } from "@/features/notifications/Toasts";
 import { NotificationDrawer } from "@/features/notifications/NotificationDrawer";
 import { useIsMobile } from "./hooks/useIsMobile";
+import { useMobileViewport } from "./hooks/useMobileViewport";
 import { desktop } from "./desktop/commands";
 import { listenPersonaVisibility } from "./desktop/events";
 import { isTauri } from "./desktop/runtime";
@@ -144,6 +145,7 @@ export default function App() {
   const route = useRoute();
   const tauri = isTauri();
   const isMobile = useIsMobile();
+  useMobileViewport(isMobile);
   const mobilePersonaVisible = useAssistantStore(
     (s) => s.mobilePersonaVisible,
   );
@@ -344,7 +346,7 @@ export default function App() {
   // untouched at >= 768px (see ``useIsMobile``).
   if (isMobile) {
     return (
-      <div className="relative flex h-full w-full flex-col overflow-hidden">
+      <div className="mobile-chat-viewport flex w-full flex-col overflow-hidden">
         <MobileTopBar
           onOpenNav={() => setMobileNavOpen(true)}
           onTogglePersona={toggleMobilePersona}

@@ -1098,7 +1098,7 @@ chat.
 
 ## SH1. Reserve the keyboard and the safe area on the phone
 
-**Status: Open.**
+**Closed December 12, 2026.** Mobile chat and setup follow the visual viewport, reserve safe areas and scroll long onboarding cards.
 
 **What exists.** `viewport-fit=cover` draws under the notch and home
 indicator. The app is `height: 100%` with no `visualViewport` listener and

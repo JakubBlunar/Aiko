@@ -44,6 +44,25 @@ html.persona #root {
   }
 }
 
+@media (max-width: 767px) {
+  .mobile-chat-viewport, .onboarding-viewport {
+    position: fixed;
+    top: var(--visible-top, 0px);
+    bottom: auto;
+    height: var(--visible-height, 100dvh);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .onboarding-viewport {
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+  .onboarding-viewport > * {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+
 /* Portrait lock for phones (see the .rotate-lock element in index.html).
    Hidden by default; only covers the screen when a SHORT viewport is in
    landscape — i.e. a phone turned sideways. The max-height ceiling keeps
