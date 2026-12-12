@@ -226,6 +226,14 @@ export const api = {
     }
     return response.blob();
   },
+  sessionCapabilities: () => jsonFetch<{
+    families: string[];
+    search_provider: string | null;
+    chat: { host: string | null; local: boolean | null };
+    plugins_known: boolean;
+    browser_connected: boolean;
+    folders: Array<{ name: string; path: string; mode: string; scope?: string[] }>;
+  }>("/api/session-capabilities"),
   getPlugins: () => jsonFetch<PluginsSnapshot>("/api/plugins"),
   setPluginsEnabled: (enabled: boolean) => jsonFetch<PluginsSnapshot>("/api/plugins", {
     method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),

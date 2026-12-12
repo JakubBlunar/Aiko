@@ -514,7 +514,7 @@ cross-session on purpose. Keep the tag lines the debugging guide greps.
 
 ## SF4. One card for what she can do in this session
 
-**Status: Open.**
+**Closed December 12, 2026.** Tools shows the registered conversation capabilities, active search provider, connected browser, available folders with access scope and the running chat client’s destination. Isolated REST and phone-width Chromium checks covered runtime changes and both local and remote chat.
 
 **What exists.** Conversation tools include calendar, world, weather,
 activity, goals, and workflows. Settings → Tools toggles time, recall, web

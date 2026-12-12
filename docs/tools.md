@@ -1,5 +1,12 @@
 # Tools
 
+Settings → Tools → Permissions shows what is available in the active session.
+The card groups the registered conversation tools and shows the search provider in use.
+Connected plugins supply the browser status and mounted folders, including access mode and
+allowed paths. The chat destination comes from the running chat client. A remote chat
+destination receives the history and memories included in the turn. Opening the card reads
+local runtime metadata without sending a test prompt, opening a folder or contacting a provider.
+
 Aiko can call tools through the LLM's native function-calling. Each turn runs a
 **pre-stream `chat_with_tools` pass**; if a tool call appears it executes, the
 result is appended, and then the streaming reply pass runs — so a tool result is

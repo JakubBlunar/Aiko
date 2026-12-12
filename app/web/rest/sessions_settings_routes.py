@@ -171,6 +171,12 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
 
     # ── REST: identity (first-run onboarding) ───────────────────────
 
+    @app.get("/api/session-capabilities")
+    def current_capabilities():
+        from app.web.rest.session_capabilities import session_capabilities
+
+        return session_capabilities(session)
+
     @app.get("/api/settings/identity")
     def get_identity() -> JSONResponse:
         """Return the configured display name + onboarding flag.

@@ -808,7 +808,7 @@ rig are not in this set. Start at
 - [SF1](../plans/product-surfaces.md#sf1) — **open**. A pairing token when the server leaves loopback.
 - [SF2](../plans/product-surfaces.md#sf2) — **open**. A consistent copy of the companion.
 - [SF3](../plans/product-surfaces.md#sf3) — **open**. Deleting a chat says what is still remembered.
-- [SF4](../plans/product-surfaces.md#sf4) — **open**. One card for what she can do in this session.
+- [SF4](../plans/product-surfaces.md#sf4) — **closed**. Tools shows the registered conversation capabilities, active search provider, connected browser, available folders with access scope and the running chat client’s destination. Isolated REST and phone-width Chromium checks covered runtime changes and both local and remote chat.
 - [SF5](../plans/product-surfaces.md#sf5) — **closed**. Book rows accept passages, units and credits, preserve read progress on appended text and reject stale edits. Reading and room summaries use their existing bounded views.
 - [SF6](../plans/product-surfaces.md#sf6) — **closed**. The owner can save a local quiet window. Due reminders still persist exactly once as silent system messages and wait in the panel until marked seen. Verified restart, same-day and overnight boundaries, active Live speech, owner isolation and phone-width controls.
 
