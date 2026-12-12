@@ -60,7 +60,16 @@ def task_snapshot(row: TaskRow) -> dict[str, Any]:
     so the frontend can render the human-readable phase, draw
     parent/child trees, and surface stalled rows.
     """
+    from app.core.tasks.approval import approval_for, public_arguments
+
+    approval = approval_for(row)
+    request = dict(row.input_request) if row.input_request is not None else None
+    if approval:
+        request = {**request, "prompt": "Allow this plugin operation?", "approval": approval}
     extension = {}
+    pending = row.state.get("pending") or {}
+    if pending.get("args"):
+        extension["pending"] = {**pending, "args": public_arguments(pending["args"])}
     if row.status == "paused" and row.state.get("expires_at") is not None:
         extension.update(expires_at=row.state["expires_at"], expired=work_expired(row.state))
     if row.status == "paused" and row.phase == "budget_exhausted":
@@ -99,8 +108,9 @@ def task_snapshot(row: TaskRow) -> dict[str, Any]:
         "last_message": row.last_message,
         "phase": row.phase,
         "initiated_by": str(row.initiated_by),
-        "args": dict(row.args or {}),
-        "input_request": (dict(row.input_request) if row.input_request is not None else None),
+        "args": ({**(row.args or {}), "tool_args": approval["arguments"]}
+                 if approval else dict(row.args or {})),
+        "input_request": request,
         "result": (dict(row.result) if row.result is not None else None),
         "error": row.error,
         "notify_aiko": bool(row.notify_aiko),

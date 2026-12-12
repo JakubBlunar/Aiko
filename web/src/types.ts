@@ -736,6 +736,7 @@ export const TERMINAL_TASK_STATUSES: ReadonlySet<TaskStatus> = new Set<TaskStatu
 ]);
 
 export interface TaskInputRequest {
+  approval?: { tool: string; server: string; effect: string; arguments: Record<string, unknown> };
   prompt: string;
   /** Pre-defined options for click-to-answer UI. ``undefined`` /
    * empty array means the handler accepts free text. */

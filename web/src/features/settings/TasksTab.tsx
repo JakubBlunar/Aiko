@@ -18,6 +18,8 @@ import { useEffect, useState } from "react";
 import { api } from "../../api";
 import type { TaskEvent, TaskSnapshot, TaskStatus } from "../../types";
 import { taskOutcomeLabel } from "../tasks/taskOutcome";
+import { WorkApproval } from "../tasks/WorkApproval";
+import { SessionGrants } from "./SessionGrants";
 import {
   ACTIVE_TASK_STATUSES,
   TERMINAL_TASK_STATUSES,
@@ -208,6 +210,8 @@ function AwaitingInputControls({
   const [freeText, setFreeText] = useState("");
   const options = task.input_request?.options || [];
   const hasOptions = options.length > 0;
+  if (task.input_request?.approval) return <WorkApproval approval={task.input_request.approval}
+    decide={choice => onAnswer(task.id, choice)} />;
   return (
     <div className="mt-2 flex flex-col gap-1.5">
       {hasOptions ? (
@@ -524,6 +528,7 @@ export function TasksTab({
   return (
     <Section title="Tasks">
       <div className="flex flex-col gap-3">
+        <SessionGrants />
         <div className="flex flex-wrap items-center gap-2">
           {STATUS_FILTERS.map((filter) => {
             const active =

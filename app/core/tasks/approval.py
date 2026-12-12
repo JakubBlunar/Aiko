@@ -90,6 +90,38 @@ def resolve_approval(
     return normalize_mode(eff)
 
 
+def public_arguments(value):
+    """Render the requested operation without disclosing credential fields."""
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            name = str(key).lower().replace("_", "").replace("-", "")
+            secret = any(marker in name for marker in (
+                "password", "passwd", "token", "secret", "authorization", "credential",
+                "apikey", "cookie", "privatekey", "accesskey",
+            ))
+            result[key] = "[redacted]" if secret else public_arguments(item)
+        return result
+    if isinstance(value, list):
+        return [public_arguments(item) for item in value]
+    return value
+
+
+def approval_for(row):
+    """Include pre-existing parked MCP approvals, even before a handler checkpoint."""
+    request = row.input_request or {}
+    if (row.handler_name != "mcp_tool" or row.status != "awaiting_input"
+            or request.get("options") != [APPROVE, APPROVE_ALL, DENY]):
+        return None
+    args = row.args or {}
+    return {
+        "tool": str(args.get("tool_name") or "plugin operation"),
+        "server": str(args.get("server_id") or "plugin"),
+        "effect": (row.state.get("contract") or {}).get("effect") or "unknown",
+        "arguments": public_arguments(args.get("tool_args") or {}),
+    }
+
+
 def build_request(
     capability: TaskCapability, action_summary: str
 ) -> TaskInputNeeded:

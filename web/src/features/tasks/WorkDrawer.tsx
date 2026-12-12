@@ -5,6 +5,7 @@ import { TERMINAL_TASK_STATUSES } from "@/types";
 import { useWorkStore } from "./useWorkStore";
 import { useWorkController } from "./useWorkController";
 import { WorkResultView } from "./WorkResultView";
+import { WorkApproval } from "./WorkApproval";
 import { taskOutcomeLabel } from "./taskOutcome";
 
 function stepMessageId(message: TaskEvent) {
@@ -100,6 +101,7 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
   const finished = task ? TERMINAL_TASK_STATUSES.has(task.status) : false;
   const questions = work.detail ? [work.detail.task, ...work.detail.children].filter((t) => t.status === "awaiting_input") : [];
   const question = questions.find((t) => t.id === answerTarget) ?? questions[0];
+  const approval = question?.input_request?.approval;
 
   useEffect(() => { setStep(null); setAnswerTarget(null); setMode("discussion"); }, [selected]);
   useEffect(() => { follow.current = true; setCancelTarget(null); }, [selected, open]);
@@ -133,7 +135,7 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
   }, [open, mobile, close]);
 
   const send = async (answer?: string) => {
-    if (!task || !(answer ?? text).trim()) return;
+    if (!task || !(answer ?? text).trim() || (approval && !answer)) return;
     const content = (answer ?? text).trim();
     const id = task.id;
     const effectiveMode = finished ? "discussion" : mode;
@@ -147,7 +149,7 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
       ? api.answerTask(question.id, content)
       : api.postWorkMessage(id, content, effectiveMode, pending!.key));
     if (accepted) {
-      if (useWorkStore.getState().drafts[id] === text) draft(id, "");
+      if (!approval && useWorkStore.getState().drafts[id] === text) draft(id, "");
       pendingSend.current = null;
     }
   };
@@ -251,18 +253,20 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
       {(task.handler_name === "goal_workflow" || question) && <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="max-h-[45dvh] shrink-0 space-y-2 overflow-y-auto border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {question ? <div className="space-y-2 rounded border border-amber-300/30 p-3">
           {questions.length > 1 && <select aria-label="Question to answer" value={question.id} onChange={(e) => setAnswerTarget(Number(e.target.value))} className="w-full bg-ink-900 text-xs">{questions.map((q) => <option key={q.id} value={q.id}>#{q.id} {q.title}</option>)}</select>}
+          {approval ? <WorkApproval approval={approval} disabled={work.busy} decide={choice => void send(choice)} /> : <>
           <p className="whitespace-pre-wrap break-words text-sm">{question.input_request?.prompt}</p>
           <div className="flex flex-wrap gap-2">{question.input_request?.options?.map((option) => <button type="button" disabled={work.busy} key={option} onClick={() => void send(option)} className="rounded border border-white/20 px-3 py-2 text-xs">{option}</button>)}</div>
+          </>}
         </div> : <div className="flex items-center gap-3 text-xs">
           <label htmlFor="work-message-mode">Message</label><select id="work-message-mode" value={finished ? "discussion" : mode} onChange={(e) => setMode(e.target.value)} className="rounded border border-white/15 bg-ink-900 p-1">
             <option value="discussion">Ask about work</option><option value="guidance" disabled={finished}>Guide next step</option>
           </select>
         </div>}
-        <textarea ref={composer} aria-label={question ? "Answer Aiko" : "Work message"} maxLength={8000} rows={2} value={text} onChange={(e) => draft(task.id, e.target.value)}
+        {!approval && <><textarea ref={composer} aria-label={question ? "Answer Aiko" : "Work message"} maxLength={8000} rows={2} value={text} onChange={(e) => draft(task.id, e.target.value)}
           placeholder={question ? "Your answer…" : "Talk with Aiko about this job…"} className="w-full resize-none rounded border border-white/15 bg-white/5 p-3 text-sm outline-none focus:border-pink-300/60"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
         <div className="flex items-center justify-between gap-3"><p className="text-[11px] text-ink-100/50">{question ? "Answers the selected question directly." : mode === "guidance" && !finished ? "Applied before her next execution step." : "Discussion reads saved progress; it does not run operations."}</p>
-          <button type="submit" disabled={work.busy || !text.trim()} className="rounded bg-pink-400/20 px-4 py-2 text-sm text-pink-100 disabled:opacity-40">{work.busy ? "Sending…" : question ? "Answer" : "Send"}</button></div>
+          <button type="submit" disabled={work.busy || !text.trim()} className="rounded bg-pink-400/20 px-4 py-2 text-sm text-pink-100 disabled:opacity-40">{work.busy ? "Sending…" : question ? "Answer" : "Send"}</button></div></>}
       </form>}
     </>}
   </aside>;

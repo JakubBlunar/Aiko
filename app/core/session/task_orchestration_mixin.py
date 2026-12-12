@@ -815,6 +815,11 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
         except Exception:
             log.debug("mark session approved failed", exc_info=True)
 
+    def revoke_session_grant(self, grant: str) -> None:
+        approved = getattr(self, "_approved_capabilities", None)
+        if approved is not None:
+            approved.discard(grant)
+
     def approvals_state(self) -> dict[str, Any]:
         """Diagnostic snapshot for the MCP ``get_approvals_state`` tool."""
         from app.core.tasks.capabilities import all_capabilities

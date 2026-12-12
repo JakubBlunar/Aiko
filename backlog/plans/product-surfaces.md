@@ -881,7 +881,7 @@ engines and the Live2D rig remain out of scope.
 
 ## WK1. An approval is not a free-text comment
 
-**Status: Open.**
+**Closed December 12, 2026.** Work shows the operation and its redacted fields with three explicit decisions. Settings lists revocable session grants.
 
 **What exists.** Writes and unknown effects stop with options `approve`,
 `approve all`, and `deny`, plus a prompt that can include argument JSON.

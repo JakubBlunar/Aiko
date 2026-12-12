@@ -22,7 +22,11 @@ options. Exact options are accepted first; free text uses a conservative parser.
 Empty or ambiguous input denies. The input store keeps the question and answer,
 and the child releases its execution invocation while awaiting a decision.
 
-The TaskStrip and Work drawer expose pending approval inputs. Answer through
+Work and Settings show the requested operation, its effect, and its arguments with
+credential fields redacted. Choose **Allow once**, **Allow this action until
+restart**, or **Don't allow**. Settings → Tasks lists the current grants and lets
+you revoke each one. An ordinary clarification still accepts a written answer.
+The approval form sends the selected decision unchanged through
 `POST /api/tasks/{id}/answer` or the corresponding task-input tool. A discussion
 or guidance message does not substitute for that answer. The generic brain
 `task_input_needed` handler is UI-only; harness-authored work questions have their

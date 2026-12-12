@@ -7,6 +7,7 @@ import json
 
 from jsonschema import Draft202012Validator
 
+from app.core.tasks.approval import public_arguments
 from app.core.tasks.capabilities import TaskCapability
 from app.core.tasks.workflow.operation_contract import mcp_effect
 
@@ -57,26 +58,4 @@ def capability(args: dict) -> TaskCapability:
 
 
 def action_preview(args: dict) -> str:
-    def clean(value):
-        if isinstance(value, dict):
-            return {
-                key: "[redacted]"
-                if any(
-                    word in key.lower()
-                    for word in (
-                        "password",
-                        "token",
-                        "secret",
-                        "authorization",
-                        "credential",
-                        "api_key",
-                    )
-                )
-                else clean(item)
-                for key, item in value.items()
-            }
-        if isinstance(value, list):
-            return [clean(item) for item in value[:20]]
-        return value
-
-    return json.dumps(clean(args.get("tool_args") or {}), ensure_ascii=False)[:2500]
+    return json.dumps(public_arguments(args.get("tool_args") or {}), ensure_ascii=False)[:2500]

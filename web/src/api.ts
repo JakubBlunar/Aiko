@@ -1261,6 +1261,10 @@ export const api = {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, mode, client_id: clientId }),
     }),
+  workGrants: () => jsonFetch<{ grants: string[] }>("/api/work/approval-grants"),
+  revokeWorkGrant: (grant: string) => jsonFetch<{ grants: string[] }>("/api/work/approval-grants/revoke", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ grant }),
+  }),
   retryWork: (id: number) => jsonFetch<{ task_id: number }>(`/api/tasks/${id}/work/retry`, { method: "POST" }),
   controlWork: (id: number, action: "pause" | "resume" | "close_expired") =>
     jsonFetch(`/api/tasks/${id}/work/control`, {

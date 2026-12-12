@@ -212,6 +212,10 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             if (row is None or not bool(row.visible_to_user)
                 or row.user_id != session.user_id):
                 raise HTTPException(404, "task not found")
+            from app.core.tasks.approval import approval_for
+
+            if approval_for(row) and answer not in row.input_request["options"]:
+                raise HTTPException(400, "Choose an approval option for the requested operation")
         try:
             accepted = tasks.orchestrator.answer(int(task_id), answer)
         except Exception as exc:

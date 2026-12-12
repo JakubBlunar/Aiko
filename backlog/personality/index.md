@@ -825,7 +825,7 @@ rig are not in this set. Start at
 
 ### Work (second pass)
 
-- [WK1](../plans/product-surfaces.md#wk1) — **open**. An approval is not a free-text comment.
+- [WK1](../plans/product-surfaces.md#wk1) — **closed**. Work shows the operation and its redacted fields with three explicit decisions. Settings lists revocable session grants.
 - [WK2](../plans/product-surfaces.md#wk2) — **open**. Start a job without hoping she calls the tool.
 - [WK3](../plans/product-surfaces.md#wk3) — **closed**. The drawer copies the full saved answer, links checked quotes to their steps, and opens source on demand.
 - [WK4](../plans/product-surfaces.md#wk4) — **closed**. The strip and Work count retain the latest root needing review until opened or dismissed.

@@ -57,6 +57,18 @@ def register_work_routes(app, session) -> None:
             raise HTTPException(404, "Work not found")
         return row
 
+    @app.get("/api/work/approval-grants")
+    def work_grants():
+        return {"grants": session.approvals_state()["session_approved"]}
+
+    @app.post("/api/work/approval-grants/revoke")
+    def revoke_grant(payload: dict):
+        grant = payload.get("grant")
+        if not isinstance(grant, str) or not grant:
+            raise HTTPException(400, "Choose a session grant")
+        session.revoke_session_grant(grant)
+        return work_grants()
+
     @app.get("/api/work")
     def work_index(offset: int = 0):
         store = session.tasks.store
