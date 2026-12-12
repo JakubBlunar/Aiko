@@ -279,7 +279,12 @@ def main():
                         targets = []
                         before = requests_sent
                         started = time.monotonic()
-                        result = runner.run(session_key="replay:choice", user_text=message)
+                        receipt = (getattr(fixtures, "run_with_receipt", None)
+                                   if setup_chat else None)
+                        if receipt:
+                            result, delivered = receipt(runner, db, message)
+                        else:
+                            result = runner.run(session_key="replay:choice", user_text=message)
                         if setup_chat:
                             assert not result.aborted and result.assistant_message_id
                             assert db.get_message_row(result.assistant_message_id).content == (
@@ -295,6 +300,7 @@ def main():
                                           "seed": args.seed, "model": args.model,
                                           "calls": requests_sent - before,
                                           **({"targets": targets} if reactions else {}),
+                                          **({"delivered": delivered} if receipt else {}),
                                           **({"signals": [s for s in signals if
                                               s in result.telemetry.system_prompt]}
                                              if setup_chat else {}),

@@ -1036,8 +1036,11 @@ class TurnRunner:
             elif decision_reply or assessment:
                 stream = (decision_reply or assessment,)
             else:
-                reply_messages = (expression_prompt(messages, cleaned_user)
-                                  if on_touch is not None and not tool_calls else messages)
+                reply_messages = messages
+                if on_touch is not None and not tool_calls:
+                    reply_messages = expression_prompt(
+                        messages, cleaned_user, blocked=telemetry.waiting_gestures,
+                    )
                 stream = self._ollama.chat_stream(
                     reply_messages,
                     options={

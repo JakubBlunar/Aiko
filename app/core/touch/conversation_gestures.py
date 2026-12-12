@@ -66,7 +66,17 @@ def wants_wordless(text):
     return bool(_WORDLESS.search(unquoted_text(text)))
 
 
-def expression_prompt(messages, text):
+_CHOICE = re.compile(r"(?:a )?(hug|high five|head pat) or (?:a )?(hug|high five|head pat)"
+                     r"(?:\?|[,.!]?) (?:you (?:can )?(?:pick|choose)|your choice)[.!]?")
+
+
+def gesture_choices(text):
+    """Two explicitly offered alternatives. Reactions can never add to these."""
+    choice = _CHOICE.fullmatch(" ".join(unquoted_text(text).lower().split()))
+    return {name.replace(" ", "_") for name in choice.groups()} if choice else set()
+
+
+def expression_prompt(messages, text, *, blocked=()):
     """Keep the request next to its output format, outside saved user history."""
     if not messages or messages[-1].get("role") != "user":
         return messages
@@ -78,6 +88,13 @@ def expression_prompt(messages, text):
                  "Replace movement with 3-8 words showing your answer from a distance "
                  "using your own expression or body language. Begin with a verb. "
                  "Only add dialogue if words are actually needed.")
+    elif choices := gesture_choices(text):
+        choices.difference_update(blocked)
+        if not choices:
+            return messages
+        tags = " or ".join("[[touch:" + kind + "]]" for kind in sorted(choices))
+        guide = (f"If you want to make a gesture they invite, reply with just {tags}. "
+                 "The badge shows the action. No narration. Words alone are also fine.")
     elif _INVITE.search(unquoted_text(text)):
         guide = ("If you choose to make the gesture, use its tag. Examples of shortcuts "
                  "are [[touch:hug]], [[touch:high_five]], [[touch:head_pat]]. "

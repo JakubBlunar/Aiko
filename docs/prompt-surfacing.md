@@ -311,9 +311,27 @@ about someone else's laughter cannot identify the speaker's favorite
 line. Without a supported explanation the click still identifies only
 the whole reply. A checked answer skips a second tool search.
 
-For humor learning, a laugh or eye roll confirms a register only when
-the clicked reply's stored words identify a single style. A different
-turn's delivery or an ambiguous mixture of styles gives no confirmation.
+A first laugh can confirm a single humor register when the text stands
+alone. Eye rolls remain ambiguous. Repeated clicks on a reply don't stack
+style boosts. A hug click does not grant touch permission. The existing
+mood and relationship updates are separate from these style choices.
+
+On a new invitation to joke, tease or choose between two named gestures,
+the [style reader](../app/core/relationship/reaction_patterns.py) checks up
+to 400 original messages over 14 days for that owner. Recency follows the
+reply date. Click timestamps are unavailable. Two distinct surviving replies
+can suggest a style when each has one clear signal. Laughter can support
+wordplay, absurd humor, self-directed humor or invited teasing. Hearts or
+hugs on standalone gesture receipts can inform the choice between currently
+offered gestures. Mixed gestures, combined speech and action, competing
+styles or a withdrawn click supply no such preference on their own.
+
+Aiko can ignore the suggestion. Recent contrary feedback can suppress it.
+Standing gesture limits and requests for space still apply at delivery.
+The reader uses the reaction, humor and affection switches and withholds
+suggestions at the reserved intimacy ceiling. It creates no permanent
+preference. Removing a click changes the next read. Earlier mood and
+style updates are not rolled back.
 Passive engagement still uses the preceding turn.
 
 For a story about people who received different information, the situation

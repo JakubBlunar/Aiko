@@ -1036,6 +1036,22 @@ The original thirteen cases also ran with the archive tool registered.
 The current scope is a short adjacent exchange. Detached explanations
 and multiple possible targets remain open.
 
+**13 December, repeated feedback.** Run
+`python -m scripts.choice_chat_replay --dated-cases response_style_cases CASES --seed 83`.
+In sixteen fictional Qwen 9B turns, prior laughs made wordplay, absurd
+humor or invited teasing available. A bakery got a pun. The laundry basket
+got a different joke despite the pun suggestion. A harsher early tease
+gave way to the Grandmaster of Snack-Time and the Pickle Titan, though
+Aiko still guessed the speaker was tired. Duplicate clicks, mixed cues,
+undo, ordinary requests and missing invitations supplied no style option.
+A request to stop puns took precedence.
+
+Two hearts on standalone hug receipts preceded a delivered hug when the
+speaker offered two choices. Mixed speech and gestures drew no preference.
+A standing limit left the high five available. A request for space had
+no delivery. Stored gestures matched the replay dispatches. Review everyday
+variety, indirect feedback and tone before broadening the reader.
+
 Aiko told a terrible joke, then asked whether the train arrived.
 You laugh at the joke two bubbles back and type “still waiting”. She can
 keep the joke in mind and answer about the train. If you ask “which one

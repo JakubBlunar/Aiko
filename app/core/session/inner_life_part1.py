@@ -941,7 +941,10 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             return None
         from app.core.conversation.reaction_answer import reaction_answer
 
-        return reaction_answer(self._chat_db, session_key, text, history)
+        from app.core.relationship.reaction_patterns import reaction_fit
+
+        return (reaction_answer(self._chat_db, session_key, text, history)
+                or reaction_fit(self._chat_db, session_key, text, self._settings.agent))
 
     def _render_user_reactions_block(self, session_key: str, history) -> str:
         """K32: arm the "Jacob just hearted that line" inner-life cue.

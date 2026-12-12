@@ -43,7 +43,10 @@ def test_confirmation_follows_clicked_reply(host, kind, delayed):
     host.apply_user_reaction(first if delayed else last, kind)
     state = humor_style.deserialize(db.kv_get(humor_style.KV_HUMOR_STYLE))
     expected = "pun" if delayed else "absurdist"
-    assert state.weights[expected] > 0.2
+    if kind == "laugh":
+        assert state.weights[expected] > 0.2
+    else:
+        assert db.kv_get(humor_style.KV_HUMOR_STYLE) is None
     assert host._prev_humor_kinds == ["absurdist"]
     host._relationship_axes_updater.apply_user_reaction.assert_called_once()
 
@@ -54,6 +57,16 @@ def test_no_confirmation_without_a_single_supported_kind(host, reply):
     mid = db.add_message(host.session_key, "assistant", reply)
     assert host.apply_user_reaction(mid, "laugh")["reactions"] == {"laugh": 1}
     assert db.kv_get(humor_style.KV_HUMOR_STYLE) is None
+
+
+def test_repeated_click_does_not_stack_style_confirmation(host):
+    db = host._chat_db
+    mid = db.add_message(host.session_key, "assistant", "Tea time. Pun intended.")
+    host.apply_user_reaction(mid, "laugh")
+    state = db.kv_get(humor_style.KV_HUMOR_STYLE)
+    assert state
+    host.apply_user_reaction(mid, "laugh")
+    assert db.kv_get(humor_style.KV_HUMOR_STYLE) == state
 
 
 def render(host):

@@ -593,14 +593,16 @@ class WorldMixin:
             except Exception:
                 log.debug("reaction warm_glow queue failed", exc_info=True)
 
-        # J11: affection-style confirmation booster. A K32 reaction is
-        # the explicit confirmation channel — map it to the affection
-        # kind it reads as (REACTION_TO_KIND) and nudge the learned
-        # weighting toward it. Sparse by design and never required:
-        # J11 learns primarily from passive engagement (post-turn), so
-        # this only refines. ``surprise`` (and any unmapped kind) is a
-        # no-op inside ``apply_reaction_confirmation``.
-        if bool(getattr(agent, "affection_style_enabled", True)):
+        # Count a reply at most once while clicked. The tray records enjoyment,
+        # not permission. Repeated style evidence is reread from surviving replies.
+        from app.core.relationship.reaction_patterns import style_of
+
+        first = sum(existing.values()) == 1 and not self.session_key.endswith(":noremember")
+        style = style_of(message_row, normalized_kind) if first else ""
+        if (first and getattr(agent, "affection_style_enabled", True)
+                and normalized_kind not in {"hug", "eyeroll"}
+                and (normalized_kind != "laugh" or style == "playful_roast")
+                and not (message_row.gestures and message_row.gestures != "[]")):
             try:
 
                 from app.core.relationship import affection_style as _af
@@ -644,15 +646,15 @@ class WorldMixin:
         # tag belongs to a potentially different turn. Only credit a
         # single register supported by the clicked text itself.
         if bool(getattr(agent, "humor_style_enabled", True)) and (
-            normalized_kind in ("laugh", "eyeroll")
+            normalized_kind == "laugh" and style
         ):
             try:
 
                 from app.core.relationship import humor_style as _hs
 
                 chat_db = getattr(self, "_chat_db", None)
-                target_kinds = _hs.classify_turn_humor(message_row.content, None)
-                if chat_db is not None and len(target_kinds) == 1:
+                target_kinds = [style]
+                if chat_db is not None:
                     now = timephrase.utcnow()
                     state = _hs.deserialize(
                         chat_db.kv_get(_hs.KV_HUMOR_STYLE)
