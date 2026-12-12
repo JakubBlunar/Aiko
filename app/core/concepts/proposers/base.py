@@ -136,6 +136,7 @@ class TensionBase:
     rationale: str = ""
     confidence: float = 0.5
     hint: str = ""
+    source_roots: tuple[str, ...] = ()
 
 
 @dataclass(slots=True)

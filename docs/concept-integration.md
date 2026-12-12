@@ -1129,6 +1129,39 @@ shows current eligibility alongside stored depth and recent T3 records grouped
 by the row's current depth. Shared original observations and the usefulness of
 the inferred principle still need a semantic review.
 
+#### Patterns in Aiko's own choices (L94)
+
+The depth-one [Aiko proposer](../app/core/concepts/proposers/generalization_aiko.py)
+shares its normal synthesis batch with three [specialized comparisons](../app/core/concepts/proposers/self_patterns.py).
+The concept provenance response derives `meta_subtype` from the parent's
+positive concept edges. It reports the shape of the evidence, including for
+older rows. It does not certify that an older row passed the new review.
+
+| Same-subject children | Subtype | Question |
+| --- | --- | --- |
+| `taste` | `preference_pattern` | What quality attracts her across different subjects? |
+| `value` | `value_pattern` | What principle matters to her under different tradeoffs? |
+| `pursuit` | `pursuit_pattern` | Which way of working does she choose across activities? |
+
+These are specializations of `generalization`. They retain its evidence
+edges, depth, lifecycle, promotion gates and existing conversational routes.
+Mixed children and higher levels use ordinary generalization. A shared
+subject alone cannot establish one of these patterns.
+
+For a specialized proposal or reinforcement the review requires a pair
+of children with disjoint recorded source roots. The bounded check follows
+viable support sets, skips reflection as a vote and treats missing lineage
+or an oversized set as unknown. Disjoint sources can still describe one
+occasion. A candidate that pastes two separate long excerpts from its
+children is skipped. A separate comparison sees the proposed claim and
+child labels without the proposing rationale. It must support the whole
+claim for every listed child. For methods it must also explicitly check for
+unsupported purposes, beneficiaries and effects. These semantic checks
+can still miss an inference. Up to four eligible claims share one additional model call
+per eligible synthesis batch, including focused retries. This runs on
+the existing worker schedule. No new chat call or periodic worker is needed.
+The result is a candidate subject to the normal dependency checks.
+
 #### Generalization review history
 
 The synthesis worker reviews one subject and target depth at a time. Each

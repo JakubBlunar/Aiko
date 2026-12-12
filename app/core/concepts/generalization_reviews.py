@@ -15,6 +15,7 @@ from app.core.concepts.concept_meta_depth import (
 from app.core.concepts.concept_support import revision_hash
 from app.core.concepts.concept_synthesis_routing import SynthesisCallFailed
 from app.core.concepts.proposers.base import snippet
+from app.core.concepts.proposers.self_patterns import PROPOSERS
 from app.core.infra import timephrase
 
 log = logging.getLogger("app.concept_synthesis_worker")
@@ -106,6 +107,12 @@ class GeneralizationReviewMixin:
         groups = [assessment["support_sets"][i] for i in assessment.get("valid_sets", ())]
         base = self._as_tension_base(concept, now)
         hints = [scope_hint(scope)] if scope else []
+        if depth == 1 and subject == "aiko" and concept.kind in PROPOSERS:
+            # Reuse the same dependency snapshot for selection and the
+            # pre-commit freshness check. Never certify a sampled subset.
+            roots = self._pattern_roots(groups, snapshot)
+            base = replace(base, source_roots=roots)
+            hints.append("recorded sources " + (", ".join(roots[:3]) or "unknown"))
         if depth > 1:
             # Only traverse known viable alternatives. A legacy premise can
             # participate at depth 1 without certifying an original observation.
@@ -128,7 +135,30 @@ class GeneralizationReviewMixin:
         revision = revision_hash([POLICY_VERSION, subject, concept.kind, base.label,
                                   base.rationale, round(base.confidence, 1), base.hint,
                                   scope, groups, hints])
+        if base.source_roots:
+            revision = revision_hash([revision, base.source_roots])
         return replace(base, hint=" | ".join(filter(None, (base.hint, *hints)))), revision
+
+    def _pattern_roots(self, groups, snapshot):
+        nodes = {tuple(member[:2]) for group in groups for member in group}
+        if not nodes or len(nodes) > 24:
+            return ()
+        roots = set()
+        for node in nodes:
+            key = ("self_pattern", *node)
+            if key not in snapshot.roots:
+                manifest = capture_source_manifest(
+                    self._concept_store, self._memory_store, self._topic_graph, node,
+                )
+                sources = [s for s in manifest["sources"] if s["category"] != "model_reflection"]
+                complete = (not manifest["issues"] and sources
+                            and all(s["complete"] and s["roots"] for s in sources))
+                snapshot.roots[key] = ({revision_hash(root)[:16] for s in sources
+                                        for root in s["roots"]} if complete else set())
+            if not snapshot.roots[key]:
+                return ()
+            roots.update(snapshot.roots[key])
+        return tuple(sorted(roots))
 
     def _review_roots(self, groups, snapshot):
         """Follow a bounded sample of viable conjunctions to known source IDs."""

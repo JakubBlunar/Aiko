@@ -3177,7 +3177,7 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
-**Open.** Aiko prefers the bustling market to the empty square and the quiet
+**Implemented pilot, 12 December 2026.** Aiko prefers the bustling market to the empty square and the quiet
 kitchen to the crowded ballroom. In both she singled out a little sign someone
 had just been there. Could she discover that she likes evidence of a life
 outside the frame? Try her next on a half-erased chalkboard and a pristine
@@ -3208,6 +3208,38 @@ her reason, allowing a different choice. Swap a source reason, merge two
 sources into one occasion and retract a child. Check the parent loses
 unsupported authority while the surviving taste remains available. A choice
 prompted by the parent cannot independently confirm it.
+
+**Implementation.** The [specialized comparisons](../../app/core/concepts/proposers/self_patterns.py)
+look for a quality she enjoys, a principle she protects or a method she
+chooses. They share the [existing generalization review](../../docs/concept-integration.md#patterns-in-aikos-own-choices-l94)
+and one additional check per eligible batch. The second pass sees each
+proposed claim and its supporting labels without the proposing rationale.
+The [worker tests](../../tests/test_self_patterns.py) cover two memories
+from one message, separate sources, unchanged inputs, reinforcement and loss
+of a supporting concept. Removing a premise leaves the surviving child active.
+
+**Replay.** Run `python -m scripts.self_pattern_replay --worker --seed 97`
+with [fictional active concepts](../../scripts/self_pattern_replay.py).
+This exercises the worker prompt and parser on local Qwen 3.5 9B. Storage
+and dependency tests use a separate fixture. At seeds 71, 97 and 131 the
+preference led to the half-erased personal note over a busy stationery
+display. The value preserved each volunteer's choice of credit. Both
+the parent and the original concepts selected the intended detail in
+all six comparisons. The parent prompts used 89–97 input tokens against
+108–116 for the children at the same character budget. Neither pair of
+unrelated pleasures produced a parent, including two reasons for liking
+trains. These small probes show compression with no measured choice gain.
+
+**Keep the method comparison under review.** In the sculpture and baking
+case, two of four seeds (71, 97, 131, 177) produced a candidate. Both led
+to trying a single recorded line first, as did their children. One parent
+at 177 inferred a risk-reduction purpose the examples never stated, even
+after the separate check. One of the abstentions caught a pasted list of
+both examples. Check new activities, counterexamples and mixed batches
+before drawing conclusions about generality. In ordinary use, inspect
+whether a promoted pattern actually helps when only one child fits and
+whether a later correction narrows it. A useful answer on the held-out
+choice alone cannot certify the wording of the pattern.
 
 ## L95. Notice her own part in a pattern
 

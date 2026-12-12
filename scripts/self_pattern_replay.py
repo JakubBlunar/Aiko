@@ -1,0 +1,131 @@
+"""L94. Compare each generated self-pattern with its children on an unseen choice."""
+import argparse
+import json
+import threading
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import requests
+
+from app.core.concepts.concept_synthesis_worker import ConceptSynthesisWorker
+from app.core.concepts.longitudinal_context import RULE
+from app.core.concepts.proposers.base import ProposerContext, TensionBase
+from app.core.concepts.proposers.generalization_aiko import SPEC
+from app.core.infra import timephrase
+from scripts.apartment_initiative_replay import BASE, MODEL, NOW, OllamaSettings
+from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
+
+
+# The probes never enter the synthesis prompt. The contrasting case tests
+# whether the proposed feature travels when the obvious surface match fails.
+CASES = {
+    "taste": (
+        "I like busy market paintings for the half-packed stall hinting someone just left.",
+        "I like an empty kitchen photo for the unfinished dough hinting someone was here.",
+        "Which classroom print? A: a pristine desk with a half-erased personal note. "
+        "B: a busy display of unopened stationery.", "A",
+    ),
+    "value": (
+        "For a group exhibition I care about artists deciding how their names appear.",
+        "When sharing a recipe I value the cook deciding whether their name goes on it.",
+        "Which event poster? A: every volunteer named in gold. B: each volunteer picks "
+        "a byline or anonymity.", "B",
+    ),
+    "pursuit": (
+        "I keep choosing to fold tiny trial models before making the big sculpture.",
+        "I keep choosing to bake a single test roll before starting the full batch.",
+        "Which recording plan? A: record one test line before the session. "
+        "B: rehearse the whole script in my head and record everything at once.", "A",
+    ),
+    "unrelated": (
+        "I like long melodies because of the rising tension.",
+        "I like ceramic dishes because their glaze feels smooth.",
+        None, None,
+    ),
+    "same_topic": (
+        "I like night trains because the steady rhythm helps me fall asleep.",
+        "I like steam trains for the intricate brass fittings.",
+        None, None,
+    ),
+}
+
+
+def replay(infer, worker_call=None):
+    results = {}
+    for case, (left, right, question, expected) in CASES.items():
+        kind = case if question is not None else "taste"
+        bases = [TensionBase(i, "aiko", kind, label, confidence=0.85,
+                             source_roots=(str(i),)) for i, label in enumerate([left, right], 1)]
+        decisions = []
+
+        def call(system, user, trace=decisions):
+            output = (worker_call(system + "\n" + RULE, user) if worker_call
+                      else infer(system, user)["concepts"])
+            trace.append(output)
+            return output
+
+        ctx = ProposerContext(call_llm=call, user_name="Robin", assistant_name="Aiko")
+        proposals = SPEC.propose(ctx, concepts=bases)
+        row = {"parents": [p.label for p in proposals], "expected": expected,
+               "decisions": decisions}
+        results[case] = row
+        if question is None or not proposals:
+            continue
+        notes = {"children": left + " " + right, "parent": proposals[0].label}
+        budget = max(map(len, notes.values()))
+        for arm, note in notes.items():
+            row[arm] = infer(
+                'You are Aiko. Give JSON {"choice":"A" or "B" or "open", '
+                '"reason":"one natural sentence explaining what matters to you"}.',
+                "Your own perspective: " + note.ljust(budget) + "\n" + question,
+            )
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--worker", action="store_true",
+                        help="Use the normal worker model prompt, stream and parser")
+    args = parser.parse_args()
+    with requests.Session() as session, timephrase.scoped_now(lambda: NOW):
+        session.trust_env = False
+        require_local_model(session, BASE, MODEL)
+        client = LoopbackPolicyClient(OllamaSettings(BASE, chat_model=MODEL), BASE, session)
+
+        def infer(system, user):
+            raw, usage = client.chat_json(
+                [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                model=MODEL, options={"seed": args.seed, "temperature": 0.3,
+                                      "num_ctx": 8192, "num_predict": 512},
+                surface="self_pattern_replay", timeout_seconds=180,
+            )
+            result = json.loads(raw)
+            result["input_tokens"] = usage.prompt_tokens
+            return result
+
+        worker_call = None
+        if args.worker:
+            worker = ConceptSynthesisWorker(
+                concept_store=None, topic_graph=None, memory_store=None, embedder=None,
+                ollama=client, chat_model=MODEL, cancel_event=threading.Event(),
+                agent_settings=SimpleNamespace(), memory_settings=SimpleNamespace(),
+                kv_get=lambda _: None, kv_set=lambda *_: None,
+                user_display_name_provider=lambda: "Robin",
+            )
+            worker_call = worker._proposer_context().call_llm
+
+        def post(url, *, json, **kwargs):
+            payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
+            return client._post_structured_chat(url, json=payload, **kwargs)
+
+        with patch("app.llm.ollama_client.requests.post", post):
+            results = replay(infer, worker_call)
+        if args.worker and getattr(worker, "_synthesis_call_failed", False):
+            raise RuntimeError("The worker failed to parse a synthesis response")
+        print(json.dumps({"model": MODEL, "seed": args.seed, "worker": args.worker,
+                          "results": results}))
+
+
+if __name__ == "__main__":
+    main()

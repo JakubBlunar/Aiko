@@ -23,6 +23,9 @@ from app.core.concepts.proposers.base import (
     TensionBase,
     propose_generalization,
 )
+from app.core.concepts.proposers.self_patterns import (
+    independent_pair, pattern_for, pattern_instructions, review_patterns,
+)
 
 
 def _system(user_name: str, assistant_name: str) -> str:
@@ -112,12 +115,15 @@ def propose_generalization_aiko(
 ) -> list[CandidateProposal]:
     if target_depth is not None:
         stacking = target_depth > 1
+    concepts = [c for c in concepts if c.subject == "aiko"]
+    if not stacking and pattern_for(concepts) and not independent_pair(concepts):
+        return []
     system = (
         _stacking_system(ctx.user_name, ctx.assistant_name)
         if stacking
-        else _system(ctx.user_name, ctx.assistant_name)
+        else _system(ctx.user_name, ctx.assistant_name) + pattern_instructions(concepts)
     )
-    return propose_generalization(
+    proposals = propose_generalization(
         ctx,
         subject="aiko",
         system=system,
@@ -125,6 +131,10 @@ def propose_generalization_aiko(
         existing=existing,
         stacking=stacking,
     )
+    if stacking:
+        return proposals
+    offered = {c.id: c for c in concepts}
+    return review_patterns(ctx, proposals, offered, existing)
 
 
 SPEC = ProposerSpec(

@@ -1276,6 +1276,7 @@ class MemoryFacadeMixin(MemoryReadsMixin):
         if learning is None:
             return {"enabled": False, "concept_id": int(concept_id)}
         from app.core.concepts.generalization_reviews import last_premise_reviews
+        from app.core.concepts.proposers.self_patterns import meta_subtype
 
         cid = int(concept_id)
         db = getattr(self, "_chat_db", None)
@@ -1307,6 +1308,7 @@ class MemoryFacadeMixin(MemoryReadsMixin):
                 "generalization_reviews": (last_premise_reviews(
                     db.kv_get, cid, concept.subject if concept is not None else None,
                 ) if db is not None else []),
+                "meta_subtype": meta_subtype(store, concept),
                 "alias_chain": learning.alias_chain(cid),
                 "absorbed": [
                     {

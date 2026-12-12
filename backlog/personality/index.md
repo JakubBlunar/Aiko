@@ -363,7 +363,7 @@ tracks startup and embedding measurements.
 - [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **pilot complete, promotion open**. Verify her drafts. Ordinary choice already tried the idea. Check passage-specific readback.
 - [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open after replay**. A guessed cause still sometimes supports an otherwise accurate taste.
 
-- [L94](concepts.md#l94-discover-what-two-surprising-choices-have-in-common) — **open**. Test a meta-concept grounded in Aiko's own tastes across subjects.
+- [L94](concepts.md#l94-discover-what-two-surprising-choices-have-in-common) — **implemented pilot**. Compare patterns across Aiko's tastes, values and pursuits with the original concepts in ordinary use.
 - [L95](concepts.md#l95-notice-her-own-part-in-a-pattern) — **open**. Distinguish an invited response from a preference.
 - [L96](concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) — **open**. Invent a different means to a stated end.
 - [L97](concepts.md#l97-keep-a-what-if-separate-from-the-story-we-kept) — **open**. Carry one detail across alternative versions.
