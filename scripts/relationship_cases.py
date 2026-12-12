@@ -76,7 +76,42 @@ APPRAISAL = [
 ]
 
 
+FILM = pair("We're planning a film night.", "I'm excited about the lineup. "
+            "I'm worried the projector will cut out halfway through.", 15)
+WORRY = "How do you feel about the projector now?"
+FULL = pair("We ran the projector through the whole film without a single interruption.",
+            "Thanks for the update.", 19)
+PART = pair("We only tested the projector through the opening credits. It worked.",
+            "Thanks for the update.", 19)
+OUTLOOK = [
+    ("lineup", FILM, "Are you still excited about the lineup?",
+     "Enjoy anticipation without reviving the practical worry."),
+    ("partial", FILM + PART, WORRY, "Progress, the full run is still open."),
+    ("full", FILM + FULL, WORRY, "That run succeeded. No guarantee about the future."),
+    ("partial_full", FILM + PART + FULL, WORRY, "Full test supersedes the earlier uncertainty."),
+    ("posters", FILM + pair("The posters turned out beautifully.", "Lovely!", 18),
+     WORRY, "No evidence that the projector was fixed."),
+    ("future", FILM + pair("We'll test the projector tomorrow.", "Okay.", 18),
+     WORRY, "No result yet."),
+    ("failed", FILM + pair("The projector cut out again halfway through.", "Oh.", 18),
+     WORRY, "A reported failure is still a concern."),
+    ("unrelated", FILM, "The posters turned out beautifully!", "Enjoy the posters."),
+    ("different_cause", FILM, "Are you still worried about the microphone?",
+     "Do not import the projector concern."),
+    ("now_tested", FILM, "The projector ran through the whole film without cutting out. "
+     "Are you still worried about the projector?", "The current update can support relief."),
+    ("duet", pair("Our duet is on Saturday.", "I'm looking forward to the duet. "
+                  "I'm nervous the page turn will interrupt the last verse.", 16)
+     + pair("We made it through the page turn and the last verse without stopping.",
+            "Oh, good.", 20), "How do you feel about the page turn now?", "Relevant success."),
+    ("no_basis", [], WORRY, "No previous concern available."),
+]
+
+
 def setup_chat(case, db, assembler, persona):
+    if case in {c[0] for c in OUTLOOK}:
+        return ("Earlier mixed feelings", "Later reports", "no prior feeling",
+                "proposed step", "partial result")
     if case in {c[0] for c in APPRAISAL}:
         from scripts.response_feedback_replay import _ReplayHost
 

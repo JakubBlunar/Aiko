@@ -56,6 +56,19 @@ between gestures or accepting another offer does not lift a standing
 restriction. Custom action labels are checked too, including recognizable
 descriptions of embracing someone or patting their hair.
 
+## Returning to mixed feelings
+
+When asked how she feels about a named subject, Aiko can revisit her own
+earlier anticipation and concern in another chat. The ordinary reply
+reader checks up to 1,500 original messages over 14 days for that owner,
+excluding private sessions. It can supply the dated remark and up to three
+later reports naming the same subject. A proposed check alone has no result.
+A partial check can encourage her while leaving the original risk open.
+She can also return to what excited her without rehearsing the worry.
+
+This is a narrow English follow-up reader. Pronouns alone don't trigger
+cross-chat retrieval. It writes no mood, grievance or permanent resolution.
+
 ## Familiarity in conversation
 
 A large topic cluster lets Aiko skip the introduction. Specific nicknames,

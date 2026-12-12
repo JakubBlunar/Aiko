@@ -395,8 +395,17 @@ On local Qwen 9B at seeds 71 and 193, both poster replies stayed on the
 posters and both follow-ups kept the long-run question open after the short
 trial. One full-run reply overstated future reliability after that single success.
 
-**Remaining:** Check everyday use, less explicit expressions of mixed feelings,
-and cause matching across longer gaps.
+**13 December, across chats.** In OUTLOOK in the
+[relationship replay](../../scripts/relationship_cases.py), Qwen 9B
+initially treated a proposed test as successful. The final twelve turns
+at seed 83 distinguished the lineup, a short trial, a whole run, a short
+then complete run, unrelated posters, a proposal, a failure, a current
+result and a successful page turn. The unrelated story stayed separate.
+The new subject and missing-history cases drew clarifying questions.
+The proposal still drew an unsupported reference to today.
+
+**Remaining:** Check everyday use, less explicit mixed feelings and
+ambiguous subjects or indirect updates across longer gaps.
 
 [Implemented slice](shipped/audit-2026-10-24.md#patterns-k104).
 

@@ -425,7 +425,7 @@ tracks startup and embedding measurements.
   empty/disabled subsets stay closed.
 - [K104](patterns.md#k104-cause-specific-feelings-and-mixed-emotions) — **partial**.
   Paired replays cover shared anticipation, unrelated good news, and a partially or fully
-  tested worry. Everyday use and longer gaps remain open.
+  tested worry across chats. Everyday use and indirect references remain open.
 - [K105](patterns.md#k105-expression-follows-communicative-intent) — **partial**: Run
   semantic-selection/listening and interruption/timing comparisons including neutral controls;
   general intent-to-expression selection and new laughter synthesis are not implemented.

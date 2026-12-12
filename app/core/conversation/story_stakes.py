@@ -201,6 +201,12 @@ def mixed_outlook_guidance(text, history):
     return ""
 
 
+def concern_clause(text):
+    """The part of a mixed outlook that actually names the concern."""
+    match = _CONCERN.search(text)
+    return re.split(r"[.!?;]", text[match.start():], maxsplit=1)[0] if match else ""
+
+
 def expressed_outlook(text):
     own = re.sub(r'“[^”]*”|"[^"]*"', "", text)
     return own if _ANTICIPATION.search(own) and _CONCERN.search(own) else ""

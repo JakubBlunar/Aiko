@@ -65,6 +65,7 @@ from app.core.conversation.meaning_disagreement import check_meanings
 from app.core.conversation.plan_recipients import check_recipients
 from app.core.conversation.missing_clue import check_missing_clue
 from app.core.conversation.group_options import check_group_options
+from app.core.conversation.outlook_recall import outlook_question, earlier_outlook
 from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
 from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.choice_evidence import check_count_choice
@@ -4039,6 +4040,15 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not current_reply_guidance or current_reply_guidance == CURRENT_REPLY_GUIDANCE:
             current_reply_guidance = (
                 mixed_outlook_guidance(user_text, history_msgs) or current_reply_guidance)
+        if (current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)
+                and (subject := outlook_question(user_text))):
+            with _timed_phase(provider_ms, "outlook_recall"):
+                try:
+                    current_reply_guidance = earlier_outlook(
+                        self._db, self._continuity_owner, session_key, current_user_message_id,
+                        subject, user_text) or current_reply_guidance
+                except Exception as exc:
+                    provider_ms.failed("outlook_recall", exc)
         if (current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)
                 and question_balance_block != ORIGIN_GUIDANCE):
             current_reply_guidance = (
