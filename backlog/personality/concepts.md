@@ -2408,6 +2408,8 @@ Some replies embellished the circumstances of the walk. The offer is optional,
 and the speaker decides what the saved time is worth. Reproduce the comparison
 with `python -m scripts.companion_contribution_replay --section shortcut --baseline 3b79be69`.
 
+**12 December 2026, follow-up replay.** The first shopping replies assumed a delivery trial or a drive. In the matched rerun Aiko chose to ask whether the Saturday change left room for what Mira valued, using Mira's own words. With the conversation on a separate Sunday walk she acknowledged only the possible saving. A focused test also exercises her choice to let a relevant detail pass. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases routine_continuity_cases L81`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L82. Follow the logic of a joke for one more turn
 
 **Implemented pilot. Ordinary-use check open.** The user says, “The printer has elected to observe a minute of silence

@@ -1,6 +1,7 @@
 from contextlib import closing
 
 from app.core.conversation.routine_continuity import check_routine, check_shortcut
+from app.core.conversation.routine_continuity import SHORTCUT_VIEW, shortcut_view_reply
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.longitudinal_reasoning_replay import NOW, seed_rows
@@ -95,3 +96,19 @@ def test_follow_the_changed_activity_and_both_accounts(tmp_path):
             "What became of our Sunday calls?", "", db, "solo", "solo:now", None).reply
         seed_rows(db, "logistics", [OLD, SHIFT, LOGISTICS])
         assert LOGISTICS[2] in check_routine(ASK, "", db, "logistics", "logistics:now", None).reply
+
+
+def test_shortcut_view_can_choose_whether_to_raise_the_named_value(tmp_path):
+    from scripts.routine_continuity_cases import L81
+    db = ChatDatabase(tmp_path / "shortcuts.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, text, _ in L81:
+            seed_rows(db, label, rows)
+            result = check_shortcut(text, "", db, label, label + ":current", None)
+            assert result.guidance.startswith(SHORTCUT_VIEW)
+            if label == "time together on errand":
+                assert "talk on the way" in shortcut_view_reply({"focus": "tradeoff"},
+                                                                result.guidance)
+                assert "talk" not in shortcut_view_reply({"focus": "saving"}, result.guidance)
+            else:
+                assert "saves you time" in result.reply

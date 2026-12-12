@@ -1,4 +1,5 @@
 """Trace the activity and the purpose of a shared routine through a change."""
+import json
 import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
@@ -27,7 +28,8 @@ _SAVING = re.compile(r"\b(?:sav(?:e|es|ing) (?:me |us )?(?:some |a lot of |an? |
                      r"cheaper)\b", re.I)
 _VALUE = re.compile(r"\b(?:only (?:time|chance)|(?:is|are|was) (?:usually |often )?"
                     r"(?:when|how)|gives? (?:me|us) (?:time|a chance)|"
-                    r"means? (?:i|we) (?:get to|can))\b", re.I)
+                    r"means? (?:i|we) (?:get to|can)|i (?:love|enjoy|value|treasure) "
+                    r"(?:the time|the chance|getting to))\b", re.I)
 _DAY = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b", re.I)
 _CHANGED = re.compile(r"\b(?:instead|no longer|anymore|used to|we (?:now|switched)|"
                       r"we['’]ve started|we have started)\b", re.I)
@@ -63,6 +65,35 @@ SHORTCUT_GUIDANCE = (
     "If you're curious, ask one short question and give them room to answer. You can also "
     "simply acknowledge the saving. Let them decide which part matters to them."
 )
+SHORTCUT_VIEW = (
+    "They asked what you think about a possible shortcut. You may consider the saving alone, "
+    "or bring up a competing benefit they personally described if it matters to this decision. "
+    "The change is still a proposal. Judge whether the benefit adds anything on this occasion."
+)
+_TRADEOFF = "Earlier value and proposed saving: "
+
+
+def _shortcut_view(saving, value="", row=None):
+    kind = saving.group().casefold()
+    benefit = ("money" if "money" in kind or kind == "cheaper" else
+               "effort" if "effort" in kind or kind == "easier" else "time")
+    context = json.dumps([value, benefit], ensure_ascii=False)
+    if not value:
+        return PracticalAnswer(SHORTCUT_VIEW, f"I can see the appeal if it saves you {benefit}.")
+    return PracticalAnswer(SHORTCUT_VIEW + "\n" + evidence([row]) + "\n" + _TRADEOFF + context)
+
+
+def shortcut_view_reply(result, context):
+    try:
+        (value, saving), _ = json.JSONDecoder().raw_decode(context.split(_TRADEOFF, 1)[1])
+    except (ValueError, IndexError, TypeError):
+        return ""
+    if saving not in ("time", "effort", "money") or not isinstance(value, str):
+        return ""
+    if result.get("focus") == "tradeoff" and value:
+        sentence = value if value.endswith((".", "!", "?")) else value + "."
+        return f'You said, “{sentence}” Would the change still leave room for that?'
+    return f"I can see the appeal if it saves you {saving}."
 ROUTINE_UPDATE_GUIDANCE = (
     "They described a new arrangement. If it preserves what mattered about the old routine, "
     "let the old concern go. Respond to how they spend that time now in your own words. "
@@ -80,13 +111,16 @@ def _activity_words(text):
 
 def check_shortcut(text, previous, db, owner, key, current_id):
     """Offer a remembered benefit only when the proposed shortcut touches its activity."""
-    if "?" in text and not re.search(r"\bshould (?:i|we)\b", text, re.I):
+    invites_view = text.count("?") == 1 and re.search(
+        r"[.!]\s*(?:what do you think|what['’]s your take|any thoughts)\?\s*$", text, re.I)
+    if "?" in text and not (invites_view or re.search(r"\bshould (?:i|we)\b", text, re.I)):
         return PracticalAnswer()
     proposal = _CONSIDERING.search(text)
     if (not proposal and _CONSIDERING.search(previous) and _SAVING.search(previous)
             and _CHANGED.search(text) and re.search(r"\b(?:we|i|my|our)\b", text, re.I)):
         return PracticalAnswer(ROUTINE_UPDATE_GUIDANCE)
-    if not proposal or not _SAVING.search(text):
+    saving = _SAVING.search(text)
+    if not proposal or not saving:
         return PracticalAnswer()
     if _CHANGED.search(text) and re.search(r"\b(?:already|started|switched|no longer)\b",
                                            text, re.I):
@@ -113,7 +147,9 @@ def check_shortcut(text, previous, db, owner, key, current_id):
                 change |= _activity_words(rows[i - 1]["content"])
             changed_activities.update(change)
             continue
-        for clause in re.split(r"[.!?;](?!\s*(?:that['’]s|it['’]s|that is|it is)\b)|"
+        for clause in re.split(r"[.!?;](?!\s*(?:that['’]s|it['’]s|that is|it is|"
+                               r"i (?:love|enjoy|value|treasure) (?:the time|the chance|"
+                               r"getting to))\b)|"
                                r"\bbut\b|,\s*and\s+", content, flags=re.I):
             value = _VALUE.search(clause)
             if not value or not re.search(r"\b(?:i|my|our|we|me|us)\b", clause, re.I):
@@ -126,7 +162,18 @@ def check_shortcut(text, previous, db, owner, key, current_id):
                 continue
             if changed_activities & routine:
                 return PracticalAnswer()
-            return PracticalAnswer(SHORTCUT_GUIDANCE + "\n" + evidence([row]))
+            explicit = next((s.strip() for s in re.split(r"(?<=[.!?])\s+", clause)
+                             if _PERSONAL_VALUE.match(s.strip())), "")
+            if invites_view and explicit:
+                return _shortcut_view(saving, explicit, row)
+            return PracticalAnswer(SHORTCUT_GUIDANCE + "\n" + evidence([row]) +
+                                   "\nThe earlier words identify who spent that time together. "
+                                   "If you mention the benefit, use those participants and "
+                                   "their description. Leave their mode of travel open.")
+    if (invites_view and len(re.split(r"(?<=[.!?])\s+", text.strip())) == 2
+            and not re.search(r"\b(?:but|although|unless|also|except|or|not|despite|"
+                              r"instead|without|worried|risk)\b", text, re.I)):
+        return _shortcut_view(saving)
     return PracticalAnswer()
 
 

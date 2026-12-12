@@ -64,7 +64,8 @@ from app.core.conversation.clarification_reply import (
     conditional_variation, practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
-    RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, cites_ritual_status, ritual_status_clauses,
+    RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, SHORTCUT_VIEW, cites_ritual_status,
+    ritual_status_clauses, shortcut_view_reply,
     routine_change_report,
 )
 from app.core.conversation.shared_influence import (
@@ -325,6 +326,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          '"you". Use the two facts they shared. No extra story or tags.'),
                      IMPRESSION_GUIDANCE: _IMPRESSION, REVISION_GUIDANCE: _REVISION,
                      ROUTINE_UPDATE_GUIDANCE: _ROUTINE_UPDATE,
+                     SHORTCUT_VIEW: 'Read the original remark. If the proposed change could '
+                                    'affect what they valued, you may pick {"focus":"tradeoff"} '
+                                    'to ask about it. Pick {"focus":"saving"} to simply '
+                                    'acknowledge the proposed saving. Choose one.',
                      TASTE_PICK_GUIDANCE: (
                          'Return {"quote":"verbatim words from the new option you choose",'
                          '"reply":"your pick and your reason in one sentence"}. Compare both '
@@ -983,6 +988,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return response
     if guidance == QUIET_OUTCOME:
         return quiet_outcome_reply(result)
+    if guidance == SHORTCUT_VIEW:
+        return shortcut_view_reply(result, after)
     if guidance in (PREPARATION, REVISED_EFFECT):
         if isinstance(result.get("reply"), str):
             result["reply"] = strip_all_meta_tags(result["reply"])

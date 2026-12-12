@@ -38,7 +38,7 @@ from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
 from app.core.conversation.routine_continuity import (
-    RITUAL_VIEW_GUIDANCE, check_routine, check_shortcut,
+    RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, check_routine, check_shortcut,
 )
 from app.core.conversation.shared_future import check_shared_future
 from app.core.conversation.activity_role import check_activity_role, teaching_guidance
@@ -4435,7 +4435,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         instruction = current_reply_guidance.partition("\n")[0]
         if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
                            ASSOCIATION, SEPARATE_FEELING, PREPARATION,
-                           RITUAL_VIEW_GUIDANCE, OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):
+                           RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, OUTCOME_GUIDANCE,
+                           IMAGINED_TRIAL_GUIDANCE):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction
         telemetry = PromptTelemetry(

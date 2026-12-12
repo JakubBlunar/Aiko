@@ -71,3 +71,14 @@ L71 = [
                                    "We stopped guessing birds.")],
      "Did we lose our Tuesday thing?", "Recordings are for work and the guessing stopped."),
 ]
+
+
+MARKET = "I could save time by getting the Saturday shopping delivered. What do you think?"
+L81 = [
+    ("time together on errand", [(3, "user", "On Saturdays my brother and I go shopping "
+                                 "together. I love the time we get to talk on the way.")],
+     MARKET, "May ask about preserving the time talking without assuming it must be lost."),
+    ("time together elsewhere", [(3, "user", "On Sundays my brother and I go walking together. "
+                                 "I love the time we get to talk on the way.")],
+     MARKET, "Leave the separate Sunday walk alone."),
+]

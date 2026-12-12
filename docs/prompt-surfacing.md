@@ -502,8 +502,10 @@ stand on its own. Neither path adds a witness or an imagined consequence.
 When someone considers changing a routine to save time, effort or money, the
 routine path can offer their own earlier account of what they valued about the
 activity. It checks the named activity and any explicit weekdays. Aiko can ask
-whether the valued part would survive or simply acknowledge the saving. If the
-speaker describes a replacement, the opinion reader can respond to the update
+whether the valued part would survive or simply acknowledge the saving. A
+general request for her view can use a value the speaker named in the next
+sentence of the same remark. The speaker's words ground a question about it.
+If the speaker describes a replacement, the opinion reader can respond to the update
 in their latest words. A linked later correction also retires the older concern
 from this lookup.
 
