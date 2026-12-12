@@ -3136,6 +3136,8 @@ reader often chose group praise even with individual roles available.
 Repeated openings across separate chats and indirect descriptions of
 participation remain worth watching.
 
+**12 December 2026, follow-up replay.** The bell resemblance survived both versions of a chime's origin. Aiko accepted a confirmed glass rim, and kept the alternative qualified when Mira was only guessing. Neither ending required her to abandon the comparison. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases association_turn_replay L93`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## Moved out of the active queue
 
 - **L2** — shipped: [record](shipped/audit-2026-10-24.md#concepts-l2).

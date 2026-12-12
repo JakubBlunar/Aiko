@@ -209,5 +209,15 @@ def main():
                     show_read=args.show_read)
 
 
+CHIME = [(None, "assistant", "I like the bright chime because it reminds me of a little bell. "
+          "I guessed they played a bell.")]
+L93 = [
+    ("known mechanism", CHIME, "I checked the notes. That bright chime came from a glass rim. "
+     "Does it still remind you of a bell?", "Correct the mechanism and keep the resemblance."),
+    ("possible mechanism", CHIME, "Maybe that bright chime came from a glass rim. I'm not sure. "
+     "Does it still remind you of a bell?", "Keep both the resemblance and the uncertainty."),
+]
+
+
 if __name__ == "__main__":
     main()
