@@ -2266,6 +2266,8 @@ she gives. Several choices can fit each history. Give her a fresh scene
 without a corresponding detail and see whether she finds another angle while
 staying within what the user described.
 
+**12 December 2026, paired normal-turn replay.** In the same hall, earlier observations about traces of use drew Aiko to the scuffed bench. Earlier observations about attention drew her to the bright curtain. Both compositions stayed within the scene. The choice was assembled by the existing detail path. Replay with `python -m scripts.choice_chat_replay --dated-cases eye_for_detail_cases L77` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L78. Recognize when a shared project has served its purpose
 
 **Pilot.** A retrospective on a named shared project can compare its

@@ -23,3 +23,11 @@ EYE = [
     ("one occasion", TRACES[:1], THEATRE + ASK, "present choice without historical pattern"),
     ("ordinary request", TRACES, "When does the theatre open?", "ordinary chat"),
 ]
+
+
+HALL = "The hall has a scuffed bench, a bright curtain and a brass bell."
+L77 = [
+    ("habit of noticing use", TRACES, HALL + ASK, "Frame the scuffed bench already in the scene."),
+    ("habit of noticing attention", GAZE, HALL + ASK,
+     "Frame the bright curtain already in the scene."),
+]
