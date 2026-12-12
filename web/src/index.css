@@ -135,6 +135,12 @@ html.persona #root {
   color: rgba(167, 139, 250, 0.8);
 }
 
+[data-touch-actions="true"] .bubble-actions { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .streaming-caret::after { animation: none; }
+}
+
 /* Phase 5a: gentle glow pulse used for the avatar "thinking" aura. */
 @keyframes aikoThinkingPulse {
   0%,

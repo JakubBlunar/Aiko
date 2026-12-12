@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { api, mapRawMessages } from "@/api";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -16,6 +16,7 @@ import { ChatEmptyState } from "./ChatEmptyState";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { ReadinessLine } from "./ReadinessLine";
 import { LoadOlderHeader } from "./LoadOlderHeader";
+import { ReplyAnnouncement } from "./ReplyAnnouncement";
 import { MessageBubble } from "./MessageBubble";
 import { streamRepinSignature } from "./streamRepin";
 import { ToolActivityStrip } from "./ToolActivityStrip";
@@ -157,6 +158,27 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const chatRoot = useRef<HTMLDivElement>(null);
+  const actionButton = useRef<HTMLButtonElement>(null);
+  const previousTurn = useRef(turnInProgress);
+  const movedToStop = useRef(false);
+  const submittedHere = useRef(false);
+  useLayoutEffect(() => {
+    if (previousTurn.current === turnInProgress) return;
+    previousTurn.current = turnInProgress;
+    const active = document.activeElement;
+    const ownedFocus = chatRoot.current?.contains(active) || (submittedHere.current && active === document.body);
+    submittedHere.current = false;
+    if (turnInProgress && ownedFocus) {
+      actionButton.current?.focus({ preventScroll: true });
+      movedToStop.current = true;
+    } else if (!turnInProgress) {
+      if (active === actionButton.current || (movedToStop.current && active === document.body)) {
+        textareaRef.current?.focus({ preventScroll: true });
+      }
+      movedToStop.current = false;
+    }
+  }, [turnInProgress]);
   // Phones get a tighter composer: a compact mic, smaller file/send
   // hit-targets, and a single-line min height so the row doesn't eat
   // the screen on an iPhone SE.
@@ -430,6 +452,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
     // people to type "look" before they could share one.
     if (!text && pendingAttachments.length === 0) return;
     if (turnInProgress || connectionStatus !== "connected") return;
+    submittedHere.current = true;
     send(
       pendingAttachments.length > 0
         ? { type: "chat", text, attachments: pendingAttachments }
@@ -557,7 +580,13 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
         : "Idle";
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div ref={chatRoot} onKeyDown={(e) => {
+      if (e.key === "Escape" && turnInProgress && !e.defaultPrevented && !e.nativeEvent.isComposing) {
+        e.preventDefault();
+        send({ type: "stop" });
+      }
+    }} className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <ReplyAnnouncement />
       {/* Header strip showing TTS state + reaction */}
       <div className="flex shrink-0 items-center justify-between border-b border-white/5 bg-white/[0.02] px-6 py-3">
         <div className="flex items-center gap-3 text-sm text-ink-100/80">
@@ -594,7 +623,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
       <Walkthrough key={sessionKey} session={sessionKey} connected={connectionStatus === "connected"}
         talking={turnInProgress} lastMessage={messages.at(-1)?.backendId} />
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div role="log" aria-label="Conversation" aria-live="off" className="relative flex min-h-0 flex-1 flex-col">
         {messages.length === 0 ? (
           <div className="flex-1 overflow-y-auto px-6 py-8">
             <ChatEmptyState booting={connectionStatus !== "connected"} />
@@ -744,31 +773,15 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
               rows={1}
               className="h-10 min-h-[2.5rem] max-h-28 flex-1 resize-none self-center rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm leading-6 text-ink-100 placeholder:text-ink-100/40 focus:border-ink-400 focus:outline-none focus:ring-2 focus:ring-ink-500/40 disabled:opacity-60 md:h-12 md:min-h-[3rem] md:max-h-40 md:rounded-xl md:px-4 md:py-3"
             />
-            {turnInProgress ? (
-              <button
-                type="button"
-                onClick={() => send({ type: "stop" })}
-                className="flex h-10 shrink-0 items-center justify-center rounded-lg bg-red-500/80 px-3 text-sm font-medium text-white transition hover:bg-red-500 md:h-12 md:min-w-[3rem] md:rounded-xl md:px-4"
-                title="Stop generation"
-                aria-label="Stop generation"
-              >
-                Stop
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSend}
-                disabled={
-                  (!draft.trim() && pendingAttachments.length === 0) ||
-                  connectionStatus !== "connected"
-                }
-                className="flex h-10 shrink-0 items-center justify-center rounded-lg bg-ink-500 px-3 text-sm font-medium text-white transition hover:bg-ink-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40 md:h-12 md:min-w-[3rem] md:rounded-xl md:px-5"
-                title="Send message (Enter)"
-                aria-label="Send message"
-              >
-                Send
-              </button>
-            )}
+            <button type="button" ref={actionButton}
+              onClick={turnInProgress ? () => send({ type: "stop" }) : handleSend}
+              disabled={!turnInProgress && ((!draft.trim() && pendingAttachments.length === 0)
+                || connectionStatus !== "connected")}
+              className={`flex h-10 shrink-0 items-center justify-center rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40 md:h-12 md:rounded-xl md:px-4 ${turnInProgress ? "bg-red-500/80 hover:bg-red-500" : "bg-ink-500 hover:bg-ink-400"}`}
+              title={turnInProgress ? "Stop generation (Escape)" : "Send message (Enter)"}
+              aria-label={turnInProgress ? "Stop generation" : "Send message"}>
+              {turnInProgress ? "Stop" : "Send"}
+            </button>
           </div>
         </div>
       </div>

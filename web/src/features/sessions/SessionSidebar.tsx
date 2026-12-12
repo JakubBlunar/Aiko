@@ -407,11 +407,11 @@ export function SessionSidebar({
             {sessions.map((row) => {
               const isActive = row.session_id === activeKey;
               return (
-                <li key={row.session_id}>
+                <li key={row.session_id} className="group flex items-center">
                   <button
                     type="button"
                     onClick={() => handleSwitch(row)}
-                    className={`group flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs transition ${
+                    className={`flex min-w-0 flex-1 items-center justify-between rounded-md px-3 py-2 text-left text-xs transition ${
                       isActive
                         ? "bg-ink-700/60 text-ink-100"
                         : "text-ink-100/70 hover:bg-white/5 hover:text-ink-100"
@@ -426,21 +426,11 @@ export function SessionSidebar({
                         {formatRelative(row.last_activity)}
                       </div>
                     </div>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => void handleDelete(row, e)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          void handleDelete(row, e as unknown as React.MouseEvent);
-                        }
-                      }}
-                      className="invisible ml-2 cursor-pointer rounded px-1 text-[10px] text-rose-300/80 hover:text-rose-200 group-hover:visible"
-                      aria-label={`Delete session ${shortId(row.session_id)}`}
-                    >
-                      delete
-                    </span>
+                  </button>
+                  <button type="button" onClick={(e) => void handleDelete(row, e)}
+                    className="rounded px-2 py-2 text-[10px] text-rose-300/80 hover:text-rose-200 focus-visible:outline"
+                    aria-label={`Delete session ${shortId(row.session_id)}`}>
+                    Delete
                   </button>
                 </li>
               );

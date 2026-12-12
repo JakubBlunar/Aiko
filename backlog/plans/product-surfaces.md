@@ -200,7 +200,7 @@ support. Do not add a second regenerate path.
 
 ## UX7. The transcript works from the keyboard and from a phone
 
-**Status: Open.**
+**Closed December 12, 2026.** Completed replies and failures announce once. Keyboard focus follows Send and Stop, Escape stops generation, and touch and keyboard reveal bubble actions. Verified in isolated Chromium, including quiet streaming and reduced motion.
 
 **What exists.** Bubbles are `listitem` and the scroller is not a log. New
 replies and errors have no live region. Send and Stop are different buttons,

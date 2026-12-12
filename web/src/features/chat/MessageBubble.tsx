@@ -120,6 +120,7 @@ function MessageBubbleImpl({
   );
   const liveContent = draft ? draft.content : content;
   const liveReaction = draft?.reaction ?? reaction;
+  const [touchActions, setTouchActions] = useState(false);
   const [markOpen, setMarkOpen] = useState(false);
   const replyText = useRef<HTMLSpanElement>(null);
   const [spelling, setSpelling] = useState<{ name: string; sentence: string } | null>(null);
@@ -228,6 +229,12 @@ function MessageBubbleImpl({
   return (
     <div
       role="listitem"
+      onPointerUp={(e) => {
+        if (e.pointerType === "touch" && !(e.target as Element).closest("button, a, input")) {
+          setTouchActions((open) => !open);
+        }
+      }}
+      data-touch-actions={touchActions || undefined}
       data-delivery-message={!isUser && !streaming ? backendId : undefined}
       className={`group flex flex-col gap-1 ${
         isUser ? "items-end" : "items-start"
@@ -248,7 +255,7 @@ function MessageBubbleImpl({
             ? ""
             : "(empty)"}
 
-        {failure && <p role="alert" className="mt-1 break-words text-xs text-rose-200">{failure}</p>}
+        {failure && <p className="mt-1 break-words text-xs text-rose-200">{failure}</p>}
         {isUser && attachments && attachments.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-2">
             {attachments.map((att) =>
@@ -284,7 +291,7 @@ function MessageBubbleImpl({
         ) : null}
 
         {canMark ? (
-          <div className="absolute -top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="absolute -top-2 right-2 bubble-actions opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             {marked ? (
               <span
                 className="rounded-md bg-pink-500/30 px-2 py-0.5 text-[10px] text-pink-50"
@@ -378,7 +385,7 @@ function MessageBubbleImpl({
               })}
             </div>
           ) : null}
-          <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="flex items-center gap-0.5 bubble-actions opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             {USER_REACTION_KINDS.map((r) => {
               const has = (reactions?.[r.kind] ?? 0) > 0;
               if (has) return null;

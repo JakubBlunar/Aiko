@@ -791,7 +791,7 @@ rig are not in this set. Start at
 - [UX4](../plans/product-surfaces.md#ux4) — **closed**. Jump to latest is available while reading earlier messages, including when a new reply arrives.
 - [UX5](../plans/product-surfaces.md#ux5) — **open**. A draft belongs to the session and survives reload.
 - [UX6](../plans/product-surfaces.md#ux6) — **open**. Edit the latest line and copy any line.
-- [UX7](../plans/product-surfaces.md#ux7) — **open**. Keyboard, touch, and screen-reader behavior on the transcript.
+- [UX7](../plans/product-surfaces.md#ux7) — **closed**. Completed replies and failures announce once. Keyboard focus follows Send and Stop, Escape stops generation, and touch and keyboard reveal bubble actions. Verified in isolated Chromium, including quiet streaming and reduced motion.
 - [UX8](../plans/product-surfaces.md#ux8) — **closed**. Chat shows remote playback, local mute and microphone ownership. The greeting identifies the browser or desktop mic.
 - [UX9](../plans/product-surfaces.md#ux9) — **closed**. The sidebar confirms the active chat and clears it over HTTP. A stale selection or failed request surfaces an error.
 

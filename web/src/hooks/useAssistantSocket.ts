@@ -21,6 +21,7 @@ import { useTogetherStore } from "../stores/useTogetherStore";
 import { useWorldStore } from "../stores/useWorldStore";
 import { useWeatherStore } from "../stores/useWeatherStore";
 import type { WsClientCommand, WsServerEvent } from "../types";
+import { announceReply } from "../features/chat/ReplyAnnouncement";
 import { finishTurnBubble } from "./finishTurnBubble";
 
 /**
@@ -284,6 +285,7 @@ export function useAssistantSocket(): {
           // K32: carry the persisted id so reactions work on the
           // proactive / Live-micro bubble immediately.
           store.appendProactiveMessage(evt.content, evt.message_id, evt.kind);
+          announceReply(evt.content);
         }
         break;
 
@@ -304,7 +306,9 @@ export function useAssistantSocket(): {
         break;
 
       case "turn_done": {
+        const completedText = store.streamingDraft?.content;
         const presentation = finishTurnBubble(store, evt);
+        if (completedText) announceReply(completedText);
         if (presentation) {
           const receivedOn = socketRef.current;
           const { deliveryId, messageId } = presentation;
@@ -478,6 +482,7 @@ export function useAssistantSocket(): {
           break;
         }
         store.finishAssistantBubble(`Reply failed: ${reason}`);
+        announceReply(`Reply failed: ${reason}`, true);
         store.setStatus("");
         store.setTurnInProgress(false);
         break;
