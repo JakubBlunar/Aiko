@@ -459,7 +459,7 @@ a first-class client.
 
 ## SF2. A consistent copy of the companion
 
-**Status: Open.**
+**Closed December 12, 2026.** The offline companion command holds the same writer lock as app startup, snapshots SQLite and recall vectors, and verifies a versioned manifest before restore. On disposable installs, recall, documents and attachments survived a round trip, and interrupted replacement resumed before startup.
 
 **What exists.** One SQLite file plus a live WAL, a separate LanceDB tree,
 documents, attachments, the persona file, and `user.json`. `export_session`

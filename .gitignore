@@ -13,6 +13,9 @@ config/user.json
 app/config/user.json
 app/config/*.user.json
 data/conversation_memory.jsonl
+data/.companion.lock
+data/.companion-restore/
+data/.companion-stage-*/
 data/crashlog.txt
 # Minidumps from the native-crash handler: ~1 MB of process memory each,
 # and process memory is the same personal data as the database.

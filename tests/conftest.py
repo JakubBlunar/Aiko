@@ -181,6 +181,20 @@ def _clear_test_user_config(_isolate_user_config: Path) -> None:
 
 
 @pytest.fixture(scope="session", autouse=True)
+def _isolate_companion_maintenance(tmp_path_factory):
+    from app.core.infra import companion_maintenance
+
+    real = companion_maintenance.DATA_ROOT
+    lock = real / ".companion.lock"
+    stamp = lock.stat().st_mtime_ns if lock.exists() else None
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        isolated = tmp_path_factory.mktemp("companion")
+        monkeypatch.setattr(companion_maintenance, "DATA_ROOT", isolated)
+        yield
+    assert (lock.stat().st_mtime_ns if lock.exists() else None) == stamp
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _isolate_plugin_state(tmp_path_factory):
     """Bundle code/defaults are fixtures; developer plugin overrides/deps are not."""
     from app.plugins import loader, runtime

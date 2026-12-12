@@ -84,6 +84,17 @@ def _apply_env_overrides(settings) -> None:
 
 def main() -> int:
     pin_backend_source()
+    from app.core.infra.companion_maintenance import DATA_ROOT, exclusive_data
+    from app.core.infra.settings import USER_CONFIG_PATH
+
+    with exclusive_data(DATA_ROOT):
+        if (DATA_ROOT / ".companion-restore").exists():
+            from app.core.infra.companion_backup import finish_restore
+            finish_restore(DATA_ROOT, USER_CONFIG_PATH)
+        return _run()
+
+
+def _run() -> int:
     from app.core.infra.crash_logging import (
         configure_logging_full,
         install_global_exception_hooks,

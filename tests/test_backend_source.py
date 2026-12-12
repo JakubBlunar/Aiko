@@ -65,6 +65,9 @@ def test_backend_entry_point_pins_real_server_and_session_before_boot(tmp_path):
     script = """
         import sys
         sys.path.insert(0, sys.argv[1])
+        from pathlib import Path
+        from app.core.infra import companion_maintenance
+        companion_maintenance.DATA_ROOT = Path.cwd()
         from app.web.__main__ import main
         from app.web.backend_source import BackendSource
         from app.core.infra import crash_logging

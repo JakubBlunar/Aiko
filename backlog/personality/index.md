@@ -806,7 +806,7 @@ rig are not in this set. Start at
 ### Ownership and safety
 
 - [SF1](../plans/product-surfaces.md#sf1) — **closed**. Network binds require pairing for REST, private files and WebSockets. The published MCP listener accepts the operator key. Isolated browser and desktop-origin checks covered pairing, attachments and reconnects.
-- [SF2](../plans/product-surfaces.md#sf2) — **open**. A consistent copy of the companion.
+- [SF2](../plans/product-surfaces.md#sf2) — **closed**. The offline companion command holds the same writer lock as app startup, snapshots SQLite and recall vectors, and verifies a versioned manifest before restore. On disposable installs, recall, documents and attachments survived a round trip, and interrupted replacement resumed before startup.
 - [SF3](../plans/product-surfaces.md#sf3) — **open**. Deleting a chat says what is still remembered.
 - [SF4](../plans/product-surfaces.md#sf4) — **closed**. Tools shows the registered conversation capabilities, active search provider, connected browser, available folders with access scope and the running chat client’s destination. Isolated REST and phone-width Chromium checks covered runtime changes and both local and remote chat.
 - [SF5](../plans/product-surfaces.md#sf5) — **closed**. Book rows accept passages, units and credits, preserve read progress on appended text and reject stale edits. Reading and room summaries use their existing bounded views.

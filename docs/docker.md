@@ -324,6 +324,40 @@ so an empty volume doesn't blank them out:
 > avatar-less UI until you drop the bundle into the `aiko-data` volume at
 > `personas/active/Alexia/` (or rebuild on a machine that has it).
 
+### Taking and restoring a companion backup
+
+Stop Aiko first, including its desktop backend. From the project root, run
+`python -m app.core.infra.companion_backup create ../aiko-backup` with Aiko's
+Python environment. Choose a new directory outside the data tree. To replace the
+companion with that snapshot, stop Aiko and run
+`python -m app.core.infra.companion_backup restore ../aiko-backup`.
+On the first upgrade from a version without a maintenance lock, exit the old
+process before either command. Subsequent versions enforce exclusive access.
+
+For Docker, stop the `aiko` service and use a one-off container with the
+same volume and an additional host backup mount. For example, from a shell
+where `./backups` exists:
+
+```sh
+docker compose stop aiko
+docker compose run --rm --no-deps -v ./backups:/backup --entrypoint python aiko -m app.core.infra.companion_backup create /backup/before-update
+docker compose start aiko
+```
+
+Use `restore` in the same command to recover a snapshot. Allow room for the
+staged replacement and the previous files during restore. The versioned manifest
+covers SQLite, recall vectors, uploaded files, persona text, avatar bundles,
+tuning and settings. Restore checks the inventory and checksums before replacing
+any state. It builds fresh Lance tables from the saved vectors, including
+document chunks, without an embedding call. After a process interruption, the
+next startup finishes installing the verified snapshot before workers start.
+
+The backup contains private conversations in readable form. Store it privately.
+Provider keys, authentication headers, external MCP connection definitions,
+pairing credentials and diagnostic logs are excluded. Re-enter file-backed
+credentials and reconnect external MCP servers after restore. The destination
+keeps its OS keychain and device pairing key.
+
 To wipe and start fresh: `docker compose down -v` (removes the volumes too).
 
 ---
