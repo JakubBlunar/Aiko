@@ -18,6 +18,8 @@ The transcript is a chat log. One polite announcement carries a finished reply o
 
 Copy copies the text of a bubble. Quote inserts a short excerpt into the current draft. Edit latest lets you correct your most recent message and resend it with its existing attachments. All connected windows receive the corrected text.
 
+If a socket disconnects mid-reply, the transcript marks the partial text and releases the composer. On reconnect the client checks the saved messages in the same conversation. If the reply is still running, it fetches the complete text when generation ends.
+
 A failed reply leaves a short alert on its bubble and clears the generation status. Failed tool chips retain their result preview through the end of the turn. The badge shows reconnection after the first session handshake.
 
 A backend launch failure stays visible in the connection badge through retries until the server sends its hello. On macOS the timeout points to the sidecar log. On other platforms it points to the backend terminal and project log. The render fallback reports whether the backend received its crash report and offers Copy details when disconnected.

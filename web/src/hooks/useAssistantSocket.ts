@@ -22,6 +22,7 @@ import { useWorldStore } from "../stores/useWorldStore";
 import { useWeatherStore } from "../stores/useWeatherStore";
 import type { WsClientCommand, WsServerEvent } from "../types";
 import { announceReply } from "../features/chat/ReplyAnnouncement";
+import { recordDisconnect, recoverTranscript } from "./transcriptRecovery";
 import { finishTurnBubble } from "./finishTurnBubble";
 
 /**
@@ -102,6 +103,16 @@ export function useAssistantSocket(): {
   // backend is still booting — the user sees a stable "connecting"
   // amber pill instead of a strobe between amber and red.
   const hasEverConnected = useRef(false);
+  const gap = useRef<ReturnType<typeof recordDisconnect>>(null);
+  const recoverySerial = useRef(0);
+  const reloadGap = (confirmed?: number) => {
+    const interrupted = gap.current;
+    if (!interrupted) return;
+    const serial = ++recoverySerial.current;
+    const socket = socketRef.current;
+    return recoverTranscript(interrupted, () =>
+      socketRef.current === socket && recoverySerial.current === serial, confirmed);
+  };
 
   const setConnection = useAssistantStore((s) => s.setConnection);
 
@@ -138,6 +149,16 @@ export function useAssistantSocket(): {
 
     switch (evt.type) {
       case "hello":
+        if (gap.current?.session === evt.session) {
+          void reloadGap();
+          if (evt.turn_in_progress) {
+            gap.current.open = true;
+            store.setTurnInProgress(true);
+            store.setStatus("Reconnecting to reply...");
+          } else if (evt.turn_in_progress === false || !gap.current.open) {
+            gap.current = null;
+          }
+        } else { gap.current = null; }
         hasEverConnected.current = true;
         store.setConnection({ status: "connected", lastError: null });
         store.setSessionKey(evt.session);
@@ -238,6 +259,7 @@ export function useAssistantSocket(): {
         break;
 
       case "turn_started":
+        gap.current = null;
         store.setTurnInProgress(true);
         store.setStatus("Preparing reply...");
         break;
@@ -298,6 +320,7 @@ export function useAssistantSocket(): {
         break;
 
       case "token":
+        if (gap.current?.open) break;
         if (store.streamingDraft === null) {
           store.setTurnInProgress(true);
           store.appendAssistantBubble();
@@ -306,13 +329,16 @@ export function useAssistantSocket(): {
         break;
 
       case "turn_done": {
+        const recovering = gap.current?.session === store.sessionKey;
+        const repaired = recovering ? reloadGap(evt.assistant_message_id ?? undefined) : undefined;
+        gap.current = null;
         const completedText = store.streamingDraft?.content;
-        const presentation = finishTurnBubble(store, evt);
+        const presentation = finishTurnBubble(store, evt, !recovering);
         if (completedText) announceReply(completedText);
         if (presentation) {
           const receivedOn = socketRef.current;
           const { deliveryId, messageId } = presentation;
-          requestAnimationFrame(() => requestAnimationFrame(() => {
+          void Promise.resolve(repaired).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
             if (typeof IntersectionObserver === "undefined") return;
             const element = document.querySelector(`[data-delivery-message="${messageId}"]`);
             if (!element || document.visibilityState !== "visible") return;
@@ -330,7 +356,7 @@ export function useAssistantSocket(): {
             }, { threshold: 1 });
             observer.observe(element);
             window.setTimeout(() => observer.disconnect(), 1000);
-          }));
+          })));
         }
         store.setMetrics(evt.metrics || {});
         if (evt.metrics?.context_window) {
@@ -949,6 +975,12 @@ export function useAssistantSocket(): {
       const nextStatus = hasEverConnected.current
         ? "disconnected"
         : "connecting";
+      if (hasEverConnected.current) {
+        const disconnected = recordDisconnect();
+        if (disconnected && (!gap.current?.open || disconnected.partial ||
+            disconnected.session !== gap.current.session)) gap.current = disconnected;
+        ++recoverySerial.current;
+      }
       setConnection({ status: nextStatus });
       if (pingIntervalRef.current) {
         window.clearInterval(pingIntervalRef.current);

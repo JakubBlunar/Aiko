@@ -1,5 +1,6 @@
 import type { AttachmentRef, ChatMessage, TouchGestureBadge } from "@/types";
 import { nextId, resetIdCounter } from "../ids";
+import { mergeRecoveredTail, type InterruptedChat } from "./recoveredTail";
 import type { SliceCreator } from "../types";
 
 const REACTION_TAG_RE = /\[\[reaction:(\w+)\]\]/i;
@@ -30,6 +31,7 @@ function stripMetaMarkers(s: string): string {
 }
 
 export interface ChatSlice {
+  recoverMessages: (rows: ChatMessage[], gap: InterruptedChat, confirmed?: number, fullPage?: boolean) => void;
   // Chat transcript
   messages: ChatMessage[];
   deletedMessageIds: ReadonlySet<number>;
@@ -81,6 +83,12 @@ export interface ChatSlice {
 
 export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
   messages: [],
+  recoverMessages: (rows, gap, confirmed, fullPage) => set(state => ({
+    messages: mergeRecoveredTail(state.messages, rows.filter(row =>
+      row.backendId != null && !state.deletedMessageIds.has(row.backendId)
+    ).map(row => row.role === "assistant" ? { ...row, content: stripMetaMarkers(row.content) } : row),
+    gap, confirmed, fullPage),
+  })),
   historyGeneration: 0,
   deletedMessageIds: new Set(),
   streamingDraft: null,
@@ -133,12 +141,18 @@ export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
     })),
   stampUserBackendId: (backendId, content) =>
     set((state) => {
-      if (state.messages.some((m) => m.backendId === backendId)) return state;
+      const saved = state.messages.find(m => m.backendId === backendId);
       const index = state.messages.findIndex(
         (m) => m.role === "user" && m.backendId == null &&
           (content === undefined || m.content === content),
       );
       if (index < 0) return state;
+      if (saved) {
+        // A recovery fetch can beat the live echo to the transcript.
+        if (content === undefined || !saved.id.startsWith("hist_") ||
+            state.messages.indexOf(saved) > index) return state;
+        return { messages: state.messages.filter((_, i) => i !== index) };
+      }
       const messages = state.messages.slice();
       messages[index] = { ...messages[index], backendId };
       return { messages };
@@ -258,7 +272,8 @@ export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
       };
     }),
   appendProactiveMessage: (content, backendId, kind) =>
-    set((state) => ({
+    set((state) => backendId != null && (state.deletedMessageIds.has(backendId) ||
+      state.messages.some(m => m.backendId === backendId)) ? state : ({
       messages: [
         ...state.messages,
         {

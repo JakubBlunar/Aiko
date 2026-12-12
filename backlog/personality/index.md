@@ -785,7 +785,7 @@ rig are not in this set. Start at
 
 ### Chat
 
-- [UX1](../plans/product-surfaces.md#ux1) — **open**. Repair the open turn after a reconnect.
+- [UX1](../plans/product-surfaces.md#ux1) — **closed**. Disconnect releases Stop and marks a partial reply. Reconnecting to the same conversation merges the saved transcript and reloads a continuing turn on completion. Verified with isolated sockets for both offline completion and resumed generation, including a late duplicate proactive event.
 - [UX2](../plans/product-surfaces.md#ux2) — **open**. Keep a send the server has not echoed.
 - [UX3](../plans/product-surfaces.md#ux3) — **closed**. Model failures clear the status and leave an alert with the partial reply. Failed tool chips retain their preview, reconnects are labelled, and history and session fetch failures show toasts. Verified each path in Chromium, including the tool linger timeout.
 - [UX4](../plans/product-surfaces.md#ux4) — **closed**. Jump to latest is available while reading earlier messages, including when a new reply arrives.

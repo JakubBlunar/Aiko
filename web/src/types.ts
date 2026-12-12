@@ -2530,6 +2530,7 @@ export type WsServerEvent =
   | { type: "plugins_updated"; plugin_id: string }
   | {
       type: "hello";
+      turn_in_progress?: boolean;
       session: string;
       model: string;
       tts_enabled: boolean;

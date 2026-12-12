@@ -1135,6 +1135,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
         try:
             await ws.send_text(json.dumps({
                 "type": "hello",
+                "turn_in_progress": bool(getattr(session, "_turn_in_progress", False)),
                 "client_id": client_id,
                 "session": session.session_key,
                 "model": session.effective_chat_model,

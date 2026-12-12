@@ -48,7 +48,7 @@ work in [AR1](#ar1) and [AR4](#ar4).
 
 ## UX1. Repair the open turn after a reconnect
 
-**Status: Open.**
+**Closed December 12, 2026.** Disconnect releases Stop and marks a partial reply. Reconnecting to the same conversation merges the saved transcript and reloads a continuing turn on completion. Verified with isolated sockets for both offline completion and resumed generation, including a late duplicate proactive event.
 
 **What exists.** The socket retries every 1.5s. `hello` restores the session
 and does not reload messages. History loads only when `sessionKey` changes.
