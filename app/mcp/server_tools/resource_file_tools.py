@@ -445,6 +445,7 @@ def register(mcp, session: "SessionController") -> None:
                     "server_id": t.server_id,
                     "name": t.name,
                     "qualified_name": t.qualified_name,
+                    "generation": t.generation,
                     "description": t.description,
                     "input_schema": t.input_schema,
                 }
@@ -456,45 +457,38 @@ def register(mcp, session: "SessionController") -> None:
 
     @mcp.tool()
     def call_external_mcp_tool(
-        server_id: str, tool: str, args_json: str = "{}"
+        server_id: str, tool: str, args_json: str = "{}", generation: str | None = None,
     ) -> str:
-        """Call an external MCP tool end-to-end (no task row, no Aiko).
+        """Submit an external tool call to Work. Approvals and results belong to its task ID.
 
-        The fastest way to verify a server is reachable and a tool
-        works: dispatches straight through the manager, bypassing the
-        task orchestrator. ``args_json`` is a JSON object of the tool's
-        arguments. Returns the flattened text content + an ``is_error``
-        flag, or an error string.
+        Pass a listed generation to reject a configuration change since inspection.
+        Without one, the task binds the currently exposed tool before queueing.
         """
-        manager = getattr(session, "_external_mcp_manager", None)
-        if manager is None:
-            return json.dumps(
-                {"enabled": False, "reason": "no external MCP manager running"}
-            )
-        try:
-            tool_args = json.loads(args_json or "{}")
-            if not isinstance(tool_args, dict):
-                return json.dumps({"error": "args_json must be a JSON object"})
-        except Exception as exc:
-            return json.dumps({"error": f"args_json parse failed: {exc}"})
-        try:
-            from app.core.tasks.handlers.mcp_tool import _flatten_content
+        from app.core.tasks.handler_names import HANDLER_MCP_TOOL
+        from app.core.tasks.task_handler import INITIATED_BY_SYSTEM
 
-            result = manager.call_tool(server_id, tool, tool_args)
-            text, non_text = _flatten_content(result)
-            return json.dumps(
-                {
-                    "server_id": server_id,
-                    "tool": tool,
-                    "is_error": bool(getattr(result, "isError", False)),
-                    "non_text_blocks": non_text,
-                    "content": text,
-                },
-                indent=2,
-                default=str,
+        manager = getattr(session, "_external_mcp_manager", None)
+        orchestrator = getattr(session, "_task_orchestrator", None)
+        if manager is None or orchestrator is None:
+            return json.dumps({"error": "External tools or Work unavailable"})
+        try:
+            args = json.loads(args_json)
+            if not isinstance(args, dict):
+                return json.dumps({"error": "args_json must be a JSON object"})
+            descriptor = next((row for row in manager.list_available_tools()
+                               if row.server_id == server_id and row.name == tool), None)
+            if descriptor is None or generation not in (None, descriptor.generation):
+                return json.dumps({"error": "Tool unavailable or configuration changed"})
+            task_id = orchestrator.start_task(
+                handler_name=HANDLER_MCP_TOOL, user_id=session.user_id,
+                args={"server_id": server_id, "tool_name": tool, "tool_args": args,
+                      "_config_generation": descriptor.generation},
+                title=f"Debug tool: {server_id}/{tool}"[:120], initiated_by=INITIATED_BY_SYSTEM,
+                notify_aiko=False, visible_to_user=True,
             )
-        except Exception as exc:
-            return json.dumps({"error": f"call failed: {exc}"})
+            return json.dumps({"task_id": task_id} if task_id else {"error": "Task unavailable"})
+        except (ValueError, RuntimeError) as exc:
+            return json.dumps({"error": str(exc)})
 
     @mcp.tool()
     def restart_external_mcp_server(server_id: str) -> str:

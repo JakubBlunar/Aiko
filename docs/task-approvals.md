@@ -5,6 +5,8 @@ File operations are supplied by the filesystem MCP plugin; there is no current
 built-in `file_write` handler or `write_file` workflow skill. Plugin resource
 configuration and operation approvals are separate checks.
 
+External server read-only hints do not grant approval. The host recognises specific filesystem reads. Browser snapshots, navigation and input follow the configured approval policy, including per-tool session grants. Debug tool calls use the same Work path and configuration revision.
+
 ## Policy and answers
 
 [`approval.py`](../app/core/tasks/approval.py) resolves policy in this order:

@@ -848,7 +848,7 @@ rig are not in this set. Start at
 ### Privacy and egress (second pass)
 
 - [PR1](../plans/product-surfaces.md#pr1) — **open**. Pin bundled plugin packages and say what enable means.
-- [PR2](../plans/product-surfaces.md#pr2) — **open**. Do not trust a server's readOnlyHint as a silent pass.
+- [PR2](../plans/product-surfaces.md#pr2) — **closed**. Remote read-only annotations grant no host permission. Debug calls create ordinary generation-bound Work tasks. Checked a signed-in snapshot stand-in, stale approval, per-tool session grants and a stored completion receipt.
 - [PR3](../plans/product-surfaces.md#pr3) — **open**. Name every live route that leaves the machine.
 - [PR4](../plans/product-surfaces.md#pr4) — **closed**. The desktop collector and backend use the same title filter for URLs, hosts and absolute paths. Awareness Settings explains worker access.
 - [PR5](../plans/product-surfaces.md#pr5) — **closed**. Weather names its endpoints and supports optional rounding for home lookups.

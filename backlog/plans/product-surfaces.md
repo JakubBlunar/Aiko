@@ -1338,7 +1338,7 @@ match.
 
 ## PR2. Do not trust a server's readOnlyHint as a silent pass
 
-**Status: Open.**
+**Closed December 12, 2026.** Remote read-only annotations grant no host permission. Debug calls create ordinary generation-bound Work tasks. Checked a signed-in snapshot stand-in, stale approval, per-tool session grants and a stored completion receipt.
 
 **What exists.** Non-filesystem tools become `read` when the server sets
 `readOnlyHint`, else `unknown`. Reads run with no approval question.

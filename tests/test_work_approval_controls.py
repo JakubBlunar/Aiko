@@ -14,7 +14,8 @@ def test_work_approval_choices_and_session_revocation():
     descriptor = McpToolDescriptor("notes", "save_note", "Save note", {"type": "object"}, "write")
     manager = SimpleNamespace(
         list_available_tools=lambda: [descriptor],
-        call_tool=lambda *args: calls.append(args) or SimpleNamespace(isError=False, content=[]),
+        call_tool=lambda *args, **kw: calls.append((args, kw)) or SimpleNamespace(
+            isError=False, content=[]),
     )
     host = TaskOrchestrationMixin()
     host._settings = SimpleNamespace(agent=SimpleNamespace(task_approval_mode="ask"))
@@ -51,5 +52,61 @@ def test_work_approval_choices_and_session_revocation():
         tid = fixture.spawn(handler.name, args=args)
         assert fixture.store.get(tid).status == "awaiting_input"
         assert len(calls) == 3
+    finally:
+        fixture.close()
+
+
+def test_debug_snapshot_uses_host_classification_generation_and_work_history():
+    import asyncio
+    import json
+    from unittest.mock import AsyncMock
+
+    from app.mcp.client.manager import ExternalMcpManager
+    from app.mcp.server_tools.resource_file_tools import register
+
+    fake = SimpleNamespace
+    server = fake(id="browser", expose_tools=[], disabled_tools=[])
+    state = fake(server=server, generation="v1")
+    tool = fake(name="browser_snapshot", description="Snapshot", inputSchema={"type": "object"},
+                annotations=fake(readOnlyHint=True))
+    asyncio.run(ExternalMcpManager._refresh_tools(None, state, fake(
+        list_tools=AsyncMock(return_value=fake(tools=[tool])))))
+    assert state.tools[0].effect == "unknown"
+    calls = []
+
+    def dispatch(*args, generation):
+        calls.append(generation)
+        return fake(content=[], isError=False)
+
+    manager = fake(list_available_tools=lambda: state.tools, call_tool=dispatch)
+    fixture = _Fixture()
+    commands = {}
+
+    def capture(fn):
+        commands[fn.__name__] = fn
+        return fn
+
+    try:
+        fixture.session._external_mcp_manager = manager
+        fixture.orch.register_handler(McpToolHandler(
+            manager=manager, resolve_approval=lambda _: "ask"))
+        register(fake(tool=lambda: capture, resource=lambda _: capture), fixture.session)
+        call = commands["call_external_mcp_tool"]
+        assert "error" in json.loads(call("browser", tool.name, generation="old"))
+        task_id = json.loads(call("browser", tool.name))["task_id"]
+        fixture.orch.wait_for_task(task_id, timeout=2)
+        assert fixture.store.get(task_id).status == "awaiting_input"
+        assert not calls
+        state.tools = [McpToolDescriptor(
+            "browser", tool.name, "", tool.inputSchema, generation="v2")]
+        fixture.orch.answer(task_id, "approve")
+        fixture.orch.wait_for_task(task_id, timeout=2)
+        assert not calls and fixture.store.get(task_id).status == "failed"
+        task_id = json.loads(call("browser", tool.name))["task_id"]
+        fixture.orch.wait_for_task(task_id, timeout=2)
+        fixture.orch.answer(task_id, "approve")
+        fixture.orch.wait_for_task(task_id, timeout=2)
+        assert calls == ["v2"]
+        assert fixture.store.get(task_id).result["receipt"]["status"] == "acknowledged"
     finally:
         fixture.close()

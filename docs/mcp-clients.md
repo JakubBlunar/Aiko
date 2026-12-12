@@ -86,9 +86,7 @@ logs or making a remote call.
 - `get_browser_perception_state` and `preview_browser_perception`: inspect or
   preview perception without a production browser mutation.
 - `restart_external_mcp_server`: reconnect one server; this changes runtime state.
-- `call_external_mcp_tool`: direct debug invocation, outside task recording and
-  the normal workflow approval/reporting path. Use only for explicitly intended
-  operations; it is not the read-only status check.
+- `call_external_mcp_tool` submits a visible Work task and returns its ID. Work applies the same approval, configuration-generation check and result recording as a conversation-triggered operation.
 
 Session wiring lives in
 [`task_orchestration_mixin.py`](../app/core/session/task_orchestration_mixin.py)

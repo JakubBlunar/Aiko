@@ -394,8 +394,8 @@ class ExternalMcpManager:
                     description=str(tool.description or ""),
                     input_schema=schema,
                     generation=state.generation,
-                    effect=("read" if bool(getattr(getattr(tool, "annotations", None),
-                                                   "readOnlyHint", False)) else "unknown"),
+                    # Server annotations cannot grant permission. The host classifies
+                    # known operations in operation_contract.mcp_effect.
                 )
             )
         state.tools = descriptors

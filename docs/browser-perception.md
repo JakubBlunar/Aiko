@@ -199,7 +199,7 @@ Embedded MCP debug server (`app/mcp/server.py`):
 
 - `get_browser_perception_state()` — is it enabled, which server/adapter, how many pages remembered, last summary.
 - `preview_browser_perception(raw_text, args_json)` — run the full pipeline on a pasted snapshot (no live browser); returns the reshaped `{content, summary, element_count}` or `{parsed: false}` (adapter passthrough).
-- `call_external_mcp_tool("browser", "browser_snapshot", "{}")` — grab a live raw snapshot, then paste it into `preview_browser_perception` to confirm the adapter parses your real format.
+- `call_external_mcp_tool("browser", "browser_snapshot", "{}")` — request a snapshot through Work, approve the task and paste the resulting content into `preview_browser_perception` to confirm the adapter parses your real format.
 
 Logs (`tail_logs(module_contains="browser")`):
 

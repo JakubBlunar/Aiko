@@ -92,7 +92,8 @@ def test_mcp_approval_live_contract_and_uncertain_mutation():
         def list_available_tools(self):
             return [descriptor]
 
-        def call_tool(self, *_args):
+        def call_tool(self, *_args, generation):
+            assert generation == descriptor.generation
             self.calls += 1
             raise TimeoutError("unknown remote outcome")
 
@@ -128,7 +129,7 @@ def test_mcp_cancel_before_dispatch_and_nontext_is_partial():
     calls = []
     manager = SimpleNamespace(
         list_available_tools=lambda: [descriptor],
-        call_tool=lambda *args: (
+        call_tool=lambda *args, **_kw: (
             calls.append(args)
             or SimpleNamespace(
                 isError=False, content=[SimpleNamespace(text="text"), SimpleNamespace(data="image")]

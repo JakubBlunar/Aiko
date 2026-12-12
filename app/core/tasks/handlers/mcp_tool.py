@@ -102,6 +102,7 @@ class McpToolHandler:
     # ── lifecycle ────────────────────────────────────────────────────
 
     def start(self, args: dict[str, Any], emit: TaskEmitFn) -> TaskState:
+        prepared = None
         if self._resolve_approval is not None:
             prepared, error = gate.prepare(self._manager, args)
             if error:
@@ -111,7 +112,7 @@ class McpToolHandler:
                     and self._resolve_approval(prepared["approval_id"]) != "auto"):
                 emit(build_request(gate.capability(args), gate.action_preview(args)))
                 return {"args": args, "phase": "awaiting_approval", "contract": prepared}
-        return self._perform(args, emit)
+        return self._perform(args, emit, approved_contract=prepared)
 
     def _perform(self, args: dict[str, Any], emit: TaskEmitFn,
                  approved_contract: dict | None = None) -> TaskState:
@@ -146,7 +147,7 @@ class McpToolHandler:
                                     else self._middlewares)
         try:
             options = ({"generation": prepared["generation"]}
-                       if prepared and prepared.get("generation") else {})
+                       if prepared else {})
             result = self._manager.call_tool(server_id, tool_name, tool_args, **options)
         except Exception as exc:  # noqa: BLE001 - surface as a clean failure
             emit(TaskFailed(error=f"MCP call failed: {exc}"[:200], uncertain_effect=uncertain))
