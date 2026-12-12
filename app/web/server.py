@@ -42,6 +42,7 @@ from app.web.json_outbox import JsonOutbox
 from app.core.infra import crash_logging
 from app.core.session.live_session import LiveSession
 from app.core.infra.settings import (
+    settings_revision,
     OUTFIT_MODES,
     _parse_grounding_line_mode,
     persist_user_overrides,
@@ -1147,6 +1148,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
         try:
             await hub.send_json_text(ws, json.dumps({
                 "type": "hello", "epoch": epoch, "presence": hub.presence_state(),
+                "settings_revision": settings_revision(),
                 "turn_in_progress": bool(getattr(session, "_turn_in_progress", False)),
                 "client_id": client_id,
                 "session": session.session_key,

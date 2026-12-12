@@ -1954,6 +1954,15 @@ Some runtime state belongs in `user.json` because it's hyper-local and never app
 5. If it's a user-facing knob (i.e. someone might actually want to tune it without reading the source), add a row to the **Cheatsheet** at the top.
 6. Grep this file for the new field name to confirm it's there — the rule's validation step. If it's missing, the change is incomplete.
 
+## Settings revisions
+
+Each atomic write to `config/user.json` advances its `settings_revision`. Older files
+start at zero. The settings response and WebSocket hello report this number, including
+after a restart. One request can persist several sections and advance it more than once.
+The generic settings PATCH checks the entire request for unsupported keys before applying
+a setter and reports the offending path with HTTP 400. Search keys use the separate
+credentials control.
+
 ## Documents in Settings → Knowledge
 
 Choose a Markdown, text or PDF file (up to 16 MB) to preview its first chunk.

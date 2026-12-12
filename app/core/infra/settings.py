@@ -1189,6 +1189,24 @@ def read_user_overrides(*, path: Path | None = None) -> dict[str, Any]:
         return {}
 
 
+def settings_revision(*, path: Path | None = None) -> int:
+    """The last committed user configuration write. Legacy files start at zero."""
+    with _user_override_lock:
+        value = read_user_overrides(path=path).get("settings_revision")
+        return value if type(value) is int and value >= 0 else 0
+
+
+def _write_user_overrides(target: Path, contents: dict[str, Any]) -> None:
+    """Caller owns the write lock across its read, merge and atomic replacement."""
+    updated = {**contents, "settings_revision": settings_revision(path=target) + 1}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(target.suffix + ".tmp")
+    temporary.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8", newline="\n")
+    temporary.replace(target)
+    _config_cache.pop(str(target), None)
+
+
 def persist_user_overrides(
     patch: dict[str, Any], *, path: Path | None = None,
 ) -> None:
@@ -1219,18 +1237,7 @@ def _persist_user_overrides_locked(
     except Exception:
         existing = {}
     merged = _deep_merge(existing, patch)
-    # Atomic-ish write: stage to a sibling temp and rename so a crash
-    # mid-write can't truncate the live file. ``Path.replace`` is atomic
-    # on the same volume on Windows + POSIX.
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(
-        json.dumps(merged, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    tmp.replace(target)
-    # Drop the cache entry so the next ``_read_config`` re-reads from
-    # disk instead of returning the stale pre-patch dict.
-    _config_cache.pop(str(target), None)
+    _write_user_overrides(target, merged)
 
 
 def replace_user_override(keys: tuple[str, ...], value: Any, *, path: Path | None = None) -> None:
@@ -1249,12 +1256,7 @@ def replace_user_override(keys: tuple[str, ...], value: Any, *, path: Path | Non
             branch.pop(keys[-1], None)
         else:
             branch[keys[-1]] = deepcopy(value)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_suffix(target.suffix + ".tmp")
-        temporary.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
-                             encoding="utf-8", newline="\n")
-        temporary.replace(target)
-        _config_cache.pop(str(target), None)
+        _write_user_overrides(target, existing)
 
 
 def _normalize_tts_length_scale(value: Any) -> float:
@@ -2371,28 +2373,23 @@ def prune_user_override_keys(
     already ignores the retired keys.
     """
     target = path or USER_CONFIG_PATH
-    if not target.is_file():
-        return []
-    try:
-        existing = _read_config(target)
-    except Exception:
-        return []
-    removed = [key for key in keys if key in existing]
-    if not removed:
-        return []
-    pruned = {k: v for k, v in existing.items() if k not in removed}
-    try:
-        tmp = target.with_suffix(target.suffix + ".tmp")
-        tmp.write_text(
-            json.dumps(pruned, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        tmp.replace(target)
-        _config_cache.pop(str(target), None)
-    except Exception:
-        log.warning("pruning retired config keys failed", exc_info=True)
-        return []
-    return removed
+    with _user_override_lock:
+        if not target.is_file():
+            return []
+        try:
+            existing = _read_config(target)
+        except Exception:
+            return []
+        removed = [key for key in keys if key in existing]
+        if not removed:
+            return []
+        pruned = {k: v for k, v in existing.items() if k not in removed}
+        try:
+            _write_user_overrides(target, pruned)
+        except Exception:
+            log.warning("pruning retired config keys failed", exc_info=True)
+            return []
+        return removed
 
 
 def _migrate_legacy_llm_config(llm: LlmSettings, *, path: Path | None = None) -> None:
@@ -2434,41 +2431,36 @@ def _migrate_legacy_audio_keys(user_path: Path) -> None:
     upgraded users don't see them resurface in
     :func:`patch_user_overrides` round-trips.
     """
-    if not user_path.is_file():
-        return
-    try:
-        existing = _read_config(user_path)
-    except Exception:
-        return
-    audio_block = existing.get("audio")
-    if not isinstance(audio_block, dict):
-        return
-    stale_keys = (
-        "microphone_device",
-        "output_device",
-        "live_input_mode",
-        "live_ptt_type",
-        "live_ptt_key",
-        "live_ptt_mouse_button",
-        "live_ptt_toggle",
-    )
-    removed = [k for k in stale_keys if k in audio_block]
-    if not removed:
-        return
-    for key in removed:
-        audio_block.pop(key, None)
-    try:
-        tmp = user_path.with_suffix(user_path.suffix + ".tmp")
-        tmp.write_text(
-            json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
+    with _user_override_lock:
+        if not user_path.is_file():
+            return
+        try:
+            existing = deepcopy(_read_config(user_path))
+        except Exception:
+            return
+        audio_block = existing.get("audio")
+        if not isinstance(audio_block, dict):
+            return
+        stale_keys = (
+            "microphone_device",
+            "output_device",
+            "live_input_mode",
+            "live_ptt_type",
+            "live_ptt_key",
+            "live_ptt_mouse_button",
+            "live_ptt_toggle",
         )
-        tmp.replace(user_path)
-        _config_cache.pop(str(user_path), None)
-    except Exception:
-        # Migration is best-effort; the in-memory load below already
-        # ignores these keys, so a write failure is non-fatal.
-        return
+        removed = [k for k in stale_keys if k in audio_block]
+        if not removed:
+            return
+        for key in removed:
+            audio_block.pop(key, None)
+        try:
+            _write_user_overrides(user_path, existing)
+        except Exception:
+            # Migration is best-effort; the in-memory load below already
+            # ignores these keys, so a write failure is non-fatal.
+            return
 
 
 def load_settings(config_path: Path | None = None, *, read_only: bool = False) -> AppSettings:

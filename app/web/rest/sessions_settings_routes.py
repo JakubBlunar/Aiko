@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 from app.core.infra import crash_logging
 from app.core.infra.settings import _norm_api_style, _parse_grounding_line_mode
-from app.core.infra.settings import LlmProvider, persist_user_overrides
+from app.core.infra.settings import LlmProvider, persist_user_overrides, settings_revision
 from app.core.session.lifecycle_mixin import DisplayNameAlreadySet
 from app.llm.factory import build_probe_client
 from app.llm.probe_errors import classify_probe_error
@@ -218,6 +218,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     def get_settings() -> JSONResponse:
         s = session.settings
         return JSONResponse({
+            "settings_revision": settings_revision(),
             "memory": {"enabled": bool(getattr(getattr(s, "memory", None), "enabled", True))},
             "chat": {
                 "model": session.effective_chat_model,
@@ -460,7 +461,17 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
 
     @app.patch("/api/settings")
     async def patch_settings(payload: dict[str, Any]) -> JSONResponse:
-        # Accepts a partial settings doc and applies only the keys present.
+        from app.web.rest.settings_patch import validate_settings_patch
+
+        validate_settings_patch(payload)
+        if "provider" in payload.get("tts", {}):
+            from app.tts import registry
+
+            provider = str(payload["tts"]["provider"] or registry.DEFAULT_PROVIDER).strip().lower()
+            if provider != session.tts_provider:
+                usable, reason = registry.availability(provider)
+                if not usable:
+                    raise HTTPException(400, f"TTS provider unavailable: {reason}")
         if "memory" in payload:
             memory = payload["memory"]
             if not isinstance(memory, dict) or type(memory.get("enabled")) is not bool:
@@ -473,10 +484,6 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             _broadcast_context_window()
         search_patch = payload.get("search") or {}
         if search_patch:
-            # Safety net: never accept the search API key through the
-            # generic PATCH. ``PUT /api/settings/search-credentials`` is
-            # the dedicated write-only path.
-            search_patch.pop("api_key", None)
             try:
                 snapshot = session.reconfigure_search(search_patch)
                 hub.broadcast({
@@ -536,21 +543,23 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             session.set_backchannel_audio_enabled(
                 bool(audio["backchannel_audio_enabled"]),
             )
+        agent_changes = {}
         proactive = payload.get("proactive") or {}
         if "silence_seconds" in proactive:
             try:
                 value = max(10.0, float(proactive["silence_seconds"]))
             except (TypeError, ValueError):
                 value = 45.0
-            session.settings.agent.proactive_silence_seconds = value
+            agent_changes["proactive_silence_seconds"] = value
         if "cooldown_seconds" in proactive:
             try:
                 value = max(30.0, float(proactive["cooldown_seconds"]))
             except (TypeError, ValueError):
                 value = 120.0
             session.set_proactive_runtime(cooldown_seconds=value)
+            agent_changes["proactive_cooldown_seconds"] = value
         if "typed_enabled" in proactive:
-            session.settings.agent.proactive_typed_enabled = bool(
+            agent_changes["proactive_typed_enabled"] = bool(
                 proactive["typed_enabled"]
             )
         if "silence_seconds_typed" in proactive:
@@ -558,15 +567,16 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 value = max(60.0, float(proactive["silence_seconds_typed"]))
             except (TypeError, ValueError):
                 value = 240.0
-            session.settings.agent.proactive_silence_seconds_typed = value
+            agent_changes["proactive_silence_seconds_typed"] = value
         if "cooldown_seconds_typed" in proactive:
             try:
                 value = max(120.0, float(proactive["cooldown_seconds_typed"]))
             except (TypeError, ValueError):
                 value = 600.0
             session.set_proactive_runtime(cooldown_seconds_typed=value)
+            agent_changes["proactive_cooldown_seconds_typed"] = value
         if "typed_when_away" in proactive:
-            session.settings.agent.proactive_typed_when_away = bool(
+            agent_changes["proactive_typed_when_away"] = bool(
                 proactive["typed_when_away"]
             )
         activity = payload.get("activity") or {}
@@ -603,17 +613,14 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 persist_activity["memory"]["activity_keep_days"] = keep
             persist_activity = {k: v for k, v in persist_activity.items() if v}
             if persist_activity:
-                try:
-                    persist_user_overrides(persist_activity)
-                except Exception:
-                    log.debug("persist activity overrides failed", exc_info=True)
+                persist_user_overrides(persist_activity)
         shared_moments_cfg = payload.get("shared_moments") or {}
         if "enabled" in shared_moments_cfg:
-            session.settings.agent.shared_moments_enabled = bool(
+            agent_changes["shared_moments_enabled"] = bool(
                 shared_moments_cfg["enabled"]
             )
         if "llm_enabled" in shared_moments_cfg:
-            session.settings.agent.shared_moments_llm_enabled = bool(
+            agent_changes["shared_moments_llm_enabled"] = bool(
                 shared_moments_cfg["llm_enabled"]
             )
         if "min_turn_gap" in shared_moments_cfg:
@@ -622,6 +629,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             except (TypeError, ValueError):
                 value = 5
             session.set_shared_moments_runtime(min_turn_gap=value)
+            agent_changes["shared_moments_min_turn_gap"] = value
         if "cooldown_seconds" in shared_moments_cfg:
             try:
                 value = max(
@@ -630,16 +638,21 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             except (TypeError, ValueError):
                 value = 300.0
             session.set_shared_moments_runtime(cooldown_seconds=value)
+            agent_changes["shared_moments_cooldown_seconds"] = value
         anniversary_cfg = payload.get("anniversary") or {}
         if "surfacing_enabled" in anniversary_cfg:
-            session.settings.agent.anniversary_surfacing_enabled = bool(
+            agent_changes["anniversary_surfacing_enabled"] = bool(
                 anniversary_cfg["surfacing_enabled"]
             )
         axes_cfg = payload.get("relationship_axes") or {}
         if "enabled" in axes_cfg:
-            session.settings.agent.relationship_axes_enabled = bool(
+            agent_changes["relationship_axes_enabled"] = bool(
                 axes_cfg["enabled"]
             )
+        if agent_changes:
+            persist_user_overrides({"agent": agent_changes})
+            for key, value in agent_changes.items():
+                setattr(session.settings.agent, key, value)
         tools = payload.get("tools") or {}
         if tools:
             tcfg = session.settings.tools
@@ -694,6 +707,9 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                     )
                 except (TypeError, ValueError):
                     pass
+            persist_user_overrides({
+                "endpointing": {key: getattr(ecfg, key) for key in endpointing_cfg},
+            })
         logging_cfg = payload.get("logging") or {}
         if logging_cfg:
             # Only the UI-bridge knobs are mutable at runtime; the file
@@ -706,7 +722,6 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 private = logging_cfg["private_text_enabled"]
                 if not isinstance(private, bool):
                     raise HTTPException(400, "private_text_enabled must be a boolean")
-                persist_user_overrides({"logging": {"private_text_enabled": private}})
                 lcfg.private_text_enabled = private
                 crash_logging.private_text_enabled = private
                 changed = True
@@ -740,6 +755,9 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 except (TypeError, ValueError):
                     pass
             if changed:
+                persist_user_overrides({
+                    "logging": {key: getattr(lcfg, key) for key in logging_cfg},
+                })
                 hub.broadcast({
                     "type": "logging_settings_changed",
                     "logging": {
@@ -866,10 +884,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 )
             )
             if persist_patch:
-                try:
-                    persist_user_overrides(persist_patch)
-                except Exception:
-                    log.debug("persist companion overrides failed", exc_info=True)
+                persist_user_overrides(persist_patch)
             if persist_patch or live_only:
                 # Broadcast so other windows (notably the persona overlay,
                 # which reads the touch-banner flags) reconcile live.

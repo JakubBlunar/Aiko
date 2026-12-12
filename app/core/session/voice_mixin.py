@@ -143,14 +143,16 @@ class VoiceMixin:
         return float(self._vad_level_threshold)
 
     def set_vad_level_threshold(self, value: float) -> None:
-        self._vad_level_threshold = float(value)
+        persist_user_overrides({"audio": {"vad_level_threshold": float(value)}})
+        self._settings.audio.vad_level_threshold = self._vad_level_threshold = float(value)
 
     @property
     def vad_silence_seconds(self) -> float:
         return float(self._vad_silence_seconds)
 
     def set_vad_silence_seconds(self, value: float) -> None:
-        self._vad_silence_seconds = float(value)
+        persist_user_overrides({"audio": {"vad_silence_seconds": float(value)}})
+        self._settings.audio.vad_silence_seconds = self._vad_silence_seconds = float(value)
 
     @property
     def stt_model(self) -> str:

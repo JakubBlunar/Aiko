@@ -461,6 +461,7 @@ export interface ReminderHistoryEntry extends Reminder {
 }
 
 export interface AssistantSettings {
+  settings_revision?: number;
   memory?: { enabled: boolean };
   search?: {
     provider: string;
@@ -2536,6 +2537,7 @@ export type WsServerEvent =
   | { type: "plugins_updated"; plugin_id: string }
   | {
       type: "hello";
+      settings_revision?: number;
       presence?: UserPresence;
       turn_in_progress?: boolean;
       epoch?: number;

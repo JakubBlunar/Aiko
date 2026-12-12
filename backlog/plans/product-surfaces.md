@@ -724,7 +724,7 @@ cancellation between calls.
 
 ## AR5. A settings revision, and a patch that rejects keys it did not apply
 
-**Status: Open.**
+**Closed December 12, 2026.** All user override writes advance a persisted revision, including atomic replacements and migrations. GET settings and socket hello return it. PATCH checks unsupported fields up front and reports HTTP 400 before applying a mixed request. Isolated concurrent writes, reloads and normal REST and socket paths passed.
 
 **What exists.** `user.json` is a deep-merge over defaults, written by atomic
 replace. There is no schema version. Unknown keys are dropped at parse and

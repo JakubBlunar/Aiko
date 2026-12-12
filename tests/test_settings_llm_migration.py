@@ -258,7 +258,7 @@ class PersistAndPruneTests(unittest.TestCase):
             "chat_llm", "ollama", path=self.user_json,
         )
         self.assertEqual(removed, ["ollama"])
-        self.assertEqual(self._read(), {"voice": {}})
+        self.assertEqual(self._read(), {"settings_revision": 1, "voice": {}})
 
     def test_prune_missing_file_is_harmless(self) -> None:
         self.assertEqual(

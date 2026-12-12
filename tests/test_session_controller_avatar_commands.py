@@ -726,13 +726,13 @@ class UpdateAvatarSettingsPersistenceTests(unittest.TestCase):
         controller.update_avatar_settings(scale_multiplier=1.75)
         self.assertTrue(self.user_json.exists())
         body = json.loads(self.user_json.read_text(encoding="utf-8"))
-        self.assertEqual(body, {"avatar": {"scale_multiplier": 1.75}})
+        self.assertEqual(body, {"settings_revision": 1, "avatar": {"scale_multiplier": 1.75}})
 
     def test_outfit_change_writes_to_user_json(self) -> None:
         controller = _make_controller(_make_avatar())
         controller.update_avatar_settings(auto_outfit="pajamas")
         body = json.loads(self.user_json.read_text(encoding="utf-8"))
-        self.assertEqual(body, {"avatar": {"auto_outfit": "pajamas"}})
+        self.assertEqual(body, {"settings_revision": 1, "avatar": {"auto_outfit": "pajamas"}})
 
     def test_combined_patch_writes_both_keys(self) -> None:
         controller = _make_controller(_make_avatar())
@@ -740,7 +740,7 @@ class UpdateAvatarSettingsPersistenceTests(unittest.TestCase):
         body = json.loads(self.user_json.read_text(encoding="utf-8"))
         self.assertEqual(
             body,
-            {"avatar": {"scale_multiplier": 2.0, "auto_outfit": "day"}},
+            {"settings_revision": 1, "avatar": {"scale_multiplier": 2.0, "auto_outfit": "day"}},
         )
 
     def test_expressiveness_round_trip_and_clamp(self) -> None:
@@ -760,7 +760,7 @@ class UpdateAvatarSettingsPersistenceTests(unittest.TestCase):
         self.assertEqual(snap["expressiveness"], 0.4)
         self.assertEqual(controller._settings.avatar.expressiveness, 0.4)
         body = json.loads(self.user_json.read_text(encoding="utf-8"))
-        self.assertEqual(body, {"avatar": {"expressiveness": 0.4}})
+        self.assertEqual(body, {"settings_revision": 1, "avatar": {"expressiveness": 0.4}})
         self.assertEqual(len(captured), 1)
         # Out-of-range values clamp to the [0, 1.5] band rather than
         # raising — matches the loader's tolerant clamp policy.

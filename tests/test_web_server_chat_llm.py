@@ -229,17 +229,15 @@ class SearchCredentialsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         session.reconfigure_search.assert_not_called()
 
-    def test_patch_search_strips_api_key(self) -> None:
+    def test_patch_search_rejects_api_key(self) -> None:
         client, session, _settings = _build_client()
         session.reconfigure_search.return_value = {"provider": "langsearch"}
-        client.patch(
-            "/api/settings",
-            json={"search": {"provider": "langsearch", "api_key": "leak"}},
+        response = client.patch(
+            "/api/settings", json={"search": {"provider": "langsearch", "api_key": "leak"}},
         )
-        session.reconfigure_search.assert_called_once()
-        called = session.reconfigure_search.call_args[0][0]
-        self.assertNotIn("api_key", called)
-        self.assertEqual(called["provider"], "langsearch")
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("leak", response.text)
+        session.reconfigure_search.assert_not_called()
 
 
 class RetiredEndpointTests(unittest.TestCase):
@@ -252,13 +250,13 @@ class RetiredEndpointTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 405)
 
-    def test_patch_settings_ignores_a_chat_llm_payload(self) -> None:
+    def test_patch_settings_rejects_a_chat_llm_payload(self) -> None:
         client, session, _settings = _build_client()
         response = client.patch(
             "/api/settings",
             json={"chat_llm": {"model": "gpt-4o-mini", "api_key": "leak"}},
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 400)
         session.update_route.assert_not_called()
 
 

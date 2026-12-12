@@ -48,7 +48,7 @@ from app.core.concepts.gate_tuning import (
 )
 from app.core.infra.settings import (
     USER_CONFIG_PATH,
-    persist_user_overrides,
+    replace_user_override,
     read_user_overrides,
 )
 
@@ -470,24 +470,11 @@ def _remove_memory_override(
     block = overrides.get("memory") if isinstance(overrides, dict) else None
     if not isinstance(block, dict) or setting not in block:
         return False
-    remaining = {k: v for k, v in block.items() if k != setting}
     try:
-        raw = json.loads(target.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict):
-            return False
-        raw["memory"] = remaining
-        _atomic_write(
-            target, json.dumps(raw, ensure_ascii=False, indent=2) + "\n"
-        )
+        replace_user_override(("memory", setting), None, path=target)
     except Exception:
         log.warning("could not remove %s from user.json", setting, exc_info=True)
         return False
-    # persist_user_overrides owns the read cache for this path; a no-op merge
-    # is the cheapest way to invalidate it without reaching into privates.
-    try:
-        persist_user_overrides({"memory": remaining}, path=target)
-    except Exception:
-        pass
     return True
 
 

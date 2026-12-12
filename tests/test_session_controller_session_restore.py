@@ -318,7 +318,7 @@ class SwitchSessionPersistenceTests(unittest.TestCase):
         controller._clear_merge_buffer = MagicMock()
         controller.switch_session("abc123")
         body = json.loads(self.user_json.read_text(encoding="utf-8"))
-        self.assertEqual(body, {"session": {"last_active_id": "abc123"}})
+        self.assertEqual(body, {"settings_revision": 1, "session": {"last_active_id": "abc123"}})
         self.assertEqual(controller._session_id, "abc123")
 
     def test_switch_preserves_unrelated_keys(self) -> None:

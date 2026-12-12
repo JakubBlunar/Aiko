@@ -30,7 +30,9 @@ class PersistUserOverridesTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
         persist_user_overrides({"avatar": {"scale_multiplier": 1.6}}, path=self.path)
         self.assertTrue(self.path.exists())
-        self.assertEqual(self._read(), {"avatar": {"scale_multiplier": 1.6}})
+        self.assertEqual(
+            self._read(), {"settings_revision": 1, "avatar": {"scale_multiplier": 1.6}},
+        )
 
     def test_deep_merges_into_existing_unrelated_keys(self) -> None:
         # Pretend the user already has a tts override saved.
@@ -42,6 +44,7 @@ class PersistUserOverridesTests(unittest.TestCase):
         self.assertEqual(
             self._read(),
             {
+                "settings_revision": 1,
                 "tts": {"voice": "aiko1.safetensors"},
                 "avatar": {"scale_multiplier": 2.5},
             },
@@ -57,7 +60,7 @@ class PersistUserOverridesTests(unittest.TestCase):
         persist_user_overrides({"avatar": {"scale_multiplier": 0.8}}, path=self.path)
         self.assertEqual(
             self._read(),
-            {"avatar": {"auto_outfit": "day", "scale_multiplier": 0.8}},
+            {"settings_revision": 1, "avatar": {"auto_outfit": "day", "scale_multiplier": 0.8}},
         )
 
     def test_overwrites_scalar_in_same_key(self) -> None:
@@ -66,7 +69,9 @@ class PersistUserOverridesTests(unittest.TestCase):
             encoding="utf-8",
         )
         persist_user_overrides({"avatar": {"scale_multiplier": 1.75}}, path=self.path)
-        self.assertEqual(self._read(), {"avatar": {"scale_multiplier": 1.75}})
+        self.assertEqual(
+            self._read(), {"settings_revision": 1, "avatar": {"scale_multiplier": 1.75}},
+        )
 
     def test_empty_or_invalid_patch_is_noop(self) -> None:
         self.assertFalse(self.path.exists())
