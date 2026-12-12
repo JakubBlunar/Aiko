@@ -15,6 +15,10 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
+- [20-item overnight plan for Aiko, 13 December](plans/aiko-overnight-2026-12-13.md).
+  Four groups cover relationship learning, timing and boundaries, reasoning,
+  and shared creative work.
+
 - [Product surfaces and the path around them, 11 December](plans/product-surfaces.md).
   First pass: chat, library, trust, boot/turn path (UX/SF/AR). Second pass:
   work, shell, egress, world/together (WK/SH/PR/WD). TTS engines and the
