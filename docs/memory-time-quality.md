@@ -150,6 +150,14 @@ source-faithful wording and abstention are part of the model contract.
 
 `event_time_evidence` names a newly offered owner's message and its literal time
 phrase. The server resolves that phrase against the original message timestamp.
+For a directly reported personal deadline, the extractor can reconstruct a
+missing timing citation from one cited sentence. The owner, task and full
+calendar date must agree with the proposed memory and the day must be after
+the source day. This can correct an erroneous past-event classification.
+The normal day-precision rule applies. End of day is an internal expiry
+anchor and does not mean the user gave a specific hour. Partial dates,
+questions, conflicting timing receipts and conditional clauses do not
+qualify for this repair.
 The model's proposed clock never supplies missing precision. Day-only timing
 retains day precision in storage and rendering; unknown occurrence time stays
 unknown. Recording age is labelled as recording age rather than event age.

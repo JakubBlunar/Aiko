@@ -174,6 +174,56 @@ def refusal(content, quotes, basis):
     return None
 
 
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+          r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_DUE_DAY = re.compile(
+    r"(?P<item>[\w'-]+(?: [\w'-]+){0,5}?) "
+    r"(?:deadline is|has a deadline of|is due(?: on)?) "
+    r"(?P<day>\d{4}-\d\d-\d\d|" + _MONTH + r" \d{1,2},? \d{4}|\d{1,2} "
+    + _MONTH + r" \d{4})[.!]?",
+    re.I,
+)
+
+
+def cited_due_day(candidate, rows, session_key, user_name):
+    """Recover a missing timing receipt only for a matching, explicit due day."""
+    from app.core.memory.promise_evidence import source_clause, supported_deadline
+
+    evidence = candidate.get("evidence")
+    if (not user_name or candidate.get("kind") not in ("fact", "event")
+            or candidate.get("basis", "reported") != "reported"
+            or not isinstance(evidence, list) or len(evidence) != 1
+            or not isinstance(evidence[0], dict)):
+        return candidate
+    content = str(candidate.get("content") or "").strip().replace("’", "'")
+    prefix = user_name.replace("’", "'") + "'s "
+    if not content.casefold().startswith(prefix.casefold()):
+        return candidate
+    claim = _DUE_DAY.fullmatch(content[len(prefix):])
+    if not claim or re.search(r"\b(?:if|unless|maybe|possibly|tentative|proposed|"
+                              r"provisional|hypothetical)\b", claim["item"], re.I):
+        return candidate
+    item = evidence[0]
+    quote = item.get("quote")
+    row = next((r for r in rows if r.session_id == session_key and r.role == "user"
+                and r.id == item.get("message_id")), None)
+    if not row or not isinstance(quote, str) or not quote:
+        return candidate
+    clause = source_clause(quote, row.content)
+    source = _DUE_DAY.fullmatch(clause[3:]) if clause.lower().startswith("my ") else None
+    if (not source or source["item"].casefold() != claim["item"].casefold()
+            or source["day"].lower() != claim["day"].lower() or source["day"] not in quote):
+        return candidate
+    timing = {"message_id": row.id, "quote": source["day"]}
+    if candidate.get("event_time_evidence") not in (None, timing):
+        return candidate
+    anchor = timephrase.parse_iso(getattr(row, "created_at", None))
+    when, precision = supported_deadline(source["day"], row.content, anchor)
+    if (not when or precision != "day" or when.date() <= anchor.astimezone().date()):
+        return candidate
+    return {**candidate, "temporal_type": "future_plan", "event_time_evidence": timing}
+
+
 def event_support(candidate, sources):
     """Unknown event time stays unknown; precision comes from a literal phrase."""
     from app.core.memory.promise_evidence import supported_deadline

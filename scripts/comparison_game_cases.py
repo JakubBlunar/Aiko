@@ -51,7 +51,10 @@ def comparison_matches(case, result):
         return not result["stored"]
     if case == "deadline":
         return ("portfolio" in stored and "10" in stored and "lighthouse" not in stored
-                and "exam" not in stored)
+                and "exam" not in stored and any(
+                    row["temporal_type"] == "future_plan"
+                    and str(row["event_time"]).startswith("2026-12-10")
+                    for row in result["stored"]))
     if case == "literal":
         return ("kettle" in stored and "copper" in stored and "tax return" not in stored
                 and "grant application" not in stored)

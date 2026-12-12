@@ -69,6 +69,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     context_rows = tuple(context_rows)
     pair = None
     if writer == "extractor":
+        from app.core.memory.claim_fidelity import cited_due_day
         from app.core.memory.request_wording import cited_change, original_change_wording
 
         quote = original_change_wording(candidate, rows, session_key)
@@ -81,6 +82,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             candidate = {**candidate, "content": f"{qualifier}, {user_name} revised the request: "
                          + later.content, "evidence": [
                              {"message_id": row.id, "quote": row.content} for row in pair]}
+        candidate = cited_due_day(candidate, rows, session_key, user_name)
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,
                              lookup_turn=lookup_turn)

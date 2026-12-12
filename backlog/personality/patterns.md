@@ -948,6 +948,12 @@ and a real purchase after an explicit exit in the controls. Tests cover a
 split extractor window and scope changes. Later free recall, entirely new
 unmarked meanings and independent concept extraction still need observation.
 
+The deadline control exposed a separate timing error at seed 83. The
+worker called December 10 a past event on November 22. Seeds 71 and 83
+both stored the cited future day after the [timing check](../../docs/memory-time-quality.md),
+despite different proposed types. The control checks the stored type and
+date alongside the independent fact.
+
 “My inbox is a kitchen with every burner going.” Aiko might ask
 which pot can simmer while the user handles the one boiling over. “The soup
 is the grant application” gives her a temporary shared way to reason about
