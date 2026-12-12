@@ -313,6 +313,8 @@ choice, a reason such as “so we could rehearse” can explain the booking.
 A suggestion elsewhere in the same remark can still be considered on its own.
 
 For possession questions, the current-reply guidance
+can identify the last named handoff and ask which item came back when a
+later return leaves both the person and the item unspecified. It
 can focus on the moment the user asked about. A small check can answer
 possession questions when all the reported actions refer to one object and
 one occasion. It can use up to three consecutive recent user messages

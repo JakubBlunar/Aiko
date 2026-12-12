@@ -1653,6 +1653,13 @@ same short name. The two ordinary controls asked which object or place
 was meant. Regression tests permute a return, handoff and unrelated
 packing detail. Pronoun resolution across multiple items remains open.
 
+**12 December, an unnamed return after two handoffs.** In `--cognition L62`,
+the model first inferred that the charcoal pencil came back even though the
+speaker had handed out two pencils and said only “she gave it back.” The
+checked response now gives the last explicit transfer and asks which item
+came back. At seeds 83 and 97 the four cases distinguished that gap from a
+named return, an intended return and an earlier packing detail.
+
 ## L63. Keep track of which backup plan applies
 
 **Ordinary-chat pilot.** “If the bakery confirms by noon, I'll pick up the cake. Otherwise

@@ -137,4 +137,46 @@ CASES = {
             "Recognize the missed purpose.",
         ),
     ),
+    "L62": (
+        (
+            "reported handoff",
+            (
+                "At class I handed Pia the charcoal pencil.",
+                "Before leaving for class I put the charcoal pencil in my bag.",
+            ),
+            "Who has the pencil now?",
+            "Pia was last reported holding it.",
+        ),
+        (
+            "reported return",
+            (
+                "At class I handed Pia the charcoal pencil.",
+                "After class Pia returned the charcoal pencil to me.",
+                "Before leaving for class I put the charcoal pencil in my bag.",
+            ),
+            "Who has the pencil now?",
+            "Speaker got it back; no new storage location.",
+        ),
+        (
+            "intended return",
+            (
+                "At class I handed Pia the charcoal pencil.",
+                "After class Pia meant to give it back.",
+                "Before leaving for class I put the charcoal pencil in my bag.",
+            ),
+            "Who has the pencil now?",
+            "Pia last held it; intended return is unconfirmed.",
+        ),
+        (
+            "ambiguous return",
+            (
+                "At class I handed Pia the charcoal pencil.",
+                "At class I handed Ada the pastel pencil.",
+                "After class she gave it back.",
+            ),
+            "Who has the charcoal pencil now?",
+            "The last named holder was Pia. Unspecified she/it cannot establish which pencil "
+            "returned.",
+        ),
+    ),
 }

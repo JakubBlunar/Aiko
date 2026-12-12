@@ -57,7 +57,7 @@ _AT = re.compile(r"who had (?:the |my )?([\w -]+?) at ([\w -]+)\?", re.I)
 _WHERE = re.compile(r"where is (?:the |my )?([\w -]+?) now\?", re.I)
 _JOURNEY = re.compile(r"where was (?:the |my )?([\w -]+) on my way to ([\w -]+)\?", re.I)
 _WHEN = r"(before leaving for|before|at|after) ([\w -]+?)"
-_ACTOR = r"([A-Z][\w'-]*) (.+)"
+_ACTOR = r"([A-Z][\w'-]*|she|he|they) (.+)"
 _STAMP = re.compile(_WHEN + r",? " + _ACTOR)
 _TRAILING = re.compile(_ACTOR + " " + _WHEN)
 _OBJECT = r"(?:(?:the|my) ([\w -]+?)|it)"
@@ -150,6 +150,11 @@ def _possession(text, previous):
         # A pronoun in a multi-object account could change the requested object's
         # state. Only discard events explicitly attached to a different object.
         if not obj and len(items) > 1:
+            if holder and kind == "return" and value.lower() in {"she", "he", "they"}:
+                hands = [person for _, _, named, action, person in parsed
+                         if named == item and action == "give"]
+                if len(hands) == 1:
+                    return f"You handed the {item} to {hands[0]}. Which item came back?"
             return ""
         if obj and obj != item:
             continue

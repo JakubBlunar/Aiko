@@ -133,3 +133,11 @@ def test_forgotten_order_explained_only_for_matching_handoffs():
     assert not check_timeline("Who last had the folder?", account.replace("which lesson",
                                                                           "which concert")).reply
     assert not check_timeline(account + " Later I took it home. Who has the folder now?").reply
+
+
+def test_ambiguous_return_cannot_resolve_a_named_items_holder():
+
+    history = ("After rehearsal they gave it back.", "At rehearsal I handed Ren the chalk.",
+               "At rehearsal I handed Jo the ruler.")
+    reply = check_timeline("Who has the ruler now?", history).reply
+    assert reply == "You handed the ruler to Jo. Which item came back?"
