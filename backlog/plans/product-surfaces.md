@@ -1100,6 +1100,12 @@ chat.
 
 **Closed December 12, 2026.** Mobile chat and setup follow the visual viewport, reserve safe areas and scroll long onboarding cards.
 
+**December 13 follow-up.** With a simulated 34 px bottom inset and a
+375 × 366 visible area, the keyboard gap fell from 50 px to zero and
+the transcript grew from 145 to 203 px in Chromium and WebKit. Checked
+multiline drafts, a panned viewport, keyboard dismissal, a 320 px phone
+and zero inset. The software keyboard on a physical phone remains unverified.
+
 **What exists.** `viewport-fit=cover` draws under the notch and home
 indicator. The app is `height: 100%` with no `visualViewport` listener and
 no `interactive-widget`. The only `env(safe-area-inset-bottom)` in the

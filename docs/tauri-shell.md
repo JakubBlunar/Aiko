@@ -68,6 +68,10 @@ its existing WebSocket client.
 
 Phone chat and first-run setup fit the visible viewport when the keyboard opens.
 The header and composer reserve the device safe areas, and long setup cards scroll.
+When the visual viewport is at least 100 CSS pixels shorter than the phone layout
+at normal zoom, chat drops the bottom safe area and the gap below the controls.
+The transcript also releases its trailing spacer. Both return when the keyboard
+closes, even if the input stays focused. Setup keeps its own padding.
 
 ## Dev loop
 

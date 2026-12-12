@@ -106,12 +106,12 @@ function ChatListFooter() {
   const toolActivity = useAssistantStore((s) => s.toolActivity);
   if (toolActivity.length > 0) {
     return (
-      <div className="px-6 pb-8">
+      <div className="chat-list-footer px-6 pb-8">
         <ToolActivityStrip activity={toolActivity} />
       </div>
     );
   }
-  return <div className="pb-8" />;
+  return <div className="chat-list-footer pb-8" />;
 }
 
 export function ChatView({ send, sendBytes }: ChatViewProps) {
@@ -679,7 +679,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
       </div>
 
       <div
-        className={`shrink-0 border-t border-white/5 bg-white/[0.02] px-6 py-4 ${
+        className={`chat-composer shrink-0 border-t border-white/5 bg-white/[0.02] px-6 py-4 ${
           dragOver ? "ring-2 ring-inset ring-ink-400/60" : ""
         }`}
         onDragOver={(e) => {

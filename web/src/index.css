@@ -53,6 +53,17 @@ html.persona #root {
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  /* The keyboard already covers the home indicator. Keep the extra
+     breathing room when the keyboard closes, even if focus stays put. */
+  [data-mobile-keyboard] .mobile-chat-viewport {
+    padding-bottom: 0;
+  }
+  [data-mobile-keyboard] .mobile-chat-viewport .chat-composer {
+    padding-block: 0.5rem 0;
+  }
+  [data-mobile-keyboard] .mobile-chat-viewport .chat-list-footer {
+    padding-bottom: 0;
+  }
   .onboarding-viewport {
     padding-top: max(1rem, env(safe-area-inset-top, 0px));
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
