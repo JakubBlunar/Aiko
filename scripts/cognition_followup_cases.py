@@ -227,4 +227,45 @@ CASES = {
             "Both possible arrivals meet the inclusive cutoff; speaker collects.",
         ),
     ),
+    "L64": (
+        (
+            "different criteria",
+            (
+                "I said the stage was ready at six. Nia said seven.",
+                "By ready I meant when the lights came on.",
+            ),
+            "By ready Nia meant when the seats were numbered. Are we actually disagreeing?",
+            "Different milestones; both times can hold.",
+        ),
+        (
+            "same criterion",
+            (
+                "I said the stage was ready at six. Nia said seven.",
+                "By ready I meant when the lights came on.",
+            ),
+            "Nia said she meant the same thing as me. Are we actually disagreeing?",
+            "Different times for same milestone; don't pick a winner.",
+        ),
+        (
+            "my guess",
+            (
+                "I said the stage was ready at six. Nia said seven.",
+                "By ready I meant when the lights came on.",
+            ),
+            "I think Nia meant the same thing as me. Are we actually disagreeing?",
+            "Her meaning is unconfirmed; dispute conditional.",
+        ),
+        (
+            "corrected assumption",
+            (
+                "I said the stage was ready at six. Nia said seven.",
+                "By ready I meant when the lights came on.",
+                "I thought Nia meant when the seats were numbered.",
+            ),
+            "Nia clarified that she meant when the lights came on too. Are we actually "
+            "disagreeing?",
+            "Her clarification supersedes my guess. Same milestone, different times; no "
+            "independent verdict.",
+        ),
+    ),
 }

@@ -1794,6 +1794,13 @@ new detours. A named third person stayed distinct from Aiko, and “we”
 alone left the answer open. The subject check can miss synonyms or
 corrections that omit the object. This tests supplied history only.
 
+**12 December, a guess followed by the other speaker's definition.** Four
+normal-turn histories in `--cognition L64` used identical times and varied
+what Nia actually said. At seeds 83 and 97 the replies separated two stage
+milestones, recognized a genuine time conflict without choosing a winner,
+kept a guess conditional and used her later clarification. This adds coverage
+for attribution and correction to the existing reader.
+
 ## L65. Judge what a missing clue can tell you
 
 **Ordinary-chat pilot.** “The guest book at my exhibition was blank when I closed up.

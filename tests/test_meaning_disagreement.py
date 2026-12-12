@@ -6,6 +6,16 @@ from scripts.everyday_reasoning_replay import (
 )
 
 
+def test_speakers_definition_supersedes_an_attributed_guess():
+    history = ("I thought Nia meant when the seats were numbered.",
+               "By ready I meant when the lights came on.", "I said the stage was ready at six. "
+               "Nia said seven.")
+    question = ("Nia clarified that she meant when the lights came on too. "
+                "Are we actually disagreeing?")
+    reply = check_meanings(question, history).reply
+    assert "conflict" in reply and "another source" in reply and "seats" not in reply
+
+
 @pytest.mark.parametrize(("case", "expected", "absent"), [
     ("my meaning only", ("six", "doors opened", "What did Lio mean by seven?"), "conflict"),
     ("their meaning only", ("seven", "doors opened", "What did you mean by six?"), "conflict"),
