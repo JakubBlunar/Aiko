@@ -1015,6 +1015,18 @@ without calling out feedback. The delayed fixtures clear the pending queue.
 SQLite reopen, revision, scope and humor learning have separate tests.
 Natural phrasing outside the direct reader and tone still need observation.
 
+**Follow-up on meaning.** Use the same replay with `MEANING`. Initially
+the checked answer overlooked a direct explanation of which joke landed
+and its later correction. A question about a heart got a clarification
+even after the user explained it. The follow-up distinguishes the click,
+the speaker's explanation and another person's reaction. It checks the
+stored response and skips redundant searches with the archive tool present.
+At seed 71 all nine direct questions in this set used the checked response,
+including the eye-roll transfer pair. The tenth followed the new story.
+The original thirteen cases also ran with the archive tool registered.
+The current scope is a short adjacent exchange. Detached explanations
+and multiple possible targets remain open.
+
 Aiko told a terrible joke, then asked whether the train arrived.
 You laugh at the joke two bubbles back and type “still waiting”. She can
 keep the joke in mind and answer about the train. If you ask “which one

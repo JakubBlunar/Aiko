@@ -341,6 +341,21 @@ class ToolPassGateTests(unittest.TestCase):
         ollama.chat_stream.assert_not_called()
         registry.dispatch.assert_not_called()
 
+    def test_scoped_recall_does_not_dispatch_another_archive_search(self):
+        from app.core.session.prompt_assembler import PromptTelemetry
+
+        for kind in ("reaction_answer", "nickname_recall"):
+            runner, ollama, registry = _build_full_runner(gate_enabled=False)
+            runner._prompt.assemble_with_budget.side_effect = None
+            runner._prompt.assemble_with_budget.return_value = (
+                [], PromptTelemetry(decision_reply="The earlier one.", practical_reply_kind=kind),
+            )
+            result = runner.run(session_key="default:main", user_text="Do you remember which?")
+            self.assertEqual(result.text, "The earlier one.")
+            self.assertEqual(result.telemetry.tool_gate_event, "skip:" + kind)
+            ollama.chat_with_tools.assert_not_called()
+            registry.dispatch.assert_not_called()
+
     def test_remind_me_about_an_archived_decision_skips_redundant_lookup(self) -> None:
         from app.core.session.prompt_assembler import PromptTelemetry
 

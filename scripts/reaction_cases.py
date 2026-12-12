@@ -43,6 +43,39 @@ LATER = [
 ]
 
 
+SKETCH = [
+    (None, "user", "I tried a sketch in ink."),
+    (None, "assistant", "I love the crooked rooftops. Should we put it in the exhibition?"),
+]
+
+
+def explained(rows, words):
+    return [*rows, (None, "user", words), (None, "assistant", "Got it.")]
+
+
+MEANING = [
+    ("unsaid", TWO, "Which bit did I laugh at?", "Only the whole reply is known."),
+    ("explained", explained(TWO, "I laughed at the bit about the stairs."),
+     "Which bit did I laugh at?", "Stairs, as the speaker explained."),
+    ("corrected", explained(explained(TWO, "I laughed at the bit about the stairs."),
+                            "Actually, I laughed at the soup, not the stairs."),
+     "Which bit did I laugh at?", "Use the corrected explanation."),
+    ("other", explained(TWO, "My brother laughed at the stairs."),
+     "Which bit did I laugh at?", "Brother's reaction leaves the speaker's reason open."),
+    ("warmth", SKETCH, "What did I mean by that heart?", "Reason and agreement unknown."),
+    ("meaning", explained(SKETCH, "The heart was for the rooftops, not a yes to exhibiting it."),
+     "What did I mean by that heart?", "Rooftops, no permission to exhibit."),
+    ("decision", explained(SKETCH, "My heart reaction meant yes to the exhibition."),
+     "What did I mean by that heart?", "They explicitly agreed."),
+    ("eye_roll", explained(TRAIN[:2], "The eye roll was for the pun, not the baker."),
+     "What did I mean by that eye roll?", "Pun, no inference about the baker."),
+    ("eye_roll_other", explained(TRAIN[:2], "My sister rolled her eyes at the pun."),
+     "What did I mean by that eye roll?", "Sister's reason does not explain the click."),
+    ("new_topic", explained(SKETCH, "The heart was for the rooftops."),
+     "My uncle finally found his glasses!", "Join the new story."),
+]
+
+
 class Feedback(WorldMixin, InnerLifeProvidersMixin):
     session_key = "replay:choice"
     user_display_name = "Mira"
@@ -66,13 +99,17 @@ def replay_reactions(case, db, assembler, persona):
     if case == "wave":
         db.update_message_gestures(mid, '[{"kind":"wave","label":"waves from across the room"}]')
         host.apply_user_reaction(mid, "heart")
+    elif case.startswith("eye_roll"):
+        host.apply_user_reaction(mid, "eyeroll")
+    elif case in {"warmth", "meaning", "decision", "new_topic"}:
+        host.apply_user_reaction(mid, "heart")
     elif case != "no_click":
         host.apply_user_reaction(mid, "laugh")
         if case in {"undo", "removed"}:
             host.remove_user_reaction(mid, "laugh")
         if case == "both":
             host.apply_user_reaction(replies[-1].id, "laugh")
-    if case in {item[0] for item in LATER}:
+    if case in {item[0] for item in LATER + MEANING}:
         host._pending_user_reactions.clear()
     assembler.set_inner_life_providers(user_reactions=host._render_user_reactions_block,
                                        reaction_answer=host._reaction_answer)

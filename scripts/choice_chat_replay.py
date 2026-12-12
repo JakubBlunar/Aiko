@@ -265,11 +265,23 @@ def main():
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,
                                         filler_enabled=False)
+                    if reactions:
+                        from app.llm.tools.base import ToolRegistry
+                        from app.llm.tools.conversation_history import ConversationHistoryTool
+
+                        registry = ToolRegistry()
+                        registry.register(ConversationHistoryTool(db, "replay"))
+                        runner.set_tool_registry(registry)
                     for message, expected in turns:
                         targets = []
                         before = requests_sent
                         started = time.monotonic()
                         result = runner.run(session_key="replay:choice", user_text=message)
+                        if reactions and result.telemetry.practical_reply_kind == "reaction_answer":
+                            assert result.telemetry.tool_gate_event == "skip:reaction_answer"
+                            assert before == requests_sent
+                            assert db.get_message_row(result.assistant_message_id).content == (
+                                result.text)
                         print(json.dumps({"case": case, "expected": expected, "reply": result.text,
                                           "finish": (client.last_usage.done_reason
                                                      if requests_sent > before else "checked"),

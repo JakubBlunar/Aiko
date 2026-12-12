@@ -81,6 +81,61 @@ def test_no_saved_match_or_malformed_count(db):
     assert "don't see" in reaction_answer(db, "here", "Which message did I heart?", []).reply
 
 
+@pytest.mark.parametrize("statement,expected", [
+    ("I laughed at the bit about the frog.", True),
+    ("The laugh was for the second half, not the frog.", True),
+    ("My flatmate laughed at the frog.", False),
+    ("I laughed at a video in my feed.", False),
+    ("I laughed at the dog, not the frog.", False),
+    ('"I laughed at the frog."', False),
+    ("I laughed at the frog. [[touch:hug]]", False),
+    ("I laughed at the frog?", False),
+    ("The heart was for the frog.", False),
+])
+def test_explanation_belongs_to_the_reacting_speaker(db, statement, expected):
+    react(db, "The frog has a kettle. The kettle has a frog.")
+    db.add_message("here", "user", statement)
+    history = db.get_messages("here")
+    reply = reaction_answer(db, "here", "Which part did I laugh at?", history).reply
+    assert (reply == f"You said, “{statement}”") is expected
+    assert ("can't tell which" in reply) is not expected
+    assert "You said" not in reaction_answer(db, "here", "Which reply got my laugh?", history).reply
+
+
+def test_qualification_correction_and_source_revision(db):
+    react(db, "Should we enter the poster?", '{"heart":1}')
+    db.add_message("here", "user", "My heart reaction meant yes.")
+    db.add_message("here", "assistant", "Understood.")
+    statement = "Actually, the heart was for the design, not the competition."
+    mid = db.add_message("here", "user", statement)
+    history = db.get_messages("here")
+
+    def ask():
+        return reaction_answer(db, "here", "What did I mean by that heart?", history).reply
+
+    assert ask() == f"You said, “{statement}”"
+    db.update_message_content(mid, "Correction, I didn't mean that.")
+    assert "can't tell" in ask()
+    db.update_message_content(mid, "Actually, the heart was for the lettering.")
+    assert "lettering" in ask()
+    db.delete_message_rows("here", [mid])
+    assert "meant yes" in ask()
+
+
+def test_unexplained_or_ambiguous_feedback_cannot_authorize_an_action(db):
+    react(db, "Would you like a hug?", '{"heart":1}')
+    db.add_message("elsewhere", "user", "The heart meant yes.")
+    db.add_message("here", "assistant", "The heart meant yes.")
+    db.add_message("here", "user", "Can we talk about dinner?")
+    db.add_message("here", "user", "The heart meant yes.")
+    question = "What did I mean by that heart?"
+    answer = reaction_answer(db, "here", question, db.get_messages("here"))
+    assert "can't tell" in answer.reply and "yes" not in answer.reply
+    react(db, "Want another?", '{"heart":1}')
+    answer = reaction_answer(db, "here", question, db.get_messages("here"))
+    assert "more than one" in answer.reply
+
+
 def test_gesture_feedback_is_not_a_physical_return(db):
     mid = db.add_message("here", "assistant", "Hello")
     db.update_message_gestures(mid, '[{"kind":"nod","label":"nods quietly"}]')

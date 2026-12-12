@@ -303,6 +303,14 @@ two examples if more than one reply matches. A button on a delivered
 gesture cannot establish that the recipient performed the gesture too.
 These reads respect the reactions setting and apply no click effects.
 
+If asked what a reaction meant or which part landed, a single matching
+reply in the last twelve messages can point to the speaker's own short
+explanation in the following exchange. A clear correction replaces it.
+The answer quotes the speaker with any qualifications intact. A report
+about someone else's laughter cannot identify the speaker's favorite
+line. Without a supported explanation the click still identifies only
+the whole reply. A checked answer skips a second tool search.
+
 For humor learning, a laugh or eye roll confirms a register only when
 the clicked reply's stored words identify a single style. A different
 turn's delivery or an ambiguous mixture of styles gives no confirmation.
