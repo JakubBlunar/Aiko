@@ -18,6 +18,8 @@ The transcript is a chat log. One polite announcement carries a finished reply o
 
 Copy copies the text of a bubble. Quote inserts a short excerpt into the current draft. Edit latest lets you correct your most recent message and resend it with its existing attachments. All connected windows receive the corrected text.
 
+The composer keeps a draft for each conversation in the current tab. Switching away or reloading restores the text and staged upload references. A matching send echo clears the submitted draft. Typing a new edit while confirmation is pending keeps that edit.
+
 Each deliberate chat send has an ID. The sending tab keeps its text and uploaded attachment references until the server confirms the saved message. Retry send reuses that ID, including after a reconnect or tab reload. Sending the same words again from the composer creates a new message.
 
 Every connection receives a numbered hello before queued chat events. Each socket has its own ordered JSON writer. A reconnect during an open turn pages forward from the last saved message ID.

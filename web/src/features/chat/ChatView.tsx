@@ -17,6 +17,7 @@ import { ConnectionBadge } from "./ConnectionBadge";
 import { ReadinessLine } from "./ReadinessLine";
 import { LoadOlderHeader } from "./LoadOlderHeader";
 import { confirmSend, pendingSends, retainSend, watchPending } from "./pendingSends";
+import { confirmDraft, draftSent, sessionDraft, updateDraft, watchDrafts } from "./sessionDraft";
 import { ReplyAnnouncement } from "./ReplyAnnouncement";
 import { MessageBubble } from "./MessageBubble";
 import { streamRepinSignature } from "./streamRepin";
@@ -134,7 +135,10 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   useEffect(() => {
     if (!pending.length) return;
     for (const row of messages) {
-      if (row.backendId != null && row.clientSendId) confirmSend(sessionKey, row.clientSendId);
+      if (row.backendId != null && row.clientSendId) {
+        confirmSend(sessionKey, row.clientSendId);
+        confirmDraft(sessionKey, row.clientSendId);
+      }
     }
   }, [sessionKey, messages, pending]);
   const clientId = useAssistantStore((s) => s.clientId);
@@ -154,24 +158,19 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
 
   useMicCapture({ sendBytes });
 
-  const [draft, setDraft] = useState("");
-  // D2 Part B: attachments staged for the next message. Uploaded as
-  // soon as they're picked (so the path exists when Aiko's workflow
-  // resolves it); cleared on send / removal.
-  const [pendingAttachments, setPendingAttachments] = useState<
-    AttachmentRef[]
-  >([]);
-  const [uploadingCount, setUploadingCount] = useState(0);
-  const [attachError, setAttachError] = useState<string | null>(null);
+  const composer = useSyncExternalStore(watchDrafts, () => sessionDraft(sessionKey));
+  const { text: draft, attachments: pendingAttachments, uploading: uploadingCount,
+    error: attachError } = composer;
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const quote = useCallback((text: string) => {
     const excerpt = text.trim().slice(0, 240);
     const quoted = excerpt.split("\n").map(line => "> " + line).join("\n");
-    setDraft(current => (current ? current + "\n\n" : "") + quoted + "\n\n");
+    const current = sessionDraft(sessionKey).text;
+    updateDraft(sessionKey, { text: (current ? current + "\n\n" : "") + quoted + "\n\n" });
     textareaRef.current?.focus();
-  }, []);
+  }, [sessionKey]);
   const chatRoot = useRef<HTMLDivElement>(null);
   const actionButton = useRef<HTMLButtonElement>(null);
   const previousTurn = useRef(turnInProgress);
@@ -420,44 +419,38 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   const handleFiles = useCallback(
     async (files: FileList | File[]) => {
       const list = Array.from(files);
-      if (list.length === 0) return;
-      setAttachError(null);
+      if (!sessionKey || list.length === 0) return;
+      updateDraft(sessionKey, { error: null });
       for (const file of list) {
-        // Respect the cap using the latest known count via the
-        // functional check inside the uploader; a hard pre-check here
-        // keeps the UX snappy for the common case.
-        setPendingAttachments((prev) => {
-          if (prev.length >= MAX_ATTACHMENTS) {
-            setAttachError(`Up to ${MAX_ATTACHMENTS} attachments per message.`);
-          }
-          return prev;
-        });
-        setUploadingCount((n) => n + 1);
+        const owner = sessionDraft(sessionKey);
+        if (owner.attachments.length + owner.uploading >= MAX_ATTACHMENTS) {
+          updateDraft(sessionKey, { error: `Up to ${MAX_ATTACHMENTS} attachments per message.` });
+          break;
+        }
+        updateDraft(sessionKey, { uploading: owner.uploading + 1, waitingFor: undefined });
         try {
           const ref = await api.uploadAttachment(file);
-          setPendingAttachments((prev) =>
-            prev.length >= MAX_ATTACHMENTS ? prev : [...prev, ref],
-          );
+          updateDraft(sessionKey, { attachments: [...sessionDraft(sessionKey).attachments, ref] });
         } catch (err) {
-          setAttachError(
-            err instanceof Error ? err.message : `Couldn't attach ${file.name}`,
-          );
+          updateDraft(sessionKey, { error: err instanceof Error ? err.message : `Couldn't attach ${file.name}` });
         } finally {
-          setUploadingCount((n) => Math.max(0, n - 1));
+          updateDraft(sessionKey, { uploading: Math.max(0, sessionDraft(sessionKey).uploading - 1) });
         }
       }
     },
-    [],
+    [sessionKey],
   );
 
   const removeAttachment = useCallback((ref: AttachmentRef) => {
-    setPendingAttachments((prev) =>
-      prev.filter((a) => a.rel_path !== ref.rel_path),
-    );
-    // Best-effort delete of the stored bytes; ignore failures (a stale
-    // file in the managed dir is harmless and gets reaped on cleanup).
-    void api.deleteAttachment(ref.rel_path).catch(() => undefined);
-  }, []);
+    const owner = sessionDraft(sessionKey);
+    updateDraft(sessionKey, {
+      attachments: owner.attachments.filter(a => a.rel_path !== ref.rel_path),
+      submittedPaths: owner.submittedPaths.filter(path => path !== ref.rel_path),
+    });
+    if (!owner.submittedPaths.includes(ref.rel_path)) {
+      void api.deleteAttachment(ref.rel_path).catch(() => {});
+    }
+  }, [sessionKey]);
 
   const handleSend = () => sendDraft(draft.trim());
   const sendDraft = (text: string) => {
@@ -465,22 +458,15 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
     // anything is a normal thing to do, and requiring a caption forced
     // people to type "look" before they could share one.
     if (!text && pendingAttachments.length === 0) return;
-    if (turnInProgress || connectionStatus !== "connected") return;
+    if (turnInProgress || composer.waitingFor || uploadingCount || connectionStatus !== "connected") return;
     submittedHere.current = true;
     const request = retainSend(sessionKey, text, pendingAttachments);
+    draftSent(sessionKey, request.client_send_id);
     send(request);
-    setDraft("");
     // Sending ends the compose gesture — relax the listening pose now
     // rather than waiting for the idle debounce.
     stopComposing();
-    // Collapse the auto-grown box back to a single line immediately.
-    // The ``[draft]`` effect also does this on the next render, but
-    // clearing the inline height here removes any one-frame flash of the
-    // old tall height (the symptom: the composer "staying large" after
-    // submit on mobile).
-    if (textareaRef.current) textareaRef.current.style.height = "";
-    setPendingAttachments([]);
-    setAttachError(null);
+    updateDraft(sessionKey, { error: null });
     // Sending a message is an explicit "I want to engage with the
     // latest content" gesture, so force-snap to the tail. This both
     // shows the user's bubble immediately and re-arms Virtuoso's
@@ -773,7 +759,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
               ref={textareaRef}
               value={draft}
               onChange={(e) => {
-                setDraft(e.target.value);
+                updateDraft(sessionKey, { text: e.target.value });
                 if (e.target.value) {
                   markComposing();
                 } else {
@@ -796,7 +782,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
             />
             <button type="button" ref={actionButton}
               onClick={turnInProgress ? () => send({ type: "stop" }) : handleSend}
-              disabled={!turnInProgress && ((!draft.trim() && pendingAttachments.length === 0)
+              disabled={!turnInProgress && (Boolean(composer.waitingFor) || uploadingCount > 0 || (!draft.trim() && pendingAttachments.length === 0)
                 || connectionStatus !== "connected")}
               className={`flex h-10 shrink-0 items-center justify-center rounded-lg px-3 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40 md:h-12 md:rounded-xl md:px-4 ${turnInProgress ? "bg-red-500/80 hover:bg-red-500" : "bg-ink-500 hover:bg-ink-400"}`}
               title={turnInProgress ? "Stop generation (Escape)" : "Send message (Enter)"}

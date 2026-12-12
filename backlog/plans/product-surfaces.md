@@ -156,7 +156,7 @@ jump stays.
 
 ## UX5. A draft belongs to the session
 
-**Status: Open.**
+**Closed December 12, 2026.** Each conversation owns its draft text, staged upload references and in-flight upload state. A matching echo clears only the submitted version. Verified switching, reload, an upload completing in the background and late acknowledgements in Chromium.
 
 **What exists.** The draft, staged attachments, and attach error are one
 `useState` in `ChatView`. Nothing resets them when `sessionKey` changes.

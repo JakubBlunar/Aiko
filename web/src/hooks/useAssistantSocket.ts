@@ -22,6 +22,7 @@ import { useWorldStore } from "../stores/useWorldStore";
 import { useWeatherStore } from "../stores/useWeatherStore";
 import type { WsClientCommand, WsServerEvent } from "../types";
 import { announceReply } from "../features/chat/ReplyAnnouncement";
+import { confirmDraft } from "../features/chat/sessionDraft";
 import { confirmSend, pendingSends } from "../features/chat/pendingSends";
 import { recordDisconnect, recoverTranscript } from "./transcriptRecovery";
 import { finishTurnBubble } from "./finishTurnBubble";
@@ -142,6 +143,11 @@ export function useAssistantSocket(): {
       debugLog.log({ source: "ws", kind: evt.type, payload: evt });
     }
 
+    // Acknowledgements for a previous session can settle its draft while another is open.
+    if ((evt.type === "message" || evt.type === "user_message_saved") && evt.client_send_id && evt.session) {
+      confirmDraft(evt.session, evt.client_send_id);
+      if (evt.type === "user_message_saved" && evt.session !== store.sessionKey) confirmSend(evt.session, evt.client_send_id);
+    }
     if (
       ["message", "turn_started", "user_message_saved", "messages_deleted", "reply_replacing",
         "token", "turn_done", "status", "error"].includes(evt.type) &&
