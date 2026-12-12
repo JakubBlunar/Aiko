@@ -1,0 +1,14 @@
+{
+  "name": "aiko-browser-server",
+  "version": "1.0.0",
+  "dependencies": {
+    "real-browser-mcp": "1.4.0"
+  },
+  "private": true,
+  "aikoServer": {
+    "package": "real-browser-mcp",
+    "integrity": "sha512-M+coLD9D3kAvcGFYDAPDkVSVdESbserx+soau68S1zuxIfgcsVioDFkLiHRAmxYJKGKMh0QknEbx7atd9kWI0w==",
+    "bin": "real-browser-mcp",
+    "lockSha256": "8c825d7e8b2e7a22126d58d844dca30522df7a6463f37bc6797abd5f004eeecf"
+  }
+}

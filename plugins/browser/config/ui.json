@@ -1,5 +1,5 @@
 {
-  "description": "Browser interaction and snapshot ranking. Applying settings reconnects this browser plugin; open browser state may be lost.",
+  "description": "Enabling runs real-browser-mcp 1.4.0 as your operating-system user. It can reach signed-in pages in your connected Chrome browser. Applying settings reconnects this browser plugin; open browser state may be lost.",
   "advanced": [
     "snapshot_tools",
     "disabled_tools",

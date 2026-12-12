@@ -12,6 +12,14 @@ Directory fields always refer to the computer running Aiko, including when the
 settings UI is opened on a phone. This version uses typed paths and host-side
 validation; it does not offer a host folder browser yet.
 
+The bundled browser and filesystem cards name the package before you enable it.
+Both run with Aiko's OS account privileges. The browser can reach signed-in pages in
+its connected Chrome session. Each activation installs a fresh, locked npm dependency
+tree into the plugin's private runtime directory. The launcher checks the bundled lock
+digest, exact server version and SHA-512 pin. npm verifies the package archives with
+lifecycle scripts disabled. A mismatch prevents registration of the server. Disabling
+or replacing the plugin removes its installation, while npm can reuse verified downloads.
+
 ## Saved versus active
 
 An update persists desired settings before background activation. Status moves

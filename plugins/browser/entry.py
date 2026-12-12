@@ -2,7 +2,7 @@
 
 Two capabilities in one bundle:
 
-1. The MCP server (``real-browser-mcp`` via ``npx``), with the noisy debug
+1. The MCP server (``real-browser-mcp`` from the pinned npm lock), with the noisy debug
    tools disabled.
 2. A tool-result middleware (``BrowserPerception`` from the plugin-local
    ``aiko_browser`` package) that reshapes the raw accessibility snapshot
@@ -19,13 +19,11 @@ from __future__ import annotations
 
 
 def define_plugin(api) -> None:
-    api.require_binary("npx")
 
     cfg = api.config
     disabled = list(cfg.get("disabled_tools") or [])
     api.register_mcp_server(
-        command="npx",
-        args=["-y", "real-browser-mcp"],
+        pinned_npm=True,
         disabled_tools=disabled,
         timeout_seconds=60,
     )

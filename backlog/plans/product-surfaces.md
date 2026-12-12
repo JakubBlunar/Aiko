@@ -1312,7 +1312,7 @@ crash screen honest when the report POST fails.
 
 ## PR1. Pin bundled plugin packages and say what enable means
 
-**Status: Open.**
+**Closed December 12, 2026.** Both bundled npm servers use exact versions, lock digests and SHA-512-verified dependency trees. Settings discloses the operating-system account and signed-in Chrome access. Isolated activation rejected changed package bytes and a modified lock before launch.
 
 **What exists.** Filesystem and browser ship disabled. Enable runs
 `npx -y` with no version pin for `@modelcontextprotocol/server-filesystem`

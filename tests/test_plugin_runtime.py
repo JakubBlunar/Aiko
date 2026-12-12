@@ -235,14 +235,12 @@ class BrowserParityTests(unittest.TestCase):
             [default_plugin_roots()[0]], entries={"browser": {"enabled": True}}
         )
         stub = next(s for s in stubs if s.id == "browser")
-        result = runtime.activate_plugin(stub)
+        with mock.patch("app.plugins.pinned_npm.prepare_server",
+                        return_value=("node", "verified-entry.js", lambda: None)):
+            result = runtime.activate_plugin(stub)
         return result, stub
 
     def test_middleware_claims_only_snapshot_tool(self) -> None:
-        import shutil
-
-        if not shutil.which("npx"):
-            self.skipTest("npx not present -> browser plugin gates on require_binary")
         result, _ = self._browser_middleware()
         self.assertEqual(result.status, "active")
         self.assertEqual(len(result.middlewares), 1)
@@ -252,10 +250,6 @@ class BrowserParityTests(unittest.TestCase):
         self.assertFalse(mw.claims("other", "browser_snapshot"))
 
     def test_transform_matches_direct_perception(self) -> None:
-        import shutil
-
-        if not shutil.which("npx"):
-            self.skipTest("npx not present -> browser plugin gates on require_binary")
         # Activation puts the plugin root on sys.path so ``aiko_browser``
         # (the plugin-local perception package) imports cleanly.
         result, _ = self._browser_middleware()

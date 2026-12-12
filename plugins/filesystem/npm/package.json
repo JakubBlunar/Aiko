@@ -1,0 +1,14 @@
+{
+  "name": "aiko-filesystem-server",
+  "version": "1.0.0",
+  "dependencies": {
+    "@modelcontextprotocol/server-filesystem": "2.4.2"
+  },
+  "private": true,
+  "aikoServer": {
+    "package": "@modelcontextprotocol/server-filesystem",
+    "integrity": "sha512-ay4FUqWpBqhsLAFh+LZUvVHsEAEE/LJARkiZEa+lun59Mdz0D/ZTvLxIWpoz0y5zCpVPskaNAgaNDGzlu1Ccxw==",
+    "bin": "mcp-server-filesystem",
+    "lockSha256": "7643383f515c3def6e10c0512968bf7fcf3c16b4536b2740d1bfd1c5f3b5b7b0"
+  }
+}

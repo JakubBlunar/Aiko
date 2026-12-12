@@ -300,6 +300,7 @@ class PluginApi:
         expose_tools: Sequence[str] | None = None,
         disabled_tools: Sequence[str] | None = None,
         name: str | None = None,
+        pinned_npm: bool = False,
     ) -> None:
         """Register the MCP server this plugin wraps (id = plugin id).
 
@@ -325,6 +326,8 @@ class PluginApi:
             "expose_tools": list(expose_tools or []),
             "disabled_tools": list(disabled_tools or []),
         }
+        if pinned_npm:
+            self._server_spec["pinned_npm"] = True
 
     def register_skills(self, *dirs: str) -> None:
         """Register sub-dir(s) holding ``SKILL.md`` planner guidance.

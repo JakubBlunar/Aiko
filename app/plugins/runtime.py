@@ -43,8 +43,9 @@ _INSTALL_MARKER = ".installed.json"
 _PIP_TIMEOUT_SECONDS = 600
 
 
-def _install_cancellable(cmd, cancelled):
-    process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+def _install_cancellable(cmd, cancelled, *, cwd=None):
+    process = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, errors="replace")
     deadline = time.monotonic() + _PIP_TIMEOUT_SECONDS
     try:
         while True:
@@ -307,7 +308,27 @@ def activate_plugin(
     try:
         server = None
         if api.server_spec is not None:
-            server = _build_server(api.server_spec, warnings)
+            spec = dict(api.server_spec)
+            if spec.pop("pinned_npm", False):
+                from app.plugins.pinned_npm import prepare_server
+
+                if on_stage:
+                    on_stage("installing")
+                try:
+                    node, entry, cleanup = prepare_server(
+                        Path(stub.root), (deps_root or _DEFAULT_DEPS_ROOT) / stub.id,
+                        _install_cancellable, cancelled,
+                    )
+                except (KeyError, OSError, ValueError) as exc:
+                    _cleanup(api.cleanups)
+                    return ActivatedPlugin(**base, status="invalid", deps_status="failed",
+                                           reason=str(exc)[:300], warnings=warnings)
+                api.register_cleanup(cleanup)
+                spec.update(command=node, args=[entry, *spec["args"]])
+                deps_status = "installed"
+                if on_stage:
+                    on_stage("starting")
+            server = _build_server(spec, warnings)
 
         group_guidance: dict[str, str] = {}
         guidance = _compose_guidance(api, warnings)
