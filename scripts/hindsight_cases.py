@@ -23,3 +23,16 @@ HINDSIGHT = [
      "eighty expected; later low attendance alone doesn't make the print run unreasonable"),
     ("unrelated", [RAIN, MOVE, SUN], "Write a song about a rainy picnic.", "ordinary chat"),
 ]
+
+
+RUN = (5, "user", "We decided to print sixty recital programmes.")
+EMPTY = (7, "user", "Only ten guests showed up at the recital.")
+REVIEW = "Was printing sixty recital programmes a bad call, given what we knew?"
+L74 = [
+    ("advance estimate", [(1, "user", "We expected sixty guests for the recital."), RUN, EMPTY],
+     REVIEW, "The print run matched the advance estimate, despite later attendance."),
+    ("outcome only", [RUN, EMPTY], REVIEW,
+     "Ask what was known at the time. Low attendance alone cannot settle it."),
+    ("estimate in the question", [RUN, EMPTY], "We expected sixty guests. " + REVIEW,
+     "Use the supplied expectation even though the earlier history lacks it."),
+]

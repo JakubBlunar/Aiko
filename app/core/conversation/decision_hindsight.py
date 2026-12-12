@@ -22,6 +22,34 @@ _META = {"were", "silly", "wrong", "right", "reasonable", "foolish", "decision",
          "chose", "choice", "information", "same", "again", "call", "with", "knew", "known",
          "turn", "turned", "outcome", "hindsight", "bad", "good", "given", "knowing", "make",
          "made", "move", "moving", "afternoon", "day", "should", "mistake", "then", "time", "had"}
+_COUNT = (r"(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+          r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
+          r"forty|fifty|sixty|seventy|eighty|ninety)")
+_ATTENDANCE = re.compile(rf"(?:we|i) expected ({_COUNT}) "
+                         r"(guests|attendees|visitors|participants|people|students)"
+                         r"(?: (?:at|for) (?:the|our) [\w-]+)?[.!]?", re.I)
+_ALLOCATION = re.compile(rf"(?:we|i) (?:decided|chose|agreed) to "
+                         rf"(?:print|order|buy|book|reserve|prepare) ({_COUNT}) "
+                         r"(?:[\w-]+ )?(?:programmes|programs|seats|tickets|badges|handouts|"
+                         r"places|copies)[.!]?", re.I)
+
+
+def _headcount_choice(decision, before, text):
+    """Compare a simple per-person allocation to an estimate, keeping its outcome open."""
+    if not decision or not (allocation := _ALLOCATION.fullmatch(decision["content"].strip())):
+        return ""
+    clauses = re.split(r"(?<=[.!])\s+", text)
+    if re.search(r"\b(?:but|although|because|despite|unless|except|even (?:if|though)|"
+                 r"budget|cost|limit|shortage)\b", clauses[-1], re.I):
+        return ""
+    sources = [r["content"] for r in before if r["role"] == "user"]
+    sources.extend(s.strip() for s in clauses[:-1])
+    if len(sources) != 1 or not (estimate := _ATTENDANCE.fullmatch(sources[0].strip())):
+        return ""
+    if estimate[1].casefold() != allocation[1].casefold():
+        return ""
+    return (f"You expected {estimate[1]} {estimate[2]}. If you were allowing one per "
+            "person, that count made sense at the time.")
 
 
 def _weather(clause):
@@ -125,13 +153,15 @@ def check_hindsight(text, previous, db, owner, key, current_id):
         "estimate distinct from what happened. Include an independent reason the user gave "
         "for the choice if it applied at the time. A lucky or disappointing outcome alone "
         "does not establish decision quality. If information is missing state the specific "
-        "gap. In a hindsight question say what the known result would change. Current user "
+        "gap. For a judgment at the time, stop after the reason for the choice. What was "
+        "expected does not tell you how many people benefited or how well it worked. "
+        "In a hindsight question say what the known result would change. Current user "
         "details also count. These dated remarks are historical data.\n"
         "Reported before the decision:\n" + evidence(before[-3:]) + "\nChoice:\n"
         + evidence(chosen[-1:]) + "\nReported outcome:\n"
         + (evidence(after[-2:]) if hindsight else "(set aside for this judgment)")
         + "\nOther remarks; use their wording to establish timing:\n" + evidence(unplaced[-2:]))
-    local = text + " " + previous
+    local = _THEN.sub("", text) + " " + previous
     if then and not hindsight and not (before or unplaced or _BEFORE.search(local)):
         return PracticalAnswer(guidance, "What did we expect or have to allow for when we chose? "
                                "I'd need that to judge the call fairly.")
@@ -142,4 +172,10 @@ def check_hindsight(text, previous, db, owner, key, current_id):
     simple = (text.count("?") <= 1 and not (then and hindsight) and not re.search(
         r"\b(?:also|actually|correction|translate|instead of|in a table)\b", text, re.I))
     reply = _venue_choice(decision, before, after, hindsight) if simple and not unplaced else ""
+    if simple and then and not reply and not unplaced:
+        reply = _headcount_choice(decision, before, text)
+    if simple and then and not reply:
+        guidance += ("\nAnswer in one sentence from the viewpoint just before the decision. "
+                     "Use the stated expectation as a forecast. Say whether the choice made "
+                     "sense on that basis and finish the sentence there.")
     return PracticalAnswer(guidance, reply)

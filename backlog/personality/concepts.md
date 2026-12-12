@@ -2188,6 +2188,8 @@ the user a separate, stated reason to prefer shelter in one version. Ask
 “Would you make that call again with the same information?” and “What would
 you choose if you knew how the day would turn out?” Score the answers separately.
 
+**12 December 2026, paired normal-turn replay.** The initial response endorsed a print run despite missing its basis. With an estimate it also claimed that nobody went without. Across three fictional versions the final reply asked what attendance had been expected when only turnout was known. When sixty guests were expected, whether reported earlier or in the question, Aiko explained that sixty programmes made sense if allowing one per person. It left actual distribution open. Replay with `python -m scripts.choice_chat_replay --dated-cases hindsight_cases L74` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L75. Make something new out of two different perspectives
 
 **Pilot.** An invitation to continue a named story can recover the user's
