@@ -1,3 +1,4 @@
+import { pairedSocket, notifyPairingRequired } from "@/desktop/pairing";
 import { useCallback, useEffect, useRef } from "react";
 import { notifyPluginsUpdated } from "@/features/settings/plugins/updates";
 import { api } from "../api";
@@ -876,7 +877,7 @@ export function useAssistantSocket(): {
       return;
     }
     setConnection({ status: "connecting" });
-    const ws = new WebSocket(resolveWsUrl());
+    const ws = pairedSocket(resolveWsUrl());
     ws.binaryType = "arraybuffer";
     socketRef.current = ws;
 
@@ -955,6 +956,7 @@ export function useAssistantSocket(): {
     };
 
     ws.addEventListener("close", (event: CloseEvent) => {
+      if (event.code === 1006 || event.code === 1008) notifyPairingRequired();
       if (!isCurrent()) return;
       addBreadcrumb("ws", "close", { code: event.code, reason: event.reason });
       // Why the socket died, recorded where it can be read later. A drop

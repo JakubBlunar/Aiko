@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { PairingBoundary } from "./components/PairingBoundary";
 import { WebUpdateNotice } from "./components/WebUpdateNotice";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installGlobalCrashReporters } from "./crashReport";
@@ -23,8 +24,10 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
-      <WebUpdateNotice />
+      <PairingBoundary>
+        <App />
+        <WebUpdateNotice />
+      </PairingBoundary>
     </ErrorBoundary>
   </StrictMode>,
 );

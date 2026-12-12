@@ -163,7 +163,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         intentionally trivial so it can answer before the heavier
         services finish warming up.
         """
-        return JSONResponse({"ok": True, "session_key": session.session_key})
+        return JSONResponse({"ok": True})
 
     @app.get("/api/ready")
     def get_readiness() -> JSONResponse:

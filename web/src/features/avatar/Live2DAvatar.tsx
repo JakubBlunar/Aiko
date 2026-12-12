@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import * as PIXI from "pixi.js";
 import { Live2DModel, MotionPriority } from "pixi-live2d-display";
+import { modelSource } from "./pairedModel";
 import { backendBase, isTauri } from "@/desktop/runtime";
 import { isMobileViewport, useIsMobile } from "@/hooks/useIsMobile";
 import { useWindowVisible } from "@/hooks/useWindowVisible";
@@ -194,7 +195,10 @@ export function Live2DAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
       "/avatar/" +
       manifest.entry_filename.replace(/^\/+/, "");
 
-    Live2DModel.from(url, { autoInteract: false, autoUpdate: false })
+    const controller = new AbortController();
+    const blobs = new Set<string>();
+    modelSource(url, controller.signal, blobs)
+      .then(source => Live2DModel.from(source, { autoInteract: false, autoUpdate: false }))
       .then((model) => {
         if (cancelled) {
           model.destroy({ children: true });
@@ -301,7 +305,7 @@ export function Live2DAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
         applyAvatarActive(activeRef.current);
       })
       .catch((err) => {
-        console.error("Live2D model failed to load", url, err);
+        if (!cancelled) console.error("Live2D model failed to load", url, err);
       });
 
     // Refit on every container size change.
@@ -348,6 +352,8 @@ export function Live2DAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
 
     return () => {
       cancelled = true;
+      controller.abort();
+      for (const blob of blobs) URL.revokeObjectURL(blob);
       resizeObserver.disconnect();
       // Stop the engine + bridge BEFORE destroying the model so the
       // ``beforeModelUpdate`` listener detaches cleanly while the

@@ -7,7 +7,8 @@ import {
   SHARED_MOMENT_VIBES,
   USER_REACTION_KINDS,
 } from "@/types";
-import { attachmentUrl, formatTime } from "./chatFormat";
+import { AttachmentResource } from "./AttachmentResource";
+import { formatTime } from "./chatFormat";
 import { MessageActions } from "./MessageActions";
 import { SpellingEditor } from "../settings/NamePronunciations";
 import { pronunciationSentence } from "./pronunciationSelection";
@@ -272,17 +273,17 @@ function MessageBubbleImpl({
         {failure && <p className="mt-1 break-words text-xs text-rose-200">{failure}</p>}
         {isUser && attachments && attachments.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-2">
-            {attachments.map((att) =>
+            {attachments.map((att) => <AttachmentResource key={att.rel_path} path={att.rel_path}>{url =>
               att.kind === "image" ? (
                 <a
                   key={att.rel_path}
-                  href={attachmentUrl(att.rel_path)}
+                  href={url}
                   target="_blank"
                   rel="noreferrer"
                   title={att.filename}
                 >
                   <img
-                    src={attachmentUrl(att.rel_path)}
+                    src={url}
                     alt={att.filename}
                     className="max-h-40 rounded-lg border border-white/10 object-cover"
                   />
@@ -290,7 +291,7 @@ function MessageBubbleImpl({
               ) : (
                 <a
                   key={att.rel_path}
-                  href={attachmentUrl(att.rel_path)}
+                  href={url}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-2 rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs text-white/90 hover:bg-black/30"
@@ -299,8 +300,7 @@ function MessageBubbleImpl({
                   <span className="text-base">📄</span>
                   <span className="max-w-[12rem] truncate">{att.filename}</span>
                 </a>
-              ),
-            )}
+              )}</AttachmentResource>)}
           </div>
         ) : null}
 

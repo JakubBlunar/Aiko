@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 /**
  * Desktop runtime helpers — figure out whether the bundle is loaded inside
  * a Tauri webview and, if so, which URL to use when calling the Python
@@ -42,14 +44,7 @@ export function isTauri(): boolean {
  * lives here. */
 export function backendBase(): BackendBase {
   if (isTauri()) {
-    // Vite injects ``import.meta.env`` at build time. The project's
-    // tsconfig doesn't pull in ``vite/client`` types, so cast through
-    // ``unknown`` to read the optional override without polluting the
-    // global types or pulling in extra deps.
-    const meta = (import.meta as unknown) as {
-      env?: { VITE_BACKEND_URL?: string };
-    };
-    const override = meta.env?.VITE_BACKEND_URL;
+    const override: string | undefined = import.meta.env.VITE_BACKEND_URL;
     const http = (override && override.trim()) || DEFAULT_TAURI_BACKEND;
     const trimmed = http.replace(/\/$/, "");
     return {

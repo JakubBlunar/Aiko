@@ -1,3 +1,4 @@
+import { pairedFetch } from "./desktop/pairing";
 /**
  * UI crash reporting.
  *
@@ -166,7 +167,7 @@ export async function reportUiCrash(report: UiCrashReport): Promise<"sent" | "su
   try {
     if (shouldSuppress(report)) return "suppressed";
     reportCount += 1;
-    const response = await fetch(crashUrl(), {
+    const response = await pairedFetch(crashUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(report),

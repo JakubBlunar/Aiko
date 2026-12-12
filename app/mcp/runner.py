@@ -41,7 +41,9 @@ class McpServerRunner:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
 
-        app = self._mcp.sse_app()
+        from app.web.pairing import NetworkPairing
+
+        app = NetworkPairing(self._mcp.sse_app(), host=lambda: self._host)
         config = uvicorn.Config(
             app,
             host=self._host,

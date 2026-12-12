@@ -25,9 +25,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
 import sys
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 DEFAULT_URL = "http://localhost:6274/sse"
@@ -37,6 +39,9 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Call one tool on Aiko's embedded MCP debug server.",
     )
+    pairing = parser.add_mutually_exclusive_group()
+    pairing.add_argument("--pair", action="store_true", help="Prompt for the pairing key.")
+    pairing.add_argument("--pairing-key-file", type=Path, help="Read the operator key from a file.")
     parser.add_argument(
         "tool",
         nargs="?",
@@ -89,7 +94,11 @@ async def _run(args: argparse.Namespace) -> int:
     from mcp.client.sse import sse_client
 
     arguments = _build_arguments(args)
-    async with sse_client(args.url) as (read, write):
+    key = args.pairing_key_file.read_text().strip() if args.pairing_key_file else ""
+    if args.pair:
+        key = getpass.getpass("Aiko pairing key: ").strip()
+    headers = {"Authorization": f"Bearer {key}"} if key else None
+    async with sse_client(args.url, headers=headers) as (read, write):
         async with ClientSession(
             read, write, read_timeout_seconds=timedelta(seconds=args.timeout),
         ) as session:

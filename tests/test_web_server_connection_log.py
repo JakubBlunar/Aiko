@@ -72,7 +72,13 @@ def _hello(ws) -> dict:
     for _ in range(50):
         msg = ws.receive_json()
         if msg.get("type") == "hello":
-            return msg
+            # TestClient can cancel the handler immediately on context exit. Wait
+            # until startup broadcasts finish and the disconnect loop is listening.
+            ws.send_json({"type": "ping"})
+            for _ in range(50):
+                if ws.receive_json().get("type") == "pong":
+                    return msg
+            raise AssertionError("websocket never entered its receive loop")
     raise AssertionError("no hello frame arrived")
 
 

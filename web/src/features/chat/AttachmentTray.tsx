@@ -1,5 +1,5 @@
 import type { AttachmentRef } from "@/types";
-import { attachmentUrl } from "./chatFormat";
+import { AttachmentResource } from "./AttachmentResource";
 
 interface AttachmentTrayProps {
   attachments: AttachmentRef[];
@@ -28,11 +28,11 @@ export function AttachmentTray({
           title={att.filename}
         >
           {att.kind === "image" ? (
-            <img
-              src={attachmentUrl(att.rel_path)}
+            <AttachmentResource path={att.rel_path}>{url => <img
+              src={url}
               alt={att.filename}
               className="h-9 w-9 rounded object-cover"
-            />
+            />}</AttachmentResource>
           ) : (
             <span className="flex h-9 w-9 items-center justify-center rounded bg-white/5 text-base">
               📄

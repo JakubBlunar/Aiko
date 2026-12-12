@@ -29,9 +29,8 @@ def _apply_env_overrides(settings) -> None:
       * ``AIKO_WEB_HOST``        -> web_server.host   (use 0.0.0.0 in Docker)
       * ``AIKO_WEB_PORT``        -> web_server.port
       * ``AIKO_MCP_HOST``        -> mcp_server.host. Debug-only, and off by
-        default for a reason: the MCP tools drive the live session with no
-        authentication. Setting it to 0.0.0.0 is what makes the embedded
-        debug server reachable from outside a container at all.
+        default. The MCP tools drive the live session. Non-loopback binds
+        require the local operator pairing key.
       * ``AIKO_OLLAMA_BASE_URL`` -> the ``base_url`` of every Ollama
         provider in the catalogue (e.g. http://host.docker.internal:11434,
         or http://ollama:11434 for an in-compose Ollama). Chat, workers
@@ -58,8 +57,7 @@ def _apply_env_overrides(settings) -> None:
     if mcp is not None and mcp_host:
         mcp.host = mcp_host
         log.warning(
-            "AIKO_MCP_HOST=%s -- the unauthenticated MCP debug surface is "
-            "bound off-loopback; use this only on a trusted network.",
+            "AIKO_MCP_HOST=%s. Network listeners require the local operator pairing key.",
             mcp_host,
         )
     base_url = (os.environ.get("AIKO_OLLAMA_BASE_URL") or "").strip()

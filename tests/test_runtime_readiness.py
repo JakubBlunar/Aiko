@@ -51,7 +51,7 @@ def test_liveness_and_readiness_during_warmup_and_after_recovery():
         job = pool.submit(session.prewarm_runtime)
         try:
             assert entered.wait(5)
-            assert client.get("/api/health").json() == {"ok": True, "session_key": "fiction"}
+            assert client.get("/api/health").json() == {"ok": True}
             response = client.get("/api/ready").json()
             assert isinstance(response["build_id"], str) and response["build_id"]
             assert response["warmup"] == "running" and not response["ready"]
@@ -116,7 +116,7 @@ def test_web_entry_starts_listening_before_warming(monkeypatch):
     monkeypatch.setattr("app.web.server.create_web_app", lambda _: object())
     monkeypatch.setattr("app.web.runner.WebServerRunner", lambda *a, **k: runner)
     assert entry.main() == 0
-    assert observed[0] == {"ok": True, "session_key": "fiction"}
+    assert observed[0] == {"ok": True}
     assert observed[1]["warmup"] == "running"
     assert session.runtime_readiness()["ready"]
     session.shutdown.assert_called_once()

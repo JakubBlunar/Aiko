@@ -6,11 +6,9 @@
 #   open http://localhost:6275          # the UI, as usual
 #   # MCP SSE now answers on http://localhost:6274/sse
 #
-# Why it's a separate file: the MCP tools drive the live session with no
-# authentication at all — anything that can reach 6274 can read memories,
-# rewrite settings and steer the next turn. That is fine for a loopback
-# debug port and not fine as a default, so widening the bind is opt-in per
-# invocation rather than a flag someone can leave set in .env by accident.
+# The debug listener can read and modify the session. Network binds require
+# the operator pairing key on both the SSE stream and its POST endpoint.
+# Retrieve it locally with docker compose exec aiko python -m app.core.infra.network_pairing.
 #
 # AIKO_MCP_HOST is what does the widening: inside a container, the default
 # 127.0.0.1 bind is unreachable even from the host running Docker, so the

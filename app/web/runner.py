@@ -43,6 +43,7 @@ class WebServerRunner:
     """Manage a uvicorn instance for the FastAPI/WS app on a daemon thread."""
 
     def __init__(self, app: "FastAPI", *, host: str = "127.0.0.1", port: int = 6275) -> None:
+        app.state.bind_host = host
         self._app = app
         self._host = host
         self._port = port

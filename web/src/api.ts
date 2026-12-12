@@ -1,3 +1,4 @@
+import { notifyPairingRequired, pairedFetch } from "./desktop/pairing";
 // Thin REST wrapper over the FastAPI endpoints.
 
 import type { IdleLifeHistory, IdleLifeSummary } from "./features/settings/world/idleLifeTypes";
@@ -163,7 +164,7 @@ async function jsonFetch<T>(input: RequestInfo, init?: RequestInit): Promise<T> 
   const method = init?.method ?? "GET";
   let response: Response;
   try {
-    response = await fetch(url, init);
+    response = await pairedFetch(url, init);
   } catch (err) {
     // Backend down, offline, CORS. The UI mostly renders these as an
     // empty panel, so without a breadcrumb the eventual crash looks
@@ -172,6 +173,9 @@ async function jsonFetch<T>(input: RequestInfo, init?: RequestInit): Promise<T> 
     throw err;
   }
   if (!response.ok) {
+    if (response.status === 401 && response.headers.get("WWW-Authenticate")?.includes("Aiko")) {
+      notifyPairingRequired();
+    }
     let body = "";
     try {
       body = await response.text();
@@ -218,7 +222,7 @@ export const api = {
   removePronunciation: (name: string) => jsonFetch<Record<string, string>>(
     `/api/voice/pronunciations?name=${encodeURIComponent(name)}`, { method: "DELETE" }),
   previewPronunciation: async (name: string, spoken: string, sentence: string, signal: AbortSignal) => {
-    const response = await fetch(backendUrl("/api/voice/pronunciations/preview"), { method: "POST",
+    const response = await pairedFetch(backendUrl("/api/voice/pronunciations/preview"), { method: "POST",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, spoken, sentence }), signal });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));

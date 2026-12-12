@@ -425,7 +425,7 @@ already returns. Do not pretend the one-token ping loaded the full prompt.
 
 ## SF1. A pairing token when the server leaves loopback
 
-**Status: Open.**
+**Closed December 12, 2026.** Network binds require pairing for REST, private files and WebSockets. The published MCP listener accepts the operator key. Isolated browser and desktop-origin checks covered pairing, attachments and reconnects.
 
 **What exists.** `web_server.host` defaults to `127.0.0.1`. Docker sets
 `AIKO_WEB_HOST=0.0.0.0` and publishes port 6275. CORS allows the Vite and

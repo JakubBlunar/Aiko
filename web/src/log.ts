@@ -1,3 +1,4 @@
+import { pairedFetch } from "./desktop/pairing";
 /**
  * Browser-side debug log bridge.
  *
@@ -135,7 +136,7 @@ async function flushNow(): Promise<void> {
   inFlight = true;
   lastFlushAt = Date.now();
   try {
-    const response = await fetch(logUrl(), {
+    const response = await pairedFetch(logUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ entries: batch }),

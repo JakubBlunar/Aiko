@@ -403,12 +403,28 @@ Caveats:
   # MCP SSE now answers on http://localhost:6274/sse
   ```
 
-  The overlay publishes 6274 **and** sets `AIKO_MCP_HOST=0.0.0.0`, because the
-  port mapping alone would forward to a socket bound to loopback inside the
-  container. It is a separate file rather than a default because the MCP tools
-  drive the live session with **no authentication** — anything that reaches
-  that port can read memories and steer the next turn. Fine for a loopback
-  debug port on your own machine; not something to leave on.
+  The overlay publishes 6274 and binds MCP to all container interfaces. Both web
+  and debug listeners require pairing when configured on a non-loopback address.
+  The health probe returns only `{"ok": true}`.
+
+## Pair a phone or desktop window
+
+Retrieve the key on the computer running the container with
+`docker compose exec aiko python -m app.core.infra.network_pairing`. For a native
+installation run `python -m app.core.infra.network_pairing` in Aiko's environment.
+Enter the key in **Pair with Aiko** when opening the web or desktop client.
+
+The key lives beside the active user configuration in `.aiko-pairing-key`.
+A paired browser gets a 30-day HTTP-only cookie. A desktop webview on another
+origin uses a scoped web credential in local storage. Neither credential goes in
+URLs. A browser credential grants access to the web app. The published MCP listener
+requires the operator key as a bearer header on SSE and its subsequent POSTs.
+For the shell client, run `python scripts/mcp_call.py --pair --list`.
+
+Use HTTPS or a trusted tunnel on an untrusted network. Plain HTTP transmits
+credentials and conversation data in clear text. To rotate the key, stop Aiko,
+remove the key file, retrieve the newly generated key locally, then restart and
+pair each device again. Loopback-only listeners retain their local startup flow.
 
 ---
 

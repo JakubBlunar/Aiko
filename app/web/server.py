@@ -593,7 +593,16 @@ def create_web_app(session: "SessionController") -> FastAPI:
     so any assistant event (UI- or MCP-triggered) reaches every connected
     websocket.
     """
+    from app.web.pairing import CLIENT_ORIGINS, NetworkPairing
+
     app = FastAPI(title="Aiko Web", version="0.2.0")
+    configured = getattr(getattr(session.settings, "web_server", None), "host", None)
+    app.state.bind_host = configured if isinstance(configured, str) else "127.0.0.1"
+    app.add_middleware(NetworkPairing, host=lambda: app.state.bind_host, web=True)
+
+    @app.get("/api/pairing/status")
+    def local_pairing_status():
+        return {"required": False, "paired": True}
 
     # Origins we accept cross-origin requests from:
     # - Vite dev server on :5173
@@ -605,13 +614,8 @@ def create_web_app(session: "SessionController") -> FastAPI:
     # same-origin and CORS doesn't apply.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "tauri://localhost",
-            "https://tauri.localhost",
-            "http://tauri.localhost",
-        ],
+        allow_origins=CLIENT_ORIGINS,
+        expose_headers=["WWW-Authenticate"],
         allow_methods=["*"],
         allow_headers=["*"],
         allow_credentials=True,
@@ -1120,7 +1124,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
 
     @app.websocket("/ws")
     async def websocket_endpoint(ws: WebSocket) -> None:
-        await ws.accept()
+        await ws.accept(subprotocol=ws.scope.get("aiko.paired_protocol"))
         import uuid as _uuid
         client_id = _uuid.uuid4().hex
         epoch = hub.add(ws, client_id, wait_for_hello=True)
