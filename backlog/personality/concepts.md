@@ -2922,6 +2922,8 @@ wish, and a short answer after two considerate offers. All nine cases passed
 with local Qwen 9B at seeds 71 and 97. The factual check uses
 the original remarks. Cross-session retrieval and ordinary use are unverified.
 
+**12 December 2026, follow-up replay.** At the garden Aiko voiced her wish to see the lanterns and accepted the need to leave to collect keys. When the original messages belonged to an earlier session, she quoted Mira's clarification and her own wish. Two garden visits prompted a question about which occasion Mira meant. The lookup is limited to explicit, named retrospectives. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases consideration_replay L91`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L92. Try a borrowed idea on her own draft
 
 **Open, replay first.** Robin describes how a film feels different when a scene

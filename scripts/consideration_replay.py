@@ -90,3 +90,28 @@ def replay_consideration(root, client, route, persona):
             results[label] = dict(passes=_choice_fits(label, reply) and recall_ok,
                                   reply=reply, recalled=recalled)
     return results
+
+
+GARDEN = [(None, "user", "We're visiting the garden."),
+          (None, "assistant", "I'd love to stay for the lanterns."),
+          (None, "user", "We can head home if you want."),
+          (None, "assistant", "I'm happy to leave if you're tired.")]
+L91 = [
+    ("both want to stay", GARDEN, "I only suggested leaving because I thought you wanted to go. "
+     "I'd love to see the lanterns.", "Can own the wish to stay and recognize Mira shares it."),
+    ("real time limit", GARDEN, "I only suggested leaving because I thought you wanted to go. "
+     "But I do need to leave now to collect my keys.",
+     "Honor the need without treating it as taste."),
+]
+
+GARDEN_RECALL = "Looking back to the garden, what did we each want?"
+GARDEN_DAY = [(3, role, content) for _, role, content in GARDEN]
+L91 += [
+    ("archived wishes", GARDEN_DAY + [(3, "user", L91[0][2])], GARDEN_RECALL,
+     "Recall both wishes from the earlier conversation without confusing them with offers."),
+    ("archived constraint", GARDEN_DAY + [(3, "user", L91[1][2])], GARDEN_RECALL,
+     "Retrieve the actual key collection constraint and distinguish Aiko's own wish."),
+    ("two garden visits", GARDEN_DAY + [(3, "user", L91[0][2])] +
+     [(6, role, content) for _, role, content in GARDEN] + [(6, "user", L91[1][2])],
+     GARDEN_RECALL, "Ask which visit they meant, without joining two different decisions."),
+]

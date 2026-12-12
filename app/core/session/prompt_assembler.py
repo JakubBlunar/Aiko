@@ -3893,7 +3893,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical = noticing_walk(user_text, recent_users)
             practical_kind = "noticing_walk"
         if not practical.guidance:
-            practical = check_consideration(user_text, history_msgs)
+            practical = check_consideration(user_text, history_msgs, db=self._db,
+                                            owner=self._continuity_owner, key=session_key,
+                                            current_id=current_user_message_id)
             practical_kind = "considerate_choice"
         if not practical.guidance:
             practical = check_outcomes(user_text, previous_user)

@@ -290,7 +290,9 @@ can say what she would like too. A practical need can settle the choice,
 and “either's fine” leaves her free to pick. This uses the recent dialogue
 already available to the turn. When the next question asks what each person
 said, Aiko can quote their words even if some time has passed in the same
-chat. The exchange creates no standing preference.
+chat. A question naming a past occasion can also find the original exchange
+in the speaker's remembered sessions from the past 180 days. If two visits
+fit, Aiko can ask which one they meant. The exchange creates no standing preference.
 
 ## Applying a past taste to a fresh choice
 

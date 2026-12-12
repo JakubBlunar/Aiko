@@ -58,3 +58,26 @@ def test_later_user_revision_and_unrelated_questions_get_ordinary_reasoning():
             Message("user", "I changed my mind about the seats."), Message("assistant", "Okay.")]
     assert not check_consideration(RECALL, rows).guidance
     assert not check_consideration("I need to buy stamps.", HISTORY).guidance
+
+
+def test_archived_choice_requires_same_owner_and_one_named_occasion(tmp_path):
+    from contextlib import closing
+
+    from app.core.infra import timephrase
+    from app.core.infra.chat_database import ChatDatabase
+    from scripts.longitudinal_reasoning_replay import NOW, seed_rows
+
+    db = ChatDatabase(tmp_path / "choices.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def visit(owner, day):
+            seed_rows(db, owner, [(day, r.role, r.content) for r in HISTORY] + [(day, "user", WHY)])
+
+        def recall(owner):
+            return check_consideration(RECALL, [], db=db, owner=owner, key=owner + ":new").reply
+
+        visit("visitor", 2)
+        assert not recall("mira")
+        visit("mira", 3)
+        assert WISH in recall("mira") and WHY in recall("mira")
+        visit("mira", 9)
+        assert "Which occasion" in recall("mira")

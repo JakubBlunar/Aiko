@@ -4,7 +4,7 @@ import re
 from datetime import timedelta
 
 from app.core.conversation.implicit_need import unquoted_text
-from app.core.conversation.perspective_sources import terms
+from app.core.conversation.perspective_sources import remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra import timephrase
 
@@ -96,7 +96,47 @@ def _exchange(history, end, explanation):
     return rows, wishes, offer, explanation
 
 
-def check_consideration(text, history):
+def _named_exchange(lookup, history, explanation):
+    exchange = _exchange(history, len(history), explanation)
+    if exchange:
+        topic = terms(" ".join(row.content for row in exchange[0]) + " " + explanation)
+        if (lookup["subject"] and not terms(lookup["subject"]) <= topic
+                or lookup["option"] and not (terms(lookup["option"]) & topic)):
+            return None
+    return exchange
+
+
+def _archived_choices(lookup, db, owner, key, current_id):
+    subject = terms(lookup["subject"] or "")
+    if not db or not subject:
+        return []
+    histories = {}
+    found = []
+    for row in remarks(db, owner, key, current_id):
+        if row["session_id"] == key:
+            continue
+        last = histories.setdefault(row["session_id"], [])
+        body = unquoted_text(row["content"])
+        if (row["role"] == "user" and last and last[-1]["role"] == "assistant"
+                and _OFFER.search(unquoted_text(last[-1]["content"]))
+                and (_EXPLANATION.search(body) or _BARE_EITHER.fullmatch(body)
+                     or _LIMIT.match(body))
+                and subject <= terms(" ".join(r["content"] for r in last) + " " + body)):
+            prior = db.get_messages_before(row["session_id"], before_id=row["message_id"], limit=4)
+            clarified = timephrase.parse_iso(row["created_at"])
+            offered = timephrase.parse_iso(prior[-1].created_at) if prior else None
+            if (clarified and offered
+                    and timedelta() <= clarified - offered <= timedelta(minutes=15)):
+                match = _named_exchange(lookup, prior, row["content"])
+                if match:
+                    found.append(match)
+                    if len(found) == 2:
+                        break
+        last[:] = [*last[-3:], row]
+    return found
+
+
+def check_consideration(text, history, *, db=None, owner="", key="", current_id=None):
     if not text or len(text) > 400:
         return PracticalAnswer()
     body = unquoted_text(text)
@@ -106,15 +146,16 @@ def check_consideration(text, history):
     elif (lookup := _LOOK_BACK.fullmatch(body)):
         # A later question can refer to an exchange still in the conversation.
         # Do not let the generated acknowledgment replace either speaker's source.
-        if (len(history) < 3 or history[-1].role != "assistant" or history[-2].role != "user"
-                or len(history[-2].content) > 400):
-            return PracticalAnswer()
-        exchange = _exchange(history, len(history) - 2, history[-2].content)
-        if exchange:
-            topic = terms(" ".join(row.content for row in exchange[0]) + " " + history[-2].content)
-            if (lookup["subject"] and not terms(lookup["subject"]) <= topic
-                    or lookup["option"] and not (terms(lookup["option"]) & topic)):
-                return PracticalAnswer()
+        exchange = None
+        if (len(history) >= 3 and history[-1].role == "assistant" and history[-2].role == "user"
+                and len(history[-2].content) <= 400):
+            exchange = _named_exchange(lookup, history[:-2], history[-2].content)
+        if not exchange:
+            found = _archived_choices(lookup, db, owner, key, current_id)
+            if len(found) > 1:
+                reply = "Which occasion do you mean? I remember more than one choice there."
+                return PracticalAnswer(reply, reply)
+            exchange = next(iter(found), None)
         recalling = True
     else:
         return PracticalAnswer()
