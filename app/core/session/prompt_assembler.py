@@ -46,6 +46,7 @@ from app.core.conversation.decision_hindsight import check_hindsight
 from app.core.conversation.shared_creation import check_shared_creation
 from app.core.conversation.story_version import VERSION_GUIDE
 from app.core.conversation.improv import improv_guidance
+from app.core.conversation.temporary_comparison import comparison_answer
 from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
 from app.core.conversation import personal_association
 from app.core.conversation.shared_item import ITEM_ENCOUNTER
@@ -3997,6 +3998,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance and not pursuit_guidance:
             practical = check_count_choice(user_text, previous_user, prior_assistant)
             practical_kind = "count_choice"
+        if not practical.guidance and not pursuit_guidance:
+            practical = comparison_answer(user_text, recent_users)
+            practical_kind = "temporary_comparison"
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
                                    or improv_guidance(user_text, recent_users)

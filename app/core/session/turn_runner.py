@@ -24,6 +24,7 @@ from app.core.conversation.walkthrough import turn as walkthrough_turn
 from app.core.conversation.story_reply import read_story
 from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.improv import DUET, IMPROV
+from app.core.conversation.temporary_comparison import PLAY
 from app.core.conversation.shared_item import RECALLED_CREDIT
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
@@ -826,6 +827,9 @@ class TurnRunner:
                 decision_reason = "garden_receipt"
             if getattr(telemetry, "opinion_guidance", "") in (IMPROV, DUET):
                 decision_reason = "fictional_scene"
+            if (getattr(telemetry, "practical_reply_kind", "") == "temporary_comparison"
+                    or getattr(telemetry, "opinion_guidance", "") == PLAY):
+                decision_reason = "temporary_comparison"
             gate_decision = self._gate_tool_pass(cleaned_user, messages,
                                                  decision_reason=decision_reason)
             telemetry.tool_gate_event = gate_decision.as_event()
@@ -1662,7 +1666,9 @@ class TurnRunner:
         quo).
         """
         self._tool_gate_turns += 1
-        if decision_reason in {"decision_unresolved", "garden_receipt", "fictional_scene"}:
+        if decision_reason in {
+            "decision_unresolved", "garden_receipt", "fictional_scene", "temporary_comparison",
+        }:
             # A fictional role cannot authorize a real action.
             # A fresh lookup would reopen a declined clarification or substitute
             # a plant's present condition for the outcome of an earlier action.

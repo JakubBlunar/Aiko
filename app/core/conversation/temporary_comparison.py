@@ -1,0 +1,114 @@
+"""A user-defined comparison for the current exchange, never a persistent alias."""
+import re
+
+from app.core.conversation.implicit_need import unquoted_text
+from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.services.history_metadata import strip_history_age_prefix
+
+_MARK = re.compile(r"\b(?:in (?:this|our|the)|stay with (?:our|the)|using (?:our|the)) "
+                   r"(?:metaphor|analogy)\b", re.I)
+_END = re.compile(r"\b(?:real|actual|literally|forget|drop|enough|leave|stop|anyway|"
+                  r"changing the subject|new topic|worried|scared|urgent)\b", re.I)
+_PAIR = re.compile(
+    r"(?:^|[.,:;]\s*)(?:the |a |an )?([\w-]+(?: [\w-]+)?) "
+    r"(?:stands for|represents|is|means) ((?:(?:my|our|the|a|an) )?[\w'-]+"
+    r"(?: [\w'-]+){0,5})(?=[.;,]|$)", re.I)
+_ASK = re.compile(r"\b(?:which (?:task|one)|what (?:does|is)|which should|"
+                  r"what should|what would)\b", re.I)
+_PLAIN = re.compile(r"\b(?:plain (?:answer|language)|in plain words|plainly)\b", re.I)
+_GUIDE = (
+    "Use the temporary metaphor only to reason about the real tasks behind it. "
+    "Follow their latest mapping. Give one short answer to the question, naming "
+    "the real task. Never treat the comparison as an event or perform an action."
+)
+PLAY = (
+    "The user explicitly invites reasoning inside a passing comparison. Use the latest "
+    "meaning they supplied. Follow one implication of the picture back to their actual "
+    "concern. Both the scene and any movement inside it are figurative. Stay out of "
+    "personal history. No tools, actions, lasting nickname, promises or tags."
+)
+PLAY_CONTRACT = (
+    'Return {"quote":"copy the task","reply":"name that task and suggest one playful '
+    'first step for it using the image"}. No tags.'
+)
+
+
+def play_task(latest, sources):
+    current = unquoted_text(latest)
+    pairs = _mapping(current, list(reversed(sources[:-1])))
+    tasks = [v for k, v in pairs.items() if re.search(r"\b" + re.escape(k) + r"\b", current, re.I)]
+    return tasks[0] if len(tasks) == 1 and len(tasks[0]) <= 80 else ""
+
+
+def _mapping(current, prior):
+    turns = [current]
+    for raw in prior[:3]:
+        earlier = unquoted_text(strip_history_age_prefix(raw))
+        if _END.search(earlier):
+            break
+        if _MARK.search(earlier) or _PAIR.search(earlier):
+            turns.append(earlier)
+        else:
+            break
+        if _MARK.search(earlier):
+            break
+    if not any(_MARK.search(t) for t in turns):
+        return {}
+    mapping = {}
+    for turn in reversed(turns):
+        statements = " ".join(line for line in re.split(r"(?<=[.!?])\s+", turn)
+                              if not line.endswith("?"))
+        for match in _PAIR.finditer(statements):
+            key, task = match.groups()
+            revision = r"\b(?:actually|correction|instead|means|represents|stands for)\b"
+            if key.casefold() in mapping and not re.search(revision, turn, re.I):
+                continue
+            if key.casefold() not in {"what", "which", "it", "that", "this"}:
+                mapping[key.casefold()] = task
+    return mapping
+
+
+def figurative_evidence(text, quote):
+    """A comparison cannot by itself attest to a literal event."""
+    if not _MARK.search(text):
+        return False
+    quote = " ".join(quote.casefold().split())
+    for clause in re.split(r"(?<=[.!?])\s+", " ".join(text.casefold().split())):
+        mapped = re.match(r"(?:the |an? )[\w -]+ (?:is my |means |represents |stands for )",
+                          clause)
+        if (_MARK.search(clause) or mapped) and (quote in clause or clause in quote):
+            return True
+    return False
+
+
+def comparison_answer(text, prior):
+    if not text or not _ASK.search(text) or "?" not in text:
+        return PracticalAnswer()
+    current = unquoted_text(text)
+    if (_END.search(current) or not _ASK.search(current)
+            or not (_MARK.search(current) or _PLAIN.search(current)
+                    or re.search(r"\bstand for\b", current, re.I))):
+        return PracticalAnswer()
+    mapping = _mapping(current, prior)
+    if not mapping:
+        return PracticalAnswer()
+    named = [k for k in mapping if re.search(r"\b" + re.escape(k) + r"\b", current, re.I)]
+    if len(named) != 1:
+        return PracticalAnswer()
+    key = named[0]
+    target = key
+    if re.search(r"\b" + re.escape(key) + r" can wait\b", current, re.I) and re.search(
+        r"\bfirst\b", current, re.I
+    ):
+        if len(mapping) != 2:
+            return PracticalAnswer()
+        target, = mapping.keys() - {key}
+    elif re.search(r"\bwhat (?:should|would)\b", current, re.I) and not _PLAIN.search(current):
+        return PracticalAnswer(PLAY)
+    elif not re.search(r"\b(?:stand for|represent|which task is that)\b", current, re.I):
+        return PracticalAnswer()
+    task = re.sub(r"^my ", "your ", mapping[target], flags=re.I)
+    answer = task[:1].upper() + task[1:] + "."
+    if not _PLAIN.search(current) and target != key:
+        answer = f"The {target} first — {task}."
+    return PracticalAnswer(_GUIDE, answer)

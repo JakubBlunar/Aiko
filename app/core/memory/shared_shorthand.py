@@ -45,7 +45,9 @@ Copy the two strings exactly and use the real numbered messages. A naming agreem
 establishes a definition. Scheduling the named activity requires separate evidence.
 Omit duplicate ordinary memories for the same definition.
 """
-_NONLITERAL = re.compile(r"\b(?:role.?play|hypothetical|pretend|imagine|fictional)\b", re.I)
+_NONLITERAL = re.compile(
+    r"\b(?:role.?play|hypothetical|pretend|imagine|fictional|in (?:this|our|the) "
+    r"(?:metaphor|analogy))\b", re.I)
 _ADOPT = re.compile(r"\b(?:let'?s (?:always )?call|we(?:'ll| will) call|call (?:it|this|that)|"
                     r"by .{1,60} (?:I|we) mean|means?|rename)\b", re.I)
 _NO = re.compile(r"\b(?:no|not|never|don'?t|do not|stop)\b", re.I)

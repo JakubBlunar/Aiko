@@ -5,6 +5,7 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import personal_association
+from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
 from app.core.conversation.improv import (
     CONTRACT as IMPROV_CONTRACT, DUET, DUET_CONTRACT, IMPROV, LEAVE, LEAVE_CONTRACT, improv_line,
 )
@@ -153,6 +154,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     PLAY: PLAY_CONTRACT,
                      IMPROV: IMPROV_CONTRACT,
                      DUET: DUET_CONTRACT,
                      LEAVE: LEAVE_CONTRACT,
@@ -479,6 +481,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     sources = [m["content"] for m in turns if m["role"] == "user"]
     if guidance == WEIGHING_GUIDANCE:
         sources = sources[:-1][-3:]
+    elif guidance == PLAY:
+        task = play_task(latest, [s for s in sources[-4:] if isinstance(s, str)])
+        if not task:
+            return ""
+        # A citation can include the image as well as the literal task.
+        sources = [s for s in sources[-4:] if isinstance(s, str) and task in s]
+        contract = "The real task: " + json.dumps(task, ensure_ascii=False) + "\n" + PLAY_CONTRACT
     elif guidance == VERSION_GUIDE:
         try:
             sources = [json.loads(after.strip().splitlines()[0])["quote"]]
@@ -1096,6 +1105,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == PLAY and (not isinstance(quote, str) or task not in quote):
+        return ""
     if guidance == IMPROV and isinstance(reply, str):
         reply = improv_line(reply)
     if guidance == VERSION_GUIDE and isinstance(reply, str):
@@ -1149,6 +1160,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
     if isinstance(reply, str) and (guidance in (
         CHOICE_GUIDANCE, LIMIT_GUIDANCE, ALTERNATIVE_GUIDANCE, VERSION_GUIDE, IMPROV, LEAVE, DUET,
+        PLAY,
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
         CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,

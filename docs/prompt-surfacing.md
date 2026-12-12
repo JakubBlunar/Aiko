@@ -266,6 +266,13 @@ A specific request for both parts allows a full sketch. The two performance
 modes bypass real tools, and structured replies strip gesture tags. An
 explicit out-of-character question can return to ordinary answers.
 
+A [temporary comparison](../app/core/conversation/temporary_comparison.py)
+can pair short labels with tasks within three prior user messages. A later
+correction can change the pairing. Straight identification and a two-option
+priority question can use a checked answer. A request to play inside the
+image can use the opinion reader. These readings bypass real tools. Marked
+figurative evidence alone does not establish literal memory or shorthand.
+
 For a story about people who received different information, the situation
 observer can keep up to four user-message IDs in its existing social frame.
 On a relevant follow-up the provider reads those messages in order. A telling

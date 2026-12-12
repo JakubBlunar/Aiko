@@ -922,7 +922,17 @@ a baffling punchline or retelling a story the listener helped finish.
 
 ## K119. Think inside a comparison for a little while
 
-**Open.** “My inbox is a kitchen with every burner going.” Aiko might ask
+**Implemented pilot, 12 December 2026.**
+
+Run `python -m scripts.choice_chat_replay --dated-cases comparison_game_cases K119 --seed 71`.
+Eight fictional Qwen 3.5 9B turns covered a playful inference, five checked
+answers including a correction, literal cooking and a worried pivot. The
+cooking reply briefly mentioned the metaphor. Admission tests rejected a
+figurative claim and retained a separate literal deadline. The gate and
+source checks are bounded to recognized wording. Later free recall, unmarked
+continuations and independent concept extraction still need observation.
+
+“My inbox is a kitchen with every burner going.” Aiko might ask
 which pot can simmer while the user handles the one boiling over. “The soup
 is the grant application” gives her a temporary shared way to reason about
 priorities. It needn't become a nickname, an actual meal or a coping routine.

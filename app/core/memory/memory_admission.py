@@ -342,8 +342,14 @@ def admit_memory(
         return MemoryAdmission(False, "inferred", "scratchpad", None,
                                {"claim_fidelity_refusal": "lookup_only"})
     if validated and accepted:
+        from app.core.conversation.temporary_comparison import figurative_evidence
         from app.core.memory.claim_fidelity import refusal, event_support
         from app.core.memory.promise_evidence import source_clause
+
+        if any(figurative_evidence(source_rows[item["message_id"]].content, item["quote"])
+               for item in validated):
+            return MemoryAdmission(False, "inferred", "scratchpad", None,
+                                   {"claim_fidelity_refusal": "temporary_comparison"})
 
         basis = candidate.get("basis", "reported")
         clauses = [source_clause(item["quote"], source_rows[item["message_id"]].content)

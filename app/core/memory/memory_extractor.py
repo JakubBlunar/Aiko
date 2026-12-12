@@ -138,6 +138,8 @@ def _build_system_prompt(
         "teasing; Aiko may choose a gesture as her own practice. Preserve the cue, purpose, "
         "trigger and exceptions, not just a decorative detail of Aiko's reply. One-off "
         "banter or a role-play gesture is not a standing preference. "
+        "In a temporary metaphor, retain only independently stated literal facts. "
+        "The image supplies no event, possession, nickname or lasting agreement. "
         "Routine stage directions and a laugh alone are not significant events; keep "
         "explicitly meaningful changes or milestones, not a catalog of each touch. An unaccepted "
         "suggestion stays a suggestion; choosing to try is not proof of repeated success. "
