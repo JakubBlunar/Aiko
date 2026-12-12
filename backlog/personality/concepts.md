@@ -1526,6 +1526,17 @@ in chat. An independent enumeration checks 400 small count combinations.
 This covers recognized two-group reports. Free-form activity accounts and
 ordinary use remain open.
 
+**12 December, observations in separate sentences or turns.** Run
+`python -m scripts.practical_reasoning_replay --section spoken` at seeds 58
+and 97. Eight fictional histories per seed cover totals versus averages, a
+tie, an unknown success frequency, a different activity, a fresh comparison
+and two different-output controls. The baseline sometimes asked for a time
+when the speaker asked which part of the day had the higher rate. An early
+candidate treated a count of posters as a count of sketches. The checked
+reply now gives the known result and asks for the missing count. All eight
+final cases used the checked answer at both seeds. Coverage is limited to
+explicit first-person counts and at most the preceding user turn.
+
 ## L61. Hear why this part of the story mattered
 
 **Ordinary-chat pilot.** “I finally tried making Dad's soup myself. I really wanted him to

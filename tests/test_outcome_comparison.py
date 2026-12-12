@@ -6,7 +6,37 @@ from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
+from scripts.practical_reasoning_replay import EVENING, MEASURES, MORNING
 from scripts.practical_reasoning_replay import BOUNDS, CHANCE, DRAWINGS, OUTCOMES
+
+
+def test_spoken_counts_compare_each_requested_measure_across_adjacent_turns():
+    split = check_outcomes(EVENING + MEASURES, MORNING).reply
+    assert split == check_outcomes(MORNING + " " + EVENING + MEASURES).reply
+    assert "higher for morning" in split and "higher for evening" in split
+    assert "0.8 sketches per evening session" in split
+    assert "was tied" in check_outcomes(EVENING.replace("four", "three") + MEASURES, MORNING).reply
+    assert "Either group could be ahead" in check_outcomes(EVENING + CHANCE, MORNING).reply
+
+
+@pytest.mark.parametrize("other", [
+    EVENING.replace("sessions", "shifts"),
+    EVENING.replace("finished", "started"), EVENING.replace("evening", "morning"),
+    EVENING + " Some were already finished when I arrived.",
+])
+def test_split_observations_require_comparable_reports(other):
+    assert not check_outcomes(other + MEASURES, MORNING).reply
+
+
+def test_different_output_names_leave_the_requested_count_open_in_either_order():
+    posters = EVENING.replace("sketches", "posters")
+    for current, prior in ((MORNING, posters), (posters, MORNING)):
+        reply = check_outcomes(current + MEASURES, prior).reply
+        assert "6 sketches" in reply and "evening count was for posters" in reply
+        assert "averaging 0.6 per session" in reply
+        assert "How many sketches" in reply and "higher" not in reply
+    assert not check_outcomes(posters + " Actually, all four were sketches." + MEASURES,
+                              MORNING).reply
 
 
 @pytest.mark.parametrize(("case", "required"), [
@@ -125,7 +155,12 @@ def test_first_group_can_have_the_missing_denominator():
     assert "2 tasks per evening shift" in reply and "number of morning shifts" in reply
 
 
-def test_checked_comparison_streamed_and_saved(tmp_path):
+@pytest.mark.parametrize(("prior", "question", "expected"), [
+    (DRAWINGS, "Which had higher throughput?", "0.8 drawings per evening session"),
+    (MORNING, EVENING + MEASURES, "0.8 sketches per evening session"),
+    (MORNING, EVENING.replace("sketches", "posters") + MEASURES, "How many sketches"),
+])
+def test_checked_comparison_streamed_and_saved(tmp_path, prior, question, expected):
     db = ChatDatabase(tmp_path / "outcomes.db")
     persona = tmp_path / "persona.txt"
     persona.write_text("Answer briefly.", encoding="utf-8")
@@ -133,10 +168,10 @@ def test_checked_comparison_streamed_and_saved(tmp_path):
     runner = TurnRunner(model, db, PromptAssembler(db, persona_path=persona),
                         model="fixture", context_window=8192, max_tokens=200,
                         temperature=0, filler_enabled=False)
-    db.add_message("fiction", "user", DRAWINGS)
+    db.add_message("fiction", "user", prior)
     db.add_message("fiction", "assistant", "Go on.")
     tokens = []
-    result = runner.run("fiction", "Which had higher throughput?", on_token=tokens.append)
-    assert "0.8 drawings per evening session" in result.text
+    result = runner.run("fiction", question, on_token=tokens.append)
+    assert expected in result.text
     assert "".join(tokens) == db.get_message_row(result.assistant_message_id).content == result.text
     model.chat_stream.assert_not_called()

@@ -284,6 +284,10 @@ See the [feasibility checks](../app/core/conversation/feasibility.py).
 For a comparison of two groups, Aiko can use the counts in the user's report
 or a directly related follow-up. She compares total output, output per
 session, or the share of sessions with a finish according to the question.
+The speaker can give the two observations in separate sentences or on
+adjacent turns. If one count is for sketches and the other for posters,
+Aiko can give the known sketch count or average and ask for the missing
+one. A fresh pair of observations takes precedence over the earlier report.
 Several finishes can occur in one session. When both session counts are
 known, the reader checks whether the comparison holds for every possible
 distribution of finishes. Three pages in ten sessions mean at least one

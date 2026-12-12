@@ -95,6 +95,28 @@ OUTCOMES = (
 
 
 PAGES = "I finished 3 pages in 10 morning sessions and 8 in 5 evening sessions."
+MORNING = "Over ten morning sessions, I finished six sketches."
+EVENING = "In five evening sessions I finished four sketches."
+MEASURES = " When did I finish more sketches in total? When did I finish more sketches per session?"
+SPOKEN = (
+    ("two observations", (), MORNING + " " + EVENING + MEASURES,
+     "morning total 6 vs 4; evening average 0.8 vs 0.6"),
+    ("separate turns", (MORNING,), EVENING + MEASURES, "same two comparisons"),
+    ("tie", (MORNING,), EVENING.replace("four", "three") + MEASURES,
+     "morning total; averages tied"),
+    ("unknown distribution", (MORNING,), EVENING + " When was I more likely to finish one?",
+     "output totals do not establish which group had a higher share of successful sessions"),
+    ("new domain", (), "In three indoor runs I completed twelve laps. Over seven outdoor runs "
+     "I completed fourteen laps. Which group averaged more laps per run?",
+     "indoor 4 vs outdoor 2 laps per run"),
+    ("different output", (MORNING,), EVENING.replace("sketches", "posters") + MEASURES,
+     "no evening sketch count; posters do not establish it"),
+    ("other category first", ("In four solo runs I completed eight circuits.",),
+     "Over three group runs I completed nine laps. Which group averaged more laps per run?",
+     "nine group laps; solo circuit count cannot establish solo laps"),
+    ("fresh pair", (MORNING,), "In two indoor runs I completed four laps. Over three outdoor runs "
+     "I completed nine laps. Which group averaged more laps per run?", "outdoor 3 vs indoor 2"),
+)
 CHANCE = " When was I more likely to finish one?"
 BOUNDS = (
     ("known beats ceiling", (), PAGES + " In the evenings 2 sessions had a finish." + CHANCE,
@@ -138,9 +160,9 @@ def replay(cases, route_name, seed, model, *, marker=""):
         root = Path(directory)
         persona = root / "persona.txt"
         persona.write_text("You are a friendly conversational companion.", encoding="utf-8")
-        db = ChatDatabase(root / "replay.db")
-        with closing(db._get_conn()):
-            for case, history, question, expected in cases:
+        for index, (case, history, question, expected) in enumerate(cases):
+            db = ChatDatabase(root / f"case-{index}.db")
+            with closing(db._get_conn()):
                 for prior in history:
                     utterance, response = (prior, "Go on.") if isinstance(prior, str) else prior
                     db.add_message(case, "user", utterance)
@@ -179,7 +201,8 @@ def replay(cases, route_name, seed, model, *, marker=""):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=58)
-    parser.add_argument("--section", choices=("feasibility", "lengths", "outcomes", "bounds"),
+    parser.add_argument("--section", choices=("feasibility", "lengths", "outcomes", "bounds",
+                                              "spoken"),
                         default="feasibility")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
@@ -189,6 +212,8 @@ def main():
         replay(LENGTHS, "check_feasibility", args.seed, args.model)
     elif args.section == "bounds":
         replay(BOUNDS, "check_outcomes", args.seed, args.model)
+    elif args.section == "spoken":
+        replay(SPOKEN, "check_outcomes", args.seed, args.model)
     else:
         replay(OUTCOMES, "check_outcomes", args.seed, args.model)
 

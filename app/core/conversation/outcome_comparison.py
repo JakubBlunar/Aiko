@@ -30,6 +30,10 @@ _PAIR = re.compile(
 )
 _LABELLED = re.compile(rf"([a-z]+):\s*({_COUNT}) ([a-z]+) (?:in|over|across) "
                        rf"({_COUNT}) ({_OPPORTUNITIES})")
+_SPOKEN_GROUP = re.compile(
+    rf"(?:in|over|across) (?P<count>{_COUNT}) (?P<label>[a-z]+) (?P<unit>{_OPPORTUNITIES}),? "
+    rf"i (?P<verb>finished|completed|made|produced) (?P<outputs>{_COUNT}) (?P<item>[a-z]+)"
+)
 _GUIDE = (
     "Answer each comparison the user actually asked for. For total output compare counts. "
     "For output per opportunity divide each output count by its own opportunity count. "
@@ -195,6 +199,12 @@ def _bounded_likelihood(groups, unit):
     return f"{evidence} {reason} I'd need " + " and ".join(missing) + "."
 
 
+def _rate_text(rate):
+    # Preserve exact thirds etc. and use a decimal when it terminates briefly.
+    return (f"{float(rate):.3f}".rstrip("0").rstrip(".")
+            if 1000 % rate.denominator == 0 else str(rate))
+
+
 def _comparison(groups, metric, item, unit):
     if metric == "likelihood" and (answer := _bounded_likelihood(groups, unit)):
         return answer
@@ -214,13 +224,10 @@ def _comparison(groups, metric, item, unit):
             if n is None:
                 unknown.append(f"the number of {group.label} {unit} with a finish")
         else:
-            values.append(Fraction(n, d))
+            rate = Fraction(n, d)
+            values.append(rate)
             if metric == "throughput":
-                # Preserve exact thirds etc. and use a decimal when it terminates briefly.
-                rate = Fraction(n, d)
-                amount = (f"{float(rate):.3f}".rstrip("0").rstrip(".")
-                          if 1000 % rate.denominator == 0 else str(rate))
-                details.append(f"{amount} {item} per {group.label} {_singular(unit)}")
+                details.append(f"{_rate_text(rate)} {item} per {group.label} {_singular(unit)}")
             else:
                 noun = _singular(unit) if d == 1 else unit
                 details.append(f"{n}/{d} {group.label} {noun} with a finish")
@@ -241,6 +248,16 @@ def _comparison(groups, metric, item, unit):
 
 def _read_pair(parts):
     claim = re.sub(r"^i (?:finished|completed|made|produced) ", "", parts[0].rstrip("."))
+    if len(parts) >= 2:
+        left, right = (_SPOKEN_GROUP.fullmatch(s.rstrip(".")) for s in parts[:2])
+        if (left and right and left["verb"] == right["verb"] and left["label"] != right["label"]
+                and _plural_unit(left["unit"]) == _plural_unit(right["unit"])):
+            pair = {"first": left["label"], "a": left["outputs"], "na": left["count"],
+                    "second": right["label"], "b": right["outputs"], "nb": right["count"],
+                    "unit": _plural_unit(left["unit"]), "item": left["item"]}
+            if _singular(left["item"]) != _singular(right["item"]):
+                pair["other_item"] = right["item"]
+            return pair, parts[2:]
     match = _PAIR.fullmatch(claim)
     if match:
         pair = match.groupdict()
@@ -263,11 +280,35 @@ def _read_pair(parts):
     return pair, parts[2:]
 
 
+def _different_outputs(pair, questions):
+    # A count in a different category neither supplies the requested count nor makes it zero.
+    if not (_count(pair["na"]) and _count(pair["nb"])):
+        return ""
+    unit = _singular(pair["unit"])
+    for wanted, count, opportunities, label, other, other_label in (
+        (pair["item"], pair["a"], pair["na"], pair["first"], pair["other_item"], pair["second"]),
+        (pair["other_item"], pair["b"], pair["nb"], pair["second"], pair["item"], pair["first"]),
+    ):
+        if not questions or not all(q.endswith("?") and wanted in q[:-1].split()
+                                    for q in questions):
+            continue
+        metrics = {_metric(q[:-1], wanted, unit) for q in questions}
+        if metrics <= {"throughput", "total"}:
+            known = f"You reported {_count(count)} {wanted} across {_count(opportunities)} {label}"
+            average = _rate_text(Fraction(_count(count), _count(opportunities)))
+            detail = f", averaging {average} per {unit}" if "throughput" in metrics else ""
+            return (f"{known} {unit if _count(opportunities) == 1 else pair['unit']}{detail}. "
+                    f"The {other_label} count was for {other}. How many {wanted} "
+                    f"were there in the {other_label} {pair['unit']}?")
+    return ""
+
+
 def check_outcomes(text, previous=""):
     if not text or not ((_COMPARE.search(text) and _METRIC.search(text)) or re.search(
             rf"\bwhat about [a-z]+ per {_OPPORTUNITIES}\?", text, re.I)):
         return PracticalAnswer()
-    questions = [s for s in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if s.endswith("?")]
+    current_parts = re.split(r"(?<=[.!?])\s+|\n+", text.lower().strip())
+    questions = [s for s in current_parts if s.endswith("?")]
     if questions and not any(re.search(
             r"\b(?:finish|complete|make|produce|produced|total|average|averaged|rates?|"
             r"likely|per|faster|throughput|chance|success|probability)\b", q, re.I)
@@ -275,12 +316,18 @@ def check_outcomes(text, previous=""):
         return PracticalAnswer()
     source = text
     followup = len(text.split()) <= 20
-    if followup and not _PAIR.search(text) and previous:
+    if (previous and len(current_parts) >= 2
+            and _SPOKEN_GROUP.fullmatch(current_parts[0].removesuffix("."))
+            and not _SPOKEN_GROUP.fullmatch(current_parts[1].removesuffix("."))
+            and _SPOKEN_GROUP.fullmatch(previous.lower().strip().removesuffix("."))):
+        # A complete observation from each turn. No search back past intervening user turns.
+        source = previous + "\n" + text
+    elif followup and not _PAIR.search(text) and previous:
         # Only an actual follow-up about the reported item can borrow the counts.
         prior_parts = re.split(r"(?<=[.!?])\s+", previous.lower().strip())
         prior, _ = _read_pair(prior_parts)
-        if prior and _metric(text.lower().strip().rstrip("?"), prior["item"],
-                             _singular(prior["unit"])):
+        if prior and any(_metric(text.lower().strip().rstrip("?"), item, _singular(prior["unit"]))
+                         for item in (prior["item"], prior.get("other_item", prior["item"]))):
             while prior_parts and prior_parts[-1].endswith("?"):
                 prior_parts.pop()
             source = " ".join(prior_parts) + "\n" + text
@@ -291,6 +338,8 @@ def check_outcomes(text, previous=""):
     pair, remaining = _read_pair(parts)
     if not pair or not parts[-1].endswith("?"):
         return guide
+    if "other_item" in pair:
+        return PracticalAnswer(guide.guidance, _different_outputs(pair, remaining))
     conditions = []
     metrics = []
     for part in remaining:
