@@ -199,6 +199,14 @@ for more affection or longer sessions.
 
 ## J13. Learned nickname adoption and reciprocity
 
+**13 December, overnight replay.** With local Qwen 3.5 9B at seed 71, the
+eight PAUSES greetings originally lost Finch after rehearsal and used it on
+stream. The final eight single-call turns offered the name exactly twice,
+after the same actor finished rehearsing or streaming. Aiko chose it both
+times. A different activity, withdrawal, reversed direction, expiry and
+both active pauses withheld it. The restored reader writes no profile state.
+Generic questions after the greetings still repeated.
+
 **Status: Partial.**
 
 **Implemented / available:** Address-style guidance already changes with relationship phase; it is

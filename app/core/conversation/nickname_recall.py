@@ -135,6 +135,16 @@ _NON_NAMES = {"back", "today", "tomorrow", "tonight", "now", "later", "soon", "p
               "again", "sometime", "anytime", "that", "it", "this", "instead", "too", "then"}
 
 
+_ACTOR = r"(?P<who>i|we)(?:'m|'re| am| are)"
+_ACTIVITY = r"(?P<activity>[a-z-]+ing)"
+_PAUSE = re.compile(
+    rf"(?:(?:please|just) )?(?:use (?:only )?my (?:real |usual )?name|no nicknames) "
+    rf"while {_ACTOR} {_ACTIVITY}[.!]?", re.I)
+_FINISHED = re.compile(
+    rf"(?P<who>i|we)(?:(?:'m|'re| am| are) done|(?:'ve| have)? finished) {_ACTIVITY}[.!]?",
+    re.I)
+
+
 def nickname_style(db, owner, session_key, current_id):
     """Offer one recent user-approved address. Aiko's own use never renews it."""
     from datetime import timedelta
@@ -147,6 +157,7 @@ def nickname_style(db, owner, session_key, current_id):
                    start=timephrase.now() - timedelta(days=14))
     name = ""
     used = -1
+    pauses = set()
     for index, row in enumerate(rows):
         line = _line(row)
         if row["role"] == "assistant":
@@ -158,6 +169,13 @@ def nickname_style(db, owner, session_key, current_id):
                 elif status == "declined" and name.casefold() == match[1].casefold():
                     name = ""
             continue
+        # A temporary request suspends the offer without refreshing its source.
+        if pause := _PAUSE.fullmatch(line.casefold()):
+            pauses.add(pause.groups())
+            continue
+        if finished := _FINISHED.fullmatch(line.casefold()):
+            pauses.discard(finished.groups())
+            continue
         if swap := _SWAP.fullmatch(line):
             name = swap[1]
         elif grant := _GRANT.fullmatch(line):
@@ -168,6 +186,8 @@ def nickname_style(db, owner, session_key, current_id):
                           r"retire|drop)\b", line, re.I)
         ):
             name = ""
+    if pauses:
+        return " Skip nicknames this time."
     if not name or not name[0].isupper() or name.casefold() in _NON_NAMES or len(name) > 24:
         return ""
     if any(row["role"] == "assistant" and re.search(

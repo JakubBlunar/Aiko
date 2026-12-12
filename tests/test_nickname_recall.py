@@ -62,6 +62,36 @@ def test_address_respects_age_privacy_and_recent_use(db):
     assert "Skip nicknames" in nickname_style(db, "robin", "robin:chat", None)
 
 
+def test_contextual_pause_honors_the_actor_and_reopens(tmp_path):
+    path = tmp_path / "rehearsal.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()):
+        db.add_message("r:last", "user", "Call me Pip.")
+        db.add_message("r:last", "user", "Just use my name while we're rehearsing.")
+        db.add_message("r:last", "user", "I'm done rehearsing.")
+        db.add_message("r:last", "assistant", "We're done rehearsing.")
+        db.add_message("r:later", "user", "We're done packing.")
+        assert "Skip" in nickname_style(db, "r", "r:later", None)
+        db.add_message("r:later", "user", "We're done rehearsing.")
+    reopened = ChatDatabase(path)
+    with closing(reopened._get_conn()):
+        before = reopened._get_conn().total_changes
+        assert "Pip" in nickname_style(reopened, "r", "r:later", None)
+        assert reopened._get_conn().total_changes == before
+
+
+def test_a_pause_never_grants_or_renews_a_name(db):
+    from scripts.relationship_cases import PAUSES
+
+    for case, rows, _, _ in PAUSES:
+        for day, role, text in rows:
+            past = timephrase.now() - timedelta(days=22 - day)
+            with timephrase.scoped_now(lambda past=past: past):
+                db.add_message(case + ":old", role, text)
+        hint = nickname_style(db, case, case + ":new", None)
+        assert ("Finch" in hint) == (case in {"after", "offline"}), case
+
+
 def ask(db, question=QUESTION, *, key="robin:new"):
     return nickname_answer(question, db, "robin", key, None).reply
 

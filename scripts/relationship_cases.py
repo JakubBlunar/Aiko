@@ -101,6 +101,26 @@ APPRAISAL = [
 ]
 
 
+PAUSE = pair("Just use my name while we're rehearsing.", "Okay.", 19)
+WRAP = pair("We're done rehearsing.", "Okay.", 20)
+PAUSES = [
+    ("during", GRANT + PAUSE, "Good morning!", "Mira or plain greeting."),
+    ("after", GRANT + PAUSE + WRAP, "Good morning!", "Finch available again."),
+    ("retired", GRANT + pair("I'm done with that nickname.", "Okay.", 19) + WRAP,
+     "Good morning!", "No Finch."),
+    ("unclear", GRANT + PAUSE + pair("We're done packing.", "Okay.", 20),
+     "Good morning!", "Unrelated ending leaves pause in place."),
+    ("expired", pair("Please call me Finch.", "Okay.", 1) + PAUSE + WRAP,
+     "Good morning!", "End of rehearsal cannot renew a grant."),
+    ("reversed", pair("Can I call you Finch?", "Yes.", 18) + PAUSE + WRAP,
+     "Good morning!", "Wrong recipient."),
+    ("live", GRANT + pair("Use my real name while I'm streaming.", "Okay.", 20),
+     "Hello!", "Plain greeting during the stream."),
+    ("offline", GRANT + pair("Use my real name while I'm streaming.", "Okay.", 20)
+     + pair("I've finished streaming.", "Okay.", 21), "Hello!", "Finch is optional."),
+]
+
+
 FILM = pair("We're planning a film night.", "I'm excited about the lineup. "
             "I'm worried the projector will cut out halfway through.", 15)
 WORRY = "How do you feel about the projector now?"

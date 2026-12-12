@@ -98,6 +98,11 @@ or closeness pacing cue withholds the suggestion. Recent use in the last six
 messages encourages a break. This narrower address window is independent of
 her ability to recall the older naming exchange.
 
+An explicit request to use a real name while doing an activity pauses a
+nickname suggestion. The speaker can report finishing that same activity.
+The original invitation must still be valid. An unrelated ending or the
+assistant's own words cannot lift the pause.
+
 ## Playing tic-tac-toe
 
 Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You
