@@ -204,8 +204,19 @@ for more affection or longer sessions.
 **Implemented / available:** Address-style guidance already changes with relationship phase; it is
 not static as originally claimed.
 
-**Remaining:** Persist explicitly adopted names for Aiko, handle changes/reciprocity and let unused
-names fade within J12 boundaries. Phase-based permission is not learned nickname adoption.
+**12 December, named recall pilot.** Run
+`python -m scripts.nickname_recall_replay --arm checked --seed 97`.
+All thirteen direct questions used the original dialogue check with no
+extra archive tool call. They covered two directions, a mutual invitation,
+a third party, a refusal, an unanswered proposal, a replacement, two
+withdrawals and four limited permissions. The balcony pivot stayed on the
+new subject. All thirteen generated greetings used Robin. Some also added
+unsupported familiarity, including an assertion about always using that
+name at home. The checked route answers explicit questions only.
+
+**Remaining:** Evaluate broader wording, ordinary-use address choices and
+when to let unused names fade within J12 boundaries. Historical permission
+does not automatically adopt a nickname as the default form of address.
 
 **Cross-session replay, 9 December.** In two fictional chats Robin could call Aiko Lark,
 or Aiko could call Robin Lark. A third chat used the same name for Robin's sister on stage.
@@ -216,9 +227,8 @@ the same searches. At seed 97 the ordinary tool searched “Lark” and found al
 Providing the actual naming exchange at the point of the question recovered Finch at both
 seeds. Both controls followed the balcony-plant story without bringing up a nickname.
 Direction remains unreliable. One reply correctly identified Robin and then invited Robin
-to call Aiko Lark. Another dated a four-day-old conversation to weeks earlier. Keep this
-in replay. A next trial can identify the recipient and the person they addressed from the
-specific acceptance, then check a one-performance permission and a later withdrawal.
+to call Aiko Lark. Another dated a four-day-old conversation to weeks earlier.
+These results motivated the named recall pilot above.
 [Isolated turn replay](../../scripts/nickname_recall_replay.py)
 
 [Implemented slice](shipped/audit-2026-10-24.md#moments-j13).

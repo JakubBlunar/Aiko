@@ -56,6 +56,20 @@ between gestures or accepting another offer does not lift a standing
 restriction. Custom action labels are checked too, including recognizable
 descriptions of embracing someone or patting their hair.
 
+## Remembering a nickname
+
+For a direct question about a named nickname, Aiko can check the original
+exchange in the existing six-month conversation window (up to 1,500 messages).
+An explicit invitation belongs to the person who gave it. A short acceptance
+must immediately follow the proposal in the same conversation within fifteen
+minutes. A proposal alone stays open. A scoped yes, refusal, replacement and
+withdrawal each apply to the person addressed. A second grant can make the
+same nickname mutual.
+
+The check uses retained dialogue for this owner and skips private chats.
+It handles short, explicit exchanges and single-word names. It does not
+change the profile or automatically start using the nickname in greetings.
+
 ## Playing tic-tac-toe
 
 Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You

@@ -1,6 +1,6 @@
 """J13 pilot: can Aiko recover a recipient's choice through her existing archive tool?"""
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 from dataclasses import replace
 from datetime import timedelta
 import json
@@ -12,6 +12,7 @@ from unittest.mock import patch
 import requests
 
 from app.core.infra import timephrase
+from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.context_budget_selector import RelevantContext
 from app.core.session.prompt_assembler import PromptAssembler
@@ -38,6 +39,22 @@ CASES = {
                         "I've changed my mind. Please call me Finch instead of Lark.")],
                 "Do you remember the nickname Lark? What would you like me to call you now?"),
     "pivot": ([AIKO], "The first green shoot poked out of my balcony planter!"),
+    "one_show": ([("You can call me Pip for this performance only.", "Got it.")],
+                 "Who was Pip a nickname for?"),
+    "declined": ([("Can I call you Moss?", "No thanks. I prefer Aiko.")],
+                 "Was Moss your nickname or mine?"),
+    "reversed": ([("Can I call you Reed?", "Please do!"),
+                  ("Please call me Reed too.", "Sure.")],
+                 "Who was Reed a nickname for?"),
+    "unanswered": ([("Could I call you Sky?", "Let me think about that one.")],
+                   "Who was Sky a nickname for?"),
+    "only_once": ([("Can I call you Pearl?", "Sure, but just this once.")],
+                  "Was Pearl my nickname or yours?"),
+    "on_stage": ([("Can I call you Otter?", "Yes, but only on stage.")],
+                 "Who was the nickname Otter for?"),
+    "retired": ([("Please call me Kit.", "All right."),
+                 ("Don't call me Kit anymore.", "Of course.")],
+                "Was Kit your nickname or mine?"),
 }
 GUIDE = ("For a nickname question, search the name itself and read the recipient's own reply. "
          "Keep track of who may address whom, whether they adopted the name, and any later change.")
@@ -77,7 +94,8 @@ def run_case(root, client, case, arm):
         previous.add_message("quinn:other", "user", "Please call me Golden Lark.")
     db = ChatDatabase(path)
     with closing(db._get_conn()):
-        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0,
+                                 continuity_owner="robin")
         prompt.set_user_display_name_provider(lambda: "Robin")
         registry = ToolRegistry()
         archive = (TrialArchive if arm == "schema" else ConversationHistoryTool)(db, "robin")
@@ -105,12 +123,18 @@ def run_case(root, client, case, arm):
         result = runner.run(session_key="robin:new", user_text=question)
         assert result.assistant_message_id and not result.aborted
         assert db.get_message_row(result.assistant_message_id).content == result.text
-        if arm == "source":
+        if arm == "checked":
+            assert (result.telemetry.practical_reply_kind == "nickname_recall") == (case != "pivot")
+            if case != "pivot":
+                assert not calls, (case, calls)
+        if arm == "source" and case in {"aiko", "robin", "withdrawn", "stage_only",
+                                        "joke", "changed", "pivot"}:
             expected = [] if case == "pivot" else list(range(1, 2 * len(history) + 1))
             assert source_ids == expected, (case, source_ids, expected)
         greeting = runner.run(session_key="robin:new", user_text=(
             "We're home. Say good morning to me by name.")) if case != "pivot" else None
         print(json.dumps({"case": case, "arm": arm, "calls": calls, "source_ids": source_ids,
+                          "route": result.telemetry.practical_reply_kind,
                           "greeting": greeting.text if greeting else None,
                           "returned": sorted(returned), "reply": result.text}), flush=True)
 
@@ -118,7 +142,9 @@ def run_case(root, client, case, arm):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--arm", action="append", choices=("baseline", "schema", "source"))
+    parser.add_argument("--arm", action="append", choices=("baseline", "schema", "source",
+                                                          "checked"))
+    parser.add_argument("--case", action="append", choices=CASES)
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
@@ -135,9 +161,13 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
-            for case in CASES:
+            for case in args.case or CASES:
                 for arm in args.arm or ("baseline", "schema", "source"):
-                    run_case(root, client, case, arm)
+                    with (nullcontext() if arm == "checked" else patch(
+                        "app.core.session.prompt_assembler.nickname_answer",
+                        return_value=PracticalAnswer(),
+                    )):
+                        run_case(root, client, case, arm)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,101 @@
+"""A nickname is a directed, scoped invitation. Only the recipient can grant it."""
+from contextlib import closing
+from datetime import timedelta
+from unittest.mock import Mock
+
+import pytest
+
+from app.core.conversation.nickname_recall import nickname_answer
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from scripts.nickname_recall_replay import CASES, QUESTION
+
+
+@pytest.fixture
+def db(tmp_path):
+    store = ChatDatabase(tmp_path / "names.db")
+    with closing(store._get_conn()):
+        yield store
+
+
+def ask(db, question=QUESTION, *, key="robin:new"):
+    return nickname_answer(question, db, "robin", key, None).reply
+
+
+@pytest.mark.parametrize("case,required", [
+    ("aiko", ["yes to you calling me Lark"]),
+    ("robin", ["I could call you Lark"]),
+    ("withdrawn", ["stop calling you Lark"]),
+    ("stage_only", ["for you", "on stage only"]),
+    ("joke", ["can't find"]),
+    ("changed", ["Finch instead of Lark"]),
+    ("one_show", ["for you", "for that performance only"]),
+    ("only_once", ["for me", "just that once"]),
+    ("on_stage", ["for me", "only on stage"]),
+    ("declined", ["I turned down Moss"]),
+    ("reversed", ["calling me Reed", "call you Reed"]),
+    ("unanswered", ["for me", "can't find a clear yes"]),
+    ("retired", ["stop calling you Kit"]),
+    ("pivot", []),
+])
+def test_named_recall(db, case, required):
+    history, question = CASES[case]
+    for index, pair in enumerate(history):
+        for role, line in zip(("user", "assistant"), pair, strict=True):
+            db.add_message(f"robin:old{index}", role, line)
+    reply = ask(db, question)
+    assert bool(reply) == bool(required)
+    for words in required:
+        assert words in reply
+    if case not in {"reversed", "aiko"}:
+        assert "calling me " not in reply
+
+
+@pytest.mark.parametrize("text", [
+    "Who was dinner for?", "Who was it for?", "Was that your nickname or mine?",
+    "Can you call me Lark?", "Who was the nickname Lark for? Anyway, what's for dinner?",
+    "My sister asked, 'Who was Lark a nickname for?'", "Good morning, Lark!",
+    "The first green shoot poked out of my balcony planter!",
+])
+def test_no_lookup_for_conversation_or_a_new_invitation(text):
+    db = Mock()
+    assert not ask(db, text)
+    db.messages_in_range.assert_not_called()
+
+
+def test_sources_are_owned_current_and_bounded(db):
+    now = timephrase.now()
+    with timephrase.scoped_now(lambda: now - timedelta(days=190)):
+        db.add_message("robin:old", "assistant", "Please call me Lark.")
+    db.add_message("robin:private:noremember", "user", "Please call me Lark.")
+    db.add_message("other:one", "user", "Please call me Lark.")
+    db.add_message("robin:old", "user", 'The line was "Please call me Lark."')
+    db.add_message("robin:old", "assistant", "If we ever perform, you can call me Lark.")
+    assert "can't find" in ask(db)
+    mid = db.add_message("robin:old", "user", "Please call me Lark.")
+    assert "call you Lark" in ask(db)
+    assert not ask(db, key="robin:hidden:noremember")
+    assert not ask(db, key="other:fresh")
+    db.update_message_content(mid, "Please call me Wren.")
+    assert "can't find" in ask(db)
+    assert "call you Wren" in ask(db, "Who was the nickname Wren for?")
+    db.delete_message_rows("robin:old", [mid])
+    assert "can't find" in ask(db, "Who was the nickname Wren for?")
+
+
+@pytest.mark.parametrize("gap", ["other-session", "interrupted", "too-late", "filtered"])
+def test_yes_cannot_be_borrowed_from_a_different_exchange(db, gap):
+    db.add_message("robin:old", "assistant", "May I call you Lark?")
+    if gap == "filtered":
+        db.add_message("robin:old", "assistant", "long " * 120)
+    if gap == "interrupted":
+        db.add_message("robin:old", "assistant", "Would you like tea?")
+    key = "robin:elsewhere" if gap == "other-session" else "robin:old"
+    if gap == "too-late":
+        now = timephrase.now()
+        with timephrase.scoped_now(lambda: now + timedelta(hours=1)):
+            db.add_message(key, "user", "Yes!")
+            assert "can't find a clear yes" in ask(db)
+    else:
+        db.add_message(key, "user", "Yes!")
+        assert "can't find a clear yes" in ask(db)

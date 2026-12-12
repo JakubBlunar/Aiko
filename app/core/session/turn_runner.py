@@ -825,6 +825,8 @@ class TurnRunner:
                                if telemetry.decision_reply else "")
             if getattr(telemetry, "garden_receipt", False) is True:
                 decision_reason = "garden_receipt"
+            if getattr(telemetry, "practical_reply_kind", "") == "nickname_recall":
+                decision_reason = "nickname_recall"
             if getattr(telemetry, "opinion_guidance", "") in (IMPROV, DUET):
                 decision_reason = "fictional_scene"
             if (getattr(telemetry, "practical_reply_kind", "") == "temporary_comparison"
@@ -1668,6 +1670,7 @@ class TurnRunner:
         self._tool_gate_turns += 1
         if decision_reason in {
             "decision_unresolved", "garden_receipt", "fictional_scene", "temporary_comparison",
+            "nickname_recall",
         }:
             # A fictional role cannot authorize a real action.
             # A fresh lookup would reopen a declined clarification or substitute
