@@ -1394,6 +1394,17 @@ def test_reconsidering_a_result_can_leave_an_independent_reason_standing():
     assert response == "Stock matters."
 
 
+def test_stated_action_can_ground_a_reasoned_choice():
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE, argument_guidance
+
+    choice = "Should we vote on topics or rotate who picks?"
+    own = "I'd vote because everyone gets a say."
+    reply = argument_guidance("Rotating lets quieter people choose.", choice, own)
+    assert reply == ARGUMENT_GUIDANCE
+    assert not argument_guidance("Cooking lets quieter people help.", choice, own)
+    assert not argument_guidance("Rotating lets quieter people choose.", choice, "I heard a vote.")
+
+
 def test_pressure_can_retain_a_prior_reason_without_claiming_how_everyone_feels():
     from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
 

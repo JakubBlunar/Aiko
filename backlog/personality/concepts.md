@@ -2502,6 +2502,8 @@ reason about having a say. The gallery choice still leaned toward color,
 though the response could blur an association between works with a
 connection between their makers. Keep that distinction open.
 
+**12 December 2026, follow-up replay.** For a choir choosing songs, explaining that rotating lets quieter members introduce songs led Aiko to choose rotation on those grounds. Urging agreement without a reason led her to retain her original preference for voting. The alternative stayed hers to choose. A separate control rejects an unrelated activity word. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases perspective_replay L84`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L85. Loosen an opinion when its supporting example falls apart
 
 **Implemented pilot; ordinary-use check open.** Aiko favors an early start for film night because last month's six

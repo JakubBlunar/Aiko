@@ -571,16 +571,26 @@ ARGUMENT_GUIDANCE = (
 
 
 def argument_guidance(text, previous_user, previous_assistant):
-    if (not re.search(r"\bi(?:['’]d (?:pick|choose|prefer|keep|go)| (?:like|prefer|favor|"
-                      r"care|value|would choose))\b", previous_assistant, re.I)
-            or not re.search(r"\b(?:because|since|so that|matters|means|gives|lets|keeps)\b",
-                             previous_assistant, re.I)):
+    explicit_choice = re.search(r"\bi(?:['’]d (?:pick|choose|prefer|keep|go)| (?:like|prefer|"
+                                r"favor|care|value|would choose))\b", previous_assistant, re.I)
+    alternatives = terms(previous_user)
+    action = re.search(r"\bi(?:['’]d| would) ([a-z]+)\b", previous_assistant, re.I)
+    named_choice = (action and action[1].casefold() in alternatives
+                    and re.search(r"\bor\b", previous_user, re.I))
+    if not (explicit_choice or named_choice) or not re.search(
+            r"\b(?:because|since|so that|matters|means|gives|lets|keeps)\b",
+            previous_assistant, re.I):
         return ""
-    if not re.match(r"\s*(?:(?:but|actually|well)[, ]+)?(?:i (?:like|prefer|care|value)|"
-                    r"what about|the (?:advantage|reason)|come on|just admit|"
-                    r"have you considered)\b", text, re.I):
+    leading = re.match(r"([a-z]+)ing (?:gives|lets|allows|means|keeps)\b", text, re.I)
+    led_by_option = leading and {leading[1].lower(), leading[1].lower() + "e"} & alternatives
+    if not led_by_option and not re.match(
+            r"\s*(?:(?:but|actually|well)[, ]+)?(?:i (?:like|prefer|care|value)|"
+            r"what about|the (?:advantage|reason)|come on|just admit|have you considered)\b",
+            text, re.I):
         return ""
     shared = terms(text) & (terms(previous_assistant) | terms(previous_user))
+    for stem in re.findall(r"\b([a-z]{3,})ing\b", text.casefold()):
+        shared |= {stem, stem + "e"} & alternatives
     if (shared - {"because", "since", "give", "keep", "let", "matter", "mean", "care", "value"}
             and not re.search(r"\b(?:anyway|unrelated|change of subject)\b", text, re.I)):
         return ARGUMENT_GUIDANCE

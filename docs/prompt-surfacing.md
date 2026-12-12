@@ -528,7 +528,9 @@ something she has just imagined.
 
 When the person makes a case and asks which alternative Aiko would pick, the
 opinion reader asks her to choose for that occasion, using her earlier reason
-and whatever new reason the person offered. An invitation to combine methods
+and whatever new reason the person offered. A reply such as “I'd vote because
+everyone gets a say” can establish her position when voting was one of the
+named options. An invitation to combine methods
 still leaves room for a compromise.
 
 An uneven comparison can weaken an explanation while leaving a separate
