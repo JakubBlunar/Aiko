@@ -342,7 +342,7 @@ the file under `data/` together.
 
 ## UX12. Find a diary day, and stop recalling one entry
 
-**Status: Open.**
+**Closed December 12, 2026.** Search and local calendar day apply before pagination. Pursuit notes have a badge, and archiving lowers recall priority while preserving the entry. Verified the HTTP filters, durable tier change and phone-width controls.
 
 **What exists.** The diary is read-only, newest-first, 30 per page, with day
 headings for the current page. `list_diary` already takes a literal `q` and

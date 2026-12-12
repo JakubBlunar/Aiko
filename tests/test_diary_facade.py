@@ -131,5 +131,57 @@ class DiaryFacadeTests(unittest.TestCase):
         self.assertEqual(host.diary_count(q="missing"), 0)
 
 
+def test_diary_http_filters_share_local_day_bounds_before_pagination(tmp_path):
+    from unittest.mock import MagicMock
+
+    import numpy as np
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.memory.memory_store import MemoryStore
+    from app.web.rest.memory_world_routes import register
+
+    ChatDatabase(tmp_path / "diary.db")._get_conn().close()
+    store = MemoryStore(tmp_path / "diary.db")
+    try:
+        host = _Host(store)
+        host._embedder = None
+        host._notify_memory_updated = MagicMock()
+        session = MagicMock()
+        session.memory_store = store
+        session.list_diary = host.list_diary
+        session.diary_count = host.diary_count
+        session.update_memory = host.update_memory
+        app = FastAPI()
+        register(app, session, MagicMock(), MagicMock(), MagicMock())
+        client = TestClient(app)
+        rows = []
+        for hour in (20, 22, 23):
+            row = store.add(f"Orchard visit {hour}", "pursuit_note", np.ones(2),
+                            skip_dedupe=True, tier="long_term")
+            row.created_at = f"2026-03-28T{hour}:30:00+00:00"
+            rows.append(row)
+        params = {"q": "ORCHARD", "kind": "pursuit_note", "start_at": "2026-03-29T00:00:00+01:00",
+                  "end_at": "2026-03-30T00:00:00+02:00", "limit": 1}
+        result = client.get("/api/diary", params=params).json()
+        assert result["total"] == 1
+        assert [row["id"] for row in result["entries"]] == [rows[-1].id]
+        assert client.get("/api/diary", params={**params, "offset": 1}).json()["entries"] == []
+        assert client.get("/api/diary", params={"start_at": "2026-03-29"}).status_code == 422
+        target = rows[-1]
+        response = client.patch(f"/api/memories/{target.id}", json={"tier": "archive"})
+        assert response.status_code == 200 and response.json()["memory"]["tier"] == "archive"
+        assert store.get(target.id).content == "Orchard visit 23"
+        assert [m.id for m in store.iter_by_tier("archive")] == [target.id]
+    finally:
+        store.close()
+    reopened = MemoryStore(tmp_path / "diary.db")
+    try:
+        assert reopened.get(target.id).tier == "archive"
+    finally:
+        reopened.close()
+
+
 if __name__ == "__main__":
     unittest.main()

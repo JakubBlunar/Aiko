@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from typing import Any
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse, Response
@@ -79,6 +80,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         limit: int = 50,
         offset: int = 0,
         kind: str | None = None,
+        q: str | None = None,
+        start_at: datetime | None = None, end_at: datetime | None = None,
     ) -> JSONResponse:
         """H9 — Aiko's diary: a read-only window into her inner life.
 
@@ -91,15 +94,26 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         clamped_limit = max(1, min(int(limit), 200))
         clamped_offset = max(0, int(offset))
         kind_norm = (kind or "").strip().lower() or None
+        if any(value is not None and value.tzinfo is None for value in (start_at, end_at)):
+            raise HTTPException(422, "Diary date bounds must include the timezone.")
+        if start_at and end_at and start_at >= end_at:
+            raise HTTPException(422, "The end of the diary range must follow the start.")
+        filters = {"kind": kind_norm}
+        if q:
+            filters["q"] = q
+        if start_at:
+            filters["start_at"] = start_at
+        if end_at:
+            filters["end_at"] = end_at
         items = session.list_diary(
             limit=clamped_limit,
             offset=clamped_offset,
-            kind=kind_norm,
+            **filters,
         )
         return JSONResponse({
             "entries": items,
             "count": len(items),
-            "total": session.diary_count(kind=kind_norm),
+            "total": session.diary_count(**filters),
             "enabled": session.memory_store is not None,
         })
 

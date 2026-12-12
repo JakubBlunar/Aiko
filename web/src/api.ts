@@ -475,13 +475,21 @@ export const api = {
     jsonFetch<MemoryCounts>("/api/memories/counts"),
   /** H9: Aiko's diary — paginated, newest-first journal-flavoured memories. */
   getDiary: (
-    options: { limit?: number; offset?: number; kind?: string | null } = {},
+    options: { limit?: number; offset?: number; kind?: string | null; q?: string; day?: string } = {},
   ) => {
     const params = new URLSearchParams({
       limit: String(options.limit ?? 50),
       offset: String(options.offset ?? 0),
     });
     if (options.kind) params.set("kind", options.kind);
+    if (options.q?.trim()) params.set("q", options.q.trim());
+    if (options.day) {
+      const start = new Date(options.day + "T00:00:00");
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      params.set("start_at", start.toISOString());
+      params.set("end_at", end.toISOString());
+    }
     return jsonFetch<{
       entries: Memory[];
       count: number;

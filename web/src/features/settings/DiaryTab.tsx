@@ -1,5 +1,5 @@
 import { MemoryRecovery } from "./MemoryRecovery";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api";
 import type { Memory } from "../../types";
 import { stripJournalPrefix, type JournalBadge } from "../../lib/journalText";
@@ -38,6 +38,7 @@ const BADGE_STYLES: Record<Exclude<JournalBadge, null>, { label: string; cls: st
 // A per-kind badge for the rows that aren't dream/mindmap reflections,
 // so a moment or open question reads as what it is.
 function kindBadge(kind: string): { label: string; cls: string } | null {
+  if (kind === "pursuit_note") return { label: "pursuit note", cls: "bg-sky-500/15 text-sky-200" };
   if (kind === "diary") {
     return { label: "diary entry", cls: "bg-emerald-500/20 text-emerald-200" };
   }
@@ -56,7 +57,20 @@ function kindBadge(kind: string): { label: string; cls: string } | null {
   return null;
 }
 
-export function DiaryEntry({ entry }: { entry: Memory }) {
+export function DiaryEntry({ entry, onUpdate }: { entry: Memory; onUpdate?: (row: Memory) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function changeRecall() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = entry.pinned ? await api.pinMemory(entry.id, false)
+        : await api.updateMemory(entry.id, { tier: "archive" });
+      onUpdate?.(result.memory);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not update this entry.");
+    } finally { setBusy(false); }
+  }
   const research = entry.kind === "curiosity_finding";
   const { text, badge } = research
     ? { text: entry.content, badge: null }
@@ -108,6 +122,13 @@ export function DiaryEntry({ entry }: { entry: Memory }) {
         <p className="mt-1 text-[11px] text-ink-100/45">Revisiting diary entry #{revisits}</p>
       ) : null}
       {research ? <ResearchSources metadata={entry.metadata} /> : null}
+      {entry.tier === "archive" ? <p className="mt-2 text-ink-100/55">
+        Archived. A strong match can still bring this entry back.
+      </p> : onUpdate && <button type="button" className="mt-2 text-ink-100/65 underline"
+        disabled={busy} onClick={() => void changeRecall()}>
+        {entry.pinned ? "Unpin to change recall" : "Archive for less frequent recall"}
+      </button>}
+      {error && <p role="alert">{error}</p>}
     </li>
   );
 }
@@ -133,30 +154,36 @@ export function DiaryTab() {
   const [enabled, setEnabled] = useState(true);
   const [page, setPage] = useState(0);
   const [kind, setKind] = useState<string | null>(null);
+  const [q, setQuery] = useState("");
+  const [day, setDay] = useState("");
+  const sequence = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    const request = ++sequence.current;
     setLoading(true);
     setError(null);
     try {
       const data = await api.getDiary({
         limit: DIARY_PAGE_SIZE,
         offset: page * DIARY_PAGE_SIZE,
-        kind,
+        kind, q, day,
       });
+      if (request !== sequence.current) return;
       setEntries(data.entries || []);
       setTotal(data.total || 0);
       setEnabled(Boolean(data.enabled));
     } catch (err) {
-      setError(String(err));
+      if (request === sequence.current) setError(String(err));
     } finally {
-      setLoading(false);
+      if (request === sequence.current) setLoading(false);
     }
-  }, [page, kind]);
+  }, [page, kind, q, day]);
 
   useEffect(() => {
     void refresh();
+    return () => { sequence.current++; };
   }, [refresh]);
 
   const groups = useMemo<DayGroup[]>(() => {
@@ -192,6 +219,14 @@ export function DiaryTab() {
         excerpts and reflections are not verified facts.
       </p>
 
+      <div className="mt-3 flex flex-wrap gap-2">
+        <input aria-label="Search diary" type="search" placeholder="Search diary" value={q}
+          className="rounded border border-white/10 bg-ink-900 px-2 py-1 text-xs"
+          onChange={event => { setQuery(event.target.value); setPage(0); }} />
+        <input aria-label="Diary day" type="date" value={day}
+          className="rounded border border-white/10 bg-ink-900 px-2 py-1 text-xs"
+          onChange={event => { setDay(event.target.value); setPage(0); }} />
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1">
           {KIND_FILTERS.map((f) => {
@@ -236,8 +271,8 @@ export function DiaryTab() {
 
       {entries.length === 0 ? (
         <p className="mt-3 rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 text-xs text-ink-100/50">
-          Nothing here yet. As you talk, Aiko jots down reflections, the odd
-          dream, and moments worth keeping — they'll appear here over time.
+          {loading ? "Loading entries…" : q || day || kind ? "No entries match these filters."
+            : "Aiko’s reflections, dreams and moments worth keeping will appear here."}
         </p>
       ) : (
         <div className="mt-3 space-y-4">
@@ -247,7 +282,8 @@ export function DiaryTab() {
                 {group.day}
               </h4>
               <ul className="space-y-1.5">
-                {group.entries.map((entry) => <DiaryEntry key={entry.id} entry={entry} />)}
+                {group.entries.map((entry) => <DiaryEntry key={entry.id} entry={entry}
+                  onUpdate={row => setEntries(current => current.map(e => e.id === row.id ? row : e))} />)}
               </ul>
             </div>
           ))}

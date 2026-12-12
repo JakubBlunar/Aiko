@@ -18,6 +18,7 @@ from app.core.session.memory_reads_mixin import MemoryReadsMixin
 import json
 import logging
 from collections.abc import Callable
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from app.core.infra import timephrase
 
@@ -131,7 +132,10 @@ class MemoryFacadeMixin(MemoryReadsMixin):
             return [norm]
         return list(self.DIARY_KINDS)
 
-    def _diary_rows(self, kind: str | None, q: str | None) -> list[Any]:
+    def _diary_rows(
+        self, kind: str | None, q: str | None,
+        start_at: datetime | None, end_at: datetime | None,
+    ) -> list[Any]:
         store = self._memory_store
         if store is None:
             return []
@@ -139,6 +143,10 @@ class MemoryFacadeMixin(MemoryReadsMixin):
         query = (q or "").strip().casefold()
         if query:
             rows = [row for row in rows if query in row.content.casefold()]
+        if start_at or end_at:
+            rows = [row for row in rows if (stamp := timephrase.parse_iso(row.created_at))
+                    and (start_at is None or stamp >= start_at)
+                    and (end_at is None or stamp < end_at)]
         return rows
 
     def list_diary(
@@ -148,6 +156,7 @@ class MemoryFacadeMixin(MemoryReadsMixin):
         offset: int = 0,
         kind: str | None = None,
         q: str | None = None,
+        start_at: datetime | None = None, end_at: datetime | None = None,
     ) -> list[dict[str, Any]]:
         """Return journal-flavoured memories newest-first (H9 diary view).
 
@@ -158,15 +167,18 @@ class MemoryFacadeMixin(MemoryReadsMixin):
         turning-over while the diary reads clean. ``q`` is a literal,
         case-insensitive content substring, applied before pagination.
         """
-        mems = self._diary_rows(kind, q)
+        mems = self._diary_rows(kind, q, start_at, end_at)
         mems.sort(key=lambda m: m.created_at, reverse=True)
         start = max(0, int(offset))
         stop = start + max(1, int(limit))
         return [m.to_dict() for m in mems[start:stop]]
 
-    def diary_count(self, *, kind: str | None = None, q: str | None = None) -> int:
+    def diary_count(
+        self, *, kind: str | None = None, q: str | None = None,
+        start_at: datetime | None = None, end_at: datetime | None = None,
+    ) -> int:
         """Total journal-flavoured memories matching the diary filter."""
-        return len(self._diary_rows(kind, q))
+        return len(self._diary_rows(kind, q, start_at, end_at))
 
     def memory_cap(self) -> int:
         """Return the current ``memory.max_memories`` cap (UI hint).

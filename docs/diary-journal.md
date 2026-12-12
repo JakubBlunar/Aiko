@@ -5,6 +5,8 @@ It includes `diary`, `reflection`, `shared_moment`, `open_question`,
 `pursuit_note` and `curiosity_finding`. The separate concept evolution diary is
 a grounded record of changes in understanding; it is not this personal journal.
 
+In Settings → Diary, search the entry text or select a local calendar day. Both filters apply before pagination. Pursuit notes carry their own badge. Archiving an entry keeps its words in the diary and lowers its priority in recall. A strong match can still surface it. Unpin a pinned entry before archiving it.
+
 ## Review and changes, 5 November 2026
 
 The running app already exposed `read_diary`. Its persona also described an
