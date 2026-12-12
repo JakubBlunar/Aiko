@@ -280,6 +280,11 @@ by a specific response can support skipping a shared opening. Otherwise
 Aiko includes the setup. A request for the entire work includes it too.
 This path covers intact drafts up to 580 characters.
 
+For humor learning, a laugh or eye roll confirms a register only when
+the clicked reply's stored words identify a single style. A different
+turn's delivery or an ambiguous mixture of styles gives no confirmation.
+Passive engagement still uses the preceding turn.
+
 For a story about people who received different information, the situation
 observer can keep up to four user-message IDs in its existing social frame.
 On a relevant follow-up the provider reads those messages in order. A telling

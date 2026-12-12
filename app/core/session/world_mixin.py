@@ -634,11 +634,9 @@ class WorldMixin:
                     "affection-style reaction confirm failed", exc_info=True,
                 )
 
-        # K74 — humor-style confirmation booster. A laugh / eyeroll on a
-        # message is the explicit "that landed" channel; it confirms
-        # whichever humour register Aiko used last (her ``_prev_humor_kinds``
-        # proxy). Sparse + optional — K74 learns primarily from passive
-        # engagement. Other reactions are a no-op here.
+        # K74: a click belongs to one whole bubble. The last delivery
+        # tag belongs to a potentially different turn. Only credit a
+        # single register supported by the clicked text itself.
         if bool(getattr(agent, "humor_style_enabled", True)) and (
             normalized_kind in ("laugh", "eyeroll")
         ):
@@ -647,15 +645,15 @@ class WorldMixin:
                 from app.core.relationship import humor_style as _hs
 
                 chat_db = getattr(self, "_chat_db", None)
-                prev_kinds = getattr(self, "_prev_humor_kinds", None)
-                if chat_db is not None and prev_kinds:
+                target_kinds = _hs.classify_turn_humor(message_row.content, None)
+                if chat_db is not None and len(target_kinds) == 1:
                     now = timephrase.utcnow()
                     state = _hs.deserialize(
                         chat_db.kv_get(_hs.KV_HUMOR_STYLE)
                     )
                     new_state = _hs.apply_reaction_confirmation(
                         state,
-                        prev_kinds,
+                        target_kinds,
                         now,
                         reaction_weight=float(
                             getattr(
@@ -671,7 +669,7 @@ class WorldMixin:
                     )
                     log.info(
                         "humor-style confirm: reaction=%s -> kinds=%s",
-                        normalized_kind, prev_kinds,
+                        normalized_kind, target_kinds,
                     )
             except Exception:
                 log.debug(
