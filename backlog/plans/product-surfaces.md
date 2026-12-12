@@ -1229,7 +1229,7 @@ availability model.
 
 ## SH6. Recover windows off a missing monitor, and honor the always-on-top default
 
-**Status: Open.**
+**Closed December 12, 2026.** The tray can bring either window to the pointer display, falling back to the primary work area. The persona defaults on top and restores a saved off preference. Verified native compilation, monitor geometry and preference reload. Physical monitor removal remains a device check.
 
 **What exists.** Window-state restores position with no check that the
 monitor still exists. Reset position recenters only the persona window and

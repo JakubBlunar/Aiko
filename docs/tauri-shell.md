@@ -12,6 +12,8 @@ that just happens to render in a native window.
 
 Diagnostics lists the running backend revision, web build and shell version. A production web build stamps the service worker. When a replacement claims an open browser window, Reload to update appears and activation stays under the reader’s control.
 
+The tray actions “Bring main window to this display” and “Bring persona to this display” center the chosen window on the display under the pointer. The primary display is the fallback. The persona starts always on top and remembers an explicit change to that preference.
+
 The transcript is a chat log. One polite announcement carries a finished reply or failure. Streaming tokens stay quiet. In the chat, Escape stops generation, the active send control becomes Stop, and finishing returns focus to the composer when appropriate. Bubble actions appear on keyboard focus or a touch, and reduced motion disables the blinking caret.
 
 Copy copies the text of a bubble. Quote inserts a short excerpt into the current draft. Edit latest lets you correct your most recent message and resend it with its existing attachments. All connected windows receive the corrected text.

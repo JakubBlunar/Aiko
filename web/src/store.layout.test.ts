@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Layout slice (P-layout).
@@ -122,6 +122,14 @@ describe("layout slice — personaPanelWidth", () => {
 });
 
 describe("layout slice — personaAlwaysOnTop", () => {
+  it("starts on top and restores an explicit off preference on reload", async () => {
+    vi.resetModules();
+    expect((await import("./store")).useAssistantStore.getInitialState().personaAlwaysOnTop).toBe(true);
+    storage.setItem(LS_ALWAYS_ON_TOP, "0");
+    vi.resetModules();
+    expect((await import("./store")).useAssistantStore.getInitialState().personaAlwaysOnTop).toBe(false);
+  });
+
   it("setPersonaAlwaysOnTop persists the boolean both ways", () => {
     storeMod.useAssistantStore.getState().setPersonaAlwaysOnTop(true);
     expect(storeMod.useAssistantStore.getState().personaAlwaysOnTop).toBe(

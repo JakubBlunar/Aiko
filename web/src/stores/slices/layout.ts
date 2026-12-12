@@ -138,7 +138,7 @@ export const createLayoutSlice: SliceCreator<LayoutSlice> = (set) => ({
 
   leftSidebarCollapsed: readBool(LS_LEFT_COLLAPSED, false),
   personaPanelWidth: readPersonaPanelWidth(),
-  personaAlwaysOnTop: readBool(LS_PERSONA_ALWAYS_ON_TOP, false),
+  personaAlwaysOnTop: readBool(LS_PERSONA_ALWAYS_ON_TOP, true),
   toggleLeftSidebar: () =>
     set((state) => {
       const next = !state.leftSidebarCollapsed;

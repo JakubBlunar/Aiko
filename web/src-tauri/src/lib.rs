@@ -427,11 +427,33 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let reset_main = MenuItem::with_id(
+        app,
+        "reset_main",
+        "Bring main window to this display",
+        true,
+        None::<&str>,
+    )?;
+    let reset_persona = MenuItem::with_id(
+        app,
+        "reset_persona",
+        "Bring persona to this display",
+        true,
+        None::<&str>,
+    )?;
     let separator = MenuItem::with_id(app, "separator", "—", false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Aiko", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&show_main, &show_persona, &hide_persona, &separator, &quit],
+        &[
+            &show_main,
+            &show_persona,
+            &hide_persona,
+            &reset_main,
+            &reset_persona,
+            &separator,
+            &quit,
+        ],
     )?;
 
     let icon = app
@@ -458,6 +480,16 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
             }
             "show_persona" => {
                 show_persona_window(app);
+            }
+            "reset_main" | "reset_persona" => {
+                let label = if event.id.as_ref() == "reset_main" {
+                    MAIN_LABEL
+                } else {
+                    PERSONA_LABEL
+                };
+                if let Err(err) = recover_window(app, label) {
+                    eprintln!("[aiko-tray] could not recover {label}: {err}");
+                }
             }
             "hide_persona" => {
                 hide_persona_window(app);
@@ -492,6 +524,55 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .build(app)?;
     eprintln!("[aiko-tray] tray icon installed");
     Ok(())
+}
+
+// Both the pointer and the monitor work area use physical desktop coordinates.
+fn centered_axis(origin: i32, available: u32, length: u32) -> i32 {
+    origin.saturating_add((available.saturating_sub(length) / 2) as i32)
+}
+
+fn recover_window(app: &AppHandle, label: &str) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window(label) else {
+        return Ok(());
+    };
+    let pointer_monitor = window
+        .cursor_position()
+        .ok()
+        .and_then(|pos| window.monitor_from_point(pos.x, pos.y).ok().flatten());
+    let monitor = pointer_monitor.or_else(|| window.primary_monitor().ok().flatten());
+    if let Some(monitor) = monitor {
+        window.unminimize()?;
+        if window.is_fullscreen()? {
+            window.set_fullscreen(false)?;
+        }
+        if window.is_maximized()? {
+            window.unmaximize()?;
+        }
+        let area = monitor.work_area();
+        let size = window.outer_size()?;
+        window.set_position(tauri::PhysicalPosition::new(
+            centered_axis(area.position.x, area.size.width, size.width),
+            centered_axis(area.position.y, area.size.height, size.height),
+        ))?;
+    }
+    window.show()?;
+    window.set_focus()?;
+    if label == PERSONA_LABEL {
+        app.emit(PERSONA_VISIBILITY_EVENT, true)?;
+    }
+    emit_window_visibility(app, label, true);
+    Ok(())
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    #[test]
+    fn centers_in_the_selected_work_area_in_physical_pixels() {
+        use super::centered_axis;
+        assert_eq!(centered_axis(-1920, 1920, 800), -1360);
+        assert_eq!(centered_axis(40, 1080, 480), 340);
+        assert_eq!(centered_axis(-1200, 1200, 1600), -1200);
+    }
 }
 
 /// Intercept the persona window's close button so the X icon hides the
