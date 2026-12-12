@@ -298,6 +298,7 @@ export const api = {
       `/api/sessions/${encodeURIComponent(session_id)}/messages?${params.toString()}`,
     );
   },
+  clearDiagnosticFiles: () => jsonFetch<{ cleared: number }>("/api/logs/diagnostic-files", { method: "DELETE" }),
   getSettings: () => jsonFetch<AssistantSettings>("/api/settings"),
   patchSettings: (patch: Partial<AssistantSettings> | Record<string, unknown>) =>
     jsonFetch<AssistantSettings>("/api/settings", {

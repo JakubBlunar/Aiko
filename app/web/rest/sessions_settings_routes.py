@@ -434,6 +434,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 # source of truth. Only the UI-bridge knobs are exposed —
                 # the file/level knobs stay backend-only because flipping
                 # them mid-session would require re-initialising handlers.
+                "private_text_enabled": getattr(s.logging, "private_text_enabled", False) is True,
                 "ui_log_enabled": bool(getattr(s.logging, "ui_log_enabled", False)),
                 "ui_log_categories": list(getattr(s.logging, "ui_log_categories", [])),
                 "ui_log_max_batch": int(getattr(s.logging, "ui_log_max_batch", 50)),
@@ -689,6 +690,14 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             # change so any other connected tab flips its toggle too.
             lcfg = session.settings.logging
             changed = False
+            if "private_text_enabled" in logging_cfg:
+                private = logging_cfg["private_text_enabled"]
+                if not isinstance(private, bool):
+                    raise HTTPException(400, "private_text_enabled must be a boolean")
+                persist_user_overrides({"logging": {"private_text_enabled": private}})
+                lcfg.private_text_enabled = private
+                crash_logging.private_text_enabled = private
+                changed = True
             if "ui_log_enabled" in logging_cfg:
                 lcfg.ui_log_enabled = bool(logging_cfg["ui_log_enabled"])
                 changed = True
@@ -722,6 +731,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 hub.broadcast({
                     "type": "logging_settings_changed",
                     "logging": {
+                        "private_text_enabled": getattr(lcfg, "private_text_enabled", False)
+                        is True,
                         "ui_log_enabled": bool(lcfg.ui_log_enabled),
                         "ui_log_categories": list(lcfg.ui_log_categories),
                         "ui_log_max_batch": int(lcfg.ui_log_max_batch),
@@ -1452,6 +1463,10 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             "accepted": accepted,
             "dropped": dropped + overflow,
         })
+
+    @app.delete("/api/logs/diagnostic-files")
+    def clear_diagnostic_files() -> JSONResponse:
+        return JSONResponse({"cleared": crash_logging.clear_diagnostic_files()})
 
     @app.post("/api/logs/ui-crash")
     async def post_ui_crash(payload: dict[str, Any]) -> JSONResponse:

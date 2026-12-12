@@ -236,6 +236,8 @@ interface DebugLoggingBlockProps {
 function DebugLoggingBlock({ onApplyPatch, busy }: DebugLoggingBlockProps) {
   const loggingSettings = useAssistantStore((s) => s.loggingSettings);
   const enabled = loggingSettings.ui_log_enabled;
+  const [clearStatus, setClearStatus] = useState("");
+  const [clearing, setClearing] = useState(false);
 
   // Counter ticks at ~1Hz when the toggle is on so the user sees the
   // buffer grow as they reproduce. When off we still refresh once so
@@ -288,6 +290,22 @@ function DebugLoggingBlock({ onApplyPatch, busy }: DebugLoggingBlockProps) {
         />
         Enable debug logging
       </label>
+      <label className="mt-2 flex items-center gap-2 text-xs">
+        <input type="checkbox" checked={!!loggingSettings.private_text_enabled} disabled={busy}
+          onChange={(e) => void onApplyPatch({ logging: { private_text_enabled: e.target.checked } })} />
+        Include private text in local diagnostics
+      </label>
+      <p className="text-xs text-ink-100/60">Includes privacy-filter previews, removed words, and diary entries.
+        Switching off affects future entries.</p>
+      <button type="button" className="mt-2 rounded border border-white/20 px-2 py-1 text-xs"
+        disabled={clearing} onClick={async () => {
+          if (!window.confirm("Clear app logs, crash reports, and minidumps in Aiko’s data folder?")) return;
+          setClearing(true);
+          try { const result = await api.clearDiagnosticFiles(); setClearStatus(`Cleared ${result.cleared} diagnostic files.`); }
+          catch { setClearStatus("Could not clear all diagnostic files."); }
+          finally { setClearing(false); }
+        }}>Clear diagnostic files</button>
+      <p role="status" className="text-xs">{clearStatus}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
         <button
           type="button"

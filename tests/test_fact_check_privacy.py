@@ -23,6 +23,7 @@ import json
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -862,6 +863,7 @@ class TestPrivacyAuditLogging(unittest.TestCase):
             msg=f"expected scrub BLOCK email line, got: {[r.getMessage() for r in cm.records]}",
         )
 
+    @unittest.mock.patch("app.core.infra.crash_logging.private_text_enabled", True)
     def test_scrub_redact_logs_dropped_tokens(self) -> None:
         with self.assertLogs("app.fact_check_privacy", level="INFO") as cm:
             cleaned = scrub_claim_for_search(

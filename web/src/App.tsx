@@ -274,6 +274,7 @@ export default function App() {
         }
         if (settings.logging) {
           setLoggingSettings({
+            private_text_enabled: Boolean(settings.logging.private_text_enabled),
             ui_log_enabled: Boolean(settings.logging.ui_log_enabled),
             ui_log_categories: Array.isArray(settings.logging.ui_log_categories)
               ? settings.logging.ui_log_categories.map((token) => String(token))

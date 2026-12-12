@@ -1,5 +1,9 @@
 <!-- Moved out of AGENTS.md to keep the always-loaded context lean. Paths/links are relative to the repo root. -->
 
+Models → Diagnostics has a separate **Include private text in local diagnostics** switch. Off by default, it keeps privacy decisions, reason codes and counts in the log. On, it also records bounded search-filter previews, removed words and diary entries. Changes apply immediately and persist across restarts. Turning it off affects future records.
+
+Crash reports rotate at 2 MiB with one retained segment. Aiko retains three Windows minidumps. **Clear diagnostic files** clears the standard app, prompt-cache and crash logs, their numbered backups, and generated minidumps in the data directory. Custom log destinations are managed separately.
+
 ## Debugging via logs
 
 Aiko writes a single, level-disciplined log stream that lands in three places at once: stderr (live console), `data/app.log` (rotating, 5 MB × 5 files), and an in-process ring buffer (last 1000 lines) exposed over MCP. Every line is shaped the same way — memorise the shape and the canonical fields and you can answer most "what just happened?" questions with one or two MCP calls.

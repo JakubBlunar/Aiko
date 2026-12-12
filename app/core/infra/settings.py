@@ -601,6 +601,7 @@ class LoggingSettings:
     # arbitrary lines; ``ui_log_max_batch`` caps the entries per request;
     # ``ui_log_max_payload_bytes`` truncates oversized payloads before
     # they hit the rotating log.
+    private_text_enabled: bool = False
     ui_log_enabled: bool = False
     ui_log_categories: list[str] = field(
         default_factory=lambda: ["ws", "channel", "settings", "voice", "audio"],
@@ -2589,6 +2590,7 @@ def load_settings(config_path: Path | None = None, *, read_only: bool = False) -
             prompt_cache_log_backup_count=max(
                 0, int(logging_raw.get("prompt_cache_log_backup_count", 2)),
             ),
+            private_text_enabled=logging_raw.get("private_text_enabled") is True,
             ui_log_enabled=bool(logging_raw.get("ui_log_enabled", False)),
             ui_log_categories=[
                 str(token).strip().lower()

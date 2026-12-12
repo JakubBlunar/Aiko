@@ -348,7 +348,11 @@ class DiaryWorker:
         if key:
             self._kv_set_safe(_KV_LAST_CONTEXT, key)
         mem_id = getattr(memory, "id", None)
-        log.info("diary worker wrote entry: %s", entry)
+        from app.core.infra import crash_logging
+        if crash_logging.private_text_enabled:
+            log.info("diary worker wrote entry: %s", entry)
+        else:
+            log.info("diary worker wrote entry")
         return DiaryResult(
             fired=1,
             entry=entry,

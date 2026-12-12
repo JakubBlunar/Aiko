@@ -13,7 +13,7 @@ import traceback
 from types import TracebackType
 from typing import Any
 
-from app.core.infra import native_crash
+from app.core.infra import diagnostic_files, native_crash
 from app.core.infra.log_context import get_task_id, get_turn_id
 
 
@@ -27,6 +27,7 @@ RING_BUFFER_CAPACITY = 1000
 
 _lock = threading.Lock()
 _fault_file = None
+private_text_enabled = False
 _logger: logging.Logger | None = None
 _log_file_path: Path | None = None
 # P44: the separate prompt-cache JSONL sink; None while it is disabled.
@@ -149,6 +150,7 @@ def configure_logging_full(
     level_name: str | None = None,
     module_levels: dict[str, str] | None = None,
     file_enabled: bool = False,
+    private_text: bool = False,
     file_path: str | os.PathLike[str] | None = None,
     file_max_bytes: int = 5 * 1024 * 1024,
     file_backup_count: int = 5,
@@ -168,7 +170,8 @@ def configure_logging_full(
     cannot accidentally re-enable it. See
     :func:`configure_prompt_cache_log`.
     """
-    global _logger
+    global _logger, private_text_enabled
+    private_text_enabled = private_text
 
     level = _coerce_level(level_name or os.environ.get("LOG_LEVEL"), default=logging.INFO)
 
@@ -338,8 +341,17 @@ def _write_line(entry: dict[str, object]) -> None:
     payload["timestamp"] = datetime.now(timezone.utc).isoformat()
     line = json.dumps(payload, ensure_ascii=False)
     with _lock:
+        try:
+            diagnostic_files.rotate_crash(CRASH_LOG_PATH, len(line.encode("utf-8")) + 1)
+        except OSError:
+            pass  # Still attempt to record the crash if its backup is unavailable.
         with CRASH_LOG_PATH.open("a", encoding="utf-8") as handle:
             handle.write(line + "\n")
+
+
+def clear_diagnostic_files() -> int:
+    with _lock:
+        return diagnostic_files.clear_files(CRASH_LOG_PATH.parent)
 
 
 def _write_native_crash(report: dict[str, Any]) -> None:
@@ -726,6 +738,11 @@ def install_global_exception_hooks() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     if _fault_file is None:
+        try:
+            diagnostic_files.rotate_crash(CRASH_LOG_PATH)
+            diagnostic_files.prune_dumps(CRASH_LOG_PATH.parent)
+        except OSError:
+            logging.getLogger(__name__).warning("Crash retention unavailable at startup")
         _fault_file = CRASH_LOG_PATH.open("a", encoding="utf-8")
         try:
             faulthandler.enable(file=_fault_file, all_threads=True)
@@ -736,7 +753,7 @@ def install_global_exception_hooks() -> None:
     # only where the crash surfaced. This adds the faulting address, the
     # DLL it lives in, and a minidump.
     try:
-        native_crash.install(dump_dir=DATA_DIR, record=_write_native_crash)
+        native_crash.install(dump_dir=CRASH_LOG_PATH.parent, record=_write_native_crash)
     except Exception:
         pass
 

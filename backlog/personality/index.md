@@ -853,7 +853,7 @@ rig are not in this set. Start at
 - [PR4](../plans/product-surfaces.md#pr4) — **closed**. The desktop collector and backend use the same title filter for URLs, hosts and absolute paths. Awareness Settings explains worker access.
 - [PR5](../plans/product-surfaces.md#pr5) — **closed**. Weather names its endpoints and supports optional rounding for home lookups.
 - [PR6](../plans/product-surfaces.md#pr6) — **closed**. Tools manages the write-only search key and provider, shows missing-key fallback, and discloses file-backed credentials.
-- [PR7](../plans/product-surfaces.md#pr7) — **open**. Stop logging refused personal text, and rotate crash files.
+- [PR7](../plans/product-surfaces.md#pr7) — **closed**. Diagnostics keeps reason codes while hiding private previews by default. A persistent switch restores private text for debugging. Crash reports and dumps rotate and the clear action targets standard diagnostic files. Verified both switch directions, fictional sentinels, and database preservation.
 - [PR8](../plans/product-surfaces.md#pr8) — **closed**. Plugin cards explain retention. An owned step can delete its saved source, and browser jobs omit raw accessibility snapshots.
 
 ### World and together (second pass)

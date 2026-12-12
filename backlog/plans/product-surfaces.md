@@ -1470,7 +1470,7 @@ write-only.
 
 ## PR7. Stop logging refused personal text, and rotate crash files
 
-**Status: Open.**
+**Closed December 12, 2026.** Diagnostics keeps reason codes while hiding private previews by default. A persistent switch restores private text for debugging. Crash reports and dumps rotate and the clear action targets standard diagnostic files. Verified both switch directions, fictional sentinels, and database preservation.
 
 **What exists.** File logging defaults on. The intact-query refusal logs a
 reason without a preview. Other privacy blocks can log an input preview at

@@ -60,6 +60,8 @@ from dataclasses import dataclass
 from typing import Iterable
 
 
+from app.core.infra import crash_logging
+
 log = logging.getLogger("app.fact_check_privacy")
 
 
@@ -78,6 +80,8 @@ def _preview(text: str | None) -> str:
     (cheap grep-ability). Empty / None input produces ``"<empty>"`` so
     a missing field is obvious in the audit trail.
     """
+    if not crash_logging.private_text_enabled:
+        return "<omitted>"
     if not text:
         return "<empty>"
     flat = " ".join(str(text).split())
@@ -410,7 +414,8 @@ def scrub_claim_for_search(
         outbound=require_intact,
     )
     if require_intact and (outcome.block_reason or outcome.dropped):
-        log.info("privacy scrub BLOCK reason=%s", outcome.block_reason or "query_needs_rewrite")
+        log.info("privacy scrub BLOCK reason=%s preview=%r",
+                 outcome.block_reason or "query_needs_rewrite", _preview(claim_text))
         return None
     if outcome.block_reason:
         # Logged at INFO so the privacy audit shows every refused claim
@@ -420,7 +425,8 @@ def scrub_claim_for_search(
             "privacy scrub BLOCK reason=%s preview=%r dropped=%s",
             outcome.block_reason,
             _preview(claim_text),
-            _dropped_summary(outcome.dropped),
+            (_dropped_summary(outcome.dropped) if crash_logging.private_text_enabled
+             else len(outcome.dropped)),
         )
         return None
 
@@ -432,7 +438,8 @@ def scrub_claim_for_search(
             "privacy scrub REDACT in=%r out=%r dropped=%s",
             _preview(claim_text),
             _preview(outcome.text),
-            _dropped_summary(outcome.dropped),
+            (_dropped_summary(outcome.dropped) if crash_logging.private_text_enabled
+             else len(outcome.dropped)),
         )
     else:
         # Pass-through. DEBUG because this is the normal high-volume
@@ -489,7 +496,8 @@ def web_safe_probe(
     log.debug(
         "privacy probe PASS chars=%d dropped=%s",
         len(outcome.text),
-        _dropped_summary(outcome.dropped),
+        (_dropped_summary(outcome.dropped) if crash_logging.private_text_enabled
+             else len(outcome.dropped)),
     )
     return True
 

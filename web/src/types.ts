@@ -579,6 +579,7 @@ export interface AssistantSettings {
    * ``ui_log_max_payload_bytes`` bound the per-request damage from a
    * misbehaving client. */
   logging?: {
+    private_text_enabled?: boolean;
     ui_log_enabled: boolean;
     ui_log_categories: string[];
     ui_log_max_batch: number;
@@ -589,6 +590,7 @@ export interface AssistantSettings {
 }
 
 export interface LoggingSettings {
+  private_text_enabled?: boolean;
   ui_log_enabled: boolean;
   ui_log_categories: string[];
   ui_log_max_batch: number;

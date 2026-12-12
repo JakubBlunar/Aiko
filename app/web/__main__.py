@@ -111,6 +111,7 @@ def main() -> int:
         file_enabled=bool(getattr(logging_settings, "file_enabled", True)),
         file_path=getattr(logging_settings, "file_path", None),
         file_max_bytes=int(getattr(logging_settings, "file_max_bytes", 5 * 1024 * 1024)),
+        private_text=getattr(logging_settings, "private_text_enabled", False) is True,
         file_backup_count=int(getattr(logging_settings, "file_backup_count", 5)),
         prompt_cache_log_enabled=bool(
             getattr(logging_settings, "prompt_cache_log_enabled", False),

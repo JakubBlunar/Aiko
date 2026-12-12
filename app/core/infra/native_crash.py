@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timezone
+
+from app.core.infra import diagnostic_files
 from pathlib import Path
 import logging
 import sys
@@ -386,6 +388,7 @@ def install(
                 degraded = ""
                 try:
                     dump_dir.mkdir(parents=True, exist_ok=True)
+                    diagnostic_files.prune_dumps(dump_dir, keep=diagnostic_files.DUMP_LIMIT - 1)
                     failure, degraded = _write_minidump(
                         dump_path, pointers, thread_id
                     )

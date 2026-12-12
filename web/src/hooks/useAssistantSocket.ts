@@ -758,7 +758,8 @@ export function useAssistantSocket(): {
         // ``ui_log_enabled`` toggle. Mirror into the store + flip the
         // batcher so this tab's debug bridge matches the backend.
         store.setLoggingSettings({
-          ui_log_enabled: Boolean(evt.logging.ui_log_enabled),
+          private_text_enabled: Boolean(evt.logging.private_text_enabled),
+            ui_log_enabled: Boolean(evt.logging.ui_log_enabled),
           ui_log_categories: Array.isArray(evt.logging.ui_log_categories)
             ? evt.logging.ui_log_categories.map((token) => String(token))
             : [],
