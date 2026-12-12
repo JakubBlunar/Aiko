@@ -127,6 +127,9 @@ packages = ["app"]
 [tool.setuptools.package-dir]
 app = "app"
 
+[tool.setuptools.package-data]
+app = ["core/activity/title_locators.regex"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

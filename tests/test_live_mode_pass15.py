@@ -67,7 +67,7 @@ def _env(
     *,
     source: str = "foreground",
     app: str | None = "Cursor",
-    title: str | None = "secret.md",
+    title: str | None = "private_notes.md",
     at: str = "2026-09-13T20:00:00+00:00",
     kind: str = "focus",
 ) -> dict:
@@ -166,11 +166,11 @@ class ParseTests(unittest.TestCase):
     def test_title_leak_is_nothing(self) -> None:
         decided = decide_interpretation(
             {
-                "reading": "editing secret.md in Cursor",
+                "reading": "editing private_notes.md in Cursor",
                 "kind": "coding",
                 "confidence": 0.9,
             },
-            titles=("secret.md",),
+            titles=("private_notes.md",),
         )
         self.assertTrue(decided["nothing"])
         self.assertEqual(decided["reason"], "title_leak")
@@ -189,13 +189,13 @@ class PromptTests(unittest.TestCase):
             [{
                 "source": "foreground",
                 "app": "Cursor",
-                "title": "secret.md",
+                "title": "private_notes.md",
                 "duration_seconds": 90,
                 "started_at": "2026-09-13T19:58:00+00:00",
             }],
             now=_NOW,
         )
-        self.assertIn("secret.md", prompt)
+        self.assertIn("private_notes.md", prompt)
         self.assertIn("Today is", prompt)
         self.assertIn("Cursor", prompt)
 
@@ -374,13 +374,13 @@ class InterpretationWorkerTests(unittest.TestCase):
             self.assertEqual(result["kind"], "coding")
             self.assertNotIn("title", result)
             blob = json.dumps(result)
-            self.assertNotIn("secret.md", blob)
+            self.assertNotIn("private_notes.md", blob)
             prompt = client.calls[0]["messages"][1]["content"]
-            self.assertIn("secret.md", prompt)
+            self.assertIn("private_notes.md", prompt)
             stored = load_activity_interpretation(db.kv_get)
             assert stored is not None
             self.assertNotIn("title", stored)
-            self.assertNotIn("secret.md", json.dumps(stored))
+            self.assertNotIn("private_notes.md", json.dumps(stored))
             self.assertEqual(
                 int(db.kv_get(KV_INTERP_SESSION_ID) or 0),
                 store.latest_session_id(),
@@ -393,7 +393,7 @@ class InterpretationWorkerTests(unittest.TestCase):
         with _TempDB() as db:
             store = ActivityStore(db)
             _seed_rollup(db, store)
-            client = _FakeOllama({"reading": "editing secret.md", "kind": "coding"})
+            client = _FakeOllama({"reading": "editing private_notes.md", "kind": "coding"})
             worker = ActivityInterpretationWorker(
                 store,
                 kv_get=db.kv_get,
@@ -405,7 +405,7 @@ class InterpretationWorkerTests(unittest.TestCase):
             assert result is not None
             self.assertTrue(result["nothing"])
             self.assertEqual(result["reading"], "")
-            self.assertNotIn("secret.md", json.dumps(result))
+            self.assertNotIn("private_notes.md", json.dumps(result))
             self.assertEqual(
                 int(db.kv_get(KV_INTERP_SESSION_ID) or 0),
                 store.latest_session_id(),
@@ -413,7 +413,7 @@ class InterpretationWorkerTests(unittest.TestCase):
 
             db.kv_set(KV_INTERP_SESSION_ID, "0")
             leak = _FakeOllama({
-                "reading": "stuck on secret.md",
+                "reading": "stuck on private_notes.md",
                 "kind": "coding",
                 "confidence": 0.95,
             })
@@ -485,7 +485,7 @@ class FrameAndGateTests(unittest.TestCase):
         )
         self.assertFalse(hasattr(frame.shared, "reading"))
         payload = json.dumps(frame.shared.to_payload())
-        self.assertNotIn("secret.md", payload)
+        self.assertNotIn("private_notes.md", payload)
         self.assertNotIn('"title"', payload)
 
     def test_sleep_continue_and_no_live_mode_enabled(self) -> None:

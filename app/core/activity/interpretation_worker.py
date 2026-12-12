@@ -19,6 +19,7 @@ from threading import Lock
 from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 
 from app.core.activity.aggregation_worker import KV_ROLLUP
+from app.core.activity.handlers import strip_title
 from app.core.infra import timephrase
 from app.core.proactive.idle_worker import WorkSignal
 
@@ -398,7 +399,7 @@ def _session_line(row: Mapping[str, Any], now: datetime) -> str:
     except (TypeError, ValueError):
         duration = 0
     line = "- [%s] source=%s app=%s duration=%ss" % (age, source, app, duration)
-    title = str(row.get("title") or "").strip()
+    title = strip_title(row.get("title"))
     if title:
         line += " title=%s" % title
     return line

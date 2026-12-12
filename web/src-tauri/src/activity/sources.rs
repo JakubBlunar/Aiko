@@ -117,12 +117,7 @@ fn read_foreground() -> Option<ForegroundRead> {
     match active_win_pos_rs::get_active_window() {
         Ok(window) => {
             let app = normalise_app_name(&window.app_name);
-            let title_raw = window.title.trim();
-            let title = if title_raw.is_empty() {
-                None
-            } else {
-                Some(title_raw.to_string())
-            };
+            let title = super::envelope::safe_title(&window.title);
             Some(ForegroundRead {
                 app,
                 title,

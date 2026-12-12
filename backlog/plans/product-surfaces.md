@@ -1390,7 +1390,7 @@ private-route check to workers that receive transcripts or titles.
 
 ## PR4. Strip activity titles the documented rule already describes
 
-**Status: Open.**
+**Closed December 12, 2026.** The desktop collector and backend use the same title filter for URLs, hosts and absolute paths. Awareness Settings explains worker access.
 
 **What exists.** Awareness is off by default. Titles are stored for
 allowlisted apps. Python drops a title only when it contains `https://`,

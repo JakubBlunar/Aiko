@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Mapping
 
 from app.core.activity.envelope import ActivityEnvelope
+from app.core.activity.handlers import strip_title
 from app.core.infra import timephrase
 
 
@@ -49,7 +50,7 @@ def format_activity_view(
         "fresh": bool(fresh),
         "enabled": bool(enabled),
         "app": app or None,
-        "title": title or None,
+        "title": strip_title(title),
         "source": source or None,
         "as_of_seconds": age_s,
         "note": note,

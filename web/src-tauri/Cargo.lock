@@ -37,6 +37,7 @@ version = "0.1.0"
 dependencies = [
  "active-win-pos-rs",
  "chrono",
+ "regex",
  "serde",
  "serde_json",
  "tauri",

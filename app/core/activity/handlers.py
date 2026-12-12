@@ -6,6 +6,7 @@ allowlist even if the client already stripped.
 """
 from __future__ import annotations
 
+from pathlib import Path
 import re
 from typing import Any, Protocol
 
@@ -14,7 +15,7 @@ from app.core.activity.envelope import ActivityEnvelope
 
 KNOWN_SOURCES = ("foreground", "idle", "lock")
 
-_URL_RE = re.compile(r"(?i)(?:https?://|www\.|file://)")
+_LOCATOR_RE = re.compile(Path(__file__).with_name("title_locators.regex").read_text("utf-8"))
 _TITLE_MAX = 200
 
 
@@ -68,7 +69,7 @@ def strip_title(title: str | None) -> str | None:
     if not title:
         return None
     text = title.strip()
-    if not text or _URL_RE.search(text):
+    if not text or _LOCATOR_RE.search(text):
         return None
     if len(text) > _TITLE_MAX:
         text = text[:_TITLE_MAX].rstrip()

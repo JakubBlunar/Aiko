@@ -82,6 +82,27 @@ class RedactTests(unittest.TestCase):
         self.assertIsNotNone(parsed)
         self.assertIsNone(redact(parsed, _Settings(["Code"])))
 
+    def test_locator_titles_are_removed_before_truncation(self) -> None:
+        for title in ("Ledger at vault.example", "b.py", "open 10.1.2.3", "ssh://example",
+                      r"Editor: C:\Users\Fiction\report", r"Docs \\office\records",
+                      "Editing /Users/fiction/report", "Dashboard localhost:4111",
+                      "Router [2001:db8::1]", "z" * 250 + " private.example"):
+            with self.subTest(title=title):
+                parsed = parse_envelope(_env(title=title))
+                self.assertIsNone(redact(parsed, _Settings(["Code"])).subject.title)
+        for title in ("Evening notes at 18:15", "rag_store.py — assistant"):
+            parsed = parse_envelope(_env(title=title))
+            self.assertEqual(redact(parsed, _Settings(["Code"])).subject.title, title)
+
+    def test_old_stored_locator_is_omitted_from_worker_and_pull(self) -> None:
+        from app.core.activity.interpretation_worker import _session_line
+        from app.core.activity.pull import format_activity_view
+        from app.core.infra import timephrase
+
+        row = {"app": "Code", "title": "vault.example"}
+        self.assertNotIn("vault.example", _session_line(row, timephrase.utcnow()))
+        self.assertIsNone(format_activity_view(session_row=row, enabled=True)["title"])
+
     def test_title_stripped_without_allowlist(self) -> None:
         parsed = parse_envelope(_env())
         assert parsed is not None
@@ -179,17 +200,17 @@ class StoreTests(unittest.TestCase):
             store = ActivityStore(db)
             settings = _Settings(["Code"])
             ingest_envelope(
-                _env(at="2026-08-30T19:00:00+00:00", title="a.py"),
+                _env(at="2026-08-30T19:00:00+00:00", title="First draft"),
                 settings=settings, store=store,
             )
             ingest_envelope(
-                _env(at="2026-08-30T19:00:03+00:00", title="b.py"),
+                _env(at="2026-08-30T19:00:03+00:00", title="Revised draft"),
                 settings=settings, store=store,
             )
             sessions = store.recent_sessions()
             self.assertEqual(len(sessions), 1)
             self.assertEqual(sessions[0]["event_count"], 2)
-            self.assertEqual(sessions[0]["title"], "b.py")
+            self.assertEqual(sessions[0]["title"], "Revised draft")
             self.assertEqual(store.counts()["events"], 2)
 
     def test_flicker_to_other_app_opens_new_session(self) -> None:

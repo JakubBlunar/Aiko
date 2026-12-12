@@ -104,6 +104,19 @@ pub fn normalise_app_name(raw: &str) -> Option<String> {
     Some(stripped.to_string())
 }
 
+pub fn safe_title(raw: &str) -> Option<String> {
+    static LOCATOR: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let pattern = LOCATOR.get_or_init(|| {
+        regex::Regex::new(include_str!("../../../../app/core/activity/title_locators.regex"))
+            .expect("valid shared activity title pattern")
+    });
+    let text = raw.trim();
+    if text.is_empty() || pattern.is_match(text) {
+        return None;
+    }
+    Some(text.chars().take(200).collect::<String>().trim_end().to_owned())
+}
+
 pub fn app_on_allowlist(app: &str, allowlist: &[String]) -> bool {
     if allowlist.is_empty() {
         return false;
@@ -139,6 +152,19 @@ pub fn hash_surface_id(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn collector_removes_locator_titles_before_capping() {
+        for title in ["Ledger at vault.example", "open 10.1.2.3", "ssh://example",
+            r"Editor: C:\Users\Fiction\report", r"Docs \\office\records",
+            "Editing /Users/fiction/report", "Dashboard localhost:4111", "Router [2001:db8::1]"] {
+            assert_eq!(safe_title(title), None, "{title}");
+        }
+        assert_eq!(safe_title(&format!("{} private.example", "z".repeat(250))), None);
+        for title in ["Evening notes at 18:15", "rag_store.py — assistant"] {
+            assert_eq!(safe_title(title).as_deref(), Some(title));
+        }
+    }
 
     #[test]
     fn normalise_strips_exe_and_self_app() {

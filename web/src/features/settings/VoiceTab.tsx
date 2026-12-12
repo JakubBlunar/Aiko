@@ -686,10 +686,9 @@ export function VoiceTab({
               )}
             </p>
             <p className="mt-3 text-[11px] text-ink-100/50">
-              Title allowlist (one app name per line). Empty means no
-              titles are stored — only the app name. This is the
-              literal string that would be written to disk; look at
-              the readout above before adding an app.
+              Enter one app name per line to store its window titles and send them to the
+              activity worker model. Titles containing an address or absolute path are dropped.
+              An empty list shares only app names.
             </p>
             <textarea
               value={allowlistDraft}

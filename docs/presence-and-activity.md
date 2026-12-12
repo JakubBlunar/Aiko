@@ -75,8 +75,9 @@ an error.
 - `subject.title` is omitted unless the app is on
   `activity.title_allowlist`. Rust may *read* the title (it is
   already in the `active-win-pos-rs` struct) but only *emits* it for
-  allowlisted apps. Python re-applies the same list and drops
-  URL-shaped titles before persist.
+  allowlisted apps. Rust and Python drop the whole title if it contains a URL,
+  host or absolute path. A filename such as `b.py` also fits a hostname and is
+  dropped. Filtering precedes truncation and the Settings readout.
 - Self-app names (`Aiko`, `aiko-desktop`) coerce to a null app so
   Aiko is not told "Jacob is in Aiko".
 - The legacy `{ type: "user_activity", app: "Code" }` frame is still
