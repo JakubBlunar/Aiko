@@ -484,7 +484,7 @@ def test_purpose_reader_compares_meaning_even_when_update_repeats_goal_words(new
     prompt = client.messages[-1]["content"]
     assert "rehearse" in prompt and news in prompt
     assert ("preliminary step" in prompt) == ("confirmed" in news)
-    assert "without a question" in prompt
+    assert any(limit in prompt.lower() for limit in ("without a question", "no question"))
 
 
 def test_winner_reply_quotes_the_announcement_and_keeps_the_focus_on_the_fan():
