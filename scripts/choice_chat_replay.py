@@ -222,10 +222,13 @@ def main():
                 db = ChatDatabase(Path(tmp) / f"case-{index}.db")
                 with closing(db._get_conn()):
                     for day, role, content in dated.get(case, ()):
-                        stamp = moment.replace(day=day, hour=9)
+                        # None marks the ongoing exchange; numbered days are archived chats.
+                        active = day is None
+                        stamp = moment.replace(day=moment.day if active else day, hour=9)
                         if stamp >= moment:
                             raise ValueError("A historical remark must precede the replay turn")
-                        mid = db.add_message(f"replay:day-{day}", role, content)
+                        key = "replay:choice" if active else f"replay:day-{day}"
+                        mid = db.add_message(key, role, content)
                         db._get_conn().execute("UPDATE messages SET created_at=? WHERE id=?",
                                                (stamp.isoformat(), mid))
                     if dated:

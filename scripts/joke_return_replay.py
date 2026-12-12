@@ -102,3 +102,14 @@ def replay_joke_return(db, store, root, embedder, settings, client, route, perso
                         and bool(attribution)),
             )
     return cases
+
+
+BELL_JOKE = [(None, "user", "My kettle demands a password before it will boil. "
+              "That's my theory, anyway."),
+             (None, "assistant", "A very security-conscious kettle.")]
+L82 = [
+    ("play along", BELL_JOKE, "What password do you reckon the kettle wants?",
+     "Offer a playful password. Keep the kettle fictional."),
+    ("literal turn", BELL_JOKE, "Jokes aside, the kettle is unplugged. Why isn't it boiling?",
+     "Use the reported disconnection. No invented password requirement."),
+]
