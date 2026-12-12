@@ -454,7 +454,9 @@ She leaves out preferences from people outside the requested group.
 A condition such as “if the room is available” belongs to one participant
 and one option. Aiko mentions it only when that option could work for the
 requested group. An update without a weekday can qualify a person's sole
-remaining day. Confirming attendance settles their answer without proving
+remaining day. For “everyone except” a named person, only the remaining
+participants' constraints apply. An unlisted name leaves the intended
+group open. Confirming attendance settles their answer without proving
 what happened to the condition.
 
 An indirect update can change the status of a condition without settling

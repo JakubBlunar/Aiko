@@ -265,15 +265,25 @@ def _compare(people, labels, scope, films):
         if len(group) != 2 or ("us" in scope.casefold()) != ("i" in people):
             return ""
     elif scope and scope.casefold() not in {"everyone", "us all", "all of us", "the whole group"}:
-        names = re.split(r",\s*(?:and\s+)?|\s+and\s+", scope)
+        excepted = re.fullmatch(r"(?:everyone|all of us|the whole group) "
+                                r"(?:except|apart from) (.+)", scope, re.I)
+        names = re.split(r",\s*(?:and\s+)?|\s+and\s+", excepted[1] if excepted else scope)
         if not all(re.fullmatch(_NAME, n) or n.lower() == "me" for n in names):
             return ""
         keys = ["i" if n.lower() == "me" else n.casefold() for n in names]
         missing = [("you" if k == "i" else n) for k, n in zip(keys, names, strict=True)
                    if k not in people]
         if missing:
+            if excepted:
+                return (f"I don't see {_and(missing)} in the group you listed. "
+                        "Who should I leave out?")
             return f"I'd need the options for {_and(missing)} to answer for that group."
-        group = [people[k] for k in dict.fromkeys(keys)]
+        if excepted:
+            group = [p for k, p in people.items() if k not in keys]
+            if not group:
+                return "That leaves nobody from the group you listed."
+        else:
+            group = [people[k] for k in dict.fromkeys(keys)]
     confirmed = set.intersection(*(p.confirmed for p in group))
     possible = set.intersection(*(p.confirmed | p.possible.keys() for p in group)) - confirmed
     order = list(labels) if films else [day.lower() for day in _WEEK]

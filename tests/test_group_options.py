@@ -16,6 +16,18 @@ from scripts.everyday_reasoning_replay import (
 )
 
 
+@pytest.mark.parametrize(("scope", "answer"), [
+    ("everyone except Sol", "Friday works for Pia and you."),
+    ("everyone apart from me", "Tuesday works for Pia and Sol."),
+    ("everyone except Pia and Sol", "Friday works for you."),
+    ("everyone except Lee", "don't see Lee"),
+    ("everyone except Pia, Sol and me", "leaves nobody"),
+])
+def test_exclusions_apply_only_to_the_stated_roster(scope, answer):
+    roster = "Pia can do Tuesday or Friday. Sol can do Tuesday. I can do Friday."
+    assert answer in check_group_options(f"Which night works for {scope}?", (roster,)).reply
+
+
 @pytest.mark.parametrize(("case", "expected", "absent"), [
     ("soft choice", ("Monday and Thursday work", "Tao prefers Monday"), ()),
     ("changed mind", ("Monday and Thursday work", "Tao prefers Thursday"), ("prefers Monday",)),

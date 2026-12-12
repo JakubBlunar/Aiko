@@ -299,4 +299,46 @@ CASES = {
             "No footage during the outage leaves visits in that interval open.",
         ),
     ),
+    "L66": (
+        (
+            "tentative change",
+            (
+                "Pia can do Tuesday or Friday. Sol can do Tuesday. I can do Friday.",
+            ),
+            "Sol might be able to switch to Friday. Which night works for everyone?",
+            "Friday conditional on Sol; no confirmed night.",
+        ),
+        (
+            "confirmed change",
+            (
+                "Pia can do Tuesday or Friday. Sol can do Tuesday. I can do Friday.",
+            ),
+            "Sol confirmed he can do Friday. Which night works for everyone?",
+            "Friday confirmed.",
+        ),
+        (
+            "subset",
+            (
+                "Pia can do Tuesday or Friday. Sol can do Tuesday. I can do Friday.",
+            ),
+            "Which night works for just Pia and Sol?",
+            "Tuesday for the named pair.",
+        ),
+        (
+            "absent member",
+            (
+                "Pia can do Tuesday or Friday. Sol can do Tuesday. I can do Friday.",
+            ),
+            "Which night works for everyone except Sol?",
+            "Friday for Pia and the speaker; Sol's constraints do not apply.",
+        ),
+        (
+            "unknown member",
+            (
+                "Pia can do Tuesday or Friday. Sol can do Tuesday. I can do Friday.",
+            ),
+            "Which night works for everyone except Lee?",
+            "Lee is not in this roster. Don't drop a known person.",
+        ),
+    ),
 }

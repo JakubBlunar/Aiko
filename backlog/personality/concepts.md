@@ -1946,6 +1946,13 @@ on eight of the ten initial cases. Two different favorites stayed separate,
 even when asked which night to book. This covers explicit day and film
 lists. Indirect tradeoffs and negotiations remain open.
 
+**12 December, excluding named people.** The original normal turn answered
+“everyone except Sol” with an unrelated clarification. At seeds 83 and 97
+all five `--cognition L66` cases selected the intended group, kept a tentative
+switch conditional, and used a confirmed switch. A name outside the roster
+prompted a question about whom to exclude. The check also covers excluding
+oneself, several people, or everyone.
+
 ## L67. See what mattered across a stretch of life together
 
 **Pilot.** Requested look-backs use date counts and original excerpts in
