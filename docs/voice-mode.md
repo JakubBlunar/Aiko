@@ -9,6 +9,8 @@ For synthesis providers, shared playback and voice/pacing settings, see
 [the TTS engine contract](tts-engines.md). Historical engine comparisons live
 in the [audition notebook](../backlog/reviews/tts-engine-options.md).
 
+The outgoing socket buffers up to 192,000 bytes or 128 pending audio frames. On overflow it drops the affected clip and sends a stream cancel if playback already started. Queued audio on the other stream retains its order. Chat events use a separate path.
+
 ## Teaching Aiko a name
 
 Select a name in a finished reply and choose **Pronunciation**. Enter a spoken

@@ -23,7 +23,7 @@ import json
 import logging
 import threading
 import time
-from collections import deque
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -44,6 +44,7 @@ from app.core.infra.settings import (
     persist_user_overrides,
 )
 from app.web import audio_frames as _frames
+from app.web.audio_outbox import AudioOutbox
 from app.web.ws_live_commands import (
     client_owns_live_impulses,
     handle_live_ws_command,
@@ -206,7 +207,7 @@ class _Hub:
         # sentence). One deque + one pump keeps start/pcm/end/cancel
         # in the order the TTS thread submitted them. TCP then keeps
         # that order to the browser.
-        self._audio_pending: deque[bytes] = deque()
+        self._audio_pending = AudioOutbox()
         self._audio_pump_scheduled: bool = False
 
     def attach_loop(self, loop: asyncio.AbstractEventLoop) -> None:

@@ -799,7 +799,7 @@ unify decline reasons here. That remains A6.
 
 ## AR8. Cap the audio outbound queue
 
-**Status: Open.**
+**Closed December 12, 2026.** The socket queue has byte and frame budgets. Slow-send tests cover cancelling an in-flight clip, dropping an unsent clip, preserving the other stream and bounded cancellation.
 
 **What exists.** The audio pump keeps submit order, which fixed a real
 reorder on slow links. The deque has no maximum. Producers append while the

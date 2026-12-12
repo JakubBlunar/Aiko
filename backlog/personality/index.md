@@ -821,7 +821,7 @@ rig are not in this set. Start at
 - [AR5](../plans/product-surfaces.md#ar5) — **open**. A settings revision, and reject patch keys that were not applied.
 - [AR6](../plans/product-surfaces.md#ar6) — **closed**. The shell can reach health during warmup. The chat status and `/api/ready` report missing models, warmup errors, unavailable retrieval, a stopped brain loop and failed or timed-out replies.
 - [AR7](../plans/product-surfaces.md#ar7) — **closed**. The existing turn log counts failed provider calls by name, including calls during aggressive reassembly.
-- [AR8](../plans/product-surfaces.md#ar8) — **open**. Cap the audio outbound queue.
+- [AR8](../plans/product-surfaces.md#ar8) — **closed**. The socket queue has byte and frame budgets. Slow-send tests cover cancelling an in-flight clip, dropping an unsent clip, preserving the other stream and bounded cancellation.
 
 ### Work (second pass)
 
