@@ -5,6 +5,8 @@ This guide owns the event loop and task runtime beneath the
 procedural reuse are described there. This document describes the current
 runtime rather than the original schema-v16/v17 rollout sequence.
 
+A typed turn that exceeds the web wait budget requests cancellation and suppresses further stream callbacks for that turn. Its waiter stays attached to the original queue future and sends a terminal result when the consumer actually finishes. Stop also keeps the socket’s turn guard occupied until completion.
+
 ## Queue and consumer
 
 [`BrainEventQueue`](../app/core/brain/queue.py) is a priority heap with a single

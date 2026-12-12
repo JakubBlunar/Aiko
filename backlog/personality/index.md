@@ -816,7 +816,7 @@ rig are not in this set. Start at
 
 - [AR1](../plans/product-surfaces.md#ar1) — **closed**. A cold-start regression runs the normal web entry and requests health and readiness over loopback while the fictional chat model is still warming.
 - [AR2](../plans/product-surfaces.md#ar2) — **open**. One ordered JSON pump, and a cursor for reconnect.
-- [AR3](../plans/product-surfaces.md#ar3) — **open**. A timed-out waiter must not finish a turn it does not own.
+- [AR3](../plans/product-surfaces.md#ar3) — **closed**. A web timeout requests cancellation and silences that stream while the original queue future retains its socket guard. Verified late tokens are ignored and a returning or failing consumer produces exactly one terminal event.
 - [AR4](../plans/product-surfaces.md#ar4) — **open**. Admit the user turn ahead of the next worker on a shared model.
 - [AR5](../plans/product-surfaces.md#ar5) — **open**. A settings revision, and reject patch keys that were not applied.
 - [AR6](../plans/product-surfaces.md#ar6) — **closed**. The shell can reach health during warmup. The chat status and `/api/ready` report missing models, warmup errors, unavailable retrieval, a stopped brain loop and failed or timed-out replies.

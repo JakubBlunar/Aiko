@@ -1197,6 +1197,55 @@ class EnqueueUserMessageTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(len(self.host.chat_calls), 1)
 
+    def test_web_wait_timeout_keeps_one_consumer_and_terminal_event(self) -> None:
+        self._check_web_timeout(fail=False)
+
+    def test_web_wait_timeout_resolves_handler_error_once(self) -> None:
+        self._check_web_timeout(fail=True)
+
+    def _check_web_timeout(self, *, fail: bool) -> None:
+        from unittest.mock import Mock, patch
+        from app.web.server import _spawn_chat_turn
+
+        done, timeout_notice, release = (threading.Event() for _ in range(3))
+        messages = []
+        arrivals = []
+
+        def broadcast(event):
+            messages.append(event)
+            if event["type"] == "status" and "timed out" in event["message"]:
+                timeout_notice.set()
+
+        def slow(*, on_token, on_generation_status, stop_requested, **kwargs):
+            arrivals.append(kwargs["user_text"])
+            on_token("early")
+            release.wait(5)
+            assert stop_requested()
+            on_token("late")
+            on_generation_status("late status")
+            if fail:
+                raise RuntimeError("fictional provider failure")
+            return "early"
+
+        self.host.chat_once_streaming = slow
+        self.host.notify_user_message = Mock()
+        self.host.get_last_metrics = lambda: {}
+        hub = Mock(broadcast=broadcast)
+        with patch("app.web.server._WEB_TURN_TIMEOUT", 0.3):
+            try:
+                _spawn_chat_turn(self.host, hub, "fixture turn", done)
+                self.assertTrue(timeout_notice.wait(3))
+                self.assertFalse(done.is_set())
+                self.assertFalse(any(m["type"] in ("turn_done", "error") for m in messages))
+            finally:
+                release.set()
+                self.assertTrue(done.wait(3))
+        self.assertEqual(arrivals, ["fixture turn"])
+        self.assertEqual([m["chunk"] for m in messages if m["type"] == "token"], ["early"])
+        self.assertEqual([m["type"] for m in messages if m["type"] in ("turn_done", "error")],
+                         ["error" if fail else "turn_done"])
+        self.assertNotIn("late status", [m.get("message") for m in messages])
+
     def test_timeout_raises_when_handler_stalls(self) -> None:
         # Replace chat_once_streaming with a slow stub.
         slow_done = threading.Event()

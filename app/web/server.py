@@ -1240,6 +1240,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
                 log.debug("audio owner broadcast on connect failed", exc_info=True)
 
         active_turn: threading.Event | None = None
+        cancel_turn: threading.Event | None = None
 
         # Connection liveness, for the "ws client gone" line in the
         # ``finally`` below. ``last_inbound`` is the useful half: uvicorn
@@ -1341,11 +1342,13 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     # client-supplied path into another root).
                     attachments = _sanitize_attachment_refs(msg.get("attachments"))
                     active_turn = threading.Event()
-                    _spawn_chat_turn(session, hub, text, active_turn, attachments)
+                    cancel_turn = threading.Event()
+                    _spawn_chat_turn(session, hub, text, active_turn, attachments,
+                                     cancel_event=cancel_turn)
 
                 elif msg_type == "stop":
-                    if active_turn is not None:
-                        active_turn.set()
+                    if cancel_turn is not None:
+                        cancel_turn.set()
                     try:
                         session.request_turn_stop()
                         session.stop_tts()
@@ -1593,6 +1596,9 @@ def _sanitize_attachment_refs(raw: Any) -> list[dict]:
     return out
 
 
+_WEB_TURN_TIMEOUT = 180.0
+
+
 def _spawn_chat_turn(
     session: "SessionController",
     hub: _Hub,
@@ -1601,6 +1607,7 @@ def _spawn_chat_turn(
     attachments: list[dict] | None = None,
     *,
     retry_message_id: int | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> None:
     """Run a chat turn on a worker thread, streaming tokens via the hub.
 
@@ -1626,6 +1633,8 @@ def _spawn_chat_turn(
     """
 
     turn_session = session.session_key
+    cancelled = cancel_event or threading.Event()
+    stream_lock = threading.Lock()
 
     def _run() -> None:
         try:
@@ -1644,14 +1653,20 @@ def _spawn_chat_turn(
                 })
 
             def on_token(chunk: str) -> None:
-                if chunk:
-                    hub.broadcast({"type": "token", "chunk": chunk, "session": turn_session})
+                with stream_lock:
+                    if chunk and not cancelled.is_set() and not done_event.is_set():
+                        hub.broadcast({"type": "token", "chunk": chunk, "session": turn_session})
 
             def on_status(status: str) -> None:
-                hub.broadcast({"type": "status", "message": status, "session": turn_session})
+                with stream_lock:
+                    if not cancelled.is_set() and not done_event.is_set():
+                        hub.broadcast({"type": "status", "message": status, "session": turn_session})
 
-            def stop_requested() -> bool:
-                return done_event.is_set()
+            def wait_timed_out() -> None:
+                with stream_lock:
+                    cancelled.set()
+                    hub.broadcast({"type": "status", "session": turn_session,
+                                   "message": "Reply timed out. Waiting for the turn to stop."})
 
             retry_kwargs = (
                 {"retry_message_id": retry_message_id} if retry_message_id is not None else {}
@@ -1663,10 +1678,11 @@ def _spawn_chat_turn(
                 # Generous: post-turn workers can push to a minute or
                 # so on slow boxes. The WS client doesn't have a
                 # tighter expectation than the legacy direct call did.
-                timeout=180.0,
+                timeout=_WEB_TURN_TIMEOUT,
+                on_wait_timeout=wait_timed_out,
                 on_token=on_token,
                 on_generation_status=on_status,
-                stop_requested=stop_requested,
+                stop_requested=cancelled.is_set,
                 attachments=attachments,
                 **retry_kwargs,
             )

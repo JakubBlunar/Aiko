@@ -69,7 +69,7 @@ import concurrent.futures
 import logging
 import time
 import weakref
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from app.core.session.plugin_settings_mixin import PluginSettingsMixin
 from app.core.brain import (
@@ -1341,6 +1341,7 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
         skip_tts: bool = False,
         wait_for_reply: bool = False,
         timeout: float | None = 120.0,
+        on_wait_timeout: Callable[[], None] | None = None,
         on_token: Any = None,
         on_generation_status: Any = None,
         stop_requested: Any = None,
@@ -1510,6 +1511,8 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
         try:
             return future.result(timeout=timeout)
         except concurrent.futures.TimeoutError:
+            if future.done():
+                return future.result()  # A provider timeout is a completed failure.
             # The consumer still owns this future until it finishes. Observe its
             # lifecycle without keeping its eventual reply or exception alive.
             self._timed_out_turn = (session_key, weakref.ref(future))
@@ -1520,6 +1523,9 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
                 session_key,
                 mode,
             )
+            if on_wait_timeout is not None:
+                on_wait_timeout()
+                return future.result()  # The same consumer still owns this turn.
             raise
 
     def _on_task_result_event(self, event: Any) -> None:

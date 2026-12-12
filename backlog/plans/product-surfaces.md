@@ -667,7 +667,7 @@ way a full audio queue might drop a clip ([AR8](#ar8)).
 
 ## AR3. A timed-out waiter must not finish a turn it does not own
 
-**Status: Open.**
+**Closed December 12, 2026.** A web timeout requests cancellation and silences that stream while the original queue future retains its socket guard. Verified late tokens are ignored and a returning or failing consumer produces exactly one terminal event.
 
 **What exists.** The web chat thread waits on `enqueue_user_message` for 180
 seconds. On timeout the future raises, the waiter broadcasts `error`, and
