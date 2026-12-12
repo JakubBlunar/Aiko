@@ -1,3 +1,5 @@
+import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 
 import pytest
@@ -104,6 +106,55 @@ def test_due_delivery_is_persistent_once_and_scoped(reminders, monkeypatch):
         ReminderStore(ChatDatabase(reminders.db._db_path), "owner"),
         lambda: "owner:chat", delivered.append,
     ).run_due() == 0
+
+
+def test_idle_poll_needs_no_write_lock_and_busy_delivery_retries_once(reminders, monkeypatch):
+    from app.core.goals.reminder_dispatcher import ReminderDispatcher
+
+    delivered = []
+    dispatcher = ReminderDispatcher(reminders, lambda: "owner:chat", delivered.append)
+    conn = reminders.db._get_conn()
+    conn.execute("PRAGMA busy_timeout=0")
+    with closing(sqlite3.connect(reminders.db._db_path)) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        assert dispatcher.run_due() == 0
+        writer.rollback()
+
+        due = reminders.create("Dentist", "2026-10-01T08:00:00Z")
+        ReminderStore(reminders.db, "other").create("Lunch", "2026-10-01T07:00:00Z")
+        now = datetime(2026, 10, 1, 7, tzinfo=timezone.utc)
+        monkeypatch.setattr(timephrase, "utcnow", lambda: now)
+        writer.execute("BEGIN IMMEDIATE")
+        assert dispatcher.run_due() == 0  # Only another user's reminder is due.
+        now = now.replace(hour=8)
+        with pytest.raises(sqlite3.OperationalError, match="database is locked"):
+            dispatcher.run_due()
+        assert reminders.get(due["id"])["fired_at"] is None
+        assert not delivered
+
+    assert dispatcher.run_due() == 1
+    assert dispatcher.run_due() == 0
+    assert [row.content for row in delivered] == ["Reminder: Dentist"]
+    assert reminders.list_history()[0]["message_id"] == delivered[0].id
+
+
+def test_cancellation_between_poll_and_write_wins(reminders, monkeypatch):
+    due = reminders.create("Dentist", "2026-10-01T08:00:00Z")
+    monkeypatch.setattr(timephrase, "utcnow", lambda: datetime(2026, 10, 1, 8, tzinfo=timezone.utc))
+    conn = reminders.db._get_conn()
+    with closing(sqlite3.connect(reminders.db._db_path, timeout=0)) as other:
+        def cancel_before_lock(sql):
+            if sql == "BEGIN IMMEDIATE":
+                other.execute("UPDATE reminders SET cancelled_at=due_at WHERE id=?", (due["id"],))
+                other.commit()
+
+        conn.set_trace_callback(cancel_before_lock)
+        try:
+            assert reminders.deliver_next("owner:chat") is None
+        finally:
+            conn.set_trace_callback(None)
+    assert reminders.get(due["id"])["cancelled_at"]
+    assert not reminders.db.get_messages("owner:chat")
 
 
 def test_delivery_after_switch_goes_only_to_origin_and_survives_reload(reminders, monkeypatch):

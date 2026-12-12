@@ -180,6 +180,12 @@ the due time, she records the overdue reminder on the next start. A closed
 tab sees it when the chat history reloads; this is not a browser push or
 system notification. There is no recurrence or external sync.
 
+An idle poll reads the due index without requesting a SQLite write lock.
+When something is due, delivery checks again under the write lock so a
+concurrent cancellation or delivery wins. Saving the message and marking
+the reminder fired are atomic. If the database is busy and delivery fails,
+the reminder stays pending for the next poll.
+
 ## Local calendar (K12)
 
 The `calendar` tool manages local, one-off appointments in SQLite, separately

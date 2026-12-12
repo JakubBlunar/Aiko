@@ -2481,13 +2481,18 @@ class ChatDatabase(MessageOutcomesMixin):
     ) -> MessageRow | None:
         """Persist one due notification and its fired state as a single transaction."""
         conn = self._get_conn()
+        due_sql = (
+            "SELECT id, text, source_session FROM reminders WHERE user_id=? AND due_at<=? "
+            "AND fired_at IS NULL AND cancelled_at IS NULL ORDER BY due_at, id LIMIT 1"
+        )
+        params = (user_id, now_iso)
+        # An idle poll can read the due index while another worker is writing.
+        # A positive result is only a hint: cancellation or delivery can race us.
+        if conn.execute(due_sql, params).fetchone() is None:
+            return None
+        conn.execute("BEGIN IMMEDIATE")
         try:
-            conn.execute("BEGIN IMMEDIATE")
-            due = conn.execute(
-                "SELECT id, text, source_session FROM reminders WHERE user_id=? AND due_at<=? "
-                "AND fired_at IS NULL AND cancelled_at IS NULL ORDER BY due_at, id LIMIT 1",
-                (user_id, now_iso),
-            ).fetchone()
+            due = conn.execute(due_sql, params).fetchone()
             if due is None:
                 conn.commit()
                 return None
