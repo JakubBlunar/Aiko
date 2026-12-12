@@ -252,6 +252,13 @@ joins that state with authoritative world information and suppresses stale or
 incompatible claims. An unresolved premise is context today, not a structured
 request to the tool gate.
 
+For a named collaborative work, [story versions](../app/core/conversation/story_version.py)
+can reconstruct an explicit pitch and a user decision from short dated
+remarks. An adjacent rejection can keep a fragment. A later scene opens
+with the accepted words and adds a witness's reaction. A discarded pitch
+is available on request. An unresolved choice gets a question. There is
+no independent version store.
+
 For a story about people who received different information, the situation
 observer can keep up to four user-message IDs in its existing social frame.
 On a relevant follow-up the provider reads those messages in order. A telling

@@ -3,6 +3,7 @@ import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.story_version import version_answer
 
 
 _ASK = re.compile(r"\b(?:what (?:would|could) you (?:add|bring)|how would you (?:continue|"
@@ -49,6 +50,9 @@ def _available_routes(rows):
 
 
 def check_shared_creation(text, previous, db, owner, key, current_id):
+    version = version_answer(text, db, owner, key, current_id)
+    if version.guidance:
+        return version
     if not _ASK.search(text):
         return PracticalAnswer()
     if not (_WORK.search(text) or _WORK.search(previous) and re.search(

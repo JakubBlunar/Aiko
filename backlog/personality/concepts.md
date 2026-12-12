@@ -3380,7 +3380,17 @@ only. This pilot does not establish reliability in ordinary conversation.
 
 ## L97. Keep a what-if separate from the story we kept
 
-**Open.** Try an ending where the lighthouse walks away. Reject that ending,
+**Implemented pilot, 12 December 2026.**
+
+Run `python -m scripts.choice_chat_replay --dated-cases story_version_cases L97 --seed 71`.
+In seven fictional local Qwen 3.5 9B turns, four generated scenes preserved
+the chosen detail or adoption. Recount and two unresolved decisions used
+checked replies. Deleting the acceptance reopened the choice in a database
+test. This covers explicit named pitches, adjacent decisions or named
+follow-ups. The opener can be fragmentary and the witness beat repetitive.
+Observe freer continuations before widening the reader.
+
+Try an ending where the lighthouse walks away. Reject that ending,
 keep the sound of its footsteps, and come back days later. The lighthouse can
 still be on its cliff. Aiko may put that sound in the waves. Asked about the
 discarded ending, she can still tell it.
