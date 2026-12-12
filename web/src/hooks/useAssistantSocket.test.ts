@@ -44,7 +44,7 @@ describe("sleep socket hydration", () => {
     expect(source).toContain('case "user_message_saved":');
     expect(source).toContain("store.stampUserBackendId(evt.message_id, evt.text)");
     expect(source).toContain("store.removeMessages(evt.message_ids)");
-    expect(source).toContain("store.replaceReplyAfter(evt.user_message_id)");
+    expect(source).toContain("store.replaceReplyAfter(evt.user_message_id, evt.content)");
     expect(source).toContain("evt.session !== store.sessionKey");
     expect(source).toContain("store.streamingDraft === null");
   });

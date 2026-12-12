@@ -2579,7 +2579,7 @@ export type WsServerEvent =
   | { type: "turn_started"; session: string }
   | { type: "user_message_saved"; session: string; message_id: number; text: string }
   | { type: "messages_deleted"; session: string; message_ids: number[] }
-  | { type: "reply_replacing"; session: string; user_message_id: number }
+  | { type: "reply_replacing"; session: string; user_message_id: number; content?: string }
   | { type: "token"; chunk: string; session?: string }
   | {
       type: "turn_done";

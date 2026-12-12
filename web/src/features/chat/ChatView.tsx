@@ -80,10 +80,10 @@ const VIRTUOSO_STYLE = { height: "100%" };
 // (streaming re-pins, status, draft). Recreating those closures used
 // to drop referential stability on every token even though the
 // memoised bubbles below them did not re-render.
-function renderChatItem(_index: number, msg: ChatMessage) {
+function renderChatItem(_index: number, msg: ChatMessage, quote: (text: string) => void) {
   return (
     <div className="mx-auto max-w-3xl px-6 pb-4">
-      <MessageBubble {...msg} />
+      <MessageBubble {...msg} onQuote={quote} />
     </div>
   );
 }
@@ -158,6 +158,12 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const quote = useCallback((text: string) => {
+    const excerpt = text.trim().slice(0, 240);
+    const quoted = excerpt.split("\n").map(line => "> " + line).join("\n");
+    setDraft(current => (current ? current + "\n\n" : "") + quoted + "\n\n");
+    textareaRef.current?.focus();
+  }, []);
   const chatRoot = useRef<HTMLDivElement>(null);
   const actionButton = useRef<HTMLButtonElement>(null);
   const previousTurn = useRef(turnInProgress);
@@ -656,6 +662,7 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
             increaseViewportBy={VIRTUOSO_VIEWPORT_PAD}
             className="flex-1"
             style={VIRTUOSO_STYLE}
+            context={quote}
             itemContent={renderChatItem}
             components={virtuosoComponents}
           />

@@ -203,6 +203,28 @@ def test_retry_revalidates_before_removing_any_reply(db, change):
     assert session.__dict__["_pending_chat_retry"] is None
 
 
+def test_edit_route_validates_and_only_applies_when_the_retry_runs(db):
+    session = make_session(db)
+    old, _ = add_pair(db)
+    latest, reply = add_pair(db)
+    endpoint = f"/api/sessions/u:s/messages/{latest}/retry"
+    with patch("app.web.server._spawn_chat_turn"):
+        client = TestClient(create_web_app(session))
+        assert client.post(endpoint, json={"content": " "}).status_code == 422
+        assert client.post(endpoint.replace(f"/{latest}/", f"/{old}/"),
+                           json={"content": "Changed"}).status_code == 409
+        assert client.post(endpoint, json={"content": "Corrected"}).status_code == 202
+    assert db.get_message_row(latest).content == "Try this again"
+    db._get_conn().execute(
+        f"CREATE TEMP TRIGGER reject_reply BEFORE DELETE ON messages WHEN OLD.id = {reply} "
+        "BEGIN SELECT RAISE(ABORT, 'blocked'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        session.prepare_chat_retry(latest)
+    assert db.get_message_row(latest).content == "Try this again"
+    assert db.get_message_row(reply)
+
+
 class _ChatHost(TaskOrchestrationMixin, ChatTurnMixin, FakeSession):
     pass
 
@@ -226,7 +248,10 @@ def chat_host(db, *, queued):
 
 @pytest.mark.parametrize("queued", [False, True])
 @pytest.mark.parametrize("remember", [False, True])
-def test_retry_runs_normal_turn_without_duplicate_user_or_lost_attachments(db, queued, remember):
+@pytest.mark.parametrize("replacement", [None, "Use the corrected filename please"])
+def test_retry_runs_normal_turn_without_duplicate_user_or_lost_attachments(
+    db, queued, remember, replacement,
+):
     host = chat_host(db, queued=queued)
     host._remember_history = remember
     storage_key = "u:s" if remember else "u:s:noremember"
@@ -240,7 +265,7 @@ def test_retry_runs_normal_turn_without_duplicate_user_or_lost_attachments(db, q
 
     def generate(key, text, **kwargs):
         assert key == storage_key
-        assert text == original.content
+        assert text == (replacement or original.content)
         assert kwargs["resume_user_message_id"] == user
         assert db.get_message_row(old_reply) is None
         assert host._active_turn_attachments == [
@@ -252,12 +277,16 @@ def test_retry_runs_normal_turn_without_duplicate_user_or_lost_attachments(db, q
         )
 
     host._turn_runner.run.side_effect = generate
-    host.reserve_chat_retry("u:s", user)
+    host.reserve_chat_retry("u:s", user, replacement)
     reply = host.enqueue_user_message(
         text=original.content, mode="typed", retry_message_id=user, wait_for_reply=True,
     )
     host.finish_chat_retry(user)
     assert reply == "A clean replacement"
+    if replacement:
+        original.content = replacement
+        from app.llm.token_utils import estimate_tokens
+        original.token_count = estimate_tokens(replacement)
     assert db.get_message_row(user) == original
     rows = db.get_messages(storage_key)
     assert [(r.role, r.content) for r in rows] == [
@@ -265,7 +294,8 @@ def test_retry_runs_normal_turn_without_duplicate_user_or_lost_attachments(db, q
     ]
     assert host._last_metrics["user_message_id"] == user
     assert host._last_metrics["assistant_message_id"] == rows[-1].id
-    assert {"type": "reply_replacing", "session": "u:s", "user_message_id": user} in events
+    assert {"type": "reply_replacing", "session": "u:s", "user_message_id": user,
+            **({"content": replacement} if replacement else {})} in events
     assert any(e["type"] == "user_message_saved" and e["session"] == "u:s" for e in events)
 
 

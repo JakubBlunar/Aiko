@@ -157,6 +157,10 @@ class MessageIndexer:
 
     # ── queue / worker ──────────────────────────────────────────────────
 
+    def enqueue_revision(self, row: MessageRow) -> None:
+        """Index corrected text after the obsolete vector has been removed."""
+        self._enqueue(row)
+
     def _enqueue(self, row: MessageRow) -> None:
         if not _should_index(row):
             return
@@ -222,8 +226,11 @@ class MessageIndexer:
                 created_at=row.created_at,
             )
             # Deletion can commit while the embedding or Lance write is running.
-            if self._db.get_message_row(row.id) is None:
+            current = self._db.get_message_row(row.id)
+            if current is None or current.content != row.content:
                 self._rag.delete_messages(row.session_id, [row.id])
+                if current is not None:
+                    self.enqueue_revision(current)
                 return
         except Exception:
             self._bump("write_failures")

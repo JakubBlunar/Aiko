@@ -5,9 +5,11 @@ import { useWorkStore } from "../tasks/useWorkStore";
 
 export function MessageActions({
   backendId,
+  content,
   isUser,
 }: {
   backendId: number;
+  content: string;
   isUser: boolean;
 }): React.JSX.Element {
   const sessionKey = useAssistantStore((s) => s.sessionKey);
@@ -21,11 +23,12 @@ export function MessageActions({
     }
     return undefined;
   });
+  const [edit, setEdit] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState<"delete" | "retry" | "work" | null>(null);
   const disabled = busy !== null || turnInProgress || !connected;
 
-  async function act(action: "delete" | "retry"): Promise<void> {
+  async function act(action: "delete" | "retry", replacement?: string): Promise<void> {
     if (disabled) return;
     setBusy(action);
     try {
@@ -35,7 +38,8 @@ export function MessageActions({
         if (store.sessionKey === result.session)
           store.removeMessages(result.message_ids);
       } else {
-        await api.retryChatMessage(sessionKey, backendId);
+        await api.retryChatMessage(sessionKey, backendId, replacement);
+        setEdit(null);
       }
       setConfirmDelete(false);
     } catch (err) {
@@ -101,7 +105,19 @@ export function MessageActions({
       )}
       {isUser && <button type="button" className={buttonClass} disabled={busy !== null || !connected}
         onClick={() => void startWork()}>{busy === "work" ? "Opening work…" : "Have her do this"}</button>}
-      {isUser && latestUserId === backendId ? (
+      {isUser && latestUserId === backendId && (edit === null ? (
+        <button type="button" className={buttonClass} disabled={disabled}
+          onClick={() => setEdit(content)}>Edit latest</button>
+      ) : <span className="flex flex-wrap items-center gap-1">
+        <textarea autoFocus aria-label="Corrected message" value={edit}
+          className="rounded bg-ink-900 p-2 text-sm text-ink-100" disabled={busy !== null}
+          onChange={event => setEdit(event.target.value)} />
+        <button type="button" className={buttonClass} disabled={disabled || !edit.trim()}
+          onClick={() => void act("retry", edit)}>Save and resend</button>
+        <button type="button" className={buttonClass} disabled={busy !== null}
+          onClick={() => setEdit(null)}>Cancel edit</button>
+      </span>)}
+      {isUser && latestUserId === backendId && edit === null ? (
         <button
           type="button"
           className={buttonClass}

@@ -13,6 +13,7 @@ import { SpellingEditor } from "../settings/NamePronunciations";
 import { pronunciationSentence } from "./pronunciationSelection";
 
 interface BubbleProps {
+  onQuote?: (text: string) => void;
   failure?: string;
   id: string;
   role: "user" | "assistant" | "system";
@@ -96,6 +97,7 @@ function renderMessageContent(content: string): React.ReactNode {
 // fan-out from ``ChatView`` (e.g. on session switch or post-turn
 // metadata) would still re-render every visible bubble.
 function MessageBubbleImpl({
+  onQuote,
   failure,
   id,
   role,
@@ -202,10 +204,22 @@ function MessageBubbleImpl({
     [backendId, reactions, applyMessageReactions, pushToast],
   );
 
+  const textControls = liveContent.trim() && <span className="ml-2 inline-flex gap-2 text-[10px]">
+    <button type="button" onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(liveContent);
+        pushToast("info", "Message copied.");
+      } catch {
+        pushToast("warning", "Could not copy. Select the message and copy it manually.");
+      }
+    }}>Copy</button>
+    {onQuote && <button type="button" onClick={() => onQuote(liveContent)}>Quote</button>}
+  </span>;
+
   if (role === "system") {
     return (
       <div className="mx-auto max-w-md text-center text-xs italic text-ink-100/40">
-        {content}
+        {content}{textControls}
       </div>
     );
   }
@@ -410,11 +424,12 @@ function MessageBubbleImpl({
       <div className="text-[10px] text-ink-100/40">
         {isUser ? "you" : "aiko"} ·{" "}
         {formatTime(createdAt)}
+        {textControls}
         {!isUser && liveReaction && liveReaction !== "neutral"
           ? ` · ${liveReaction}`
           : ""}
         {!streaming && backendId != null ? (
-          <MessageActions backendId={backendId} isUser={isUser} />
+          <MessageActions backendId={backendId} isUser={isUser} content={content} />
         ) : null}
         {canReact && <button type="button" className="ml-2 hover:text-ink-100"
           title="Select a name in this reply to preview its pronunciation"

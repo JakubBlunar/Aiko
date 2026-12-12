@@ -105,14 +105,17 @@ class MessageHistoryMixin:
         ):
             raise HistoryConflict("Wait for the current reply to finish, or stop it first.")
 
-    def _delete_history_rows(self, session_key: str, ids: list[int]) -> list[int]:
+    def _delete_history_rows(
+        self, session_key: str, ids: list[int], *, edit: tuple[MessageRow, str] | None = None,
+    ) -> list[int]:
         storage_key = self._history_storage_key(session_key)
-        deleted = self._chat_db.delete_message_rows(storage_key, ids)
-        if not deleted:
+        deleted = self._chat_db.delete_message_rows(storage_key, ids, edit=edit)
+        if not deleted and edit is None:
             return []
-        notify_history(self, {
-            "type": "messages_deleted", "session": session_key, "message_ids": deleted,
-        })
+        if deleted:
+            notify_history(self, {
+                "type": "messages_deleted", "session": session_key, "message_ids": deleted,
+            })
         assembler = getattr(self, "_prompt_assembler", None)
         if assembler is not None:
             assembler.reset_slice_cache(storage_key)
@@ -121,7 +124,7 @@ class MessageHistoryMixin:
             prefetcher.reset()
         rag = getattr(self, "_rag_store", None)
         if rag is not None:
-            rag.delete_messages(storage_key, deleted)
+            rag.delete_messages(storage_key, deleted + ([edit[0].id] if edit else []))
         log.info("messages deleted: session=%s ids=%s", session_key, deleted)
         return deleted
 
@@ -138,7 +141,9 @@ class MessageHistoryMixin:
         finally:
             lock.release()
 
-    def reserve_chat_retry(self, session_key: str, message_id: int) -> MessageRow:
+    def reserve_chat_retry(
+        self, session_key: str, message_id: int, replacement: str | None = None,
+    ) -> MessageRow:
         lock = history_lock(self)
         if not lock.acquire(blocking=False):
             raise HistoryConflict("Wait for the current reply to finish, or stop it first.")
@@ -146,7 +151,7 @@ class MessageHistoryMixin:
             self._check_history_idle()
             row = self._history_message(session_key, message_id)
             self._check_latest_retry(row)
-            self._pending_chat_retry = (session_key, row.id)
+            self._pending_chat_retry = (session_key, row.id, replacement, row.content)
             return row
         finally:
             lock.release()
@@ -171,9 +176,19 @@ class MessageHistoryMixin:
         self.stop_tts()
         self._clear_merge_buffer()
         ids = self._chat_db.get_message_ids_after(row.session_id, row.id)
-        self._delete_history_rows(pending[0], ids)
+        replacement = pending[2]
+        if replacement is not None and pending[3] != row.content:
+            raise HistoryConflict("The user message changed before the edit could be saved.")
+        edit = (row, replacement) if replacement is not None else None
+        self._delete_history_rows(pending[0], ids, edit=edit)
+        if replacement is not None:
+            row.content = replacement
+            indexer = getattr(self, "_message_indexer", None)
+            if indexer is not None and self.__dict__.get("_remember_history", True):
+                indexer.enqueue_revision(row)
         notify_history(self, {
             "type": "reply_replacing", "session": pending[0], "user_message_id": row.id,
+            **({"content": replacement} if edit else {}),
         })
         return row, attachments
 

@@ -2580,18 +2580,35 @@ class ChatDatabase(MessageOutcomesMixin):
             f"SELECT id FROM messages WHERE id IN ({placeholders})", ids,
         ).fetchall()}
 
-    def delete_message_rows(self, session_id: str, message_ids: Iterable[int]) -> list[int]:
+    def delete_message_rows(
+        self, session_id: str, message_ids: Iterable[int], *,
+        edit: tuple[MessageRow, str] | None = None,
+    ) -> list[int]:
         """Delete selected rows and invalidate summaries that may quote them."""
         conn = self._get_conn()
         deleted: list[int] = []
         with conn:
+            if edit is not None:
+                from app.llm.token_utils import estimate_tokens
+
+                original, content = edit
+                cursor = conn.execute(
+                    "UPDATE messages SET content = ?, token_count = ? "
+                    "WHERE session_id = ? AND id = ? AND content = ? AND role = 'user' "
+                    "AND id = (SELECT MAX(id) FROM messages "
+                    "WHERE session_id = ? AND role = 'user')",
+                    (content, estimate_tokens(content), session_id, original.id,
+                     original.content, session_id),
+                )
+                if not cursor.rowcount:
+                    raise ValueError("The user message changed before the edit could be saved.")
             for mid in dict.fromkeys(int(mid) for mid in message_ids):
                 cursor = conn.execute(
                     "DELETE FROM messages WHERE session_id = ? AND id = ?", (session_id, mid),
                 )
                 if cursor.rowcount:
                     deleted.append(mid)
-            if deleted:
+            if deleted or edit is not None:
                 self._bump_history_edit_revision(session_id)
                 conn.execute("DELETE FROM session_summaries WHERE session_id = ?", (session_id,))
                 conn.execute("DELETE FROM thread_notes WHERE session_id = ?", (session_id,))

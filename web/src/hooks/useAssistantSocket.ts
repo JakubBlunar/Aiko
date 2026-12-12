@@ -253,7 +253,7 @@ export function useAssistantSocket(): {
         break;
 
       case "reply_replacing":
-        store.replaceReplyAfter(evt.user_message_id);
+        store.replaceReplyAfter(evt.user_message_id, evt.content);
         store.clearToolActivity();
         break;
 

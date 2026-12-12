@@ -178,7 +178,7 @@ arrives.
 
 ## UX6. Edit the latest line, copy any line
 
-**Status: Open.**
+**Closed December 12, 2026.** Edit latest uses the existing retry, preserving the original row and attachments. Copy and Quote work on transcript text. Verified conflict and rollback paths, queued and direct generation, and the controls in Chromium.
 
 **What exists.** Delete works on any persisted bubble. "Resend latest" is
 only the newest user row and keeps that text. There is no edit route. Copy

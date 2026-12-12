@@ -516,10 +516,12 @@ export const api = {
       `/api/sessions/${encodeURIComponent(sessionKey)}/messages/${messageId}`,
       { method: "DELETE" },
     ),
-  retryChatMessage: (sessionKey: string, messageId: number) =>
+  retryChatMessage: (sessionKey: string, messageId: number, content?: string) =>
     jsonFetch<{ session: string; message_id: number }>(
       `/api/sessions/${encodeURIComponent(sessionKey)}/messages/${messageId}/retry`,
-      { method: "POST" },
+      { method: "POST", ...(content === undefined ? {} : {
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }),
+      }) },
     ),
   // ── Knowledge gaps (F2) ──────────────────────────────────────────
   listPublicKnowledge: (query: string, offset: number) =>

@@ -52,7 +52,7 @@ export interface ChatSlice {
   appendUserMessage: (content: string) => void;
   stampUserBackendId: (backendId: number, content?: string) => void;
   removeMessages: (backendIds: number[]) => void;
-  replaceReplyAfter: (userBackendId: number) => void;
+  replaceReplyAfter: (userBackendId: number, content?: string) => void;
   appendAssistantBubble: () => string; // returns id
   appendAssistantToken: (chunk: string) => void;
   finishAssistantBubble: (failure?: string) => void;
@@ -161,13 +161,14 @@ export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
           ? state.streamingDraft : null,
       };
     }),
-  replaceReplyAfter: (userBackendId) =>
+  replaceReplyAfter: (userBackendId, content) =>
     set((state) => {
       const index = state.messages.findIndex(
         (m) => m.role === "user" && m.backendId === userBackendId,
       );
       if (index < 0) return state;
       const messages = state.messages.filter((m, i) => i <= index || m.role !== "assistant");
+      if (content !== undefined) messages[index] = { ...messages[index], content };
       return { messages, streamingDraft: null };
     }),
   appendAssistantBubble: () => {
