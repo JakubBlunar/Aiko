@@ -467,7 +467,8 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
               {activeTab === "behavior" && <WebInstallOffer />}
 
               {activeTab === "tools" ? (
-                <ToolsTab settings={settings} apply={apply} />
+                <ToolsTab settings={settings} apply={apply}
+                  onSearch={(search) => setSettings((s) => s && { ...s, search })} />
               ) : null}
 
               {activeTab === "avatar" ? (

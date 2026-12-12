@@ -1444,7 +1444,7 @@ only for a question just asked.
 
 ## PR6. Manage the search key from Settings
 
-**Status: Open.**
+**Closed December 12, 2026.** Tools manages the write-only search key and provider, shows missing-key fallback, and discloses file-backed credentials.
 
 **What exists.** `PUT /api/settings/search-credentials` and
 `has_api_key` already exist. No Settings component calls them. A failed

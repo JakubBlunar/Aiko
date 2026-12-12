@@ -147,9 +147,10 @@ class SearchProviderMixin:
         ``api_key`` from the OS keychain when nothing else is set. Inert
         under pytest.
         """
+        s = getattr(self._settings, "search", None)
+        self._search_key_in_file = bool(getattr(s, "api_key", ""))
         if secret_store.running_under_test():
             return
-        s = getattr(self._settings, "search", None)
         if s is None or (getattr(s, "api_key", "") or "").strip():
             return
         try:
@@ -204,6 +205,8 @@ class SearchProviderMixin:
         return {
             "provider": getattr(s, "provider", "duckduckgo"),
             "has_api_key": bool(resolved),
+            "key_in_file": bool(getattr(self, "_search_key_in_file", False)),
+            "environment_key": bool(resolved and not s.api_key),
             "langsearch_usage": self._account_usage().snapshot(),
             "research_outcomes": research_diagnostics(),
             "api_key_env": getattr(s, "api_key_env", ""),
@@ -279,11 +282,12 @@ class SearchProviderMixin:
                 pass
 
         try:
+            disk_key = secret_store.store_or_passthrough(
+                secret_store.SEARCH_API_KEY_ACCOUNT, s.api_key,
+            )
             persist_user_overrides({"search": {
                 "provider": s.provider,
-                "api_key": secret_store.store_or_passthrough(
-                    secret_store.SEARCH_API_KEY_ACCOUNT, s.api_key
-                ),
+                "api_key": disk_key,
                 "api_key_env": s.api_key_env,
                 "langsearch_summary": s.langsearch_summary,
                 "langsearch_freshness": s.langsearch_freshness,
@@ -296,7 +300,8 @@ class SearchProviderMixin:
                 "brain_timeout_seconds": s.brain_timeout_seconds,
             }})
         except Exception:
-            log.warning("persist search overrides failed", exc_info=True)
+            raise RuntimeError("Search settings could not be saved.") from None
+        self._search_key_in_file = bool(disk_key)
 
         self._rebuild_search_provider()
         if "brain_tool_enabled" in patch:

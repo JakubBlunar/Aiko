@@ -192,6 +192,11 @@ export type WalkthroughCard = {
 export type WalkthroughAction = "back" | "again" | "next" | "end";
 
 export const api = {
+  saveSearchKey: (key: string) => jsonFetch<NonNullable<AssistantSettings["search"]>>(
+    "/api/settings/search-credentials", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: key }),
+    }),
   readiness: () => jsonFetch<{
     ready: boolean; reasons: string[]; missing_chat_model: string; warmup: string;
   }>("/api/ready"),

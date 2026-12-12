@@ -852,7 +852,7 @@ rig are not in this set. Start at
 - [PR3](../plans/product-surfaces.md#pr3) — **open**. Name every live route that leaves the machine.
 - [PR4](../plans/product-surfaces.md#pr4) — **closed**. The desktop collector and backend use the same title filter for URLs, hosts and absolute paths. Awareness Settings explains worker access.
 - [PR5](../plans/product-surfaces.md#pr5) — **closed**. Weather names its endpoints and supports optional rounding for home lookups.
-- [PR6](../plans/product-surfaces.md#pr6) — **open**. Manage the search key from Settings.
+- [PR6](../plans/product-surfaces.md#pr6) — **closed**. Tools manages the write-only search key and provider, shows missing-key fallback, and discloses file-backed credentials.
 - [PR7](../plans/product-surfaces.md#pr7) — **open**. Stop logging refused personal text, and rotate crash files.
 - [PR8](../plans/product-surfaces.md#pr8) — **closed**. Plugin cards explain retention. An owned step can delete its saved source, and browser jobs omit raw accessibility snapshots.
 

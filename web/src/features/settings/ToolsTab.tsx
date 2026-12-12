@@ -5,16 +5,18 @@ import { SettingsSections } from "./SettingsSections";
 import { RemindersPanel } from "./RemindersPanel";
 import { CalendarPanel } from "./CalendarPanel";
 import { PluginsSection } from "./plugins/PluginsSection";
+import { SearchCredentials } from "./SearchCredentials";
 
 export interface ToolsTabProps {
   settings: AssistantSettings;
+  onSearch: (search: NonNullable<AssistantSettings["search"]>) => void;
   apply: (patch: Record<string, unknown>) => Promise<void>;
 }
 
 /**
  * Tool permissions, plugins and reminders in focused settings subtabs.
  */
-export function ToolsTab({ settings, apply }: ToolsTabProps) {
+export function ToolsTab({ settings, apply, onSearch }: ToolsTabProps) {
   const toolsEnabled = settings.tools?.enabled ?? true;
   return (
     <SettingsSections area="Tools" sections={[
@@ -52,8 +54,10 @@ export function ToolsTab({ settings, apply }: ToolsTabProps) {
         disabled={!toolsEnabled}
         onChange={(checked) => void apply({ tools: { web_search: checked } })}
       >
-        web_search — DuckDuckGo
+        Search the web
       </Toggle>
+      {settings.search && <SearchCredentials search={settings.search} onSaved={onSearch}
+        onProvider={(provider) => apply({ search: { provider } })} />}
       <Toggle
         className="ml-4"
         checked={settings.tools?.reminders ?? true}
