@@ -23,7 +23,7 @@ const TOOL_LABELS: Record<
 
 export function ToolActivityStrip({ activity }: { activity: ToolEvent[] }) {
   if (activity.length === 0) return null;
-  const items = activity.slice(-4);
+  const items = activity.filter((evt, index) => evt.ok === false || index >= activity.length - 4);
   return (
     <ul className="mx-auto mt-3 flex max-w-3xl flex-col gap-1 text-xs text-ink-100/55">
       {items.map((evt, idx) => {
@@ -45,7 +45,8 @@ export function ToolActivityStrip({ activity }: { activity: ToolEvent[] }) {
             className={`flex items-center gap-2 ${failed ? "text-rose-300/80" : ""}`}
           >
             <span aria-hidden="true">{meta.icon}</span>
-            <span>aiko is {phrase}…</span>
+            <span>{failed ? <>{phrase}{evt.preview ? ` · ${evt.preview}` : ""}</>
+              : evt.event === "call" ? `Aiko is ${phrase}…` : phrase}</span>
           </li>
         );
       })}

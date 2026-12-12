@@ -104,7 +104,7 @@ in the browser.
 
 ## UX3. Keep a failure where the person is looking
 
-**Status: Open.**
+**Closed December 12, 2026.** Model failures clear the status and leave an alert with the partial reply. Failed tool chips retain their preview, reconnects are labelled, and history and session fetch failures show toasts. Verified each path in Chromium, including the tool linger timeout.
 
 **What exists.** A model error becomes a centered italic system line and does
 not clear the header status, so "Preparing reply…" can stay up. The

@@ -13,6 +13,7 @@ import { SpellingEditor } from "../settings/NamePronunciations";
 import { pronunciationSentence } from "./pronunciationSelection";
 
 interface BubbleProps {
+  failure?: string;
   id: string;
   role: "user" | "assistant" | "system";
   content: string;
@@ -95,6 +96,7 @@ function renderMessageContent(content: string): React.ReactNode {
 // fan-out from ``ChatView`` (e.g. on session switch or post-turn
 // metadata) would still re-render every visible bubble.
 function MessageBubbleImpl({
+  failure,
   id,
   role,
   content,
@@ -242,10 +244,11 @@ function MessageBubbleImpl({
           ? isUser
             ? liveContent
             : <span ref={replyText}>{renderMessageContent(liveContent)}</span>
-          : streaming
+          : streaming || failure
             ? ""
             : "(empty)"}
 
+        {failure && <p role="alert" className="mt-1 break-words text-xs text-rose-200">{failure}</p>}
         {isUser && attachments && attachments.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-2">
             {attachments.map((att) =>

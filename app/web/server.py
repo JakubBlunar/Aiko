@@ -1331,6 +1331,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     if active_turn is not None and not active_turn.is_set():
                         await ws.send_text(json.dumps({
                             "type": "error",
+                            "scope": "request",
                             "message": "A turn is already in progress; send 'stop' first.",
                         }))
                         continue

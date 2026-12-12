@@ -787,7 +787,7 @@ rig are not in this set. Start at
 
 - [UX1](../plans/product-surfaces.md#ux1) — **open**. Repair the open turn after a reconnect.
 - [UX2](../plans/product-surfaces.md#ux2) — **open**. Keep a send the server has not echoed.
-- [UX3](../plans/product-surfaces.md#ux3) — **open**. Keep a failure on the header, the bubble, or the badge.
+- [UX3](../plans/product-surfaces.md#ux3) — **closed**. Model failures clear the status and leave an alert with the partial reply. Failed tool chips retain their preview, reconnects are labelled, and history and session fetch failures show toasts. Verified each path in Chromium, including the tool linger timeout.
 - [UX4](../plans/product-surfaces.md#ux4) — **closed**. Jump to latest is available while reading earlier messages, including when a new reply arrives.
 - [UX5](../plans/product-surfaces.md#ux5) — **open**. A draft belongs to the session and survives reload.
 - [UX6](../plans/product-surfaces.md#ux6) — **open**. Edit the latest line and copy any line.

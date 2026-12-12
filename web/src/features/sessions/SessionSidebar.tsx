@@ -178,7 +178,7 @@ export function SessionSidebar({
       setSessions(result.sessions);
       setActiveKey(result.active);
     } catch (err) {
-      console.error("Failed to load sessions:", err);
+      useAssistantStore.getState().pushToast("error", "Could not refresh the conversation list.");
     } finally {
       setLoading(false);
     }

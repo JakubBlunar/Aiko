@@ -12,6 +12,8 @@ that just happens to render in a native window.
 
 Diagnostics lists the running backend revision, web build and shell version. A production web build stamps the service worker. When a replacement claims an open browser window, Reload to update appears and activation stays under the reader’s control.
 
+A failed reply leaves a short alert on its bubble and clears the generation status. Failed tool chips retain their result preview through the end of the turn. The badge shows reconnection after the first session handshake.
+
 A backend launch failure stays visible in the connection badge through retries until the server sends its hello. On macOS the timeout points to the sidecar log. On other platforms it points to the backend terminal and project log. The render fallback reports whether the backend received its crash report and offers Copy details when disconnected.
 
 ## Architecture at a glance

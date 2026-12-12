@@ -211,3 +211,25 @@ describe("streamingDraft — error recovery (regression for the stuck-streaming 
     expect(state.messages[0].content).toBe("I think the answer is forty-tw");
   });
 });
+
+it("keeps a failure with its own streaming reply across intervening system activity", () => {
+  useAssistantStore.setState({ messages: [], streamingDraft: null });
+  const chat = useAssistantStore.getState();
+  chat.appendAssistantBubble();
+  chat.appendAssistantToken("A partial answer");
+  chat.pushSystemMessage("Unrelated notification");
+  chat.finishAssistantBubble("Reply failed: offline");
+  const { messages, streamingDraft } = useAssistantStore.getState();
+  expect(streamingDraft).toBeNull();
+  expect(messages[0]).toMatchObject({ content: "A partial answer", failure: "Reply failed: offline", streaming: false });
+  expect(messages[1]).toMatchObject({ role: "system", content: "Unrelated notification" });
+});
+
+it("shows a first-token failure without attaching it to an older answer", () => {
+  useAssistantStore.setState({ messages: [], streamingDraft: null });
+  const chat = useAssistantStore.getState();
+  chat.finishAssistantBubble("Reply failed: timeout");
+  chat.finishAssistantBubble();
+  expect(useAssistantStore.getState().messages).toHaveLength(1);
+  expect(useAssistantStore.getState().messages[0]).toMatchObject({ role: "assistant", content: "", failure: "Reply failed: timeout" });
+});

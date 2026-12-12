@@ -55,7 +55,7 @@ export interface ChatSlice {
   replaceReplyAfter: (userBackendId: number) => void;
   appendAssistantBubble: () => string; // returns id
   appendAssistantToken: (chunk: string) => void;
-  finishAssistantBubble: () => void;
+  finishAssistantBubble: (failure?: string) => void;
   /** K32: stamp the just-finished assistant bubble with its persisted
    * SQLite ``messages.id`` (delivered on ``turn_done``). */
   stampAssistantBackendId: (backendId: number | null | undefined) => void;
@@ -213,39 +213,24 @@ export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
         streamingDraft: { id: draft.id, content: cleaned, reaction },
       };
     }),
-  finishAssistantBubble: () =>
+  finishAssistantBubble: (failure) =>
     set((state) => {
       const draft = state.streamingDraft;
-      if (state.messages.length === 0) {
+      const index = draft ? state.messages.findIndex((m) => m.id === draft.id)
+        : state.messages.length - 1;
+      const bubble = state.messages[index];
+      if (!bubble?.streaming || bubble.role !== "assistant") {
+        if (failure) return { streamingDraft: null, messages: [...state.messages, {
+          id: nextId(), role: "assistant", content: "", createdAt: new Date().toISOString(), failure,
+        }] };
         return draft ? { streamingDraft: null } : state;
       }
-      const last = state.messages[state.messages.length - 1];
-      if (last.role !== "assistant" || !last.streaming) {
-        // No streaming bubble to commit into -- just clear any
-        // stale draft so we never leak across turns.
-        return draft ? { streamingDraft: null } : state;
-      }
-      // Two failure modes to absorb here:
-      //   1. ``turn_done`` arrives before any token landed (rare but
-      //      possible if the agent produces no content). ``draft``
-      //      is the empty placeholder; we still flip ``streaming``.
-      //   2. ``error`` mid-stream -- we want partial text to stick
-      //      so the user sees what Aiko managed to say, then the
-      //      bubble exits the streaming state cleanly. Same code
-      //      path as a normal commit.
-      const committed = draft && draft.id === last.id ? draft : null;
-      return {
-        messages: [
-          ...state.messages.slice(0, -1),
-          {
-            ...last,
-            content: committed ? committed.content : last.content,
-            reaction: committed?.reaction ?? last.reaction,
-            streaming: false,
-          },
-        ],
-        streamingDraft: null,
+      const messages = state.messages.slice();
+      messages[index] = {
+        ...bubble, streaming: false, content: draft?.content ?? bubble.content,
+        reaction: draft?.reaction ?? bubble.reaction, ...(failure ? { failure } : {}),
       };
+      return { messages, streamingDraft: null };
     }),
   stampAssistantBackendId: (backendId) =>
     set((state) => {

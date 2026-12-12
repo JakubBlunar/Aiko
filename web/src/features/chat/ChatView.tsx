@@ -300,7 +300,8 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
       // start of the conversation.
       setHistoryHasMore(rows.length >= OLDER_PAGE_SIZE);
     } catch (err) {
-      console.error("Failed to load older messages:", err);
+      if (useAssistantStore.getState().sessionKey === sessionKey)
+        useAssistantStore.getState().pushToast("error", "Could not load older messages. Try again.");
     } finally {
       setLoadingOlder(false);
     }

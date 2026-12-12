@@ -1,6 +1,7 @@
 // Wire types shared between the FastAPI server and React.
 
 export interface ChatMessage {
+  failure?: string;
   id: string;
   /** Backend SQLite ``messages.id`` when the row was loaded from history.
    * Absent for messages composed locally before the round-trip lands
@@ -2649,7 +2650,7 @@ export type WsServerEvent =
   | { type: "walkthrough_changed"; session: string }
   | { type: "table_game_updated"; board: TableGameBoard }
   | { type: "status"; message: string; session?: string }
-  | { type: "error"; message: string; session?: string }
+  | { type: "error"; message: string; session?: string; scope?: "request" }
   | { type: "memory_added"; memory: Memory }
   | { type: "memory_updated"; memory: Memory }
   | { type: "memory_deleted"; id: number }

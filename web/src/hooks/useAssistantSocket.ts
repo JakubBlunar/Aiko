@@ -346,7 +346,8 @@ export function useAssistantSocket(): {
         }
         toolClearTimerRef.current = window.setTimeout(() => {
           toolClearTimerRef.current = null;
-          useAssistantStore.getState().clearToolActivity();
+          const current = useAssistantStore.getState();
+          if (!current.toolActivity.some((event) => event.ok === false)) current.clearToolActivity();
         }, TOOL_ACTIVITY_LINGER_MS);
         break;
       }
@@ -470,19 +471,17 @@ export function useAssistantSocket(): {
         store.setStatus(evt.message);
         break;
 
-      case "error":
-        store.pushSystemMessage(`Error: ${evt.message}`);
-        // Commit any partial streamed text into the bubble before
-        // we drop ``turnInProgress``. Without this the bubble that
-        // was streaming when the error fired is left with
-        // ``streaming: true`` forever (selectable in the DOM via
-        // the ``.streaming-caret`` blink) and the partial reply
-        // would silently disappear from view on the next session
-        // switch when ``streamingDraft`` clears. ``finishAssistantBubble``
-        // is a no-op when there's nothing to commit.
-        store.finishAssistantBubble();
+      case "error": {
+        const reason = evt.message.replace(/\s+/g, " ").trim().slice(0, 320) || "Unknown error";
+        if (evt.scope === "request") {
+          store.pushToast("warning", reason);
+          break;
+        }
+        store.finishAssistantBubble(`Reply failed: ${reason}`);
+        store.setStatus("");
         store.setTurnInProgress(false);
         break;
+      }
 
       case "memory_added": {
         memory.applyMemoryAdded(evt.memory);

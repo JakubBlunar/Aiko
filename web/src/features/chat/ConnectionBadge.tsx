@@ -2,6 +2,7 @@ import { useAssistantStore } from "@/store";
 
 export function ConnectionBadge() {
   const status = useAssistantStore((s) => s.connection.status);
+  const reconnecting = useAssistantStore((s) => Boolean(s.sessionKey) && s.connection.status !== "connected");
   const lastError = useAssistantStore((s) => s.connection.lastError);
   const tone =
     status === "connected"
@@ -19,7 +20,7 @@ export function ConnectionBadge() {
     <span
       className={`rounded-full border px-3 py-1 text-xs font-medium ${tone}`}
     >
-      {label}{lastError && <span role="status" className="ml-2 break-words">{lastError}</span>}
+      {reconnecting ? "Reconnecting…" : label}{lastError && <span role="status" className="ml-2 break-words">{lastError}</span>}
     </span>
   );
 }
