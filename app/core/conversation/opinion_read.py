@@ -5,6 +5,9 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import personal_association
+from app.core.conversation.improv import (
+    CONTRACT as IMPROV_CONTRACT, DUET, DUET_CONTRACT, IMPROV, LEAVE, LEAVE_CONTRACT, improv_line,
+)
 from app.core.conversation.story_version import VERSION_CONTRACT, VERSION_GUIDE, continue_version
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
@@ -150,6 +153,9 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     IMPROV: IMPROV_CONTRACT,
+                     DUET: DUET_CONTRACT,
+                     LEAVE: LEAVE_CONTRACT,
                      VERSION_GUIDE: VERSION_CONTRACT,
                      ALTERNATIVE_GUIDANCE: ALTERNATIVE_CONTRACT,
                      WEIGHING_GUIDANCE: (
@@ -1090,6 +1096,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == IMPROV and isinstance(reply, str):
+        reply = improv_line(reply)
     if guidance == VERSION_GUIDE and isinstance(reply, str):
         quote = sources[0]
         reply = continue_version(quote, strip_all_meta_tags(reply))
@@ -1140,7 +1148,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         else:
             return ""
     if isinstance(reply, str) and (guidance in (
-        CHOICE_GUIDANCE, LIMIT_GUIDANCE, ALTERNATIVE_GUIDANCE, VERSION_GUIDE,
+        CHOICE_GUIDANCE, LIMIT_GUIDANCE, ALTERNATIVE_GUIDANCE, VERSION_GUIDE, IMPROV, LEAVE, DUET,
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
         CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
@@ -1154,7 +1162,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         reply = strip_all_reaction_tags(reply)
     if not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 700 or "[[" in reply:
         return ""
-    if guidance == UNANSWERED_CHOICE_GUIDANCE:
+    if guidance in (UNANSWERED_CHOICE_GUIDANCE, IMPROV, LEAVE, DUET):
         return reply.strip()
     if guidance == ARGUMENT_GUIDANCE:
         basis = result.get("basis")

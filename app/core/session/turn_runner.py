@@ -23,6 +23,7 @@ from app.core.conversation.hidden_pick import choose_hidden_option, hidden_pick_
 from app.core.conversation.walkthrough import turn as walkthrough_turn
 from app.core.conversation.story_reply import read_story
 from app.core.conversation.opinion_read import read_opinion
+from app.core.conversation.improv import DUET, IMPROV
 from app.core.conversation.shared_item import RECALLED_CREDIT
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
@@ -823,6 +824,8 @@ class TurnRunner:
                                if telemetry.decision_reply else "")
             if getattr(telemetry, "garden_receipt", False) is True:
                 decision_reason = "garden_receipt"
+            if getattr(telemetry, "opinion_guidance", "") in (IMPROV, DUET):
+                decision_reason = "fictional_scene"
             gate_decision = self._gate_tool_pass(cleaned_user, messages,
                                                  decision_reason=decision_reason)
             telemetry.tool_gate_event = gate_decision.as_event()
@@ -1659,7 +1662,8 @@ class TurnRunner:
         quo).
         """
         self._tool_gate_turns += 1
-        if decision_reason in {"decision_unresolved", "garden_receipt"}:
+        if decision_reason in {"decision_unresolved", "garden_receipt", "fictional_scene"}:
+            # A fictional role cannot authorize a real action.
             # A fresh lookup would reopen a declined clarification or substitute
             # a plant's present condition for the outcome of an earlier action.
             self._tool_gate_force_next = False

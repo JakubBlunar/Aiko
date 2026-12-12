@@ -45,6 +45,7 @@ from app.core.conversation.activity_role import check_activity_role, teaching_gu
 from app.core.conversation.decision_hindsight import check_hindsight
 from app.core.conversation.shared_creation import check_shared_creation
 from app.core.conversation.story_version import VERSION_GUIDE
+from app.core.conversation.improv import improv_guidance
 from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
 from app.core.conversation import personal_association
 from app.core.conversation.shared_item import ITEM_ENCOUNTER
@@ -3998,6 +3999,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             practical_kind = "count_choice"
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
+                                   or improv_guidance(user_text, recent_users)
                                    or immediate_view(user_text, prior_assistant)
                                    or tentative_reply_guidance(user_text, prior_assistant)
                                    or teaching_guidance(user_text, recent_users)

@@ -456,7 +456,7 @@ tracks startup and embedding measurements.
 
 - [K118](patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) — **open**. Find the right starting point when sharing her work.
 - [K119](patterns.md#k119-think-inside-a-comparison-for-a-little-while) — **open**. Reason together inside a passing metaphor.
-- [K120](patterns.md#k120-leave-the-other-person-a-good-part-to-play) — **open**. Give the user a meaningful part in improvisation.
+- [K120](patterns.md#k120-leave-the-other-person-a-good-part-to-play) — **implemented pilot**. Leave the partner a turn in explicit improvisation.
 - [K121](patterns.md#k121-know-which-reply-drew-a-reaction) — **open**. Connect existing reactions to the right reply in chat and in humor learning.
 
 ### Performance and observability

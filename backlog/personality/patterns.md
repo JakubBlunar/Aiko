@@ -942,7 +942,16 @@ prolongs metaphors after the user has left them.
 
 ## K120. Leave the other person a good part to play
 
-**Open.** When we improvise a terrible hotel together, Aiko can slide a key
+**Implemented pilot, 12 December 2026.**
+
+Run `python -m scripts.choice_chat_replay --dated-cases improv_cases K120 --seed 71`.
+In the seven fictional local Qwen 3.5 9B turns, five performances kept to
+Aiko's role, including the train and producer twists. The complete sketch
+used two voices and the out-of-character question got 13. One call each.
+The second turns start from scripted lines. Unmarked improvisation, longer
+scenes and later extraction are unmeasured. No new cue or thread producer.
+
+When we improvise a terrible hotel together, Aiko can slide a key
 across the imaginary desk and say the lift only goes sideways. That leaves
 room for the guest to complain, play along, or walk out. If asked to perform
 the whole sketch, she can happily do both voices.

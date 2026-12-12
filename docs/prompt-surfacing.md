@@ -259,6 +259,13 @@ with the accepted words and adds a witness's reaction. A discarded pitch
 is available on request. An unresolved choice gets a question. There is
 no independent version store.
 
+[Improvisation](../app/core/conversation/improv.py) uses the current reply
+slot for an explicit invitation with both roles assigned. Aiko can answer
+one line in character and follow a marked turn within three user messages.
+A specific request for both parts allows a full sketch. The two performance
+modes bypass real tools, and structured replies strip gesture tags. An
+explicit out-of-character question can return to ordinary answers.
+
 For a story about people who received different information, the situation
 observer can keep up to four user-message IDs in its existing social frame.
 On a relevant follow-up the provider reads those messages in order. A telling
