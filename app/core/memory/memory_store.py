@@ -1341,7 +1341,20 @@ class MemoryStore:
             except Exception:
                 log.debug("rag delete_memory failed", exc_info=True)
         deleted = cursor.rowcount > 0
-        if deleted and self._delete_listeners:
+        if deleted:
+            self._notify_deleted(memory_id)
+        return deleted
+
+    def forget_committed(self, memory_ids: list[int]) -> None:
+        """Evict the memory mirror after a committed conversation erasure."""
+        with self._lock:
+            for mid in memory_ids:
+                self._remove_from_mirror(mid)
+        for mid in memory_ids:
+            self._notify_deleted(mid)
+
+    def _notify_deleted(self, memory_id: int) -> None:
+        if self._delete_listeners:
             for listener in list(self._delete_listeners):
                 try:
                     listener(int(memory_id))
@@ -1351,7 +1364,6 @@ class MemoryStore:
                         memory_id,
                         exc_info=True,
                     )
-        return deleted
 
     def _remove_kind_entry(self, memory: Memory) -> None:
         bucket = self._by_kind[memory.kind]

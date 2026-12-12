@@ -1369,10 +1369,15 @@ class RagStore:
         with self._lock.write():
             self._messages.delete(f"session_id = '{safe}' AND message_id IN ({ids})")
 
-    def delete_messages_for_session(self, session_id: str) -> None:
+    def delete_messages_for_session(
+        self, session_id: str, *, through_id: int | None = None,
+    ) -> None:
         safe = session_id.replace("'", "''")
+        condition = f"session_id = '{safe}'"
+        if through_id is not None:
+            condition += f" AND message_id <= {int(through_id)}"
         with self._lock.write():
-            self._messages.delete(f"session_id = '{safe}'")
+            self._messages.delete(condition)
 
     def close(self) -> None:
         # LanceDB doesn't require an explicit close, but we drop our handles

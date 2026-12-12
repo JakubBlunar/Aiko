@@ -84,10 +84,23 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         _broadcast_context_window()
         return JSONResponse({"session_key": session.session_key})
 
+    @app.get("/api/sessions/{session_id}/export")
+    def export_transcript(session_id: str):
+        return JSONResponse(session.export_chat_transcript(session_id),
+                            headers={"Cache-Control": "no-store"})
+
     @app.delete("/api/sessions/{session_id}")
-    def delete_session(session_id: str) -> JSONResponse:
-        session.delete_session(session_id)
-        return JSONResponse({"deleted": session_id})
+    def delete_session(session_id: str, memories: bool = False, diary: bool = False,
+                       active_only: bool = False) -> JSONResponse:
+        from app.core.session.message_history import HistoryConflict
+        try:
+            session.erase_stored_chat(session_id, memories=memories, diary=diary,
+                                      active_only=active_only)
+        except HistoryConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+        clear_id = uuid4().hex
+        hub.broadcast({"type": "history_cleared", "session": session_id, "clear_id": clear_id})
+        return JSONResponse({"deleted": session_id, "clear_id": clear_id})
 
     @app.post("/api/sessions/clear")
     def clear_active(expected_session: str | None = None) -> JSONResponse:

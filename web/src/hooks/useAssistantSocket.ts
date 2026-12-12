@@ -140,6 +140,9 @@ export function useAssistantSocket(): {
     // what made them unreadable was their count, not their size.
     if (NOISY_WS_EVENTS.has(evt.type)) {
       debugLog.logBurst("ws", evt.type);
+    } else if (["message", "user_message_saved", "turn_done"].includes(evt.type)
+      && !useAssistantStore.getState().loggingSettings.private_text_enabled) {
+      debugLog.log({ source: "ws", kind: evt.type });
     } else {
       debugLog.log({ source: "ws", kind: evt.type, payload: evt });
     }
@@ -269,6 +272,7 @@ export function useAssistantSocket(): {
           ++recoverySerial.current;
         }
         applyHistoryCleared(evt.session, evt.clear_id);
+        store.bumpSessionListSignal();
         break;
       case "table_game_updated":
         window.dispatchEvent(new CustomEvent("aiko-table-game", { detail: evt.board }));

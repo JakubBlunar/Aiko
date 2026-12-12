@@ -179,6 +179,21 @@ def _messages_have_finished_task_block(
 log = logging.getLogger("app.turn_runner")
 
 
+def log_turn_output(full_raw: str, *, grounded: bool) -> None:
+    from app.core.infra import crash_logging
+    if crash_logging.private_text_enabled:
+        label = "grounded response" if grounded else "llm raw response"
+        log.info("%s: %r", label, full_raw)
+    log.info(
+        "llm tags: reaction=%s outfit=%s motion=%s overlay=%s remember=%s",
+        "Y" if "[[reaction:" in full_raw else "n",
+        "Y" if "[[outfit:" in full_raw else "n",
+        "Y" if "[[motion:" in full_raw else "n",
+        "Y" if "[[overlay:" in full_raw else "n",
+        "Y" if "[[remember" in full_raw else "n",
+    )
+
+
 TokenCallback = Callable[[str], None]
 TtsChunkCallback = Callable[[str, str], None]
 # Phase 1c: stage-direction earcon callback. Receives the kind name
@@ -1162,23 +1177,7 @@ class TurnRunner:
                                 "on_overlay (reaction companion) raised",
                                 exc_info=True,
                             )
-        # Visibility: log the raw output once per turn so we can finally
-        # see whether the LLM is emitting structural tags or only prose.
-        # ``%r`` keeps multi-line responses on a single log line. The
-        # tag-presence summary is greppable ("llm tags:") so the common
-        # "is reaction missing again?" question takes seconds to answer.
-        if decision_reply:
-            log.info("grounded response: %r", full_raw)
-        else:
-            log.info("llm raw response: %r", full_raw)
-        log.info(
-            "llm tags: reaction=%s outfit=%s motion=%s overlay=%s remember=%s",
-            "Y" if "[[reaction:" in full_raw else "n",
-            "Y" if "[[outfit:" in full_raw else "n",
-            "Y" if "[[motion:" in full_raw else "n",
-            "Y" if "[[overlay:" in full_raw else "n",
-            "Y" if "[[remember" in full_raw else "n",
-        )
+        log_turn_output(full_raw, grounded=bool(decision_reply))
         # Mood fallback: when the LLM forgets ``[[reaction:X]]`` the
         # streaming branch's ``mood is not None`` gate suppressed every
         # TTS chunk for the whole turn. Default to ``neutral`` here so

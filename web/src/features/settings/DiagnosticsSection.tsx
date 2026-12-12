@@ -295,7 +295,7 @@ function DebugLoggingBlock({ onApplyPatch, busy }: DebugLoggingBlockProps) {
           onChange={(e) => void onApplyPatch({ logging: { private_text_enabled: e.target.checked } })} />
         Include private text in local diagnostics
       </label>
-      <p className="text-xs text-ink-100/60">Includes privacy-filter previews, removed words, and diary entries.
+      <p className="text-xs text-ink-100/60">Includes full replies, privacy-filter previews, removed words, and diary entries.
         Switching off affects future entries.</p>
       <button type="button" className="mt-2 rounded border border-white/20 px-2 py-1 text-xs"
         disabled={clearing} onClick={async () => {

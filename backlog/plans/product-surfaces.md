@@ -485,7 +485,7 @@ Do not put provider keys into the bundle.
 
 ## SF3. Deleting a chat should say what is still remembered
 
-**Status: Open.**
+**Closed December 12, 2026.** Chat deletion offers JSON and Markdown export, removes transcript search and affected outlines, and lets people separately erase memories and diary entries citing the chat. The private-text diagnostic switch controls full turn replies. Isolated API, storage and browser checks covered the choices and deferred vector cleanup.
 
 **What exists.** `clear_messages` deletes messages, summaries, and thread
 notes. Its docstring says long-term memories are cross-session and

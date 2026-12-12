@@ -350,9 +350,12 @@ class LifecycleMixin(DebugOverridesHostMixin):
             self._clear_active_conversation(key)
             return key
 
-    def _clear_active_conversation(self, key: str) -> None:
+    def _clear_active_conversation(self, key: str, *, transcript_erased: bool = False) -> None:
         self._clear_merge_buffer()
-        self._chat_db.clear_messages(key, full_reset=True)
+        if not transcript_erased:
+            self._chat_db.clear_messages(key, full_reset=True)
+            from app.core.infra.conversation_erasure import clean_vectors
+            clean_vectors(self._chat_db, getattr(self, "_rag_store", None))
         # K29 — wiping the conversation also resets per-session
         # counters; the cap is about *this conversation*, not the
         # process lifetime.

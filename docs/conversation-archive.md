@@ -12,6 +12,13 @@ Loading an older page keeps the same position. The sidebar’s **Clear** confirm
 clears the active chat over HTTP. If another window switches chats first, the server
 rejects the request. Connected windows receive the same clear confirmation.
 
+**Delete** and **Clear** offer a JSON or Markdown transcript before removal.
+Both remove the selected conversation’s messages, search vectors, summaries
+and affected daily outlines. The two optional checkboxes also remove long-term
+memories or diary entries with a message citation in the chat. An entry with
+only the same topic or session label stays. Cleanup of an offline vector index
+resumes when it opens. Uploads and diagnostic files have separate lifetimes.
+
 ## What already existed
 
 `recall` returns semantic snippets from messages, memories and documents.

@@ -300,6 +300,35 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
         """Delete a stored session and its messages."""
         self._chat_db.delete_session(session_id)  # type: ignore[attr-defined]
 
+    def export_chat_transcript(self, session_id: str):
+        return self._chat_db.export_session(session_id)
+
+    def erase_stored_chat(self, session_id: str, *, memories=False, diary=False, active_only=False):
+        from app.core.infra.conversation_erasure import clean_vectors, delete_transcript
+        from app.core.session.message_history import HistoryConflict, history_lock
+
+        lock = history_lock(self)
+        if not lock.acquire(blocking=False):
+            raise HistoryConflict("Wait for the current reply to finish, or stop it first.")
+        try:
+            with self._session_transition_lock:
+                self._check_history_idle()
+                if active_only and session_id != self.session_key:
+                    raise HistoryConflict("The active chat changed. Select the chat again.")
+                _, retired = delete_transcript(self._chat_db, session_id, memories=memories,
+                                               diary=diary)
+                store = getattr(self, "_memory_store", None)
+                if retired and store is not None:
+                    store.forget_committed(retired)
+                if session_id == self.session_key:
+                    self._clear_active_conversation(session_id, transcript_erased=True)
+                prefetch = getattr(self, "_rag_prefetcher", None)
+                if prefetch is not None:
+                    prefetch.reset()
+                clean_vectors(self._chat_db, getattr(self, "_rag_store", None))
+        finally:
+            lock.release()
+
     # ── tasks ────────────────────────────────────────────────────────
 
     @property

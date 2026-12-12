@@ -100,6 +100,10 @@ CREATE TABLE IF NOT EXISTS messages (
     attachments TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
+CREATE TABLE IF NOT EXISTS erased_vectors (
+    kind TEXT NOT NULL, session_id TEXT NOT NULL, upper_id INTEGER NOT NULL,
+    PRIMARY KEY (kind, session_id, upper_id)
+);
 CREATE TABLE IF NOT EXISTS chat_send_receipts (
     session_id TEXT NOT NULL,
     send_id TEXT NOT NULL,
@@ -2991,19 +2995,10 @@ class ChatDatabase(MessageOutcomesMixin):
         distinct effect now that personality_notes / recent_topics tables are
         gone. Long-term memories are cross-session and untouched here.
         """
-        conn = self._get_conn()
-        cursor = conn.execute(
-            "DELETE FROM messages WHERE session_id = ?", (session_id,)
-        )
-        conn.execute(
-            "DELETE FROM session_summaries WHERE session_id = ?", (session_id,)
-        )
-        conn.execute(
-            "DELETE FROM thread_notes WHERE session_id = ?", (session_id,)
-        )
-        self._bump_history_edit_revision(session_id)
-        conn.commit()
-        return cursor.rowcount
+        from app.core.infra.conversation_erasure import delete_transcript
+
+        count, _ = delete_transcript(self, session_id)
+        return count
 
     # ── Summaries ──
 

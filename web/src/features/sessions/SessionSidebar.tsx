@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api";
 import { useAssistantStore } from "@/store";
 import type { SessionRow } from "@/types";
+import { DeleteChatDialog } from "./DeleteChatDialog";
 import { applyHistoryCleared } from "./historyCleared";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 
@@ -168,7 +169,7 @@ export function SessionSidebar({
 
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(false);
-  const [clearing, setClearing] = useState(false);
+  const [deleting, setDeleting] = useState<{ id: string; title: string; activeOnly: boolean } | null>(null);
   const [activeKey, setActiveKey] = useState<string>("");
 
   const refresh = useCallback(async () => {
@@ -222,34 +223,15 @@ export function SessionSidebar({
     onAfterNavigate?.();
   };
 
-  const handleDelete = async (row: SessionRow, evt: React.MouseEvent) => {
+  const handleDelete = (row: SessionRow, evt: React.MouseEvent) => {
     evt.stopPropagation();
-    if (!confirm(`Delete session ${shortId(row.session_id)}? This cannot be undone.`)) {
-      return;
-    }
-    try {
-      await api.deleteSession(row.session_id);
-      if (row.session_id === activeKey) {
-        await api.newSession();
-      } else {
-        await refresh();
-      }
-    } catch (err) {
-      pushSystemMessage(`Failed to delete: ${String(err)}`);
-    }
+    setDeleting({ id: row.session_id, title: row.title || shortId(row.session_id), activeOnly: false });
   };
 
-  const handleClear = async () => {
-    if (!sessionKey || clearing || !confirm("Clear all messages in the active session?")) return;
-    setClearing(true);
-    try {
-      const result = await api.clearActive(sessionKey);
-      applyHistoryCleared(result.cleared, result.clear_id);
-    } catch (err) {
-      pushSystemMessage(`Failed to clear chat: ${String(err)}`);
-    } finally {
-      setClearing(false);
-    }
+  const handleClear = () => {
+    if (!sessionKey) return;
+    const row = sessions.find(item => item.session_id === sessionKey);
+    setDeleting({ id: sessionKey, title: row?.title || shortId(sessionKey), activeOnly: true });
   };
 
   const handleOpenSettings = () => {
@@ -327,6 +309,12 @@ export function SessionSidebar({
 
   return (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r border-white/5 bg-black/30">
+      {deleting && <DeleteChatDialog session={deleting.id} title={deleting.title} activeOnly={deleting.activeOnly}
+        onClose={() => setDeleting(null)} onDeleted={(id, clearId) => {
+          applyHistoryCleared(id, clearId);
+          setDeleting(null);
+          void refresh();
+        }} />}
       <div className="border-b border-white/5 px-4 py-4">
         <div className="flex items-center justify-between">
           <h1 className="text-base font-semibold tracking-tight text-ink-100">
@@ -387,7 +375,7 @@ export function SessionSidebar({
         <button
           type="button"
             onClick={handleClear}
-            disabled={!sessionKey || clearing}
+            disabled={!sessionKey}
           title="Clear active session messages"
           className="rounded-md border border-white/10 px-3 py-2 text-xs text-ink-100/70 hover:border-rose-400 hover:text-rose-200"
         >

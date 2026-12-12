@@ -305,9 +305,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_id }),
     }),
-  deleteSession: (session_id: string) =>
-    jsonFetch<{ deleted: string }>(
-      `/api/sessions/${encodeURIComponent(session_id)}`,
+  exportTranscript: (session: string) =>
+    jsonFetch<{ role: string; content: string; created_at: string }[]>(
+      `/api/sessions/${encodeURIComponent(session)}/export`),
+  deleteSession: (session_id: string, memories = false, diary = false, activeOnly = false) =>
+    jsonFetch<{ deleted: string; clear_id: string }>(
+      `/api/sessions/${encodeURIComponent(session_id)}?memories=${memories}&diary=${diary}&active_only=${activeOnly}`,
       { method: "DELETE" },
     ),
   clearActive: (session: string) =>
