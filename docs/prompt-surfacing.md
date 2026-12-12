@@ -284,6 +284,19 @@ increases the minimum. An allowance already included in the length counts
 once. A separate material needs its own supply.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
+When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
+can use a stated aim and a constraint from this message or the preceding user
+turn. Aiko can keep a working plan, suggest another way to achieve the aim,
+ask what matters or explain what would be lost. A refusal or prohibition
+prompts her to consider what remains available. In a private comparison,
+an explicit reason can be labelled separately from the initial idea. If
+Aiko identifies a missing part in her quote of the user's priority, the
+reply explains the loss. Losing a feature of the original method alone
+can still leave room for a suggestion. The existing reply slot checks
+that the quote occurs in the user's own words. Only the selected line
+reaches chat. The quote check cannot establish that a suggestion will
+work. This comparison creates no plans or commitments.
+
 For a comparison of two groups, Aiko can use the counts in the user's report
 or a directly related follow-up. She compares total output, output per
 session, or the share of sessions with a finish according to the question.

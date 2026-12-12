@@ -3339,26 +3339,44 @@ model verdict on narrative quality.
 
 ## L96. Find a different way to get the part that matters
 
-**Open.** “I wanted a group photo because I want to remember everyone's
+**Implemented pilot, 12 December 2026.** “I wanted a group photo because
+I want to remember everyone's
 handwriting on the signs. Two people hate being photographed.” Aiko might
 suggest a picture of the signs alone. If what matters is seeing everyone
 together, that idea loses the point. If the user is simply sad the day is
 over, planning another shot may be unwelcome.
 
 L58 seeks a small feasible change and L78 checks a project's purpose later.
-Try a different operation on an invited problem. Recover the stated purpose
-and the boundaries, temporarily set aside the proposed means, then let Aiko
-invent one alternative and check which part it would sacrifice. Compare
-[project purpose](../../app/core/conversation/project_purpose.py) with
-[feasibility](../../app/core/conversation/feasibility.py) on the same short
-evidence. Give her latitude to stick with the original, explain a tradeoff or
-ask about a consequential unknown. An inferred purpose cannot override a
-stated requirement.
+The [choice reader](../../app/core/conversation/alternative.py) can use
+the current and preceding user messages when the user invites ideas.
+It leaves the suggestion to Aiko. For a refusal or a ban, she can identify
+a missing part of the quoted priority and explain the loss instead.
+Recognized feasibility checks and specific choice rules still go first.
 
 **Test.** Change only the purpose, then the permission to take photos at
 all. Repeat with a surprise event where the aim is either privacy or getting
 everyone together. Score usefulness and respect for constraints separately
 from novelty. No plan, commitment or tool action follows from a suggestion.
+
+**Replay.** Run `python -m scripts.choice_chat_replay --dated-cases alternative_cases L96 --seed 83`
+and repeat with 97. The [14 fictional cases](../../scripts/alternative_cases.py)
+used local Qwen 3.5 9B and a short persona. The earlier baseline suggested
+cropping people out afterwards and recording secretly. In both final runs
+she kept only the signs in frame, recognized the conflict for every face,
+suggested sketching when all photography was forbidden, and kept a working
+plan. The dinner choice changed with the priority. She suggested written
+contributions and simmering citrus for the two additional problems. No
+planning steer on listening or the new topic. One request per turn in
+these 28 replies. An invalid reading can still fall back to ordinary chat.
+
+**Open follow-up.** The amended request still got a collage with placeholders
+and references to the old priority. For a banned recording, counting marks
+cannot by itself locate the tempo changes. Humming can jog memory but cannot
+reproduce the sound. She also assumed a digital souvenir would be welcome.
+Test whether she can distinguish the exact result from a useful approximation
+after a revision, and make the cost clear if she offers one. Earlier trials
+also sometimes rejected a viable suggestion. A matching quote checks wording
+only. This pilot does not establish reliability in ordinary conversation.
 
 ## L97. Keep a what-if separate from the story we kept
 

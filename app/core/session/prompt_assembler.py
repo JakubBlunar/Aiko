@@ -4001,7 +4001,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                    or tentative_reply_guidance(user_text, prior_assistant)
                                    or teaching_guidance(user_text, recent_users)
                                    or independent_view(user_text, history_msgs)
-                                   or choice_guidance(user_text, (m.content for m in history_msgs))
+                                   or choice_guidance(user_text, (m.content for m in history_msgs),
+                                                      previous_user=previous_user)
                                    or argument_guidance(user_text, previous_user, prior_assistant))
                                   if (user_text or "").strip() else "")
         if user_text and not current_reply_guidance:

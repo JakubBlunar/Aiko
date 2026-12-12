@@ -365,7 +365,7 @@ tracks startup and embedding measurements.
 
 - [L94](concepts.md#l94-discover-what-two-surprising-choices-have-in-common) — **implemented pilot**. Compare patterns across Aiko's tastes, values and pursuits with the original concepts in ordinary use.
 - [L95](concepts.md#l95-notice-her-own-part-in-a-pattern) — **implemented pilot**. Distinguish an invited response from a request or preference. Watch mixed histories.
-- [L96](concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) — **open**. Invent a different means to a stated end.
+- [L96](concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) — **implemented pilot**. Compare an invited alternative with the user's stated purpose and limits.
 - [L97](concepts.md#l97-keep-a-what-if-separate-from-the-story-we-kept) — **open**. Carry one detail across alternative versions.
 
 ### Companion patterns

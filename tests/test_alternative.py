@@ -1,0 +1,143 @@
+"""Ground the suggestion in the speaker's own aim and keep the decision in chat."""
+from threading import Event
+
+import pytest
+
+from app.core.conversation.alternative import (
+    ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_contract, alternative_guidance,
+    alternative_input, alternative_reply, focus_on_aim,
+)
+from app.core.conversation.opinion_read import read_opinion
+from scripts.alternative_cases import L96
+from tests.test_opinion_read import Client
+from tests.test_prompt_assembler import _TempDb, _make_assembler
+
+
+@pytest.mark.parametrize("case,history,question,_", L96)
+def test_invitations_use_only_the_current_reply_slot(case, history, question, _):
+    with _TempDb() as db:
+        session = "default:alternatives"
+        for _, role, text in history:
+            db.add_message(session, role, text)
+        mid = db.add_message(session, "user", question)
+        assembler = _make_assembler(db, persona_text="P")
+        messages, telemetry = assembler.assemble_with_budget(
+            session, question, current_user_message_id=mid, context_window=4096,
+            response_budget=256,
+        )
+        invited = case not in {"listen", "pivot"}
+        assert (ALTERNATIVE_GUIDANCE in messages[0]["content"]) == invited
+        assert (telemetry.opinion_guidance == ALTERNATIVE_GUIDANCE) == invited
+        assert not telemetry.practical_reply_kind
+        assert messages[-1]["content"] == db.get_message_row(mid).content == question
+        db.add_message(session, "assistant", "Okay.")
+        later, _ = assembler.assemble_with_budget(
+            session, "Thanks.", context_window=4096, response_budget=256,
+        )
+        assert ALTERNATIVE_GUIDANCE not in later[0]["content"]
+
+
+@pytest.mark.parametrize("question", [
+    "I have no idea what I should do.",
+    "Lee asked what could I do instead.",
+    "She said “Any ideas?”",
+    "> What could I do instead?\nI'm still sad.",
+    "Any suggestions? Actually, just listen.",
+    "What can I do instead? No advice please.",
+    "By the way, my screen flickers. Any ideas?",
+])
+def test_no_offer_without_a_current_invitation(question):
+    assert not alternative_guidance(question, "I wanted a walk but the park's shut.")
+
+
+def test_an_invitation_alone_does_not_establish_a_goal():
+    assert not alternative_guidance("What could we do instead?", "The park is shut.")
+    result = alternative_guidance("I’d love a quiet walk but the park is shut. Any ideas?")
+    assert result == ALTERNATIVE_GUIDANCE
+
+
+def test_private_comparison_retains_the_original_context_and_constraints():
+    original = "We planned to paint the fence together"
+    goal = "we want a day outside. We can't use ladders. Any ideas?"
+    assert focus_on_aim(original + " because " + goal) == (
+        f"First idea: {original}\nPriority: {goal}"
+    )
+    for unchanged in (
+        "I wanted to paint because it was Tuesday. Any ideas?",
+        "I wanted to get there without a car because I want to walk.",
+        "“I wanted to play guitar because I want to learn.”",
+    ):
+        assert focus_on_aim(unchanged) == unchanged
+
+
+def test_explanation_is_chosen_only_for_a_missing_part_of_the_priority():
+    result = {"quote": "the ball from our first game", "loss": "Loss", "reply": "Idea"}
+    assert alternative_reply({**result, "missing": "all"}) == "Idea"
+    assert alternative_reply({**result, "missing": "our first game."}) == "Loss"
+    assert alternative_reply({**result, "missing": "the original method"}) == "Idea"
+
+
+def test_the_private_read_preserves_speaker_order_and_cannot_reuse_a_pivoted_limit():
+    earlier = "I planned to walk because I want fresh air."
+    current = "Cars are banned. Any ideas?"
+    history = [{"role": "user", "content": earlier}, {"role": "assistant", "content": "Okay."}]
+    context, _, sources, contract = alternative_input(history, current, [earlier, current])
+    assert "Priority: I want fresh air" in context[0]["content"]
+    assert context[1] == history[1]
+    assert history[0]["content"] == earlier
+    assert sources == [earlier, current] and contract != ALTERNATIVE_CONTRACT
+    new = "Different topic. I want to go out but it's cold. Any ideas?"
+    _, _, sources, contract = alternative_input(history, new, [current, new])
+    assert sources == [new] and contract == ALTERNATIVE_CONTRACT
+
+
+@pytest.mark.parametrize("preserves,expected", [
+    (True, "Try the footpath."), (False, "You can't drive there."),
+])
+def test_exclusion_check_is_scoped_to_the_activity_and_only_the_reply_is_public(
+        preserves, expected):
+    aim = "I wanted a quiet walk but cars are prohibited."
+    question = "What could we do instead?"
+    contract = alternative_contract([aim, question])
+    assert contract != ALTERNATIVE_CONTRACT
+    assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+    assert alternative_contract(['She said "cars are prohibited".', question]) == (
+        ALTERNATIVE_CONTRACT
+    )
+    messages = [
+        {"role": "system", "content": ALTERNATIVE_GUIDANCE},
+        {"role": "user", "content": aim},
+        {"role": "assistant", "content": "Okay."},
+        {"role": "user", "content": question},
+    ]
+    client = Client({"quote": "quiet walk", "loss": "You can't drive there.",
+                     "missing": None if preserves else "quiet walk",
+                     "reply": "Try the footpath. [[remember:They drove.]]"}, "stop")
+    answer = read_opinion(client, messages, ALTERNATIVE_GUIDANCE, model="fixture",
+                          options={}, stop_event=Event())
+    assert answer == expected
+    assert client.messages[-1]["content"].endswith(contract)
+
+
+@pytest.mark.parametrize("quote,accepted", [
+    ("a quiet place to read", True), ("stay out of the rain", False),
+    ("somewhere lively", False), ("a window seat", False),
+])
+def test_only_the_adjacent_user_material_can_support_the_suggestion(quote, accepted):
+    messages = [
+        {"role": "system", "content": "P" + ALTERNATIVE_GUIDANCE},
+        {"role": "user", "content": "I wanted somewhere lively."},
+        {"role": "assistant", "content": "Okay."},
+        {"role": "user", "content": "I wanted a quiet place to read."},
+        {"role": "assistant", "content": "And a window seat?"},
+        {"role": "user", "content": "The library is closed. What could I do instead?"},
+    ]
+    spoken = "How about the little garden if it's quiet?"
+    client = Client({"quote": quote, "limits": "library closed", "fit": "maybe",
+                     "reply": spoken}, "stop")
+    answer = read_opinion(client, messages, ALTERNATIVE_GUIDANCE, model="fixture",
+                          options={}, stop_event=Event())
+    assert answer == (spoken if accepted else "")
+    assert client.messages[-1]["content"].endswith(ALTERNATIVE_CONTRACT)
+    assert client.messages[0]["content"] == "P"
+    assert len(ALTERNATIVE_CONTRACT) + 2 <= len(ALTERNATIVE_GUIDANCE)

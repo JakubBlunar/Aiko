@@ -5,6 +5,9 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import personal_association
+from app.core.conversation.alternative import (
+    ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
+)
 from app.core.conversation.curiosity_connection import (
     CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
 )
@@ -146,6 +149,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     ALTERNATIVE_GUIDANCE: ALTERNATIVE_CONTRACT,
                      WEIGHING_GUIDANCE: (
                          'Return {"quote":"exact earlier words about feasibility","reply":"1-2 '
                          'sentences"}. Apply that condition to their actual options and item. '
@@ -623,6 +627,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if pressure:
                 latest += " No new reason was given. Does your own earlier reason still hold?"
     context_turns = turns[:-1]
+    if guidance == ALTERNATIVE_GUIDANCE:
+        context_turns, latest, sources, contract = alternative_input(context_turns, latest, sources)
     if guidance == UNANSWERED_CHOICE_GUIDANCE:
         # Preserve the order and provenance of the conversation. Mark the current
         # choice so the model need not infer which turn is being answered.
@@ -1077,6 +1083,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if passages:
         return grounded_taste_pick(result, passages, after)
     quote, reply = result.get("quote"), result.get("reply")
+    if guidance == ALTERNATIVE_GUIDANCE:
+        reply = alternative_reply(result)
     if guidance == CHANGE_NEWS_GUIDANCE and update_news:
         reply = announcement_reaction(result, turns[:-1], report)
     if guidance == RESULT_NEWS_GUIDANCE:
@@ -1122,7 +1130,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         else:
             return ""
     if isinstance(reply, str) and (guidance in (
-        CHOICE_GUIDANCE, LIMIT_GUIDANCE,
+        CHOICE_GUIDANCE, LIMIT_GUIDANCE, ALTERNATIVE_GUIDANCE,
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
         CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,

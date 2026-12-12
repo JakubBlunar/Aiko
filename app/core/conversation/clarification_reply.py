@@ -3,6 +3,7 @@
 import re
 
 from app.core.conversation.adjacent_news import NEWS_HANDOFF, adjacent_status
+from app.core.conversation.alternative import alternative_guidance
 from app.core.conversation.choice_evidence import COUNT_CUTOFF
 from app.core.conversation.conversation_link import (
     CONNECTION_GUIDANCE, REPORT_CONTRACT, asks_for_connection,
@@ -709,7 +710,7 @@ def weighing_context(text: str, recent_users: tuple[str, ...]) -> str:
     return ""
 
 
-def choice_guidance(user_text: str, recent_turns=()) -> str:
+def choice_guidance(user_text: str, recent_turns=(), *, previous_user: str = "") -> str:
     """Spend a question on a missing fact only when its answer changes the advice."""
     if re.search(r"\b(?:correction|actually)\b", user_text, re.I) and re.search(
         r"\b(?:backup|backed up|restorable copy)\b", user_text, re.I,
@@ -768,6 +769,8 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
     if option_pick and re.search(r"\bI(?: prefer| would choose|'d choose|’d choose|"
                                  r"'d rather|’d rather)\b", user_text, re.I):
         return CONSTRAINED_CHOICE_GUIDANCE
+    if alternative := alternative_guidance(user_text, previous_user):
+        return alternative
     if not advice:
         return ""
     return (
