@@ -604,7 +604,7 @@ Recounted the same day, the largest modules are still `memory_settings.py`
 
 ## AR1. Listen before the model warmup finishes
 
-**Status: Open.**
+**Closed December 12, 2026.** A cold-start regression runs the normal web entry and requests health and readiness over loopback while the fictional chat model is still warming.
 
 **What exists.** Boot constructs the session, calls `prewarm_runtime`, and
 only then starts the HTTP server. The chat warmup is a real "Reply with OK"

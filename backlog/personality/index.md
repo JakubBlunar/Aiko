@@ -814,7 +814,7 @@ rig are not in this set. Start at
 
 ### The path a turn takes
 
-- [AR1](../plans/product-surfaces.md#ar1) — **open**. Listen before model warmup finishes.
+- [AR1](../plans/product-surfaces.md#ar1) — **closed**. A cold-start regression runs the normal web entry and requests health and readiness over loopback while the fictional chat model is still warming.
 - [AR2](../plans/product-surfaces.md#ar2) — **open**. One ordered JSON pump, and a cursor for reconnect.
 - [AR3](../plans/product-surfaces.md#ar3) — **open**. A timed-out waiter must not finish a turn it does not own.
 - [AR4](../plans/product-surfaces.md#ar4) — **open**. Admit the user turn ahead of the next worker on a shared model.

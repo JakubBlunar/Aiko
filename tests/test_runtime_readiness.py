@@ -79,14 +79,31 @@ def test_liveness_and_readiness_during_warmup_and_after_recovery():
 def test_web_entry_starts_listening_before_warming(monkeypatch):
     from app.web import __main__ as entry
 
-    session = Mock()
-    runner = Mock()
+    import json
+    import time
+    from urllib.request import urlopen
+
+    from app.web.runner import WebServerRunner
+
+    session = Session()
+    session.shutdown = Mock()
+    runner = WebServerRunner(routes(session).app, port=0)
     observed = []
 
-    def warm(**kwargs):
-        observed.append(runner.start.called)
+    def warm(*args, **kwargs):
+        # The production runner binds on its own thread. Port zero keeps this
+        # test independent of the installed companion and other pytest runs.
+        deadline = time.monotonic() + 5
+        while not getattr(runner._server, "started", False):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("health listener did not start during warmup")
+            time.sleep(0.01)
+        port = runner._server.servers[0].sockets[0].getsockname()[1]
+        for path in ("health", "ready"):
+            with urlopen(f"http://127.0.0.1:{port}/api/{path}", timeout=2) as response:
+                observed.append(json.load(response))
 
-    session.prewarm_runtime.side_effect = warm
+    session._chat_client.chat.side_effect = warm
     monkeypatch.setattr(entry, "pin_backend_source", lambda: None)
     monkeypatch.setattr(entry, "_apply_env_overrides", lambda settings: None)
     monkeypatch.setattr(entry.signal, "signal", lambda number, handler: handler())
@@ -98,8 +115,9 @@ def test_web_entry_starts_listening_before_warming(monkeypatch):
     monkeypatch.setattr("app.web.server.create_web_app", lambda _: object())
     monkeypatch.setattr("app.web.runner.WebServerRunner", lambda *a, **k: runner)
     assert entry.main() == 0
-    assert observed == [True]
-    runner.stop.assert_called_once()
+    assert observed[0] == {"ok": True, "session_key": "fiction"}
+    assert observed[1]["warmup"] == "running"
+    assert session.runtime_readiness()["ready"]
     session.shutdown.assert_called_once()
 
 
