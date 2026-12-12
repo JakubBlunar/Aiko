@@ -3262,6 +3262,25 @@ One label assumed a file, and one choice explanation broadened jars to
 everything. This checks candidate meaning and a constrained choice,
 not the frequency or wording of spontaneous chat.
 
+**Local reasons and denials.** Extended the same replay with weighing
+materials, writing dates for a reason given only once and a reason
+explicitly denied for one of two recordings. Local Qwen 3.5 9B, seeds
+71, 97, 131, 177, 223 and 311. Across nine cases per seed (including
+targeted reruns of the two affected cases), 36 of 42 positive groups
+produced a candidate and all 12 negative groups abstained. The 36
+subsequent choices matched the intended action. A one-sided explanation
+did not become a general purpose. Four of six recording comparisons
+retained an action without the disputed motive. An explicit shared reason
+for reading aloud survived in five runs, with one abstention.
+
+Keep evaluation of wording separate from that score. Some abstractions
+overgeneralized what gets dated, one converted labelling into grouping
+and one called rehearsal a technical preparation. The forced-choice
+explanations sometimes supplied a purpose or a habit of doing something
+every time even with a restrained concept. Those explanations are
+disposable probes. Follow up in ordinary conversation before assuming
+the same distinction holds in the reply.
+
 ## L95. Notice her own part in a pattern
 
 **Implemented pilot, 12 December 2026.** “We always end up planning the trip down to the minute.” Look back.

@@ -113,6 +113,42 @@ def test_method_requires_a_shared_operation_and_literal_source_phrases(change):
     assert not _method_review(**change)[0]
 
 
+@pytest.mark.parametrize("left,right,visible", [
+    ("I sketch flowers because I need a break.", "I sketch buildings.", False),
+    ("I sketch flowers, but not to take a break.", "I sketch buildings to take a break.", False),
+    ("I sketch flowers because I need a break.", "I sketch buildings because I need a break.",
+     True),
+])
+def test_local_reason_is_kept_with_its_source(left, right, visible):
+    bases = [TensionBase(i, "aiko", "pursuit", label, source_roots=(str(i),))
+             for i, label in enumerate([left, right], 1)]
+
+    def respond(system, user):
+        if "Check proposed common ground" not in system:
+            return [pattern([1, 2])]
+        assert ("break" in user) == visible
+        return [{"method": "I make sketches.", "supports": [1, 2], "relation": "same",
+                 "actions": {"1": "sketch flowers", "2": "sketch buildings"}}]
+
+    proposal, = SPEC.propose(ProposerContext(respond), concepts=bases)
+    assert proposal.label == "I make sketches."
+    assert proposal.rationale == left + " / " + right
+
+
+@pytest.mark.parametrize("method,keep", [
+    ("I photograph trees and bridges.", True),
+    ("I photograph bridges and trees.", True),
+    ("I photograph trees and paint bridges.", False),
+    ("I photograph trees and buildings.", False),
+])
+def test_same_action_with_two_objects_stays_within_the_observed_scope(method, keep):
+    bases = [TensionBase(i, "aiko", "pursuit", label, source_roots=(str(i),))
+             for i, label in enumerate(["I photograph trees.", "I photograph bridges."], 1)]
+    replies = iter([[pattern([1, 2])], [{"method": method, "relation": "same",
+                    "supports": [1, 2], "actions": {"1": "trees", "2": "bridges"}}]])
+    assert bool(SPEC.propose(ProposerContext(lambda *_: next(replies)), concepts=bases)) == keep
+
+
 def test_reinforcement_compares_existing_label_even_if_model_supplies_an_easier_one():
     bases = [TensionBase(i, "aiko", "taste", str(i), source_roots=(str(i),)) for i in [1, 2]]
     existing = ExistingConcept(7, "I like evidence of someone just out of sight.")

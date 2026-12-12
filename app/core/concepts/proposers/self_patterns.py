@@ -126,13 +126,62 @@ _PURPOSE = re.compile(
 )
 
 
-def _apply_method(proposal, vote, observations):
+_EXPLANATION = re.compile(
+    r",? (?:because|so that|in order to|(?:but )?not to) ([^.!?;]+)[.!]?$", re.I,
+)
+
+
+def _action_views(observations):
+    """Keep local explanations in the evidence but out of the comparison.
+
+    Only hide a trailing explanation after a complete positive action.
+    A denied purpose can also occur in another example as a plain infinitive.
+    """
+    denied = set()
+    views = dict(observations)
+    if all(" because " in s.casefold() for s in observations.values()):
+        # Two stated reasons can be compared directly, even when they differ.
+        return views
+    for cid, source in observations.items():
+        match = _EXPLANATION.search(source)
+        if not match:
+            continue
+        reason = match[1].casefold()
+        if all(_supports_purpose(other, reason) for other in observations.values()):
+            continue
+        action = source[:match.start()]
+        if len(action.split()) < 3 or re.search(r"\b(?:if|unless|never|not)\b", action, re.I):
+            continue
+        views[cid] = action
+        if "not to " in match[0].casefold():
+            denied.add(reason)
+    for cid, source in views.items():
+        action, marker, reason = source.rstrip(".!").rpartition(" to ")
+        if marker and reason.casefold() in denied and len(action.split()) >= 3:
+            views[cid] = action
+    return views
+
+
+def _shared_operation(method, observations):
+    """Allow coordinated objects only if expanding them gives the exact sources."""
+    first, join, second = method.casefold().rstrip(".").partition(" and ")
+    if not join:
+        return True
+    sources = {s.casefold().rstrip(".") for s in observations.values()}
+    if first not in sources or len(sources) != 2:
+        return False
+    words = first.split()
+    return any({" ".join([*words[:i], second]), first} == sources
+               for i in range(2, len(words)))
+
+
+def _apply_method(proposal, vote, observations, offered):
     method = vote.get("method")
     if not isinstance(method, str) or not method.strip().startswith("I "):
         return False
     method = method.strip()
     if (len(method) > 160 or not 3 <= len(method.split()) <= 12 or "\n" in method
-            or re.search(r"\band\b", method, re.I)):
+            or not _shared_operation(method, observations)):
         return False
     # Even a blind reviewer can volunteer an explanation. Require its words
     # in every source. Never truncate a clause into a stronger statement.
@@ -150,7 +199,7 @@ def _apply_method(proposal, vote, observations):
             return False
     proposal.draft_wording = proposal.label, proposal.rationale
     proposal.label = method
-    proposal.rationale = " / ".join(observations.values())
+    proposal.rationale = " / ".join(offered[cid].label for cid in observations)
     return True
 
 
@@ -194,6 +243,7 @@ def review_patterns(ctx, proposals, offered, existing):
             checks[i] = {"observations": {row.id: row.label for row in bases}}
             if method:
                 methods.add(i)
+                checks[i]["observations"] = _action_views(checks[i]["observations"])
                 checks[i]["type"] = "method"
             else:
                 checks[i]["claim"] = label
@@ -218,7 +268,7 @@ def review_patterns(ctx, proposals, offered, existing):
                     or {str(cid) for cid in support} != set(map(str, observations))):
                 continue
             proposal = proposals[i - 1]
-            if i in methods and not _apply_method(proposal, votes[0], observations):
+            if i in methods and not _apply_method(proposal, votes[0], observations, offered):
                 continue
             label = known.get(proposal.reinforces_id) or proposal.label
             if i in methods and not same_method(label, proposal.label):

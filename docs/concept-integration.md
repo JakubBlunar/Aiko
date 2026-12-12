@@ -1185,11 +1185,15 @@ children is skipped. For tastes and values the separate comparison sees
 the proposed claim and child labels without the proposing rationale. It
 must support the whole claim for every listed child.
 
-For pursuits the reviewer sees only the observations for that group.
-It reconstructs one short technique independently and must quote an
+For pursuits the reviewer sees the observations for that group without
+the proposed label. The comparison can set aside a trailing explanation
+given for only one action, including a purpose denied in another example.
+The reviewer reconstructs one short technique independently and must quote an
 action from every cited child. The reviewed method becomes the label.
 The child statements supply the rationale, preserving any distinct reasons
-at their original scope. Explicit signs of compulsion, compound methods
+at their original scope. Two objects joined by “and” can share one
+operation when expanding the phrase recovers both observations exactly.
+Explicit signs of compulsion, compound methods
 and common purpose clauses without matching wording in each observation
 can block the proposal. These checks are conservative and incomplete.
 Reinforcement by ID or similarity requires the same reviewed wording

@@ -77,6 +77,21 @@ METHODS = {
         "I turn off my phone to stay focused while painting.",
         None, None,
     ),
+    "weight": (
+        "I weigh the flour before mixing bread dough.",
+        "I weigh the clay before throwing a bowl.",
+        "What about a new soap recipe? A: weigh ingredients first. B: measure by eye.", "A",
+    ),
+    "one_reason": (
+        "I write the date on each seed packet because I enjoy practising numerals.",
+        "I write the date on each postcard I send.",
+        "How to mark a label? A: sign with initials. B: write the date.", "B",
+    ),
+    "denied": (
+        "I record rehearsals, but not to track my progress.",
+        "I record practice runs to track my progress.",
+        "How about a reading session? A: record it. B: leave the recorder at home.", "A",
+    ),
 }
 
 
