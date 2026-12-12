@@ -37,7 +37,7 @@ from app.core.conversation.consideration import CHOICE_GUIDANCE, LIMIT_GUIDANCE,
 from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.earned_familiarity import SIMPLE_GREETING, simple_greeting
-from app.core.conversation.nickname_recall import nickname_answer, nickname_style
+from app.core.conversation.nickname_recall import nickname_answer, nickname_question, nickname_style
 from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, check_routine, check_shortcut,
@@ -3878,7 +3878,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         previous_user = recent_users[0] if recent_users else ""
         practical = walkthrough_question(self._db, session_key, user_text)
         practical_kind = "walkthrough_question"
-        if not practical.guidance and not pursuit_guidance:
+        if not practical.guidance and not pursuit_guidance and nickname_question(user_text):
             with _timed_phase(provider_ms, "nickname_recall"):
                 try:
                     practical = nickname_answer(user_text, self._db, self._continuity_owner,

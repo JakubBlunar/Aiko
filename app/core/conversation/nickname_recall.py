@@ -79,9 +79,13 @@ def _describe(name, role, status, detail):
             else f"I said yes to you calling me {name}.")
 
 
+def nickname_question(text):
+    return _QUESTION.fullmatch(" ".join((text or "").split()))
+
+
 def nickname_answer(text, db, owner, session_key, current_id):
     """Look up only single-purpose questions. Never set or change an address preference."""
-    question = _QUESTION.fullmatch(" ".join((text or "").split()))
+    question = nickname_question(text)
     if not question or not owner or not session_key.startswith(owner + ":") or (
         session_key.endswith(":noremember") or session_key == owner + ":"
     ):
