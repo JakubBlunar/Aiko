@@ -1,5 +1,8 @@
 # Aiko Tauri shell
 
+The notification bell keeps the latest 50 entries for this window. Reloading restores
+its history and unread count from session storage. Clear all removes the saved history.
+
 Aiko ships with a Tauri 2 desktop wrapper around the existing React SPA.
 The shell lives in `web/src-tauri/` (canonical Tauri 2 layout — the
 crate sits next to the frontend's `src/` directory). It does NOT

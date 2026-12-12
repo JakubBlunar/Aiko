@@ -70,7 +70,9 @@ export function NotificationDrawer() {
       />
       <aside className="relative flex h-full w-[min(420px,100vw)] flex-col border-l border-white/10 bg-slate-950/95 shadow-2xl">
         <header className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-          <h2 className="text-sm font-semibold text-ink-100">Notifications</h2>
+          <div><h2 className="text-sm font-semibold text-ink-100">Notifications</h2>
+            <p className="text-xs text-ink-100/60">This window keeps its last 50 notifications through reloads.</p>
+          </div>
           <div className="flex items-center gap-2">
             {notifications.length > 0 ? (
               <button

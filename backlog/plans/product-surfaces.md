@@ -1172,7 +1172,7 @@ for navigations.
 
 ## SH4. The notification bell is a session log, or it asks the OS
 
-**Status: Open.**
+**Closed December 12, 2026.** The notification drawer explains its window scope and restores the last 50 entries and their unread count after reload.
 
 **What exists.** The bell opens an in-memory archive (cap 50). On a phone,
 toasts skip the corner popup and only increment the badge. Nothing under

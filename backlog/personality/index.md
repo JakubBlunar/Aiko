@@ -839,7 +839,7 @@ rig are not in this set. Start at
 - [SH1](../plans/product-surfaces.md#sh1) — **open**. Reserve the keyboard and the safe area on the phone.
 - [SH2](../plans/product-surfaces.md#sh2) — **open**. Offer install on a secure origin, and say when it cannot.
 - [SH3](../plans/product-surfaces.md#sh3) — **open**. The offline shell should not pretend she is starting.
-- [SH4](../plans/product-surfaces.md#sh4) — **open**. The notification bell is a session log, or it asks the OS.
+- [SH4](../plans/product-surfaces.md#sh4) — **closed**. The notification drawer explains its window scope and restores the last 50 entries and their unread count after reload.
 - [SH5](../plans/product-surfaces.md#sh5) — **open**. Presence chrome for the boolean the server already folds.
 - [SH6](../plans/product-surfaces.md#sh6) — **open**. Recover windows off a missing monitor, and honor always-on-top.
 - [SH7](../plans/product-surfaces.md#sh7) — **open**. Say when the shell or the service worker changed under you.

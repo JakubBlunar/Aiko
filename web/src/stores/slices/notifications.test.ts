@@ -34,6 +34,32 @@ function reset(): void {
 beforeEach(reset);
 
 describe("notification archive", () => {
+  it("restores unread history across reloads and keeps dismissed entries cleared", async () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    });
+    const reload = async () => {
+      vi.resetModules();
+      return (await import("../../store")).useAssistantStore;
+    };
+    try {
+      useAssistantStore.getState().pushToast("info", "Orchard");
+      useAssistantStore.getState().pushToast("warning", "North gate");
+      let restored = await reload();
+      expect(restored.getState().notificationsUnread).toBe(2);
+      expect(restored.getState().toasts).toEqual([]);
+      restored.getState().openNotifications();
+      restored.getState().dismissNotification(restored.getState().notifications[0].id);
+      restored = await reload();
+      expect(restored.getState().notifications.map(n => n.text)).toEqual(["Orchard"]);
+      expect(restored.getState().notificationsUnread).toBe(0);
+      restored.getState().clearNotifications();
+      expect((await reload()).getState().notifications).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it("pushToast archives + bumps unread + (desktop) shows a popup", () => {
     useAssistantStore.getState().pushToast("info", "hello");
     const s = useAssistantStore.getState();

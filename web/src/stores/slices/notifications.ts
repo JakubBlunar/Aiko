@@ -24,8 +24,33 @@ export interface NotificationEntry {
   createdAt: number;
 }
 
-/** Max archived notifications kept in memory (newest-first). */
+/** Newest-first, scoped to this window and retained across reloads. */
 export const NOTIFICATION_ARCHIVE_CAP = 50;
+
+const archiveKey = "aiko.notifications.v1";
+
+function restoreArchive(): { notifications: NotificationEntry[]; notificationsUnread: number } {
+  const empty = { notifications: [], notificationsUnread: 0 };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(archiveKey) ?? "null");
+    if (!Array.isArray(saved?.entries)) return empty;
+    const notifications = saved.entries.filter((entry: NotificationEntry | null) =>
+      entry && typeof entry.id === "string" && typeof entry.text === "string" &&
+      ["info", "warning", "error", "memory"].includes(entry.kind) && Number.isFinite(entry.createdAt)
+    ).slice(0, NOTIFICATION_ARCHIVE_CAP);
+    const unread = Number.isSafeInteger(saved.unread) ? saved.unread : 0;
+    return { notifications, notificationsUnread: Math.max(0, Math.min(unread, notifications.length)) };
+  } catch { return empty; }
+}
+
+function archiveState(entries: NotificationEntry[], unread: number) {
+  const notificationsUnread = Math.min(unread, entries.length);
+  try {
+    if (entries.length) sessionStorage.setItem(archiveKey, JSON.stringify({ entries, unread: notificationsUnread }));
+    else sessionStorage.removeItem(archiveKey);
+  } catch { /* A restricted window still has its in-memory history. */ }
+  return { notifications: entries, notificationsUnread };
+}
 
 export interface NotificationsSlice {
   // Toasts (transient corner notifications).
@@ -67,8 +92,7 @@ export const createNotificationsSlice: SliceCreator<NotificationsSlice> = (
       // still lands in the archive, surfaced via the top-bar bell.
       const showPopup = !isMobileViewport();
       return {
-        notifications: archived,
-        notificationsUnread: state.notificationsUnread + 1,
+        ...archiveState(archived, state.notificationsOpen ? 0 : state.notificationsUnread + 1),
         toasts: showPopup
           ? [...state.toasts, { id, kind, text, createdAt, ttlMs }]
           : state.toasts,
@@ -88,16 +112,13 @@ export const createNotificationsSlice: SliceCreator<NotificationsSlice> = (
       };
     }),
 
-  notifications: [],
-  notificationsUnread: 0,
+  ...restoreArchive(),
   notificationsOpen: false,
   openNotifications: () =>
-    set({ notificationsOpen: true, notificationsUnread: 0 }),
+    set(state => ({ notificationsOpen: true, ...archiveState(state.notifications, 0) })),
   closeNotifications: () => set({ notificationsOpen: false }),
   dismissNotification: (id) =>
-    set((state) => ({
-      notifications: state.notifications.filter((n) => n.id !== id),
-    })),
+    set(state => archiveState(state.notifications.filter(n => n.id !== id), state.notificationsUnread)),
   clearNotifications: () =>
-    set({ notifications: [], notificationsUnread: 0 }),
+    set(archiveState([], 0)),
 });
