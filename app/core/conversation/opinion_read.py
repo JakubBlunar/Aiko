@@ -61,7 +61,7 @@ from app.core.conversation.clarification_reply import (
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
-    conditional_variation, practical_check_request,
+    conditional_variation, literal_followup, practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, SHORTCUT_VIEW, cites_ritual_status,
@@ -893,6 +893,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # Their new arrangement answers the last conversational turn. Repeating
         # the original proposal here repeatedly lent its schedule to the replacement.
         context_turns = [m for m in turns[-2:-1] if m["role"] == "assistant"]
+    if guidance == SERIOUS_PIVOT_GUIDANCE and (literal := literal_followup(
+            strip_history_age_prefix(latest))):
+        context_turns = []
+        latest = literal
+        contract = ('Return {"quote":"copy the reported fact","reply":"answer the question '
+                    'in one sentence using that fact"}. Explain the reason when asked why.')
     if guidance == SHARED_CHECK_GUIDANCE:
         # Aiko's earlier suggestions cannot establish what the speaker did.
         context_turns = [m for m in reversed(context_turns) if m["role"] == "user"]

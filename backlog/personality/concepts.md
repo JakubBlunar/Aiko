@@ -2439,6 +2439,8 @@ Aiko as a collector in the umbrella joke. Everyday use remains open.
 
 **12 December 2026, follow-up replay.** On the kettle's fictional password Aiko offered wordplay. After Mira explicitly set the joke aside, Aiko explained that an unplugged kettle has no power. Both seeds preserved the switch in meaning; the literal response can still offer an extra troubleshooting question. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases joke_return_replay L82`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
 
+**12 December 2026, follow-up replay.** The final batch rerun exposed a password being offered as the actual explanation for an unplugged kettle. After the fix, Aiko still played along when invited, and used the stated disconnection or the seal on a letter for two explicitly literal questions. The same three contrasts also held on seed 131. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases joke_return_replay L82`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L83. Form a first impression from the thing itself
 
 **Implemented pilot; ordinary-use check open.** The user shares two opening lines they wrote. “The ferry left at six.”

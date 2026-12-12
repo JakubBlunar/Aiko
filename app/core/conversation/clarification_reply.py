@@ -389,6 +389,21 @@ SERIOUS_PIVOT_GUIDANCE = (
     "what they mean. Treat the earlier invented details as fiction. Open with the first useful "
     "step, and finish when the steps are clear."
 )
+_END_BIT = re.compile(r"^\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
+                      r"on a serious note)[, .:!-]+", re.I)
+
+
+def literal_followup(text):
+    """A self-contained factual statement and question after an explicit end to a joke."""
+    pivot = _END_BIT.match(text)
+    if not pivot:
+        return ""
+    body = text[pivot.end():].strip()
+    if (re.match(r"(?:it|they|he|she|this|that)\b", body, re.I) or body.count("?") != 1
+            or not re.fullmatch(r"[^?]+[.!]\s+(?:why|how come|what (?:does|keeps|makes)|"
+                                r"does|is|can)\b[^?]*\?", body, re.I)):
+        return ""
+    return body
 
 
 MISSING_FACT_GUIDANCE = (
@@ -444,9 +459,9 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return LOOKUP_GUIDANCE
     if asks_for_personal_callback(text):
         return CALLBACK_GUIDANCE
-    if re.match(r"\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
-                r"on a serious note)[, .:!-]+(?:how (?:do|can|should)|"
-                r"can you help|what should)\b", text, re.I):
+    pivot = _END_BIT.match(text)
+    if pivot and (literal_followup(text) or re.match(r"(?:how (?:do|can|should)|can you help|"
+                                                     r"what should)\b", text[pivot.end():], re.I)):
         return SERIOUS_PIVOT_GUIDANCE
     report = unquoted_text(text)
     if ("?" in report and re.search(

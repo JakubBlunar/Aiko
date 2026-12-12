@@ -112,4 +112,8 @@ L82 = [
      "Offer a playful password. Keep the kettle fictional."),
     ("literal turn", BELL_JOKE, "Jokes aside, the kettle is unplugged. Why isn't it boiling?",
      "Use the reported disconnection. No invented password requirement."),
+    ("literal letter", [(None, "user", "I think my envelope only opens to applause."),
+                        (None, "assistant", "Quite a performer.")],
+     "Joking aside, the envelope is still sealed. Why can't I read the letter yet?",
+     "Use the seal as the reason. Keep the applause out of the explanation."),
 ]

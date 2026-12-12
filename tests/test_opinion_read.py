@@ -1414,6 +1414,21 @@ def test_comparison_update_without_a_preface_needs_a_known_subject():
     assert choice_guidance(q.replace("blue mugs", "napkins"), iter(prior)) != REVISION_GUIDANCE
 
 
+def test_closed_joke_uses_the_newly_supplied_fact_for_a_literal_question():
+    from app.core.conversation.clarification_reply import SERIOUS_PIVOT_GUIDANCE, literal_followup
+
+    text = "Jokes aside, the lamp is unplugged. Why isn't it lit?"
+    history = [dict(role="user", content="My lamp insists on hearing a poem before it shines.")]
+    client = Client({"quote": "the lamp is unplugged", "reply": "The lamp has no power."}, "stop")
+    messages = [dict(role="system", content=SERIOUS_PIVOT_GUIDANCE),
+                *history, dict(role="user", content=text)]
+    reply = read_opinion(client, messages, SERIOUS_PIVOT_GUIDANCE, model="fake", options={},
+                         stop_event=Event())
+    assert reply == "The lamp has no power."
+    assert all("poem" not in m["content"] for m in client.messages)
+    assert not literal_followup("Jokes aside, it has gone quiet. Why?")
+
+
 def test_pressure_can_retain_a_prior_reason_without_claiming_how_everyone_feels():
     from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
 

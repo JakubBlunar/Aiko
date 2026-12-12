@@ -513,6 +513,8 @@ An everyday report that gives something an invented rule per item can invite a
 short playful reply. The reader can add one consequence and give the speaker the
 floor. A stated monetary toll can retain its exact amount and unit. An explicit
 turn back to a practical question gets its own reading so the joke can end.
+If the speaker explicitly ends the joke and supplies both a real-world fact
+and a question about it, the reader can answer from that turn alone.
 
 A question that pairs a recollection of Aiko's own action with a hypothetical
 can also use the opinion reader. Its private response separates the remembered
