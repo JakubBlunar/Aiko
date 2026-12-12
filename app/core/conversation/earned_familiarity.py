@@ -44,6 +44,17 @@ _SIMPLE = re.compile(
 )
 
 
+SIMPLE_GREETING = (
+    "A greeting can be warm by itself. Reply with ONLY a short greeting, optionally "
+    "their name, in one sentence. Nothing else. No question, comment or description."
+)
+
+
+def simple_greeting(text: str) -> bool:
+    line = (text or "").strip().replace("’", "'")
+    return bool(line and _SIMPLE.fullmatch(line))
+
+
 def greeting(text: str) -> str:
     """Keep the easy tone of a reunion without supplying a scene for it."""
     if not text or len(text) > 200 or "?" in text:
@@ -51,11 +62,8 @@ def greeting(text: str) -> str:
     line = text.strip().replace("’", "'")
     if not _GREETING.search(line):
         return ""
-    if _SIMPLE.fullmatch(line):
-        return (
-            "A greeting can be warm by itself. Reply with ONLY a short greeting, optionally "
-            "their name, in one sentence. Nothing else. No question, comment or description."
-        )
+    if simple_greeting(line):
+        return SIMPLE_GREETING
     return (
         "A greeting can be warm. Follow the actual news or request that comes with it. "
         "Enjoy the detail as a story you're hearing from them, from a distance. React in "

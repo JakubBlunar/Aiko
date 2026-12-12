@@ -36,7 +36,8 @@ from app.core.conversation.walkthrough import question as walkthrough_question
 from app.core.conversation.consideration import CHOICE_GUIDANCE, LIMIT_GUIDANCE, check_consideration
 from app.core.conversation.shared_retrospective import check_retrospective
 from app.core.conversation.practical_answer import PracticalAnswer
-from app.core.conversation.nickname_recall import nickname_answer
+from app.core.conversation.earned_familiarity import SIMPLE_GREETING, simple_greeting
+from app.core.conversation.nickname_recall import nickname_answer, nickname_style
 from app.core.conversation.taste_development import TASTE_PICK_GUIDANCE, check_taste
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, check_routine, check_shortcut,
@@ -4042,6 +4043,14 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 and question_balance_block != ORIGIN_GUIDANCE):
             current_reply_guidance = (
                 forward_guidance(user_text, forward_curiosity_block) or current_reply_guidance)
+        if (not intimacy_pacing_block and simple_greeting(user_text)
+                and current_reply_guidance == SIMPLE_GREETING):
+            with _timed_phase(provider_ms, "nickname_style"):
+                try:
+                    current_reply_guidance += nickname_style(
+                        self._db, self._continuity_owner, session_key, current_user_message_id)
+                except Exception as exc:
+                    provider_ms.failed("nickname_style", exc)
         reply_guidance_slot = len(system_parts)
         prompt_history = history_msgs
         if current_reply_guidance:

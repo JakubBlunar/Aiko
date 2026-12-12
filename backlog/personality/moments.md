@@ -223,9 +223,15 @@ unfamiliar bowl and answered 22. One greeting still added a question.
 The suitcase story still drew assumptions about the cat's sex and travel.
 The deep-topic cases supply the K66 signal directly.
 
-**Remaining:** Evaluate broader wording, ordinary-use address choices and
-when to let unused names fade within J12 boundaries. Historical permission
-does not automatically adopt a nickname as the default form of address.
+**12 December, optional greeting.** In NAMES from the relationship replay
+at seeds 71 and 83, local Qwen 9B used Finch after an invitation, Lark
+after acceptance and Wren after a change. The eight other cases withheld
+the suggestion, covering withdrawal, one occasion, stage only, reversed
+direction, expiry, pacing, recent use and arithmetic. Both runs still asked
+about a break in the recent-use case. No profile writes.
+
+**Remaining:** Review ordinary-use wording, frequency, the conservative
+14-day window and directions beyond a simple greeting.
 
 **Cross-session replay, 9 December.** In two fictional chats Robin could call Aiko Lark,
 or Aiko could call Robin Lark. A third chat used the same name for Robin's sister on stage.

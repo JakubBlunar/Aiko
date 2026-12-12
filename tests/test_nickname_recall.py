@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from app.core.conversation.nickname_recall import nickname_answer
+from app.core.conversation.nickname_recall import nickname_answer, nickname_style
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.nickname_recall_replay import CASES, QUESTION
@@ -16,6 +16,50 @@ def db(tmp_path):
     store = ChatDatabase(tmp_path / "names.db")
     with closing(store._get_conn()):
         yield store
+
+
+@pytest.mark.parametrize("role,words,answer,expected", [
+    ("user", "You can call me Finch.", "", "Finch"),
+    ("assistant", "May I call you Lark?", "Yes, please.", "Lark"),
+    ("assistant", "Can I call you Lark?", "Only on stage.", ""),
+    ("user", "Can I call you Lark?", "Yes.", ""),
+    ("assistant", "Can I call you Lark?", "No.", ""),
+    ("user", "Please call me later.", "", ""),
+    ("user", "Call me Tomorrow.", "", ""),
+    ("user", "Call me Pip just this once.", "", ""),
+    ("user", "They said you can call me Pip.", "", ""),
+    ("user", "Call me Wren instead of Pip.", "", "Wren"),
+])
+def test_optional_address(db, role, words, answer, expected):
+    db.add_message("robin:old", role, words)
+    if answer:
+        db.add_message("robin:old", "assistant" if role == "user" else "user", answer)
+    cue = nickname_style(db, "robin", "robin:chat", None)
+    assert bool(cue) == bool(expected)
+    assert expected in cue
+
+
+@pytest.mark.parametrize("withdrawal", [
+    "Please stop calling me Finch.", "No more nicknames.", "I'd rather just be Robin.",
+    "Please don't use that nickname.", "I don't like Finch anymore.",
+])
+def test_address_uses_latest_permission(db, withdrawal):
+    db.add_message("robin:old", "user", "You can call me Finch.")
+    db.add_message("robin:later", "user", withdrawal)
+    assert not nickname_style(db, "robin", "robin:chat", None)
+
+
+def test_address_respects_age_privacy_and_recent_use(db):
+    for key in ("other:old", "robin:old:noremember"):
+        db.add_message(key, "user", "Call me Wren.")
+    mid = db.add_message("robin:old", "user", "Call me Pip.")
+    db._get_conn().execute("UPDATE messages SET created_at=? WHERE id=?",
+                           ((timephrase.utcnow() - timedelta(days=15)).isoformat(), mid))
+    assert not nickname_style(db, "robin", "robin:chat", None)
+    db.add_message("robin:new", "user", "Call me Finch.")
+    assert not nickname_style(db, "robin", "robin:chat:noremember", None)
+    db.add_message("robin:new", "assistant", "Hi, Finch!")
+    assert "Skip nicknames" in nickname_style(db, "robin", "robin:chat", None)
 
 
 def ask(db, question=QUESTION, *, key="robin:new"):

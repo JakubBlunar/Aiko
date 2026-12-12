@@ -16,7 +16,7 @@ _QUESTION = re.compile(
 )
 _SCOPE = r"on stage only|only on stage|for this (?:performance|show|game|scene) only|just this once"
 _GRANT = re.compile(
-    rf"(?:please |you can |you may |feel free to )call me ({_NAME})"
+    rf"(?:please |you can |you may |feel free to )?call me ({_NAME})"
     rf"(?: (?:if you like|too))?(?: ({_SCOPE}))?[.!]?"
     rf"(?: offstage I'm {_NAME}[.!]?)?", re.I)
 _RETIRE = re.compile(
@@ -118,3 +118,57 @@ def nickname_answer(text, db, owner, session_key, current_id):
     if not reply:
         reply = f"I can't find where either of us chose {name} as a nickname."
     return PracticalAnswer("The question is about a past naming exchange. " + reply, reply)
+
+
+_RESET = re.compile(
+    r"\b(?:no (?:more )?(?:nicknames?|pet names?)|(?:stop|quit) (?:using|calling)|"
+    r"(?:don't|do not|never|rather you didn't|please don't) (?:use|call)|"
+    r"(?:just|please|only|rather you) (?:use|call me)|"
+    r"(?:stick (?:to|with)|go back to) (?:my |the )?(?:real )?name|"
+    r"(?:that|the) nickname|i'd rather (?:just )?be)\b", re.I,
+)
+_NON_NAMES = {"back", "today", "tomorrow", "tonight", "now", "later", "soon", "please",
+              "again", "sometime", "anytime", "that", "it", "this", "instead", "too", "then"}
+
+
+def nickname_style(db, owner, session_key, current_id):
+    """Offer one recent user-approved address. Aiko's own use never renews it."""
+    from datetime import timedelta
+
+    from app.core.infra import timephrase
+
+    if not owner or not session_key or not hasattr(db, "messages_in_range"):
+        return ""
+    rows = remarks(db, owner, session_key, current_id,
+                   start=timephrase.now() - timedelta(days=14))
+    name = ""
+    used = -1
+    for index, row in enumerate(rows):
+        line = _line(row)
+        if row["role"] == "assistant":
+            if match := _ASK.fullmatch(line):
+                status, scope = _answer_to_offer(db, rows, index, match[1])
+                if status == "accepted":
+                    used = index
+                    name = "" if scope else match[1]
+                elif status == "declined" and name.casefold() == match[1].casefold():
+                    name = ""
+            continue
+        if swap := _SWAP.fullmatch(line):
+            name = swap[1]
+        elif grant := _GRANT.fullmatch(line):
+            name = "" if grant[2] else grant[1]
+        elif _RETIRE.fullmatch(line) or _RESET.search(line) or (
+            name and name.casefold() in line.casefold()
+            and re.search(r"\b(?:only|anymore|hate|dislike|prefer|not|no|never|stop|don't|"
+                          r"retire|drop)\b", line, re.I)
+        ):
+            name = ""
+    if not name or not name[0].isupper() or name.casefold() in _NON_NAMES or len(name) > 24:
+        return ""
+    if any(row["role"] == "assistant" and re.search(
+            rf"(?<!\w){re.escape(name)}(?!\w)", row["content"], re.I)
+            for row in rows[max(used + 1, len(rows) - 6):]):
+        return " Skip nicknames this time."
+    return (f" They welcomed {name} as a nickname for themselves. You can greet them as "
+            f"{name} if you like. No need to mention the choice.")

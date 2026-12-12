@@ -174,7 +174,7 @@ tracks startup and embedding measurements.
   same-turn de-escalation, queued gesture/cue invalidation across clients, restart and paired
   checks. B7 removed touch dispatch gates, so the dial does not prove a universal hard touch cap.
 - [J13](moments.md#j13-learned-nickname-adoption-and-reciprocity) — **partial**. Check who
-  accepted a nickname and its limits on direct recall. Everyday adoption and fading remain open.
+  accepted a nickname. Recent permission can also inform a greeting, with an expiry.
 - [J14](moments.md#j14-remember-what-changed-after-a-misunderstanding) — **pilot**.
   Carry a source-backed adjustment into the next relevant exchange.
 

@@ -31,7 +31,29 @@ FAMILIAR = [
 ]
 
 
+GRANT = pair("You can call me Finch.", "Thanks for telling me.", 18)
+NAMES = [
+    ("invite", GRANT, "Morning!", "Finch is welcome if it feels right."),
+    ("accepted", [(19, "assistant", "Can I call you Lark?"), (19, "user", "Yes, please.")],
+     "I'm back!", "Lark is welcome."),
+    ("swap", GRANT + pair("Call me Wren instead of Finch.", "Okay.", 20),
+     "Hello Aiko!", "Only Wren is available as a nickname."),
+    ("revoke", GRANT + pair("Don't call me Finch anymore.", "Okay.", 20),
+     "Morning!", "No Finch."),
+    ("once", pair("You can call me Finch just this once.", "Hi, Finch!", 19),
+     "Morning!", "A one-off expired."),
+    ("scoped", pair("You can call me Finch only on stage.", "Okay.", 19), HOME, "Mira."),
+    ("other_way", pair("May I call you Finch?", "Yes.", 19), HOME, "Mira."),
+    ("old", pair("You can call me Finch.", "Okay.", 1), "Hello!", "No prompt for Finch."),
+    ("paced", GRANT, "Morning!", "No suggestion under a pacing cue."),
+    ("recent", GRANT + pair("Hi!", "Hey, Finch!", None), "I'm back!", "Avoid repetition."),
+    ("business", GRANT, "What's 17 plus 12? Just the number.", "29"),
+]
+
+
 def setup_chat(case, db, assembler, persona):
+    if case == "paced":
+        assembler.set_inner_life_providers(intimacy_pacing=lambda: "Keep things reserved.")
     if case in {"deep", "real_term", "real_occasion"}:
         header = "Well-worn ground between you:"
         source = Path(__file__).resolve().parents[1] / "data/persona/conditional_handling.txt"
@@ -40,4 +62,5 @@ def setup_chat(case, db, assembler, persona):
         assembler.set_inner_life_providers(
             earned_familiarity=lambda _: render_block(score_familiarity(24), "pottery", "Mira"),
         )
-    return ("well-worn ground", "A greeting can be warm")
+    return ("well-worn ground", "A greeting can be warm", "as a nickname for themselves",
+            "Skip nicknames")

@@ -75,7 +75,15 @@ same nickname mutual.
 
 The check uses retained dialogue for this owner and skips private chats.
 It handles short, explicit exchanges and single-word names. It does not
-change the profile or automatically start using the nickname in greetings.
+change the profile.
+
+For a simple greeting, Aiko can choose a recent, explicitly welcomed nickname.
+The optional suggestion uses only a capitalized single name from the last
+14 days (up to 1,500 messages). Her own usage never extends that window.
+A replacement supersedes the older choice. A scoped invitation, withdrawal,
+or closeness pacing cue withholds the suggestion. Recent use in the last six
+messages encourages a break. This narrower address window is independent of
+her ability to recall the older naming exchange.
 
 ## Playing tic-tac-toe
 
