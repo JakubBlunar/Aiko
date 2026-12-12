@@ -820,11 +820,18 @@ class WorldMixin:
         row = self._chat_db.execute_fetchone(
             """SELECT msg.id, msg.session_id, msg.role, msg.created_at, substr(msg.content, 1, 1201)
                FROM memories m JOIN messages msg
-                 ON msg.id = m.source_message_id AND msg.session_id = m.source_session
+                 ON msg.session_id = m.source_session
                WHERE m.id = ? AND m.kind = 'shared_moment' AND msg.role IN ('user','assistant')
-                 AND json_extract(m.metadata, '$.source') = 'manual'
-                 AND json_array_length(m.metadata, '$.source_message_ids') = 1
-                 AND json_extract(m.metadata, '$.source_message_ids[0]') = msg.id""",
+                 AND ((json_extract(m.metadata, '$.source') = 'manual'
+                       AND json_array_length(m.metadata, '$.source_message_ids') = 1
+                       AND json_extract(m.metadata, '$.source_message_ids[0]') = msg.id
+                       AND m.source_message_id = msg.id)
+                   OR (json_extract(m.metadata, '$.source') IN ('llm','tag')
+                       AND (msg.id IN (SELECT value FROM json_each(
+                            m.metadata, '$.source_message_ids') WHERE type = 'integer')
+                            OR (json_extract(m.metadata, '$.source') = 'tag'
+                                AND msg.id = m.source_message_id))))
+               ORDER BY msg.id LIMIT 1""",
             (moment_id,),
         )
         if row is None:

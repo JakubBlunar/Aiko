@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/time";
+import { formatDate, formatDateTime } from "@/lib/time";
 import type { SharedMoment, TogetherSummary } from "../../types";
 import { SHARED_MOMENT_VIBES } from "../../types";
 import { Section } from "./SettingsSection";
@@ -125,10 +125,9 @@ export function TogetherTab({
       {summary?.axes ? (
         <Section title="How the relationship feels">
           <div className="space-y-2">
-            <AxisBar label="Closeness" value={summary.axes.closeness} />
-            <AxisBar label="Humor" value={summary.axes.humor} />
-            <AxisBar label="Trust" value={summary.axes.trust} />
-            <AxisBar label="Comfort" value={summary.axes.comfort} />
+            {(["closeness", "humor", "trust", "comfort"] as const).map(axis =>
+              <AxisBar key={axis} label={axis[0].toUpperCase() + axis.slice(1)}
+                value={summary.axes[axis]} moved={summary.axes.last_moved?.[axis]} />)}
           </div>
         </Section>
       ) : null}
@@ -443,8 +442,8 @@ function MomentCard({
       ) : (
         <div className="mt-1 text-ink-100/85">{moment.summary}</div>
       )}
-      {!editing && moment.source === "manual" && moment.source_message_ids.length === 1 &&
-        <MomentOrigin momentId={moment.id} messageId={moment.source_message_ids[0]} />}
+      {!editing && moment.source_message_ids.length > 0 &&
+        <MomentOrigin momentId={moment.id} messageIds={moment.source_message_ids} />}
     </li>
   );
 }
@@ -452,9 +451,11 @@ function MomentCard({
 function AxisBar({
   label,
   value,
+  moved,
 }: {
   label: string;
   value: number;
+  moved?: string;
 }) {
   // Map [-1, 1] to [0, 100]% for the bar. Centre line at 50%.
   const clamped = Math.max(-1, Math.min(1, Number(value) || 0));
@@ -464,7 +465,7 @@ function AxisBar({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between text-[11px]">
-        <span className="text-ink-100/65">{label}</span>
+        <span className="text-ink-100/65">{label}{moved && ` · Last changed ${formatDateTime(moved, moved)}`}</span>
         <span className="font-mono text-ink-100/55">
           {clamped >= 0 ? "+" : ""}
           {clamped.toFixed(2)}

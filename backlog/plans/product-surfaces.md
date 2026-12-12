@@ -1568,7 +1568,7 @@ archive and restore. UX10 owns the general memory browser.
 
 ## WD4. Open a moment she noticed, and do not invent its date
 
-**Status: Open.**
+**Closed December 12, 2026.** Together opens retained evidence for tagged and detected moments, rejects invalid dates and reports the last recorded movement of each relationship score.
 
 **What exists.** Manual pins with one message id get "Open original
 message." Moments from `tag` or `llm` store source ids and show `via

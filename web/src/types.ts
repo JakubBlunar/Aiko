@@ -1005,6 +1005,7 @@ export interface SharedMomentsResponse {
 }
 
 export interface RelationshipAxes {
+  last_moved?: Record<string, string>;
   user_id: string;
   closeness: number;
   humor: number;

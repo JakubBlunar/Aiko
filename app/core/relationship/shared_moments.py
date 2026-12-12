@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+
 from typing import TYPE_CHECKING, Any, Iterable
 
 from app.core.relationship.shared_moment_extractor import (
@@ -101,6 +101,8 @@ def _row_from_memory(mem: "Memory") -> SharedMomentRow:
     source_ids = meta.get("source_message_ids") or []
     if not isinstance(source_ids, list):
         source_ids = []
+    if not source_ids and meta.get("source") == "tag" and getattr(mem, "source_message_id", None):
+        source_ids = [mem.source_message_id]
     return SharedMomentRow(
         id=int(mem.id),
         summary=str(meta.get("what") or _strip_summary_prefix(mem.content)),
@@ -178,12 +180,8 @@ class SharedMomentsStore:
         content = _format_content(cleaned_summary, normalised_vibe)
         when_iso = str(when).strip() if when else _now_iso()
         known_event_time = timephrase.parse_iso(when) if when else None
-        # Validate ISO; fall back to "now" if anything weird arrives.
-        try:
-            datetime.fromisoformat(when_iso.replace("Z", "+00:00"))
-        except ValueError:
-            log.debug("invalid 'when' iso for shared moment, falling back to now")
-            when_iso = _now_iso()
+        if when is not None and known_event_time is None:
+            return None
 
         embedder = self._embedder
         if embedder is None:
@@ -224,6 +222,8 @@ class SharedMomentsStore:
             "confidence": float(confidence),
         }
         ids_list = [int(i) for i in (source_message_ids or []) if i is not None]
+        if not ids_list and source == "tag" and source_message_id:
+            ids_list = [source_message_id]
         if ids_list:
             meta["source_message_ids"] = ids_list
         if source_scope:
@@ -327,13 +327,11 @@ class SharedMomentsStore:
         new_vibe = normalise_vibe(vibe) if vibe is not None else normalise_vibe(meta.get("vibe"))
         time_patch: dict[str, Any] = {}
         if when is not None:
-            try:
-                datetime.fromisoformat(str(when).replace("Z", "+00:00"))
-                meta["when"] = str(when)
-                meta["when_basis"] = "provided"
-                time_patch = {"event_time": str(when), "temporal_type": "past_event"}
-            except ValueError:
-                pass
+            if timephrase.parse_iso(when) is None:
+                return None
+            meta["when"] = str(when)
+            meta["when_basis"] = "provided"
+            time_patch = {"event_time": str(when), "temporal_type": "past_event"}
         retained_pin_caption = (meta.get("source_scope") == "message_pin"
                                 and new_summary == meta.get("what"))
         meta["what"] = new_summary

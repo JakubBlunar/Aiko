@@ -52,6 +52,18 @@ class TestStore(unittest.TestCase):
             self.assertEqual(state.trust, 0.0)
             self.assertEqual(state.comfort, 0.0)
 
+    def test_only_moved_axes_receive_a_timestamp(self) -> None:
+        with _TempStore() as (_db, store):
+            state = store.get_raw("fiction")
+            assert state.last_moved == {}
+            state.trust = 0.4
+            store.save(state)
+            trust_at = state.last_moved["trust"]
+            state.humor = 0.2
+            store.save(state)
+            loaded = store.get_raw("fiction")
+            assert loaded.last_moved == {"trust": trust_at, "humor": state.updated_at}
+
     def test_save_upserts(self) -> None:
         with _TempStore() as (_db, store):
             s = RelationshipAxesState(user_id="jacob", closeness=0.4, humor=0.2)

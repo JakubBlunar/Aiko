@@ -128,6 +128,11 @@ LLM calls:
   title in Together makes that title searchable as a shared moment and it
   survives removal of the source. Untitled pins have no topical search vector.
 
+  Moments Aiko tags or detects can open a retained source message from the
+  same conversation. Together rejects invalid dates on creation and editing.
+  Each relationship score shows the last observed change to that score;
+  older scores acquire a timestamp the next time they move.
+
   Schema v54 removes older automatic captions and matching caption history
   when the exact original bubble still verifies the copied wording. It
   preserves independently written titles. A legacy caption whose origin

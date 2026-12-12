@@ -1400,6 +1400,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
                     row = moments_store.add_from_candidate(
                         candidate,
                         source_session=self.session_key,
+                        source_message_id=assistant_message_id,
                     )
                     if row is not None:
                         moment_vibes_this_turn.append(row.vibe)

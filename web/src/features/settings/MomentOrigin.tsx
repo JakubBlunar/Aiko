@@ -4,7 +4,7 @@ import { formatDateTime } from "@/lib/time";
 
 type Origin = Awaited<ReturnType<typeof api.sharedMomentOrigin>>;
 
-export function MomentOrigin({ momentId, messageId }: { momentId: number; messageId: number }) {
+export function MomentOrigin({ momentId, messageIds }: { momentId: number; messageIds: number[] }) {
   const [open, setOpen] = useState(false);
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [error, setError] = useState("");
@@ -13,7 +13,7 @@ export function MomentOrigin({ momentId, messageId }: { momentId: number; messag
     if (!open) return;
     const request = new AbortController();
     const deleted = (event: Event) => {
-      if ((event as CustomEvent<number[]>).detail.includes(messageId)) {
+      if ((event as CustomEvent<number[]>).detail.some((id) => messageIds.includes(id))) {
         request.abort();
         setOrigin(null);
         setError("Original message unavailable.");
@@ -30,7 +30,7 @@ export function MomentOrigin({ momentId, messageId }: { momentId: number; messag
       request.abort();
       window.removeEventListener("aiko-messages-deleted", deleted);
     };
-  }, [open, momentId, messageId]);
+  }, [open, momentId, messageIds]);
 
   return <div className="mt-2">
     <button type="button" className="text-xs underline" aria-expanded={open} onClick={() => {

@@ -861,7 +861,7 @@ rig are not in this set. Start at
 - [WD1](../plans/product-surfaces.md#wd1) — **closed**. Reminders return to their source chat and keep a delivery and cancellation history.
 - [WD2](../plans/product-surfaces.md#wd2) — **closed**. Manage local one-off appointments from Settings and enable Aiko’s calendar tool there.
 - [WD3](../plans/product-surfaces.md#wd3) — **closed**. Edit, archive, and restore goals with evidence-checked progress in Settings.
-- [WD4](../plans/product-surfaces.md#wd4) — **open**. Open a moment she noticed, and do not invent its date.
+- [WD4](../plans/product-surfaces.md#wd4) — **closed**. Together opens retained evidence for tagged and detected moments, rejects invalid dates and reports the last recorded movement of each relationship score.
 - [WD5](../plans/product-surfaces.md#wd5) — **closed**. Idle-life review shows room item names and recorded decision reasons.
 - [WD6](../plans/product-surfaces.md#wd6) — **closed**. Cancel a scheduled gift before delivery.
 - [WD7](../plans/product-surfaces.md#wd7) — **closed**. Belongings marks weather decor, and the weather panel distinguishes waiting, last success and failed refreshes.

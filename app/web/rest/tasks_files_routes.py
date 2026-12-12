@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import threading
 from typing import Any
+from app.core.infra import timephrase
 from fastapi import File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from app.core.infra.settings import OUTFIT_MODES
@@ -442,7 +443,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         if not isinstance(vibe, str):
             raise HTTPException(400, "vibe must be a string")
         when = payload.get("when")
-        if when is not None and not isinstance(when, str):
+        if when is not None and timephrase.parse_iso(when) is None:
             raise HTTPException(400, "when must be an ISO8601 string or null")
         result = session.add_shared_moment(
             summary=summary,
@@ -472,6 +473,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 value = payload[field_name]
                 if value is not None and not isinstance(value, str):
                     raise HTTPException(400, f"{field_name} must be a string")
+                if field_name == "when" and timephrase.parse_iso(value) is None:
+                    raise HTTPException(400, "when must be an ISO8601 date")
                 kwargs[field_name] = value
         if "pinned" in payload:
             value = payload["pinned"]

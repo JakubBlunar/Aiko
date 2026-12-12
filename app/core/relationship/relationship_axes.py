@@ -102,6 +102,8 @@ class RelationshipAxesState:
         default_factory=lambda: timephrase.utcnow().isoformat(),
     )
 
+    last_moved: dict[str, str] = field(default_factory=dict)
+
     def to_payload(self) -> dict[str, Any]:
         return asdict(self)
 
@@ -141,6 +143,7 @@ class RelationshipAxesStore:
             trust=float(row[3]),
             comfort=float(row[4]),
             updated_at=str(row[5]),
+            last_moved=self._movement_times(conn, user_id),
         )
 
     def get(self, user_id: str, *, now: datetime | None = None) -> RelationshipAxesState:
@@ -151,10 +154,24 @@ class RelationshipAxesStore:
             self.save(decayed)
         return decayed
 
+    @staticmethod
+    def _movement_times(conn, user_id: str) -> dict[str, str]:
+        return dict(conn.execute(
+            "SELECT axis, moved_at FROM relationship_axis_movements WHERE user_id = ?", (user_id,),
+        ).fetchall())
+
     def save(self, state: RelationshipAxesState) -> None:
         state.clamp()
         state.updated_at = self._now()
         conn = self._db._get_conn()  # type: ignore[attr-defined]
+        for axis in ("closeness", "humor", "trust", "comfort"):
+            conn.execute(
+                "INSERT OR REPLACE INTO relationship_axis_movements(user_id, axis, moved_at) "
+                "SELECT ?, ?, ? WHERE ? != COALESCE("
+                f" (SELECT {axis} FROM relationship_axes WHERE user_id = ?), 0)",
+                (state.user_id, axis, state.updated_at, getattr(state, axis), state.user_id),
+            )
+        state.last_moved = self._movement_times(conn, state.user_id)
         conn.execute(
             "INSERT INTO relationship_axes ("
             "  user_id, closeness, humor, trust, comfort, updated_at"

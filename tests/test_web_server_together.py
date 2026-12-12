@@ -209,6 +209,19 @@ def test_pinned_origins_survive_restart_and_resolve_only_the_exact_source(tmp_pa
                                 json={"summary": "Paper animals"}).status_code == 200
             pins.append(pin)
         assert pins[0] != pins[1]
+        moments = host._shared_moments_store
+        assert client.post("/api/shared-moments", json={
+            "summary": "A date typo", "when": "on Blursday",
+        }).status_code == 400
+        assert client.patch(f"/api/shared-moments/{pins[0]}", json={
+            "when": "on Blursday",
+        }).status_code == 400
+        tag = moments.add(summary="We found an owl", source="tag", vibe="warm",
+                          source_session=host.session_key, source_message_id=two)
+        assert client.get(f"/api/shared-moments/{tag.id}/origin").json()["message_id"] == two
+        inferred = moments.add(summary="The folded moth", source="llm", vibe="warm",
+                               source_session=host.session_key, source_message_ids=[other, one])
+        assert client.get(f"/api/shared-moments/{inferred.id}/origin").json()["message_id"] == one
         extra = db.add_message(host.session_key, "user", "I kept the blue seal.")
         extra_pin = client.post(f"/api/chat/messages/{extra}/mark-moment").json()["moment"]["id"]
     with open_session() as (host, db, client):

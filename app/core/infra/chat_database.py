@@ -308,6 +308,11 @@ CREATE TABLE IF NOT EXISTS relationship_axes (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS relationship_axis_movements (
+    user_id TEXT NOT NULL, axis TEXT NOT NULL, moved_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, axis)
+);
+
 -- Phase 4a: agenda items extracted from [[agenda:...]] tags or auto-promoted.
 CREATE TABLE IF NOT EXISTS agenda (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
