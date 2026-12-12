@@ -3790,6 +3790,12 @@ class ConceptSynthesisWorker(
             self._defer_proposal(proposal, "uncertain_match")
             return
         if proposal.kind == "generalization":
+            if proposal.draft_wording:
+                from app.core.concepts.proposers.self_patterns import same_method
+
+                if not same_method(concept.label, proposal.label):
+                    self._defer_proposal(proposal, "uncertain_match")
+                    return
             depth = self._generalization_proposal_depth(proposal)
             if (depth is None or concept.subject != proposal.subject
                     or concept.kind != "generalization"

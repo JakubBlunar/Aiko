@@ -3241,6 +3241,27 @@ whether a promoted pattern actually helps when only one child fits and
 whether a later correction narrows it. A useful answer on the held-out
 choice alone cannot certify the wording of the pattern.
 
+**Method follow-up, 12 December 2026.** The original reviewer endorsed
+its proposed risk explanation at seed 177. The same comparison now
+reconstructs a method from child observations without seeing the draft.
+Each action needs a literal excerpt. The stored rationale uses the child
+statements. Tests cover storage, loss of a source and refusal to reinforce
+a broader label by either ID or embedding similarity.
+
+Run `python -m scripts.self_pattern_replay --worker --methods --seed 177`.
+Local Qwen 3.5 9B, seeds 177, 71, 97 and 131, 8k context. Fifteen of
+sixteen positive groups yielded a method. All fifteen picked the intended
+new action. Three of four small-trial runs kept the approach without a
+risk motive. One combined two operations and was withheld. Dating jars
+for different reasons produced a shared technique in all four runs,
+and reading aloud for the same stated reason kept it in all four.
+No personal method came from imposed outlines or two different ways to
+stay focused (eight controls). The original taste and value checks and
+both near misses also held at seed 97. Review broader wording in use.
+One label assumed a file, and one choice explanation broadened jars to
+everything. This checks candidate meaning and a constrained choice,
+not the frequency or wording of spontaneous chat.
+
 ## L95. Notice her own part in a pattern
 
 **Open.** “We always end up planning the trip down to the minute.” Look back.

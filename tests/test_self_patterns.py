@@ -8,6 +8,7 @@ import pytest
 from app.core.concepts.proposers.base import ExistingConcept, ProposerContext, TensionBase
 from app.core.concepts.proposers.generalization_aiko import SPEC
 from app.core.concepts.proposers.self_patterns import meta_subtype
+from app.core.concepts.concept_synthesis_routing import _match_output
 from tests.test_concept_synthesis_worker import MemStub
 from tests.test_generalization_concepts import _add_active
 from tests.test_generalization_reviews import harness
@@ -50,17 +51,66 @@ def test_pasting_both_examples_is_not_a_method_even_if_each_is_true():
     right = "I keep a backup of the draft before editing the ending"
     bases = [TensionBase(i, "aiko", "pursuit", label, source_roots=(str(i),))
              for i, label in enumerate([left, right], 1)]
-    replies = iter([[{**pattern([1, 2]), "label": left + " and " + right[2:]}]])
+    pasted = left + " and " + right[2:]
+    replies = iter([[{**pattern([1, 2]), "label": pasted}],
+                    [{"method": pasted, "actions": {"1": left, "2": right},
+                      "relation": "same", "supports": [1, 2]}]])
     assert not SPEC.propose(ProposerContext(call_llm=lambda *_: next(replies)), concepts=bases)
 
 
-@pytest.mark.parametrize("unsupported", [None, ["saving time"], []])
-def test_method_needs_explicit_review_of_the_inferred_motive(unsupported):
-    bases = [TensionBase(i, "aiko", "pursuit", str(i), source_roots=(str(i),)) for i in [1, 2]]
-    replies = iter([[{**pattern([1, 2]), "label": "I make backups to save time."}],
-                    [{"relation": "same", "supports": [1, 2], "unsupported": unsupported}]])
-    ctx = ProposerContext(call_llm=lambda *_: next(replies))
-    assert bool(SPEC.propose(ctx, concepts=bases)) == (unsupported == [])
+def _method_review(**changes):
+    bases = [TensionBase(i, "aiko", "pursuit", label, source_roots=(str(i),))
+             for i, label in enumerate(["I copy the photo.", "I duplicate the draft."], 1)]
+    draft = {**pattern([1, 2]), "label": "I make backups to save time.",
+             "rationale": "I need speed.", "compared_to": 9}
+    vote = {"relation": "same", "supports": [1, 2], "method": "I make backups.",
+            "actions": {"1": "copy the photo", "2": "duplicate the draft"}}
+    existing = []
+    if "target" in changes:
+        existing = [ExistingConcept(7, changes.pop("target"))]
+        draft["reinforces_id"] = 7
+    vote.update(changes)
+
+    def respond(system, user):
+        if "Check proposed common ground" not in system:
+            return [draft]
+        assert "save time" not in user and "speed" not in user
+        return [vote]
+
+    ctx = ProposerContext(call_llm=respond)
+    return SPEC.propose(ctx, concepts=bases, existing=existing), draft
+
+
+def test_method_recovered_without_seeing_the_draft_retains_routing():
+    (proposal,), draft = _method_review()
+    assert proposal.label == "I make backups."
+    assert proposal.rationale == "I copy the photo. / I duplicate the draft."
+    assert _match_output(proposal, [draft])["compared_to"] == 9
+    assert _method_review(target="I make backups")[0]
+    assert not _method_review(target="I make backups to save time.")[0]
+    assert _method_review(method="I make backups before moving to the next version.")[0]
+
+
+def test_cosine_match_cannot_reinforce_a_stronger_claim():
+    h = harness(lambda *_: {"concepts": []})
+    cid = _add_active(h.store, subject="aiko", kind="generalization",
+                      label="I make backups to save time.")
+    (proposal,), _ = _method_review()
+    with patch.object(h.worker, "_defer_proposal") as defer:
+        h.worker._reinforce(h.store.get(cid), proposal, {}, cosine=0.99)
+    defer.assert_called_once_with(proposal, "uncertain_match")
+
+
+@pytest.mark.parametrize("change", [
+    {"actions": None}, {"method": None}, {"actions": {"1": "copy the photo"}},
+    {"method": "I make backups to save time."},
+    {"method": "I protect myself by making backups."},
+    {"method": "I make backups because I love speed."},
+    {"actions": {"2": "copy the photo", "1": "duplicate the draft"}},
+    {"actions": {"1": "save time", "2": "duplicate the draft"}}, {"relation": "different"},
+])
+def test_method_requires_a_shared_operation_and_literal_source_phrases(change):
+    assert not _method_review(**change)[0]
 
 
 def test_reinforcement_compares_existing_label_even_if_model_supplies_an_easier_one():
@@ -90,7 +140,8 @@ def test_specialization_requires_separate_sources_and_preserves_depth(kind, subt
     def respond(system, user):
         prompts.append(system)
         if "Check proposed common ground" in system:
-            return [{"index": 1, "relation": "same", "supports": [3, 4], "unsupported": []}]
+            return [{"index": 1, "relation": "same", "supports": [3, 4],
+                     "method": "I make backups.", "actions": {"3": "First", "4": "Second"}}]
         return [pattern([3, 4])]
 
     ctx = ProposerContext(call_llm=respond)
@@ -105,20 +156,27 @@ def test_specialization_requires_separate_sources_and_preserves_depth(kind, subt
     assert subtype not in prompts[-1]
 
 
-@pytest.mark.parametrize("shared", [False, True])
-def test_worker_tracks_origins_through_storage_and_invalidation(shared):
+@pytest.mark.parametrize("shared, kind", [(False, "taste"), (True, "taste"), (False, "pursuit")])
+def test_worker_tracks_origins_through_storage_and_invalidation(shared, kind):
     ids = []
     calls = []
 
     def respond(system, user):
         calls.append(system)
         if "Check proposed common ground" in system:
-            return {"concepts": [{"index": 1, "relation": "same", "supports": ids}]}
+            return {"concepts": [{"index": 1, "relation": "same", "supports": ids,
+                                  "method": "I make backups.",
+                                  "actions": dict(zip(map(str, ids), labels, strict=True))}]}
+        if kind == "pursuit":
+            return {"concepts": [{**pattern(ids), "label": "I make backups to save time.",
+                                  "rationale": "Speed matters."}]}
         return {"concepts": [pattern(ids)]}
 
     h = harness(respond)
-    for i, label in enumerate(["I like the abandoned apron.", "I like a bike by the door."]):
-        cid = _add_active(h.store, subject="aiko", kind="taste", label=label)
+    labels = (["I copy a photo before editing.", "I duplicate drafts before rewriting."]
+              if kind == "pursuit" else ["I like the apron.", "I like a bike by the door."])
+    for i, label in enumerate(labels):
+        cid = _add_active(h.store, subject="aiko", kind=kind, label=label)
         ids.append(cid)
         if not i or not shared:
             mid = h.db.add_message("a:session", "assistant", label)
@@ -139,9 +197,13 @@ def test_worker_tracks_origins_through_storage_and_invalidation(shared):
         if shared:
             assert not parents
             return
-        assert "preference_pattern" in calls[0]
+        subtype = "preference_pattern" if kind == "taste" else "pursuit_pattern"
+        assert subtype in calls[0]
         parent, = parents
-        assert meta_subtype(h.store, parent) == "preference_pattern"
+        assert meta_subtype(h.store, parent) == subtype
+        if kind == "pursuit":
+            assert parent.label == "I make backups."
+            assert parent.rationale == " / ".join(labels)
         assert parent.status == "candidate"
         assert {int(e.src_id) for e in h.store.evidence_of(parent.concept_id)} == set(ids)
         assert h.store.dependencies.assess(parent.concept_id)["viable"]

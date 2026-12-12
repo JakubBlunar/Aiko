@@ -82,6 +82,8 @@ class CandidateProposal:
     # Server-selected source fingerprints, frozen before the proposer runs.
     dependency_revisions: Any = None
     clarified_wording: tuple[str, str] | None = None
+    # Look up the original routing metadata after an independent wording pass.
+    draft_wording: tuple[str, str] | None = None
 
 
 @dataclass(slots=True)

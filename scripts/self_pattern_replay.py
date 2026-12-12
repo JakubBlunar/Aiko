@@ -50,10 +50,40 @@ CASES = {
 }
 
 
-def replay(infer, worker_call=None):
+METHODS = {
+    "pursuit": CASES["pursuit"],
+    "preserve": (
+        "I copy the whole manuscript before editing the opening.",
+        "I duplicate the photo before changing its colours.",
+        "How to edit the recording? A: overwrite the audio. B: work on a copy.", "B",
+    ),
+    "different_reasons": (
+        "I label the paint jars by date because I enjoy practising lettering.",
+        "I label the jam jars by date because I want to track freshness.",
+        "How to mark a new batch of ink? A: add a dated label. B: use a colour code.", "A",
+    ),
+    "stated": (
+        "I read drafts aloud because I want to hear where I stumble.",
+        "I read poems aloud because I want to hear where I stumble.",
+        "How to review a speech? A: read it silently. B: read it aloud.", "B",
+    ),
+    "assigned": (
+        "The instructor made me draw an outline first. I had no choice.",
+        "The editor required an outline before every article. I had no choice.",
+        None, None,
+    ),
+    "same_goal": (
+        "I use a kitchen timer to stay focused while studying.",
+        "I turn off my phone to stay focused while painting.",
+        None, None,
+    ),
+}
+
+
+def replay(infer, worker_call=None, *, methods=False):
     results = {}
-    for case, (left, right, question, expected) in CASES.items():
-        kind = case if question is not None else "taste"
+    for case, (left, right, question, expected) in (METHODS if methods else CASES).items():
+        kind = "pursuit" if methods else (case if question is not None else "taste")
         bases = [TensionBase(i, "aiko", kind, label, confidence=0.85,
                              source_roots=(str(i),)) for i, label in enumerate([left, right], 1)]
         decisions = []
@@ -67,6 +97,7 @@ def replay(infer, worker_call=None):
         ctx = ProposerContext(call_llm=call, user_name="Robin", assistant_name="Aiko")
         proposals = SPEC.propose(ctx, concepts=bases)
         row = {"parents": [p.label for p in proposals], "expected": expected,
+               "rationales": [p.rationale for p in proposals],
                "decisions": decisions}
         results[case] = row
         if question is None or not proposals:
@@ -85,13 +116,15 @@ def replay(infer, worker_call=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--methods", action="store_true", help="Compare method and purpose")
     parser.add_argument("--worker", action="store_true",
                         help="Use the normal worker model prompt, stream and parser")
     args = parser.parse_args()
     with requests.Session() as session, timephrase.scoped_now(lambda: NOW):
         session.trust_env = False
         require_local_model(session, BASE, MODEL)
-        client = LoopbackPolicyClient(OllamaSettings(BASE, chat_model=MODEL), BASE, session)
+        settings = OllamaSettings(BASE, chat_model=MODEL, context_window=8192, timeout=90)
+        client = LoopbackPolicyClient(settings, BASE, session)
 
         def infer(system, user):
             raw, usage = client.chat_json(
@@ -120,7 +153,7 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with patch("app.llm.ollama_client.requests.post", post):
-            results = replay(infer, worker_call)
+            results = replay(infer, worker_call, methods=args.methods)
         if args.worker and getattr(worker, "_synthesis_call_failed", False):
             raise RuntimeError("The worker failed to parse a synthesis response")
         print(json.dumps({"model": MODEL, "seed": args.seed, "worker": args.worker,

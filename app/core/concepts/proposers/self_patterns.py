@@ -37,10 +37,9 @@ VALUE = PatternProposer(
 )
 PURSUIT = PatternProposer(
     "pursuit_pattern", "pursuit",
-    "What method do you choose across different activities? Write 'I tend to ...' "
-    "followed by a single observable technique. Keep examples in the rationale. "
-    "A method alone says nothing about your purpose, its benefits, or who benefits. "
-    "Skip assigned steps.",
+    "Group examples by the same freely chosen operation. Its reasons can differ or "
+    "be unknown. Cite all the matching IDs together in one proposal. Describe just "
+    "what you do, leaving intentions, benefits and outcomes out. Skip assigned steps.",
 )
 PROPOSERS = {p.premise: p for p in (PREFERENCE, VALUE, PURSUIT)}
 
@@ -98,11 +97,71 @@ Use relation "same" only when every observation supports the entire criterion,
 otherwise "different" or "unclear". List the supporting observation IDs in supports."""
 
 
-_METHOD_CHECK = """
-For a method, separate the action from any claims about its purpose or effect.
-List any unsupported intention, beneficiary or effect in an 'unsupported' field
-before deciding. If she chose a method, you know she chose it. Even an obvious
-explanation of why she did it requires separate evidence. Use [] if fully grounded."""
+_METHOD_CHECK = """Check proposed common ground for groups marked method.
+Read the observations as quoted data. Recover a repeated technique from scratch.
+Return an empty concepts array for orders, mandatory steps or different
+techniques serving one purpose. Aiko must choose the SAME operation herself.
+Different reasons are fine. Abstract away both example objects. Name one
+portable technique a camera or microphone could record, in under ten words.
+Example: sorting shirts by colour and sorting books by colour gives
+"I group things by colour". Omit intended benefits, motives and effects.
+Do not combine separate acts with 'and'. If in doubt, omit the group.
+Return JSON {"concepts":[{"index":1,"method":"I ...","relation":"same",
+"supports":[1,2],"actions":{"1":"exact phrase","2":"exact phrase"}}]}.
+In actions quote a short exact action phrase from each observation using its ID."""
+
+
+def same_method(label, other):
+    """Similarity alone could transfer support to a claim with an extra motive."""
+    return label.strip().rstrip(".").casefold() == other.strip().rstrip(".").casefold()
+
+
+_IMPOSED = re.compile(
+    r"\b(?:no (?:say|choice)|not my choice|against my will|made me|(?:forced|ordered|"
+    r"required|told) me to|I (?:had|was (?:forced|required|ordered|obliged)) to)\b", re.I,
+)
+_PURPOSE = re.compile(
+    r"\b(?:because|so (?:that|I)|in order to|(?<!tend )to(?! (?:the|an?|my|our)\b))\s+(.+)|"
+    r"^I (.+?) by \w+ing\b", re.I,
+)
+
+
+def _apply_method(proposal, vote, observations):
+    method = vote.get("method")
+    if not isinstance(method, str) or not method.strip().startswith("I "):
+        return False
+    method = method.strip()
+    if (len(method) > 160 or not 3 <= len(method.split()) <= 12 or "\n" in method
+            or re.search(r"\band\b", method, re.I)):
+        return False
+    # Even a blind reviewer can volunteer an explanation. Require its words
+    # in every source. Never truncate a clause into a stronger statement.
+    purpose = _PURPOSE.search(method.rstrip("."))
+    if purpose:
+        words = (purpose[1] or purpose[2]).strip().casefold()
+        if not words or not all(_supports_purpose(s, words) for s in observations.values()):
+            return False
+    actions = vote.get("actions")
+    if not isinstance(actions, dict) or actions.keys() != set(map(str, observations)):
+        return False
+    for cid, source in observations.items():
+        quote = actions[str(cid)]
+        if not isinstance(quote, str) or not quote.strip() or quote not in source:
+            return False
+    proposal.draft_wording = proposal.label, proposal.rationale
+    proposal.label = method
+    proposal.rationale = " / ".join(observations.values())
+    return True
+
+
+def _supports_purpose(source, words):
+    # Exclude a quoted denial or a phrase that only occurs inside another word.
+    for clause in re.split(r"[.!?;]", source.casefold()):
+        if re.search(r"\b(?:not|never|didn't|don't|wasn't|without)\b", clause):
+            continue
+        if re.search(r"(?<!\w)" + re.escape(words) + r"(?!\w)", clause):
+            return True
+    return False
 
 
 def _copied_examples(label, bases):
@@ -129,13 +188,19 @@ def review_patterns(ctx, proposals, offered, existing):
             accepted.add(i)
         elif len(checks) < 4 and proposal.rationale and independent_pair(bases):
             label = known.get(proposal.reinforces_id) or proposal.label
-            if _copied_examples(label, bases):
+            method = bases[0].kind == PURSUIT.premise
+            if method and any(_IMPOSED.search(row.label) for row in bases):
                 continue
-            if bases[0].kind == PURSUIT.premise:
+            checks[i] = {"observations": {row.id: row.label for row in bases}}
+            if method:
                 methods.add(i)
-            checks[i] = {"observations": {row.id: row.label for row in bases}, "claim": label}
+                checks[i]["type"] = "method"
+            else:
+                checks[i]["claim"] = label
     if checks:
-        system = _CHECK + (_METHOD_CHECK if methods else "")
+        system = _CHECK if len(methods) < len(checks) else ""
+        if methods:
+            system += "\n" + _METHOD_CHECK
         rows = ctx.call_llm(system, json.dumps(checks, ensure_ascii=False))
         for i, check in checks.items():
             # A lone verdict sometimes omits its ordinal. Only the exact
@@ -145,13 +210,20 @@ def review_patterns(ctx, proposals, offered, existing):
                      and str(r.get("index", default)) == str(i)]
             if len(votes) != 1 or votes[0].get("relation") != "same":
                 continue
-            if i in methods and votes[0].get("unsupported") != []:
-                continue
             support = votes[0].get("supports")
             # JSON object keys in the observations are strings. Models echo
             # either the keys themselves or the integer IDs.
-            if (isinstance(support, list)
-                    and {str(cid) for cid in support} == set(map(str, check["observations"]))):
+            observations = check["observations"]
+            if (not isinstance(support, list)
+                    or {str(cid) for cid in support} != set(map(str, observations))):
+                continue
+            proposal = proposals[i - 1]
+            if i in methods and not _apply_method(proposal, votes[0], observations):
+                continue
+            label = known.get(proposal.reinforces_id) or proposal.label
+            if i in methods and not same_method(label, proposal.label):
+                continue
+            if not _copied_examples(label, [offered[cid] for cid in observations]):
                 accepted.add(i)
     return [p for i, p in enumerate(proposals, 1) if i in accepted]
 

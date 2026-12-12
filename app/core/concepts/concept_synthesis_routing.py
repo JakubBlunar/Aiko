@@ -118,6 +118,7 @@ def manifest_nodes(value: Any) -> set[tuple[str, str]]:
 
 def _match_output(proposal: CandidateProposal, outputs: list[dict[str, Any]]) -> dict[str, Any]:
     matches = []
+    label, rationale = proposal.draft_wording or (proposal.label, proposal.rationale)
     for output in outputs:
         if not isinstance(output, dict):
             continue
@@ -127,8 +128,8 @@ def _match_output(proposal: CandidateProposal, outputs: list[dict[str, Any]]) ->
             except (TypeError, ValueError):
                 match = False
         else:
-            match = str(output.get("label") or "").strip() == proposal.label
-        if match and str(output.get("rationale") or "").strip() == proposal.rationale:
+            match = str(output.get("label") or "").strip() == label
+        if match and str(output.get("rationale") or "").strip() == rationale:
             matches.append(output)
     return matches[0] if len(matches) == 1 else {}
 
