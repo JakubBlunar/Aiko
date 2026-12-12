@@ -54,7 +54,7 @@ def gesture_label(row) -> str:
     return _clip(label.replace("_", " "), 60) if isinstance(label, str) else ""
 
 
-def reference(row, *, visible=False) -> str:
+def reference(row, *, visible=False, speaker="your") -> str:
     """Quote data on one line. A visible turn only needs a short anchor."""
     words = _clip(row.content, 60 if visible else 120)
     gesture = gesture_label(row)
@@ -62,7 +62,7 @@ def reference(row, *, visible=False) -> str:
     if words:
         parts.append(json.dumps(words, ensure_ascii=False))
     if gesture:
-        parts.append("your gesture " + json.dumps(gesture, ensure_ascii=False))
+        parts.append(f"{speaker} gesture " + json.dumps(gesture, ensure_ascii=False))
     return ", ".join(parts)
 
 

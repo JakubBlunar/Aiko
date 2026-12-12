@@ -289,6 +289,15 @@ clicks. An undo can cancel an unseen click even if older counts remain.
 Content or gesture replacements clear the old counts. Rendering or
 dropping the block has no relationship effects and schedules no retry.
 
+Direct reaction questions can use a checked answer from the 32 most
+recently authored replies with saved reactions in this conversation.
+The messages have timestamps but the clicks do not. A general laugh
+question also requires a match in the last twelve history messages.
+The answer identifies the reply, leaves the precise line open and gives
+two examples if more than one reply matches. A button on a delivered
+gesture cannot establish that the recipient performed the gesture too.
+These reads respect the reactions setting and apply no click effects.
+
 For humor learning, a laugh or eye roll confirms a register only when
 the clicked reply's stored words identify a single style. A different
 turn's delivery or an ambiguous mixture of styles gives no confirmation.

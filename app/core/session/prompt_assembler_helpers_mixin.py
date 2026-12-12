@@ -293,6 +293,7 @@ class PromptAssemblerHelpersMixin:
         tease_ledger: Callable[[], str] | None = None,
         grounding_line: Callable[[], str] | None = None,
         user_reactions: Callable[[str, list], str] | None = None,
+        reaction_answer: Callable[[str, str, list], PracticalAnswer | None] | None = None,
         attachments: Callable[[], str] | None = None,
         seen_image: Callable[[], str] | None = None,
         task_cues: Callable[[], str] | None = None,
@@ -534,6 +535,8 @@ class PromptAssemblerHelpersMixin:
             self._grounding_line_provider = grounding_line
         if user_reactions is not None:
             self._user_reactions_provider = user_reactions
+        if reaction_answer is not None:
+            self._reaction_answer_provider = reaction_answer
         if attachments is not None:
             self._attachments_provider = attachments
         if seen_image is not None:

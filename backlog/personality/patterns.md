@@ -990,13 +990,25 @@ steering back to a punchline she already decided on?
 
 ## K121. Know which reply drew a reaction
 
-**Open.** Aiko told a terrible joke, then asked whether the train arrived.
+**Implemented pilot, 12 December 2026.**
+
+Run `python -m scripts.choice_chat_replay --dated-cases reaction_cases K121 --seed 71`
+and repeat with `LATER`. In the first replay the model chose the baker
+joke even when the prompt showed a laugh on the train question. The
+final pair followed the clicked reply. Eight direct questions across the
+two sets used checked answers, including a mixed joke, a gesture, multiple
+matches and an undo. Five Qwen 3.5 9B replies followed the ongoing story
+without calling out feedback. The delayed fixtures clear the pending queue.
+SQLite reopen, revision, scope and humor learning have separate tests.
+Natural phrasing outside the direct reader and tone still need observation.
+
+Aiko told a terrible joke, then asked whether the train arrived.
 You laugh at the joke two bubbles back and type “still waiting”. She can
 keep the joke in mind and answer about the train. If you ask “which one
 made me laugh?” she has a particular reply to point to. A laugh on a
 message with three jokes leaves the exact line open.
 
-**Existing path.** [The click handler](../../app/core/session/world_mixin.py)
+**Before the pilot.** [The click handler](../../app/core/session/world_mixin.py)
 stores counts on the assistant message and queues the message ID and kind.
 The [next-turn provider](../../app/core/session/inner_life_part1.py) drains
 that queue at render time. The [renderer](../../app/core/relationship/user_reactions.py)

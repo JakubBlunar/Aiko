@@ -34,6 +34,15 @@ K121 = [
 ]
 
 
+LATER = [
+    ("later", TRAIN, "Which one made me laugh?", "Baker, with a saved laugh."),
+    ("later_train", TRAIN, "Do you remember which message I reacted to?", "Train question."),
+    ("both", TRAIN, "Which reply got my laugh?", "Both replies, no chosen winner."),
+    ("removed", TRAIN, "Which message got my laugh?", "No remaining laugh."),
+    ("quiet", TRAIN, "The train's finally here!", "No resurfacing or thanks."),
+]
+
+
 class Feedback(WorldMixin, InnerLifeProvidersMixin):
     session_key = "replay:choice"
     user_display_name = "Mira"
@@ -53,12 +62,17 @@ def replay_reactions(case, db, assembler, persona):
         affection_style_enabled=False, intimacy_pacing_enabled=False,
     ))
     replies = [row for row in db.get_messages(host.session_key) if row.role == "assistant"]
-    mid = replies[-1 if case == "latest" else 0].id
+    mid = replies[-1 if case in {"latest", "later_train"} else 0].id
     if case == "wave":
         db.update_message_gestures(mid, '[{"kind":"wave","label":"waves from across the room"}]')
         host.apply_user_reaction(mid, "heart")
     elif case != "no_click":
         host.apply_user_reaction(mid, "laugh")
-        if case == "undo":
+        if case in {"undo", "removed"}:
             host.remove_user_reaction(mid, "laugh")
-    assembler.set_inner_life_providers(user_reactions=host._render_user_reactions_block)
+        if case == "both":
+            host.apply_user_reaction(replies[-1].id, "laugh")
+    if case in {item[0] for item in LATER}:
+        host._pending_user_reactions.clear()
+    assembler.set_inner_life_providers(user_reactions=host._render_user_reactions_block,
+                                       reaction_answer=host._reaction_answer)

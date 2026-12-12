@@ -145,3 +145,19 @@ def test_stale_writes_and_cross_session_feedback_do_not_apply(host):
     assert not db.update_message_reactions(mid, '{"heart":1}', expected=row)
     assert db.get_message_row(mid).reactions is None
     host._relationship_axes_updater.apply_user_reaction.assert_not_called()
+
+
+def test_direct_question_respects_switch_and_does_not_repeat_click_effects(host):
+    mid = host._chat_db.add_message(host.session_key, "assistant", "A remembered line")
+    host.apply_user_reaction(mid, "laugh")
+    assert render(host)
+    ask = InnerLifeProvidersMixin._reaction_answer
+    history = host._chat_db.get_messages(host.session_key)
+    question = "What did I laugh at?"
+    for _ in range(2):
+        assert "remembered line" in ask(host, host.session_key, question, history).reply
+    assert not ask(host, "other", question, history)
+    host._settings.agent.user_reactions_enabled = False
+    assert not ask(host, host.session_key, question, history)
+    assert not render(host)
+    host._relationship_axes_updater.apply_user_reaction.assert_called_once()

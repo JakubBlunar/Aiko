@@ -1263,6 +1263,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # K32: resolve pending clicks against this session and its history.
         # No pending clicks means no lookup or context.
         self._user_reactions_provider: Callable[[str, list], str] | None = None
+        self._reaction_answer_provider: Callable[
+            [str, str, list], PracticalAnswer | None
+        ] | None = None
         # D2 Part B — in-chat attachment turn hint. When the user
         # attached image / text files to the message being processed
         # this turn, the provider renders a one-line list of
@@ -3873,6 +3876,14 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         previous_user = recent_users[0] if recent_users else ""
         practical = walkthrough_question(self._db, session_key, user_text)
         practical_kind = "walkthrough_question"
+        if not practical.guidance and self._reaction_answer_provider is not None:
+            with _timed_phase(provider_ms, "reaction_answer"):
+                try:
+                    answer = self._reaction_answer_provider(session_key, user_text, history_msgs)
+                    if isinstance(answer, PracticalAnswer):
+                        practical, practical_kind = answer, "reaction_answer"
+                except Exception as exc:
+                    provider_ms.failed("reaction_answer", exc)
         if not practical.guidance:
             practical = check_feasibility(user_text, recent_users)
             practical_kind = "plan_feasibility"

@@ -457,7 +457,7 @@ tracks startup and embedding measurements.
 - [K118](patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) — **implemented pilot**. Ground a requested draft update in what the listener picked up.
 - [K119](patterns.md#k119-think-inside-a-comparison-for-a-little-while) — **implemented pilot**. Use a temporary mapping, including an explicit correction.
 - [K120](patterns.md#k120-leave-the-other-person-a-good-part-to-play) — **implemented pilot**. Leave the partner a turn in explicit improvisation.
-- [K121](patterns.md#k121-know-which-reply-drew-a-reaction) — **open**. Connect existing reactions to the right reply in chat and in humor learning.
+- [K121](patterns.md#k121-know-which-reply-drew-a-reaction) — **implemented pilot**. Link clicks to surviving replies in conversation, direct recall and humor learning.
 
 ### Performance and observability
 

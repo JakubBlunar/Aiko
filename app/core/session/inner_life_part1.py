@@ -935,6 +935,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
 
     # ── K31 + K32: soft physicality providers ─────────────────────────
 
+    def _reaction_answer(self, session_key, text, history):
+        if (session_key != self.session_key
+                or not getattr(self._settings.agent, "user_reactions_enabled", True)):
+            return None
+        from app.core.conversation.reaction_answer import reaction_answer
+
+        return reaction_answer(self._chat_db, session_key, text, history)
+
     def _render_user_reactions_block(self, session_key: str, history) -> str:
         """K32: arm the "Jacob just hearted that line" inner-life cue.
 

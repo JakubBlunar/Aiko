@@ -838,6 +838,7 @@ class SpeakingWorkersInitMixin:
             tease_ledger=self._render_tease_collection_block,
             grounding_line=self._render_grounding_line,
             user_reactions=self._render_user_reactions_block,
+            reaction_answer=self._reaction_answer,
             # B7: the touch budget cue (``touch_state``) was retired —
             # gating is gone, so there's no physical budget to surface.
             attachments=self._render_attachments_block,

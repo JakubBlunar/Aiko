@@ -2570,6 +2570,16 @@ class ChatDatabase(MessageOutcomesMixin):
         conn.commit()
         return bool(cursor.rowcount)
 
+    def reacted_replies(self, session_id: str, *, limit: int = 32) -> list[MessageRow]:
+        """Latest reacted replies in message order. Click times are unknown."""
+        rows = self.execute_fetchall(
+            "SELECT id, session_id, role, content, token_count, created_at, arc, "
+            "dialogue_act, gestures, reactions FROM messages "
+            "WHERE session_id = ? AND role = 'assistant' AND reactions IS NOT NULL "
+            "ORDER BY id DESC LIMIT ?", (session_id, limit),
+        )
+        return [MessageRow(*row) for row in rows]
+
     def get_message_row(self, message_id: int) -> MessageRow | None:
         """Return one full :class:`MessageRow` by id, or ``None``."""
         if message_id <= 0:
