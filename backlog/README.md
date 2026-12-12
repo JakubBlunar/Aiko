@@ -25,7 +25,7 @@ describes its dated baseline; it is not a specification of the latest code.
 ## Reviews
 
 - [Cognition, conversation and physical expression, 12 December](reviews/companion-interaction-2026-12-12.md)
-  covers the L75 follow-up and twelve proposals using the current avatar.
+  covers the L75 follow-up and thirteen proposals using the current avatar.
 
 - Apartment and idle life: [seasonal decorations, containers and gift discovery](plans/seasonal-apartment-and-containers.md).
 

@@ -527,27 +527,6 @@ extractor runs stored no rows, so they show no leaked effects but cannot
 establish positive retention. Keep checking tense and sensory comparisons
 in ordinary use.
 
-## IM18. Meet a gesture halfway
-
-**Open.** Aiko can offer a high five and let the user complete it. An open
-hand is a small invitation. The user can meet it, keep talking or do nothing.
-No need to ask “do you want a high five?” or report a rejection.
-
-Prototype one optional, short-lived affordance on the originating bubble.
-Keep ordinary unilateral gestures available. The [touch service](../../app/core/touch/touch_gestures.py)
-owns eligibility. Separate an offer from the one accepted dispatch, recheck
-boundaries on acceptance and deduplicate by owner, turn and offer. Use the
-existing [socket fan-out](../../web/src/hooks/useAssistantSocket.ts) and
-[gesture badge](../../web/src/stores/slices/chat.ts) for the payoff. The
-existing lean and badge can carry the moment. No hand animation is needed.
-
-**Test.** Replay invitation choice separately from clicking it. Accept from
-two windows, decline, request space, switch sessions, interrupt, reconnect
-and let the moment pass. Only one accepted pair can produce the joint event.
-No late motion, second charge, reminder, inferred mood or learned aversion.
-Compare with direct gestures for friction. Keep it optional if an extra
-click spoils a spontaneous moment.
-
 ## IM19. Let an ordinary action leave a creative trace
 
 **Open.** After a shared drink, Aiko might use the outline of its cup as
@@ -610,6 +589,47 @@ needing information, a request for space and a disabled avatar. Check voice,
 text, replay after reload and interruption. A suppressed dispatch cannot count
 as success. A gesture never authorizes a task or substitutes for an important
 confirmation. Reject the pilot if a quiet success looks like a stalled turn.
+
+## IM22. Give Aiko room to invent a small physical action
+
+**Open.** A friend admits to secretly practising a ridiculous victory speech.
+Aiko might straighten an imaginary tie before giving her verdict. During a
+guessing game she might mime zipping her lips. These little actions say
+something the spoken line can leave out. She can also choose words alone.
+
+The [persona](../../data/persona/aiko_companion.txt) and
+[touch grammar](../../app/core/session/prompt_support.py) both list eight
+gestures before inviting invention when none fits. That ordering could
+make a familiar gesture feel like the default. The [dispatcher](../../app/core/touch/touch_gestures.py)
+already accepts invented kinds with a short label and optional emoji. A
+custom action uses the existing lean and badge. There is no custom quota
+to raise. The label carries the specific action.
+
+**First trial.** Compare current guidance with a version that gives Aiko
+the choice of what she wants to express first. A named gesture and an
+invented action are equally available. Show how to describe a small movement
+of her own as well as a gesture directed at the other person. Use the existing
+tag grammar and a few words from Aiko's perspective. Keep the two sources
+consistent and the stable prompt budget comparable. Test the actual assembled
+prompt, including a user-edited persona. Avoid a longer menu or a target rate.
+
+**Boundaries.** Keep the existing [space and attribution checks](../../app/core/touch/conversation_gestures.py)
+and [gesture preferences](../../app/core/touch/gesture_preferences.py).
+An invented name cannot bypass a declined action, perform the user's half,
+or stand in for a tool receipt. Miming a toast is different from drinking
+from an apartment cup. Never claim a corresponding rig animation. Check
+that a later turn describes a self-directed gesture accurately even though
+the current previous-gesture hint assumes she gave the user something.
+Keep the spoken line in this pilot. [IM21](#im21-let-a-gesture-carry-the-whole-answer)
+owns deliberately wordless replies.
+
+**Test.** Extend [gesture choice replay](../../scripts/gesture_choice_replay.py)
+with unprompted opportunities outside the examples, a familiar hug, a
+request for space, quoted fiction, a practical action and a topic pivot.
+Compare blinded judgments of fit, spontaneity, repeated labels and missed
+opportunities over consecutive turns. Trace proposed tag, parsed action,
+dispatch, badge, stored descriptor and clean speech separately. Check a
+disabled feature and interruption. More tags alone cannot pass the trial.
 
 ## Turn-based initiative across activities
 

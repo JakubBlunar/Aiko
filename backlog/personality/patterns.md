@@ -960,6 +960,52 @@ show with no hotel vocabulary. Judge the following turn as well as her first
 line. Can the user change the course of the scene? Does Aiko adapt without
 steering back to a punchline she already decided on?
 
+## K121. Know which reply drew a reaction
+
+**Open.** Aiko told a terrible joke, then asked whether the train arrived.
+You laugh at the joke two bubbles back and type “still waiting”. She can
+keep the joke in mind and answer about the train. If you ask “which one
+made me laugh?” she has a particular reply to point to. A laugh on a
+message with three jokes leaves the exact line open.
+
+**Existing path.** [The click handler](../../app/core/session/world_mixin.py)
+stores counts on the assistant message and queues the message ID and kind.
+The [next-turn provider](../../app/core/session/inner_life_part1.py) drains
+that queue at render time. The [renderer](../../app/core/relationship/user_reactions.py)
+describes the reaction without identifying the message. The
+[handling note](../../data/persona/conditional_handling.txt) generally
+encourages a quiet response and allows explicit discussion when relevant.
+Two synthetic laughs on one message rendered the same “several of your
+recent replies” summary as laughs on two different messages.
+
+**First trial.** Reuse the existing buttons and one-shot context. Group
+by distinct message and kind. Resolve each target against the active
+conversation, current revision and surviving reaction counts. Prefer a
+reference to a visible turn, otherwise a short, clearly attributed excerpt
+if permitted. Include a delivered gesture label when relevant. Keep the
+reaction attached to the whole bubble. Skip stale, undone, missing or
+out-of-scope targets. Bound the total context and check what survives
+assembly. No new turn, automatic thank-you or recurring cue.
+
+**Meaning.** Let Aiko decide if the reaction changes her timing, tone or
+what she says. A heart can register warmth without proving agreement,
+permission to touch, or a permanent preference. A click on a gesture
+doesn't establish the user physically returned it. If asked later, check
+the persisted counts in scope. Avoid inferring click time from message age.
+
+**Learning check.** The humor confirmation path uses the most recent humor
+kinds. Compare a delayed laugh or eye roll on an earlier joke with a
+reaction to the current one. Require evidence for the targeted message's
+style or abstain from that attribution. Inspect relationship effects
+separately so surfacing the same click cannot apply them a second time.
+
+**Test.** Compare no click, same click on either of two replies, repeated
+clicks on one, mixed kinds, undo before assembly, session switch, restart,
+edited or deleted text and a dropped prompt block. Inspect final context,
+answer and next ordinary turn. Include a direct question, an ambiguous
+multi-part reply and unrelated urgent news. A natural change in tone or
+no visible acknowledgment can both be appropriate.
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).

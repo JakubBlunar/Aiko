@@ -3183,21 +3183,31 @@ had just been there. Could she discover that she likes evidence of a life
 outside the frame? Try her next on a half-erased chalkboard and a pristine
 one. She might find the first more interesting without ever explaining why.
 
-The [taste proposer](../../app/core/concepts/proposers/taste_aiko.py) has
-topic engagement and mixed evidence. L70 refines taste from an experience.
-Here the proposed quality cuts across topics and *reverses* the obvious
-preference. In a synthesis replay, pair two independently expressed reasons
-with a near miss each. Have the proposer offer a candidate distinction, cite
-the exact details and name an alternative reading. Reuse the
-[hypothesis lane](../../app/core/concepts/hypothesis_lane.py) for uncertainty.
-Do not promote a clever description or a choice prompted by it as confirmation.
+**Use an Aiko meta-concept.** Keep the [taste proposer](../../app/core/concepts/proposers/taste_aiko.py)
+for individual tastes. Try the existing [self-generalization proposer](../../app/core/concepts/proposers/generalization_aiko.py)
+for the quality that explains both. One supporting concept could describe
+her interest in the half-packed stalls of market scenes, another her
+fondness for rooms with a half-finished task. The parent might be “I like
+places that make me curious about someone just out of sight.” It can guide
+what she notices without requiring her to describe herself aloud.
 
-**Test.** Reserve a third subject before proposing the distinction. Hide its
-recorded reason and compare the candidate's prediction with topic taste alone.
-Swap one source reason, remove both reasons, then edit a source. The attractive
-theory should weaken or vanish. Record misses too. Aiko can still prefer the
-other piece on its own merits. Start offline to avoid manufacturing patterns
-by mining every pair of memories.
+Start at depth one with two independently grounded, active Aiko concepts.
+Use their concept IDs as evidence. The [depth checks](../../app/core/concepts/concept_meta_depth.py)
+require at least two distinct premises about the same subject at one permitted
+level. Trace the original reasons through those children and check for shared
+roots. Two labels copied from one exchange add no independent support. With
+only one concept and a striking example, leave the idea tentative. Reuse the
+existing lifecycle and revision checks without a new kind or deeper graph.
+
+**Test.** Extend [L46's unseen-choice comparison](#l46-follow-up-test-competing-abstractions-on-an-unseen-choice)
+with Aiko as the chooser. Hold out a third occasion and all its derivatives
+before synthesis. Compare the parent against its children alone at equal
+budget. Include a near miss that separates signs of human presence from a
+simple preference for clutter. Score the actual detail she notices and
+her reason, allowing a different choice. Swap a source reason, merge two
+sources into one occasion and retract a child. Check the parent loses
+unsupported authority while the surviving taste remains available. A choice
+prompted by the parent cannot independently confirm it.
 
 ## L95. Notice her own part in a pattern
 

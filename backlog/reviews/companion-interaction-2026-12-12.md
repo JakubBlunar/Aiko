@@ -1,13 +1,14 @@
 # What Aiko can learn from taking part
 
-12 December 2026 · Source review at `bc49d560` and an isolated L75 check.
-All twelve proposals are open. Examples below are fictional. No live chat,
+12 December 2026 · Source review at `bc49d560`, with a follow-up on reactions,
+gesture selection and meta-concepts. All thirteen proposals are open.
+Examples below are fictional. No live chat,
 learned concepts, avatar assets or runtime settings were changed.
 
 The most promising question is **what difference did Aiko herself make?**
 Her invitation can shape the answer she remembers as a preference. Her last
-sentence can determine how much of her new story makes sense. A gesture
-can invite a response without deciding for the other person. These effects
+sentence can determine how much of her new story makes sense. A laugh on
+an earlier message can change which joke she thinks landed. These effects
 are visible across turns and give us concrete tests for a more convincing
 companion, even with the current rig and speech engine.
 
@@ -63,6 +64,13 @@ one interpretation on a case excluded from synthesis. A stronger sounding
 summary is a poor reason to create a permanent concept. In particular,
 avoid feeding a suggestion back as evidence for the idea that generated it.
 
+L94 fits [Aiko's generalization proposer](../../app/core/concepts/proposers/generalization_aiko.py).
+It already cites concepts directly. Start with two independently supported
+tastes at the same level. Test whether a parent explains a surprising
+choice better than the two children alone. L95 asks a complementary
+question about how the evidence came about. Even distinct exchanges can
+reflect Aiko repeatedly leading the conversation the same way.
+
 ### Which thoughts actually reach speech
 
 In the [assembly path](../../app/core/session/prompt_assembler.py), checks
@@ -95,10 +103,35 @@ carrying an idea across activities. A stronger test is whether the next
 artifact *itself* changes. Check the actual geometry and provenance of a
 saved drawing. Leave idle choices unrelated to chat available.
 
+### Reactions on the existing message surface
+
+The [reaction path](../../app/core/session/world_mixin.py) retains the
+message ID and can affect relationship and style learning. Aiko already
+gets a one-shot context block. The [renderer](../../app/core/relationship/user_reactions.py)
+loses the target. In a direct fictional check, a laugh on message 11 and
+one on 21 each produced identical notices. Two laughs on 11 alone and one
+on each both generated a claim about several replies. The handling note
+usually favors a quiet response. Silence alone tells us little about
+whether Aiko received the context.
+
+Preserve the target through the current surface. Test a delayed reaction
+both in the next reply and in humor learning, where the latest humor style
+may belong to a different joke. Keep the existing buttons and let the user
+move straight on.
+
 ### Expression without more model controls
 
-[Touch dispatch](../../app/core/touch/touch_gestures.py) has eligibility,
-cooldowns and a descriptor. The [socket handler](../../web/src/hooks/useAssistantSocket.ts)
+[Touch dispatch](../../app/core/touch/touch_gestures.py) accepts custom
+kinds with a generic lean and a descriptive badge. Despite older comments,
+the service no longer enforces cooldowns, relationship floors or daily
+caps. The master switch and [turn-level checks](../../app/core/session/turn_runner.py)
+still matter. Both the [persona](../../data/persona/aiko_companion.txt)
+and [prompt grammar](../../app/core/session/prompt_support.py) introduce
+invention as a fallback. Whether that suppresses good choices is a replay
+question. The persona also asks her to pair a gesture with speech, which
+IM21 would need to relax for an explicitly understood signal.
+
+The [socket handler](../../web/src/hooks/useAssistantSocket.ts)
 fans an event out to the avatar and a [chat badge](../../web/src/stores/slices/chat.ts).
 The badge prefers a streaming draft and can fall back to the last assistant
 message. The turn runner checks for text after stripping tags and has a
@@ -108,8 +141,9 @@ unmistakable quiet answer. Verify turn identity, visible acknowledgement
 and an accessible equivalent before judging the performance.
 
 The [initiative review](turn-based-initiative-2026-12-09.md) asks whether
-she chose and delivered an action. The next questions are who completes it,
-whether it can stand alone and what consequence it leaves. No new motion,
+she chose and delivered an action. The next questions are whether she can
+invent one that fits, whether it can stand alone and what consequence it
+leaves. No new motion,
 driven parameter, voice model or simulated user reaction is assumed.
 
 ## Suggested order
@@ -121,17 +155,18 @@ The linked entries own the scope, failure cases and acceptance tests.
 | Order | Proposal | What would justify keeping it |
 | --- | --- | --- |
 | 1 | [L95 · Her part in a pattern](../personality/concepts.md#l95-notice-her-own-part-in-a-pattern) | Changing only who led changes what she learns and how she approaches a fresh invitation. |
-| 2 | [K118 · Where the listener left off](../personality/patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) | The same idle accomplishment makes sense to a newcomer and a collaborator with different amounts of setup. |
-| 3 | [IM18 · Meet halfway](../personality/immersion.md#im18-meet-a-gesture-halfway) | A two-person moment feels natural, including when the user simply keeps talking. |
+| 2 | [K121 · Reaction context](../personality/patterns.md#k121-know-which-reply-drew-a-reaction) | A laugh stays with the right message, even when it arrives late. |
+| 3 | [IM22 · Invent a gesture](../personality/immersion.md#im22-give-aiko-room-to-invent-a-small-physical-action) | She can choose a distinctive action as readily as a familiar one when it fits. |
 | 4 | [L94 · Unexpected common quality](../personality/concepts.md#l94-discover-what-two-surprising-choices-have-in-common) | A tentative taste explains an unseen choice better than the topic alone. |
-| 5 | [L96 · Another way to the point](../personality/concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) | Aiko invents a useful option and discards it when the reason changes. |
+| 5 | [IM21 · A quiet answer](../personality/immersion.md#im21-let-a-gesture-carry-the-whole-answer) | A signal is legible, accurately recorded and sufficient without redundant speech. |
 | 6 | [K119 · A passing comparison](../personality/patterns.md#k119-think-inside-a-comparison-for-a-little-while) | She can think with a metaphor and return cleanly to literal speech. |
 | 7 | [K120 · A part for the user](../personality/patterns.md#k120-leave-the-other-person-a-good-part-to-play) | The next turn can genuinely redirect the scene. |
-| 8 | [IM21 · A quiet answer](../personality/immersion.md#im21-let-a-gesture-carry-the-whole-answer) | A signal is legible, accurately recorded and sufficient without redundant speech. |
+| 8 | [K118 · Where the listener left off](../personality/patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) | The same idle accomplishment makes sense to a newcomer and a collaborator with different amounts of setup. |
 | 9 | [IM19 · A creative trace](../personality/immersion.md#im19-let-an-ordinary-action-leave-a-creative-trace) | A shared action can inspire a visible detail in later independent work. |
 | 10 | [L97 · Alternative versions](../personality/concepts.md#l97-keep-a-what-if-separate-from-the-story-we-kept) | A discarded idea remains accessible without leaking into the agreed story. |
 | 11 | [RS10 · Two operations in one answer](../personality/reasoning-surfacing.md#rs10-let-two-kinds-of-reasoning-inform-one-answer) | A measured conflict justifies composing two checks within the current budget. |
-| 12 | [IM20 · Tabletop explanation](../personality/immersion.md#im20-explain-something-by-moving-pieces-on-the-table) | A shared representation resolves confusion faster than words alone. |
+| 12 | [L96 · Another way to the point](../personality/concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) | Aiko invents a useful option and discards it when the reason changes. |
+| 13 | [IM20 · Tabletop explanation](../personality/immersion.md#im20-explain-something-by-moving-pieces-on-the-table) | A shared representation resolves confusion faster than words alone. |
 
 ## Evidence before adoption
 
