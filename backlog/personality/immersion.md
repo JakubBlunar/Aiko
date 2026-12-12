@@ -571,7 +571,7 @@ short sentence would do. This is the most expensive interaction in this set.
 
 ## IM21. Let a gesture carry the whole answer
 
-**Open.** “One wave if you're still with me. I'm trying to concentrate.”
+**Implemented pilot, 12 December.** “One wave if you're still with me. I'm trying to concentrate.”
 Aiko can answer with the actual wave and let the room stay quiet. A playful
 “give me a high five if you got it” is a different signal, valid for that
 exchange. There is no standing code to memorize.
@@ -590,9 +590,20 @@ text, replay after reload and interruption. A suppressed dispatch cannot count
 as success. A gesture never authorizes a task or substitutes for an important
 confirmation. Reject the pilot if a quiet success looks like a stalled turn.
 
+The [gesture replay](../../scripts/gesture_choice_replay.py) used local
+Qwen 3.5 9B, seeds 71 and 97, a short fictional persona and separate stores.
+In the original run at 71, the requested wave also spoke. With the new path
+all ten requested silent replies across five cases dispatched once, stored
+a badge and emitted no speech chunks. The two questions needing words
+(radio intro and silent film) remained verbal at both seeds. Some responses
+were vague and several long labels reached the display limit. The tests
+cover reopen, cancellation, suppressed delivery, voice callbacks and the
+client store. Verify perceived timing in two live windows and ordinary
+spontaneous use separately. No action rate is a target.
+
 ## IM22. Give Aiko room to invent a small physical action
 
-**Open.** A friend admits to secretly practising a ridiculous victory speech.
+**Implemented pilot, 12 December.** A friend admits to secretly practising a ridiculous victory speech.
 Aiko might straighten an imaginary tie before giving her verdict. During a
 guessing game she might mime zipping her lips. These little actions say
 something the spoken line can leave out. She can also choose words alone.
@@ -630,6 +641,16 @@ Compare blinded judgments of fit, spontaneity, repeated labels and missed
 opportunities over consecutive turns. Trace proposed tag, parsed action,
 dispatch, badge, stored descriptor and clean speech separately. Check a
 disabled feature and interruption. More tags alone cannot pass the trial.
+
+In the same paired replay, concrete example actions in early guidance
+reappeared in unrelated replies. With free text both final coin-trick
+turns added a head tilt. Both seeds answered the schedule, bus, script
+and stage-direction controls without dispatch. Both accepted an invited
+high five and respected a request for space. Across the two three-turn
+head-pat exchanges, Aiko acted on both invitations and left the intervening
+thanks alone. Some playful turns still narrated movement in prose, and
+some custom actions were generic. Broader naturalness and voice delivery
+with a full personalized prompt remain open.
 
 ## Turn-based initiative across activities
 

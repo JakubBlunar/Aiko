@@ -26,7 +26,7 @@ import { announceReply } from "../features/chat/ReplyAnnouncement";
 import { confirmDraft } from "../features/chat/sessionDraft";
 import { confirmSend, pendingSends } from "../features/chat/pendingSends";
 import { recordDisconnect, recoverTranscript } from "./transcriptRecovery";
-import { finishTurnBubble } from "./finishTurnBubble";
+import { attachTurnGesture, finishTurnBubble } from "./finishTurnBubble";
 
 /**
  * High-frequency WS event types whose full payload would drown the
@@ -154,7 +154,7 @@ export function useAssistantSocket(): {
     }
     if (
       ["message", "turn_started", "user_message_saved", "messages_deleted", "reply_replacing",
-        "token", "turn_done", "status", "error"].includes(evt.type) &&
+        "token", "turn_done", "avatar_touch", "status", "error"].includes(evt.type) &&
       "session" in evt && evt.session !== undefined && evt.session !== store.sessionKey
     ) return;
 
@@ -707,15 +707,7 @@ export function useAssistantSocket(): {
             ? evt.overlays.map((s: unknown) => String(s))
             : [],
         });
-        if (evt.kind) {
-          // B7: pass the full descriptor so invented custom gestures
-          // keep their model-supplied label / emoji on the bubble badge.
-          store.appendGestureToCurrentTurn({
-            kind: String(evt.kind),
-            label: evt.label != null ? String(evt.label) : undefined,
-            emoji: evt.emoji != null ? String(evt.emoji) : undefined,
-          });
-        }
+        if (!gap.current?.open) attachTurnGesture(store, evt);
         break;
 
       case "message_reaction_updated": {

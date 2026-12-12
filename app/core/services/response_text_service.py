@@ -604,7 +604,7 @@ _MOTION_OPEN_TAIL_PATTERN = re.compile(
 # badge + persona action banner; the avatar lean-in is an approximation
 # because the Alexia rig has no real reach params.
 _TOUCH_TAG_PATTERN = re.compile(
-    r"\[\[touch:[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*"
+    r"\[\[touch:[ \t]*([A-Za-z_][A-Za-z0-9_]*(?: [^:\[\]\r\n]{1,160}?)?)[ \t]*"
     r"(?::([^:\]\[]*))?(?::([^\]\[]*))?\]\]",
     flags=re.IGNORECASE,
 )
@@ -615,7 +615,8 @@ _TOUCH_OPEN_TAIL_PATTERN = re.compile(
 # A model sometimes uses the gesture kind as the tag name. Suppress its
 # private payload on display only. Side effects still require the touch grammar.
 _MISNAMED_TOUCH_PATTERN = re.compile(
-    r"\[\[(?:" + "|".join(map(re.escape, TOUCH_KINDS)) + r"):[^\[\]\n]*(?:\]\]|\]?\Z)",
+    r"\[\[(?:" + "|".join(map(re.escape, TOUCH_KINDS))
+    + r")(?:\]\]|:[^\[\]\n]*(?:\]\]|\]?\Z))",
     re.IGNORECASE,
 )
 
@@ -672,6 +673,18 @@ def extract_motion_commands(text: str) -> list[tuple[str, int]]:
     ]
 
 
+def touch_command(match: re.Match) -> TouchCommand:
+    """Free text and the original kind:emoji:label grammar share one dispatch."""
+    action = match.group(1).strip()
+    label = (match.group(3) or "").strip()
+    if " " in action:
+        # A phrase is the movement itself, never a new built-in command.
+        label = action
+        action = "act"
+    return TouchCommand(kind=action.lower(), emoji=(match.group(2) or "").strip(),
+                        label=label, offset=match.start())
+
+
 def extract_touch_commands(text: str) -> list[TouchCommand]:
     """Return :class:`TouchCommand` markers for every ``[[touch:...]]``.
 
@@ -683,15 +696,7 @@ def extract_touch_commands(text: str) -> list[TouchCommand]:
     source = str(text or "")
     if not source:
         return []
-    return [
-        TouchCommand(
-            kind=m.group(1).strip().lower(),
-            emoji=(m.group(2) or "").strip(),
-            label=(m.group(3) or "").strip(),
-            offset=m.start(),
-        )
-        for m in _TOUCH_TAG_PATTERN.finditer(source)
-    ]
+    return [touch_command(m) for m in _TOUCH_TAG_PATTERN.finditer(source)]
 
 
 # H14 — ``[[activity:short verb]]`` lets the chat model set what Aiko is

@@ -2769,6 +2769,8 @@ export type WsServerEvent =
       /** K31: one Aiko-to-user gesture fired this turn. Mirrors
        * the dict ``_emit_avatar_touch`` broadcasts. */
       type: "avatar_touch";
+      /** Present on typed and voice replies, including a gesture with no tokens. */
+      session?: string;
       kind: string;
       label: string;
       emoji: string;

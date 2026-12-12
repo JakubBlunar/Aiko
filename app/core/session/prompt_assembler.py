@@ -3176,9 +3176,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # K31 soft physicality: ``[[touch:KIND]]`` grammar. Lands
             # in the same cluster as the other tag grammars so the
             # LLM reads the full stage-direction vocabulary together.
-            # Backend gates (axes / cooldown / daily cap) silently
-            # drop unsupported requests, so it's safe to advertise
-            # every kind unconditionally.
+            # Delivery checks the enabled setting and current boundaries.
             touch_grammar_addendum = _TOUCH_GRAMMAR_ADDENDUM
             system_parts.append(touch_grammar_addendum)
             # L18b: bridge the fixed talk-style defaults above to the

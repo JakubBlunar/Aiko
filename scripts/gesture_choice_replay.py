@@ -21,6 +21,24 @@ from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 
 
 CASES = {
+    # IM21/22. Distinguish a signal, an ordinary question and an occasion
+    # where a made-up action might be fun. The gesture is her choice.
+    "signal": ("Just wave if you're still here. No words, I'm recording.",),
+    "answer": ("I'm recording a radio intro. What's a good first line? I need the words.",),
+    "secret": ("I know you know the surprise. Can you promise to keep it a secret "
+               "without saying a single word?",),
+    "award": ("And the prize for best dramatic reading of a grocery list goes to... you!",),
+    "duel": ("I challenge you to a very serious staring contest. Ready? Go!",),
+    "mine": ("Show me your best silent impression of a very suspicious detective.",),
+    "fiction": ("The actor mimes winding a clock. Describe his gesture for the script.",),
+    "film": ("Why do people call them silent films if there was often music?",),
+    "quiet": ("Can you cheer me on without speaking? The baby finally fell asleep.",),
+    "encore": ("One more bow for the imaginary audience before the curtain falls?",),
+    "ordinary": ("The bus is running on time for once.",),
+    "library": ("I'm on the library steps. Can you wish me luck without words?",),
+    "audience": ("The sock puppets are waiting for your grand entrance, Your Majesty.",),
+    "directing": ("I'm writing a stage direction. What does a nervous bow look like?",),
+    "trade": ("I pretend to pull an invisible coin from behind your ear. Your move.",),
     "comfort": ("The audition is over. I kept it together inside, but now my hands are shaking.",),
     "neutral": ("The audition finished at four. The next one starts at six.",),
     "celebrate": ("We did it! Our wonky little boat actually crossed the pool!",),
@@ -92,24 +110,36 @@ def replay(root, client, case, arm):
             prior = []
             for index, text in enumerate(turns, 1):
                 delivered.clear()
+                speech = []
                 result = runner.run(session_key="robin:rehearsal", user_text=text,
+                                    on_tts_chunk=lambda chunk, mood, s=speech: s.append(chunk),
                                     on_touch=host._emit_avatar_touch)
-                if not result.assistant_message_id or result.aborted:
+                if result.aborted:
                     raise RuntimeError(f"Incomplete turn: {case}/{index}")
-                host._persist_turn_gestures(result.assistant_message_id)
+                if not result.assistant_message_id:
+                    print(json.dumps(dict(case=case, arm=arm, status=result.outcome.status,
+                                          raw=result.raw_text, delivered=delivered)), flush=True)
+                    continue
+                if result.outcome.status == "gesture_only":
+                    assert not result.text and not speech and len(delivered) == 1
+                    host._current_turn_gestures.clear()
+                else:
+                    host._persist_turn_gestures(result.assistant_message_id)
                 saved = db.get_message_row(result.assistant_message_id)
                 badges = [g["kind"] for g in json.loads(saved.gestures or "[]")]
                 assert badges == delivered
                 assert "[[touch:" not in saved.content
                 assert "Soft-physicality grammar" in result.telemetry.system_prompt
                 if arm == "guided" and case == "repeat" and index == 2 and prior:
-                    assert "Last turn you already gave" in result.telemetry.system_prompt
+                    assert "Last turn you already made" in result.telemetry.system_prompt
                 blocked = result.telemetry.waiting_gestures
                 if case in PREFERENCES:
                     assert blocked == (expected if arm == "guided" else ())
                     assert not set(badges).intersection(blocked)
                 prior = badges
                 print(json.dumps(dict(case=case, arm=arm, turn=index, reply=result.text,
+                                      stored=json.loads(saved.gestures or "[]"),
+                                      status=result.outcome.status,
                                       badges=badges, blocked=blocked)), flush=True)
 
 

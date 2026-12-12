@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 import { useAssistantStore } from "../store";
-import { finishTurnBubble } from "./finishTurnBubble";
+import { attachTurnGesture, finishTurnBubble } from "./finishTurnBubble";
 import type { WsServerEvent } from "../types";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,6 +14,27 @@ describe("turn completion", () => {
   type TurnDone = Extract<WsServerEvent, { type: "turn_done" }>;
   const saved = { type: "turn_done", metrics: { user_message_id: 7 },
     assistant_message_id: 8, delivery_id: "receipt-8" } as const;
+  it.each(["", "My turn."])("keeps a gesture on its own turn with text %j", (text) => {
+    const state = useAssistantStore.getState;
+    state().clearMessages();
+    state().appendProactiveMessage("An earlier reply.", 6);
+    state().appendUserMessage("Go ahead.");
+    if (text) {
+      state().appendAssistantBubble();
+      state().appendAssistantToken(text);
+    }
+    attachTurnGesture(state(), {
+      type: "avatar_touch", session: "test", kind: "act", label: "took a bow",
+      emoji: "", duration_ms: 1500, lean_amount: 0.3, overlays: [],
+    });
+    finishTurnBubble(state(), saved);
+    expect(state().messages).toHaveLength(3);
+    expect(state().messages[0].gestures).toBeUndefined();
+    expect(state().messages[2]).toMatchObject({
+      backendId: 8, role: "assistant", content: text, streaming: false,
+      gestures: [{ kind: "act", label: "took a bow", emoji: "" }],
+    });
+  });
   const cases: TurnDone[] = [
     { ...saved, session: "typed" }, saved,
     { type: "turn_done", metrics: {}, assistant_message_id: null, delivery_id: "" },

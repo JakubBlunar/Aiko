@@ -683,8 +683,8 @@ latest measured delays, completed checks and storage counts.
 
 - [IM19](immersion.md#im19-let-an-ordinary-action-leave-a-creative-trace) — **open**. Let a shared action influence a real artifact.
 - [IM20](immersion.md#im20-explain-something-by-moving-pieces-on-the-table) — **open**. Reason together by rearranging a scene.
-- [IM21](immersion.md#im21-let-a-gesture-carry-the-whole-answer) — **open**. Let a delivered signal answer quietly.
-- [IM22](immersion.md#im22-give-aiko-room-to-invent-a-small-physical-action) — **open**. Give custom gestures equal standing with familiar ones.
+- [IM21](immersion.md#im21-let-a-gesture-carry-the-whole-answer) — **implemented pilot**. Check quiet replies in live windows.
+- [IM22](immersion.md#im22-give-aiko-room-to-invent-a-small-physical-action) — **implemented pilot**. Check variety and spoken narration in ordinary use.
 
 ### Live mode: remaining runtime work
 

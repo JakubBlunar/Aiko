@@ -4,6 +4,81 @@ import pytest
 from tests.test_turn_runner_mood_fallback import _build_runner
 
 
+@pytest.mark.parametrize("voice", [True, False])
+@pytest.mark.parametrize("tag,kind,label", [
+    ("[[touch:wave]]", "wave", "waved at you"),
+    ("[[touch:pressed a finger to her lips]]", "act", "pressed a finger to her lips"),
+    ("[[reaction:happy]]\n[[touch:curtsy::dipped into an elaborate curtsy]]",
+     "curtsy", "dipped into an elaborate curtsy"),
+])
+def test_silent_gesture_has_a_real_badge_and_no_speech(tmp_path, voice, tag, kind, label):
+    from contextlib import closing
+    import json
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.session.avatar_mixin import AvatarMixin
+    from app.core.touch.touch_gestures import TouchService
+
+    db = ChatDatabase(tmp_path / "quiet.db")
+    session = "robin:gesture"
+    host = AvatarMixin()
+    host._touch_service = TouchService(chat_db=db)
+    host._current_turn_gestures = []
+    events, speech, visible = [], [], []
+    host._avatar_touch_listeners = [events.append]
+    runner = _build_runner(stream_tokens=[tag[:5], tag[5:-2], tag[-2:]])
+    runner._db = db
+    with closing(db._get_conn()):
+        db.add_message(session, "assistant", "Before")
+        result = runner.run(
+            session_key=session, user_text="Your turn.", on_token=visible.append,
+            on_tts_chunk=(lambda text, mood: speech.append(text)) if voice else None,
+            on_touch=lambda *args: host._emit_avatar_touch(*args, chat_session=session),
+        )
+        assert result.outcome.status == "gesture_only"
+        assert not result.outcome.learning_eligible
+        assert not (speech or visible or result.text)
+        assert [e["session"] for e in events] == [session]
+    reopened = ChatDatabase(tmp_path / "quiet.db")
+    with closing(reopened._get_conn()):
+        row = reopened.get_message_row(result.assistant_message_id)
+        badge, = json.loads(row.gestures)
+        assert (badge["kind"], badge["label"]) == (kind, label)
+        assert row.content == ""
+        assert reopened.get_turn_outcomes(session)[-1]["assistant_message_id"] == row.id
+
+
+@pytest.mark.parametrize("text", ["Please give me physical space.", "Ready?"])
+def test_suppressed_gesture_can_recover_in_words_once(text):
+    runner = _build_runner(stream_tokens=[])
+    runner._ollama.chat_stream.side_effect = [
+        iter(["[[touch:wave]]"]), iter(["I'm here. [[touch:hug]]"]),
+    ]
+    events = []
+    result = runner.run(session_key="test:quiet", user_text=text,
+                        on_touch=lambda *args: events.append(args))
+    assert len(events) == int(text == "Ready?")
+    assert result.outcome.status == "completed"
+    assert result.text == "I'm here."
+    assert runner._ollama.chat_stream.call_count == 2
+
+
+@pytest.mark.parametrize("tag,reason", [
+    ("[[touch:wave]]", "length"), ("[[touch:wave]]", "cancelled"),
+    ("[[touch:wave]]", "content_filter"), ("[[touch:wave", "stop"),
+    ("[[touch:wave]][[touch:poke]]", "stop"),
+    ("[[touch:wave]][[remember:made something up]]", "stop"),
+])
+def test_no_silent_success_on_incomplete_or_mixed_controls(tag, reason):
+    runner = _build_runner(stream_tokens=[tag])
+    runner._ollama.last_usage.done_reason = reason
+    events = []
+    result = runner.run(session_key="test:quiet", user_text="Ready?",
+                        on_touch=lambda *args: events.append(args))
+    assert not events
+    assert result.outcome.status != "gesture_only"
+
+
 @pytest.mark.parametrize("voice", [False, True])
 @pytest.mark.parametrize(("pieces", "reason", "cancel", "expected"), [
     (["I'm here. [[touch:head_", "pat]]"], "stop", False, ["head_pat"]),
@@ -64,6 +139,7 @@ def test_current_request_controls_delivery_even_if_model_emits_a_tag(text, deliv
 
 @pytest.mark.parametrize("voice", [True, False])
 @pytest.mark.parametrize(("pieces", "reason"), [
+    (["Of course. [[high_five]] Take your time."], "stop"),
     (["Of course. [[hu", "g:you're right here]]", " Take your time."], "stop"),
     (["Of course. [[high_five:private label]"], "length"),
 ])

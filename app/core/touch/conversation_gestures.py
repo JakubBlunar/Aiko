@@ -54,6 +54,39 @@ def asks_about_gesture(text: str) -> bool:
     return bool(_ATTRIBUTION.search(own_words) and not _INVITE.search(own_words))
 
 
+_WORDLESS = re.compile(
+    r"\b(?:no words|without (?:saying |using )?(?:a (?:single )?word|words|speaking)|"
+    r"wordlessly|silently|don't say (?:anything|a word)|"
+    r"(?:show|give|do|try|send) (?:me )?(?:a |your |your best )?(?:silent|wordless))\b",
+    re.I,
+)
+
+
+def wants_wordless(text):
+    return bool(_WORDLESS.search(unquoted_text(text)))
+
+
+def expression_prompt(messages, text):
+    """Keep the request next to its output format, outside saved user history."""
+    if not messages or messages[-1].get("role") != "user":
+        return messages
+    content = messages[-1].get("content")
+    if not isinstance(content, str) or requests_physical_space(text) or asks_about_gesture(text):
+        return messages
+    if wants_wordless(text):
+        guide = ("For a silent reply, output just [[touch:act::movement]] and stop at ]]. "
+                 "Replace movement with 3-8 words showing your answer from a distance "
+                 "using your own expression or body language. Begin with a verb. "
+                 "Only add dialogue if words are actually needed.")
+    elif _INVITE.search(unquoted_text(text)):
+        guide = ("If you choose to make the gesture, use its tag. Examples of shortcuts "
+                 "are [[touch:hug]], [[touch:high_five]], [[touch:head_pat]]. "
+                 "The badge shows your action. No narration.")
+    else:
+        return messages
+    return [*messages[:-1], {**messages[-1], "content": content + "\n\n[Response format] " + guide}]
+
+
 def gesture_context(text, previous, name="the speaker"):
     if requests_physical_space(text):
         return ("They explicitly asked for physical space. Stay at your own distance in both "
@@ -84,9 +117,9 @@ def gesture_context(text, previous, name="the speaker"):
     if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}", kind):
         return ""
     if re.match(r"^(?:thanks|thank you)\b", text.strip(), re.I) and not _INVITE.search(text):
-        return (f"Last turn you already gave them a {kind.replace('_', ' ')}. They just "
-                "acknowledged it. Let that action be finished and follow the rest of their "
-                "message. A warm spoken reply is enough here.")
-    return (f"Last turn you already gave them a {kind.replace('_', ' ')}. That gesture "
-            "landed. If they have moved on, respond to the new subject in words and leave "
+        return (f"Last turn you already made this gesture: {kind.replace('_', ' ')}. They just "
+                "acknowledged it. The action is complete. Follow their new topic in words. "
+                "Leave the gesture and its narration in the previous turn.")
+    return (f"Last turn you already made this gesture: {kind.replace('_', ' ')}. "
+            "If they have moved on, respond to the new subject in words and leave "
             "the gesture there. A fresh invitation or occasion is yours to respond to.")

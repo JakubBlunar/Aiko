@@ -89,17 +89,27 @@ class MessageOutcomesMixin:
         self, session_id, role, content, token_count=0, *, arc=None,
         dialogue_act=None, attachments=None, outcome: TurnOutcome | None = None,
         commit_meta: tuple[str, str] | None = None, client_send_id: str | None = None,
+        gesture_only: dict[str, str] | None = None,
     ) -> int:
         from app.core.infra.chat_database import MessageRow
 
+        gestures = None
+        if gesture_only is not None:
+            import json
+
+            if (role != "assistant" or content or not gesture_only.get("kind")
+                    or not outcome or outcome.status != "gesture_only"):
+                raise ValueError("A silent reply needs its own dispatched gesture.")
+            gestures = json.dumps([gesture_only])
         conn = self._get_conn()
         created_at = timephrase.utcnow().isoformat()
         with conn:
             cursor = conn.execute(
                 "INSERT INTO messages (session_id, role, content, token_count, "
-                "created_at, arc, dialogue_act, attachments) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "created_at, arc, dialogue_act, attachments, gestures) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (session_id, role, content, token_count, created_at, arc,
-                 dialogue_act, attachments),
+                 dialogue_act, attachments, gestures),
             )
             msg_id = int(cursor.lastrowid or 0)
             if client_send_id is not None:
@@ -110,7 +120,7 @@ class MessageOutcomesMixin:
             if commit_meta is not None:
                 self.kv_set(*commit_meta, connection=conn)
             if outcome is not None:
-                if role != "assistant" or not outcome.learning_eligible:
+                if role != "assistant" or not (outcome.learning_eligible or gestures):
                     raise ValueError("Only completed assistant evidence can be committed.")
                 previous_id = outcome.assistant_message_id
                 outcome.assistant_message_id = msg_id
@@ -122,6 +132,6 @@ class MessageOutcomesMixin:
         self._notify_added_message(MessageRow(
             id=msg_id, session_id=session_id, role=role, content=content,
             token_count=token_count, created_at=created_at, arc=arc,
-            dialogue_act=dialogue_act, attachments=attachments,
+            dialogue_act=dialogue_act, attachments=attachments, gestures=gestures,
         ))
         return msg_id

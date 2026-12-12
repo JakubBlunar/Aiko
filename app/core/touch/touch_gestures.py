@@ -300,7 +300,14 @@ def synthesize_custom_gesture(
     wall of text into the transcript.
     """
     safe_kind = (kind or "").strip().lower()[:_MAX_CUSTOM_KIND_LEN]
-    safe_label = " ".join((label or "").split())[:_MAX_CUSTOM_LABEL_LEN]
+    safe_label = " ".join((label or "").replace("_", " ").split())
+    # The bubble supplies the subject. Avoid doubling it and cutting a word
+    # in half when the model gives a longer description.
+    if safe_label.lower().startswith(("aiko ", "she ")):
+        safe_label = safe_label.split(" ", 1)[1]
+    if len(safe_label) > _MAX_CUSTOM_LABEL_LEN:
+        head = safe_label[:_MAX_CUSTOM_LABEL_LEN - 1]
+        safe_label = (head.rpartition(" ")[0] or head).rstrip(" ,.") + "…"
     if not safe_label:
         safe_label = _humanize_kind(safe_kind) or "reached out"
     safe_emoji = " ".join((emoji or "").split())[:_MAX_CUSTOM_EMOJI_LEN]

@@ -494,8 +494,11 @@ class RawResponseLoggingTests(unittest.TestCase):
     a debugger."""
 
     def test_raw_response_log_emitted_once_per_turn(self) -> None:
+        from unittest.mock import patch
+
         runner = _build_runner(stream_tokens=["hello", " world"])
-        with self.assertLogs("app.turn_runner", level="INFO") as cm:
+        with patch("app.core.infra.crash_logging.private_text_enabled", True), \
+                self.assertLogs("app.turn_runner", level="INFO") as cm:
             runner.run(
                 session_key="default:main",
                 user_text="hi",

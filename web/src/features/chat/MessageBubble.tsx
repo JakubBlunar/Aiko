@@ -229,7 +229,7 @@ function MessageBubbleImpl({
   // Mark-as-moment is available on any persisted user/assistant row
   // (system messages excluded above). Streaming rows don't have a
   // backendId yet so the button stays hidden until the turn lands.
-  const canMark = !streaming && backendId != null;
+  const canMark = !streaming && backendId != null && !!liveContent;
   // K32: reactions are only meaningful on persisted assistant
   // bubbles (the persistence column is on ``messages.reactions``).
   const canReact = !isUser && !streaming && backendId != null;
@@ -266,6 +266,10 @@ function MessageBubbleImpl({
           ? isUser
             ? liveContent
             : <span ref={replyText}>{renderMessageContent(liveContent)}</span>
+          : gestureKinds.length
+            ? <span role="status" className="italic text-pink-100">
+                {normalizeGesture(gestureKinds[0]).label}
+              </span>
           : streaming || failure
             ? ""
             : "(empty)"}
@@ -351,7 +355,7 @@ function MessageBubbleImpl({
           </div>
         ) : null}
       </div>
-      {gestureKinds.length > 0 ? (
+      {gestureKinds.length > 0 && liveContent ? (
         <div className="flex flex-wrap items-center gap-1 self-start">
           {gestureKinds.map((g, idx) => {
             const meta = normalizeGesture(g);

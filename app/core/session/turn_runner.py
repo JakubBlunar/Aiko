@@ -66,6 +66,7 @@ from app.core.services.response_text_service import (
     safe_visible_prefix,
     split_text_with_stage_directions,
     strip_all_meta_tags,
+    touch_command,
 )
 from app.core.session.session_text_utils import (
     drain_tts_stream_chunks,
@@ -226,7 +227,7 @@ MotionCallback = Callable[[str], None]
 # threads this to ``avatar_mixin._emit_avatar_touch`` which (on
 # dispatch) broadcasts an ``avatar_touch`` WS event AND records the
 # gesture descriptor on the assistant message row's ``gestures`` column.
-TouchCallback = Callable[[str, str, str], None]
+TouchCallback = Callable[[str, str, str], object]
 
 StopPredicate = Callable[[], bool]
 
@@ -940,7 +941,10 @@ class TurnRunner:
         # Skipped when the tool pass already announced a slow lookup: she
         # has just said "hang on, let me check", and a "Hmm," on top of it
         # sounds like two false starts rather than one held beat.
-        if not decision_reply and not self._spoke_slow_tool_notice:
+        from app.core.touch.conversation_gestures import expression_prompt, wants_wordless
+
+        if (not decision_reply and not self._spoke_slow_tool_notice
+                and not wants_wordless(cleaned_user)):
             self._filler.arm(
                 on_tts_chunk,
                 carry_over_reaction=self._last_reaction,
@@ -1022,8 +1026,10 @@ class TurnRunner:
             elif decision_reply or assessment:
                 stream = (decision_reply or assessment,)
             else:
+                reply_messages = (expression_prompt(messages, cleaned_user)
+                                  if on_touch is not None and not tool_calls else messages)
                 stream = self._ollama.chat_stream(
-                    messages,
+                    reply_messages,
                     options={
                         "temperature": self._temperature,
                         "num_predict": self._max_tokens,
@@ -1209,6 +1215,7 @@ class TurnRunner:
             _TOUCH_TAG_PATTERN,
         )
 
+        quiet_gesture = None
         if outcome.learning_eligible:
             if on_overlay is not None:
                 for match in _OVERLAY_TAG_PATTERN.finditer(full_raw):
@@ -1228,6 +1235,12 @@ class TurnRunner:
                         on_motion(match.group(1).strip().lower())
                     except Exception:
                         log.debug("on_motion raised", exc_info=True)
+        # A nonverbal reply must be a complete, standalone action. A partial
+        # tag, another control (including sleep), or a failed stream is not one.
+        _, _, action_body = parse_reaction_stack_at_start(full_raw)
+        quiet = (outcome.status == "empty" and not allow_empty_user and not tool_calls
+                 and _TOUCH_TAG_PATTERN.fullmatch(action_body.strip()) is not None)
+        if quiet or outcome.learning_eligible:
             if on_touch is not None:
                 from app.core.touch.conversation_gestures import (
                     asks_about_gesture, requests_physical_space,
@@ -1239,8 +1252,7 @@ class TurnRunner:
                 ):
                     from app.core.touch.gesture_preferences import blocks_action, waiting_kinds
 
-                    kind = match.group(1).strip().lower()
-                    label = (match.group(3) or "").strip()
+                    action = touch_command(match)
                     try:
                         blocked = set(telemetry.waiting_gestures)
                         # Another window may have set a boundary during generation.
@@ -1248,10 +1260,38 @@ class TurnRunner:
                             blocked.update(waiting_kinds(
                                 self._db, session_key, "", after_id=outcome.user_message_id,
                             ))
-                        if not blocks_action(blocked, kind, label):
-                            on_touch(kind, (match.group(2) or "").strip(), label)
+                        if not blocks_action(blocked, action.kind, action.label):
+                            report = on_touch(action.kind, action.emoji, action.label)
+                            if quiet and getattr(report, "dispatched", False) is True:
+                                gesture = report.gesture
+                                quiet_gesture = dict(kind=gesture.kind, label=gesture.label,
+                                                     emoji=gesture.emoji)
+                                outcome.status = "gesture_only"
                     except Exception:
                         log.debug("touch dispatch failed", exc_info=True)
+        if quiet and quiet_gesture is None and not self._stop.is_set():
+            # A declined or unavailable channel cannot count as a reply.
+            # One words-only attempt, with no tool pass or side effects.
+            retry = [*messages, {"role": "user", "content": (
+                "The action was not delivered. Respect their boundaries. Reply briefly in "
+                "plain words only, without action tags or claims that you did it."
+            )}]
+            fallback = []
+            for delta in self._ollama.chat_stream(
+                retry, model=self._model, stop_event=self._stop, surface="turn_stream",
+                options={"num_ctx": self._context_window, "temperature": self._temperature,
+                         "num_predict": min(self._max_tokens, 128)
+                         if self._max_tokens > 0 else 128, "prompt_cache_key": session_key},
+            ):
+                if self._stop.is_set() or self._is_stop_requested(stop_requested):
+                    self._stop.set()
+                    break
+                fallback.append(delta)
+            aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+            last = self._ollama.last_usage
+            stream_usage = stream_usage.merge(last)
+            full_raw = "" if aborted else strip_all_meta_tags("".join(fallback)).strip()
+            outcome.finish(reason=last.done_reason, cancelled=aborted, has_answer=bool(full_raw))
         # Reconcile against the SAME normalization the streaming path used.
         # The streamed `visible` (and therefore `ui_sent_chars` /
         # `tts_appended_chars`) is derived from the reaction-parsed body,
@@ -1272,7 +1312,7 @@ class TurnRunner:
         # Final-flush: emit any tail that the streaming holdback was sitting on
         # (e.g. a "[[" that turned out NOT to be a tag) so the UI bubble lands
         # in the same state as the persisted message.
-        if on_token is not None and len(body_text) > ui_sent_chars:
+        if on_token is not None and len(body_text) > ui_sent_chars and body_text.strip():
             on_token(body_text[ui_sent_chars:])
             ui_sent_chars = len(body_text)
         if (
@@ -1356,7 +1396,14 @@ class TurnRunner:
                     log.debug("notify_compaction_soon failed", exc_info=True)
 
         assistant_message_id: int | None = None
-        if cleaned and outcome.learning_eligible:
+        if quiet_gesture is not None:
+            # Store the badge atomically. No invented dialogue, self-tags or
+            # assistant-text learning for an action with no speech.
+            assistant_message_id = self._db.add_message(
+                session_id=session_key, role="assistant", content="", outcome=outcome,
+                token_count=stream_usage.answer_tokens or 0, gesture_only=quiet_gesture,
+            )
+        elif cleaned and outcome.learning_eligible:
             assistant_message_id = self._db.add_message(
                 session_id=session_key,
                 role="assistant",

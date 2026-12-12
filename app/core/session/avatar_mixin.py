@@ -692,7 +692,7 @@ class AvatarMixin:
             self._avatar_touch_listeners.remove(cb)
 
     def _emit_avatar_touch(
-        self, kind: str, emoji: str = "", label: str = "",
+        self, kind: str, emoji: str = "", label: str = "", *, chat_session: str | None = None,
     ) -> Any:
         """Forward an LLM-driven ``[[touch:KIND]]`` to the renderer.
 
@@ -787,6 +787,9 @@ class AvatarMixin:
             "lean_amount": float(gesture.lean_amount),
             "overlays": list(gesture.overlays),
         }
+        if chat_session is not None:
+            # A turn-bound action can precede the first token or replace it.
+            payload["session"] = chat_session
         for cb in list(self._avatar_touch_listeners):
             try:
                 cb(dict(payload))

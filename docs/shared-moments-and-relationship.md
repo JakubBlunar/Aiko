@@ -15,6 +15,23 @@ If the model writes a built-in gesture kind as a tag with a label, such as
 `[[hug:you're right here]]`, chat and speech discard that markup. Only the
 documented `[[touch:…]]` form can produce a gesture receipt.
 
+An action can be the whole answer. Aiko can invent a short movement in
+`[[touch:act::raised an imaginary curtain]]` or `[[touch:raised an imaginary curtain]]`.
+Named shortcuts and custom kinds with optional emoji and label still work.
+The label supplies the detail. Custom gestures use the rig's generic lean.
+On an explicit request for silence the reply prompt offers that format and
+the slow-response filler stays off. Aiko can choose it spontaneously too.
+
+In ordinary typed and voice chat a complete standalone touch, optionally
+after a reaction, needs a successful dispatch before it counts. A
+`gesture_only` outcome saves an empty text body and the descriptor together.
+It skips spoken-text learning. The session-scoped avatar event can open a
+draft even before any tokens. The normal completion event supplies the
+message ID for reactions. Reload shows the action in place of text.
+A blocked standalone gesture gets one brief words-only fallback attempt.
+Incomplete output, tool turns and autonomous main wakes do not use this
+shortcut. Dispatch is evidence of a backend action, not proof someone saw it.
+
 A direct request for physical space applies immediately to the touch channel.
 When someone asks who gave or imagined a gesture, the reply can identify the
 participants without replaying it on the avatar. The next turn can see the

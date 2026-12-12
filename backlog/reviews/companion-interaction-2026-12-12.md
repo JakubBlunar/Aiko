@@ -1,7 +1,7 @@
 # What Aiko can learn from taking part
 
 12 December 2026 · Source review at `bc49d560`, with a follow-up on reactions,
-gesture selection and meta-concepts. All thirteen proposals are open.
+gesture selection and meta-concepts. The linked backlog entries track current status.
 Examples below are fictional. No live chat,
 learned concepts, avatar assets or runtime settings were changed.
 

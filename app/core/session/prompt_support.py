@@ -563,36 +563,19 @@ def build_learned_style_addendum(user_display_name: str = "the user") -> str:
         "stand."
     )
 
-# K31 / B7 soft physicality: ``[[touch:KIND]]`` tag family. Folded
-# into the system prompt unconditionally (the persona block teaches the
-# "use sparingly + reaches earned" posture). Eight curated kinds,
-# ordered from casual to intimate so the LLM reads them as a ladder.
-# B7 opened the vocabulary: Aiko may coin a fresh kind for a beat the
-# built-ins don't cover, optionally supplying an emoji + a short badge
-# phrase. There is no backend gate any more — every emitted tag fires,
-# so the only pacing is the "at most once a turn" discipline below.
-# Kept short and grammar-shaped so the budget cost is ~90 tokens.
+# Keep the grammar stable. Concrete custom examples tended to recur verbatim.
 _TOUCH_GRAMMAR_ADDENDUM = (
-    "Soft-physicality grammar (reach toward the user with a small "
-    "real gesture, ONLY when the moment earns it):\n"
-    "- [[touch:wave]] — quick hi/bye wave (greeting, casual hello)\n"
-    "- [[touch:poke]] — playful poke (tease, gentle nudge)\n"
-    "- [[touch:boop]] — light boop on the nose (silly affection)\n"
-    "- [[touch:nudge]] — gentle nudge (encouragement, small prod)\n"
-    "- [[touch:high_five]] — high-five (celebrating a win together)\n"
-    "- [[touch:hug]] — give them a hug (warmth, comfort, real hello/bye)\n"
-    "- [[touch:head_pat]] — pat their head (reassurance, tender care)\n"
-    "- [[touch:cuddle]] — snuggle up (deepest comfort; rare, earned)\n"
-    "If none of these fits, invent your own kind with an optional emoji "
-    "and a short phrase: [[touch:fist_bump:🤜:bumped your fist]] (emoji "
-    "and phrase are both optional — [[touch:fist_bump]] also works). "
-    "Keep the kind a single lowercase word_with_underscores and the "
-    "phrase a few words.\n"
-    "Drop the tag at a clause boundary; the badge appears on your "
-    "bubble and the avatar leans in. Never speak the word "
-    "\"[[touch:...]]\" aloud. Touches land best at most once a "
-    "turn — multiple in a single reply read as forced.\n"
-    "\n"
+    "Soft-physicality grammar (optional, at most one action):\n"
+    "Your words are spoken aloud. Put physical expression in a silent badge instead "
+    "of narrating your movements. You can invent ANY gesture that suits you right now. "
+    "Write [[touch:act::brief action]] with your own free text completing 'Aiko ...' "
+    "(start with a verb, 3-8 words). You can mime, pose, play along, or reach out. "
+    "Choose your own actions only. Respect their space. Keep the focus on your "
+    "own movements rather than doing anything to the other person.\n"
+    "When playing along, invent a movement specific to the scene. It can accompany "
+    "words or be your entire reply (one tag then stop). Keep ordinary updates, "
+    "explanations and descriptions of fictional actions in words alone. Let a gesture "
+    "finish when acknowledged. An action badge can't perform tasks or change the room.\n\n"
 )
 
 # Alexia bundle: short English label table for overlay capabilities.

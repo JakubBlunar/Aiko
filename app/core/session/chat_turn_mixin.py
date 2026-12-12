@@ -300,7 +300,9 @@ class ChatTurnMixin:
                     on_overlay=self._emit_avatar_overlay,
                     on_outfit=self._emit_avatar_outfit,
                     on_motion=self._emit_avatar_motion,
-                    on_touch=self._emit_avatar_touch,
+                    on_touch=lambda kind, emoji, label: self._emit_avatar_touch(
+                        kind, emoji, label, chat_session=public_session_key,
+                    ),
                     stop_requested=stop_requested,
                     resume_user_message_id=user_message_id,
                 )
@@ -309,6 +311,9 @@ class ChatTurnMixin:
             raise
         else:
             status = getattr(getattr(result, "outcome", None), "status", None)
+            if status == "gesture_only":
+                # Committed atomically by TurnRunner without assistant prose.
+                self._current_turn_gestures.clear()
             if status != "cancelled":
                 failed = status in {"error", "transport_error", "provider_error",
                                     "provider_blocked", "empty"}
