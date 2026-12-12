@@ -454,7 +454,7 @@ tracks startup and embedding measurements.
 - [K117](patterns.md#k117-let-what-matters-to-aiko-shape-how-a-moment-feels) — **replay only**.
   The narrower reading noticed a shared draft but kept interpreting ordinary goodbyes. It tied concepts alone on held-out replies.
 
-- [K118](patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) — **open**. Find the right starting point when sharing her work.
+- [K118](patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) — **implemented pilot**. Ground a requested draft update in what the listener picked up.
 - [K119](patterns.md#k119-think-inside-a-comparison-for-a-little-while) — **implemented pilot**. Use a temporary mapping, including an explicit correction.
 - [K120](patterns.md#k120-leave-the-other-person-a-good-part-to-play) — **implemented pilot**. Leave the partner a turn in explicit improvisation.
 - [K121](patterns.md#k121-know-which-reply-drew-a-reaction) — **open**. Connect existing reactions to the right reply in chat and in humor learning.

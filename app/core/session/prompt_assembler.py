@@ -3943,7 +3943,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                         session_key, current_user_message_id)
             practical_kind = "shared_influence"
         if not practical.guidance:
-            practical = practice_answer(user_text, self._writing_items_provider)
+            practical = practice_answer(user_text, self._writing_items_provider,
+                                        history=history_msgs)
             practical_kind = "writing_practice"
         if not practical.guidance:
             practical = check_taste(user_text, previous_user, self._db, self._continuity_owner,

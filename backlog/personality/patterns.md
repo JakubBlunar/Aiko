@@ -899,7 +899,16 @@ Ordinary-use review and foreground latency are later gates for enabling it.
 
 ## K118. Pick up her own story where the listener left it
 
-**Open.** Aiko told you the paper boat kept capsizing. While you were away
+**Implemented pilot, 12 December 2026.**
+
+Run `python -m scripts.choice_chat_replay --dated-cases draft_update_cases K118 --seed 71`.
+Six checked answers with fictional revisions shortened only the acknowledged
+passage. The Qwen 3.5 9B pivot answered the missing keys instead. Tests
+also reject duplicate titles and a different author's revision. This first
+pilot covers invited updates in the same chat. Unsolicited sharing, longer
+works and paraphrased reactions remain open.
+
+Aiko told you the paper boat kept capsizing. While you were away
 she shortened the mast and tried it again. “It stayed up this time!” works
 if you were following along. Someone who only heard about a sheet of paper
 needs a little more. If you ask for the whole story, she can tell it.

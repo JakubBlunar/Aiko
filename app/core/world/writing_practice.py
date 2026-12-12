@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.world.draft_passage import passage_answer
+from app.core.world.draft_update import draft_update
 
 
 AIM = "end_on_an_image"
@@ -196,12 +197,15 @@ def _review(works, aim):
     return " ".join(parts)
 
 
-def practice_answer(text, provider):
+def practice_answer(text, provider, *, history=()):
     if not provider:
         return PracticalAnswer()
     passage = passage_answer(text, lambda: (verified_revisions(item) for item in provider()))
     if passage.guidance:
         return passage
+    update = draft_update(text, lambda: (verified_revisions(item) for item in provider()), history)
+    if update.guidance:
+        return update
     review = _REVIEW.search(text)
     if not (review or _WRITE.search(text)):
         return PracticalAnswer()

@@ -199,13 +199,15 @@ def main():
             cases = {key: [(q, expected)] for key, (_, q, expected) in choices.items()} or CASES
             histories = {}
             dated = {}
+            writing_items = None
             if args.dated_cases:
                 module, name = args.dated_cases
                 if not module.isidentifier() or not name.isidentifier():
                     parser.error("Use a module under scripts and its fixture name")
                 cases = {}
-                for label, rows, question, expected in getattr(import_module("scripts." + module),
-                                                               name):
+                fixtures = import_module("scripts." + module)
+                writing_items = getattr(fixtures, "replay_writing_items", None)
+                for label, rows, question, expected in getattr(fixtures, name):
                     dated[label] = rows
                     cases[label] = [(question, expected)]
             if args.cognition:
@@ -248,6 +250,8 @@ def main():
                                                 else "default")
                     if args.tradeoffs or args.cognition or dated:
                         assembler.set_user_display_name_provider(lambda: "Mira")
+                    if writing_items:
+                        assembler.set_inner_life_providers(writing_items=writing_items)
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,
                                         filler_enabled=False)

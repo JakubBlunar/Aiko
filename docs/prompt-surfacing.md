@@ -273,6 +273,13 @@ priority question can use a checked answer. A request to play inside the
 image can use the opinion reader. These readings bypass real tools. Marked
 figurative evidence alone does not establish literal memory or shorthand.
 
+When asked how a named short work is coming along, the
+[draft update reader](../app/core/world/draft_update.py) checks verified
+revisions against up to 16 messages in this chat. A named passage followed
+by a specific response can support skipping a shared opening. Otherwise
+Aiko includes the setup. A request for the entire work includes it too.
+This path covers intact drafts up to 580 characters.
+
 For a story about people who received different information, the situation
 observer can keep up to four user-message IDs in its existing social frame.
 On a relevant follow-up the provider reads those messages in order. A telling
