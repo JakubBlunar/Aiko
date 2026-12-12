@@ -1,6 +1,7 @@
 """Ordinary chat with a missing decision premise, its answer, and matched controls."""
 import argparse
 from contextlib import closing, nullcontext
+from importlib import import_module
 from pathlib import Path
 import json
 import os
@@ -142,6 +143,8 @@ def main():
     group.add_argument("--counts", action="store_true", help="Check if an exact count matters")
     group.add_argument("--tradeoffs", action="store_true", help="Check thinking aloud")
     group.add_argument("--cognition", choices=followups, help="Run an open backlog item's cases")
+    group.add_argument("--dated-cases", nargs=2, metavar=("MODULE", "CASES"),
+                       help="Replay dated, speaker-labelled histories from a scripts fixture")
     parser.add_argument("--baseline", action="store_true", help="Disable the trade-off guidance")
     parser.add_argument("--show-reading", action="store_true",
                         help="Also print the model's private reading of fictional evidence")
@@ -195,6 +198,16 @@ def main():
                 choices = DECISIONS
             cases = {key: [(q, expected)] for key, (_, q, expected) in choices.items()} or CASES
             histories = {}
+            dated = {}
+            if args.dated_cases:
+                module, name = args.dated_cases
+                if not module.isidentifier() or not name.isidentifier():
+                    parser.error("Use a module under scripts and its fixture name")
+                cases = {}
+                for label, rows, question, expected in getattr(import_module("scripts." + module),
+                                                               name):
+                    dated[label] = rows
+                    cases[label] = [(question, expected)]
             if args.cognition:
                 cases = {}
                 for key, history, question, expected in followups[args.cognition]:
@@ -205,9 +218,18 @@ def main():
                 cases["crossing_no"].append(("No.", "digital, no need to ask the exact count"))
                 cases["other_unit"].append(("Ten guests.", "print, ten included"))
                 cases["undecided"].append(("I don't know yet.", "explain both branches and stop"))
-            for case, turns in cases.items():
-                db = ChatDatabase(Path(tmp) / f"{case}.db")
+            for index, (case, turns) in enumerate(cases.items()):
+                db = ChatDatabase(Path(tmp) / f"case-{index}.db")
                 with closing(db._get_conn()):
+                    for day, role, content in dated.get(case, ()):
+                        stamp = moment.replace(day=day, hour=9)
+                        if stamp >= moment:
+                            raise ValueError("A historical remark must precede the replay turn")
+                        mid = db.add_message(f"replay:day-{day}", role, content)
+                        db._get_conn().execute("UPDATE messages SET created_at=? WHERE id=?",
+                                               (stamp.isoformat(), mid))
+                    if dated:
+                        db._get_conn().commit()
                     for prior in histories.get(case, ()):
                         db.add_message("replay:choice", "user", prior)
                         db.add_message("replay:choice", "assistant", "Go on.")
@@ -219,9 +241,9 @@ def main():
                             db.add_message("replay:choice", "assistant",
                                            "What's on your mind about it?")
                     assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0,
-                                                continuity_owner="replay" if args.cognition
+                                                continuity_owner="replay" if args.cognition or dated
                                                 else "default")
-                    if args.tradeoffs or args.cognition:
+                    if args.tradeoffs or args.cognition or dated:
                         assembler.set_user_display_name_provider(lambda: "Mira")
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,

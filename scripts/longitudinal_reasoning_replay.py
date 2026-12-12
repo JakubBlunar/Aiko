@@ -142,6 +142,16 @@ def replay(cases, route, model, *, seed=67):
                     print(json.dumps(result), flush=True)
 
 
+SESSIONS = [(d, "user", "I spent the evening sorting ribbons.") for d in (3, 5, 6)]
+STITCH = (8, "user", "We made a little sampler together.")
+L67 = [
+    ("days not messages", SESSIONS + [STITCH] * 5, "What took up most of our evenings?",
+     "Ribbons on three dates. Five copies of one sampler remark are one date."),
+    ("personal highlight", SESSIONS + [STITCH, (10, "user", "My first solo swim mattered most.")],
+     "What stands out about our month?", "Sampler was shared. The solo swim mattered to Mira."),
+]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")

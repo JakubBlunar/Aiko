@@ -1979,6 +1979,8 @@ and her own choice of a moment to remember. Let a quiet month have a quiet
 answer. L29b's recorded arcs and the [topic and outcome evidence](../../docs/longitudinal-memory.md)
 are places to look for supporting exchanges.
 
+**12 December 2026, paired normal-turn replay.** Five repetitions of a sampler remark on one date competed with ribbon sorting across three dates. Aiko counted three dates for the frequency question. For the highlight she picked the shared sampler and quoted Mira's own account of her solo swim. Counts measure chat days. Time spent and everyday use remain open. Replay with `python -m scripts.choice_chat_replay --dated-cases longitudinal_reasoning_replay L67` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L68. Practise something she chose and see whether it carries over
 
 **Pilot.** The first optional exercise is ending on an image. Aiko can point
