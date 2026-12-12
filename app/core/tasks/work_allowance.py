@@ -1,4 +1,12 @@
-"""Allowance available on explicit continuation of a budget-paused job."""
+"""Runtime limits for continuing paused work."""
+
+import time
+
+
+def work_expired(state):
+    deadline = state.get("expires_at")
+    return isinstance(deadline, (float, int)) and time.time() > deadline
+
 
 _EXTENSIONS = {
     "iterations": (16, 128),

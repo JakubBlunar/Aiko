@@ -274,6 +274,9 @@ goal, constraints and guidance forward. Repeat clicks on the original open the
 same new attempt. A write, a submission, or an operation with unknown effects
 calls for checking the other system. Cancelling asks for confirmation because a
 dispatched step can already have reached it.
+Paused jobs show their original expiry in local time. At expiry you can close the
+job, or start a fresh attempt if its operation history allows it. Starting fresh
+closes the expired job first. Neither action runs the expired step.
 History always includes active roots, even when newer completed jobs fill a page.
 A running job or step shows its last heartbeat when it exceeds the configured stall
 threshold. A job waiting for a skill names it and offers Resume once it is available.

@@ -785,6 +785,8 @@ export interface TaskSnapshot {
 }
 
 export interface WorkState {
+  expires_at?: number;
+  expired?: boolean;
   contract: { objective: string; criteria: string[]; constraints: string[] };
   profile: string;
   plan: string[];

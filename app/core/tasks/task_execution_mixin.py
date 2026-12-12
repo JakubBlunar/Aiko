@@ -21,7 +21,7 @@ from app.core.tasks.task_handler import (
     TaskState,
 )
 from app.core.tasks.task_store import TaskRow
-from app.core.tasks.work_allowance import continuation_allowance
+from app.core.tasks.work_allowance import continuation_allowance, work_expired
 from app.core.tasks.work_outcome import task_outcome
 
 log = logging.getLogger("app.task_orchestrator")
@@ -61,6 +61,8 @@ def task_snapshot(row: TaskRow) -> dict[str, Any]:
     parent/child trees, and surface stalled rows.
     """
     extension = {}
+    if row.status == "paused" and row.state.get("expires_at") is not None:
+        extension.update(expires_at=row.state["expires_at"], expired=work_expired(row.state))
     if row.status == "paused" and row.phase == "budget_exhausted":
         extension["continuation_allowance"] = continuation_allowance(row.state)
     return {

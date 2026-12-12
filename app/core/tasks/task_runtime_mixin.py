@@ -8,7 +8,7 @@ import threading
 from typing import Any
 
 from app.core.tasks.task_execution_mixin import _ActiveTask, task_snapshot
-from app.core.tasks.work_allowance import continuation_allowance
+from app.core.tasks.work_allowance import continuation_allowance, work_expired
 
 log = logging.getLogger("app.tasks.runtime")
 
@@ -27,6 +27,8 @@ class TaskRuntimeMixin:
             existing = self._store.retry_for(task_id, user_id)
             if existing is not None:
                 return existing
+            if row.status == "paused" and not self.resume_work(task_id, confirm_expiry=True):
+                return None
             args = deepcopy(row.args)
             args["user_id"] = user_id
             args["retry_guidance"] = deepcopy(row.state.get("guidance") or [])
@@ -129,7 +131,9 @@ class TaskRuntimeMixin:
             return row.handler_name
         return handler.missing_pending_skill(row.state)
 
-    def resume_work(self, task_id: int, *, automatic: bool = False) -> bool:
+    def resume_work(
+        self, task_id: int, *, automatic: bool = False, confirm_expiry: bool | None = None
+    ) -> bool:
         with self._lock:
             row = self._store.get(task_id)
             if row is None or row.status != "paused" or row.state.get("harness_version") != 1:
@@ -141,11 +145,14 @@ class TaskRuntimeMixin:
             handler = self.handler_for(row.handler_name)
             if handler is None or (automatic and not handler.ready_to_resume(row.state)):
                 return False
-            if not automatic and self.missing_work_capability(row):
+            expired = work_expired(row.state)
+            if confirm_expiry is not None and expired != confirm_expiry:
+                return False
+            if not expired and not automatic and self.missing_work_capability(row):
                 return False
             state = deepcopy(row.state)
             state["active_seconds"] += state.pop("active_reserved", 0)
-            if row.phase == "budget_exhausted":
+            if row.phase == "budget_exhausted" and not expired:
                 extra = continuation_allowance(state)
                 if extra is None:
                     return False
@@ -165,6 +172,9 @@ class TaskRuntimeMixin:
                 state=state,
             )
             self._active[task_id] = active
+            if expired:
+                handler.finish_expired(task_id, state, self._make_emit_for(task_id))
+                return self._store.get(task_id).status == "done"
             active.future = self._submit_invocation(
                 task_id,
                 lambda: handler.resume(state, self._make_emit_for(task_id)),

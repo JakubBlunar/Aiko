@@ -178,27 +178,33 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
           {task.work && <span className="text-ink-100/60">{task.work.profile}</span>}</div>
         <h3 className="break-words text-sm font-medium">{task.work?.contract.objective || task.title}</h3>
         {task.last_message && <p className="text-xs text-ink-100/60">{task.last_message}</p>}
-        <WorkProgress task={task} />
+        {task.status === "paused" && task.work?.expires_at != null && <p className="text-xs text-ink-100/70">
+          {task.work.expired ? "This job expired " : "This job expires "}<time dateTime={new Date(task.work.expires_at * 1000).toISOString()}>
+            {new Date(task.work.expires_at * 1000).toLocaleString()}</time>.
+          {task.work.expired && " Its next step is to close."}
+        </p>}
+        {!task.work?.expired && <WorkProgress task={task} />}
         {task.retry_state === "possible_write" && <p className="text-xs text-amber-200">An operation may already have reached the other system. Check its result before acting again.</p>}
         {task.retry_state === "available" && <button type="button" disabled={work.busy}
           onClick={() => void work.act(async () => { const fresh = await api.retryWork(task.id); select(fresh.task_id); })}
-          className="rounded border border-white/20 px-3 py-1 text-xs">Try again</button>}
+          className="rounded border border-white/20 px-3 py-1 text-xs">{task.work?.expired ? "Start a fresh job from this goal" : "Try again"}</button>}
         {!finished && task.work && <WorkAllowance work={task.work} />}
         {task.work?.plan?.length ? <details><summary className="cursor-pointer text-xs text-ink-100/70">Plan · {task.work.plan.length} steps</summary>
           <ol className="mt-2 max-h-36 list-decimal space-y-1 overflow-y-auto pl-5 text-xs">{task.work.plan.map((item, i) => <li key={i}>{item}</li>)}</ol>
         </details> : null}
         {!finished && <div className="flex flex-wrap gap-2">
-          {task.work && !task.missing_capability && (task.status === "paused" ? <button type="button"
+          {task.work?.expired && <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.controlWork(task.id, "close_expired"))} className="rounded border border-white/20 px-3 py-1 text-xs">Close expired job</button>}
+          {task.work && !task.work.expired && !task.missing_capability && (task.status === "paused" ? <button type="button"
             disabled={work.busy || (task.phase === "budget_exhausted" && task.work.continuation_allowance === null)}
             onClick={() => void work.act(() => api.controlWork(task.id, "resume"))}
             className="rounded border border-white/20 px-3 py-1 text-xs disabled:opacity-50">{task.phase === "budget_exhausted" ? continueLabel(task.work.continuation_allowance) : "Resume"}</button>
             : task.status === "running" && <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.controlWork(task.id, "pause"))}
               className="rounded border border-white/20 px-3 py-1 text-xs">Pause</button>)}
-          {cancelTarget === task.id ? <div className="space-y-2 text-xs">
+          {!task.work?.expired && (cancelTarget === task.id ? <div className="space-y-2 text-xs">
             <p>The current step may already have reached the other system. Cancel the remaining work?</p>
             <button type="button" disabled={work.busy} onClick={() => setCancelTarget(null)} className="mr-3 underline">Keep working</button>
             <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.cancelTask(task.id))} className="underline">Confirm cancellation</button>
-          </div> : <button type="button" disabled={work.busy} onClick={() => setCancelTarget(task.id)} className="rounded border border-white/20 px-3 py-1 text-xs">Cancel work</button>}
+          </div> : <button type="button" disabled={work.busy} onClick={() => setCancelTarget(task.id)} className="rounded border border-white/20 px-3 py-1 text-xs">Cancel work</button>)}
         </div>}
 
       </section>

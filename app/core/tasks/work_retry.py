@@ -1,5 +1,6 @@
 """Describe when a saved workflow can safely be started again as a new root."""
 
+from app.core.tasks.work_allowance import work_expired
 from app.core.tasks.work_outcome import task_outcome
 
 
@@ -10,7 +11,8 @@ def retry_state(row, children):
     if (outcome in {"uncertain", "submitted"} or (row.result or {}).get("outcome") == "submitted"
             or (row.state or {}).get("uncertain_effect")):
         return "possible_write"
-    if outcome not in {"partial", "blocked", "failed"}:
+    expired_pause = row.status == "paused" and work_expired(row.state)
+    if not expired_pause and outcome not in {"partial", "blocked", "failed"}:
         return None
     state = row.state or {}
     if state.get("harness_version") != 1 or not (row.args or {}).get("goal"):

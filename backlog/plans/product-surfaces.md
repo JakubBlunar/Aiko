@@ -1045,7 +1045,7 @@ stall setting.
 
 ## WK7. Show the expiry before Resume closes the job
 
-**Status: Open.**
+**Closed December 12, 2026.** Paused work shows its deadline. Expired work can be closed explicitly or safely restarted through the fresh-attempt path.
 
 **What exists.** A job stores `expires_at` seven days from start. That
 field is not in the work snapshot the UI sees. A manual pause is not

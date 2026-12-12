@@ -238,10 +238,10 @@ def register_work_routes(app, session) -> None:
             raise HTTPException(503, "Work is unavailable")
         if action == "pause":
             changed = orchestrator.pause_work(task_id)
-        elif action == "resume":
-            changed = orchestrator.resume_work(task_id)
+        elif action in {"resume", "close_expired"}:
+            changed = orchestrator.resume_work(task_id, confirm_expiry=action == "close_expired")
         else:
-            raise HTTPException(400, "Action must be pause or resume")
+            raise HTTPException(400, "Choose pause, resume, or close_expired")
         if not changed:
             raise HTTPException(409, "Work cannot make that transition; refresh its current state")
         return {"task": task_snapshot(orchestrator.get(task_id))}

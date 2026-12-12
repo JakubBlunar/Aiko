@@ -13,6 +13,7 @@ import threading
 import time
 
 from app.llm.call_scope import CallScope, call_scope, LlmCallCancelled, LlmCallDeferred
+from app.core.tasks.work_allowance import work_expired
 from app.core.tasks.workflow.context_budget import TaskContextOverflow
 from app.core.infra import timephrase
 from app.core.tasks.task_handler import TaskCompleted, TaskFailed, TaskInputNeeded, TaskProgress
@@ -166,8 +167,11 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
             return skill
         return None
 
+    def finish_expired(self, task_id, state, emit):
+        self._finish_work(task_id, state, emit, "partial", "This work expired while waiting.")
+
     def ready_to_resume(self, state: dict) -> bool:
-        if time.time() > state.get("expires_at", 0):
+        if work_expired(state):
             return True
         if state.get("wake_at", 0) > time.time():
             return False
@@ -390,10 +394,8 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
     def _harness_slice(self, task_id: int, state: dict, emit) -> None:
         try:
             while self._running(task_id, state):
-                if time.time() > state["expires_at"]:
-                    self._finish_work(
-                        task_id, state, emit, "partial", "This work expired while waiting."
-                    )
+                if work_expired(state):
+                    self.finish_expired(task_id, state, emit)
                     return
                 if state.get("review_request"):
                     if not self._review_work(task_id, state, emit):
