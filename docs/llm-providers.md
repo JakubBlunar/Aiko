@@ -28,6 +28,12 @@ structured planning, evidence review and report calls. An empty value uses
 zero. An individual operation can specify its own temperature. The two local
 roles can share a GPU gate and use different sampling settings.
 
+Settings → Routes → Test sends a short prompt to the selected model. For
+Ollama, the test passes an explicit route context window to the loader. A
+successful reply confirms the short test worked. The route shows suggested
+changes for authentication, connectivity, quota, model, memory and context
+errors, with provider details available below.
+
 ## Curated presets
 
 | Preset | Provider | Endpoint | Recommended models | Free tier |

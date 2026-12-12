@@ -63,6 +63,18 @@ function draftsEqual(a: RouteDraft, b: LlmRoute): boolean {
   );
 }
 
+const probeGuidance: Record<string, string> = {
+  unauthorized: "Check the provider API key and its permission to use this model.",
+  not_found_model: "Check the model ID and that the model is available at this provider.",
+  rate_limited: "Check the provider quota or wait before testing again.",
+  timeout: "The test timed out. Check whether the provider is running or still loading the model.",
+  network: "Check the provider URL and that this computer can reach it.",
+  out_of_memory: "Model loading ran out of memory. Lower Context window or choose a smaller model.",
+  context_length: "Check Context window against the model’s supported length and token budget.",
+  bad_response: "Check the provider API type and model ID.",
+  request_failed: "Check the connection to Aiko and try the test again.",
+};
+
 function formatRoleLabel(role: string): string {
   // ``main_chat`` -> "Main chat"; future ``heavy_workers`` ->
   // "Heavy workers". Tabular case so the table reads cleanly without
@@ -398,6 +410,7 @@ export function LlmRoutesSection() {
                     min={0}
                     max={1_048_576}
                     step={1024}
+                    aria-describedby={`context-help-${role}`}
                     value={draft.context_window ?? 0}
                     onChange={(e) => {
                       const raw = Number.parseInt(e.target.value, 10);
@@ -410,6 +423,9 @@ export function LlmRoutesSection() {
                     placeholder="0 (auto)"
                     className="mt-1 w-28 rounded-md border border-white/10 bg-black/40 px-2 py-1 text-sm text-ink-100"
                   />
+                  <span id={`context-help-${role}`} className="mt-1 block max-w-56 text-[11px] text-ink-100/60">
+                    0 uses the model's advertised size when available. A large local window can exceed memory.
+                  </span>
                 </label>
                 <label className="block">
                   <span className="block text-[11px] text-ink-100/60">
@@ -516,18 +532,20 @@ export function LlmRoutesSection() {
                   <p className="mt-2 text-xs text-emerald-400">
                     ✓ Connected in {testResult.latency_ms ?? 0} ms ·{" "}
                     {testResult.completion_tokens ?? 0} token
-                    {testResult.completion_tokens === 1 ? "" : "s"} used
+                    {testResult.completion_tokens === 1 ? "" : "s"} used on a short test prompt.
                   </p>
                 ) : (
                   <div
                     role="alert"
                     className="mt-2 rounded-md border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
                   >
-                    <span className="font-semibold uppercase">
-                      {testResult.error_code ?? "error"}:
-                    </span>{" "}
-                    {testResult.error_message ||
-                      "Provider rejected the request."}
+                    {probeGuidance[testResult.error_code ?? ""] ?? "Check the provider details and route settings."}
+                    {testResult.error_message && (
+                      <details className="mt-1">
+                        <summary>Provider details</summary>
+                        <p className="break-words">{testResult.error_message}</p>
+                      </details>
+                    )}
                   </div>
                 )
               ) : null}

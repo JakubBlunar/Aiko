@@ -56,49 +56,7 @@ log = logging.getLogger("app.web.server")
 live_log = logging.getLogger("app.live")
 
 
-def _classify_test_error(exc: BaseException) -> tuple[str, str]:
-    """Map an exception from the ``test-connection`` probe to a UI code.
 
-    The UI uses ``error_code`` to pick a leading label ("Unauthorized:",
-    "Model not found:", ...) and ``error_message`` for the
-    provider-verbatim body. Both are bounded to ~500 chars so a
-    runaway provider response can't bloat the JSON payload.
-    """
-    import requests as _requests
-
-    raw = str(exc)
-    text = raw.lower()
-    if isinstance(exc, _requests.exceptions.Timeout):
-        return "timeout", "Request timed out."
-    if isinstance(exc, _requests.exceptions.ConnectionError):
-        return "network", f"Cannot reach the endpoint: {raw[:400]}"
-    if isinstance(exc, _requests.HTTPError):
-        status = (
-            exc.response.status_code if exc.response is not None else 0
-        )
-        if status in (401, 403):
-            return "unauthorized", _trim(raw, 500)
-        if status == 404:
-            return "not_found_model", _trim(raw, 500)
-        if status == 429:
-            return "rate_limited", _trim(raw, 500)
-    if "unauthor" in text or "invalid api key" in text or "api_key" in text:
-        return "unauthorized", _trim(raw, 500)
-    if "not found" in text or "model" in text and "404" in text:
-        return "not_found_model", _trim(raw, 500)
-    if "rate limit" in text or "quota" in text:
-        return "rate_limited", _trim(raw, 500)
-    if "timed out" in text or "timeout" in text:
-        return "timeout", _trim(raw, 500)
-    return "unknown", _trim(raw, 500)
-
-
-def _trim(text: str, limit: int) -> str:
-    if not text:
-        return ""
-    if len(text) <= limit:
-        return text
-    return text[: limit - 1] + "…"
 
 
 def _search_public_snapshot(search: Any) -> dict[str, Any]:

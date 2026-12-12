@@ -394,7 +394,7 @@ lines of worker knobs. This is not the feature-flag catalog in DT3.
 
 ## UX14. A failed model test should name the next step
 
-**Status: Open.**
+**Closed December 12, 2026.** Both probe paths classify provider errors. Routes explains automatic context, shows a targeted next step and identifies the short test on success.
 
 **What exists.** Routes can Test and Save. Test classifies auth, a missing
 model, rate limit, and timeout, then shows the code and the provider body.

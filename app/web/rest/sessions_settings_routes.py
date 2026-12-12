@@ -13,7 +13,8 @@ from app.core.infra.settings import _norm_api_style, _parse_grounding_line_mode
 from app.core.infra.settings import LlmProvider, persist_user_overrides
 from app.core.session.lifecycle_mixin import DisplayNameAlreadySet
 from app.llm.factory import build_probe_client
-from app.web.server import _classify_test_error, _search_public_snapshot
+from app.llm.probe_errors import classify_probe_error
+from app.web.server import _search_public_snapshot
 
 
 log = logging.getLogger("app.web.server")
@@ -1155,7 +1156,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             })
         except Exception as exc:
             latency_ms = int((_time.monotonic() - t0) * 1000.0)
-            error_code, error_message = _classify_test_error(exc)
+            error_code, error_message = classify_probe_error(exc)
             log.info(
                 "test-connection failed: provider=%s model=%s code=%s "
                 "elapsed_ms=%d msg=%s",

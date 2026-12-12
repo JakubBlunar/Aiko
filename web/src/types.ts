@@ -324,6 +324,8 @@ export interface LlmTestConnectionResult {
     | "rate_limited"
     | "network"
     | "timeout"
+    | "out_of_memory"
+    | "context_length"
     | "bad_response"
     | "unknown"
     | null;

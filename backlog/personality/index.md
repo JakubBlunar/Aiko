@@ -801,7 +801,7 @@ rig are not in this set. Start at
 - [UX11](../plans/product-surfaces.md#ux11) — **open**. Choose replace or keep when a document is uploaded again.
 - [UX12](../plans/product-surfaces.md#ux12) — **open**. Search the diary and stop recalling one entry.
 - [UX13](../plans/product-surfaces.md#ux13) — **open**. Find a setting, and turn memory back on from the screen that says it is off.
-- [UX14](../plans/product-surfaces.md#ux14) — **open**. A failed model test names the next step.
+- [UX14](../plans/product-surfaces.md#ux14) — **closed**. Both probe paths classify provider errors. Routes explains automatic context, shows a targeted next step and identifies the short test on success.
 
 ### Ownership and safety
 

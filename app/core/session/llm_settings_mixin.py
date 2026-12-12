@@ -37,6 +37,7 @@ from app.core.infra.settings import _norm_api_style
 from app.core.infra.settings import persist_user_overrides
 from app.core.infra import secret_store
 from app.llm.factory import build_probe_client
+from app.llm.probe_errors import classify_probe_error
 from app.llm.factory import resolve_provider_api_key
 from app.llm.lm_studio_lifecycle import LmStudioModelSpec
 import time
@@ -602,12 +603,15 @@ class LlmSettingsMixin:
             # Uncached on purpose: the drawer tests credentials the user
             # has not saved yet, and caching a client built from a wrong
             # key would poison the entry the live routes share.
+            options = {"num_predict": 4, "temperature": 0}
+            if provider.kind == "ollama" and (override_context_window or 0) > 0:
+                options["num_ctx"] = override_context_window
             probe = build_probe_client(provider, model=candidate_model)
             try:
                 resp = probe.chat(
                     [{"role": "user", "content": "Reply 'ok'."}],
                     model=candidate_model,
-                    options={"num_predict": 4, "temperature": 0},
+                    options=options,
                 )
             finally:
                 close = getattr(probe, "close", None)
@@ -628,10 +632,11 @@ class LlmSettingsMixin:
                 "model": candidate_model,
             }
         except Exception as exc:
+            code, message = classify_probe_error(exc)
             return {
                 "success": False,
-                "error_code": exc.__class__.__name__,
-                "error_message": str(exc) or "Provider rejected the request.",
+                "error_code": code,
+                "error_message": message,
                 "model": candidate_model,
             }
 
