@@ -162,22 +162,21 @@ function shouldSuppress(report: UiCrashReport): boolean {
 /** Fire-and-forget POST of a crash report. Deduped + capped + fully
  * swallowed so it's safe to call from a ``componentDidCatch`` or a
  * global error handler. */
-export function reportUiCrash(report: UiCrashReport): void {
+export async function reportUiCrash(report: UiCrashReport): Promise<"sent" | "suppressed" | "failed"> {
   try {
-    if (shouldSuppress(report)) return;
+    if (shouldSuppress(report)) return "suppressed";
     reportCount += 1;
-    void fetch(crashUrl(), {
+    const response = await fetch(crashUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(report),
       // ``keepalive`` lets the request survive a navigation/reload that
       // a crash often triggers right after.
       keepalive: true,
-    }).catch(() => {
-      /* backend down / offline — nothing more we can do */
     });
+    return response.ok ? "sent" : "failed";
   } catch {
-    /* never let the reporter itself throw */
+    return "failed";
   }
 }
 

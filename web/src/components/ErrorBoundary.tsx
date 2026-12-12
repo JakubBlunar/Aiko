@@ -32,13 +32,14 @@ interface Props {
 interface State {
   error: Error | null;
   componentStack: string | null;
+  delivery: "pending" | "sent" | "suppressed" | "failed";
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null, componentStack: null };
+  state: State = { error: null, componentStack: null, delivery: "pending" };
 
   static getDerivedStateFromError(error: Error): Partial<State> {
-    return { error };
+    return { error, delivery: "pending" };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
@@ -55,7 +56,9 @@ export class ErrorBoundary extends Component<Props, State> {
       userAgent:
         typeof navigator !== "undefined" ? navigator.userAgent : undefined,
     });
-    reportUiCrash(report);
+    void reportUiCrash(report).then((delivery) => {
+      this.setState((current) => current.error === error ? { delivery } : null);
+    });
 
     // Also drop a marker into the in-memory debug ring so a manual
     // "Download UI log" from the Diagnostics panel includes it (no-op
@@ -76,7 +79,7 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   private handleReset = (): void => {
-    this.setState({ error: null, componentStack: null });
+    this.setState({ error: null, componentStack: null, delivery: "pending" });
   };
 
   private handleCopy = (): void => {
@@ -118,9 +121,10 @@ export class ErrorBoundary extends Component<Props, State> {
                 Something went wrong
               </h1>
               <p className="mt-1 text-sm text-slate-300">
-                The interface hit an error and stopped rendering. The crash
-                has been logged so the cause can be tracked down. You can try
-                recovering, or reload the app.
+                {this.state.delivery === "sent" ? "The backend received the crash report."
+                  : this.state.delivery === "failed" ? "The crash report could not be delivered. You can copy the details."
+                  : this.state.delivery === "suppressed" ? "Crash reporting is rate-limited. You can copy the details."
+                  : "Sending the crash report…"}
               </p>
 
               <p className="mt-4 break-words rounded-md border border-rose-500/30 bg-rose-950/40 px-3 py-2 font-mono text-sm text-rose-100">

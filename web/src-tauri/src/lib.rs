@@ -340,9 +340,13 @@ async fn ensure_backend_running() -> Result<(), String> {
             return Ok(());
         }
         if Instant::now() >= deadline {
+            #[cfg(target_os = "macos")]
+            let hint = "Check ~/Library/Application Support/Aiko/logs/backend.log.";
+            #[cfg(not(target_os = "macos"))]
+            let hint = "Check the backend terminal and data/app.log in the Aiko project.";
             return Err(format!(
                 "Aiko backend did not answer {BACKEND_HEALTH_URL} within {}s. \
-                 Check ~/Library/Application Support/Aiko/logs/backend.log.",
+                 {hint}",
                 BACKEND_BOOT_TIMEOUT.as_secs()
             ));
         }

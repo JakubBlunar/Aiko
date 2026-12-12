@@ -1282,7 +1282,7 @@ claims. An updater channel for the desktop shell is a later slice.
 
 ## SH8. Keep the backend launch error the shell already built
 
-**Status: Open.**
+**Closed December 12, 2026.** The connection badge retains the launch error through socket retries until hello. Startup guidance reflects the platform, and the crash screen reports delivery status. Verified handshake recovery and a failed crash POST in Chromium.
 
 **What exists.** On Tauri, ensure-backend waits and builds a failure
 string that points at a macOS log path on every platform. The socket hook

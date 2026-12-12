@@ -2,6 +2,7 @@ import { useAssistantStore } from "@/store";
 
 export function ConnectionBadge() {
   const status = useAssistantStore((s) => s.connection.status);
+  const lastError = useAssistantStore((s) => s.connection.lastError);
   const tone =
     status === "connected"
       ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
@@ -18,7 +19,7 @@ export function ConnectionBadge() {
     <span
       className={`rounded-full border px-3 py-1 text-xs font-medium ${tone}`}
     >
-      {label}
+      {label}{lastError && <span role="status" className="ml-2 break-words">{lastError}</span>}
     </span>
   );
 }

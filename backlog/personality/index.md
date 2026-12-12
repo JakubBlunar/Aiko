@@ -843,7 +843,7 @@ rig are not in this set. Start at
 - [SH5](../plans/product-surfaces.md#sh5) — **open**. Presence chrome for the boolean the server already folds.
 - [SH6](../plans/product-surfaces.md#sh6) — **open**. Recover windows off a missing monitor, and honor always-on-top.
 - [SH7](../plans/product-surfaces.md#sh7) — **open**. Say when the shell or the service worker changed under you.
-- [SH8](../plans/product-surfaces.md#sh8) — **open**. Keep the backend launch error the shell already built.
+- [SH8](../plans/product-surfaces.md#sh8) — **closed**. The connection badge retains the launch error through socket retries until hello. Startup guidance reflects the platform, and the crash screen reports delivery status. Verified handshake recovery and a failed crash POST in Chromium.
 
 ### Privacy and egress (second pass)
 

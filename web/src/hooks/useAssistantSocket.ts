@@ -137,6 +137,8 @@ export function useAssistantSocket(): {
 
     switch (evt.type) {
       case "hello":
+        hasEverConnected.current = true;
+        store.setConnection({ status: "connected", lastError: null });
         store.setSessionKey(evt.session);
         store.setModel(evt.model);
         store.setTtsEnabled(evt.tts_enabled);
@@ -817,7 +819,7 @@ export function useAssistantSocket(): {
     if (socketRef.current && socketRef.current.readyState <= WebSocket.OPEN) {
       return;
     }
-    setConnection({ status: "connecting", lastError: null });
+    setConnection({ status: "connecting" });
     const ws = new WebSocket(resolveWsUrl());
     ws.binaryType = "arraybuffer";
     socketRef.current = ws;
@@ -852,8 +854,7 @@ export function useAssistantSocket(): {
         // page was frozen rather than the backend being unreachable.
         payload: { downSeconds: round1(downMs / 1000) },
       });
-      hasEverConnected.current = true;
-      setConnection({ status: "connected", lastError: null });
+      // The application handshake confirms that this is a working backend.
       if (pingIntervalRef.current) {
         window.clearInterval(pingIntervalRef.current);
       }
@@ -943,7 +944,7 @@ export function useAssistantSocket(): {
       const nextStatus = hasEverConnected.current
         ? "disconnected"
         : "connecting";
-      setConnection({ status: nextStatus, lastError: null });
+      setConnection({ status: nextStatus });
       if (pingIntervalRef.current) {
         window.clearInterval(pingIntervalRef.current);
         pingIntervalRef.current = null;
@@ -964,7 +965,8 @@ export function useAssistantSocket(): {
         : "connecting";
       setConnection({
         status: nextStatus,
-        lastError: hasEverConnected.current ? "websocket error" : null,
+        ...(hasEverConnected.current && !useAssistantStore.getState().connection.lastError
+          ? { lastError: "WebSocket connection interrupted" } : {}),
       });
     });
   }, [handleEvent, setConnection]);
@@ -979,7 +981,7 @@ export function useAssistantSocket(): {
     // boot window (``npm run desktop`` starts the API and the UI in
     // parallel, so the UI is up well before Python finishes
     // importing the ML stack).
-    setConnection({ status: "connecting", lastError: null });
+    setConnection({ status: "connecting" });
     // Inside a Tauri webview, gate the WS dial on the backend sidecar
     // being up. ``ensureBackendRunning`` resolves immediately in the
     // browser (where the user runs ``python -m app.web`` themselves)

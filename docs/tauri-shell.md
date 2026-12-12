@@ -10,6 +10,8 @@ replace the FastAPI backend or the Vite dev server; think of it as a
 third deployable frontend (alongside "browser" and "Vite dev server")
 that just happens to render in a native window.
 
+A backend launch failure stays visible in the connection badge through retries until the server sends its hello. On macOS the timeout points to the sidecar log. On other platforms it points to the backend terminal and project log. The render fallback reports whether the backend received its crash report and offers Copy details when disconnected.
+
 ## Architecture at a glance
 
 ```mermaid
