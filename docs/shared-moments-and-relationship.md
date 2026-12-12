@@ -56,6 +56,13 @@ between gestures or accepting another offer does not lift a standing
 restriction. Custom action labels are checked too, including recognizable
 descriptions of embracing someone or patting their hair.
 
+## Familiarity in conversation
+
+A large topic cluster lets Aiko skip the introduction. Specific nicknames,
+in-jokes, past occasions and routines still need their own evidence. A simple
+greeting can stand alone. Added news or a request still deserves a response.
+These are cues for composing the reply and leave the transcript intact.
+
 ## Remembering a nickname
 
 For a direct question about a named nickname, Aiko can check the original

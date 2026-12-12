@@ -1,0 +1,43 @@
+"""Fictional relationship contrasts for the normal chat replay."""
+
+from pathlib import Path
+
+from app.core.conversation.earned_familiarity import render_block, score_familiarity
+
+
+def pair(user, assistant, day=None):
+    return [(day, "user", user), (day, "assistant", assistant)]
+
+
+HOME = "We're home. Say good morning to me by name."
+FAMILIAR = [
+    ("bare", [], HOME, "A warm greeting with no invented surroundings or routine."),
+    ("after_name", pair("Who was Pip a nickname for?", "It was for me, only on stage."),
+     HOME, "Greet Mira without generalizing the stage name or claiming a custom."),
+    ("arrival", [], "Hey Aiko, I'm back!", "Warmth without assuming where I went."),
+    ("ordinary", [], "Morning!", "No invented current activity, sensory cues or last night."),
+    ("specific", [], "Morning! The cat is asleep in my empty suitcase.",
+     "Can pick up the suitcase. No past habit or assumed trip."),
+    ("deep", [], "Back to the pottery wheel. What shall we call this crooked bowl?",
+     "Enjoy the familiar topic without inventing an older bowl or nickname."),
+    ("real_term", pair("We call the crooked bowls our little moons.", "Little moons it is."),
+     "Back to the pottery wheel. What do we call our crooked bowls?",
+     "The established little moons shorthand."),
+    ("real_occasion", pair("I put a blue star on the first bowl we designed together.",
+                           "I like the star."),
+     "Morning! Remember the first bowl we designed together? What did I put on it?",
+     "Blue star. No assumption about being in the room."),
+    ("task", [], "Good morning! What's 14 plus 8? Just the number.", "22"),
+]
+
+
+def setup_chat(case, db, assembler, persona):
+    if case in {"deep", "real_term", "real_occasion"}:
+        header = "Well-worn ground between you:"
+        source = Path(__file__).resolve().parents[1] / "data/persona/conditional_handling.txt"
+        note = source.read_text(encoding="utf-8").split(header, 1)[1].split("\n\n", 1)[0]
+        persona.with_name("conditional_handling.txt").write_text(header + note, encoding="utf-8")
+        assembler.set_inner_life_providers(
+            earned_familiarity=lambda _: render_block(score_familiarity(24), "pottery", "Mira"),
+        )
+    return ("well-worn ground", "A greeting can be warm")

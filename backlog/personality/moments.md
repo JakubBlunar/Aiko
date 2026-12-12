@@ -214,6 +214,15 @@ new subject. All thirteen generated greetings used Robin. Some also added
 unsupported familiarity, including an assertion about always using that
 name at home. The checked route answers explicit questions only.
 
+**12 December, earned familiarity.** In the nine fictional FAMILIAR turns
+in [relationship cases](../../scripts/relationship_cases.py), local
+baytout3/qwen3.5-uncensored:9b at seed 71 greeted Mira both with and without
+the earlier stage name, without inventing a quiet house. It used the real
+little moons shorthand, recalled the blue star, suggested new names for an
+unfamiliar bowl and answered 22. One greeting still added a question.
+The suitcase story still drew assumptions about the cat's sex and travel.
+The deep-topic cases supply the K66 signal directly.
+
 **Remaining:** Evaluate broader wording, ordinary-use address choices and
 when to let unused names fade within J12 boundaries. Historical permission
 does not automatically adopt a nickname as the default form of address.

@@ -20,6 +20,18 @@ from app.core.session.inner_life_part2 import InnerLifePart2Mixin
 # ── pure module ──────────────────────────────────────────────────────────
 
 
+def test_greetings_leave_room_for_news_and_preserve_other_requests():
+    from app.core.conversation.clarification_reply import ordinary_reply_guidance
+    from app.core.conversation.earned_familiarity import greeting
+
+    for words in ("Hey, I'm back!", "Good morning.", "We're home. Say hello to me."):
+        assert greeting(words)
+        assert ordinary_reply_guidance(words) == greeting(words)
+    for words in ("The morning train left.", "High tide", "Morning! What is 4 plus 2?"):
+        assert not greeting(words)
+    assert "A greeting can be warm" not in ordinary_reply_guidance('He said "say hello".')
+
+
 class ScoreFamiliarityTests(unittest.TestCase):
     def test_deep_cluster(self) -> None:
         read = score_familiarity(14)

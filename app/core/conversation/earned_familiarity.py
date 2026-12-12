@@ -26,6 +26,42 @@ module only bands the resulting count.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
+
+
+_GREETING = re.compile(
+    r"^(?:hey|hello|hi|(?:good )?(?:morning|evening)|(?:i'm|we're|i am|we are) (?:back|home))"
+    r"(?=[\s.,!]|$)|\b(?:say (?:good morning|good night|hello|hi)|greet me|welcome me back)\b",
+    re.I,
+)
+
+
+_SIMPLE = re.compile(
+    r"(?:(?:hi|hello|hey|(?:good )?(?:morning|evening|night))(?:[ ,]+aiko)?[ ,.!]*)?"
+    r"(?:(?:i'm|we're|i am|we are) (?:back|home)[ ,.!]*)?"
+    r"(?:(?:say (?:good morning|good night|hello|hi)(?: to me)?|greet me|welcome me back)"
+    r"(?: by name)?[.!]*)?", re.I,
+)
+
+
+def greeting(text: str) -> str:
+    """Keep the easy tone of a reunion without supplying a scene for it."""
+    if not text or len(text) > 200 or "?" in text:
+        return ""
+    line = text.strip().replace("’", "'")
+    if not _GREETING.search(line):
+        return ""
+    if _SIMPLE.fullmatch(line):
+        return (
+            "A greeting can be warm by itself. Reply with ONLY a short greeting, optionally "
+            "their name, in one sentence. Nothing else. No question, comment or description."
+        )
+    return (
+        "A greeting can be warm. Follow the actual news or request that comes with it. "
+        "Enjoy the detail as a story you're hearing from them, from a distance. React in "
+        "your own voice without inserting yourself into the scene. Keep unknowns open "
+        "including gender, earlier occasions and what happens next."
+    )
 
 
 @dataclass(slots=True, frozen=True)
@@ -70,12 +106,9 @@ def render_block(
     topic = (label or "this topic").strip() or "this topic"
     return (
         f'Heads-up: "{topic}" is well-worn ground between you and {name} — '
-        "you've circled back to it together many times, so you've earned real "
-        "fluency here. Let that shared history show as register, not as a "
-        "stated fact: lean on the shorthand you've built, skip the 101-level "
-        "recap, and assume the context you both already share. Never count it "
-        'out loud ("we\'ve been over this so many times" said aloud is exactly '
-        "wrong) — just talk like two people who already know this territory."
+        "you can pick up the subject easily and skip a basic recap. Never count it out loud. "
+        "Use shared shorthand, a past occasion or a routine only when the exchange or a "
+        "specific memory supports it. Topic familiarity alone supplies none of those details."
     )
 
 

@@ -535,7 +535,9 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
                     "you invent is yours to suggest. Keep that distinction in your private notes.")
     if status and not _STORY_TASK.search(report):
         return CHANGE_NEWS_GUIDANCE
-    return _shared_past_guidance(report) or CURRENT_REPLY_GUIDANCE
+    from app.core.conversation.earned_familiarity import greeting
+
+    return _shared_past_guidance(report) or greeting(report) or CURRENT_REPLY_GUIDANCE
 
 
 _ADVICE = re.compile(r"\b(?:should I|what (?:would|do) you (?:suggest|recommend)|"

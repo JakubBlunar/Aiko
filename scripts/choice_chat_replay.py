@@ -207,6 +207,7 @@ def main():
             dated = {}
             writing_items = None
             reactions = None
+            setup_chat = None
             if args.dated_cases:
                 module, name = args.dated_cases
                 if not module.isidentifier() or not name.isidentifier():
@@ -215,6 +216,7 @@ def main():
                 fixtures = import_module("scripts." + module)
                 writing_items = getattr(fixtures, "replay_writing_items", None)
                 reactions = getattr(fixtures, "replay_reactions", None)
+                setup_chat = getattr(fixtures, "setup_chat", None)
                 for label, rows, question, expected in getattr(fixtures, name):
                     dated[label] = rows
                     cases[label] = [(question, expected)]
@@ -262,6 +264,7 @@ def main():
                         assembler.set_inner_life_providers(writing_items=writing_items)
                     if reactions:
                         reactions(case, db, assembler, persona)
+                    signals = setup_chat(case, db, assembler, persona) if setup_chat else ()
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,
                                         filler_enabled=False)
@@ -277,6 +280,10 @@ def main():
                         before = requests_sent
                         started = time.monotonic()
                         result = runner.run(session_key="replay:choice", user_text=message)
+                        if setup_chat:
+                            assert not result.aborted and result.assistant_message_id
+                            assert db.get_message_row(result.assistant_message_id).content == (
+                                result.text)
                         if reactions and result.telemetry.practical_reply_kind == "reaction_answer":
                             assert result.telemetry.tool_gate_event == "skip:reaction_answer"
                             assert before == requests_sent
@@ -288,6 +295,9 @@ def main():
                                           "seed": args.seed, "model": args.model,
                                           "calls": requests_sent - before,
                                           **({"targets": targets} if reactions else {}),
+                                          **({"signals": [s for s in signals if
+                                              s in result.telemetry.system_prompt]}
+                                             if setup_chat else {}),
                                           "seconds": round(time.monotonic() - started, 2)}),
                               flush=True)
 
