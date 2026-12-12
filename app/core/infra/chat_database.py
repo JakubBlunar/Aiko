@@ -2541,14 +2541,15 @@ class ChatDatabase(MessageOutcomesMixin):
             return False
         conn = self._get_conn()
         cursor = conn.execute(
-            "UPDATE messages SET gestures = ? WHERE id = ?",
-            (gestures_json, int(message_id)),
+            "UPDATE messages SET gestures = ?, "
+            "reactions = CASE WHEN gestures IS ? THEN reactions END WHERE id = ?",
+            (gestures_json, gestures_json, int(message_id)),
         )
         conn.commit()
         return bool(cursor.rowcount)
 
     def update_message_reactions(
-        self, message_id: int, reactions_json: str | None,
+        self, message_id: int, reactions_json: str | None, *, expected: MessageRow | None = None,
     ) -> bool:
         """Set the K32 ``reactions`` JSON column for a message row.
 
@@ -2558,10 +2559,14 @@ class ChatDatabase(MessageOutcomesMixin):
         if message_id <= 0:
             return False
         conn = self._get_conn()
-        cursor = conn.execute(
-            "UPDATE messages SET reactions = ? WHERE id = ?",
-            (reactions_json, int(message_id)),
-        )
+        sql = "UPDATE messages SET reactions = ? WHERE id = ?"
+        args = [reactions_json, int(message_id)]
+        if expected is not None:
+            sql += " AND session_id = ? AND role = ? AND content = ? AND gestures IS ?"
+            sql += " AND reactions IS ?"
+            args.extend((expected.session_id, expected.role, expected.content,
+                         expected.gestures, expected.reactions))
+        cursor = conn.execute(sql, args)
         conn.commit()
         return bool(cursor.rowcount)
 
@@ -2672,16 +2677,12 @@ class ChatDatabase(MessageOutcomesMixin):
 
         cleaned = str(content or "")
         conn = self._get_conn()
-        if token_count is None:
-            cursor = conn.execute(
-                "UPDATE messages SET content = ?, token_count = ? WHERE id = ?",
-                (cleaned, estimate_tokens(cleaned), int(message_id)),
-            )
-        else:
-            cursor = conn.execute(
-                "UPDATE messages SET content = ?, token_count = ? WHERE id = ?",
-                (cleaned, int(token_count), int(message_id)),
-            )
+        tokens = estimate_tokens(cleaned) if token_count is None else int(token_count)
+        cursor = conn.execute(
+            "UPDATE messages SET content = ?, token_count = ?, "
+            "reactions = CASE WHEN content = ? THEN reactions END WHERE id = ?",
+            (cleaned, tokens, cleaned, int(message_id)),
+        )
         conn.commit()
         return bool(cursor.rowcount)
 

@@ -4451,7 +4451,7 @@ class TaskCuesProviderSlotTests(unittest.TestCase):
             )
             reactions_cue = "Jacob just hearted your previous reply (heart)."
             assembler.set_inner_life_providers(
-                user_reactions=lambda: reactions_cue,
+                user_reactions=lambda key, history: reactions_cue,
                 task_cues=lambda: self._CUE,
             )
             messages, _ = assembler.assemble_with_budget(

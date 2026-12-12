@@ -513,7 +513,7 @@ class WorldMixin:
            ``agent.user_reactions_axes_enabled`` is set, the
            relationship axes are bumped via the daily-cap state machine
            and the axes broadcaster fires.
-        3. A ``(message_id, kind)`` entry is appended to
+        3. A revision-bound click is appended to
            ``_pending_user_reactions`` so the next assistant turn's
            inner-life provider can render the "Jacob just X-ed your
            reply" cue.
@@ -536,7 +536,7 @@ class WorldMixin:
         # on Aiko's bubbles. Reacting to your own message is a feature
         # mis-use and the inner-life cue would read as nonsense
         # ("Jacob hearted his own message").
-        if str(message_row.role) != "assistant":
+        if str(message_row.role) != "assistant" or message_row.session_id != self.session_key:
             return None
 
         # K32 master switch: when off, the REST handler should already
@@ -546,15 +546,19 @@ class WorldMixin:
         if not bool(getattr(agent, "user_reactions_enabled", True)):
             return None
 
-        existing = self._load_message_reactions(int(message_id))
+        from app.core.relationship.reaction_targets import counts
+
+        existing = counts(message_row)
         existing[normalized_kind] = existing.get(normalized_kind, 0) + 1
 
         import json as _json
 
         try:
-            self._chat_db.update_message_reactions(
+            if not self._chat_db.update_message_reactions(
                 int(message_id), _json.dumps(existing, sort_keys=True),
-            )
+                expected=message_row,
+            ):
+                return None
         except Exception:
             log.debug("update_message_reactions failed", exc_info=True)
             return None
@@ -563,9 +567,11 @@ class WorldMixin:
         # fires. ``surprise`` for instance has no axes delta but should
         # still appear in the next-turn cue.
         try:
-            self._pending_user_reactions.append(
-                (int(message_id), normalized_kind),
-            )
+            from app.core.relationship.reaction_targets import PendingReaction
+
+            self._pending_user_reactions.append(PendingReaction.capture(
+                message_row, normalized_kind, existing[normalized_kind],
+            ))
         except Exception:
             log.debug(
                 "K32 _pending_user_reactions append failed", exc_info=True,
@@ -783,7 +789,13 @@ class WorldMixin:
         if not message_id or int(message_id) <= 0:
             return None
 
-        existing = self._load_message_reactions(int(message_id))
+        from app.core.relationship.reaction_targets import counts
+
+        message_row = self._chat_db.get_message_row(int(message_id))
+        if (message_row is None or message_row.role != "assistant"
+                or message_row.session_id != self.session_key):
+            return None
+        existing = counts(message_row)
         normalized_kind = str(kind).strip().lower()
         if normalized_kind not in existing:
             return {
@@ -798,10 +810,12 @@ class WorldMixin:
         import json as _json
 
         try:
-            self._chat_db.update_message_reactions(
+            if not self._chat_db.update_message_reactions(
                 int(message_id),
                 _json.dumps(existing, sort_keys=True) if existing else None,
-            )
+                expected=message_row,
+            ):
+                return None
         except Exception:
             log.debug("update_message_reactions (delete) failed", exc_info=True)
             return None

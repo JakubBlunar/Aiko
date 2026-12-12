@@ -280,6 +280,15 @@ by a specific response can support skipping a shared opening. Otherwise
 Aiko includes the setup. A request for the entire work includes it too.
 This path covers intact drafts up to 580 characters.
 
+Chat reactions use the existing one-shot K32 block. The click carries
+the target revision and count. Assembly checks the active conversation,
+saved count and current reply, then groups by message and kind. It quotes
+up to three distinct replies, with shorter anchors for visible messages
+and a delivered gesture label where available. A switch clears pending
+clicks. An undo can cancel an unseen click even if older counts remain.
+Content or gesture replacements clear the old counts. Rendering or
+dropping the block has no relationship effects and schedules no retry.
+
 For humor learning, a laugh or eye roll confirms a register only when
 the clicked reply's stored words identify a single style. A different
 turn's delivery or an ambiguous mixture of styles gives no confirmation.

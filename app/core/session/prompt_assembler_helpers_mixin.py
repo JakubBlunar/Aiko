@@ -292,7 +292,7 @@ class PromptAssemblerHelpersMixin:
         emotion_episode: Callable[[str], str] | None = None,
         tease_ledger: Callable[[], str] | None = None,
         grounding_line: Callable[[], str] | None = None,
-        user_reactions: Callable[[], str] | None = None,
+        user_reactions: Callable[[str, list], str] | None = None,
         attachments: Callable[[], str] | None = None,
         seen_image: Callable[[], str] | None = None,
         task_cues: Callable[[], str] | None = None,

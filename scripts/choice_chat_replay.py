@@ -183,6 +183,12 @@ def main():
         def post(url, *, json, **kwargs):
             nonlocal requests_sent
             requests_sent += 1
+            if reactions:
+                for entry in json.get("messages", []):
+                    if entry.get("role") == "system":
+                        targets.extend(line for line in entry["content"].splitlines()
+                                       if " on your reply in chat:" in line
+                                       or " on your earlier reply:" in line)
             payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
             return client._post_structured_chat(url, json=payload, **kwargs)
 
@@ -200,6 +206,7 @@ def main():
             histories = {}
             dated = {}
             writing_items = None
+            reactions = None
             if args.dated_cases:
                 module, name = args.dated_cases
                 if not module.isidentifier() or not name.isidentifier():
@@ -207,6 +214,7 @@ def main():
                 cases = {}
                 fixtures = import_module("scripts." + module)
                 writing_items = getattr(fixtures, "replay_writing_items", None)
+                reactions = getattr(fixtures, "replay_reactions", None)
                 for label, rows, question, expected in getattr(fixtures, name):
                     dated[label] = rows
                     cases[label] = [(question, expected)]
@@ -252,10 +260,13 @@ def main():
                         assembler.set_user_display_name_provider(lambda: "Mira")
                     if writing_items:
                         assembler.set_inner_life_providers(writing_items=writing_items)
+                    if reactions:
+                        reactions(case, db, assembler, persona)
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,
                                         filler_enabled=False)
                     for message, expected in turns:
+                        targets = []
                         before = requests_sent
                         started = time.monotonic()
                         result = runner.run(session_key="replay:choice", user_text=message)
@@ -264,6 +275,7 @@ def main():
                                                      if requests_sent > before else "checked"),
                                           "seed": args.seed, "model": args.model,
                                           "calls": requests_sent - before,
+                                          **({"targets": targets} if reactions else {}),
                                           "seconds": round(time.monotonic() - started, 2)}),
                               flush=True)
 

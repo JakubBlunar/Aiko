@@ -172,6 +172,8 @@ class LifecycleMixin(DebugOverridesHostMixin):
         normalized = (session_id or "").strip()
         if not normalized:
             return
+        if normalized != self._session_id and hasattr(self, "_pending_user_reactions"):
+            self._pending_user_reactions.clear()
         self._session_id = normalized
         # K29 — reset the per-session opinion-injection count so the
         # cap applies to the new conversation, not the previous one.

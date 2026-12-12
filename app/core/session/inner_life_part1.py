@@ -935,7 +935,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
 
     # ── K31 + K32: soft physicality providers ─────────────────────────
 
-    def _render_user_reactions_block(self) -> str:
+    def _render_user_reactions_block(self, session_key: str, history) -> str:
         """K32: arm the "Jacob just hearted that line" inner-life cue.
 
         Drains :data:`_pending_user_reactions` -- the queue that
@@ -957,17 +957,13 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         if queue is None or not len(queue):
             return ""
         try:
-            from app.core.relationship.user_reactions import (
-                render_user_reactions_block,
-            )
+            from app.core.relationship.reaction_targets import render_pending
 
-            pending = list(queue)
-            # Drain only after we've copied -- a render exception would
-            # otherwise lose the cue.
-            queue.clear()
-            return render_user_reactions_block(
-                pending,
-                user_display_name=self.user_display_name,
+            pending = [queue.popleft() for _ in range(len(queue))]
+            if self.session_key != session_key:
+                return ""
+            return render_pending(
+                self._chat_db, session_key, history, pending, self.user_display_name,
             )
         except Exception:
             log.debug(

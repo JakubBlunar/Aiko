@@ -1260,14 +1260,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # the K16 grounding-line suppression matrix because it's
         # a budget cue, not an ambient grounding block.
         self._vulnerability_budget_provider: Callable[[], str] | None = None
-        # K32 personality backlog: arms the "Jacob just hearted that
-        # line" inner-life cue when the user tapped a reaction button
-        # on one of Aiko's recent bubbles since her last turn. Drains
-        # ``SessionController._pending_user_reactions`` and renders a
-        # single-line nudge. Provider stays silent when the queue is
-        # empty so the budget never wastes a turn on a no-op cue.
-        # NOT suppressed under ``aggressive=True`` (one line, one-shot).
-        self._user_reactions_provider: Callable[[], str] | None = None
+        # K32: resolve pending clicks against this session and its history.
+        # No pending clicks means no lookup or context.
+        self._user_reactions_provider: Callable[[str, list], str] | None = None
         # D2 Part B — in-chat attachment turn hint. When the user
         # attached image / text files to the message being processed
         # this turn, the provider renders a one-line list of
@@ -2747,17 +2742,13 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     provider_ms.failed("vulnerability_budget", exc)
                     vulnerability_budget_block = ""
 
-        # K32: one-shot "Jacob just hearted that line" cue armed by
-        # the REST handler when the user taps a reaction emoji. The
-        # provider drains the queue once it has rendered the cue --
-        # the same reaction can't re-fire on the next turn. NOT
-        # suppressed under ``aggressive`` (one line, one-shot).
+        # The provider drains once even if a later budget pass drops the block.
         user_reactions_block = ""
         if self._user_reactions_provider is not None:
             with _timed_phase(provider_ms, "user_reactions"):
                 try:
                     user_reactions_block = (
-                        self._user_reactions_provider() or ""
+                        self._user_reactions_provider(session_key, history_msgs) or ""
                     )
                 except Exception as exc:
                     provider_ms.failed("user_reactions", exc)

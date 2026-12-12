@@ -22,7 +22,15 @@ import unittest
 from collections import deque
 from types import SimpleNamespace
 
+from app.core.relationship.reaction_targets import PendingReaction
 from app.core.session.inner_life_providers_mixin import InnerLifeProvidersMixin
+
+
+def _row(mid):
+    return SimpleNamespace(
+        id=mid, session_id="test", role="assistant", created_at="stamp",
+        content="Some reply", gestures=None, reactions='{"heart":1,"laugh":1,"hug":1}',
+    )
 
 
 def _make_harness(
@@ -37,12 +45,18 @@ def _make_harness(
             ),
         ),
         _pending_user_reactions=deque(),
+        _chat_db=SimpleNamespace(get_message_row=_row),
+        session_key="test",
         user_display_name="Jacob",
     )
 
 
 def _render_reactions(harness: SimpleNamespace) -> str:
-    return InnerLifeProvidersMixin._render_user_reactions_block(harness)  # type: ignore[arg-type]
+    harness._pending_user_reactions = deque(
+        PendingReaction.capture(_row(mid), kind, 1)
+        for mid, kind in harness._pending_user_reactions
+    )
+    return InnerLifeProvidersMixin._render_user_reactions_block(harness, "test", [])
 
 
 class UserReactionsProviderTests(unittest.TestCase):
@@ -55,7 +69,7 @@ class UserReactionsProviderTests(unittest.TestCase):
         harness._pending_user_reactions.append((42, "heart"))
         block = _render_reactions(harness)
         self.assertIn("Jacob", block)
-        self.assertIn("hearted", block)
+        self.assertIn("heart on your earlier reply", block)
 
     def test_queue_drained_after_render(self) -> None:
         harness = _make_harness()

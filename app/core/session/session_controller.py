@@ -432,12 +432,12 @@ class SessionController(
         # gestures never leak into the next bubble.
         self._avatar_touch_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._current_turn_gestures: list[str] = []
-        # K32 user reactions: queue of recently-applied ``(message_id, kind)``
-        # tuples drained by the ``user_reactions`` inner-life provider
+        # K32 user reactions: revision-bound clicks drained by the provider
         # on Aiko's next turn. Bounded so a frantic clicker can't pin
         # the prompt cue to "Jacob just reacted x500 times".
         from collections import deque
-        self._pending_user_reactions: deque[tuple[int, str]] = deque(maxlen=10)
+        from app.core.relationship.reaction_targets import PendingReaction
+        self._pending_user_reactions: deque[PendingReaction] = deque(maxlen=10)
         # D2 Part B — attachments the user added to the message being
         # processed THIS turn. Set at the top of ``chat_once_streaming``
         # and read by the ``attachments`` inner-life provider; reset to

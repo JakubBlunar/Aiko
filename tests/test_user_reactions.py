@@ -240,6 +240,11 @@ class ApplyDailyCapTests(unittest.TestCase):
 
 
 class RenderBlockTests(unittest.TestCase):
+    def test_duplicates_are_one_target(self):
+        clicks = [(4, "heart"), (4, "heart")]
+        self.assertIn("hearted", render_user_reactions_block(clicks))
+        self.assertIn("your reply", render_user_reactions_block([*clicks, (4, "hug")]))
+
     def test_empty_returns_blank(self) -> None:
         self.assertEqual(render_user_reactions_block([]), "")
 

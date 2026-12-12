@@ -427,7 +427,9 @@ def render_user_reactions_block(
             continue
         _, kind = entry
         if is_valid_kind(kind):
-            valid.append((int(entry[0]), str(kind).strip().lower()))
+            pair = (int(entry[0]), str(kind).strip().lower())
+            if pair not in valid:
+                valid.append(pair)
     if not valid:
         return ""
 
@@ -453,9 +455,8 @@ def render_user_reactions_block(
     # Mixed kinds: list the first three for the cue (more reads as
     # spam at prompt-cue length).
     summary = ", ".join(unique_kinds[:3])
-    return (
-        f"Heads-up: {name} just reacted ({summary}) to your recent replies."
-    )
+    target = "your reply" if len({mid for mid, _ in valid}) == 1 else "your recent replies"
+    return f"Heads-up: {name} just reacted ({summary}) to {target}."
 
 
 __all__ = [
