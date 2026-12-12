@@ -63,6 +63,8 @@ The RAG offset is a small additive nudge applied in
 so verified anchors win ties against speculative scratchpad siblings,
 and archive rows need a stronger match to break out.
 
+In Settings → Memory, the kind filter uses everyday labels. Expand Memory details for the stored kind, when it was written and when it was last used. Open source message reads the cited chat row. Archive lowers recall priority and keeps the entry. Forget asks for confirmation and offers eight seconds to undo before deletion. Leaving the Memory panel during that interval cancels the pending deletion.
+
 ### Returning to an earlier activity
 
 An archived personal observation can also become a long-arc callback when a

@@ -283,7 +283,7 @@ second confirm later, against a thread that has since recovered.
 
 ## UX10. A memory row a person can find and retire
 
-**Status: Open.**
+**Closed December 12, 2026.** Memory rows show friendly labels, original kind and dates, and open the cited message. Archive changes only the tier. Forget asks for confirmation and offers an eight-second undo. Verified the full review and retirement flow at phone width, plus memory and archive route tests.
 
 **What exists.** The memory list filters on the raw kind ids (`self_tagged`,
 `topic_digest`, `pursuit_note`, and the rest) and on scratchpad / long-term /

@@ -192,6 +192,17 @@ export function useMemoryController(open: boolean, activeTab: string) {
     }
   };
 
+  const onArchiveMemory = async (memory: Memory) => {
+    setMemoryBusy(true);
+    setMemoryError(null);
+    try {
+      const result = await api.updateMemory(memory.id, { tier: "archive" });
+      applyMemoryUpdated(result.memory);
+      await refreshMemories();
+    } catch (reason) { setMemoryError(String(reason)); }
+    finally { setMemoryBusy(false); }
+  };
+
   const onPinMemory = async (memory: Memory, pinned: boolean) => {
     setMemoryError(null);
     try {
@@ -304,6 +315,7 @@ export function useMemoryController(open: boolean, activeTab: string) {
     onSaveEditMemory,
     onPinMemory,
     onDeleteMemory,
+    onArchiveMemory,
     onCreateMemory,
   };
 }

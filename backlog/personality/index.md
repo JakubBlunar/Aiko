@@ -797,7 +797,7 @@ rig are not in this set. Start at
 
 ### Library and setup
 
-- [UX10](../plans/product-surfaces.md#ux10) — **open**. Find a memory, see where it came from, and retire it without deleting it.
+- [UX10](../plans/product-surfaces.md#ux10) — **closed**. Memory rows show friendly labels, original kind and dates, and open the cited message. Archive changes only the tier. Forget asks for confirmation and offers an eight-second undo. Verified the full review and retirement flow at phone width, plus memory and archive route tests.
 - [UX11](../plans/product-surfaces.md#ux11) — **open**. Choose replace or keep when a document is uploaded again.
 - [UX12](../plans/product-surfaces.md#ux12) — **closed**. Search and local calendar day apply before pagination. Pursuit notes have a badge, and archiving lowers recall priority while preserving the entry. Verified the HTTP filters, durable tier change and phone-width controls.
 - [UX13](../plans/product-surfaces.md#ux13) — **closed**. Find a setting opens the matching area and focuses the control. Memory and Diary save memory enablement and explain the restart for extraction and embedding. Checked both recovery paths in desktop and mobile Chromium layouts.

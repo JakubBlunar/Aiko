@@ -19,7 +19,7 @@ function renderMemory(metadata?: Memory["metadata"]) {
     newDraft={draft} setNewDraft={action} search="" onSetSearch={action}
     onSetKindFilter={action} onSetTierFilter={action} onSetOrder={action} onSetPage={action}
     onRefresh={action} onStartEdit={action} onCancelEdit={action} onSaveEdit={action}
-    onPin={action} onDelete={action} onCreate={action}
+    onPin={action} onArchive={action} onDelete={action} onCreate={action}
   />);
 }
 

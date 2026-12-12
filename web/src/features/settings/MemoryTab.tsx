@@ -1,7 +1,8 @@
 import { MEMORY_SUB_TABS, type MemorySubTab } from "./memorySections";
 import { useSettingsNavigation } from "./SettingsSections";
 import { MemoryRecovery } from "./MemoryRecovery";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MemoryRowDetails, memoryKindLabel } from "./memory/MemoryRowDetails";
 import type { Memory, MemoryOrder, MemoryTier } from "../../types";
 import { MEMORY_KINDS, MEMORY_TIERS } from "../../types";
 import { stripJournalPrefix } from "../../lib/journalText";
@@ -160,6 +161,7 @@ export interface MemoryTabProps {
   onCancelEdit: () => void;
   onSaveEdit: (memory: Memory) => void;
   onPin: (memory: Memory, pinned: boolean) => void;
+  onArchive: (memory: Memory) => void;
   onDelete: (memory: Memory) => void;
   onCreate: () => void;
 }
@@ -189,6 +191,7 @@ export function MemoryTab({
   onCancelEdit,
   onSaveEdit,
   onPin,
+  onArchive,
   onDelete,
   onCreate,
 }: MemoryTabProps) {
@@ -196,6 +199,29 @@ export function MemoryTab({
   // filter so we don't need backend query support for it; per-tier
   // totals stay accurate because the API call is unchanged.
   const [confidenceBand, setConfidenceBand] = useState<ConfidenceBand>("all");
+  const [confirmForget, setConfirmForget] = useState<number | null>(null);
+  const [pendingForget, setPendingForget] = useState<Memory[]>([]);
+  const timers = useRef(new Map<number, number>());
+  const deleteRef = useRef(onDelete);
+  deleteRef.current = onDelete;
+  useEffect(() => {
+    const active = timers.current;
+    return () => { for (const timer of active.values()) window.clearTimeout(timer); };
+  }, []);
+  const undoForget = (id: number) => {
+    window.clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    setPendingForget(rows => rows.filter(row => row.id !== id));
+  };
+  const scheduleForget = (memory: Memory) => {
+    if (timers.current.has(memory.id)) return;
+    setConfirmForget(null);
+    setPendingForget(rows => [...rows, memory]);
+    timers.current.set(memory.id, window.setTimeout(() => {
+      undoForget(memory.id);
+      deleteRef.current(memory);
+    }, 8000));
+  };
   const navigation = useSettingsNavigation();
   const [localTab, setLocalTab] = useState<MemorySubTab>("memories");
   const subTab = navigation?.selected.Memory ?? localTab;
@@ -241,6 +267,10 @@ export function MemoryTab({
         })}
       </nav>
 
+      {pendingForget.map(memory => <div key={memory.id} role="status" className="flex items-center gap-2 text-xs">
+        <span className="min-w-0 flex-1 truncate">Forgetting “{memory.content}” in 8 seconds.</span>
+        <button type="button" className="underline" onClick={() => undoForget(memory.id)}>Undo</button>
+      </div>)}
       {subTab === "memories" ? (
         <div className="space-y-2">
       <div className="flex items-center justify-between gap-2 text-[11px] text-ink-100/50">
@@ -308,7 +338,7 @@ export function MemoryTab({
             <option value="">all kinds</option>
             {MEMORY_KINDS.map((k) => (
               <option key={k} value={k}>
-                {k}
+                {memoryKindLabel(k)}
               </option>
             ))}
           </select>
@@ -543,9 +573,10 @@ export function MemoryTab({
                         );
                       })()}
                       <MemorySources metadata={memory.metadata} />
+                      <MemoryRowDetails memory={memory} />
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-wide text-ink-100/40">
                         <span className="rounded bg-white/5 px-1.5 py-0.5 text-ink-100/60">
-                          {memory.kind}
+                          {memoryKindLabel(memory.kind)}
                         </span>
                         {memory.tier ? (
                           <span
@@ -613,14 +644,23 @@ export function MemoryTab({
                       >
                         edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(memory)}
+                      {memory.tier !== "archive" && <button type="button"
+                        disabled={busy || memory.pinned} onClick={() => onArchive(memory)}
+                        className="rounded border border-white/10 px-2 py-0.5 text-[11px] disabled:opacity-50">
+                        {memory.pinned ? "Unpin to archive" : "Archive"}
+                      </button>}
+                      {confirmForget === memory.id ? <div className="flex flex-col gap-1">
+                        <span>Forget this memory?</span>
+                        <button type="button" className="text-rose-200" onClick={() => scheduleForget(memory)}>Confirm forget</button>
+                        <button type="button" onClick={() => setConfirmForget(null)}>Keep memory</button>
+                      </div> : <button
+                        type="button" disabled={timers.current.has(memory.id)}
+                        onClick={() => setConfirmForget(memory.id)}
                         className="rounded border border-white/10 px-2 py-0.5 text-[11px] text-ink-100/60 hover:border-rose-400/60 hover:text-rose-200"
                         aria-label={`Forget memory ${memory.id}`}
                       >
                         forget
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 )}

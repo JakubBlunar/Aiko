@@ -101,6 +101,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
     onSaveEditMemory,
     onPinMemory,
     onDeleteMemory,
+    onArchiveMemory,
     onCreateMemory,
   } = useMemoryController(open, activeTab);
 
@@ -536,6 +537,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
                   onPin={(memory, pinned) => {
                     void onPinMemory(memory, pinned);
                   }}
+                  onArchive={(memory) => void onArchiveMemory(memory)}
                   onDelete={(memory) => {
                     void onDeleteMemory(memory);
                   }}
