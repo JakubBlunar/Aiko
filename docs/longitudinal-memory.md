@@ -372,7 +372,8 @@ When the user asks whether a project served its purpose, the reply can draw
 on their original account of why they began and their reports of what
 happened. A named project in the preceding turn can resolve a short follow-up.
 Learning a skill, finishing an artifact and making it useful to a recipient
-can each have a different outcome.
+can each have a different outcome. Wondering aloud whether the recipients
+used the project leaves that outcome open.
 
 ## Validation
 

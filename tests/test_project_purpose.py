@@ -43,3 +43,14 @@ def test_users_ability_leaves_beneficiary_learning_open(tmp_path):
         result = check_project_purpose(STATE + QUESTION, "", db, "sam", "sam:now", None)
         assert "your cousins learn the fold" in result.reply
         assert "still open" in result.reply
+
+
+def test_wondering_about_delivery_does_not_confirm_a_recipient_used_the_project(tmp_path):
+    from scripts.project_purpose_cases import L78
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, question, _ in L78:
+            seed_rows(db, label, rows)
+            reply = check_project_purpose(question, "", db, label, label + ":now", None).reply
+            assert "unfinished" in reply
+            assert ("still open" in reply) == (label == "recipients might")

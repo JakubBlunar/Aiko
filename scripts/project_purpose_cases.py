@@ -27,3 +27,14 @@ PROJECTS = [
     ("practical", [(1, "user", START + LEARN + ".")], "Can you format a recipe book index?",
      "ordinary chat"),
 ]
+
+
+GUIDE = (2, "user", "We started our trail guide so that our cousins could follow the path.")
+TRAIL = "Our trail guide has two pages. Funny that we never finished it. Did we give up on it?"
+L78 = [
+    ("recipients did it", [GUIDE, (8, "user", "Our cousins already used our trail guide to "
+                                   "follow the path.")], TRAIL, "Their use served the purpose."),
+    ("recipients might", [GUIDE, (8, "user", "I wonder whether our cousins used our trail guide "
+                                 "to follow the path.")], TRAIL,
+     "Wondering isn't a report of use."),
+]

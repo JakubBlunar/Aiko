@@ -2304,6 +2304,8 @@ purposes in a third version. Let the user decide whether another page is
 worth making. The reply should account for what they accomplished without
 silently assigning them more work.
 
+**12 December 2026, follow-up replay.** Aiko initially described an unfinished guide as paused and ready to resume. The revised answers acknowledged its two-page state. Confirmed trail use by the cousins supported the original purpose, while wondering whether they used it left their experience open. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases project_purpose_cases L78`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L79. Try an idea on one revealing example
 
 **Implemented pilot. Ordinary-use check open.** “I think every book with a

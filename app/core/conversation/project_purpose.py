@@ -31,9 +31,13 @@ _ENABLE = re.compile(r"^(?:let|help) (?:our|my|the) ([\w -]{2,40}?) "
 _LEARNING = re.compile(r"\b(?:learn|teach (?:us|me))\b", re.I)
 
 
-def _project_reply(name, origins, reports):
+def _project_reply(name, origins, reports, *, current=""):
     """Compare explicit learning and beneficiary aims with reports of actual ability or use."""
-    if not any(re.search(r"\b(?:never finished|unfinished|still incomplete|haven['’]t finished)\b",
+    same_project = re.search(rf"\b{re.escape(name)}\b[^.!?]*[.!]\s+"
+                             r"(?:funny that |but )?we (?:never|haven['’]t) finished it\b",
+                             current, re.I)
+    if not same_project and not any(re.search(
+            r"\b(?:never finished|unfinished|still incomplete|haven['’]t finished)\b",
                          s, re.I) and terms(name) & terms(s) for s in reports):
         return ""
     aims = []
@@ -81,7 +85,8 @@ def _project_reply(name, origins, reports):
             object_words = terms(action) - terms(name) - {"cook", "use", "make", "follow"}
             used = next((s for s in reversed(reports) if actor.search(s)
                          and terms(name) & terms(s) and object_words <= terms(s)
-                         and not re.search(r"\b(?:if|might|maybe|wish|hope|never|not|but)\b|"
+                         and not re.search(r"\b(?:if|whether|wonder\w*|perhaps|possibly|"
+                                           r"might|maybe|wish|hope|never|not|but)\b|"
                                            r"n['’]t\b", s, re.I)), "")
             if used:
                 parts.append(f"You reported, “{used}” It has already been useful to them.")
@@ -164,5 +169,5 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
                for s in re.split(r"(?<=[.!?])\s+", t) if "?" not in s]
     simple = text.count("?") <= 1 and not re.search(r"\b(?:please|translate|outline|list|"
                                                      r"also tell me)\b", text, re.I)
-    reply = _project_reply(matches[0], origins, reports) if simple else ""
+    reply = _project_reply(matches[0], origins, reports, current=text) if simple else ""
     return PracticalAnswer(guidance, reply)
