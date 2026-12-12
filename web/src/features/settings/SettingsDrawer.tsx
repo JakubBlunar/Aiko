@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { api } from "@/api";
 import { desktop as desktopCommands } from "@/desktop/commands";
 import { isTauri } from "@/desktop/runtime";
+import { WebInstallOffer } from "../onboarding/WebInstallOffer";
 import type {
   AssistantSettings,
   AvatarSettingsKnobs,
@@ -463,6 +464,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
 
               {activeTab === "voice" && voiceProps ? <VoiceTab {...voiceProps} /> : null}
               {activeTab === "behavior" && voiceProps ? <VoiceTab {...voiceProps} view="behavior" /> : null}
+              {activeTab === "behavior" && <WebInstallOffer />}
 
               {activeTab === "tools" ? (
                 <ToolsTab settings={settings} apply={apply} />

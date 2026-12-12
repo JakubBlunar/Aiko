@@ -1127,7 +1127,7 @@ roles and focus between Send and Stop.
 
 ## SH2. Offer install on a secure origin, and say when it cannot
 
-**Status: Open.**
+**Closed December 12, 2026.** Setup and Settings capture the browser’s native install offer, explain insecure origins and support manual home-screen installation.
 
 **What exists.** The production service worker registers outside Tauri.
 There is no `beforeinstallprompt` handler and no install step in

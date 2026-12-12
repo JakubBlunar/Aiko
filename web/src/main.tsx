@@ -4,6 +4,7 @@ import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installGlobalCrashReporters } from "./crashReport";
 import { isTauri } from "./desktop/runtime";
+import { listenForWebInstall } from "./features/onboarding/webInstall";
 import "./index.css";
 
 // Catch event-handler throws + unhandled promise rejections (the
@@ -11,6 +12,7 @@ import "./index.css";
 // backend for diagnostics. No-op outside the browser; safe to call
 // before render.
 installGlobalCrashReporters();
+listenForWebInstall();
 
 const root = document.getElementById("root");
 if (!root) {

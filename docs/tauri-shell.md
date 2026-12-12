@@ -36,6 +36,11 @@ persona windows is implicit — every WS event is broadcast to all
 connected clients via the existing fan-out in
 [`app/web/server.py`](../app/web/server.py).
 
+Browser setup and Settings → Behavior offer **Install Aiko** when the browser
+provides a native install prompt. Other secure browsers show where to look
+in the browser menu. Plain HTTP on a LAN address explains that installation
+requires HTTPS. The installed app and the desktop shell omit the offer.
+
 In a browser, a failed navigation opens a small offline page with a retry
 button. It can render without the main JavaScript bundle and reports whether
 the device itself has a network connection. An open chat reconnects through

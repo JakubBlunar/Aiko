@@ -15,6 +15,7 @@ import {
   type MicPermissionState,
 } from "@/audio/DeviceManager";
 import { api } from "@/api";
+import { WebInstallOffer } from "./WebInstallOffer";
 
 /**
  * First-run audio step: microphone permission, the input/output device
@@ -194,7 +195,7 @@ export function AudioStep({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="w-[min(480px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-2xl"
+      className="max-h-[calc(100dvh-2rem)] w-[min(480px,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-2xl"
       onSubmit={(e) => {
         e.preventDefault();
         stopLevelMeter();
@@ -341,6 +342,7 @@ export function AudioStep({ onDone }: { onDone: () => void }) {
         </label>
       </fieldset>
 
+      <div className="mt-4"><WebInstallOffer /></div>
       <div className="mt-6 flex justify-end">
         <button
           type="submit"
