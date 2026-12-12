@@ -53,6 +53,7 @@ def test_liveness_and_readiness_during_warmup_and_after_recovery():
             assert entered.wait(5)
             assert client.get("/api/health").json() == {"ok": True, "session_key": "fiction"}
             response = client.get("/api/ready").json()
+            assert isinstance(response["build_id"], str) and response["build_id"]
             assert response["warmup"] == "running" and not response["ready"]
             session._chat_client.list_models.assert_called_once()
             assert session._chat_client.chat.call_args.kwargs["options"] == {"num_ctx": 4096}

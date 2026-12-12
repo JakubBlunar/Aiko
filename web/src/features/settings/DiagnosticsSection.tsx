@@ -11,6 +11,7 @@ import { fmtMs } from "@/lib/time";
 import { MeterBar } from "@/components/MeterBar";
 import { LeadFollowPanel } from "./LeadFollowPanel";
 import { PersonaRegressionPanel } from "./PersonaRegressionPanel";
+import { BuildVersions } from "./BuildVersions";
 import { Section } from "./SettingsSection";
 
 interface DiagnosticsProps {
@@ -57,6 +58,7 @@ export function DiagnosticsSection({
 
   return (
     <Section title="Diagnostics">
+      <BuildVersions />
       <div className="rounded-md border border-white/5 bg-white/[0.02] px-3 py-3">
         <div className="flex items-baseline justify-between gap-2 text-[11px]">
           <span className="font-semibold uppercase tracking-wide text-ink-100/60">

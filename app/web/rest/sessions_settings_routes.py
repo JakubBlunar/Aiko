@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.web.build_info import BACKEND_BUILD
+
 import json
 import logging
 import threading
@@ -159,7 +161,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
 
     @app.get("/api/ready")
     def get_readiness() -> JSONResponse:
-        return JSONResponse(session.runtime_readiness())
+        return JSONResponse({**session.runtime_readiness(), "build_id": BACKEND_BUILD})
 
     # ── REST: identity (first-run onboarding) ───────────────────────
 

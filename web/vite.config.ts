@@ -2,6 +2,7 @@ import { createLogger, defineConfig, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 
 const BACKEND = "http://127.0.0.1:6275";
 
@@ -84,11 +85,19 @@ const wsProxy: ProxyOptions = {
   },
 };
 
+const revision = buildId();
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: "stamp-service-worker",
+    apply: "build",
+    generateBundle() {
+      const worker = readFileSync(path.resolve(__dirname, "public/sw.js"), "utf8");
+      this.emitFile({ type: "asset", fileName: "sw.js", source: `// Build ${revision}\n${worker}` });
+    },
+  }],
   customLogger: filteredLogger,
   define: {
-    __APP_BUILD_ID__: JSON.stringify(buildId()),
+    __APP_BUILD_ID__: JSON.stringify(revision),
   },
   resolve: {
     alias: {

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { WebUpdateNotice } from "./components/WebUpdateNotice";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installGlobalCrashReporters } from "./crashReport";
 import { isTauri } from "./desktop/runtime";
@@ -23,6 +24,7 @@ createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <App />
+      <WebUpdateNotice />
     </ErrorBoundary>
   </StrictMode>,
 );

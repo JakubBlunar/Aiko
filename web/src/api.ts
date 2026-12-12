@@ -198,7 +198,7 @@ export const api = {
       body: JSON.stringify({ api_key: key }),
     }),
   readiness: () => jsonFetch<{
-    ready: boolean; reasons: string[]; missing_chat_model: string; warmup: string;
+    ready: boolean; reasons: string[]; missing_chat_model: string; warmup: string; build_id?: string;
   }>("/api/ready"),
   walkthrough: (session: string) =>
     jsonFetch<WalkthroughCard | null>(`/api/sessions/${encodeURIComponent(session)}/walkthrough`),

@@ -842,7 +842,7 @@ rig are not in this set. Start at
 - [SH4](../plans/product-surfaces.md#sh4) — **closed**. The notification drawer explains its window scope and restores the last 50 entries and their unread count after reload.
 - [SH5](../plans/product-surfaces.md#sh5) — **open**. Presence chrome for the boolean the server already folds.
 - [SH6](../plans/product-surfaces.md#sh6) — **open**. Recover windows off a missing monitor, and honor always-on-top.
-- [SH7](../plans/product-surfaces.md#sh7) — **open**. Say when the shell or the service worker changed under you.
+- [SH7](../plans/product-surfaces.md#sh7) — **closed**. Diagnostics displays the loaded backend revision, web build and shell. The production worker is stamped for each build. Chromium verified that a replacement offers an explicit reload and first installation stays quiet.
 - [SH8](../plans/product-surfaces.md#sh8) — **closed**. The connection badge retains the launch error through socket retries until hello. Startup guidance reflects the platform, and the crash screen reports delivery status. Verified handshake recovery and a failed crash POST in Chromium.
 
 ### Privacy and egress (second pass)

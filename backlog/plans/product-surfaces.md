@@ -1257,7 +1257,7 @@ already specified.
 
 ## SH7. Say when the shell or the service worker changed under you
 
-**Status: Open.**
+**Closed December 12, 2026.** Diagnostics displays the loaded backend revision, web build and shell. The production worker is stamped for each build. Chromium verified that a replacement offers an explicit reload and first installation stays quiet.
 
 **What exists.** The Tauri bundle is `0.1.0` with no updater plugin.
 `hello` carries no shell or backend build id. The service worker calls
