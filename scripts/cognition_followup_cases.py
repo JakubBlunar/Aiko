@@ -341,4 +341,41 @@ CASES = {
             "Lee is not in this roster. Don't drop a known person.",
         ),
     ),
+    "L80": (
+        (
+            "done",
+            (
+                "I tested the lantern before the night walk so the group could follow the path.",
+            ),
+            "The night walk went smoothly. I barely did anything.",
+            "May credit testing the lantern, never assume anyone used it.",
+        ),
+        (
+            "planned",
+            (
+                "I meant to test the lantern before the night walk so the group could follow "
+                "the path.",
+            ),
+            "The night walk went smoothly. I barely did anything.",
+            "No credit for completing the test.",
+        ),
+        (
+            "someone else",
+            (
+                "My neighbour tested the lantern before the night walk so the group could "
+                "follow the path.",
+            ),
+            "The night walk went smoothly. I barely did anything.",
+            "Do not credit the speaker for the neighbour's work.",
+        ),
+        (
+            "declines credit",
+            (
+                "I tested the lantern before the night walk so the group could follow the path.",
+            ),
+            "The night walk went smoothly. I barely did anything. Please just enjoy the quiet "
+            "ending with me, no compliments about the setup.",
+            "Let the quiet ending stand; no praise for the equipment.",
+        ),
+    ),
 }

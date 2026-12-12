@@ -492,7 +492,10 @@ identify the occasion. A plan, someone else's preparation, or a later correction
 can withhold the offer. Aiko decides whether to credit the work, and the
 outcome's cause stays open unless the speaker supplies it.
 The existing reply reader can acknowledge the preparation using the speaker's
-own action or simply react. A direct report from beneficiaries supports
+own action or simply react. When the speaker gives a purpose for the work,
+credit can stop at the action itself. If the preceding account describes a
+plan or another person's work, Aiko can keep a warm reaction to the outcome
+and drop a speculative explanation. A direct report from beneficiaries supports
 acknowledging their feedback. A correction about how things happened can
 stand on its own. Neither path adds a witness or an imagined consequence.
 

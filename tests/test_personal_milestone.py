@@ -1,12 +1,34 @@
 from contextlib import closing
 
 from app.core.conversation.personal_milestone import (
-    check_milestone, check_preparation, preparation_reply,
+    QUIET_OUTCOME, check_milestone, check_preparation, preparation_reply, quiet_outcome_reply,
 )
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.longitudinal_reasoning_replay import NOW, seed_rows
 from scripts.personal_perspective_replay import GOAL, UPDATE
+
+
+def test_quiet_reaction_drops_speculation_without_accepting_a_qualified_claim():
+    assert quiet_outcome_reply({"reply": "That sounds lovely, Bea. You must have saved the day."}
+                               ) == "That sounds lovely."
+    assert quiet_outcome_reply({"reply": "What a relief if your spare worked!"}) == "I hear you."
+
+
+def test_preparation_for_a_named_group_stops_at_the_intended_benefit(tmp_path):
+    source = "I tested the lantern before the night walk so our neighbours could see the path."
+    db = ChatDatabase(tmp_path / "walk.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [(2, "user", source)])
+        offer = check_preparation("The night walk went smoothly. I barely did anything.",
+                                  "", db, "sam", "sam:here", None)
+        for earlier in (source.replace("I tested", "I meant to test"),
+                        source.replace("I tested", "My neighbour tested")):
+            quiet = check_preparation("The night walk went smoothly. I barely did anything.",
+                                      earlier, db, "sam", "sam:here", None)
+            assert quiet.guidance == QUIET_OUTCOME
+    assert "I tested the lantern before the night walk" in offer.guidance
+    assert "neighbours could see" not in offer.guidance
 
 
 def test_preparation_is_optional_attributed_scoped_and_current(tmp_path):

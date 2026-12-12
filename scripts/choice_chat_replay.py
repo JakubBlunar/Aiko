@@ -218,7 +218,9 @@ def main():
                             db.add_message("replay:choice", "user", "I'm glad I mentioned it.")
                             db.add_message("replay:choice", "assistant",
                                            "What's on your mind about it?")
-                    assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+                    assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0,
+                                                continuity_owner="replay" if args.cognition
+                                                else "default")
                     if args.tradeoffs or args.cognition:
                         assembler.set_user_display_name_provider(lambda: "Mira")
                     runner = TurnRunner(client, db, assembler, model=args.model,

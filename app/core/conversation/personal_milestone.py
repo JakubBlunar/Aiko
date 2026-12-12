@@ -37,7 +37,8 @@ _DOWNPLAY = re.compile(r"\bi (?:barely did anything|hardly (?:did|had to do) any
                        r"did(?:n['’]t| not) (?:have to )?do (?:much|anything)|"
                        r"had (?:almost )?nothing to do)\b", re.I)
 _PREPARATION = re.compile(r"\b(?:in (?:case|advance)|ahead of|beforehand|so (?:that |"
-                          r"\w+ (?:could|would|wouldn['’]t))|because|to (?:avoid|prevent|"
+                          r"(?:(?:the|my|our|their) )?[\w-]+ (?:could|would|wouldn['’]t))|"
+                          r"because|to (?:avoid|prevent|"
                           r"help|make sure))\b", re.I)
 # A previous intention or somebody else's work cannot support personal credit.
 _DID_WORK = re.compile(r"^i(?:['’]ve| have| had)? (?:already )?(?:put (?!off\b)|set up|"
@@ -62,6 +63,11 @@ REVISED_EFFECT = (
     "Reporting it gives them no special role in making it happen. A brief reaction to their "
     "discovery is enough. Stick to the people and actions in their latest message."
 )
+QUIET_OUTCOME = (
+    "The earlier account describes a purpose, but does not establish that the speaker "
+    "carried out that preparation. React to how the occasion went. Leave who helped "
+    "and whether the preparation was needed open."
+)
 _SOURCE_LABEL = "Their words from the earlier conversation: "
 _APPRECIATION = re.compile(
     r"(?:(?:that(?:'s| was| is)|how|very|so|really) )?(?:(?:really|very|so) )?"
@@ -75,6 +81,17 @@ _DECLINES_CREDIT = re.compile(
     r"(?=[.! ,]*$|[.!]| (?:please|about|for me)\b)|(?:don['’]t|do not) "
     r"(?:praise|compliment|credit|thank) me\b)|\bI (?:wasn['’]t|was not|am not) "
     r"(?:looking|asking) for (?:praise|credit|thanks)\b", re.I)
+
+
+def quiet_outcome_reply(reading):
+    """Keep a standalone reaction, even if the draft goes on to guess what caused it."""
+    reply = reading.get("reply")
+    if isinstance(reply, str):
+        first = re.split(r"(?<=[.!?])\s+", reply.strip(), maxsplit=1)[0]
+        first = re.sub(r", [A-Z][a-z]+([.!])$", r"\1", first)
+        if reaction := feeling_line({"reply": first}, []):
+            return reaction
+    return "I hear you."
 
 
 def preparation_reply(reading, context, news, *, revision=False):
@@ -125,6 +142,9 @@ def check_preparation(text, previous_user, db, owner, key, current_id):
     subjects = terms(_DOWNPLAY.sub("", text)) - _BACKGROUND
     if not subjects and re.search(r"\b(?:back from|finished|wrapped up)\b", previous_user, re.I):
         subjects = terms(previous_user) - _BACKGROUND - {"finished", "wrapped"}
+    if (subjects & terms(previous_user) and _PREPARATION.search(previous_user)
+            and not _DID_WORK.match(previous_user)):
+        return PracticalAnswer(QUIET_OUTCOME)
     # Across sessions a generic quiet outcome is not enough to identify the occasion.
     # The ordinary chat history remains available even without a named archival match.
     if subjects:

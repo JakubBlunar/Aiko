@@ -8,7 +8,9 @@ from app.core.conversation import personal_association
 from app.core.conversation.curiosity_connection import (
     CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
 )
-from app.core.conversation.personal_milestone import PREPARATION, REVISED_EFFECT, preparation_reply
+from app.core.conversation.personal_milestone import (
+    PREPARATION, QUIET_OUTCOME, REVISED_EFFECT, preparation_reply, quiet_outcome_reply,
+)
 from app.core.conversation.group_options import (
     SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, feeling_line, read_group,
 )
@@ -299,9 +301,13 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'Choose whether to share your earlier hope or just acknowledge the '
                          'news. No guesses about what happened or what comes next.'),
                      PREPARATION: (
-                         'Return {"mention_preparation":true or false,"reply":"one or two '
-                         'words of feeling"}. Would this person welcome credit right now? '
-                         'Choose false when they want you to just share the moment. No tags.'),
+                         'Return {"mention_preparation":true or false,"reply":"a short feeling"}. '
+                         'They played down their contribution. Decide whether to appreciate the '
+                         'specific earlier action or simply share the moment. No tags.'),
+                     QUIET_OUTCOME: (
+                         'Return {"reply":"a short spoken reaction like That sounds lovely or '
+                         'What a relief or That sounds rough"}. Match the news in your own voice. '
+                         'No guesses about who helped.'),
                      CLUE_GUIDANCE: CLUE_CONTRACT,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
@@ -808,7 +814,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         anticipated, occasion = pair
         latest = (f"Beforehand you said: {json.dumps(anticipated)}\n"
                   f"Now they say: {json.dumps(latest)}")
-    if guidance in (PREPARATION, REVISED_EFFECT):
+    if guidance in (PREPARATION, QUIET_OUTCOME, REVISED_EFFECT):
         context_turns = []
     if guidance == CLUE_GUIDANCE:
         clue_questions, clue_news, clue_list = clue_input(latest, before + after)
@@ -975,6 +981,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                     and not re.search(r"[\[\]<>]", own[1])):
                 response += " " + own[1] + "."
         return response
+    if guidance == QUIET_OUTCOME:
+        return quiet_outcome_reply(result)
     if guidance in (PREPARATION, REVISED_EFFECT):
         if isinstance(result.get("reply"), str):
             result["reply"] = strip_all_meta_tags(result["reply"])

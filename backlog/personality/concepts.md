@@ -2353,6 +2353,8 @@ offered no preparation. Ordinary chat could still embellish the evening,
 and several guided reactions were terse or alike. Observe naturalness
 in ordinary use before closing this pilot.
 
+**2026-12-12 replay follow-up.** Four fictional night walks ended the same way. On both seeds (83 and 97), Aiko credited the speaker who tested a lantern and left open whether the group used it. When testing was only intended or the neighbour did it, she said “That sounds lovely.” When the speaker asked to enjoy the ending without praise, she said “I hear you.” The replay now passes the fictional history’s owner to the ordinary prompt assembler, so an earlier remark can actually be retrieved. These cases cover one wording for declining praise. Everyday uptake and variety remain open.
+
 ## L81. Figure out what a shortcut would cost
 
 **Implemented pilot. Ordinary-use check open.** “I could get my Saturday
