@@ -2126,6 +2126,8 @@ and say what appeals to her now. A claim that she has wanted this for months
 needs an earlier exchange. If the user picks something else, both answers
 should remain attributable and a future plan requires actual agreement.
 
+**12 December 2026, paired normal-turn replay.** Given a shell mosaic and a finished kite, Aiko chose arranging the shells when she had said she enjoyed discovering spirals. With those words attributed to Mira, she made a present choice about the kite. Neither response promised a future activity. Replay with `python -m scripts.choice_chat_replay --dated-cases shared_future_cases L72` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L73. Notice when her part in a shared activity has changed
 
 **Pilot.** Ordinary chat can follow an invitation to solve, give a hint,
