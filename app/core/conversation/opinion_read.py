@@ -12,6 +12,7 @@ from app.core.conversation.improv import (
 from app.core.conversation.story_version import VERSION_CONTRACT, VERSION_GUIDE, continue_version
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
+    ungrounded_limit,
 )
 from app.core.conversation.curiosity_connection import (
     CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
@@ -952,6 +953,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = None
     if guidance == RECALLED_CREDIT:
         return recalled_credit_reply(result, accounts, request)
+    if guidance == ALTERNATIVE_GUIDANCE and ungrounded_limit(result, sources):
+        return "I don't have a suggestion I'm sure would respect that limit."
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
     if guidance in (personal_association.GUIDANCE, personal_association.OBSERVATION):

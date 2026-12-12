@@ -56,6 +56,16 @@ _MEANS = re.compile(
     r"because (?=(?:what (?:I|we) |(?:I|we) (?:really |mainly )?want |"
     r"what matters |(?:my|our) (?:aim|goal) ))", re.I,
 )
+_REPLACE = re.compile(
+    r"^(?:actually,? )?[^.!?\n]{1,100}\b(?:doesn['’]t|don['’]t|does not|do not) matter "
+    r"(?:to (?:me|us) )?anymore[.!]\s+(?=(?:I|we) (?:really )?(?:want|need) )", re.I,
+)
+_JOINT = re.compile(
+    r"\b(?:everyone|all|every(?:body)?)\b[^.!?\n]{0,80}\b(?:together|at once|"
+    r"simultaneously|in person|at the same time)\b", re.I,
+)
+_LOCATE = re.compile(r"\b(?:remember|find|know|locate|mark|exactly|precisely) (?:where|when)\b",
+                     re.I)
 
 
 def focus_on_aim(text: str) -> str:
@@ -81,12 +91,35 @@ def alternative_input(context, latest, sources):
                 if context[i]["role"] == "user":
                     context[i] = {**context[i], "content": sources[0].removesuffix(previous) + aim}
                     break
+    if (revision := _REPLACE.match(latest)) and not any(
+        p.search(revision[0]) for p in (_REFUSAL, _BAN, _LIMIT)
+    ):
+        # A retracted wish cannot validate an answer. Earlier limits still apply.
+        latest = latest[revision.end():]
+        contract = alternative_contract([*sources[:-1], latest])
+        if _REFUSAL.search(latest) and not _JOINT.search(latest) and not _BAN.search(latest):
+            contract = (
+                'Return {"quote":"exact wording of their new priority",'
+                '"reply":"one simple sentence offering an optional way to contribute '
+                'independently, if feasible"}. Respect the refusal. If it blocks '
+                'the new goal too, say why. No pressure, new commitments, disclosure '
+                'of identities or assumptions about consent. No tags.'
+            )
+        return context, "Revised priority: " + latest, [latest], contract
     return context, focus_on_aim(latest), sources, alternative_contract(sources)
 
 
 def alternative_contract(sources):
     evidence = " ".join(unquoted_text(s) for s in sources if isinstance(s, str))
+    current = unquoted_text(sources[-1]) if sources else ""
     if _REFUSAL.search(evidence):
+        if _JOINT.search(current):
+            return (
+                'Return {"quote":"exact wording of their latest priority alone",'
+                '"reply":"one short sentence saying whether everyone can take part '
+                'together and why"}. Treat a refusal as final. State the constraint '
+                'and stop. No workarounds, old priorities or tags.'
+            )
         return (
             'Return {"quote":"exact wording of their latest priority alone",'
             '"loss":"say briefly what is impossible given who declined and why",'
@@ -99,6 +132,24 @@ def alternative_contract(sources):
             'for everyone together. No tags.'
         )
     if _BAN.search(evidence):
+        if _LOCATE.search(evidence):
+            return (
+                'Return {"quote":"exact words from their latest priority",'
+                '"reference":"a stable position within the work or sequence",'
+                '"reply":"one short sentence saying what to write down for each entry '
+                'so they can find it days later"}. Keep each item paired with its '
+                'position on paper. A count alone loses the locations. Respect the ban '
+                'across all devices. No tags.'
+            )
+        if re.search(r"\b(?:the exact|identical|perfect replica|word for word)\b", evidence, re.I):
+            return (
+                'Return {"quote":"exact wording of their latest priority alone",'
+                '"lost":"what quality cannot be reproduced from memory?",'
+                '"reply":"one sentence explaining which specific detail a reminder '
+                'cannot reproduce exactly"}. Use simple words. A memory is approximate. '
+                'Respect the ban across all devices. '
+                'No workarounds or tags.'
+            )
         return (
             'Return {"quote":"copy exact words from their latest priority",'
             '"loss":"tell them in one sentence what cannot be saved and why",'
@@ -116,6 +167,16 @@ def alternative_contract(sources):
             'Leave out the original activity completely. Use what is available. No tags.'
         )
     return ALTERNATIVE_CONTRACT
+
+
+def ungrounded_limit(result, sources):
+    """Avoid a second unconstrained suggestion after a failed reading of a hard limit."""
+    if not any(p.search(unquoted_text(s)) for s in sources if isinstance(s, str)
+               for p in (_BAN, _REFUSAL)):
+        return False
+    quote = result.get("quote") if isinstance(result, dict) else None
+    return not (isinstance(quote, str) and 3 <= len(quote.strip()) <= 300
+                and any(isinstance(s, str) and quote.strip() in s for s in sources))
 
 
 def alternative_reply(result):

@@ -77,6 +77,44 @@ def test_explanation_is_chosen_only_for_a_missing_part_of_the_priority():
     assert alternative_reply({**result, "missing": "the original method"}) == "Idea"
 
 
+def test_withdrawn_aim_cannot_supply_the_quote_but_does_not_relax_a_limit():
+    earlier = "I planned to make a banner. Two artists declined to paint."
+    old = "Actually, the banner doesn't matter anymore. "
+    new = "I need all of us together in person. Any suggestions?"
+    history = [{"role": "user", "content": earlier}]
+    context, question, sources, contract = alternative_input(history, old + new,
+                                                              [earlier, old + new])
+    assert sources == [new] and earlier in context[0]["content"]
+    assert "banner" not in question and "everyone can take part" in contract
+    assert "everyone can take part" not in alternative_contract([earlier, "I need written ideas."])
+    assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+    separate = "I want written ideas. Two people declined to meet. Any suggestions?"
+    _, _, sources, contract = alternative_input(history, old + separate, [earlier, old + separate])
+    assert sources == [separate] and "optional" in contract
+    assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+
+
+def test_location_and_reproduction_have_distinct_requirements():
+    location = "I want to know where each song starts. Recording is banned. Any ideas?"
+    reproduction = location.replace("where each song starts", "the exact sound")
+    assert "position" in alternative_contract([location])
+    assert "cannot be reproduced" in alternative_contract([reproduction])
+    assert alternative_contract([reproduction.replace("is banned", "is fine")]) == (
+        ALTERNATIVE_CONTRACT
+    )
+
+
+def test_invalid_reading_cannot_reopen_a_prohibition():
+    messages = [
+        {"role": "system", "content": ALTERNATIVE_GUIDANCE},
+        {"role": "user", "content": "I want a souvenir but filming is banned. Any ideas?"},
+    ]
+    client = Client({"quote": "copy the goal", "reply": "Film it anyway."}, "stop")
+    answer = read_opinion(client, messages, ALTERNATIVE_GUIDANCE, model="fixture",
+                          options={}, stop_event=Event())
+    assert "respect that limit" in answer
+
+
 def test_the_private_read_preserves_speaker_order_and_cannot_reuse_a_pivoted_limit():
     earlier = "I planned to walk because I want fresh air."
     current = "Cars are banned. Any ideas?"

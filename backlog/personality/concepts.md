@@ -3369,7 +3369,7 @@ contributions and simmering citrus for the two additional problems. No
 planning steer on listening or the new topic. One request per turn in
 these 28 replies. An invalid reading can still fall back to ordinary chat.
 
-**Open follow-up.** The amended request still got a collage with placeholders
+**Initial follow-up.** The amended request still got a collage with placeholders
 and references to the old priority. For a banned recording, counting marks
 cannot by itself locate the tempo changes. Humming can jog memory but cannot
 reproduce the sound. She also assumed a digital souvenir would be welcome.
@@ -3377,6 +3377,23 @@ Test whether she can distinguish the exact result from a useful approximation
 after a revision, and make the cost clear if she offers one. Earlier trials
 also sometimes rejected a viable suggestion. A matching quote checks wording
 only. This pilot does not establish reliability in ordinary conversation.
+
+**Revised priorities, 12 December 2026.** Run
+`python -m scripts.choice_chat_replay --dated-cases alternative_cases L96_REVISIONS --seed 83`
+and repeat with 97. The eight fictional cases include a second joint activity,
+an independent written contribution and an index for an exhibition guide.
+The private comparison isolates an explicit replacement goal, retains prior
+limits and distinguishes positions within a work from exact reproduction.
+An unsupported citation on a restricted proposal used to trigger ordinary
+chat, which sometimes suggested bypassing the restriction. It now gets a
+bounded admission of uncertainty.
+
+Both final local Qwen 3.5 9B runs used one call per turn. The joint photo
+and concert requests kept the refusal intact. Written input remained an
+option. The choir answer paired each slowdown with a measure and the guide
+answer paired names with page and section. Aiko distinguished a description
+from the original sound. The wording can still be formal. Keep watching
+less explicit revisions and unstated priorities in ordinary use.
 
 ## L97. Keep a what-if separate from the story we kept
 

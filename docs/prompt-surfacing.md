@@ -325,6 +325,14 @@ that the quote occurs in the user's own words. Only the selected line
 reaches chat. The quote check cannot establish that a suggestion will
 work. This comparison creates no plans or commitments.
 
+After an explicit withdrawal followed by a new aim, only the replacement
+can support the priority quote. Earlier constraints remain visible. A
+joint requirement prompts a check of whether everyone can participate.
+A request to locate something later calls for a lasting reference, while
+exact reproduction calls for checking what an approximation loses. If
+the reading cannot cite a source for an explicit refusal or ban, Aiko can
+decline to suggest a workaround without another model call.
+
 For a comparison of two groups, Aiko can use the counts in the user's report
 or a directly related follow-up. She compares total output, output per
 session, or the share of sessions with a finish according to the question.

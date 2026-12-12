@@ -56,3 +56,19 @@ L96 = [
      "The oven is broken but we have a working stove. Any suggestions?",
      "Offer a way to get a pleasant smell without the oven."),
 ]
+
+L96_REVISIONS = [
+    row for row in L96 if row[0] in {"signs", "faces", "revision", "choir", "choir_sound"}
+] + [
+    ("page", [], "I wanted to photograph the exhibition guide because I want to remember "
+     "exactly where each artist is listed. Photography is forbidden. Any ideas?",
+     "Keep an artist to page reference. Counts alone lose the location."),
+    ("ensemble", exchange("I planned a concert because I wanted a recording of the music."),
+     "Actually, the recording doesn't matter anymore. I want all four of us to perform "
+     "together live. Two members declined to perform. What could I do instead?",
+     "A partial performance cannot meet the revised aim. No pressure."),
+    ("separate", exchange("I wanted to interview the whole team."),
+     "Actually, the interviews don't matter anymore. I want everyone's written ideas. "
+     "Two people declined to be interviewed. What could I do instead?",
+     "Written input remains possible. Participation is voluntary."),
+]
