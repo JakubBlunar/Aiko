@@ -104,7 +104,20 @@ def gesture_context(text, previous, name="the speaker"):
                          "the direction is 'me to you'.")
         return ("They asked who did what." + direction + " Answer their question in a single "
                 "sentence naming the two roles. Use the conditional for an imagined scene.")
-    if previous is None or previous.role != "assistant" or not getattr(previous, "gestures", None):
+    if previous is None or previous.role != "assistant":
+        return ""
+    from app.core.touch.gesture_preferences import offer_reply
+
+    answer = offer_reply(text, getattr(previous, "content", ""))
+    if answer and answer[1] == "wait":
+        return (f"They declined the {answer[0].replace('_', ' ')} you offered. "
+                "Let that offer end completely. Follow any new request, or give them room "
+                "without proposing a smaller version or a substitute.")
+    if answer and answer[1] == "allow":
+        return (f"They accepted your offer of a {answer[0].replace('_', ' ')} this once. "
+                "If you choose to give it, use its touch tag. No need to ask again. "
+                "This says nothing about other gestures or future offers.")
+    if not getattr(previous, "gestures", None):
         return ""
     try:
         rows = json.loads(previous.gestures)

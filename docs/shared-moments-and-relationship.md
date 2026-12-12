@@ -49,6 +49,13 @@ boops and nudges. Aiko follows the retained speaker's own words. Editing or
 removing a source changes the next reading. The touch callback also checks
 for a newer standing request made in another window while she was replying.
 
+A short answer to a single direct offer applies to that gesture for one
+turn. “Yes, please” can accept an offered hug. “No thanks. High five?”
+leaves the hug out and still invites the high five. Answering a choice
+between gestures or accepting another offer does not lift a standing
+restriction. Custom action labels are checked too, including recognizable
+descriptions of embracing someone or patting their hair.
+
 ## Playing tic-tac-toe
 
 Open **Settings → Together → Tic-tac-toe** and select **Play with Aiko**. You

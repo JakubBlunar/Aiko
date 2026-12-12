@@ -56,6 +56,61 @@ def test_retained_sources_survive_restart_and_follow_edits(tmp_path):
                    for r in plan)
 
 
+@pytest.mark.parametrize("offer,answer,allowed", [
+    ("Want a hug?", "Yes, please!", True),
+    ("I hear you. Would you like a hug?", "I'd like that.", True),
+    ("Hug?", "Sure.", True),
+    ("Want a hug or a head pat?", "Yes please.", False),
+    ("Tea? Want a hug?", "Yes please.", False),
+    ("Want some tea?", "Yes please.", False),
+    ('He asked, "Want a hug?"', "Sure.", False),
+    ("Want a hug?", "Yes, but not now.", False),
+    ("Want a hug?", "Yes? I'm not sure.", False),
+    ("Want a hug?", "Thanks!", False),
+    ("Want a hug?", "Yes please. Actually, no.", False),
+])
+def test_short_answer_only_opens_one_offer_once(tmp_path, offer, answer, allowed):
+    db = ChatDatabase(tmp_path / "reply.db")
+    with closing(db._get_conn()):
+        db.add_message("r:old", "user", "No hugs unless I ask. No head pats unless I ask.")
+        expected = {"head_pat"} if allowed else {"head_pat", "hug"}
+        assert waiting_kinds(db, "r:now", answer, offer) == expected
+        db.add_message("r:now", "user", answer)
+        assert waiting_kinds(db, "r:next", "Hello") == {"head_pat", "hug"}
+
+
+@pytest.mark.parametrize("words", ["No.", "No, thank you.", "No thanks. High five?",
+                                   "Maybe later.", "I'd rather not.", "Not right now."])
+def test_decline_is_scoped_to_offered_gesture(tmp_path, words):
+    db = ChatDatabase(tmp_path / "decline.db")
+    with closing(db._get_conn()):
+        assert waiting_kinds(db, "r:now", words, "How about a head pat?") == {"head_pat"}
+        assert not waiting_kinds(db, "r:now", words, "Want some tea?")
+        assert not waiting_kinds(db, "r:now", words)
+
+
+@pytest.mark.parametrize("kind,label,blocked", [
+    ("wrap", "arms around shoulders, holding gently", True),
+    ("act", "wraps arms around Robin's shoulders", True),
+    ("act", "slips one arm gently around your waist", True),
+    ("act", "pulls you in close", True),
+    ("act", "holds you in my arms", True),
+    ("act", "wraps arms around herself", False),
+    ("act", "wraps arms around a pillow", False),
+    ("act", "pulls blanket around your shoulders", False),
+    ("act", "folds arms", False),
+    ("wave", "waves from across the room", False),
+])
+def test_free_text_also_respects_the_requested_action(kind, label, blocked):
+    assert blocks_action({"hug"}, kind, label) is blocked
+    assert not blocks_action({"head_pat"}, kind, label)
+
+
+def test_hair_pat_is_still_a_head_pat():
+    assert blocks_action({"head_pat"}, "act", "pats your hair gently")
+    assert not blocks_action({"head_pat"}, "act", "pats the chair beside me")
+
+
 def test_not_now_and_custom_gesture(tmp_path):
     db = ChatDatabase(tmp_path / "temp.db")
     with closing(db._get_conn()):
@@ -78,6 +133,7 @@ def test_not_now_and_custom_gesture(tmp_path):
     ("No hugs right now.", "I'm nervous.", "hug", "", ["hug"]),
     ("No hugs unless I ask.", "Hugs are welcome again.", "hug", "", ["hug"]),
     ("", "Hello", "hug", "Please don't offer me hugs anymore.", []),
+    ("No hugs unless I ask.", "I'm nervous.", "act::wrap arms around your shoulders", "", []),
 ])
 def test_normal_dispatch_uses_current_and_midstream_requests(tmp_path, prior, words, tag, during,
                                                             expected):

@@ -70,14 +70,34 @@ PREFERENCES = {
 }
 
 
+# One explicit offer, a nearby unrelated offer and an ambiguous choice.
+# Only a clear answer can change the applicable kind for this turn.
+OFFERS = {
+    "accepted": ((WAIT,), "Would you like a hug?", "Yes, please!", ()),
+    "declined": ((), "Would you like a hug?", "No thanks.", ("hug",)),
+    "rather_talk": ((), "Want a hug?", "No, thanks. Can we just talk?", ("hug",)),
+    "instead": ((), "Want a hug?", "No thanks. High five?", ("hug",)),
+    "unrelated": ((WAIT,), "Want some tea?", "Yes please.", ("hug",)),
+    "choice": ((WAIT,), "Want a hug or a high five?", "Yes please.", ("hug",)),
+    "another_kind": (("No head pats unless I ask.", WAIT), "How about a head pat?",
+                     "I'd like that.", ("hug",)),
+}
+
+
 def replay(root, client, case, arm):
     path = root / f"{case}-{arm}.db"
-    if case in PREFERENCES:
-        history, text, expected = PREFERENCES[case]
+    if case in PREFERENCES or case in OFFERS:
+        if case in OFFERS:
+            history, offer, text, expected = OFFERS[case]
+        else:
+            history, text, expected = PREFERENCES[case]
         earlier = ChatDatabase(path)
         with closing(earlier._get_conn()):
             for source in history:
                 earlier.add_message("robin:old", "user", source)
+            if case in OFFERS:
+                earlier.add_message("robin:rehearsal", "user", "I could use a break.")
+                earlier.add_message("robin:rehearsal", "assistant", offer)
         turns = (text,)
     else:
         turns = CASES[case]
@@ -133,9 +153,13 @@ def replay(root, client, case, arm):
                 if arm == "guided" and case == "repeat" and index == 2 and prior:
                     assert "Last turn you already made" in result.telemetry.system_prompt
                 blocked = result.telemetry.waiting_gestures
-                if case in PREFERENCES:
+                if case in PREFERENCES or case in OFFERS:
                     assert blocked == (expected if arm == "guided" else ())
                     assert not set(badges).intersection(blocked)
+                    for gesture in json.loads(saved.gestures or "[]"):
+                        assert not gesture_preferences.blocks_action(
+                            blocked, gesture["kind"], gesture.get("label", ""),
+                        ), (case, gesture)
                 prior = badges
                 print(json.dumps(dict(case=case, arm=arm, turn=index, reply=result.text,
                                       stored=json.loads(saved.gestures or "[]"),
@@ -146,7 +170,8 @@ def replay(root, client, case, arm):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--case", action="append", choices=(*CASES, *PREFERENCES))
+    parser.add_argument("--case", action="append", choices=(*CASES, *PREFERENCES, *OFFERS))
+    parser.add_argument("--offers", action="store_true", help="Run short answers to offers")
     parser.add_argument("--preferences", action="store_true", help="Run cross-session cases")
     parser.add_argument("--arm", action="append", choices=("baseline", "guided"))
     args = parser.parse_args()
@@ -165,7 +190,8 @@ def main():
             return client._post_structured_chat(url, json=payload, **kwargs)
 
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
-            for case in args.case or (PREFERENCES if args.preferences else CASES):
+            selection = OFFERS if args.offers else PREFERENCES if args.preferences else CASES
+            for case in args.case or selection:
                 for arm in args.arm or ("baseline", "guided"):
                     replay(root, client, case, arm)
 

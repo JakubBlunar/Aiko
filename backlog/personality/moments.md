@@ -132,6 +132,18 @@ turns and Aiko honored the request to skip the salute.
 
 **Status: Partial.**
 
+**12 December, short answers to a gesture offer.** Run the
+[gesture replay](../../scripts/gesture_choice_replay.py) with
+`--offers --arm guided` and seeds 71 and 97. Initially five of seven
+answers gave the wrong permitted set. The first model trial also found
+a custom arm wrap after an ambiguous choice. With the revised check all
+14 turns kept the expected restrictions. Both refusals and requests to
+just talk left the hug out. Both high fives were delivered. The two
+accepted hugs used a custom label and a built-in action respectively.
+One ambiguous answer drew a lean and one tea offer drew a hand gesture.
+The check covers recognized action descriptions. It cannot certify every
+free-text paraphrase or prevent every spoken implication of contact.
+
 **9 December, invitation by gesture kind.** In the [cross-session replay](../../scripts/gesture_choice_replay.py)
 (`--preferences`), a fresh chat after "no hugs right now" retained no
 restriction. After "please don't offer me hugs anymore" the two local 9B

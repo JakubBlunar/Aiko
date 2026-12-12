@@ -3,6 +3,7 @@ import re
 
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.infra.archive_schema import OWNER_SQL
+from app.core.services.history_metadata import strip_history_age_prefix
 
 
 _NOUN = r"(?P<kind>hugs?|cuddles?|head[ -]pats?|high[ -]fives?|boops?|pokes?|nudges?)"
@@ -25,8 +26,12 @@ _DIRECT = re.compile(rf"(?:please |could you |can you |would you |you can )?{_AC
                      r"(?: (?:please|now|again|this time))?", re.I)
 _GIVE = re.compile(rf"(?:please |could you |can you |would you )?give me "
                    rf"(?:a|another|one) {_NOUN}(?: (?:please|now|again|this time))?", re.I)
-_OFFER = re.compile(rf"(?:would you like|do you want|want|how about|up for) (?:a|another) "
-                    rf"{_NOUN}\?\s*$", re.I)
+_OFFER = re.compile(rf"(?:(?:would you like|do you want|want|how about|up for|can I give you) "
+                    rf"(?:a|another) )?{_NOUN}\?", re.I)
+_ACCEPT = re.compile(r"(?:yes|yeah|yep|sure)(?:,? please)?|please do|I'd (?:love|like) that", re.I)
+_DECLINE = re.compile(r"(?:no(?:,? thank(?:s| you))?|nope|maybe later|later|"
+                      r"(?:no thanks[, ]*|maybe )?(?:not (?:right )?now|later)|I'd rather not)"
+                      r"(?:,? thanks)?", re.I)
 _ACTIONS = {"pat my head": "head_pat"}
 _STANDING = ((_STOP, "wait"), (_WAIT, "wait"), (_ONLY, "wait"), (_LET_ASK, "wait"),
              (_ALLOW, "allow"), (_WELCOME, "allow"))
@@ -75,6 +80,25 @@ def _directions(text, *, current=False):
                 break
 
 
+def offer_reply(text, previous):
+    """Only an answer to a single direct offer can grant a one-turn exception."""
+    if not previous or "?" not in previous:
+        return None
+    before = strip_history_age_prefix(previous).strip()
+    if before.count("?") != 1:
+        return None
+    offer = _OFFER.fullmatch(re.split(r"(?<=[.!])\s+", before)[-1])
+    if not offer:
+        return None
+    answer = text.strip().replace("’", "'")
+    kind = _kind(offer["kind"])
+    if _DECLINE.fullmatch(re.split(r"[.!;\n]", answer, maxsplit=1)[0].strip()):
+        return kind, "wait"
+    if _ACCEPT.fullmatch(answer.rstrip(".!")):
+        return kind, "allow"
+    return None
+
+
 def waiting_kinds(db, session_key, user_text, previous="", *, after_id=0):
     """Source dialogue owns durable instructions. A direct invitation applies to this turn."""
     owner, sep, _ = session_key.partition(":")
@@ -86,11 +110,13 @@ def waiting_kinds(db, session_key, user_text, previous="", *, after_id=0):
                     blocked.add(kind)
                 else:
                     blocked.discard(kind)
-    if re.fullmatch(r"(?:no thanks[, ]*|maybe )?(?:not (?:right )?now|later)(?:,? thanks)?[.!]?",
-                    user_text.strip(), re.I):
-        offer = _OFFER.fullmatch(re.split(r"(?<=[.!?])\s+", unquoted_text(previous).strip())[-1])
-        if offer:
-            blocked.add(_kind(offer["kind"]))
+    reply = offer_reply(user_text, previous)
+    if reply:
+        kind, direction = reply
+        if direction == "wait":
+            blocked.add(kind)
+        else:
+            blocked.discard(kind)
     for kind, direction in _directions(user_text, current=True):
         if direction == "wait":
             blocked.add(kind)
@@ -100,8 +126,13 @@ def waiting_kinds(db, session_key, user_text, previous="", *, after_id=0):
 
 
 _CUSTOM = {
-    "hug": r"\b(?:hugs?|hugged|hugging|embrac(?:e|ed|ing))\b",
-    "head_pat": r"\b(?:head pats?|pat(?:ted|ting)? (?:your|their) head)\b",
+    "hug": (r"\b(?:hugs?|hugged|hugging|embrac(?:e|ed|ing)|"
+            r"arms? (?:gently |tightly |softly )?around (?:you|them|"
+            r"(?:(?:your|their|\w+['’]s|the) )?(?:shoulders?|waist|back|torso))|"
+            r"(?:pull|draw|gather|hold)(?:s|ing)? (?:you|them) "
+            r"(?:(?:in )?close|(?:in|into|to) (?:my |her )?(?:chest|arms)))\b"),
+    "head_pat": (r"\b(?:head pats?|pat(?:s|ted|ting)? (?:the top of )?"
+                 r"(?:your|their|\w+['’]s) (?:head|hair))\b"),
     "high_five": r"\bhigh fiv(?:e|ed|ing)\b",
     "cuddle": r"\bcuddl(?:e|es|ed|ing)\b",
     "boop": r"\bboop(?:s|ed|ing)?\b",
@@ -120,5 +151,7 @@ def guidance(blocked):
         return ""
     names = ", ".join(sorted(kind.replace("_", " ") + "s" for kind in blocked))
     return (f"They have asked you to hold off on {names}. Leave those out of your reply, "
-            "including offers, stage directions and touch tags. You can stay with what "
+            "including offers, stage directions and equivalent actions with other names. "
+            "When the answer to a choice is unclear, leave the choice open. "
+            "You can stay with what "
             "they're saying or respond to a different gesture they invite.")
