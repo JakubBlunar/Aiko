@@ -11,6 +11,7 @@ import requests
 
 from app.llm.tool_arguments import parse_tool_arguments
 
+from app.llm.route_privacy import model_post
 from app.core.infra.settings import OllamaSettings
 from app.llm.chat_client import (
     ChatResponse,
@@ -342,7 +343,7 @@ class OllamaClient:
         retry["think"] = False
         _warn_thinking_starved(surface=surface, model=model)
         try:
-            response = requests.post(
+            response = model_post(
                 f"{self._base_url}/api/chat",
                 json=retry,
                 timeout=timeout,
@@ -491,7 +492,7 @@ class OllamaClient:
         payload["think"] = bool(think)
         t0 = time.monotonic()
         try:
-            response = requests.post(
+            response = model_post(
                 f"{self._base_url}/api/chat",
                 json=payload,
                 timeout=self._timeout_seconds,
@@ -698,7 +699,7 @@ class OllamaClient:
         first_token_ms: float | None = None
         thinking_chars: int | None = None
         try:
-            with requests.post(
+            with model_post(
                 f"{self._base_url}/api/chat",
                 json=payload,
                 stream=True,
@@ -769,7 +770,7 @@ class OllamaClient:
         )
 
     def _post_structured_chat(self, url: str, **kwargs: Any) -> requests.Response:
-        return requests.post(url, **kwargs)
+        return model_post(url, **kwargs)
 
     def chat_json(
         self,
@@ -922,7 +923,7 @@ class OllamaClient:
             "keep_alive": keep_alive,
         }
         try:
-            requests.post(
+            model_post(
                 f"{self._base_url}/api/generate",
                 json=payload,
                 timeout=min(30, int(self._timeout_seconds) or 30),
@@ -999,7 +1000,7 @@ class OllamaClient:
         if not name:
             raise ValueError("pull_model needs a non-empty model name")
         log.info("pulling model %s from %s", name, self._base_url)
-        with requests.post(
+        with model_post(
             f"{self._base_url}/api/pull",
             json={"model": name, "stream": True},
             stream=True,
@@ -1044,7 +1045,7 @@ class OllamaClient:
         if not refresh and key in self._show_cache:
             return self._show_cache[key]
         try:
-            response = requests.post(
+            response = model_post(
                 f"{self._base_url}/api/show",
                 json={"model": model, "verbose": False},
                 timeout=min(5.0, float(self._timeout_seconds)),

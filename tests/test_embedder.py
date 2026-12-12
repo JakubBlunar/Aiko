@@ -320,7 +320,8 @@ class RequestOptionsTests(unittest.TestCase):
         emb = Embedder(config, base_url=_BASE_URL)
         captured: dict = {}
 
-        def _fake_post(url, json=None, timeout=None):  # noqa: A002
+        def _fake_post(url, json=None, timeout=None, *, allow_redirects):  # noqa: A002
+            self.assertFalse(allow_redirects)
             captured["url"] = url
             captured["json"] = json
             return _FakeResponse([1.0, 0.0, 0.0])

@@ -335,11 +335,13 @@ class GatedChatClient:
         priority: int,
         *,
         name: str = "",
+        permit_generation=None,
     ) -> None:
         self._inner = inner
         self._gate = gate
         self._priority = int(priority)
         self._name = name or tier_label(priority)
+        self._permit_generation = permit_generation
         self._target = (inner, gate, self._priority)
         self._routing_revision = 0
 
@@ -367,7 +369,8 @@ class GatedChatClient:
     def bind_target(self) -> GatedChatClient:
         """Keep this call on one provider and its gate while the live route can change."""
         inner, gate, priority = self._target
-        return GatedChatClient(inner, gate, priority, name=self._name)
+        return GatedChatClient(inner, gate, priority, name=self._name,
+                               permit_generation=self._permit_generation)
 
     @property
     def routing_revision(self):
@@ -384,9 +387,11 @@ class GatedChatClient:
         if scope and scope.cancelled():
             raise LlmCallCancelled()
         if gate is None:
+            self._check_generation(inner)
             if scope:
                 scope.on_acquired()
-            yield inner
+            with self._destination_scope():
+                yield inner
             return
         status = _reply_status.get() if self._name == "reply" else None
         reported_wait = False
@@ -420,10 +425,22 @@ class GatedChatClient:
                 if scope.cancelled():
                     raise LlmCallCancelled()
                 scope.on_acquired()
-            yield inner
+            self._check_generation(inner)
+            with self._destination_scope():
+                yield inner
         finally:
             self._log_held(started, priority)
             gate.release(priority)
+
+    def _check_generation(self, client):
+        if self._permit_generation and not self._permit_generation(client):
+            raise PermissionError("Confirm the worker destination in Settings → LLM routes.")
+
+    def _destination_scope(self):
+        from contextlib import nullcontext
+        from app.llm.route_privacy import worker_destination
+
+        return worker_destination() if self._permit_generation else nullcontext()
 
     def chat(self, *args: Any, **kwargs: Any) -> Any:
         with self._admitted() as inner:

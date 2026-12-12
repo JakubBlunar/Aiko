@@ -278,6 +278,10 @@ class LlmClientsMixin:
         pass-through (``gate=None``).
         """
         agent = self._settings.agent
+        from app.llm.route_privacy import permits
+
+        def permit_worker(client):
+            return permits("worker_default", client.base_url, self._settings.llm.approved_origins)
         gate_enabled = bool(getattr(agent, "worker_llm_gate_enabled", True))
         max_conc = max(1, int(getattr(agent, "worker_llm_max_concurrency", 1)))
         overrides = dict(getattr(agent, "worker_llm_priority_overrides", {}) or {})
@@ -306,14 +310,16 @@ class LlmClientsMixin:
             existing_worker.retarget(raw_worker_client, gate, conv_prio)
         else:
             self._worker_client = GatedChatClient(
-                raw_worker_client, gate, conv_prio, name="conversation"
+                raw_worker_client, gate, conv_prio, name="conversation",
+                permit_generation=permit_worker,
             )
         existing_maint = getattr(self, "_maintenance_client", None)
         if isinstance(existing_maint, GatedChatClient):
             existing_maint.retarget(raw_worker_client, gate, maint_prio)
         else:
             self._maintenance_client = GatedChatClient(
-                raw_worker_client, gate, maint_prio, name="maintenance"
+                raw_worker_client, gate, maint_prio, name="maintenance",
+                permit_generation=permit_worker,
             )
         self._ollama = self._worker_client  # back-compat alias
         existing_workflow = getattr(self, "_workflow_client", None)
@@ -470,8 +476,12 @@ class LlmClientsMixin:
         if isinstance(existing, GatedChatClient):
             existing.retarget(raw, gate, prio)
         else:
+            from app.llm.route_privacy import permits
             self._live_policy_client = GatedChatClient(
                 raw, gate, prio, name="live_policy",
+                permit_generation=lambda client: permits(
+                    "live_policy", client.base_url, self._settings.llm.approved_origins,
+                ),
             )
         log.info(
             "live-policy client: model=%s share_gate=%s",

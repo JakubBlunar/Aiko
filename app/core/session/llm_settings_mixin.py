@@ -152,6 +152,79 @@ class LlmSettingsMixin:
                 return entry
         return None
 
+    def model_data_routes(self):
+        """Report runtime destinations independently of staged embedding changes."""
+        from app.llm.route_privacy import loopback, origin, permits
+
+        llm = self._settings.llm
+        rows = []
+        clients = {"main_chat": "_chat_client", "worker_default": "_worker_client",
+                   "workflow": "_workflow_client", "live_policy": "_live_policy_client",
+                   "embedding": "_embedder"}
+        for role, attribute in clients.items():
+            route = llm.embedding if role == "embedding" else llm.routes.get(role)
+            if not route and role == "workflow":
+                route = llm.routes.get("worker_default")
+            client = getattr(self, attribute, None)
+            running = origin(getattr(client, "base_url", None))
+            provider = self._find_llm_provider(route.provider_id) if route else None
+            if role == "embedding" and provider is None:
+                provider = local_ollama_provider(llm)
+            configured = origin(provider.base_url) if provider else ""
+            if not (running or configured):
+                continue
+            protected = role in {"worker_default", "live_policy", "embedding"}
+            active_allowed = not protected or permits(role, running, llm.approved_origins)
+            if role == "embedding" and not loopback(running) and running != configured:
+                active_allowed = False
+            rows.append({
+                "role": role, "provider_id": provider.id if provider else "",
+                "model": route.model if route else "", "origin": configured,
+                "active_origin": running, "external": bool(running and not loopback(running)),
+                "allowed": not protected or permits(role, configured, llm.approved_origins),
+                "requires_approval": protected and not permits(role, configured, {}),
+                "active_allowed": active_allowed,
+                "confirmed": bool(configured and llm.approved_origins.get(role) == configured),
+                "restart_needed": role == "embedding" and (
+                    running != configured or getattr(client, "model", None) != llm.embedding.model
+                ),
+            })
+        return rows
+
+    def set_model_data_route(self, role, draft):
+        from app.llm.route_privacy import loopback, origin
+
+        llm = self._settings.llm
+        if role not in {"embedding", "worker_default", "live_policy"}:
+            raise ValueError("Choose an embedding, worker or live policy route.")
+        if role != "embedding":
+            route = llm.routes.get(role)
+            if not route or route.provider_id != draft.get("provider_id"):
+                raise ValueError("The worker route changed. Review the current destination.")
+        provider = self._find_llm_provider(str(draft.get("provider_id") or ""))
+        target = origin(provider.base_url) if provider else ""
+        if not target or target != draft.get("origin"):
+            raise ValueError("The provider address changed. Review the current destination.")
+        approved = draft.get("confirmed") is True
+        grants = {role: target if approved else ""}
+        patch = {"approved_origins": grants}
+        if role == "embedding":
+            if provider.kind != "ollama":
+                raise ValueError("Embedding requires an Ollama-compatible embedding endpoint.")
+            model = str(draft.get("model") or "").strip()
+            if not model:
+                raise ValueError("Choose an embedding model.")
+            changed = provider.id != llm.embedding.provider_id or model != llm.embedding.model
+            if changed and not loopback(target) and not approved:
+                raise ValueError("Confirm sending memories, messages and documents to this host.")
+            patch["embedding"] = {"provider_id": provider.id, "model": model}
+        persist_user_overrides({"llm": patch})
+        llm.approved_origins.update(grants)
+        if role == "embedding":
+            llm.embedding.provider_id = provider.id
+            llm.embedding.model = model
+        return self.model_data_routes()
+
     def _generate_provider_id(self, template_id: str | None) -> str:
         """Pick a unique id for a new provider.
 
@@ -378,6 +451,8 @@ class LlmSettingsMixin:
             for role, route in self._settings.llm.routes.items()
             if route.provider_id == provider_id
         ]
+        if self._settings.llm.embedding.provider_id == provider_id:
+            referenced_by.append("embedding")
         if referenced_by:
             raise ValueError(
                 f"provider id={provider_id!r} is still referenced by "
@@ -812,6 +887,7 @@ class LlmSettingsMixin:
                 "llm": {
                     "providers": providers_payload,
                     "routes": routes_payload,
+                    "approved_origins": dict(llm.approved_origins),
                     "embedding": {
                         "provider_id": llm.embedding.provider_id,
                         "model": llm.embedding.model,

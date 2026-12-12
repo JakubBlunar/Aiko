@@ -9,6 +9,7 @@ import type {
   LlmRoute,
 } from "../../types";
 import { Section } from "./SettingsSection";
+import { ModelDataRoutes } from "./ModelDataRoutes";
 
 /**
  * Role -> Provider / Model / Context / Max-tokens table.
@@ -308,6 +309,7 @@ export function LlmRoutesSection() {
         Two roles pointing at the same provider share one underlying connection.
       </p>
 
+      <ModelDataRoutes providers={providers} />
       {providers.length === 0 ? (
         <div className="rounded-md border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
           No saved providers yet. Add one from a preset in Providers, then

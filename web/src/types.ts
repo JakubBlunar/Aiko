@@ -247,6 +247,20 @@ export interface LmStudioLifecycleStatus {
 }
 
 /** One row in the role-assignment table. */
+export interface ModelDataRoute {
+  role: string;
+  provider_id: string;
+  model: string;
+  origin: string;
+  active_origin: string;
+  external: boolean;
+  allowed: boolean;
+  active_allowed: boolean;
+  confirmed: boolean;
+  requires_approval: boolean;
+  restart_needed: boolean;
+}
+
 export interface LlmRoute {
   provider_id: string;
   model: string;

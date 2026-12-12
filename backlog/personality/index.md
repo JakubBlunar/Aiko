@@ -849,7 +849,7 @@ rig are not in this set. Start at
 
 - [PR1](../plans/product-surfaces.md#pr1) — **closed**. Both bundled npm servers use exact versions, lock digests and SHA-512-verified dependency trees. Settings discloses the operating-system account and signed-in Chrome access. Isolated activation rejected changed package bytes and a modified lock before launch.
 - [PR2](../plans/product-surfaces.md#pr2) — **closed**. Remote read-only annotations grant no host permission. Debug calls create ordinary generation-bound Work tasks. Checked a signed-in snapshot stand-in, stale approval, per-tool session grants and a stored completion receipt.
-- [PR3](../plans/product-surfaces.md#pr3) — **open**. Name every live route that leaves the machine.
+- [PR3](../plans/product-surfaces.md#pr3) — **closed**. LLM routes names active off-device destinations and the data each receives. Embedding changes use the provider catalogue and require permission for non-loopback hosts. Worker and live policy permissions are independent, revocable and checked at generation. Verified isolated request, settings reload, retargeting and browser paths.
 - [PR4](../plans/product-surfaces.md#pr4) — **closed**. The desktop collector and backend use the same title filter for URLs, hosts and absolute paths. Awareness Settings explains worker access.
 - [PR5](../plans/product-surfaces.md#pr5) — **closed**. Weather names its endpoints and supports optional rounding for home lookups.
 - [PR6](../plans/product-surfaces.md#pr6) — **closed**. Tools manages the write-only search key and provider, shows missing-key fallback, and discloses file-backed credentials.

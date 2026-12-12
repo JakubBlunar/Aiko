@@ -6,6 +6,21 @@ roles like `main_chat` and `worker_default` to them through
 `llm.routes`. Two routes pointing at the same provider share a
 single underlying connection through the shared client cache.
 
+**Settings → Models → LLM routes** lists each running model route that leaves
+loopback, its destination and the data it handles. Background workers can send
+transcripts, memories and titles. Public worker and live policy destinations
+require separate permission for that origin. Research drafts keep their
+private-network check even when a
+public worker has permission for other tasks.
+
+The embedding control uses the same provider catalogue. Embedding sends raw
+messages, memories and document chunks to the selected Ollama endpoint. Every
+non-loopback embedding destination, including a LAN or Docker host, requires
+confirmation. Revoking permission stops future network requests immediately.
+Changing the embedding provider or model takes effect on restart, when the
+recall index can check its model and vector dimensions. The panel distinguishes
+the active destination from a saved change waiting for restart.
+
 Switch between providers at runtime from **Settings → Models → Routes** — no
 restart required. Models includes these subtabs:
 

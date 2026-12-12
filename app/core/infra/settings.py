@@ -218,6 +218,7 @@ class LlmSettings:
     providers: list[LlmProvider] = field(default_factory=list)
     routes: dict[str, LlmRoute] = field(default_factory=dict)
     embedding: LlmEmbedding = field(default_factory=LlmEmbedding)
+    approved_origins: dict[str, str] = field(default_factory=dict)
 
 
 # Canonical role names. New roles can be added (Phase 3:
@@ -2117,6 +2118,10 @@ def _parse_llm(raw: Any) -> LlmSettings:
         providers=providers,
         routes=routes,
         embedding=_parse_llm_embedding(raw.get("embedding")),
+        approved_origins={
+            role: address for role, address in (raw.get("approved_origins") or {}).items()
+            if role in {"embedding", "worker_default", "live_policy"} and isinstance(address, str)
+        } if isinstance(raw.get("approved_origins"), dict) else {},
     )
 
 
@@ -2344,6 +2349,7 @@ def llm_settings_to_dict(
     """
     keys = api_keys or {}
     return {
+        "approved_origins": dict(llm.approved_origins),
         "providers": [
             llm_provider_to_dict(p, api_key=keys.get(p.id))
             for p in llm.providers

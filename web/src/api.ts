@@ -25,6 +25,7 @@ import type {
   LlmProviderPreset,
   LlmProviderTestResult,
   LlmRoute,
+  ModelDataRoute,
   LlmTestConnectionResult,
   Memory,
   MemoriesResponse,
@@ -458,6 +459,14 @@ export const api = {
   /** List role -> provider assignments. */
   listLlmRoutes: () =>
     jsonFetch<{ routes: Record<string, LlmRoute> }>("/api/llm/routes"),
+  modelDataRoutes: () => jsonFetch<{
+    routes: ModelDataRoute[]; destinations: Record<string, { origin: string; local: boolean }>;
+  }>("/api/llm/data-routes"),
+  setModelDataRoute: (role: string, patch: {
+    provider_id: string; origin: string; model: string; confirmed: boolean;
+  }) => jsonFetch<{ routes: ModelDataRoute[] }>(`/api/llm/data-routes/${role}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
+  }),
   /** Set ``llm.routes[role]`` from a partial draft. Roles with live
    *  clients behind them are rebuilt immediately, then
    *  ``llm_settings_changed`` is broadcast. */

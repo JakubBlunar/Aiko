@@ -56,6 +56,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from app.llm.route_privacy import model_post
 from app.core.infra.settings import OllamaSettings
 from app.llm.tool_arguments import parse_tool_arguments
 from app.llm.token_usage import (
@@ -1354,7 +1355,7 @@ class OpenAICompatibleClient:
             last = attempt == attempts - 1
             t0 = time.monotonic()
             try:
-                response = requests.post(
+                response = model_post(
                     url,
                     json=payload,
                     timeout=timeout,
@@ -1528,7 +1529,7 @@ class OpenAICompatibleClient:
         first_token_ms: float | None = None
         visible_content = False
         try:
-            with requests.post(
+            with model_post(
                 f"{self._base_url}/responses",
                 json=payload,
                 stream=True,
@@ -1829,7 +1830,7 @@ class OpenAICompatibleClient:
                 if stop_event is not None and stop_event.is_set():
                     return
                 try:
-                    with requests.post(
+                    with model_post(
                         f"{self._base_url}/chat/completions", json=payload, stream=True,
                         timeout=self._timeout_seconds, headers=self._request_headers(),
                     ) as response:
@@ -1941,7 +1942,7 @@ class OpenAICompatibleClient:
         )
         t0 = time.monotonic()
         try:
-            response = requests.post(
+            response = model_post(
                 f"{self._base_url}/chat/completions",
                 json=payload,
                 timeout=effective_timeout,

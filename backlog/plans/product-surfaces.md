@@ -1365,7 +1365,7 @@ is.
 
 ## PR3. Name every live route that leaves the machine
 
-**Status: Open.**
+**Closed December 12, 2026.** LLM routes names active off-device destinations and the data each receives. Embedding changes use the provider catalogue and require permission for non-loopback hosts. Worker and live policy permissions are independent, revocable and checked at generation. Verified isolated request, settings reload, retargeting and browser paths.
 
 **What exists.** Routes label providers local or remote. Search
 reformulation refuses a non-private worker. The embedder POSTs raw text to

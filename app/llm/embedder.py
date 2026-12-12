@@ -34,6 +34,7 @@ import requests
 
 from app.core.infra.settings import LlmEmbedding, LlmSettings
 from app.core.infra.settings import find_provider, local_ollama_provider
+from app.llm.route_privacy import loopback, origin, permits
 
 
 log = logging.getLogger("app.embedder")
@@ -50,11 +51,13 @@ class Embedder:
         model: str | None = None,
         timeout_seconds: float = 30.0,
         cache_size: int = 256,
+        permit_destination=loopback,
     ) -> None:
         self._model = (model or config.model or "").strip()
         if not self._model:
             raise ValueError("Embedder needs a non-empty embedding model name")
         self._base_url = (base_url or "").strip().rstrip("/")
+        self._permit_destination = permit_destination
         self._timeout = float(timeout_seconds)
         # VRAM lever: when ``num_gpu`` is set we pass it as
         # ``options.num_gpu`` on every embed call. ``0`` forces CPU,
@@ -84,6 +87,10 @@ class Embedder:
     @property
     def model(self) -> str:
         return self._model
+
+    @property
+    def base_url(self) -> str:
+        return self._base_url
 
     def embed(self, text: str) -> np.ndarray:
         """Return a unit-normalized embedding vector for ``text``."""
@@ -224,6 +231,8 @@ class Embedder:
         return h.hexdigest()
 
     def _call_ollama(self, text: str) -> np.ndarray:
+        if not self._permit_destination(self._base_url):
+            raise PermissionError("Confirm the embedding destination in Settings → LLM routes.")
         url = f"{self._base_url}/api/embeddings"
         payload: dict[str, object] = {"model": self._model, "prompt": text}
         options: dict[str, int] = {}
@@ -234,7 +243,8 @@ class Embedder:
         if options:
             payload["options"] = options
         try:
-            response = self._session.post(url, json=payload, timeout=self._timeout)
+            response = self._session.post(url, json=payload, timeout=self._timeout,
+                                          allow_redirects=False)
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as exc:
@@ -269,7 +279,16 @@ def build_embedder(llm: LlmSettings, **kwargs) -> Embedder:
     """
     config = llm.embedding
     provider = find_provider(llm, config.provider_id) or local_ollama_provider(llm)
-    return Embedder(config, base_url=provider.base_url, **kwargs)
+
+    def permit_destination(url):
+        if loopback(url):
+            return True
+        selected = find_provider(llm, llm.embedding.provider_id) or local_ollama_provider(llm)
+        return (origin(selected.base_url) == origin(url)
+                and permits("embedding", url, llm.approved_origins))
+
+    return Embedder(config, base_url=provider.base_url, permit_destination=permit_destination,
+                    **kwargs)
 
 
 def cosine_similarity(

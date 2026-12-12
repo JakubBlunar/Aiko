@@ -85,22 +85,9 @@ _REFORMULATE_CONTEXT_SYSTEM = (
 
 def private_planning_route(client) -> bool:
     """Only configured local or private-network workers receive private research drafts."""
-    from ipaddress import ip_address, ip_network
-    from urllib.parse import urlsplit
+    from app.llm.route_privacy import private_worker
 
-    try:
-        endpoint = urlsplit(client.base_url)
-        host = (endpoint.hostname or "").lower()
-        if endpoint.scheme not in {"http", "https"} or endpoint.username:
-            return False
-        if host == "localhost" or host.endswith(".local"):
-            return True
-        address = ip_address(host)
-        return address.is_loopback or any(address in ip_network(network) for network in (
-            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7",
-        ))
-    except (AttributeError, TypeError, ValueError):
-        return False
+    return private_worker(getattr(client, "base_url", None))
 
 
 def private_planning_client(client):

@@ -1405,6 +1405,28 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             raise HTTPException(409, str(exc))
         return JSONResponse(result, status_code=202)
 
+    @app.get("/api/llm/data-routes")
+    def model_data_routes():
+        from app.llm.route_privacy import loopback, origin
+
+        return {
+            "routes": session.model_data_routes(),
+            "destinations": {
+                p["id"]: {"origin": origin(p["base_url"]), "local": loopback(p["base_url"])}
+                for p in session.list_providers() if p["kind"] == "ollama"
+            },
+        }
+
+    @app.put("/api/llm/data-routes/{role}")
+    async def set_model_data_route(role: str, payload: dict[str, Any]):
+        try:
+            rows = session.set_model_data_route(role, payload)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        hub.broadcast({"type": "llm_settings_changed", "providers": session.list_providers(),
+                       "routes": session.list_routes()})
+        return {"routes": rows}
+
     @app.get("/api/llm/routes")
     def get_llm_routes() -> JSONResponse:
         """List all role assignments."""
