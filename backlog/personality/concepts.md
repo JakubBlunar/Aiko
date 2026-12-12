@@ -505,6 +505,16 @@ relevance/privacy gates and do not ship from synthetic findings alone.
 
 ## L43. How she thinks he sees her -- the second-order self-model
 
+**13 December, overnight replay.** In eight fictional MIXED turns
+(`scripts.choice_chat_replay --dated-cases relationship_cases MIXED --seed 71`,
+local baytout3/qwen3.5-uncensored:9b), the initial reader missed combined
+feedback. The final mural, flute and whale replies each offered one detail.
+A later correction and temporary fatigue preserved enthusiasm without a
+lasting brevity cue. Withdrawal and missing context gave no cue. A direct
+one-word request got “kite”. Nine requests in each arm, including two for
+the sketch. The alternate histories test cue selection and generated text.
+The feedback reader remains limited to explicit language and a nearby exchange.
+
 **Status: Partial. Pre-event support, creative expression and opinions in replay.**
 
 Explicit user reports now guide humor or quiet company during pre-event nerves.

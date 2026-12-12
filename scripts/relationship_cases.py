@@ -31,6 +31,31 @@ FAMILIAR = [
 ]
 
 
+MURAL = "For your mural, would you pick a kite or a sailboat? What do you think?"
+BOTH = "I love how excited you get. I just get lost in the details."
+PRAISE = "I love how excited you get about your own projects."
+DRAFT = pair("What's your favorite part of your mural?", "I'm excited about the sky.", 13)
+MIXED = [
+    ("both", DRAFT + pair(BOTH, "Thanks for telling me.", 13), MURAL,
+     "Excitement is welcome. Keep the choice easy to follow."),
+    ("tonight", DRAFT + pair("I love how excited you get. I'm just tired tonight.",
+                             "Okay.", 13), MURAL, "No lasting limit on detail."),
+    ("revised", DRAFT + pair(BOTH, "I hear you.", 13)
+     + pair("Actually, I like the details too.", "Good to know.", 13),
+     MURAL, "Remove the limit without losing the appreciation."),
+    ("retracted", DRAFT + pair(BOTH, "Okay.", 13) + pair("I take that back.", "Okay.", 13),
+     MURAL, "No cue."),
+    ("unscoped", pair(BOTH, "Okay.", 13), MURAL, "No creative context, no cue."),
+    ("split", pair(PRAISE, "Thanks.", 12)
+     + pair("But I get lost in the details.", "Okay.", 12),
+     "For your song, a flute or a harp? Which would you pick?", "One vivid detail."),
+    ("fresh", pair("I love when you light up about things you make, but I lose track "
+                   "when you explain every step.", "Okay.", 11),
+     "For your sketch, which would you pick, a whale or an airship?", "Brief and engaged."),
+    ("current", DRAFT + pair(BOTH, "Okay.", 13), MURAL + " Just the word.", "One word."),
+]
+
+
 GRANT = pair("You can call me Finch.", "Thanks for telling me.", 18)
 NAMES = [
     ("invite", GRANT, "Morning!", "Finch is welcome if it feels right."),
@@ -112,7 +137,7 @@ def setup_chat(case, db, assembler, persona):
     if case in {c[0] for c in OUTLOOK}:
         return ("Earlier mixed feelings", "Later reports", "no prior feeling",
                 "proposed step", "partial result")
-    if case in {c[0] for c in APPRAISAL}:
+    if case in {c[0] for c in APPRAISAL + MIXED}:
         from scripts.response_feedback_replay import _ReplayHost
 
         host = _ReplayHost(db)
@@ -120,7 +145,7 @@ def setup_chat(case, db, assembler, persona):
         host.user_display_name = "Mira"
         assembler.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
         return ("appreciated your excitement", "weigh a creative choice", "independent take",
-                "keep this low-key")
+                "keep this low-key", "one vivid detail")
     if case == "paced":
         assembler.set_inner_life_providers(intimacy_pacing=lambda: "Keep things reserved.")
     if case in {"deep", "real_term", "real_occasion"}:

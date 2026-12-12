@@ -11,7 +11,8 @@ _PROJECT = (r"(?:projects?|work|hobbies|drawings?|stories|story|poems?|paintings
             r"murals?|music|songs?|sketch(?:es)?|writing|designs?|crafts?|art)")
 _SUBJECT = r"(?:books?|films?|movies?|music|games?|food|shows?)"
 _INVITE = re.compile(
-    r"\b(?:what (?:do you think|would you (?:choose|pick)|are you|have you)|"
+    r"\b(?:what's your favou?rite part of|what (?:do you think|would you (?:choose|pick)|"
+    r"are you|have you)|"
     r"which (?:one )?(?:do|would) you|tell me about|how(?:'s| is| are)|"
     r"do you (?:like|prefer)|your (?:take|thoughts|opinion))\b")
 _NOW = re.compile(
@@ -37,7 +38,19 @@ _REVISE = re.compile(_PREFIX + r"(?:it's |what i like is )how you (?:think|talk)
                      r"(?:the|your) choices(?: that i like)?[.!]?")
 _WITHDRAW = re.compile(_PREFIX + r"(?:i take that back|forget (?:that|what i said)|"
                        r"i've changed my mind|that's not what i meant)[.!]?")
+_DETAIL = r"(?:i (?:just )?(?:get lost in (?:all )?the details|lose track when you " \
+          r"explain every step)|the details (?:lose|overwhelm) me)"
+_DETAIL_ONLY = re.compile(rf"(?:but |though )?{_DETAIL}[.!]?")
+_RESTORE = re.compile(_PREFIX + r"i (?:like|love|enjoy) the details(?: too)?[.!]?")
+_TWO_PARTS = re.compile(
+    r"(?P<praise>.+?)(?:[.!;,] | )(?:but |though )?"
+    rf"(?:(?P<detail>{_DETAIL})|i'm (?:just )?tired (?:tonight|today|right now))[.!]?")
+_UNSCOPED = re.compile(r"i (?:really )?(?:love|like|enjoy) (?:how (?:excited|enthusiastic) "
+                        r"you get|when you light up)")
 _GUIDANCE = {
+    "brief_spark": "They've appreciated your excitement. Keep it easy to follow. "
+                   "Give just your pick and one vivid detail in a single short line. "
+                   "No comparison, backstory or follow-up. Stop right after that detail.",
     "spark": "They've appreciated your excitement about your own projects. "
              "If you feel it, show what excites you about a possibility in this choice.",
     "process": "They've appreciated hearing how you weigh a creative choice. "
@@ -71,17 +84,47 @@ class Reading:
     sources: tuple[int, ...]
 
     def guidance(self):
+        if self.kind == "brief_spark":
+            return _GUIDANCE[self.kind]
         return ("One tentative impression from their feedback. " + _GUIDANCE[self.kind]
                 + " Choose for yourself. Keep the feedback private. If asked to choose, pick "
                 "one. Speak only about the idea now, as something you could imagine. "
                 "No backstory or claims of work done. End on your thought, without a question.")
 
 
+def _same_exchange(first, last):
+    return (first["session_id"] == last["session_id"]
+            and last["message_id"] - first["message_id"] in (1, 2)
+            and timephrase.parse_iso(last["created_at"])
+            - timephrase.parse_iso(first["created_at"]) <= timedelta(minutes=15))
+
+
+def _paired_praise(text, mid, row, preceding):
+    if not (pair := _TWO_PARTS.fullmatch(text)):
+        return None
+    report = _REPORT.fullmatch(pair["praise"])
+    if report and report["spark"] and "not like" not in text and "n't like" not in text:
+        sources = (mid,)
+    elif _UNSCOPED.fullmatch(pair["praise"]) and len(preceding) == 2:
+        question, answer = preceding
+        if not (question["role"] == "user" and answer["role"] == "assistant"
+                and _same_exchange(question, row) and _same_exchange(answer, row)
+                and occasion(question["content"]) == "project"
+                and re.search(r"\bi(?:'m| am) (?:excited|thrilled|enthusiastic)\b|\bi love\b",
+                              answer["content"], re.I)):
+            return None
+        sources = (question["message_id"], answer["message_id"], mid)
+    else:
+        return None
+    return Reading("brief_spark" if pair["detail"] else "spark", sources)
+
+
 def received_style(rows, scope):
     """Newest applicable testimony wins. Bind an unscoped edit to its own exchange."""
     latest = None
     anchor = None
-    for row in reversed(rows):
+    ordered = list(reversed(rows))
+    for index, row in enumerate(ordered):
         if row["session_id"].endswith(":noremember"):
             continue
         if row["role"] != "user":
@@ -92,6 +135,11 @@ def received_style(rows, scope):
             continue
         text = " ".join(row["content"].lower().replace("’", "'").split())
         mid = row["message_id"]
+        if scope == "project" and (paired := _paired_praise(
+                text, mid, row, ordered[max(0, index - 2):index])):
+            latest = paired
+            anchor = row
+            continue
         if report := _REPORT.fullmatch(text):
             domain = _subject(report["subject"]) if report["subject"] else "project"
             if domain == scope:
@@ -101,12 +149,16 @@ def received_style(rows, scope):
                 latest = Reading(kind, (mid,)) if kind else None
                 anchor = row
                 continue
-        if (anchor and anchor["session_id"] == row["session_id"]
-                and mid - anchor["message_id"] in (1, 2)
-                and timephrase.parse_iso(row["created_at"])
-                - timephrase.parse_iso(anchor["created_at"]) <= timedelta(minutes=15)):
+        if anchor and _same_exchange(anchor, row):
             if _WITHDRAW.fullmatch(text):
                 latest = None
+            elif latest and latest.kind in {"spark", "brief_spark"} and (
+                _DETAIL_ONLY.fullmatch(text) or _RESTORE.fullmatch(text)
+            ):
+                kind = "brief_spark" if _DETAIL_ONLY.fullmatch(text) else "spark"
+                latest = Reading(kind, (*latest.sources, mid))
+                anchor = row
+                continue
             elif scope == "project" and _REVISE.fullmatch(text):
                 latest = Reading("process", (anchor["message_id"], mid))
                 anchor = row

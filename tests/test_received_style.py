@@ -8,7 +8,7 @@ import pytest
 from app.core.conversation.support_preferences import support_context
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
-from scripts.relationship_cases import APPRAISAL, PROJECT, SPARK
+from scripts.relationship_cases import APPRAISAL, MIXED, PROJECT, SPARK
 
 
 @pytest.fixture
@@ -30,6 +30,27 @@ def test_style_reading(db, case, rows, question, _rubric):
         assert not ctx.reply
     else:
         assert ctx is None
+
+
+@pytest.mark.parametrize("case,rows,question,_rubric", MIXED)
+def test_mixed_feedback(db, case, rows, question, _rubric):
+    expected = {"both": "brief_spark", "split": "brief_spark", "fresh": "brief_spark",
+                "tonight": "spark", "revised": "spark"}.get(case)
+    for day, role, content in rows:
+        db.add_message(f"r:{day}", role, content)
+    result = support_context(db, "r:next", question)
+    reason = "received_style_" + expected if expected else None
+    assert (result.reason if result else None) == reason
+
+
+def test_mixed_feedback_sources(db):
+    from scripts.relationship_cases import BOTH, DRAFT, MURAL
+
+    ids = [db.add_message("r:last", role, line) for _, role, line in DRAFT]
+    ids.append(db.add_message("r:last", "user", BOTH))
+    assert support_context(db, "r:next", MURAL).source_message_ids == tuple(ids)
+    db.update_message_content(ids[0], "How is my mural?")
+    assert not support_context(db, "r:next", MURAL)
 
 
 def test_recheck_ownership_edits_and_momentary_need(db):
