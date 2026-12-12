@@ -336,6 +336,15 @@ The macOS distribution is a hybrid:
   before dialling the WebSocket, so the user never sees a cold
   "couldn't connect" flash.
 
+The web server starts before model warmup. The shell can open as soon as the
+health probe answers. Once chat connects, it reads `GET /api/ready` and shows
+a short status below the header during warmup or when attention is needed.
+The snapshot reads in-process state for the configured chat model, startup
+warmup, memory retrieval, background work and the current conversation's last
+reply. A timed-out reply stays pending until its underlying work finishes.
+Checking readiness makes no model calls and opens no indexes. The header
+continues to show the WebSocket connection independently.
+
 The bundle layout for resources is configured in
 [`web/src-tauri/tauri.conf.json`](../web/src-tauri/tauri.conf.json)
 `bundle.resources`. Minimum supported macOS is **12.0** (Monterey);

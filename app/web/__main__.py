@@ -128,14 +128,6 @@ def main() -> int:
 
     log.info("Booting Aiko (web mode)...")
     session = SessionController(settings)
-    try:
-        session.prewarm_runtime(on_status=lambda msg: log.info("[startup] %s", msg))
-    except Exception as exc:
-        log.warning("Prewarm failed: %s", exc)
-
-    # After the STT / torch imports, so the inventory reflects what the
-    # process actually runs with.
-    log_native_runtime_inventory()
 
     web_settings = getattr(settings, "web_server", None)
     web_port = int(getattr(web_settings, "port", 6275)) if web_settings is not None else 6275
@@ -149,6 +141,15 @@ def main() -> int:
         runner = WebServerRunner(app, host=web_host, port=web_port)
         runner.start()
         log.info("Open http://%s:%d in your browser to chat with Aiko.", web_host, web_port)
+
+    try:
+        session.prewarm_runtime(on_status=lambda msg: log.info("[startup] %s", msg))
+    except Exception as exc:
+        log.warning("Prewarm failed: %s", exc)
+
+    # After the STT / torch imports, so the inventory reflects what the
+    # process actually runs with.
+    log_native_runtime_inventory()
 
     stop_event = threading.Event()
 

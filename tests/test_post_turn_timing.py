@@ -144,6 +144,15 @@ class PostTurnTimingTests(_Case):
             self.controller.get_last_metrics()["post_turn_ms"], 25.0,
         )
 
+    def test_failed_reply_clears_after_the_next_successful_turn(self) -> None:
+        self.controller._post_turn_inner_life = lambda **_: None
+        with patch.object(self.controller._turn_runner, "run", side_effect=RuntimeError("test")):
+            with self.assertRaises(RuntimeError):
+                self.controller.chat_once_streaming(user_text="Hello")
+        self.assertEqual(self.controller._failed_turn_session, self.controller.session_key)
+        self.controller.chat_once_streaming(user_text="Try again")
+        self.assertIsNone(self.controller._failed_turn_session)
+
     def test_metric_is_always_present(self) -> None:
         self.controller._post_turn_inner_life = lambda **_: None
         self.controller.chat_once_streaming(user_text="hi", mode="typed")

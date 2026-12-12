@@ -110,6 +110,45 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
 
     # ── settings that need a live subsystem told ─────────────────────
 
+    def runtime_readiness(self) -> dict[str, Any]:
+        """Report observed state without contacting a model, queue or database."""
+        reasons = []
+        missing = self.missing_chat_model
+        warmup = getattr(self, "_warmup_state", "pending")
+        if missing:
+            reasons.append("Install the chat model in Settings.")
+        if warmup in {"pending", "running"}:
+            reasons.append("Aiko is warming up.")
+        elif warmup == "failed":
+            component = getattr(self, "_warmup_component", "") or "model"
+            reasons.append(f"Startup warmup failed ({component}). Check model and audio settings.")
+
+        retrieval = "disabled"
+        if self._memory_settings.enabled:
+            retrieval = "ready" if self._rag_retriever is not None else "unavailable"
+            if retrieval == "unavailable":
+                reasons.append("Memory search is unavailable. Check the retrieval index.")
+
+        loop = getattr(self, "_brain_loop", None)
+        brain = "disabled"
+        if getattr(self, "_task_orchestration_enabled", self._settings.agent.tasks_enabled):
+            brain = "alive" if loop is not None and loop.alive else "stopped"
+            if brain == "stopped":
+                reasons.append("Background work stopped. Restart Aiko.")
+
+        session_key = self.session_key
+        timed_out = getattr(self, "_timed_out_turn", None)
+        future = timed_out[1]() if timed_out and timed_out[0] == session_key else None
+        waiting = future is not None and not future.done()
+        last_error = getattr(self, "_failed_turn_session", None) == session_key
+        if waiting:
+            reasons.append("The reply timed out and is still pending.")
+        elif last_error:
+            reasons.append("The last reply failed. You can retry it.")
+        return {"ready": not reasons, "reasons": reasons, "warmup": warmup,
+                "missing_chat_model": missing, "retrieval": retrieval, "brain": brain,
+                "last_turn_error": last_error, "timed_out_turn_pending": waiting}
+
     def set_background_work_enabled(self, enabled: bool) -> None:
         # The task queue, worker handles and WebSocket subscription are built at startup.
         persist_user_overrides({"agent": {"tasks_enabled": enabled}})

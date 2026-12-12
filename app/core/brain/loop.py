@@ -290,6 +290,11 @@ class BrainLoop:
         """
         self._queue.put(event)  # type: ignore[arg-type]
 
+    @property
+    def alive(self) -> bool:
+        thread = self._thread
+        return bool(self._running and thread is not None and thread.is_alive())
+
     def start(self) -> None:
         """Spawn the daemon consumer thread.
 

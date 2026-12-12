@@ -619,7 +619,11 @@ warm. Tauri waits on that probe to open the window.
 **Why.** First paint waits on a model load. A stuck local server looks like
 a process that never started.
 
-**Remaining.** Bind and serve `/api/health` before the warmup chat returns.
+**December 12 update.** [AR6](#ar6) moved the normal web listener ahead of warmup
+and tested the ordering and the two probes in isolation. The checks used an
+unpackaged web client.
+
+**Acceptance.** Bind and serve `/api/health` before the warmup chat returns.
 Keep the explicit `num_ctx` on the first warmup call. Keep
 `missing_chat_model` on `hello`. Surface "still warming" somewhere the UI
 can show, which is [AR6](#ar6).
@@ -746,7 +750,7 @@ reopen the settings-use guard in A7. Background tuners still must not write
 
 ## AR6. Readiness is a different question from liveness
 
-**Status: Open.**
+**Closed December 12, 2026.** The shell can reach health during warmup. The chat status and `/api/ready` report missing models, warmup errors, unavailable retrieval, a stopped brain loop and failed or timed-out replies.
 
 **What exists.** `/api/health` returns `{ok, session_key}`. A failed RAG open
 logs a warning and sets the store to `None`, so recall is empty. A failed

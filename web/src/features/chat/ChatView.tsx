@@ -14,6 +14,7 @@ import { WorkToggle } from "@/features/tasks/WorkToggle";
 import { AttachmentTray } from "./AttachmentTray";
 import { ChatEmptyState } from "./ChatEmptyState";
 import { ConnectionBadge } from "./ConnectionBadge";
+import { ReadinessLine } from "./ReadinessLine";
 import { LoadOlderHeader } from "./LoadOlderHeader";
 import { MessageBubble } from "./MessageBubble";
 import { streamRepinSignature } from "./streamRepin";
@@ -577,6 +578,8 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
           least one task is active or recently completed; the
           component returns null otherwise so the chat layout stays
           unchanged when nothing is running. */}
+      <ReadinessLine key={sessionKey} connected={connectionStatus === "connected"}
+        turnInProgress={turnInProgress} />
       <WorkStatusStrip />
       <SharedTable />
       <Walkthrough key={sessionKey} session={sessionKey} connected={connectionStatus === "connected"}

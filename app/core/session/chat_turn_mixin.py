@@ -294,6 +294,15 @@ class ChatTurnMixin:
                 stop_requested=stop_requested,
                 resume_user_message_id=user_message_id,
             )
+        except Exception:
+            self._failed_turn_session = public_session_key
+            raise
+        else:
+            status = getattr(getattr(result, "outcome", None), "status", None)
+            if status != "cancelled":
+                failed = status in {"error", "transport_error", "provider_error",
+                                    "provider_blocked", "empty"}
+                self._failed_turn_session = public_session_key if failed else None
         finally:
             self._turn_in_progress = False
             # F1.6 — release the fact-check cancel signal so the next

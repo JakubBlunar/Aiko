@@ -156,6 +156,10 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         """
         return JSONResponse({"ok": True, "session_key": session.session_key})
 
+    @app.get("/api/ready")
+    def get_readiness() -> JSONResponse:
+        return JSONResponse(session.runtime_readiness())
+
     # ── REST: identity (first-run onboarding) ───────────────────────
 
     @app.get("/api/settings/identity")

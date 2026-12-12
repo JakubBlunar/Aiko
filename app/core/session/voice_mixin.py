@@ -14,6 +14,8 @@ from __future__ import annotations
 import logging
 import threading
 from typing import Any
+
+from app.core.session.message_history import history_lock
 from app.core.conversation.backchannel_classifier import (
     BackchannelHint,
     should_play_backchannel_audio,
@@ -518,6 +520,7 @@ class VoiceMixin:
             try:
                 warmup_sync()
             except Exception:
+                self._warmup_component = "speech"
                 log.debug("tts warmup_sync failed", exc_info=True)
             return
         warmup_async = getattr(self._tts_engine, "warmup_async", None)
@@ -525,6 +528,7 @@ class VoiceMixin:
             try:
                 warmup_async()
             except Exception:
+                self._warmup_component = "speech"
                 log.debug("tts warmup_async failed", exc_info=True)
 
     def prewarm_stt(self, *, background: bool = True) -> bool:
@@ -569,11 +573,22 @@ class VoiceMixin:
             log.debug("stt prewarm failed", exc_info=True)
 
     def prewarm_runtime(self, on_status: Callable[[str], None] | None = None) -> None:
+        self._warmup_state = "running"
+        self._warmup_component = ""
+        try:
+            self._warm_runtime_models(on_status)
+        except Exception:
+            self._warmup_state = "failed"
+            raise
+        self._warmup_state = "failed" if self._warmup_component else "complete"
+
+    def _warm_runtime_models(self, on_status: Callable[[str], None] | None) -> None:
         def report(message: str) -> None:
             if on_status:
                 on_status(message)
 
         effective = self._effective_chat_model
+        client = self._chat_client
         cloud_model = effective.endswith("-cloud") or effective.endswith(":cloud")
         provider = self._chat_provider or "ollama"
         # For remote OpenAI-compatible providers we skip the local
@@ -587,23 +602,27 @@ class VoiceMixin:
             try:
                 # Best-effort: ``list_models`` returns ``[]`` on failure
                 # rather than raising, so the boot stays healthy.
-                self._chat_client.list_models()
+                client.list_models()
             except Exception:
                 log.debug("openai-compat list_models probe failed", exc_info=True)
             report(f"Using remote model: {effective} (no local warmup)")
         else:
             report("Checking Ollama availability...")
             try:
-                models = self._chat_client.list_models()
+                models = client.list_models()
             except Exception as exc:
                 raise RuntimeError(f"Failed to reach Ollama server: {exc}") from exc
+            # Settings are available during boot. A probe of a replaced route
+            # cannot establish whether the new route's model is installed.
+            same_route = client is self._chat_client and effective == self._effective_chat_model
             if not cloud_model and effective not in models:
                 # Non-fatal on purpose. A fresh install has Ollama
                 # running but nothing pulled yet; raising here would
                 # kill boot before the browser can reach the onboarding
                 # flow that offers to pull the model. Record it instead
                 # and let the UI drive the recovery.
-                self._missing_chat_model = effective
+                if same_route:
+                    self._missing_chat_model = effective
                 report(
                     f"Chat model not installed: {effective} "
                     "(pull it from the setup screen or run "
@@ -619,10 +638,11 @@ class VoiceMixin:
                 self.prewarm_tts()
                 report("Warmup complete (chat model missing)")
                 return
-            self._missing_chat_model = ""
+            if same_route:
+                self._missing_chat_model = ""
             if cloud_model:
                 report(f"Using Ollama Cloud model: {effective} (no local warmup)")
-            else:
+            elif same_route:
                 report(f"Warming chat model: {effective}")
                 try:
                     # Pass ``num_ctx`` explicitly so the FIRST load fits
@@ -632,13 +652,17 @@ class VoiceMixin:
                     # default (often 256k for big models) and a later
                     # call with the right size triggers an expensive
                     # reload.
-                    self._chat_client.chat(
-                        [{"role": "user", "content": "Reply with OK."}],
-                        model=effective,
-                        options={"num_ctx": self._context_window},
-                        surface="model_warmup",
-                    )
+                    # The window can already send a turn. ChatClient owns its
+                    # last usage, so serialize the warmup generation with chat.
+                    with history_lock(self):
+                        client.chat(
+                            [{"role": "user", "content": "Reply with OK."}],
+                            model=effective,
+                            options={"num_ctx": self._context_window},
+                            surface="model_warmup",
+                        )
                 except Exception as exc:
+                    self._warmup_component = "chat"
                     log.warning("chat model warmup failed: %s", exc)
 
         # Pre-warm the worker model and the embedder even when the
@@ -710,6 +734,7 @@ class VoiceMixin:
                 surface="model_warmup",
             )
         except Exception as exc:
+            self._warmup_component = "worker"
             log.warning("worker model warmup failed: %s", exc)
 
     def _prewarm_embedder(self, report: Callable[[str], None]) -> None:
@@ -735,6 +760,7 @@ class VoiceMixin:
         try:
             embedder.embed(".")
         except Exception as exc:
+            self._warmup_component = "retrieval"
             log.warning("embedder warmup failed: %s", exc)
 
     def add_mood_state_listener(

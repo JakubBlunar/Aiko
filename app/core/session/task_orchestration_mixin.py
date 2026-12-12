@@ -68,6 +68,7 @@ from __future__ import annotations
 import concurrent.futures
 import logging
 import time
+import weakref
 from typing import TYPE_CHECKING, Any
 
 from app.core.session.plugin_settings_mixin import PluginSettingsMixin
@@ -1509,6 +1510,9 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
         try:
             return future.result(timeout=timeout)
         except concurrent.futures.TimeoutError:
+            # The consumer still owns this future until it finishes. Observe its
+            # lifecycle without keeping its eventual reply or exception alive.
+            self._timed_out_turn = (session_key, weakref.ref(future))
             log.warning(
                 "user_message handler timed out after %.1fs "
                 "(session=%s mode=%s)",

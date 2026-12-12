@@ -1214,8 +1214,14 @@ class EnqueueUserMessageTests(unittest.TestCase):
                     wait_for_reply=True,
                     timeout=0.1,
                 )
+            session_key, pending = self.host._timed_out_turn
+            self.assertEqual(session_key, self.host.session_key)
+            future = pending()
+            self.assertIsNotNone(future)
+            self.assertFalse(future.done())
         finally:
             slow_done.set()
+        self.assertEqual(future.result(timeout=2), "late")
 
 
 class StreamingCallbacksRoutingTests(unittest.TestCase):

@@ -192,6 +192,9 @@ export type WalkthroughCard = {
 export type WalkthroughAction = "back" | "again" | "next" | "end";
 
 export const api = {
+  readiness: () => jsonFetch<{
+    ready: boolean; reasons: string[]; missing_chat_model: string; warmup: string;
+  }>("/api/ready"),
   walkthrough: (session: string) =>
     jsonFetch<WalkthroughCard | null>(`/api/sessions/${encodeURIComponent(session)}/walkthrough`),
   navigateWalkthrough: (session: string, card: WalkthroughCard, action: WalkthroughAction) =>
