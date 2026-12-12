@@ -118,7 +118,8 @@ def manifest_nodes(value: Any) -> set[tuple[str, str]]:
 
 def _match_output(proposal: CandidateProposal, outputs: list[dict[str, Any]]) -> dict[str, Any]:
     matches = []
-    label, rationale = proposal.draft_wording or (proposal.label, proposal.rationale)
+    draft = getattr(proposal, "draft_wording", None)
+    label, rationale = draft or (getattr(proposal, "label", ""), proposal.rationale)
     for output in outputs:
         if not isinstance(output, dict):
             continue
@@ -347,13 +348,26 @@ class SynthesisRoutingMixin:
                 kwargs.get("focus_clusters", []), self._topic_graph, self._memory_store,
             )
             from app.core.concepts.longitudinal_context import capture_context, RULE
+            from app.core.concepts.interaction_origin import interaction_context
 
             source_context, offered_rows, source_revisions = capture_context(
                 kwargs, self._topic_graph, self._memory_store, subject=spec.subject,
             )
+            interaction = interaction_context(spec, self._memory_store, offered_rows)
+            choice = None
+            if interaction:
+                choice = interaction.single_activity(kwargs)
+                source_context += interaction.packet.text
+                source_context += interaction.guidance()
 
             def call(system: str, user: str) -> list[dict[str, Any]]:
+                if choice:
+                    system, user = choice.prompt()
+                elif interaction:
+                    system += interaction.rule
                 raw = ctx.call_llm(system + "\n" + RULE, user + profile_context + source_context)
+                if choice:
+                    raw = choice.resolve(raw, ctx.user_name)
                 outputs.extend(raw)
                 return raw
 
@@ -382,11 +396,19 @@ class SynthesisRoutingMixin:
             proposals = spec.propose(replace(ctx, call_llm=call), **kwargs)
             from app.core.concepts.longitudinal_context import sources_unchanged
 
+            if interaction and not interaction.unchanged(self._memory_store):
+                self._routing_stats["interaction_changed"] += 1
+                raise SynthesisCallFailed("source exchange changed during synthesis")
             if not sources_unchanged(source_revisions, self._memory_store):
                 self._routing_stats["longitudinal_source_changed"] += 1
                 return []
             accepted = []
             for proposal in proposals:
+                if interaction and interaction.only_uptake(proposal):
+                    self._routing_stats["only_uptake"] += 1
+                    continue
+                if choice and proposal.applicability:
+                    interaction.bind(proposal.applicability)
                 proposal.dependency_revisions = {
                     node: frozen_dependencies[key]
                     for node in proposal.evidence

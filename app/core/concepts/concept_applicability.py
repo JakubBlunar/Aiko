@@ -281,6 +281,14 @@ def current_contexts(user_text: str, snapshot: Any = None, *, scope: Any = None)
     ):
         return set()
     direct = context_names(user_text, names=names)
+    if (scope and scope.get("interaction_sources")
+            and not _NONASSERTION.search(user_text or "")):
+        from app.core.concepts.interaction_origin import activity_mentioned
+
+        if re.search(r"\b(?:not|stop|done|finished|never|no longer|instead of)\b",
+                     user_text or "", re.I):
+            return set()
+        direct.update(name for name in names if activity_mentioned(name, user_text or ""))
     if scope and scope.get("occasion") and not _NONASSERTION.search(user_text or ""):
         # A learned activity can be phrased in a different order ("the rehearsal
         # is about to start" vs "start of rehearsal"). Require all its content words.
@@ -324,6 +332,11 @@ def scope_sources_valid(scope: Any, memories: Any) -> bool:
     """A deleted or edited qualifier cannot keep authorizing a scoped rule."""
     if not scope_key(scope) or memories is None:
         return False
+    if "interaction_sources" in scope:
+        from app.core.concepts.interaction_origin import sources_current
+
+        if not sources_current(scope, memories):
+            return False
     citations = [item for field in ("contexts", "exceptions") for item in scope.get(field, [])]
     if scope.get("validity"):
         citations.append(scope["validity"])

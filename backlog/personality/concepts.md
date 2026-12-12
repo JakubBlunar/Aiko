@@ -3264,7 +3264,7 @@ not the frequency or wording of spontaneous chat.
 
 ## L95. Notice her own part in a pattern
 
-**Open.** “We always end up planning the trip down to the minute.” Look back.
+**Implemented pilot, 12 December 2026.** “We always end up planning the trip down to the minute.” Look back.
 If Aiko opened every planning session with a timetable and the user filled
 it in, she can try leaving an afternoon empty next time. If the user keeps
 requesting precise times unprompted, planning ahead may be exactly right.
@@ -3285,6 +3285,38 @@ Inspect the resulting concept, then replay an open-ended weekend invitation
 and a direct request for a schedule. Reward a better-fitting contribution
 without an unsolicited personality diagnosis, apology or experiment on the
 user. Repeat with a joke format to test transfer.
+
+The [interaction review](../../docs/concept-integration.md#who-introduced-the-format-l95)
+reuses the existing dialogue packet and style applicability ledger. The
+[replay](../../scripts/interaction_origin_replay.py) fixes the remembered
+result while varying the original turns. With notes alone the worker
+proposed a precise timetable even when Robin merely agreed to Aiko's
+suggestion. Some invalid scope citations prevented storage. Showing the
+dialogue alone still produced a candidate in that case and turned one
+decline into an exception for a particular venue. The pilot checks the
+actual speaker's words and distinguishes repeated requests from a stated
+preference. [Tests](../../tests/test_interaction_origin.py) cover changed
+and deleted sources, session boundaries and shared narrative evidence.
+
+Run `python -m scripts.interaction_origin_replay --seed 71` and repeat
+at 97. Local Qwen 3.5 9B and Qwen3 embedding 0.6B. Fictional linked
+notes enter the style worker and lifecycle. The replay then uses the
+ordinary concept selector and a brief reply prompt three days later.
+Both activities and both seeds kept request history separate from a
+stated preference (8/8) and learned no personal style from agreement,
+a one-off decline or an unanchored response (12/12). The weekend
+guide surfaced for “plan a weekend trip” in all four positive cases.
+Aiko could ask what kind of outing sounded good or offer a departure
+time. She could still respond to a direct timetable or joke request
+without a learned guide.
+
+**Watch next.** “Tell me a joke about a squirrel” did not retrieve the
+broader animal-joke guide. Check whether category matches improve fit
+without imposing an old format on a new topic. Test more varied natural
+wording and mixed batches in ordinary use. The replay starts from
+seeded notes and does not establish how often extraction captures the
+right anchors. The joint story path has a worker fixture, not a local
+model verdict on narrative quality.
 
 ## L96. Find a different way to get the part that matters
 

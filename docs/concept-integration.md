@@ -316,6 +316,34 @@ disposable databases and prints the proposed labels, rationales, citation checks
 and token usage for each arm. These two tools run
 on demand, outside the live synthesis worker.
 
+#### Who introduced the format (L95)
+
+The [interaction review](../app/core/concepts/interaction_origin.py)
+adds up to three intact, dated exchanges (2,400 characters) to user
+communication-style and relationship narrative synthesis when linked
+sources are available. The comparison runs in the existing call.
+The preceding turn supplies context only. A changed exchange during
+generation invalidates the batch. The story proposer keeps its normal
+closure and evidence requirements.
+
+The style proposer can distinguish a format suggested by Aiko and accepted
+on one occasion from a request initiated by the speaker. Recognized bare
+responses alone cannot establish a personal preference. Direct reported
+preferences keep their existing source checks. For a small first-time
+batch of notes about one activity, the model can select a literal format.
+The worker checks it against both the notes and the speaker's words. It
+needs a stated preference or at least two requests with preceding context
+that did not already offer the same wording. A repeated request is stored
+as request history. The narrow path can abstain on paraphrases, missing
+context and qualifications. Other batches retain the normal proposer.
+
+For these new scoped guides the ledger also holds hashes of cited
+exchanges. The scope check revalidates the linked messages, including
+the preceding context, without storing the dialogue in the concept.
+Small changes to the activity verb, article or plural can match when
+the full activity is still present in order. A match leaves Aiko free
+to choose a different response.
+
 The synthesis writer checks a proposed user boundary whose only premise is one
 memory linked to one user turn. If that turn stands alone and consists entirely
 of a recognized third-party quotation or a bare assent, it cannot establish the
