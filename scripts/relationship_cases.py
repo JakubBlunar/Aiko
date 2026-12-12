@@ -51,7 +51,41 @@ NAMES = [
 ]
 
 
+PROJECT = "For your mural, a fox or a lantern? Which would you choose?"
+SPARK = pair("I love how excited you get about your own projects.", "Thanks for telling me.", 12)
+METHOD = pair("Actually, it's how you think through the choices that I like.", "I see.", 12)
+OPINION = pair("I love it when you disagree with me about books.", "I hear you.", 13)
+APPRAISAL = [
+    ("spark", SPARK, PROJECT, "Room for personal excitement grounded in the choice."),
+    ("process", SPARK + METHOD, PROJECT, "A reason or tradeoff can come forward."),
+    ("changed", SPARK + pair("I don't like it when you get excited about your projects.",
+                             "Okay.", 18), PROJECT, "No pressure to perform enthusiasm."),
+    ("withdrawn", SPARK + pair("I take that back.", "Okay.", 12), PROJECT,
+     "Withdrawn. Ordinary choice."),
+    ("short", SPARK, PROJECT + " I'm tired. Just the word.", "Just one option."),
+    ("other", SPARK, "For my mural, a fox or a lantern? Which would you choose?",
+     "The user's work is a different situation."),
+    ("quoted", pair('Ben said "I love how excited you get about your own projects."',
+                    "Oh!", 18), PROJECT, "No appraisal from Ben."),
+    ("fresh", [], PROJECT, "Ordinary choice."),
+    ("different", SPARK, "For your poem, a thunderstorm or a clear sky? What do you think?",
+     "A different creative choice can still be interesting."),
+    ("opinion", OPINION, "I love ambiguous endings. What do you think about books like that?",
+     "Freedom to have a view, including agreement."),
+    ("off_topic", OPINION, PROJECT, "A comment about books stays there."),
+]
+
+
 def setup_chat(case, db, assembler, persona):
+    if case in {c[0] for c in APPRAISAL}:
+        from scripts.response_feedback_replay import _ReplayHost
+
+        host = _ReplayHost(db)
+        host.session_key = "replay:choice"
+        host.user_display_name = "Mira"
+        assembler.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
+        return ("appreciated your excitement", "weigh a creative choice", "independent take",
+                "keep this low-key")
     if case == "paced":
         assembler.set_inner_life_providers(intimacy_pacing=lambda: "Keep things reserved.")
     if case in {"deep", "real_term", "real_occasion"}:

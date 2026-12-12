@@ -375,6 +375,20 @@ ten minutes. The response-mode diagnostic includes the supporting message IDs.
 Only the guidance reaches the reply prompt. Feedback stays scoped to these
 pre-event situations and leaves the relationship axes untouched.
 
+Aiko can also form a tentative impression of how someone receives her
+self-expression. On an invitation to discuss her own creative work, she
+can draw on direct appreciation for her enthusiasm or for the way she
+weighs a choice. On questions of taste, encouragement to disagree about
+a subject stays with that subject. Agreement remains an option. No feeling,
+motive, project history or relationship score is inferred from silence.
+
+The latest explicit report for that situation replaces the earlier one.
+An immediate correction or withdrawal can refer back within the same chat
+over a short acknowledgment (up to fifteen minutes). A request for brevity
+or quiet can take priority for one turn without erasing the earlier report.
+Only a short cue goes to the model. The response-mode diagnostic retains
+the evidence IDs. This is a narrow reader of English feedback.
+
 The [support-preference lookup](../app/core/conversation/support_preferences.py)
 reads at most 400 original messages from the preceding 30 days for the
 current owner. The first pass recognizes short English statements and offers,

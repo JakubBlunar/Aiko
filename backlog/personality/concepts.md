@@ -505,7 +505,7 @@ relevance/privacy gates and do not ship from synthetic findings alone.
 
 ## L43. How she thinks he sees her -- the second-order self-model
 
-**Status: First scope implemented. Broader contextual appraisal remains open.**
+**Status: Partial. Pre-event support, creative expression and opinions in replay.**
 
 Explicit user reports now guide humor or quiet company during pre-event nerves.
 The response-mode provider rereads retained user-owned dialogue, so corrections,
@@ -522,6 +522,18 @@ about the user's stomach rehearsing, acknowledged that company mattered, and
 offered quiet company on the next audition. Neither control selected feedback.
 The post-audition reply acknowledged the missed entrance and included an
 incomplete phrase. These runs cover the fictional exchange.
+
+**13 December, contextual expression.** In the eleven fictional APPRAISAL
+turns in [relationship cases](../../scripts/relationship_cases.py) with
+the same model at seed 83, a mural invitation drew delight in imagining a
+fox. After a correction Aiko compared the fox's story with a lantern's
+light. Negative feedback selected restraint. A brief request got one word.
+Aiko also expressed enthusiasm about a poem and offered a view on books.
+Withdrawal, a quote, another person's project, an unrelated topic and a
+fresh history received no style cue. Earlier runs invented a week of work
+or deliberation. After revising the prompt those claims were absent, though
+Aiko still asked follow-ups and inferred curiosity. The alternate histories
+test the response-mode reader in normal turns. No durable self-rating.
 
 **Remaining:** Review ordinary-use examples before expanding the situations
 or responses covered. Broader self-appraisals and their relationship to the

@@ -242,10 +242,9 @@ tracks startup and embedding measurements.
 - [L42b](concepts.md#l42b-neglect-guided-curiosity) — **deferred**: Inspect real neglect false
   positives before a bounded curiosity prior; retain relevance/privacy gates and do not ship from
   synthetic findings alone.
-- [L43](concepts.md#l43-how-she-thinks-he-sees-her----the-second-order-self-model) — **open**:
-  Design a revisable contextual model of received behavior, resolve overlap with axes and guard
-  negative spirals/reassurance fishing. Silence/latency alone cannot establish another person's
-  appraisal.
+- [L43](concepts.md#l43-how-she-thinks-he-sees-her----the-second-order-self-model) — **partial**.
+  Revisit explicit feedback on pre-event support, creative expression and independent views.
+  Review ordinary use before expanding the situations.
 - [L44](concepts.md#l44-outcome-grounded-per-domain-calibration) — **deferred**: Validate
   independent source-grounded outcomes and per-domain coverage before calibration. The ledger
   blocker is resolved; repetition/mood checks cannot be reported as factual accuracy.

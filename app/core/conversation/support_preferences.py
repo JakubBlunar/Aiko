@@ -271,6 +271,18 @@ def support_context(db, session_key: str, user_text: str) -> SupportContext | No
     history = _HISTORY_QUESTION.search(text) if _SUPPORT_TOPIC.search(text) else None
     opening = _VENT_OPENING.match(text)
     pre_event = opening is None and not history and response_feedback.pre_event_nerves(text)
+    if (not history and opening is None and not pre_event
+            and not session_key.endswith(":noremember")):
+        from app.core.conversation.received_style import occasion, received_style
+
+        if (scope := occasion(text)) and not explicit_reply_mode(text):
+            now = timephrase.utcnow()
+            rows = db.messages_in_range(
+                (now - _LOOKBACK).isoformat(), now.isoformat(), limit=_MAX_ROWS, user_id=user_id,
+            )
+            if reading := received_style(rows, scope):
+                return SupportContext(MODE_NEUTRAL, reading.guidance(), reading.sources,
+                                      reason="received_style_" + reading.kind)
     if not history and ((opening is None and not pre_event) or explicit_reply_mode(text)):
         return None
     now = timephrase.utcnow()
