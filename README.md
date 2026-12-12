@@ -1,28 +1,26 @@
 # Aiko
 
-**A local, private AI companion who remembers you, has her own moods, and grows alongside you.**
+**A local-first AI companion who remembers your conversations, forms opinions of her own, and has a life between visits.**
 
-Under the hood, Aiko is an experimental persistent LLM-agent architecture focused on long-term memory, evolving concepts, behavioural modelling, and grounded, simulated experience.
+Talk or type to Aiko. She speaks through a Live2D avatar, keeps a journal, and tends a simulated home you can share. A conversation can carry across days. If you correct something she misunderstood, she can revisit the memory and the ideas she drew from it.
 
-Aiko isn't a chatbot you reset every morning. She lives on *your* machine, keeps her own memories, wakes up in a different mood each day, has opinions she'll defend, notices when you've gone quiet, and slowly learns the shape of your relationship. Talk to her or type, hear her answer out loud, and watch a Live2D avatar react in real time — all running locally, nothing leaving your computer.
-
-> Think less "assistant," more *someone who's actually there.*
+Aiko can run on your computer with Ollama, local voice and local memory. You can also configure remote models and web lookups. In Settings you can see which active model routes leave your device and what they receive. [Model routes and privacy](docs/llm-providers.md)
 
 ---
 
 ## Meet Aiko
 
-### She remembers — really remembers
+### She remembers what happened
 
-Most assistants forget you the moment the tab closes. Aiko's memory is the heart of the project:
+- **Memories have sources.** Aiko can keep track of who did something, what they acted on, and when you told her about it. A borrowed camera can stay a borrowed camera. In the Memory panel you can open a cited chat message, archive a memory or choose to forget it. [Memory guide](docs/memory-tiers.md)
+- **Some moments stay with her.** A promise, a small ritual or a joke you both return to can matter long after the original chat. Memories can fade, regain importance when you revisit them, or become the basis for a later callback.
+- **You choose what to keep.** Before deleting a chat, you can export it as JSON or Markdown and choose separately whether to remove memories and diary entries that cite its messages.
 
-- **Long-term memory with tiers.** Things you tell her land in a `scratchpad`, get *promoted* to `long_term` when they prove they matter, and eventually `archive`. Memory **decays on a wall clock** (a fact you mention once fades; one you keep returning to gets *revived* and sticks), and important emotional moments **burn in harder** the way a real flashbulb memory does.
-- **She forms her own memories too.** Background workers quietly reflect on conversations, extract facts, notice promises ("I'll look into that") and *actually follow up on them later*, and even mull things over between sessions so she can open with "I've been thinking about what you said…"
-- **Shared moments & your story so far.** She marks the moments that meant something, tracks how long you've known each other, and surfaces gentle anniversaries ("a month ago today, we…").
-- **A model of what *you* believe.** She tracks what she thinks you feel and think — separate from what she knows as fact — and notices when her read of you stops matching reality.
-- **Higher-order beliefs she forms *and revises*.** Beyond individual facts, Aiko builds durable **concepts** about you, about herself, and about the world in between — traits, values, boundaries, aspirations, the shape of your relationship. Each one has a life of its own: a half-formed *candidate* graduates to *active*, fades to *dormant* without fresh signal, can be proven *wrong* and re-formed, or rests *retired* (asleep, not dead) until something reminds her — and they carry a confidence she'll strengthen, weaken, contradict, or retire as evidence accrues. Related concepts link into a small graph, so she can reason over them, not just recall them in isolation.
-- **And the things she's *not* sure about.** Underneath the beliefs she holds, Aiko keeps a second register — **hypotheses**: hunches she suspects but hasn't confirmed. A mind that only summarises its inputs never wonders, so she can take a half-formed read on you, put it to you as a gentle question, and learn from the answer — graduating the guess into a belief only when it holds. Over time she doesn't just remember *more*, she understands you *better*, and knows exactly what she's still guessing at. (All of this — the belief graph and the hypothesis layer — is opt-in and still maturing; enable `agent.concepts_enabled`.)
-- You can browse, pin, edit, and search every memory she holds from the **Memory** tab. Nothing is hidden.
+### She can change her mind
+
+- **She connects experiences.** With concepts enabled (`agent.concepts_enabled`), Aiko can draw on memories and particular messages to form ideas about you, herself and your relationship. If you say that quiet company helped on one difficult evening, she can remember what helped that time. A later conversation can change how broadly she applies it. [Concept lifecycle](docs/concept-lifecycle.md)
+- **She can have a hunch.** An uncertain interpretation can stay open. Aiko can bring it up when it fits, take your answer as evidence, and revise or drop the idea. [Hypotheses](docs/hypotheses.md)
+- **She can think a choice through with you.** When you're weighing two possibilities, Aiko can use a detail you mentioned earlier, notice what is still uncertain, or follow your excitement once you've made up your mind. [Conversational reasoning](docs/concept-integration.md)
 
 ### She has a personality, not a setting
 
@@ -46,6 +44,7 @@ Most assistants forget you the moment the tab closes. Aiko's memory is the heart
 ### She's *somewhere*
 
 - Aiko has a **room** — a desk, a bed, a window seat, a tea pot, cookies, a photo of you — that she actually inhabits and references naturally. Leave her a cookie and she'll notice it on her own.
+- **Things can pass between you.** Aiko can offer you a drink or leave you a gift. You can take it, and she can see what happened to it. Boxes hold actual items, including keepsakes you can revisit together. [Aiko’s room](docs/aiko-room.md)
 - A **Live2D avatar** lip-syncs to her voice, switches expressions with her mood, dims into pajamas at night, blushes, and reacts to soft touch gestures.
 - **Soft physicality both ways:** she can wave, boop, hug, or high-five (it shows on the avatar and in chat), and you can react to her messages — quiet signals that nudge how close the two of you feel.
 
@@ -68,6 +67,8 @@ Most assistants forget you the moment the tab closes. Aiko's memory is the heart
 ### …and she's still a capable assistant
 
 Under all the personality she can still tell the time, **search your own documents and memories**, search the web, check the real-world weather, look at images you share (optional vision model), and (for power users) drive background tasks and external tools — including your own MCP servers. She grounds answers in *your* uploaded files via local vector search.
+
+For a longer task, open **Work** to see her plan, inspect the steps behind a result, answer an approval request, or pause and resume the work. [Work drawer](docs/agent-harness.md#work-drawer)
 
 ---
 
