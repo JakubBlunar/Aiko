@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useAssistantStore } from "../../store";
 import {
   WORLD_ACTIVITIES,
@@ -17,6 +17,7 @@ import { Toggle } from "@/components/Toggle";
 import { Section } from "./SettingsSection";
 import { WorldSceneBar } from "./WorldSceneBar";
 import { WorldIdleLife } from "./WorldIdleLife";
+import { RoomActivityChoices, type RoomActivity } from "./world/RoomActivityChoices";
 import { WorldHousehold } from "./WorldHousehold";
 import { SharedTable } from "../chat/SharedTable";
 import { ApartmentPanel } from "./world/ApartmentPanel";
@@ -39,17 +40,6 @@ export function buildQuickGivePresets(
         kind: "food",
         quantity: 1,
         description: "a fresh, warm chocolate-chip cookie",
-        location_id: null,
-        consumable: true,
-      },
-    },
-    {
-      label: "🍵 Tea",
-      draft: {
-        name: "tea",
-        kind: "food",
-        quantity: 1,
-        description: "a cup of jasmine tea",
         location_id: null,
         consumable: true,
       },
@@ -129,6 +119,7 @@ export function WorldTab({
   onPatchWeather,
 }: WorldTabProps) {
   const identity = useAssistantStore((s) => s.identity);
+  const [activityChoice, setActivityChoice] = useState<RoomActivity | null>(null);
   const sleep = useAssistantStore((s) => s.sleep);
   const quickGivePresets = useMemo(
     () => buildQuickGivePresets(identity?.user_display_name ?? ""),
@@ -269,9 +260,14 @@ export function WorldTab({
             <select
               value={state.activity}
               disabled={sleep?.status === "asleep"}
-              onChange={(e) => onPatchState({ activity: e.target.value })}
+              onChange={(e) => {
+                if (e.target.value === "reading") setActivityChoice("read_passage");
+                else { setActivityChoice(null); onPatchState({ activity: e.target.value }); }
+              }}
               className="rounded border border-white/10 bg-black/30 px-2 py-1 text-[11px] text-ink-100/80"
             >
+              {state.activity && !WORLD_ACTIVITIES.some((a) => a === state.activity) &&
+                <option value={state.activity}>{state.activity.replaceAll("_", " ")}</option>}
               {WORLD_ACTIVITIES.map((a: WorldActivity) => (
                 <option key={a} value={a}>
                   {a.replace("_", " ")}
@@ -288,6 +284,10 @@ export function WorldTab({
             {busy ? "..." : "Refresh"}
           </button>
         </div>
+        {state.activity === "reading" && !activityChoice && <button type="button"
+          disabled={sleep?.status === "asleep"} onClick={() => setActivityChoice("read_passage")}>Read another passage</button>}
+        {activityChoice === "read_passage" && <RoomActivityChoices action={activityChoice}
+          onClose={() => setActivityChoice(null)} />}
         {state.mood_note ? (
           <p className="text-[11px] italic text-ink-100/50">
             "{state.mood_note}"
@@ -321,6 +321,8 @@ export function WorldTab({
           Aiko notices on her next reply — no proactive ping.
         </p>
         <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy || sleep?.status === "asleep"}
+            onClick={() => setActivityChoice("prepare_drink")}>Make tea</button>
           {quickGivePresets.map((preset) => (
             <button
               key={preset.label}
@@ -343,6 +345,8 @@ export function WorldTab({
             {giveOpen ? "Cancel" : "Custom..."}
           </button>
         </div>
+        {activityChoice === "prepare_drink" && <RoomActivityChoices action={activityChoice}
+          onClose={() => setActivityChoice(null)} />}
         {giveOpen ? (
           <div className="space-y-2 rounded-md border border-emerald-400/30 bg-emerald-500/5 p-3">
             <label className="block text-[11px] text-ink-100/60">

@@ -12,7 +12,8 @@ from app.core.world.apartment_objects import (
 )
 from app.core.world.apartment_placement import PLACEMENT_ACTIONS, apply_placement, placement_actions
 from app.core.world.idle_life_trace import current_run, item_changes
-from app.core.world.home_drinks import RECIPES, apply_drink_action, drink_actions
+from app.core.world.home_drinks import RECIPES, HomeAction, apply_drink_action, drink_actions
+from app.core.world.room_evolution import available_book_step
 from app.core.world.home_prints import PRINT_ACTIONS, apply_print_action, print_actions
 from app.core.world.shared_table import (
     COPY, GIFTS, SharedTableMixin, gift_actions, reserved, save_offer,
@@ -30,7 +31,17 @@ def _actions(items, locations, room, at, conn):
     items = [item for item in items if not reserved(item)]
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
-    return (drink_actions(active, locations, room, at)
+    local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
+    readings = []
+    for book in active:
+        loc = book["location_id"] or room.get("location_id")
+        if (book["kind"] == "book" and loc in local and book["quantity"] > 0
+                and available_book_step(book["state"]) is not None):
+            version = {key: book[key] for key in ("id", "name", "updated_at", "location_id")}
+            version["progress"] = book["state"].get("progress", 0)
+            readings.append(HomeAction("read_passage", book["id"], loc,
+                                       f"read a passage of {book['name']}", (version,)))
+    return (readings + drink_actions(active, locations, room, at)
             + routine_actions(active, locations, room, at)
             + [a for a in lifecycle_actions(items, locations, room, at)
                if a.action != "discard_item" or a.item_id not in filled]
@@ -186,7 +197,15 @@ class HomeActionsMixin(SharedTableMixin):
                 if parsed_drawing is not None and action.action not in SKETCH_ACTIONS:
                     raise ValueError("This action does not accept drawing data")
                 details = {}
-                if action.action == "offer_gift":
+                if action.action == "read_passage":
+                    step = available_book_step(target["state"])
+                    if step is None:
+                        raise ValueError("This book has no unread supplied passage")
+                    state = step[0]
+                    state["last_read_at"] = at.isoformat()
+                    details["passage"] = state["last_read_excerpt"]
+                    changes = [{**target, "state": state}]
+                elif action.action == "offer_gift":
                     details = save_offer(conn, action, target, at)
                     changes = []
                 elif action.action in BOX_ACTIONS:
@@ -220,6 +239,7 @@ class HomeActionsMixin(SharedTableMixin):
                     end_location = changes[0]["location_id"]
                 if action.action in {"store_item", "discard_item", "retrieve_item", "restore_item"}:
                     end_location = changes[0]["location_id"]
+                activity = "reading" if action.action == "read_passage" else action.action
                 if autonomous or relocate or end_location != action.location_id:
                     posture = "sitting" if action.action in SEATED_ACTIONS else "standing"
                     conn.execute(
@@ -227,7 +247,7 @@ class HomeActionsMixin(SharedTableMixin):
                         "updated_at=? WHERE id=1",
                         (end_location,
                          "lying" if action.action == "start_bath" else posture,
-                         action.action, at.isoformat()),
+                         activity, at.isoformat()),
                     )
                 if not autonomous:
                     posture = room.get("posture", "standing")
@@ -237,7 +257,7 @@ class HomeActionsMixin(SharedTableMixin):
                         posture = "lying" if action.action == "start_bath" else "standing"
                     conn.execute(
                         "UPDATE world_state SET activity=?,posture=?,updated_at=? WHERE id=1",
-                        (action.action, posture, at.isoformat()),
+                        (activity, posture, at.isoformat()),
                     )
                     conn.execute(
                         "INSERT INTO kv_meta (key,value,updated_at) VALUES "

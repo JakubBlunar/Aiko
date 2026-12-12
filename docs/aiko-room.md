@@ -417,6 +417,8 @@ by background workers, so it doesn't need the same machinery.
 
 ---
 
+The World overview offers reading only through an unread supplied passage. Choosing a book records the passage and its progress. Make tea in Belongings uses a household vessel, kettle and one tea portion. The station lists remaining portions, including empty supplies. Reopening a control refreshes the available actions.
+
 ## Default seed (rich room)
 
 `WorldStore.seed_default()` runs once on first boot if the world is

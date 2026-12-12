@@ -1671,7 +1671,7 @@ failed fetch from loading.
 
 ## WD8. Do not claim an activity the room did not do
 
-**Status: Open.**
+**Closed December 12, 2026.** Reading advances a supplied passage through the household action and Make tea uses the station and a real vessel. Belongings shows remaining portions. Checked stale and repeated requests, an empty station, and the Chromium book picker.
 
 **What exists.** Where / Posture / Activity call `PATCH /api/world/state`
 and write the room prompt line. A reading activity names the latest book

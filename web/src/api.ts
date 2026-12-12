@@ -1079,6 +1079,13 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, request_key: requestKey }),
     }),
+  roomActivities: () => jsonFetch<{ actions: {
+    token: string; action: string; item: string; summary: string;
+  }[] }>("/api/world/home/activities"),
+  performRoomAction: (token: string) => jsonFetch<{ already_applied?: boolean; summary: string }>(
+    "/api/world/home/action", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+    }),
   restoreHomePossession: (token: string) => jsonFetch<{ already_applied: boolean }>(
     "/api/world/home/action", {
       method: "POST", headers: { "Content-Type": "application/json" },

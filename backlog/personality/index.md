@@ -865,7 +865,7 @@ rig are not in this set. Start at
 - [WD5](../plans/product-surfaces.md#wd5) — **closed**. Idle-life review shows room item names and recorded decision reasons.
 - [WD6](../plans/product-surfaces.md#wd6) — **closed**. Cancel a scheduled gift before delivery.
 - [WD7](../plans/product-surfaces.md#wd7) — **closed**. Belongings marks weather decor, and the weather panel distinguishes waiting, last success and failed refreshes.
-- [WD8](../plans/product-surfaces.md#wd8) — **open**. Do not claim an activity the room did not do.
+- [WD8](../plans/product-surfaces.md#wd8) — **closed**. Reading advances a supplied passage through the household action and Make tea uses the station and a real vessel. Belongings shows remaining portions. Checked stale and repeated requests, an empty station, and the Chromium book picker.
 
 ## Keeping it current
 

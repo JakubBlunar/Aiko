@@ -31,6 +31,40 @@ def action(world, kind, recipe=""):
                 if row["action"] == kind and row["recipe"] == recipe)
 
 
+def test_room_activity_controls_require_and_apply_real_actions(table):
+    world, _ = table
+    app = FastAPI()
+    register(app, MagicMock(world_store=world), MagicMock(), MagicMock(), None)
+    client = TestClient(app)
+    url = "/api/world/home/activities"
+    post = "/api/world/home/action"
+    book, _ = world.add_item(name="Letterpress notes", kind="book",
+                             location_id=world.get_location("desk").id)
+    assert not any(row["item_id"] == book.id for row in client.get(url).json()["actions"])
+    assert client.patch("/api/world/state", json={"activity": "reading"}).status_code == 409
+    world.update_item(book.id, state={"chapters": ["The blue press."], "title": book.name})
+    token = next(row["token"] for row in client.get(url).json()["actions"]
+                 if row["item_id"] == book.id)
+    world.update_item(book.id, name="Letterpress journal")
+    assert client.post(post, json={"token": token}).status_code == 409
+    token = next(row["token"] for row in client.get(url).json()["actions"]
+                 if row["item_id"] == book.id)
+    assert client.post(post, json={"token": token}).json()["passage"] == "The blue press."
+    assert client.post(post, json={"token": token}).json()["already_applied"]
+    assert world.get_item(book.id).state["progress"] == 1
+    assert "reading Letterpress notes" in world.render_block()
+    station = next(item for item in world.list_items() if "home_drink_station" in item.state)
+    initial = station.state["home_drink_station"]["supplies"]["tea"]
+    tea = next(row for row in client.get(url).json()["actions"] if row["recipe"] == "tea")
+    assert client.post(post, json={"token": tea["token"]}).status_code == 200
+    assert client.post(post, json={"token": tea["token"]}).json()["already_applied"]
+    state = world.get_item(station.id).state
+    assert state["home_drink_station"]["supplies"]["tea"] == initial - 1
+    state["home_drink_station"]["supplies"]["tea"] = 0
+    world.update_item(station.id, state=state)
+    assert not any(row["recipe"] == "tea" for row in client.get(url).json()["actions"])
+
+
 def choices(world, iid):
     return world.get_item(iid).to_dict()["home_drink"]["choices"]
 

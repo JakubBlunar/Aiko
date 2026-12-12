@@ -1096,6 +1096,15 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             session._notify_world({"snapshot": snapshot})
         return JSONResponse({**snapshot, "enabled": True})
 
+    @app.get("/api/world/home/activities")
+    def room_activities() -> JSONResponse:
+        store = session.world_store
+        if store is None:
+            raise HTTPException(503, "world unavailable")
+        actions = store.available_home_actions()["actions"]
+        return JSONResponse({"actions": [a for a in actions if a["action"] == "read_passage"
+                             or (a["action"] == "prepare_drink" and a["recipe"] == "tea")]})
+
     @app.post("/api/world/home/action")
     def perform_home_household_action(payload: dict[str, Any]) -> JSONResponse:
         store = session.world_store
@@ -1105,13 +1114,13 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         # UI undo is an explicit user world edit, with intentional-action ownership.
         offered = next((row for row in store.available_home_actions()["actions"]
                         if row["token"] == token and row["action"] in {
-                            "restore_item", "retrieve_item",
+                            "restore_item", "retrieve_item", "read_passage", "prepare_drink",
                         }), None)
         prior = store.home_action_receipt(token) if isinstance(token, str) else None
         if offered is None and (prior is None or prior["action"] not in {
-            "restore_item", "retrieve_item",
+            "restore_item", "retrieve_item", "read_passage", "prepare_drink",
         }):
-            raise HTTPException(409, "restore action is stale or unavailable")
+            raise HTTPException(409, "Household action is stale or unavailable")
         try:
             receipt = store.perform_home_action(token, relocate=True)
         except ValueError as exc:
@@ -1140,6 +1149,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 400,
                 "patch must include at least one of location_id, posture, activity, mood_note",
             )
+        if kwargs.get("activity") in {"reading", "prepare_drink", "tea"}:
+            raise HTTPException(409, "Choose an available book or drink action in the room")
         result = session.update_world_state(**kwargs)
         if result is None:
             raise HTTPException(503, "world store unavailable")

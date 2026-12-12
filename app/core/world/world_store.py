@@ -1918,8 +1918,7 @@ class WorldStore(
                 item for item in items
                 if item.location_id is None or item.location_id in local_ids
             ])
-            if book_clause:
-                activity = book_clause
+            activity = book_clause or "at rest"
         if loc is not None and loc.slug in _OUTDOOR_SLUGS and at_home:
             lines.append(
                 f"You are at home, currently outside in {where}. "
@@ -2464,7 +2463,7 @@ def _looks_plural(name: str) -> bool:
 
 
 def _reading_book_clause(items: list[Item]) -> str:
-    """Name the most recently read book, with a legacy paperback fallback.
+    """Name the most recently read book with recorded reading evidence.
 
     The book lives on the bookshelf; she reads it on the beanbag, so
     nearby-item labels never mention it. Fold the title into the
@@ -2476,12 +2475,7 @@ def _reading_book_clause(items: list[Item]) -> str:
         and isinstance((item.state or {}).get("last_read_at"), str)
         and item.state["last_read_at"]
     ]
-    book = max(read_books, key=lambda item: item.state["last_read_at"]) if read_books else next(
-        (i for i in items if (i.slug or "") == "scifi_paperback"),
-        None,
-    )
-    if book is None:
-        book = next((i for i in items if (i.kind or "") == "book"), None)
+    book = max(read_books, key=lambda item: item.state["last_read_at"], default=None)
     if book is None:
         return ""
     state = book.state or {}

@@ -485,7 +485,7 @@ class RenderBlockTests(unittest.TestCase):
             self.assertIn("natural", block.lower())
             self.assertIn("force", block.lower())
 
-    def test_render_block_names_the_book_while_reading(self) -> None:
+    def test_render_block_requires_evidence_to_name_a_book_while_reading(self) -> None:
         with _TempDb() as (path, _db):
             store = WorldStore(path)
             store.seed_default()
@@ -496,8 +496,8 @@ class RenderBlockTests(unittest.TestCase):
             self.assertIsNotNone(beanbag)
             store.set_state(location_id=beanbag.id, activity="reading")
             block = store.render_block()
-            self.assertIn(book.name, block)
-            self.assertIn("reading", block.lower())
+            self.assertNotIn(book.name, block)
+            self.assertIn("at rest", block.lower())
             # The paperback lives on the bookshelf, not next to the beanbag.
             nearby = [
                 i for i in store.list_items()

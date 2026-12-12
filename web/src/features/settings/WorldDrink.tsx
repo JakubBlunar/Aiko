@@ -33,6 +33,11 @@ export function WorldDrink({ item }: { item: WorldItem }) {
     const timer = window.setInterval(() => setWallNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, [view?.remaining_ml]);
+  const station = item.state.home_drink_station as { supplies?: Record<string, number> } | undefined;
+  if (station?.supplies) return <p className="mt-1 text-[11px] text-amber-100/75">
+    Drink supplies (portions): {Object.entries(station.supplies).map(([name, count]) =>
+      `${name.replaceAll("_", " ")} ${count}`).join(", ")}
+  </p>;
   if (!view || !vessel) return null;
   const now = Number.isFinite(anchor.server)
     ? anchor.server + Math.max(0, wallNow - anchor.wall) : wallNow;
