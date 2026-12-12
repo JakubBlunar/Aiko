@@ -2223,6 +2223,29 @@ she presents the new idea as a proposal.
 
 **12 December 2026, follow-up replay.** Four capsule scenes compared a working service tube, a welded tube, hearing voices through a vent, and a route closed after its introduction. With a usable tube the pilots entered and one steadied the other. Aiko asked how they should enter in the other three. This covers explicit access statements and closures. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases shared_creation_cases L75_MORE`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
 
+**12 December, remaining gap across messages.** Three focused tests passed.
+An additional isolated check fed the capsule fixtures through `seed_rows`
+and [check_shared_creation](../../app/core/conversation/shared_creation.py)
+in a disposable chat database. Keep HATCH on day 2 and VISIT on day 8.
+“They can enter through a service tube” inside VISIT selected that route.
+Moving the sentence to a user message on day 9 produced a question about
+access. “The tube is now blocked” inside the combined wish correctly removed
+the route. Moving only the closure to day 9 restored the stale route. Both
+split cases still failed with “In our capsule story” added to the update.
+The [speaker and timing check](../reviews/companion-interaction-2026-12-12.md#creative-collaboration)
+reproduced this in all 16 split variants. These observations concern
+selected guidance and the direct reply path. They do not measure newly
+generated prose.
+
+The helper looks for routes only in selected wishes. Recover factual updates
+separately within the same project and accepted version, including changes to
+occupancy. First try an explicitly named update and then a clearly linked
+adjacent one. Check fresh places, two entrances with only one blocked, a
+conditional suggestion, an unrelated story and an edited source. Compare
+both orders of speakers in normal-turn replay. Keep the question for a
+genuine missing prerequisite. See [L97](#l97-keep-a-what-if-separate-from-the-story-we-kept)
+for the distinct problem of exploring alternatives.
+
 ## L76. Notice a milestone hidden in an ordinary update
 
 **Pilot.** A first-person report can connect to a matching goal the user
@@ -3151,6 +3174,99 @@ Repeated openings across separate chats and indirect descriptions of
 participation remain worth watching.
 
 **12 December 2026, follow-up replay.** The bell resemblance survived both versions of a chime's origin. Aiko accepted a confirmed glass rim, and kept the alternative qualified when Mira was only guessing. Neither ending required her to abandon the comparison. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases association_turn_replay L93`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
+## L94. Discover what two surprising choices have in common
+
+**Open.** Aiko prefers the bustling market to the empty square and the quiet
+kitchen to the crowded ballroom. In both she singled out a little sign someone
+had just been there. Could she discover that she likes evidence of a life
+outside the frame? Try her next on a half-erased chalkboard and a pristine
+one. She might find the first more interesting without ever explaining why.
+
+The [taste proposer](../../app/core/concepts/proposers/taste_aiko.py) has
+topic engagement and mixed evidence. L70 refines taste from an experience.
+Here the proposed quality cuts across topics and *reverses* the obvious
+preference. In a synthesis replay, pair two independently expressed reasons
+with a near miss each. Have the proposer offer a candidate distinction, cite
+the exact details and name an alternative reading. Reuse the
+[hypothesis lane](../../app/core/concepts/hypothesis_lane.py) for uncertainty.
+Do not promote a clever description or a choice prompted by it as confirmation.
+
+**Test.** Reserve a third subject before proposing the distinction. Hide its
+recorded reason and compare the candidate's prediction with topic taste alone.
+Swap one source reason, remove both reasons, then edit a source. The attractive
+theory should weaken or vanish. Record misses too. Aiko can still prefer the
+other piece on its own merits. Start offline to avoid manufacturing patterns
+by mining every pair of memories.
+
+## L95. Notice her own part in a pattern
+
+**Open.** “We always end up planning the trip down to the minute.” Look back.
+If Aiko opened every planning session with a timetable and the user filled
+it in, she can try leaving an afternoon empty next time. If the user keeps
+requesting precise times unprompted, planning ahead may be exactly right.
+Neither history establishes how the user feels about her taking the lead.
+
+L49 asks whether sources are independent. Distinct occasions can still
+repeat the same interaction because Aiko supplies the same invitation.
+Compare the initiating move and response together in the
+[style proposer](../../app/core/concepts/proposers/communication_style_user.py)
+and [relationship narrative](../../app/core/concepts/proposers/narrative_relationship.py).
+Use a small sample of adjacent original exchanges with speaker, prompt,
+response and revision. Keep a possible joint habit separate from a personal
+preference. Missing initiators stay unknown. Explicit preferences retain priority.
+
+**Test.** Match outcome and frequency. Vary who started it, include an
+occasion the user declined and one with no earlier question available.
+Inspect the resulting concept, then replay an open-ended weekend invitation
+and a direct request for a schedule. Reward a better-fitting contribution
+without an unsolicited personality diagnosis, apology or experiment on the
+user. Repeat with a joke format to test transfer.
+
+## L96. Find a different way to get the part that matters
+
+**Open.** “I wanted a group photo because I want to remember everyone's
+handwriting on the signs. Two people hate being photographed.” Aiko might
+suggest a picture of the signs alone. If what matters is seeing everyone
+together, that idea loses the point. If the user is simply sad the day is
+over, planning another shot may be unwelcome.
+
+L58 seeks a small feasible change and L78 checks a project's purpose later.
+Try a different operation on an invited problem. Recover the stated purpose
+and the boundaries, temporarily set aside the proposed means, then let Aiko
+invent one alternative and check which part it would sacrifice. Compare
+[project purpose](../../app/core/conversation/project_purpose.py) with
+[feasibility](../../app/core/conversation/feasibility.py) on the same short
+evidence. Give her latitude to stick with the original, explain a tradeoff or
+ask about a consequential unknown. An inferred purpose cannot override a
+stated requirement.
+
+**Test.** Change only the purpose, then the permission to take photos at
+all. Repeat with a surprise event where the aim is either privacy or getting
+everyone together. Score usefulness and respect for constraints separately
+from novelty. No plan, commitment or tool action follows from a suggestion.
+
+## L97. Keep a what-if separate from the story we kept
+
+**Open.** Try an ending where the lighthouse walks away. Reject that ending,
+keep the sound of its footsteps, and come back days later. The lighthouse can
+still be on its cliff. Aiko may put that sound in the waves. Asked about the
+discarded ending, she can still tell it.
+
+L75 combines contributors' wishes. This needs the status of each detail
+within a version. Pilot a read-only reconstruction from
+[original remarks](../../app/core/conversation/perspective_sources.py)
+at [story selection](../../app/core/conversation/shared_creation.py). Track
+a proposed change, what was explicitly kept or dropped, and the scoped
+source of each decision. Borrow a detail without importing the rest of its
+branch. Silence after a pitch leaves adoption open. Keep this local to the
+work and out of autobiographical concepts and apartment state.
+
+**Test.** Resume, recount the rejected version, or explicitly adopt it.
+Swap the accepted detail, interleave a second project, delete the acceptance
+and try an ambiguous “that one”. Inspect selected evidence and actual scene.
+Compare a comedy routine with two alternate punchlines. Avoid a permanent
+version graph unless bounded reconstruction demonstrably loses decisions.
 
 ## Moved out of the active queue
 

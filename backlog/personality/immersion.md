@@ -527,6 +527,90 @@ extractor runs stored no rows, so they show no leaked effects but cannot
 establish positive retention. Keep checking tense and sensory comparisons
 in ordinary use.
 
+## IM18. Meet a gesture halfway
+
+**Open.** Aiko can offer a high five and let the user complete it. An open
+hand is a small invitation. The user can meet it, keep talking or do nothing.
+No need to ask “do you want a high five?” or report a rejection.
+
+Prototype one optional, short-lived affordance on the originating bubble.
+Keep ordinary unilateral gestures available. The [touch service](../../app/core/touch/touch_gestures.py)
+owns eligibility. Separate an offer from the one accepted dispatch, recheck
+boundaries on acceptance and deduplicate by owner, turn and offer. Use the
+existing [socket fan-out](../../web/src/hooks/useAssistantSocket.ts) and
+[gesture badge](../../web/src/stores/slices/chat.ts) for the payoff. The
+existing lean and badge can carry the moment. No hand animation is needed.
+
+**Test.** Replay invitation choice separately from clicking it. Accept from
+two windows, decline, request space, switch sessions, interrupt, reconnect
+and let the moment pass. Only one accepted pair can produce the joint event.
+No late motion, second charge, reminder, inferred mood or learned aversion.
+Compare with direct gestures for friction. Keep it optional if an extra
+click spoils a spontaneous moment.
+
+## IM19. Let an ordinary action leave a creative trace
+
+**Open.** After a shared drink, Aiko might use the outline of its cup as
+the first circle in a sketch. It could become a porthole. The next time
+the user opens the sketchbook, the circle really is part of the drawing.
+She can say where she got the idea without claiming that tea spilled.
+
+Try one explicit transformation from a [table event](../../app/core/world/shared_table.py)
+to a proposed stroke in the [sketchbook](../../app/core/world/home_sketches.py).
+A chosen circle is an artistic interpretation. Store the source reference
+only on a successfully saved revision. Offer it as optional inspiration
+through [idle context](../../app/core/world/idle_life_context.py) when
+sketching is available. The artist can ignore it or make an unrelated drawing.
+No observation of the user's real desk is implied.
+
+**Test.** Compare a real sip, an untouched offer and a conversation about tea.
+Inspect the saved strokes and source, then revise the drawing, remove the
+source and restart. Keep the art while withdrawing unsupported attribution.
+Try a different transformation such as a game path into a skyline. Stop if
+only the title changes or the same activity starts following every drink.
+
+## IM20. Explain something by moving pieces on the table
+
+**Open.** Aiko uses three buttons to show why two people kept missing each
+other at the station. The user slides one back a stop. “Oh, then she'd have
+seen him from the bridge.” They can reason by changing the arrangement
+instead of explaining it all again. Either can challenge the layout.
+
+IM2 selects existing material. This would create a temporary shared diagram.
+Start with a few labelled tokens and positions on a small accessible chat
+card, with equivalent text moves. Borrow the revision checks of the
+[shared table](../../app/core/world/shared_table.py). Resolve “this one”
+against an explicit move or selection. Distinguish the reported arrangement
+from a trial move. Keep tokens separate from inventory and the imagined
+consequence separate from what happened. Let the card go when dismissed.
+
+**Test.** Change one position that affects the explanation, one that does
+nothing and one where the direction is unknown. Undo, race two tabs and ask
+what really happened later. Try seating at dinner. Compare understanding
+and turns to resolve confusion against plain chat. Skip the surface when a
+short sentence would do. This is the most expensive interaction in this set.
+
+## IM21. Let a gesture carry the whole answer
+
+**Open.** “One wave if you're still with me. I'm trying to concentrate.”
+Aiko can answer with the actual wave and let the room stay quiet. A playful
+“give me a high five if you got it” is a different signal, valid for that
+exchange. There is no standing code to memorize.
+
+K105 shapes delivery around speech. Here an explicitly understood signal
+could *finish* a turn. Check the [turn runner](../../app/core/session/turn_runner.py),
+[touch dispatch](../../app/core/touch/touch_gestures.py) and chat bubble
+lifecycle for the assumption that an empty answer failed. Prototype with
+one existing gesture, a visible accessible action label and a terminal
+delivery result. Do not speak a redundant explanation or synthesize fake
+chat text. Preserve a brief verbal fallback if the signal cannot be delivered.
+
+**Test.** Compare a signal request with quoted dialogue, a genuine question
+needing information, a request for space and a disabled avatar. Check voice,
+text, replay after reload and interruption. A suppressed dispatch cannot count
+as success. A gesture never authorizes a task or substitutes for an important
+confirmation. Reject the pilot if a quiet success looks like a stalled turn.
+
 ## Turn-based initiative across activities
 
 [Architecture review and ranked follow-ups](../reviews/turn-based-initiative-2026-12-09.md)

@@ -41,7 +41,7 @@ entries. Of those, 62 are open, 89 partial, 14 awaiting validation, nine
 deferred, two in pilot and one in replay. This counts each domain entry once.
 Checklists inside an entry and the separate workflow plan have their own scope.
 
-L58–L93 and IM9–IM16 were added after that count. Their current statuses appear below.
+L58–L97 and IM9–IM21 were added after that count. Their current statuses appear below.
 
 The [28 November evidence review](../reviews/worker-and-turn-evidence-2026-11-28.md)
 closes P54 and updates the remaining checks for activity, hypotheses,
@@ -53,6 +53,8 @@ embedding-time measurement. Their remaining work is listed below.
 
 ## Where to start
 
+- [12 December review and suggested order](../reviews/companion-interaction-2026-12-12.md)
+  covers L75 and twelve new experiments in thinking, interaction and expression.
 - Source-to-answer reliability: H7/H44, K100/K107, L49-L52 and RS1/RS2/RS5.
 - One competing optional contribution: K92/K93, G6 and P43/P50; preserve required repairs and permissions.
 - Live lifecycle: L19-L24 before broader autonomy; source freshness and queue success are not delivery.
@@ -323,7 +325,7 @@ tracks startup and embedding measurements.
 - [L74](concepts.md#l74-judge-an-earlier-choice-with-what-they-knew-at-the-time) — **pilot**.
   Revisit a shared decision using the reasons available when they made it.
 - [L75](concepts.md#l75-make-something-new-out-of-two-different-perspectives) — **pilot**.
-  Build a new contribution from something each person saw in a shared project.
+  Combine two creative wishes. Separate factual updates can still be missed or reversed.
 
 - [L76](concepts.md#l76-notice-a-milestone-hidden-in-an-ordinary-update) — **pilot**.
   Recognize a concrete step toward a goal the user actually set.
@@ -360,6 +362,11 @@ tracks startup and embedding measurements.
   Notice when each person has been trying to accommodate the other.
 - [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **pilot complete, promotion open**. Verify her drafts. Ordinary choice already tried the idea. Check passage-specific readback.
 - [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open after replay**. A guessed cause still sometimes supports an otherwise accurate taste.
+
+- [L94](concepts.md#l94-discover-what-two-surprising-choices-have-in-common) — **open**. Find a quality Aiko values across unrelated subjects.
+- [L95](concepts.md#l95-notice-her-own-part-in-a-pattern) — **open**. Distinguish an invited response from a preference.
+- [L96](concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) — **open**. Invent a different means to a stated end.
+- [L97](concepts.md#l97-keep-a-what-if-separate-from-the-story-we-kept) — **open**. Carry one detail across alternative versions.
 
 ### Companion patterns
 
@@ -446,6 +453,10 @@ tracks startup and embedding measurements.
 - [K116](patterns.md#k116-give-someone-a-moment-to-find-a-word) — **implemented pilot**. Leave room, offer a hint or supply the word according to what the speaker asked.
 - [K117](patterns.md#k117-let-what-matters-to-aiko-shape-how-a-moment-feels) — **replay only**.
   The narrower reading noticed a shared draft but kept interpreting ordinary goodbyes. It tied concepts alone on held-out replies.
+
+- [K118](patterns.md#k118-pick-up-her-own-story-where-the-listener-left-it) — **open**. Find the right starting point when sharing her work.
+- [K119](patterns.md#k119-think-inside-a-comparison-for-a-little-while) — **open**. Reason together inside a passing metaphor.
+- [K120](patterns.md#k120-leave-the-other-person-a-good-part-to-play) — **open**. Give the user a meaningful part in improvisation.
 
 ### Performance and observability
 
@@ -669,6 +680,11 @@ latest measured delays, completed checks and storage counts.
 
 - [IM17](immersion.md#im17-distinguish-an-intended-action-from-a-completed-one) — **implemented pilot**. Ground replies in room results after Aiko chooses whether to act.
 
+- [IM18](immersion.md#im18-meet-a-gesture-halfway) — **open**. Let the user complete a gesture.
+- [IM19](immersion.md#im19-let-an-ordinary-action-leave-a-creative-trace) — **open**. Let a shared action influence a real artifact.
+- [IM20](immersion.md#im20-explain-something-by-moving-pieces-on-the-table) — **open**. Reason together by rearranging a scene.
+- [IM21](immersion.md#im21-let-a-gesture-carry-the-whole-answer) — **open**. Let a delivered signal answer quietly.
+
 ### Live mode: remaining runtime work
 
 - [L4](live-mode.md#l4-authored-ambient-motion-presets) — **deferred**: Wait for a real authored
@@ -760,6 +776,8 @@ latest measured delays, completed checks and storage counts.
 -
   [RS9](reasoning-surfacing.md#rs9-learn-usefulness-without-rewarding-repetition-or-confidence-theatre)
   — **open**: Learn usefulness without rewarding repetition or confidence theatre
+
+- [RS10](reasoning-surfacing.md#rs10-let-two-kinds-of-reasoning-inform-one-answer) — **open**. Combine a primary task with a supported constraint in replay.
 
 ### Plugin System
 

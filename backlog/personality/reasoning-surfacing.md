@@ -1055,6 +1055,39 @@ unquoted evidence can receive credit; a social goodbye is not a failed recall.
 A correction overrides a historically popular but unsupported explanation.
 Report held-out quality and uncertainty before activating learned weights.
 
+### RS10. Let two kinds of reasoning inform one answer
+
+**Open, replay first.** “Given what we knew when we chose the ending,
+what would you add to our station story?” A scene can respect the creative
+brief and keep a later discovery out of a character's earlier decision.
+An answer that merely evaluates the choice misses the request. An elegant
+scene with knowledge from the future misses the constraint.
+
+**Diagnostic.** [Assembly](../../app/core/session/prompt_assembler.py) tries
+several practical checks only while guidance is empty. A
+[PracticalAnswer](../../app/core/conversation/practical_answer.py) carries
+guidance and an optional reply. RS3 considers which evidence fits. This
+trial asks whether two *operations* on that evidence are compatible.
+First instrument a fictional replay to record eligible checks, selected
+guidance, direct answer, any [private read](../../app/core/conversation/opinion_read.py)
+and the actual turn. Verify a collision or missed constraint before
+changing selection. No claim that both checks already trigger on this wording.
+
+**Small trial.** Compare current order, reversed order and one primary task
+plus one qualified constraint. Pass only the latter's supported fact, scope
+and source revision, never two complete instructions or two fixed replies.
+Share one bounded source read. Keep permissions, corrections, user format
+and real tool results authoritative. Fall back on missing or incompatible
+evidence. Do not execute every checker in production.
+
+**Test.** Vary when the clue became known, ask for only the scene or only
+the judgment, and move the clue to a different work. Hold out a second pair,
+such as a plan requiring both a fallback condition and a person's availability.
+Compare both obligations in the delivered answer, irrelevant additions,
+extra reads, input tokens, T3 prefix reuse, model calls and first audio.
+Drop the change if the primary answer alone does as well, simple turns
+regress or the combination needs an extra inference per turn.
+
 ## Pickup order and decision gates
 
 1. **RS1 + RS5**, with a narrow **RS2 recall** improvement: establish trustworthy

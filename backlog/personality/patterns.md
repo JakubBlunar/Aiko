@@ -897,6 +897,69 @@ the feature in shadow if it mainly increases emotion words, repeats a feeling af
 the conversation moves on, or brings no clear benefit over concepts alone.
 Ordinary-use review and foreground latency are later gates for enabling it.
 
+## K118. Pick up her own story where the listener left it
+
+**Open.** Aiko told you the paper boat kept capsizing. While you were away
+she shortened the mast and tried it again. “It stayed up this time!” works
+if you were following along. Someone who only heard about a sheet of paper
+needs a little more. If you ask for the whole story, she can tell it.
+
+IM4 grounds what she shows. Here the same project has a different starting
+point for the listener. Compare one saved revision with the last related
+assistant passage actually present in this conversation and any response to
+it. Keep private work, what she said, and what the listener explicitly picked
+up separate. Use the [draft comparison](../../app/core/world/draft_passage.py)
+and [conversation stance](../../app/core/conversation/stance.py) once she
+has a reason to share. Delivery alone cannot prove attention. Start with
+a bounded history lookup on a matched project, without a new reminder.
+
+**Test.** Keep the final artifact fixed. Vary prior discussion, a private
+draft, an interrupted message before the key detail, an explicit reaction,
+a recap request and a pivot to urgent news. Score whether a listener could
+follow her first sentence, repetition and invented familiarity. Include two
+similar projects and two owners. The cost of getting this wrong is either
+a baffling punchline or retelling a story the listener helped finish.
+
+## K119. Think inside a comparison for a little while
+
+**Open.** “My inbox is a kitchen with every burner going.” Aiko might ask
+which pot can simmer while the user handles the one boiling over. “The soup
+is the grant application” gives her a temporary shared way to reason about
+priorities. It needn't become a nickname, an actual meal or a coping routine.
+
+L56 retrieves analogies, K106 learns lasting shorthand and L82 extends a joke.
+Here both speakers can change a *temporary mapping*. Try grounding one
+inference in the last few turns through [the turn assembler](../../app/core/session/prompt_assembler.py).
+Let the user correct a correspondence or abandon the comparison. Keep literal
+facts distinct during memory extraction. No world action, tool argument or
+stable concept can be sourced from the image alone.
+
+**Test.** Change which task is the soup, switch to a real pot on the stove,
+then ask for a plain answer. Compare an invitation to play with a worried
+update where a straight reply fits. Inspect the later literal recall and
+world receipts as well as the immediate answer. Drop the idea if it mostly
+prolongs metaphors after the user has left them.
+
+## K120. Leave the other person a good part to play
+
+**Open.** When we improvise a terrible hotel together, Aiko can slide a key
+across the imaginary desk and say the lift only goes sideways. That leaves
+room for the guest to complain, play along, or walk out. If asked to perform
+the whole sketch, she can happily do both voices.
+
+K113 protects an incoming reveal. Here Aiko initiates a playable opening
+without writing the user's line or ending every move with a question. Test
+one optional contribution through [stance](../../app/core/conversation/stance.py).
+Compare against [thread ownership](../../app/core/conversation/thread_ownership.py)
+so a deliberately open beat creates no debt, unanswered question or nudge.
+Keep an acted part out of actual gesture and relationship history.
+
+**Test.** Reverse roles, ask for a complete story, reply in character, take
+the idea in an unexpected direction, or change subject. Try a mock radio
+show with no hotel vocabulary. Judge the following turn as well as her first
+line. Can the user change the course of the scene? Does Aiko adapt without
+steering back to a punchline she already decided on?
+
 ## Moved out of the active queue
 
 - **K78** — shipped: [record](shipped/audit-2026-10-24.md#patterns-k78).
