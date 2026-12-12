@@ -1152,7 +1152,7 @@ verification stays I9.
 
 ## SH3. The offline shell should not pretend she is starting
 
-**Status: Open.**
+**Closed December 12, 2026.** Failed browser navigation opens an offline page with device-network status and Retry. Open chat also responds to network changes.
 
 **What exists.** On navigation failure the worker returns the cached `/`.
 `/api`, `/ws`, and avatar paths are bypassed. `navigator.onLine` is written

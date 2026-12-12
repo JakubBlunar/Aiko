@@ -1,4 +1,16 @@
+import { useSyncExternalStore } from "react";
+
+function subscribeToNetwork(change: () => void) {
+  window.addEventListener("online", change);
+  window.addEventListener("offline", change);
+  return () => {
+    window.removeEventListener("online", change);
+    window.removeEventListener("offline", change);
+  };
+}
+
 export function ChatEmptyState({ booting = false }: { booting?: boolean }) {
+  const online = useSyncExternalStore(subscribeToNetwork, () => navigator.onLine, () => true);
   // While the WS hasn't opened yet we show a "still connecting" hint
   // instead of the cheerful greeting. The greeting promises that the
   // user can type and get a reply, which isn't true until the backend
@@ -15,12 +27,11 @@ export function ChatEmptyState({ booting = false }: { booting?: boolean }) {
           aria-hidden="true"
         />
         <h2 className="text-lg font-semibold text-ink-100">
-          Waiting for Aiko…
+          {online ? "Connecting to Aiko…" : "This device is offline"}
         </h2>
         <p className="mt-2 text-sm text-ink-100/60">
-          The desktop runtime is still starting the backend. This usually
-          takes a few seconds; the chat will unlock as soon as the server
-          answers.
+          {online ? "Trying to reach the computer running Aiko. Chat will open when it answers."
+            : "Reconnect to the network to reach Aiko."}
         </p>
       </div>
     );

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14121a">
+  <title>Aiko is unreachable</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #14121a; }
+    body { min-height: 90vh; display: grid; place-items: center; margin: 0 1.5rem; }
+    main { max-width: 24rem; } h1 { font-size: 1.5rem; } p { line-height: 1.5; }
+    button { font: inherit; padding: .5rem 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Aiko is unreachable</h1>
+    <p id="network" role="status">Check the connection to the computer running Aiko.</p>
+    <button id="retry" type="button">Try again</button>
+  </main>
+  <script>
+    function refresh() {
+      document.getElementById("network").textContent = navigator.onLine
+        ? "This device has a network connection. Check that the computer running Aiko is reachable."
+        : "This device is offline. Reconnect to reach Aiko.";
+    }
+    refresh();
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    document.getElementById("retry").addEventListener("click", () => location.reload());
+  </script>
+</body>
+</html>

@@ -36,6 +36,11 @@ persona windows is implicit — every WS event is broadcast to all
 connected clients via the existing fan-out in
 [`app/web/server.py`](../app/web/server.py).
 
+In a browser, a failed navigation opens a small offline page with a retry
+button. It can render without the main JavaScript bundle and reports whether
+the device itself has a network connection. An open chat reconnects through
+its existing WebSocket client.
+
 ## Dev loop
 
 Rust toolchain is required for the desktop shell. Install it once via
