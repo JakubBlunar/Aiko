@@ -193,6 +193,19 @@ class EmbedTurnBoundaryTests(unittest.TestCase):
         self.assertEqual(embedder.end_calls, 1)
 
 
+class TurnProviderFailureTests(unittest.TestCase):
+    def test_existing_turn_line_counts_named_failures_across_reassembly(self):
+        first = PromptTelemetry(provider_failures={"vitality": 1}, compaction_triggered=True)
+        second = PromptTelemetry(provider_failures={"vitality": 1, "vocal_tone": 1})
+        runner, _, prompt = _build_runner()
+        prompt.assemble_with_budget.side_effect = [([], first), ([], second)]
+        with self.assertLogs("app", level="INFO") as captured:
+            result = runner.run(session_key="default:main", user_text="Hello")
+        line = next(line for line in captured.output if "turn done:" in line)
+        self.assertIn("provider_failures={'vitality': 2, 'vocal_tone': 1}", line)
+        self.assertTrue(result.text)
+
+
 class TurnDoneLogFieldsTests(unittest.TestCase):
     """P1+P2: the ``turn done:`` INFO log line carries the new
     embed_calls / embed_ms / assemble_ms / rag_lookup_ms fields so

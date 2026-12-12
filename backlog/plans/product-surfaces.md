@@ -773,7 +773,7 @@ loop alive, last turn error. One line in the UI.
 
 ## AR7. Count a prompt provider that threw
 
-**Status: Open.**
+**Closed December 12, 2026.** The existing turn log counts failed provider calls by name, including calls during aggressive reassembly.
 
 **What exists.** `prompt_assembler.py` has dozens of `except Exception`
 handlers that log at debug and substitute an empty string. The turn still

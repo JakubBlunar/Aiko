@@ -820,7 +820,7 @@ rig are not in this set. Start at
 - [AR4](../plans/product-surfaces.md#ar4) — **open**. Admit the user turn ahead of the next worker on a shared model.
 - [AR5](../plans/product-surfaces.md#ar5) — **open**. A settings revision, and reject patch keys that were not applied.
 - [AR6](../plans/product-surfaces.md#ar6) — **open**. Readiness is a different question from liveness.
-- [AR7](../plans/product-surfaces.md#ar7) — **open**. Count a prompt provider that threw.
+- [AR7](../plans/product-surfaces.md#ar7) — **closed**. The existing turn log counts failed provider calls by name, including calls during aggressive reassembly.
 - [AR8](../plans/product-surfaces.md#ar8) — **open**. Cap the audio outbound queue.
 
 ### Work (second pass)

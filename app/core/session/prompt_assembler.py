@@ -1578,6 +1578,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     history_msgs=live_history,
                     summary=live_summary,
                     already_summarized=live_already,
+                    audit=provider_ms,
                 )
                 self._slice_cache[session_key] = slices
             # Refresh the cheap signature so the next turn can fast-path
@@ -1585,7 +1586,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             if fast_key is not None:
                 self._slice_head_sig[session_key] = fast_key
         else:
-            slices = self._build_static_slices(session_key, aggressive=aggressive)
+            slices = self._build_static_slices(
+                session_key, aggressive=aggressive, audit=provider_ms,
+            )
             self._slice_cache[session_key] = slices
             if fast_key is not None:
                 self._slice_head_sig[session_key] = fast_key
@@ -1616,8 +1619,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "vitality"):
                 try:
                     vitality_block = self._vitality_provider() or ""
-                except Exception:
-                    log.debug("vitality provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("vitality", exc)
                     vitality_block = ""
         circadian_block = slices.circadian_block
         # K27 -- daily personality colour. NOT cached in _StaticSlices
@@ -1633,8 +1636,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "day_color"):
                 try:
                     day_color_block = self._day_color_provider() or ""
-                except Exception:
-                    log.debug("day_color provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("day_color", exc)
                     day_color_block = ""
         # K2 -- live, query-dependent interpretations. Tentative readings can
         # help before concepts form; expiry and relevance are evaluated per turn.
@@ -1643,8 +1646,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "trusted_beliefs"):
                 try:
                     trusted_beliefs_block = self._trusted_beliefs_provider(user_text) or ""
-                except Exception:
-                    log.debug("trusted_beliefs provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("trusted_beliefs", exc)
                     trusted_beliefs_block = ""
         profile_block = slices.profile_block
         user_state_block = slices.user_state_block
@@ -1780,8 +1783,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "knowledge_gaps"):
                 try:
                     knowledge_gaps_block = self._knowledge_gaps_provider(user_text) or ""
-                except Exception:
-                    log.debug("knowledge gaps provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("knowledge_gaps", exc)
                     knowledge_gaps_block = ""
 
         # F10f: surface a self-aware "I keep circling X but never dug in"
@@ -1795,10 +1798,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     knowledge_gap_notice_block = (
                         self._knowledge_gap_notice_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "knowledge gap notice provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("knowledge_gap_notice", exc)
                     knowledge_gap_notice_block = ""
 
         # F10h: per-cluster affect — nudge tone when the live turn lands
@@ -1811,10 +1812,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     topic_temperature_block = (
                         self._topic_temperature_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "topic temperature provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("topic_temperature", exc)
                     topic_temperature_block = ""
 
         # F10i: per-topic confidence — hedge on a thin cluster, speak with
@@ -1827,10 +1826,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     topic_confidence_block = (
                         self._topic_confidence_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "topic confidence provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("topic_confidence", exc)
                     topic_confidence_block = ""
 
         # K66: earned familiarity — deep shared history on the live topic
@@ -1844,10 +1841,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     earned_familiarity_block = (
                         self._earned_familiarity_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "earned familiarity provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("earned_familiarity", exc)
                     earned_familiarity_block = ""
 
         # K75: user-expertise depth steer — pitch explanation depth to the
@@ -1861,10 +1856,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     user_expertise_block = (
                         self._user_expertise_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "user expertise provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("user_expertise", exc)
                     user_expertise_block = ""
 
         # K64a: associative wandering — surface a "funny, this reminds me
@@ -1890,10 +1883,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     long_arc_callback_block = (
                         self._long_arc_callback_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "long-arc callback provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("long_arc_callback", exc)
                     long_arc_callback_block = ""
 
         # K64b: interest drift — surface a slow "I've been drawn to X
@@ -1918,10 +1909,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     curiosity_gradient_block = (
                         self._curiosity_gradient_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "curiosity gradient provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("curiosity_gradient", exc)
                     curiosity_gradient_block = ""
 
         # K61: on informational turns, steer Aiko toward learned
@@ -1938,11 +1927,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     knowledge_grounding_block = (
                         self._knowledge_grounding_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "knowledge grounding provider raised",
-                        exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("knowledge_grounding", exc)
                     knowledge_grounding_block = ""
 
         sleep_state_block = ""
@@ -1950,8 +1936,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "sleep_state"):
                 try:
                     sleep_state_block = self._sleep_state_provider() or ""
-                except Exception:
-                    log.debug("sleep state provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("sleep_state", exc)
                     sleep_state_block = ""
 
         conversation_situation_block = ""
@@ -1961,10 +1947,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     conversation_situation_block = (
                         self._conversation_situation_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "conversation situation provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("conversation_situation", exc)
                     conversation_situation_block = ""
 
         belief_gaps_block = ""
@@ -1972,8 +1956,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "belief_gaps"):
                 try:
                     belief_gaps_block = self._belief_gaps_provider() or ""
-                except Exception:
-                    log.debug("belief gaps provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("belief_gaps", exc)
                     belief_gaps_block = ""
 
         # K17 — clarification-repair one-shot. Same shape as the K2
@@ -1989,8 +1973,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "clarification"):
                 try:
                     clarification_block = self._clarification_provider() or ""
-                except Exception:
-                    log.debug("clarification provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("clarification", exc)
                     clarification_block = ""
 
         # K20 — metacognitive calibration. Sibling of the
@@ -2005,8 +1989,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "calibration"):
                 try:
                     calibration_block = self._calibration_provider() or ""
-                except Exception:
-                    log.debug("calibration provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("calibration", exc)
                     calibration_block = ""
 
         # K24 — sensory anchoring layer. Adaptive per-arc cadence
@@ -2025,10 +2009,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     sensory_anchor_block = (
                         self._sensory_anchor_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "sensory_anchor provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("sensory_anchor", exc)
                     sensory_anchor_block = ""
 
         # K8 — affect-rupture one-shot. Sibling of the clarification
@@ -2040,8 +2022,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "rupture"):
                 try:
                     rupture_block = self._rupture_provider() or ""
-                except Exception:
-                    log.debug("rupture provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("rupture", exc)
                     rupture_block = ""
 
         # K45 — mood-inertia one-shot. Same one-shot contract as the
@@ -2054,8 +2036,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "mood_inertia"):
                 try:
                     mood_inertia_block = self._mood_inertia_provider() or ""
-                except Exception:
-                    log.debug("mood-inertia provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("mood_inertia", exc)
                     mood_inertia_block = ""
 
         # H3 — mood-drift narrator. Built every turn (the provider samples
@@ -2067,8 +2049,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "mood_drift"):
                 try:
                     mood_drift_block = self._mood_drift_provider() or ""
-                except Exception:
-                    log.debug("mood-drift provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("mood_drift", exc)
                     mood_drift_block = ""
 
         # K38 — self-correction one-shot. Sibling of the rupture
@@ -2080,8 +2062,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "self_correction"):
                 try:
                     self_correction_block = self._self_correction_provider() or ""
-                except Exception:
-                    log.debug("self-correction provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("self_correction", exc)
                     self_correction_block = ""
 
         # K82 — dropped-topic one-shot. Sibling of the self-correction
@@ -2093,8 +2075,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "dropped_topic"):
                 try:
                     dropped_topic_block = self._dropped_topic_provider() or ""
-                except Exception:
-                    log.debug("dropped-topic provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("dropped_topic", exc)
                     dropped_topic_block = ""
 
         # F13 — user-correction one-shot. Sibling of the self-correction
@@ -2107,8 +2089,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "user_correction"):
                 try:
                     user_correction_block = self._user_correction_provider() or ""
-                except Exception:
-                    log.debug("user-correction provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("user_correction", exc)
                     user_correction_block = ""
 
         # F14 — fact-reversal one-shot. Sibling of the user-correction
@@ -2120,8 +2102,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "fact_reversal"):
                 try:
                     fact_reversal_block = self._fact_reversal_provider() or ""
-                except Exception:
-                    log.debug("fact-reversal provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("fact_reversal", exc)
                     fact_reversal_block = ""
 
         # K43 — promise follow-through one-shot. Same one-shot contract
@@ -2136,10 +2118,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     promise_followthrough_block = (
                         self._promise_followthrough_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "promise-followthrough provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("promise_followthrough", exc)
                     promise_followthrough_block = ""
 
         # K23 — subtle misattunement detector. Per-turn detector
@@ -2155,8 +2135,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "misattunement"):
                 try:
                     misattunement_block = self._misattunement_provider(user_text) or ""
-                except Exception:
-                    log.debug("misattunement provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("misattunement", exc)
                     misattunement_block = ""
 
         # K69 — implicit-need reading (vent vs fix vs reassure). Per-turn
@@ -2176,8 +2156,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                         support_answer = support
                     else:
                         implicit_need_block = support or ""
-                except Exception:
-                    log.debug("implicit_need provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("implicit_need", exc)
                     implicit_need_block = ""
 
         # K29 — opinion injection detector. Per-turn detector that
@@ -2197,10 +2177,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     opinion_injection_block = (
                         self._opinion_injection_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "opinion-injection provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("opinion_injection", exc)
                     opinion_injection_block = ""
 
         # L18c — boundary-vs-conversation clash. Fires a soft cue when the
@@ -2215,8 +2193,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     boundary_clash_block = (
                         self._boundary_clash_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug("boundary-clash provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("boundary_clash", exc)
                     boundary_clash_block = ""
 
         # K46 — stance persistence. Fires a "hold your take" cue when a
@@ -2234,10 +2212,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     stance_persistence_block = (
                         self._stance_persistence_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "stance-persistence provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("stance_persistence", exc)
                     stance_persistence_block = ""
 
         # J5 reconnection ritual. Self-computes the gap at assembly time
@@ -2251,8 +2227,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "reconnection"):
                 try:
                     reconnection_block = self._reconnection_provider() or ""
-                except Exception:
-                    log.debug("reconnection provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("reconnection", exc)
                     reconnection_block = ""
 
         # K-time4 session-clock: how long this sitting has run + a notable
@@ -2263,8 +2239,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "session_clock"):
                 try:
                     session_clock_block = self._session_clock_provider() or ""
-                except Exception:
-                    log.debug("session_clock provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("session_clock", exc)
                     session_clock_block = ""
 
         # K14 typed-mode absence-curiosity one-shot. Empty on most
@@ -2284,10 +2260,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     absence_curiosity_block = (
                         self._absence_curiosity_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "absence curiosity provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("absence_curiosity", exc)
                     absence_curiosity_block = ""
 
         # K28 "What I've been turning over" one-shot. Sibling of the
@@ -2311,10 +2285,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     turning_over_block = (
                         self._turning_over_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "turning_over provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("turning_over", exc)
                     turning_over_block = ""
 
         # H21 "I dozed off while you were away" one-shot. Runs AFTER
@@ -2333,10 +2305,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     sleep_return_block = (
                         self._sleep_return_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "sleep_return provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("sleep_return", exc)
                     sleep_return_block = ""
 
         # H26 "caught mid-something" one-shot. Runs BEFORE away_activities
@@ -2355,10 +2325,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     caught_mid_activity_block = (
                         self._caught_mid_activity_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "caught_mid_activity provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("caught_mid_activity", exc)
                     caught_mid_activity_block = ""
 
         # K36 "things I did while you were away" one-shot. Runs AFTER
@@ -2375,10 +2343,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     away_activities_block = (
                         self._away_activities_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "away_activities provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("away_activities", exc)
                     away_activities_block = ""
 
         # K34 "forward curiosity" one-shot. Runs AFTER turning_over and
@@ -2395,10 +2361,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     forward_curiosity_block = (
                         self._forward_curiosity_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "forward_curiosity provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("forward_curiosity", exc)
                     forward_curiosity_block = ""
 
         # L30b: "you've had this hunch and never checked it". Runs after
@@ -2412,10 +2376,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     concept_hypothesis_block = (
                         self._concept_hypothesis_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "concept_hypothesis provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("concept_hypothesis", exc)
                     concept_hypothesis_block = ""
 
         # Follow-up cue: "their plan just happened, you can ask how it
@@ -2426,8 +2388,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "follow_up"):
                 try:
                     follow_up_block = self._follow_up_provider() or ""
-                except Exception:
-                    log.debug("follow_up provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("follow_up", exc)
                     follow_up_block = ""
 
         # K70 growth-witness: rare "you've grown since we met" cue. Built
@@ -2441,8 +2403,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     growth_witness_block = (
                         self._growth_witness_provider() or ""
                     )
-                except Exception:
-                    log.debug("growth_witness provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("growth_witness", exc)
                     growth_witness_block = ""
 
         # K71 self-callback: rare "close the loop on my own past" cue.
@@ -2455,8 +2417,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     self_callback_block = (
                         self._self_callback_provider() or ""
                     )
-                except Exception:
-                    log.debug("self_callback provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("self_callback", exc)
                     self_callback_block = ""
 
         # K96 second thought: a loose end from earlier in this conversation
@@ -2470,8 +2432,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     second_thought_block = (
                         self._second_thought_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug("second_thought provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("second_thought", exc)
                     second_thought_block = ""
 
         delivery_provenance_block = ""
@@ -2486,8 +2448,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "media_context"):
                 try:
                     media_context_block = self._media_context_provider(user_text) or ""
-                except Exception:
-                    log.debug("media context provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("media_context", exc)
 
         interest_continuation_block = ""
         calendar_anticipation_block = ""
@@ -2502,8 +2464,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     interest_continuation_block = (
                         self._interest_continuation_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug("interest_continuation provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("interest_continuation", exc)
 
         # L14 aspiration momentum: occasional "check in on where they're
         # heading" cue. Built every turn (consumes a watermark) but almost
@@ -2515,10 +2477,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     aspiration_momentum_block = (
                         self._aspiration_momentum_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "aspiration_momentum provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("aspiration_momentum", exc)
                     aspiration_momentum_block = ""
 
         # L12 tension cue: rare, gentle "a friction worth sitting with" beat
@@ -2529,8 +2489,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "tension"):
                 try:
                     tension_block = self._tension_provider() or ""
-                except Exception:
-                    log.debug("tension provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("tension", exc)
                     tension_block = ""
 
         # K72 wellbeing concern: rare, hard-gated "you doing okay?" cue.
@@ -2542,10 +2502,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     wellbeing_concern_block = (
                         self._wellbeing_concern_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "wellbeing_concern provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("wellbeing_concern", exc)
                     wellbeing_concern_block = ""
 
         # C6 Level-3 companion intake: one optional notice of what he's
@@ -2558,10 +2516,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     companion_activity_block = (
                         self._companion_activity_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "companion_activity provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("companion_activity", exc)
                     companion_activity_block = ""
 
         # K73 shared ritual: warm "this has become our thing" beat.
@@ -2573,8 +2529,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     shared_ritual_block = (
                         self._shared_ritual_provider() or ""
                     )
-                except Exception:
-                    log.debug("shared_ritual provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("shared_ritual", exc)
                     shared_ritual_block = ""
 
         # K80 inside-joke birth: "that line just became a bit". One-shot
@@ -2585,8 +2541,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "inside_joke"):
                 try:
                     inside_joke_block = self._inside_joke_provider() or ""
-                except Exception:
-                    log.debug("inside_joke provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("inside_joke", exc)
                     inside_joke_block = ""
 
         # K-time3 upcoming-horizon: pre-resolved future relative times for
@@ -2599,8 +2555,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     upcoming_horizon_block = (
                         self._upcoming_horizon_provider() or ""
                     )
-                except Exception:
-                    log.debug("upcoming_horizon provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("upcoming_horizon", exc)
                     upcoming_horizon_block = ""
 
         # J10 appreciation beat. Rare (long cooldown), specific, anchored
@@ -2612,8 +2568,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "appreciation"):
                 try:
                     appreciation_block = self._appreciation_provider() or ""
-                except Exception:
-                    log.debug("appreciation provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("appreciation", exc)
                     appreciation_block = ""
 
         # J9 reciprocal vulnerability. user_text provider so the low-mood
@@ -2626,11 +2582,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     reciprocal_vulnerability_block = (
                         self._reciprocal_vulnerability_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "reciprocal_vulnerability provider raised",
-                        exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("reciprocal_vulnerability", exc)
                     reciprocal_vulnerability_block = ""
 
         # K5 mood-shell tilt. Stateless: derives a one-line emotional
@@ -2645,8 +2598,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "mood_shell"):
                 try:
                     mood_shell_block = self._mood_shell_provider() or ""
-                except Exception:
-                    log.debug("mood shell provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("mood_shell", exc)
                     mood_shell_block = ""
 
         # J12: closeness-ceiling consent cue + "follow his pace" nudge.
@@ -2659,10 +2612,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     intimacy_pacing_block = (
                         self._intimacy_pacing_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "intimacy_pacing provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("intimacy_pacing", exc)
                     intimacy_pacing_block = ""
 
         # K57: directed emotion episode. Takes ``user_text`` for the
@@ -2677,10 +2628,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     emotion_episode_block = (
                         self._emotion_episode_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "emotion episode provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("emotion_episode", exc)
                     emotion_episode_block = ""
 
         # K6: per-turn surprise/novelty signal. Same shape as the F2
@@ -2693,8 +2642,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "novelty"):
                 try:
                     novelty_block = self._novelty_provider(user_text) or ""
-                except Exception:
-                    log.debug("novelty provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("novelty", exc)
                     novelty_block = ""
 
         # K18: topic-stagnation signal. Sibling of K6 above and runs
@@ -2710,8 +2659,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "stagnation"):
                 try:
                     stagnation_block = self._stagnation_provider(user_text) or ""
-                except Exception:
-                    log.debug("stagnation provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("stagnation", exc)
                     stagnation_block = ""
 
         # Anti-rut layer: AikoStylePatternTracker. Watches Aiko's
@@ -2725,8 +2674,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "style_pattern"):
                 try:
                     style_pattern_block = self._style_pattern_provider() or ""
-                except Exception:
-                    log.debug("style_pattern provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("style_pattern", exc)
                     style_pattern_block = ""
 
         # K47: question/share balance share-first cue. Sibling of the
@@ -2740,10 +2689,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     question_balance_block = (
                         self._question_balance_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "question_balance provider raised", exc_info=True
-                    )
+                except Exception as exc:
+                    provider_ms.failed("question_balance", exc)
                     question_balance_block = ""
 
         # K48: tease-rhythm banter-budget cue. Sibling of the anti-rut /
@@ -2754,8 +2701,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "tease_rhythm"):
                 try:
                     tease_rhythm_block = self._tease_rhythm_provider() or ""
-                except Exception:
-                    log.debug("tease_rhythm provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("tease_rhythm", exc)
                     tease_rhythm_block = ""
 
         # K30: self-noticing cues. Sibling of ``style_pattern`` (same
@@ -2771,8 +2718,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "self_noticing"):
                 try:
                     self_noticing_block = self._self_noticing_provider() or ""
-                except Exception:
-                    log.debug("self_noticing provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("self_noticing", exc)
                     self_noticing_block = ""
 
         # K15: self-disclosure / vulnerability budget cue. One-line
@@ -2792,10 +2739,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     vulnerability_budget_block = (
                         self._vulnerability_budget_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "vulnerability_budget provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("vulnerability_budget", exc)
                     vulnerability_budget_block = ""
 
         # K32: one-shot "Jacob just hearted that line" cue armed by
@@ -2810,10 +2755,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     user_reactions_block = (
                         self._user_reactions_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "user_reactions provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("user_reactions", exc)
                     user_reactions_block = ""
 
         # Brain-orchestration chunk 6: running-tasks state block.
@@ -2828,10 +2771,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     running_tasks_block = (
                         self._running_tasks_provider() or ""
                     )
-                except Exception:
-                    log.debug(
-                        "running_tasks provider failed", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("running_tasks", exc)
                     running_tasks_block = ""
 
         # Brain-orchestration chunk 5: parked task cues. The
@@ -2847,10 +2788,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "task_cues"):
                 try:
                     task_cues_block = self._task_cues_provider() or ""
-                except Exception:
-                    log.debug(
-                        "task_cues provider failed", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("task_cues", exc)
                     task_cues_block = ""
 
         # D2 Part B — in-chat attachment turn hint. One line listing the
@@ -2862,10 +2801,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "attachments"):
                 try:
                     attachments_block = self._attachments_provider() or ""
-                except Exception:
-                    log.debug(
-                        "attachments provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("attachments", exc)
                     attachments_block = ""
 
         # H25 — what she saw in an image shared this turn. The vision
@@ -2876,10 +2813,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "seen_image"):
                 try:
                     seen_image_block = self._seen_image_provider() or ""
-                except Exception:
-                    log.debug(
-                        "seen_image provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("seen_image", exc)
                     seen_image_block = ""
 
         # K13: stylometric mirror. One short "How Jacob writes lately"
@@ -2895,8 +2830,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "style_signal"):
                 try:
                     style_signal_block = self._style_signal_provider() or ""
-                except Exception:
-                    log.debug("style_signal provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("style_signal", exc)
                     style_signal_block = ""
 
         curiosity_seeds_block = ""
@@ -2924,10 +2859,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     thread_ownership_block = (
                         self._thread_ownership_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "thread ownership provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("thread_ownership", exc)
                     thread_ownership_block = ""
 
         # K52: wants ledger. Same aggressive-mode posture as the
@@ -2997,10 +2930,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     concept_learning_block = (
                         self._concept_learning_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug(
-                        "concept learning provider raised", exc_info=True,
-                    )
+                except Exception as exc:
+                    provider_ms.failed("concept_learning", exc)
                     concept_learning_block = ""
 
         # K67: dormant-interest re-opener. Lull-gated (reads the K18 standing
@@ -3038,8 +2969,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     initiative_block = (
                         self._initiative_provider(user_text) or ""
                     )
-                except Exception:
-                    log.debug("initiative provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("initiative", exc)
                     initiative_block = ""
 
         # K16: unified ambient grounding line. Always built (the
@@ -3224,16 +3155,16 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             if self._avatar_capabilities_provider is not None:
                 try:
                     capabilities = self._avatar_capabilities_provider()
-                except Exception:
-                    log.debug("avatar capabilities provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("avatar_capabilities", exc)
             overlay_grammar_block = _build_overlay_grammar_addendum(capabilities)
             outfit_grammar_block = _build_outfit_grammar_addendum(capabilities)
             motion_names: list[str] = []
             if self._motion_names_provider is not None:
                 try:
                     motion_names = list(self._motion_names_provider() or [])
-                except Exception:
-                    log.debug("motion names provider raised", exc_info=True)
+                except Exception as exc:
+                    provider_ms.failed("motion_names", exc)
             motion_grammar_block = _build_motion_grammar_addendum(motion_names)
             if overlay_grammar_block:
                 system_parts.append(overlay_grammar_block)
@@ -4538,6 +4469,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             # providers that actually ran this build.
             provider_ms={k: round(v, 2) for k, v in provider_ms.items()},
             provider_outcomes=dict(provider_ms.outcomes),
+            provider_failures=dict(provider_ms.failures),
             # P31a: per-block character cost. Read off this frame's locals
             # by the names the tier ladder registers -- see
             # ``block_char_table``. One dict snapshot per assembly.

@@ -428,7 +428,7 @@ class ProviderOutcomeTests(unittest.TestCase):
             def broken():
                 raise RuntimeError("private text")
 
-            assembler.set_inner_life_providers(vocal_tone=broken)
+            assembler.set_inner_life_providers(vocal_tone=broken, vitality=broken)
             _, telemetry = assembler.assemble_with_budget(
                 "s1", "hello", context_window=32000, response_budget=512,
             )
@@ -436,6 +436,7 @@ class ProviderOutcomeTests(unittest.TestCase):
                 telemetry.provider_outcomes["vocal_tone"],
                 {"state": "error", "error": "RuntimeError"},
             )
+            self.assertEqual(telemetry.provider_failures, {"vitality": 1, "vocal_tone": 1})
 
     def test_declining_a_cue_preserves_identical_correction_and_selected_cue(self) -> None:
         from app.core.proactive.cue_store import CueStore

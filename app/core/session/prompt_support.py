@@ -807,6 +807,12 @@ class ProviderTimings(dict[str, float]):
     def __init__(self) -> None:
         super().__init__()
         self.outcomes: dict[str, dict[str, str]] = {}
+        self.failures: dict[str, int] = {}
+
+    def failed(self, name: str, exc: Exception) -> None:
+        self.failures[name] = self.failures.get(name, 0) + 1
+        self.record(name, "error", type(exc).__name__)
+        log.debug("prompt provider failed: %s", name, exc_info=True)
 
     def record(self, name: str | None, state: str, error: str = "") -> None:
         if name:
@@ -842,9 +848,10 @@ def _safe_provider(
             audit.record(timing_name, "rendered" if text else "empty")
         return text
     except Exception as exc:
-        if audit is not None:
-            audit.record(timing_name, "error", type(exc).__name__)
-        log.debug("inner-life provider raised", exc_info=True)
+        if audit is not None and timing_name:
+            audit.failed(timing_name, exc)
+        else:
+            log.debug("inner-life provider raised", exc_info=True)
         return ""
     finally:
         if timing_sink is not None and timing_name:
@@ -985,6 +992,7 @@ class PromptTelemetry:
     # so consumers can compute "everything else" by subtraction.
     provider_ms: dict[str, float] = field(default_factory=dict)
     provider_outcomes: dict[str, dict[str, str]] = field(default_factory=dict)
+    provider_failures: dict[str, int] = field(default_factory=dict)
     surfacing_trace: list[dict[str, Any]] = field(default_factory=list)
     rag_lookup_ms: float = 0.0
     context_stage_ms: dict[str, float] = field(default_factory=dict)

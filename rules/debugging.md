@@ -4,6 +4,9 @@
 
 Aiko writes a single, level-disciplined log stream that lands in three places at once: stderr (live console), `data/app.log` (rotating, 5 MB × 5 files), and an in-process ring buffer (last 1000 lines) exposed over MCP. Every line is shaped the same way — memorise the shape and the canonical fields and you can answer most "what just happened?" questions with one or two MCP calls.
 
+The `turn done` line includes `provider_failures`, a count by prompt provider across
+all assemblies for that turn. A provider returning an empty block adds no failure.
+
 ### a. Where to look (priority order)
 
 1. **`tail_logs(n=200, level="DEBUG", module_contains=…)`** — first stop. Instant, scoped, level-filterable. Use `module_contains="prompt"` to focus on `app.core.session.prompt_assembler`, `module_contains="ollama"` for the LLM client, etc.

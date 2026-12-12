@@ -29,6 +29,7 @@ from app.core.session.prompt_support import (
     split_persona_section,
     strip_persona_section,
     _TOUCH_GRAMMAR_ADDENDUM,
+    ProviderTimings,
     _safe_provider,
     _StaticSlices,
 )
@@ -624,7 +625,7 @@ class PromptAssemblerHelpersMixin:
 
     @staticmethod
     def _safe_trace(
-        provider: Callable[[], dict] | None, default: dict,
+        provider: Callable[[], dict] | None, default: dict, audit: ProviderTimings | None = None,
     ) -> dict:
         """Run an L26 trace provider, swallowing failures.
 
@@ -637,13 +638,16 @@ class PromptAssemblerHelpersMixin:
             return dict(default)
         try:
             value = provider()
-        except Exception:
-            log.debug("concept trace provider raised", exc_info=True)
+        except Exception as exc:
+            if audit is not None:
+                audit.failed("coactivation_trace", exc)
+            else:
+                log.debug("concept trace provider raised", exc_info=True)
             return dict(default)
         return dict(value) if isinstance(value, dict) else dict(default)
 
     def _build_static_slices(
-        self, session_key: str, *, aggressive: bool,
+        self, session_key: str, *, aggressive: bool, audit: ProviderTimings | None = None,
     ) -> _StaticSlices:
         return self._build_static_slices_with_history(
             session_key,
@@ -651,6 +655,7 @@ class PromptAssemblerHelpersMixin:
             history_msgs=None,
             summary=None,
             already_summarized=None,
+            audit=audit,
         )
 
     def _build_static_slices_with_history(
@@ -661,6 +666,7 @@ class PromptAssemblerHelpersMixin:
         history_msgs: list[MessageRow] | None,
         summary: SummaryRow | None,
         already_summarized: int | None,
+        audit: ProviderTimings | None = None,
     ) -> _StaticSlices:
         """Static slice builder with optional pre-fetched history/summary.
 
@@ -696,14 +702,17 @@ class PromptAssemblerHelpersMixin:
         thread_note = self._thread_note_block(session_key)
         ambient = self._ambient_block()
         mood_hint = self._mood_carryover_hint()
-        circadian_block = _safe_provider(self._circadian_provider)
-        affect_block = _safe_provider(self._affect_provider)
-        profile_block = _safe_provider(self._profile_provider)
-        user_state_block = _safe_provider(self._user_state_provider)
-        relationship_block = _safe_provider(self._relationship_provider)
-        arc_block = _safe_provider(self._arc_provider)
-        agenda_block = "" if aggressive else _safe_provider(self._agenda_provider)
-        goals_block = "" if aggressive else _safe_provider(self._goals_provider)
+        def read(provider, name):
+            return _safe_provider(provider, timing_sink=audit, timing_name=name)
+
+        circadian_block = read(self._circadian_provider, "circadian")
+        affect_block = read(self._affect_provider, "affect")
+        profile_block = read(self._profile_provider, "profile")
+        user_state_block = read(self._user_state_provider, "user_state")
+        relationship_block = read(self._relationship_provider, "relationship")
+        arc_block = read(self._arc_provider, "arc")
+        agenda_block = "" if aggressive else read(self._agenda_provider, "agenda")
+        goals_block = "" if aggressive else read(self._goals_provider, "goals")
         # interest_map + concept now flow through the T3 relevant_context
         # region (built per turn in ``assemble_with_budget``), so they are no
         # longer cached here. Only the L4 co-activation block stays.
@@ -719,10 +728,10 @@ class PromptAssemblerHelpersMixin:
             # trace provider immediately after the matching text provider so
             # the dict is consistent with the text we just built, then
             # snapshot it onto the slices so it rides the cache.
-            coactivation_block = _safe_provider(self._coactivation_provider)
+            coactivation_block = read(self._coactivation_provider, "coactivation")
             coactivation_trace = self._safe_trace(
                 self._coactivation_trace_provider,
-                {"mode": None, "quiet": None, "reason": "unknown"},
+                {"mode": None, "quiet": None, "reason": "unknown"}, audit,
             )
         cache_key = self._compute_static_cache_key(
             session_key, history_msgs, recent_window, aggressive,

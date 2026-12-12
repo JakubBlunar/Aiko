@@ -33,6 +33,7 @@ import json
 import logging
 import secrets
 import threading
+from collections import Counter
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, TYPE_CHECKING
@@ -697,6 +698,8 @@ class TurnRunner:
             current_user_message_id=outcome.user_message_id,
         )
 
+        provider_failures = Counter(telemetry.provider_failures)
+
         # On projected overflow: fit *this* turn with an aggressive
         # reassembly and schedule the real summary in the background.
         #
@@ -742,6 +745,8 @@ class TurnRunner:
                 aggressive=True,
                 current_user_message_id=outcome.user_message_id,
             )
+
+            provider_failures.update(telemetry.provider_failures)
 
         # Per plan: "turn start" is tweaking-only telemetry, redundant with the
         # end-of-turn structured INFO line. Stays DEBUG so default-INFO logs
@@ -1419,7 +1424,7 @@ class TurnRunner:
             "rag_prefetch=%s prebuild=%s listen_extensions=%d "
             "embed_calls=%d embed_ms=%.0f embed_waits=%d embed_wait_ms=%.0f "
             "assemble_ms=%.0f rag_lookup_ms=%.0f context_stage_ms=%s "
-            "graph_stage_ms=%s tool_gate=%s tool_pass_ms=%.0f",
+            "graph_stage_ms=%s tool_gate=%s tool_pass_ms=%.0f provider_failures=%s",
             len(cleaned),
             mood or "neutral",
             usage.prompt_tokens,
@@ -1448,6 +1453,7 @@ class TurnRunner:
             {name: round(ms, 1) for name, ms in telemetry.graph_stage_ms.items()},
             telemetry.tool_gate_event,
             telemetry.tool_pass_ms,
+            dict(provider_failures),
         )
 
         # P44: the same turn, in machine-readable form, in its own file.
