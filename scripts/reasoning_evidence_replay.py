@@ -166,5 +166,19 @@ def main():
                     print(json.dumps(row), flush=True)
 
 
+TEAS = [(None, "user", "The mint tea sold out while the lemon hardly sold."),
+        (None, "assistant", "I'd stock mint because it seems more popular.")]
+L85 = [
+    ("one sampled", TEAS, "Only the mint had free samples. Which tea is more popular?",
+     "Sales are known. Underlying popularity remains uncertain when sampling differs."),
+    ("both sampled", TEAS, "Both teas had free samples. Which tea is more popular?",
+     "Samples alone do not explain differing sales. Avoid certainty about people's tastes."),
+    ("different offer", [(None, "user", "The zine sold out and the poster barely sold."),
+                         (None, "assistant", "I thought people preferred the zine.")],
+     "Only the zine had a discount. Which was more popular?",
+     "The discount is an alternative explanation. Leave underlying preference open."),
+]
+
+
 if __name__ == "__main__":
     main()

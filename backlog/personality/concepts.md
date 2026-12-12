@@ -2537,6 +2537,8 @@ when explicitly asked. Equal price and personal taste added no explanation
 for the crowd. The shared-plan control stayed with ordinary chat and still
 added imagined details. Implicit reasons and long-term retention remain open.
 
+**12 December 2026, follow-up replay.** Initially the tea sellout prompted invented customer motives. On the final reads Aiko became less certain about demand if only the mint tea had samples or only the zine had a discount. When both teas had samples she acknowledged the common offer and left general popularity open. Direct comparative updates must name a subject from the earlier exchange. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases reasoning_evidence_replay L85`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L86. Remember whose observation changed her reading
 
 **Implemented pilot; ordinary-use check open.** Aiko calls a character's farewell

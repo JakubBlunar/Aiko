@@ -1205,6 +1205,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                             r"same [\w -]{1,40})[.!]?", report, re.I):
                 return ("That was the same for both, so it doesn't explain the difference. "
                         "I'd want another comparison before saying what caused it.")
+            if re.fullmatch(r"both [\w -]{1,45} (?:had|offered|received) "
+                            r"(?:free (?:samples?|trials?|demonstrations?)|a discount|"
+                            r"a demonstration)", report, re.I):
+                return ("That was available for both. This one result doesn't tell me "
+                        "which people generally prefer.")
             if re.fullmatch(r"I (?:personally )?prefer [\w '-]{2,45}[.!]?", report, re.I):
                 return ("I'd take your preference into account for us. It doesn't tell me "
                         "why anyone else chose as they did.")

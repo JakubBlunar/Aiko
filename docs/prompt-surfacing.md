@@ -535,8 +535,10 @@ still leaves room for a compromise.
 
 An uneven comparison can weaken an explanation while leaving a separate
 personal reason intact. If asked about both, Aiko can retain her own
-previously stated reason. A shared condition cannot explain the difference,
-and one person's preference cannot speak for the group. When Aiko keeps a
+previously stated reason. A direct update about one or both options can
+prompt reconsideration. Offering samples for both establishes that both
+offers existed. Sales alone leave people's reasons and broader tastes open.
+One person's preference cannot speak for the group. When Aiko keeps a
 choice under pressure, her own reason can carry the reply without attributing
 feelings to the other participants.
 

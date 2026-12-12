@@ -1405,6 +1405,15 @@ def test_stated_action_can_ground_a_reasoned_choice():
     assert not argument_guidance("Rotating lets quieter people choose.", choice, "I heard a vote.")
 
 
+def test_comparison_update_without_a_preface_needs_a_known_subject():
+    from app.core.conversation.clarification_reply import REVISION_GUIDANCE, choice_guidance
+
+    prior = ["The blue mugs sold out first.", "I thought people preferred blue mugs."]
+    q = "Only the blue mugs had a discount. Which colour was more popular?"
+    assert choice_guidance(q, iter(prior)) == REVISION_GUIDANCE
+    assert choice_guidance(q.replace("blue mugs", "napkins"), iter(prior)) != REVISION_GUIDANCE
+
+
 def test_pressure_can_retain_a_prior_reason_without_claiming_how_everyone_feels():
     from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
 

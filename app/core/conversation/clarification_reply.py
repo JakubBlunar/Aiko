@@ -546,6 +546,9 @@ _CREATIVE_MATERIAL = re.compile(r"\b(?:openings?|lines?|drafts?|titles?|names?|d
 _REVISIT = re.compile(r"\bdo you still (?:think|believe|expect)\b(?!\s+(?:about|of)\b)", re.I)
 _ADDED_DETAIL = re.compile(r"\b(?:forgot to mention|left out one detail)\b", re.I)
 _COMPARATIVE_ASK = re.compile(r"\bwhich\b[^?!.]*\b(?:more|less|better|worse)\b[^?!.]*\?", re.I)
+_COMPARISON_CONDITION = re.compile(
+    r"^(?:only the|both(?: the)?) ([\w -]{2,45}?) (?:had|got|offered|received) "
+    r"[^.!?]{1,65}[.!]\s+which\b", re.I)
 _COMPARISON = re.compile(r"\b(?:more|less|fewer|higher|lower|better|worse|bigger|smaller|"
                          r"faster|slower|cause[ds]?|because)\b", re.I)
 IMPRESSION_GUIDANCE = (
@@ -732,7 +735,12 @@ def choice_guidance(user_text: str, recent_turns=()) -> str:
     if (single_question and _PERSONAL_PICK.search(user_text)
             and _CREATIVE_MATERIAL.search(user_text)):
         return IMPRESSION_GUIDANCE
-    new_comparison = _ADDED_DETAIL.search(user_text) and _COMPARATIVE_ASK.search(user_text)
+    comparison_ask = _COMPARATIVE_ASK.search(user_text)
+    condition = _COMPARISON_CONDITION.match(user_text) if comparison_ask else None
+    recent_turns = tuple(recent_turns) if condition else recent_turns
+    subjects = terms(condition[1]) if condition else set()
+    anchored = subjects and any(subjects <= terms(t) for t in recent_turns)
+    new_comparison = comparison_ask and (_ADDED_DETAIL.search(user_text) or anchored)
     revisit = _REVISIT.search(user_text) and _COMPARISON.search(user_text)
     if single_question and not advice and (revisit or new_comparison) and any(recent_turns):
         return REVISION_GUIDANCE
