@@ -58,6 +58,7 @@ from app.core.conversation.clarification_reply import (
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
+    SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     conditional_variation, practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
@@ -142,6 +143,17 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     WEIGHING_GUIDANCE: (
+                         'Return {"quote":"exact earlier words about feasibility","reply":"1-2 '
+                         'sentences"}. Apply that condition to their actual options and item. '
+                         'If it is unknown, keep it conditional. Leave preference to them.'),
+                     UNANSWERED_CHOICE_GUIDANCE: (
+                         'Return {"reply":"one or two sentences"}. Which option depends on '
+                         'something the speaker could not find out? Say what would need to '
+                         'be true, unless a newer message settled it. Avoid guessing the rule.'),
+                     SETTLED_GUIDANCE: (
+                         'Return {"quote":"copy a few exact words from their last message",'
+                         '"reply":"respond to their new interest in one sentence"}.'),
                      SEPARATE_NEWS: (
                          'Return {"reply":"your immediate feeling in a few words"}. React '
                          'to the news alone as a friend. No advice, predictions or tags.'),
@@ -442,6 +454,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                         'different actions. Return {"pick":1 or 2,"basis":"one exact I clause '
                         'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
+    if guidance == WEIGHING_GUIDANCE:
+        sources = sources[:-1][-3:]
+    elif guidance == SETTLED_GUIDANCE:
+        sources = sources[-1:]
     if guidance == MOOD:
         sources = [m["content"] for m in turns if m["role"] in ("user", "assistant")]
     if guidance in (RESUME, REWEIGH):
@@ -596,6 +612,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if pressure:
                 latest += " No new reason was given. Does your own earlier reason still hold?"
     context_turns = turns[:-1]
+    if guidance == UNANSWERED_CHOICE_GUIDANCE:
+        # Preserve the order and provenance of the conversation. Mark the current
+        # choice so the model need not infer which turn is being answered.
+        latest = "What I am considering now: " + strip_history_age_prefix(latest)
     if guidance == RECALLED_CREDIT:
         request = strip_history_age_prefix(latest)
         originals = personal_association.accounts([*context_turns, *tool_sources], before + after)
@@ -1095,6 +1115,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         reply = strip_all_reaction_tags(reply)
     if not isinstance(reply, str) or not 1 <= len(reply.strip()) <= 700 or "[[" in reply:
         return ""
+    if guidance == UNANSWERED_CHOICE_GUIDANCE:
+        return reply.strip()
     if guidance == ARGUMENT_GUIDANCE:
         basis = result.get("basis")
         prior = next((m["content"] for m in reversed(turns[:-1]) if m["role"] == "assistant"), "")

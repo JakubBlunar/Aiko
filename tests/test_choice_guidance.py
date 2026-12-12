@@ -1,8 +1,12 @@
 from contextlib import closing
+from threading import Event
+from types import SimpleNamespace
+import json
 
 import pytest
 
 from app.core.conversation.clarification_reply import (
+    SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE, weighing_context,
     ANSWER_ONLY_GUIDANCE, answer_only_requested,
     CONNECTION_GUIDANCE, COPY_QUESTION, CURRENT_REPLY_GUIDANCE, PRACTICAL_CHECK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE,
@@ -17,9 +21,70 @@ from app.core.conversation.choice_evidence import (
 from app.core.conversation.clarification_reply import CONSTRAINED_CHOICE_GUIDANCE
 from app.core.conversation.clarification_reply import PLAYFUL_RULE_GUIDANCE, SERIOUS_PIVOT_GUIDANCE
 from app.core.infra.chat_database import ChatDatabase
+from app.core.conversation.opinion_read import OPINION_CONTRACTS, read_opinion
 from app.core.session.prompt_assembler import PromptAssembler
 from scripts.choice_chat_replay import COUNTS, DECISIONS, DRAFT, INVITATIONS, MIX, TRAIN_CHOICE
 from scripts.opinion_replay import ENVELOPE
+
+
+@pytest.mark.parametrize(("current", "expected"), [
+    ("I might take a print or maybe just watch.", UNANSWERED_CHOICE_GUIDANCE),
+    ("Part of me wants to go and part of me wants to stay.", UNANSWERED_CHOICE_GUIDANCE),
+    ("I've decided to stay. Look at my drawing!", SETTLED_GUIDANCE),
+    ("I decided earlier. Now I'm torn between staying and going.", UNANSWERED_CHOICE_GUIDANCE),
+    ("I've decided to stay. What else did they say?", ""),
+    ('The script says "I am torn between staying and going".', ""),
+    ("I'd love to see it.", ""),
+])
+def test_thinking_aloud_needs_a_choice_and_a_recent_report(current, expected):
+    source = "The notice doesn't say whether I can bring it."
+    assert weighing_context(current, ("One more thing.", source)) == expected
+    assert weighing_context(current, ("One.", "Two.", "Three.", source)) == ""
+
+
+def test_last_report_can_reopen_or_settle_a_condition():
+    current = "I'm torn between walking and driving."
+    answered = "The notice doesn't say, but the steward confirmed the road is open."
+    open_again = "They confirmed it last week. I haven't checked since the roadworks."
+    assert weighing_context(current, (answered, open_again)) == WEIGHING_GUIDANCE
+    assert weighing_context(current, (open_again, answered)) == UNANSWERED_CHOICE_GUIDANCE
+    assert weighing_context(current, (open_again + " They just confirmed it again.",)
+                            ) == WEIGHING_GUIDANCE
+
+
+@pytest.mark.parametrize("settled", [False, True])
+def test_reading_a_choice_preserves_roles_and_checks_the_speakers_words(tmp_path, settled):
+    source = "The teacher invited us to bring our own paper."
+    current = ("I've decided to stay home. I found a sketch I love!" if settled else
+               "I'm torn between bringing my notebook and just watching.")
+    guide = SETTLED_GUIDANCE if settled else WEIGHING_GUIDANCE
+    path = tmp_path / "persona.txt"
+    path.write_text("You are Aiko.", encoding="utf-8")
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()):
+        db.add_message("fiction", "user", source)
+        db.add_message("fiction", "assistant", "I like the green paper.")
+        mid = db.add_message("fiction", "user", current)
+        messages, telemetry = PromptAssembler(db, persona_path=path).assemble_with_budget(
+            "fiction", current, current_user_message_id=mid, context_window=8192,
+            response_budget=300)
+    assert telemetry.opinion_guidance == guide
+    assert source not in messages[0]["content"]
+    assert messages[-1]["content"] == current
+    assert len(OPINION_CONTRACTS[guide]) + 2 <= len(guide)
+
+    def read(reference, reply="Lovely!"):
+        payload = {"reply": reply, "quote": reference}
+        client = SimpleNamespace(
+            last_usage=SimpleNamespace(done_reason="stop"),
+            chat_stream=lambda *args, **kwargs: [json.dumps(payload)],
+        )
+        return read_opinion(client, messages, guide, model="test", options={}, stop_event=Event())
+
+    assert read("a sketch I love" if settled else "invited us to bring") == "Lovely!"
+    assert read("", reply="") == ""
+    assert read("I like the green paper") == ""
+    assert read("invited us to bring" if settled else "bringing my notebook") == ""
 
 
 @pytest.mark.parametrize("text", [

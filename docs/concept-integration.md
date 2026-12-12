@@ -686,6 +686,15 @@ verified copy of this version exists. The following turn uses the answer.
 A correction that the backup belongs to another item calls for reconsidering
 the advice.
 
+People also weigh options aloud without asking for advice. If the speaker
+compares possibilities and one of their last three messages mentions a
+condition, Aiko can read that exchange through the existing conversational
+reasoning path. The earlier messages keep their original speakers and order.
+The model decides whether a condition matters for this person and this option.
+Once the speaker says they have chosen, Aiko can respond to the detail that
+interests them now. The reading uses the current reply budget and recent
+dialogue. It requires no background worker, recall request or saved concept.
+
 For an explicit two-way count rule, the [choice check](../app/core/conversation/choice_evidence.py)
 compares both ends of a reported range with the inclusive cutoff. It uses
 the current request or the preceding user message. When the whole range

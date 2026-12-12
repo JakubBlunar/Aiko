@@ -617,6 +617,63 @@ CONSTRAINED_CHOICE_GUIDANCE = (
     "Otherwise name the option and give the reason in one sentence."
 )
 
+# People often weigh possibilities aloud without asking for advice. Match the
+# comparison in their own current words; earlier dialogue supplies evidence.
+_WEIGHING_OPTIONS = re.compile(
+    r"\bI(?:['’]m| am) (?:torn|choosing|deciding|wavering) between\b"
+    r"|\bpart of me\b[^!?]{1,140}?\b(?:another )?part of me\b"
+    r"|\bI (?:could|might)\b[^.!?]{1,120}\bor (?:I |just |maybe )"
+    r"|\bI(?:['’]d| would) (?:love|like|prefer)\b[^!?]{1,160}?"
+    r"\bI(?:['’]d| would) (?:also |still )?(?:enjoy|be happy|be glad)\b[^.!?]{1,80}"
+    r"\b(?:too|instead|as well)\b", re.I,
+)
+WEIGHING_GUIDANCE = (
+    "This is someone thinking aloud, with no task blocked on clarification. Reply in ordinary "
+    "dialogue. Consider which fact would change their choice. Use what the speaker already "
+    "knows. When a condition is unclear, leave it open and consider whether a question would "
+    "actually help the speaker decide. Someone else may have different options. A possible "
+    "workaround or a guess about a rule deserves the same care as the original question."
+)
+UNANSWERED_CHOICE_GUIDANCE = (
+    "The speaker recently mentioned something they could not establish. If it matters for "
+    "their current choice, keep that option genuinely conditional. Recognize why the "
+    "alternative appeals too. A later update may already have answered the question."
+)
+_CHOICE_CONDITION = re.compile(
+    r"\b(?:(?P<missing>couldn['’]t find|doesn['’]t say|didn['’]t (?:say|mention)|"
+    r"haven['’]t (?:checked|heard|confirmed)|"
+    r"(?:don['’]t know|not sure) (?:if|whether)|unclear whether|no word (?:on|about))|"
+    r"invit(?:ed|ation)|explicitly (?:said|allowed)|confirmed|ruled out|"
+    r"only (?:allows?|accepts?)|(?:is|are) welcome)\b", re.I,
+)
+_CHOSEN = re.compile(r"\bI(?:['’]ve| have)? (?:decided|settled on|made up my mind)\b", re.I)
+
+
+SETTLED_GUIDANCE = (
+    "They have made their choice. Respond to what interests them now. An earlier loose end "
+    "can wait unless it still matters to them."
+)
+
+
+def weighing_context(text: str, recent_users: tuple[str, ...]) -> str:
+    """Offer a reading of a live choice when the speaker recently mentioned a condition."""
+    current = unquoted_text(text)
+    if "?" in current:
+        return ""
+    weighing = _WEIGHING_OPTIONS.search(current)
+    chosen = _CHOSEN.search(current)
+    if not (chosen or weighing):
+        return ""
+    for turn in recent_users[:3]:
+        conditions = list(_CHOICE_CONDITION.finditer(turn))
+        if conditions:
+            if chosen and (not weighing or chosen.start() > weighing.start()):
+                return SETTLED_GUIDANCE
+            if conditions[-1].lastgroup == "missing":
+                return UNANSWERED_CHOICE_GUIDANCE
+            return WEIGHING_GUIDANCE
+    return ""
+
 
 def choice_guidance(user_text: str, recent_turns=()) -> str:
     """Spend a question on a missing fact only when its answer changes the advice."""

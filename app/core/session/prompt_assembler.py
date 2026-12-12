@@ -76,6 +76,7 @@ from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_GUIDANCE, CLARIFICATION_GUIDANCE, COPY_ANSWER_GUIDANCE, CURRENT_REPLY_GUIDANCE,
     REFERENCE_FOLLOWUP, REFERENCE_QUESTION,
     answer_only_requested, answered_copy_question, argument_guidance, choice_guidance,
+    weighing_context,
     is_clarification_question,
     ordinary_reply_guidance, revised_choice,
 )
@@ -4003,6 +4004,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                    or choice_guidance(user_text, (m.content for m in history_msgs))
                                    or argument_guidance(user_text, previous_user, prior_assistant))
                                   if (user_text or "").strip() else "")
+        if user_text and not current_reply_guidance:
+            current_reply_guidance = weighing_context(user_text, recent_users)
         if (user_text or "").strip() and not current_reply_guidance:
             practical = check_clock(user_text, (previous_user, prior_assistant))
             practical_kind = "clock_reading"

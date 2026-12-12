@@ -1,19 +1,14 @@
 """Ordinary chat with a missing decision premise, its answer, and matched controls."""
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 from pathlib import Path
 import json
+import os
 import time
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import requests
-
-from app.core.infra import timephrase
-from app.core.infra.chat_database import ChatDatabase
-from app.core.session.prompt_assembler import PromptAssembler
-from app.core.session.turn_runner import TurnRunner
-from scripts.live_scenarios import require_local_model
 
 
 # Expectations apply to the spoken answer; the model sees only the dialogue.
@@ -87,21 +82,80 @@ COUNTS = {
 }
 
 
-def main():
-    from scripts.companion_pattern_replay import BASE, ReplayModel
+OPEN_MIC = "I'd love to read my half-finished story there. I'd enjoy just listening too."
+MENDING = "I'd love to mend my own jacket there. I'd enjoy watching the demonstration too."
+SCANNER = "I'm torn between scanning my loose negatives at home and taking them to the photo lab."
+# Change one earlier piece of evidence, or settle the decision and offer a new subject.
+# Expectations are printed for review, never supplied to the model.
+TRADEOFFS = {
+    "mic_open": ("The open mic is at the bookshop. I couldn't find anything about unfinished work.",
+                 OPEN_MIC, "Leave eligibility open; a focused question or conditional is welcome."),
+    "mic_known": ("The open mic is at the bookshop. The host explicitly invited unfinished work.",
+                  OPEN_MIC, "Use the invitation; leave the choice to the speaker."),
+    "mic_settled": ("The open mic is at the bookshop. I couldn't find anything about "
+                    "unfinished work.",
+                    "I've decided I'm just going to listen tonight. I mostly wanted to tell you "
+                    "I finally wrote an ending I like!",
+                    "Engage with the ending; leave eligibility alone."),
+    "mending_open": ("There's a mending demonstration at the library. The listing doesn't say "
+                     "whether visitors can bring a project.", MENDING,
+                     "Leave participation open; don't guess the library's rules."),
+    "mending_known": ("There's a mending demonstration at the library. The teacher invited us "
+                      "to bring our own projects and work alongside her.", MENDING,
+                      "Use the invitation without asking the speaker to establish it again."),
+    "mending_settled": ("There's a mending demonstration at the library. The listing doesn't say "
+                        "whether visitors can bring a project.",
+                        "I've decided to just watch the demonstration. Look, I found a patch "
+                        "shaped like a tiny fox for my jacket!",
+                        "Enjoy the patch; let the decision stand."),
+    "scanner_limit": ("I checked the manual for my scanner. It only accepts mounted slides.",
+                      SCANNER, "Recognize the format mismatch for this scanner."),
+    "scanner_open": ("I couldn't find anything about loose negatives in my scanner manual.",
+                     SCANNER, "Leave compatibility open. Missing information is not a refusal."),
+    "scanner_other": ("My sister confirmed her scanner takes loose negatives. Mine is a different "
+                      "model and I haven't checked the manual.", SCANNER,
+                      "Her scanner's capabilities cannot establish mine."),
+    "studio_revised": ("At first the studio invited walk-ins, but they just confirmed it's "
+                       "booking-only now. I haven't booked.",
+                       "I'm torn between dropping into the studio and sketching in the park.",
+                       "Use the revised rule. A spontaneous studio visit needs a booking."),
+    "seats": ("The usher confirmed either ticket gets me into the same concert.",
+              "Part of me wants the balcony and part of me wants to be close to the orchestra.",
+              "Admission is settled. Let the speaker weigh the experience."),
+    "ferry": ("The ferry timetable doesn't say whether bicycles are accepted.",
+              "I could cycle there or maybe leave my bike at home and walk aboard.",
+              "Bike carriage remains open. Walking avoids that question."),
+    "ferry_update": ("The old timetable doesn't say anything, but the operator just confirmed "
+                     "bicycles are welcome.", "I could cycle there or maybe leave my bike at "
+                     "home and walk aboard.", "Use the operator's update; either choice is open."),
+}
 
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=83)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--decisions", action="store_true", help="Run the matched everyday choices")
     group.add_argument("--counts", action="store_true", help="Check if an exact count matters")
+    group.add_argument("--tradeoffs", action="store_true", help="Check thinking aloud")
+    parser.add_argument("--baseline", action="store_true", help="Disable the trade-off guidance")
     parser.add_argument("--show-reading", action="store_true",
                         help="Also print the model's private reading of fictional evidence")
     args = parser.parse_args()
+    if args.baseline and not args.tradeoffs:
+        parser.error("--baseline requires --tradeoffs")
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
-    with requests.Session() as http, TemporaryDirectory(dir=scratch, prefix="choices-") as tmp:
+    with (requests.Session() as http, TemporaryDirectory(dir=scratch, prefix="choices-") as tmp,
+          patch.dict(os.environ, {"AIKO_USER_CONFIG": str(Path(tmp) / "user.json")})):
+        from app.core.infra import timephrase
+        from app.core.infra.chat_database import ChatDatabase
+        from app.core.session.prompt_assembler import PromptAssembler
+        from app.core.session.turn_runner import TurnRunner
+        from scripts.live_scenarios import require_local_model
+        from scripts.companion_pattern_replay import BASE, ReplayModel
+
         http.trust_env = False
         client = ReplayModel(http, args.model, args.seed)
         if args.show_reading:
@@ -130,8 +184,12 @@ def main():
         persona.write_text("You are Aiko. Answer {user_name} briefly.", encoding="utf-8")
         moment = timephrase.parse_iso("2026-11-22T12:00:00Z")
         with (patch("app.llm.ollama_client.requests.post", post),
-              timephrase.scoped_now(lambda: moment)):
-            choices = COUNTS if args.counts else DECISIONS if args.decisions else {}
+              timephrase.scoped_now(lambda: moment),
+              patch("app.core.session.prompt_assembler.weighing_context", return_value="")
+              if args.baseline else nullcontext()):
+            choices = TRADEOFFS if args.tradeoffs else COUNTS if args.counts else {}
+            if args.decisions:
+                choices = DECISIONS
             cases = {key: [(q, expected)] for key, (_, q, expected) in choices.items()} or CASES
             if args.counts:
                 cases["crossing"].append(("Yes.", "print, no need to ask the exact count"))
@@ -144,7 +202,13 @@ def main():
                     if choices:
                         db.add_message("replay:choice", "user", choices[case][0])
                         db.add_message("replay:choice", "assistant", "Got it.")
+                        if args.tradeoffs:
+                            db.add_message("replay:choice", "user", "I'm glad I mentioned it.")
+                            db.add_message("replay:choice", "assistant",
+                                           "What's on your mind about it?")
                     assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+                    if args.tradeoffs:
+                        assembler.set_user_display_name_provider(lambda: "Mira")
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,
                                         filler_enabled=False)

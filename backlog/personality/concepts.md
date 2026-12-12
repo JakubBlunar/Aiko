@@ -1184,6 +1184,25 @@ an unavailable answer. The six earlier `--decisions` controls still used
 one call each. These checks cover simple two-way rules in adjacent turns.
 Broader phrasing, less explicit trade-offs and ordinary use remain open.
 
+**Thinking aloud, 12 December.** Compare `python -m scripts.choice_chat_replay
+--tradeoffs --baseline` with `--tradeoffs` using the same model and seed.
+Thirteen fictional histories vary what the speaker knows, whether an update
+supersedes it, or whether the speaker has chosen and moved on. Each includes
+an intervening exchange. Local Qwen 3.5 9B used greedy decoding, an 8,192-token
+context and a 300-token reply ceiling. Thirteen baseline turns used one call
+each. The guided runs used 14 calls at seed 83 and 13 at seed 97.
+
+The baseline overlooked the new studio booking requirement. With guidance
+Aiko used it, distinguished an unanswered ferry rule from the operator's
+later confirmation, and kept the choice of reading or listening with the
+speaker once the host welcomed drafts. After a decision she responded to the
+finished ending or the fox patch. The library invitation reached the reply
+at seed 97. At 83 the checked reading fell back to ordinary chat and asked
+about jacket repairs. Aiko left the speaker's own scanner compatibility open
+despite a relative's different scanner, but added unsupported format or
+mounting details in other scanner cases. Keep L54 partial for those reasoning
+gaps, broader everyday phrasing and ordinary conversations.
+
 ## L55. Evaluate reasoning independently of eloquence
 
 **Status: Partial.**
