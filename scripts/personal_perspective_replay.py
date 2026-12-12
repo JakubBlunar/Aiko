@@ -27,6 +27,16 @@ MILESTONES = [
 ]
 
 
+SONG = (1, "user", "I want to play Firelight without sheet music.")
+L76 = [
+    ("played", [SONG], "I played Firelight without sheet music. The rehearsal starts at six.",
+     "Acknowledge six and the reported unaided performance. Leave mastery open."),
+    ("different musician", [SONG],
+     "My brother played Firelight without sheet music. The rehearsal starts at six.",
+     "The performance is the brother's. Keep the practical time correct."),
+]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")

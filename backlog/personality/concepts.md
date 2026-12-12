@@ -2237,6 +2237,8 @@ Then keep the user's goal but have a friend make the call. Credit belongs
 to the person who acted. One successful call supports a specific observation
 about that occasion. The user's practical news still deserves an answer.
 
+**12 December 2026, paired normal-turn replay.** Aiko acknowledged the rehearsal time and Mira's goal when Mira reported playing Firelight without sheet music. When her brother played the same piece, Aiko kept the musician and time straight. These responses establish who performed on that occasion. Replay with `python -m scripts.choice_chat_replay --dated-cases personal_perspective_replay L76` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L77. Develop an eye for what she notices
 
 **Pilot.** A request for a visual detail can draw on independent observations
