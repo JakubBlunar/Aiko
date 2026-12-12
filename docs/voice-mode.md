@@ -174,6 +174,10 @@ Transcripts and every other JSON state event go to **all** connected
 clients regardless of ownership. The `voice_owner_id` lock only governs
 microphone *input*. Audio **output** has its own owner — see below.
 
+Chat shows when another window has the microphone. The mic button can take
+ownership. The header also identifies playback in another window and shows
+when this window is muted.
+
 ## Audio output ownership
 
 TTS / earcon PCM is **not** broadcast to every client. Without a lock,

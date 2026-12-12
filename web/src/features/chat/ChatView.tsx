@@ -130,6 +130,9 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   const sessionKey = useAssistantStore((s) => s.sessionKey);
   const clientId = useAssistantStore((s) => s.clientId);
   const voiceOwnerId = useAssistantStore((s) => s.voiceOwnerId);
+  const audioOwnerId = useAssistantStore((s) => s.audioOwnerId);
+  const audioMuted = useAssistantStore((s) => s.audioMuted);
+  const playbackElsewhere = Boolean(clientId && audioOwnerId && clientId !== audioOwnerId);
   const remotelyOwned = Boolean(
     voiceOwnerId && clientId && voiceOwnerId !== clientId,
   );
@@ -564,6 +567,11 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
               {headerStatus}
               {status ? ` · ${status}` : ""}
             </div>
+            {connectionStatus === "connected" && (audioMuted || playbackElsewhere) && (
+              <div className="text-xs text-ink-100/70">
+                {audioMuted ? "This window is muted." : "Audio plays in another window."}
+              </div>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -655,6 +663,9 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
             lastTranscript={lastTranscript}
             currentPartial={currentPartial}
           />
+          {connectionStatus === "connected" && remotelyOwned && (
+            <p className="mb-1 text-xs text-amber-100">Another window has the mic. Tap the mic to take over.</p>
+          )}
           <AttachmentTray
             attachments={pendingAttachments}
             uploadingCount={uploadingCount}

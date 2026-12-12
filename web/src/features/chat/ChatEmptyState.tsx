@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isTauri } from "@/desktop/runtime";
 
 function subscribeToNetwork(change: () => void) {
   window.addEventListener("online", change);
@@ -46,9 +47,9 @@ export function ChatEmptyState({ booting = false }: { booting?: boolean }) {
       <p className="mt-2 text-sm text-ink-100/60">
         I'm here to chat about whatever's on your mind. Random thoughts,
         what you're working on, something you saw earlier today — drop a
-        line and I'll pick up the thread. Speech in and speech out are
-        wired through the desktop runtime, so I'll talk back through your
-        speakers.
+        line and I'll pick up the thread.{" "}
+        {isTauri() ? "You can use the mic in this desktop window to talk with me."
+          : "You can use the mic in this browser to talk with me."}
       </p>
     </div>
   );

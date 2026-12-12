@@ -230,7 +230,7 @@ Move session delete out of the switch button.
 
 ## UX8. Say which window is speaking
 
-**Status: Open.**
+**Closed December 12, 2026.** Chat shows remote playback, local mute and microphone ownership. The greeting identifies the browser or desktop mic.
 
 **What exists.** The server elects one audio owner and one voice owner.
 Losing audio ownership flushes playback. The mic button turns amber when
