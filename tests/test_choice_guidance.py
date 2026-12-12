@@ -27,6 +27,21 @@ from scripts.choice_chat_replay import COUNTS, DECISIONS, DRAFT, INVITATIONS, MI
 from scripts.opinion_replay import ENVELOPE
 
 
+@pytest.mark.parametrize(("report", "ask"), [
+    ("We expect thirteen to nineteen parcels.", False),
+    ("We expect eleven to nineteen parcels.", True),
+    ("We expect thirteen to nineteen crates.", True),
+])
+def test_spoken_counts_use_both_ends_and_the_requested_unit(report, ask):
+    question = ("I prefer courier pickup for twelve parcels or more and drop-off otherwise. "
+                "Which option should I choose?")
+    decision = check_count_choice(question, report)
+    if ask:
+        assert decision.reply == "Are there 12 parcels or more?"
+    else:
+        assert "selects 'courier pickup'" in decision.guidance
+
+
 @pytest.mark.parametrize(("current", "expected"), [
     ("I might take a print or maybe just watch.", UNANSWERED_CHOICE_GUIDANCE),
     ("Part of me wants to go and part of me wants to stay.", UNANSWERED_CHOICE_GUIDANCE),

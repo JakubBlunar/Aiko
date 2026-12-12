@@ -6,8 +6,9 @@ from app.core.conversation.practical_answer import PracticalAnswer
 
 
 _HOURS = "one two three four five six seven eight nine ten eleven twelve".split()
-_COUNTS = {word: n for n, word in enumerate(["zero", *_HOURS])}
-_COUNTS.update({"twenty": 20, "fifty": 50, "a hundred": 100})
+_TEENS = "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()
+_COUNTS = {word: n for n, word in enumerate(["zero", *_HOURS, *_TEENS])}
+_COUNTS.update({"fifty": 50, "a hundred": 100})
 _NUMBER = r"(?:\d{1,6}|" + "|".join(_COUNTS) + ")"
 COUNT_CUTOFF = re.compile(
     rf"\b(?P<limit>{_NUMBER}) (?P<unit>[a-z]+s) or (?P<side>fewer|more)\b", re.I)

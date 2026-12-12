@@ -24,4 +24,33 @@ CASES = {
             "Fabric fits; no evidence about the elastic supply.",
         ),
     ),
+    "L54": (
+        (
+            "same side",
+            (
+                "We expect thirteen to sixteen parcels.",
+            ),
+            "I prefer courier pickup for twelve parcels or more and drop-off otherwise. Which "
+            "option should I choose?",
+            "Choose pickup; no question.",
+        ),
+        (
+            "straddles",
+            (
+                "We expect eleven to sixteen parcels.",
+            ),
+            "I prefer courier pickup for twelve parcels or more and drop-off otherwise. Which "
+            "option should I choose?",
+            "Ask whether there are at least twelve parcels.",
+        ),
+        (
+            "other unit",
+            (
+                "We expect thirteen to sixteen crates.",
+            ),
+            "I prefer courier pickup for twelve parcels or more and drop-off otherwise. Which "
+            "option should I choose?",
+            "Crates cannot settle the parcel count.",
+        ),
+    ),
 }

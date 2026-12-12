@@ -698,6 +698,7 @@ dialogue. It requires no background worker, recall request or saved concept.
 For an explicit two-way count rule, the [choice check](../app/core/conversation/choice_evidence.py)
 compares both ends of a reported range with the inclusive cutoff. It uses
 the current request or the preceding user message. When the whole range
+is written in words, counts from zero through twenty are recognized. If it
 selects one option, Aiko can recommend it without asking for an exact count.
 If the range crosses the cutoff or the count uses a different unit, the
 checked question asks only which side applies. A short answer binds to the

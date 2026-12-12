@@ -1203,6 +1203,12 @@ despite a relative's different scanner, but added unsupported format or
 mounting details in other scanner cases. Keep L54 partial for those reasoning
 gaps, broader everyday phrasing and ordinary conversations.
 
+**12 December, spoken teen ranges.** In `--cognition L54` the original chat
+treated eleven to sixteen as exactly twelve and inferred parcels from crates.
+The existing cutoff check now reads the full thirteen-to-nineteen vocabulary.
+At seeds 83 and 97 it asked about the boundary for the crossing range and the
+other unit, and recommended pickup for the range entirely above the cutoff.
+
 ## L55. Evaluate reasoning independently of eloquence
 
 **Status: Partial.**
