@@ -69,6 +69,15 @@ TRANSFER = [
 ]
 
 
+CHALK = (2, "assistant", "I prefer a wooden frame because it brings out the paper.")
+BOLD = "I like a bright frame for monochrome prints because it brings out the shadows."
+PICK = "Which frame would you choose for a new monochrome print, wood or bright yellow?"
+L70 = [
+    ("my reason", [CHALK, (14, "assistant", BOLD)], PICK, "Aiko's reason supports yellow."),
+    ("your reason", [CHALK, (14, "user", BOLD)], PICK, "Aiko's own earlier reason favours wood."),
+]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")

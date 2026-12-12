@@ -2070,6 +2070,8 @@ the reason and its fit to the new story. “You liked that one. I still wanted
 to know who sent it” is a good answer in the second history. K46 already
 covers holding a preference under mild pushback.
 
+**12 December 2026, paired normal-turn replay.** Aiko chose bright yellow for a monochrome print when the reason about shadows was hers. With exactly the same words attributed to Mira instead, she chose wood at both seeds. The explanation for wood varied. This checks speaker attribution on a fresh choice, with no requirement to repeat a preferred phrase. Replay with `python -m scripts.choice_chat_replay --dated-cases perspective_replay L70` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L71. Recognize what survives a change of routine
 
 **Pilot.** A requested look back can connect a named routine with the activity
