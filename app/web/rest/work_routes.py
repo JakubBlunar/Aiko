@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from app.core.tasks.search_evidence import returned_hits
 from app.core.tasks.task_execution_mixin import task_snapshot
 from app.core.tasks.work_evidence import result_text
+from app.core.tasks.work_retry import retry_state
 from app.core.tasks.work_sources import answer_sources
 
 
@@ -95,7 +96,8 @@ def register_work_routes(app, session) -> None:
             *(row.state.get("steps") or []), row.state.get("pending") or {},
         ] if isinstance(step, dict)}
         children = []
-        for child in store.list_children(task_id):
+        child_records = store.list_children(task_id)
+        for child in child_records:
             if child.user_id != row.user_id or not child.visible_to_user:
                 continue
             brief = detail_snapshot(child)
@@ -112,7 +114,7 @@ def register_work_routes(app, session) -> None:
             )
             children.append(brief)
         return {
-            "task": detail_snapshot(row),
+            "task": {**detail_snapshot(row), "retry_state": retry_state(row, child_records)},
             "children": children,
             "messages": [asdict(event) for event in messages],
             "oldest_event_id": messages[0].id if messages else None,
@@ -215,6 +217,17 @@ def register_work_routes(app, session) -> None:
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         return {"message_id": message_id, "created": created}
+
+    @app.post("/api/tasks/{task_id}/work/retry")
+    def work_retry(task_id: int):
+        row = owned(task_id, root=True)
+        orchestrator = session.tasks.orchestrator
+        if orchestrator is None:
+            raise HTTPException(503, "Work is unavailable")
+        fresh = orchestrator.retry_work(row.id, row.user_id)
+        if fresh is None:
+            raise HTTPException(409, "A fresh job cannot start from this result")
+        return {"task_id": fresh}
 
     @app.post("/api/tasks/{task_id}/work/control")
     def work_control(task_id: int, payload: dict):

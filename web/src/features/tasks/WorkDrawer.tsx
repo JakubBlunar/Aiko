@@ -89,6 +89,7 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
   const [tab, setTab] = useState("conversation");
   const [mode, setMode] = useState("discussion");
   const [step, setStep] = useState<number | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<number | null>(null);
   const [answerTarget, setAnswerTarget] = useState<number | null>(null);
   const panel = useRef<HTMLElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -101,7 +102,7 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
   const question = questions.find((t) => t.id === answerTarget) ?? questions[0];
 
   useEffect(() => { setStep(null); setAnswerTarget(null); setMode("discussion"); }, [selected]);
-  useEffect(() => { follow.current = true; }, [selected]);
+  useEffect(() => { follow.current = true; setCancelTarget(null); }, [selected, open]);
   const activity = new Map<number, TaskEvent[]>(work.detail?.children.map(child => [child.id, []]));
   const messages = work.detail?.messages.filter(message => {
     const group = activity.get(stepMessageId(message));
@@ -178,6 +179,10 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
         <h3 className="break-words text-sm font-medium">{task.work?.contract.objective || task.title}</h3>
         {task.last_message && <p className="text-xs text-ink-100/60">{task.last_message}</p>}
         <WorkProgress task={task} />
+        {task.retry_state === "possible_write" && <p className="text-xs text-amber-200">An operation may already have reached the other system. Check its result before acting again.</p>}
+        {task.retry_state === "available" && <button type="button" disabled={work.busy}
+          onClick={() => void work.act(async () => { const fresh = await api.retryWork(task.id); select(fresh.task_id); })}
+          className="rounded border border-white/20 px-3 py-1 text-xs">Try again</button>}
         {!finished && task.work && <WorkAllowance work={task.work} />}
         {task.work?.plan?.length ? <details><summary className="cursor-pointer text-xs text-ink-100/70">Plan · {task.work.plan.length} steps</summary>
           <ol className="mt-2 max-h-36 list-decimal space-y-1 overflow-y-auto pl-5 text-xs">{task.work.plan.map((item, i) => <li key={i}>{item}</li>)}</ol>
@@ -189,7 +194,11 @@ export default function WorkDrawer({ open, mobile, docked, width }: Props) {
             className="rounded border border-white/20 px-3 py-1 text-xs disabled:opacity-50">{task.phase === "budget_exhausted" ? continueLabel(task.work.continuation_allowance) : "Resume"}</button>
             : task.status === "running" && <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.controlWork(task.id, "pause"))}
               className="rounded border border-white/20 px-3 py-1 text-xs">Pause</button>)}
-          <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.cancelTask(task.id))} className="rounded border border-white/20 px-3 py-1 text-xs">Cancel work</button>
+          {cancelTarget === task.id ? <div className="space-y-2 text-xs">
+            <p>The current step may already have reached the other system. Cancel the remaining work?</p>
+            <button type="button" disabled={work.busy} onClick={() => setCancelTarget(null)} className="mr-3 underline">Keep working</button>
+            <button type="button" disabled={work.busy} onClick={() => void work.act(() => api.cancelTask(task.id))} className="underline">Confirm cancellation</button>
+          </div> : <button type="button" disabled={work.busy} onClick={() => setCancelTarget(task.id)} className="rounded border border-white/20 px-3 py-1 text-xs">Cancel work</button>}
         </div>}
 
       </section>

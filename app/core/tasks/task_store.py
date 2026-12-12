@@ -326,6 +326,15 @@ class TaskStore:
         )
         return task_id
 
+    def retry_for(self, task_id: int, user_id: str) -> int | None:
+        row = self._db._get_conn().execute(
+            "SELECT id FROM tasks WHERE user_id=? AND parent_task_id IS NULL AND visible_to_user=1 "
+            "AND json_valid(metadata) AND json_extract(metadata,'$.retry_of')=? "
+            "ORDER BY id LIMIT 1",
+            (user_id, task_id),
+        ).fetchone()
+        return int(row[0]) if row else None
+
     def child_for_step(self, parent_id: int, step_id: str) -> TaskRow | None:
         conn = self._db._get_conn()
         row = conn.execute(

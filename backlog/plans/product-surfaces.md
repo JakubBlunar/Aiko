@@ -993,7 +993,7 @@ if the report also lands in the thread.
 
 ## WK5. Retry a safe miss; warn when a write may have landed
 
-**Status: Open.**
+**Closed December 12, 2026.** A safe unsuccessful read can open one fresh attempt with its original request and guidance. Possible writes and cancellation have explicit warnings.
 
 **What exists.** The drawer cancels the root. Settings can cancel one
 child. There is no retry or clone route. An interrupted write is stored as

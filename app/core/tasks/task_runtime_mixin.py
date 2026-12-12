@@ -14,6 +14,44 @@ log = logging.getLogger("app.tasks.runtime")
 
 
 class TaskRuntimeMixin:
+    def retry_work(self, task_id: int, user_id: str) -> int | None:
+        from app.core.tasks.work_retry import retry_state
+
+        with self._lock:
+            row = self._store.get(task_id)
+            if (not row or row.user_id != user_id or not row.visible_to_user
+                    or row.parent_task_id is not None):
+                return None
+            if retry_state(row, self.list_children(task_id)) != "available":
+                return None
+            existing = self._store.retry_for(task_id, user_id)
+            if existing is not None:
+                return existing
+            args = deepcopy(row.args)
+            args["user_id"] = user_id
+            args["retry_guidance"] = deepcopy(row.state.get("guidance") or [])
+            cursor = row.state.get("message_cursor", 0)
+            while messages := self.work_messages(task_id, after=cursor):
+                for event in messages:
+                    data = event.data or {}
+                    if (data.get("role"), data.get("kind")) in {
+                        ("user", "guidance"), ("user", "reference_answer"),
+                        ("assistant", "question"),
+                    }:
+                        args["retry_guidance"].append({
+                            "role": data["role"], "content": data["content"],
+                            "created_at": event.created_at,
+                        })
+                cursor = messages[-1].id
+            metadata = {k: v for k, v in (row.metadata or {}).items() if k in {
+                "reply_when_done", "source_session", "origin_prompt", "source_message_id",
+            }}
+            return self.start_task(
+                user_id=user_id, handler_name=row.handler_name, args=args, title=row.title,
+                initiated_by="system", notify_aiko=row.notify_aiko,
+                metadata={**metadata, "retry_of": task_id},
+            )
+
     def add_shutdown_callback(self, callback):
         self._shutdown_callbacks.append(callback)
 

@@ -1261,6 +1261,7 @@ export const api = {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, mode, client_id: clientId }),
     }),
+  retryWork: (id: number) => jsonFetch<{ task_id: number }>(`/api/tasks/${id}/work/retry`, { method: "POST" }),
   controlWork: (id: number, action: "pause" | "resume") =>
     jsonFetch(`/api/tasks/${id}/work/control`, {
       method: "POST", headers: { "Content-Type": "application/json" },

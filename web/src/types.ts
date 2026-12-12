@@ -743,6 +743,7 @@ export interface TaskInputRequest {
 }
 
 export interface TaskSnapshot {
+  retry_state?: "available" | "possible_write" | null;
   step_goal?: string;
   operation_name?: string;
   progress_stalled?: boolean;

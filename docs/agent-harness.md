@@ -269,6 +269,11 @@ Result shows the saved answer with read-only quotes traced to visible steps. A q
 opens its step, and Copy answer reads all pages at the same revision. Steps show
 their purpose and keep tool names and automatic completion messages in Operation
 details. Open Source to read an available plugin artifact.
+Try again opens a fresh job for a failed, partial or blocked read. It carries the
+goal, constraints and guidance forward. Repeat clicks on the original open the
+same new attempt. A write, a submission, or an operation with unknown effects
+calls for checking the other system. Cancelling asks for confirmation because a
+dispatched step can already have reached it.
 History always includes active roots, even when newer completed jobs fill a page.
 A running job or step shows its last heartbeat when it exceeds the configured stall
 threshold. A job waiting for a skill names it and offers Resume once it is available.

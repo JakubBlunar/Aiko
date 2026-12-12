@@ -125,7 +125,7 @@ class WorkflowHarnessMixin(WorkflowExtensionsMixin):
                 "tokens": 0,
                 "missing_token_usage": False,
                 "message_cursor": 0,
-                "guidance": [],
+                "guidance": list(args.get("retry_guidance") or []),
                 "inspections": [],
                 "failures": 0,
                 "review_attempts": 0,

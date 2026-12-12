@@ -829,7 +829,7 @@ rig are not in this set. Start at
 - [WK2](../plans/product-surfaces.md#wk2) — **open**. Start a job without hoping she calls the tool.
 - [WK3](../plans/product-surfaces.md#wk3) — **closed**. The drawer copies the full saved answer, links checked quotes to their steps, and opens source on demand.
 - [WK4](../plans/product-surfaces.md#wk4) — **closed**. The strip and Work count retain the latest root needing review until opened or dismissed.
-- [WK5](../plans/product-surfaces.md#wk5) — **open**. Retry a safe miss; warn when a write may have landed.
+- [WK5](../plans/product-surfaces.md#wk5) — **closed**. A safe unsuccessful read can open one fresh attempt with its original request and guidance. Possible writes and cancellation have explicit warnings.
 - [WK6](../plans/product-surfaces.md#wk6) — **closed**. Work detail shows overdue heartbeats and the unavailable skill. Manual resume checks its current availability.
 - [WK7](../plans/product-surfaces.md#wk7) — **open**. Show the expiry before Resume closes the job.
 - [WK8](../plans/product-surfaces.md#wk8) — **closed**. The drawer shows usage against all four limits and the extension the runner can grant.
