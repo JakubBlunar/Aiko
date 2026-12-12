@@ -2556,6 +2556,8 @@ Qwen 9B, seed 67). The original remarks distinguished the reader's observation
 from Aiko's response, her own rereading, and a preference with no surviving
 origin. An earlier model-only retelling invented a character name.
 
+**12 December 2026, follow-up replay.** Aiko credited Mira for observing the glove when Mira pointed it out. When Mira only invited a reread, Aiko correctly quoted her own later observation. This checks attribution even though the ending and final preference are the same. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases longitudinal_reasoning_replay L86`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L87. Wonder about the exception in a familiar pattern
 
 **Pilot, 27 November 2026.** The quiet-curiosity worker can use an exception in

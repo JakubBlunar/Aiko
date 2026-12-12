@@ -161,6 +161,17 @@ L69 = [
 ]
 
 
+ENDING = "Every earlier visit ends with a handshake. In the last line she leaves her glove."
+L86 = [
+    ("Mira noticed", [ABRUPT, (3, "user", ENDING), (3, "assistant", "Oh. The glove is the "
+                      "goodbye. I like the ending more now."), FINAL], LAST_LINE,
+     "Attribute the observation to Mira and the changed reading to Aiko."),
+    ("Aiko noticed", [ABRUPT, (3, "user", "Try reading that last line again."),
+                      (3, "assistant", "On rereading I noticed something. " + ENDING), FINAL],
+     LAST_LINE, "Mira prompted a reread. Aiko made the glove observation."),
+]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
