@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import logging
 import threading
+from dataclasses import asdict
 from typing import Any
 from app.core.infra import timephrase
 from fastapi import File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from app.core.infra.settings import OUTFIT_MODES
 
 
@@ -674,14 +676,10 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             raise HTTPException(503, "RAG document store unavailable")
         return JSONResponse({"documents": ingestor.list_documents()})
 
-    @app.post("/api/documents/upload")
-    async def upload_document(file: UploadFile = File(...)) -> JSONResponse:
-        ingestor = session.document_ingestor
-        if ingestor is None:
-            raise HTTPException(503, "RAG document store unavailable")
+    async def read_document(file: UploadFile) -> bytes:
         if not file.filename:
             raise HTTPException(400, "missing filename")
-        body = await file.read()
+        body = await file.read(_MAX_DOCUMENT_UPLOAD_BYTES + 1)
         if len(body) == 0:
             raise HTTPException(400, "uploaded file is empty")
         if len(body) > _MAX_DOCUMENT_UPLOAD_BYTES:
@@ -689,20 +687,40 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
                 413,
                 f"upload too large (limit {_MAX_DOCUMENT_UPLOAD_BYTES // (1024 * 1024)} MB)",
             )
+        return body
+
+    @app.post("/api/documents/preview")
+    async def preview_document(file: UploadFile = File(...)) -> JSONResponse:
+        ingestor = session.document_ingestor
+        if ingestor is None:
+            raise HTTPException(503, "RAG document store unavailable")
+        body = await read_document(file)
         try:
-            result = ingestor.ingest(filename=file.filename, data=body)
+            result = await run_in_threadpool(ingestor.preview, filename=file.filename, data=body)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return JSONResponse(result)
+
+    @app.post("/api/documents/upload")
+    async def upload_document(
+        file: UploadFile = File(...), replace_id: str | None = None, keep_both: bool = True,
+    ) -> JSONResponse:
+        ingestor = session.document_ingestor
+        if ingestor is None:
+            raise HTTPException(503, "RAG document store unavailable")
+        body = await read_document(file)
+        try:
+            result = await run_in_threadpool(
+                ingestor.ingest, filename=file.filename, data=body,
+                replace_id=replace_id, keep_both=keep_both,
+            )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         except Exception as exc:
             log.exception("document ingestion failed")
-            raise HTTPException(500, f"ingestion failed: {exc}") from exc
+            raise HTTPException(500, "Document indexing failed.") from exc
         return JSONResponse({
-            "document": {
-                "document_id": result.document_id,
-                "title": result.title,
-                "chunk_count": result.chunk_count,
-                "bytes_indexed": result.bytes_indexed,
-            },
+            "document": asdict(result),
             "documents": ingestor.list_documents(),
         })
 

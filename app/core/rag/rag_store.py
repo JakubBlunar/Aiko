@@ -925,6 +925,33 @@ class RagStore:
             self._documents.delete(f"id = '{row['id']}'")
             self._documents.add([row])
 
+    def has_document(self, document_id: str) -> bool:
+        safe = document_id.replace("'", "''")
+        with self._lock.read():
+            return bool(self._documents.count_rows(f"document_id = '{safe}'"))
+
+    def store_document(
+        self, document_id: str, title: str, chunks: Sequence[tuple[int, str, Sequence[float]]],
+        *, replace_id: str | None = None,
+    ) -> None:
+        """Publish the new chunks and retire the selected edition in one Lance transaction."""
+        created_at = _now_iso()
+        rows = []
+        for index, content, embedding in chunks:
+            self._check_dim(embedding)
+            rows.append({
+                "id": f"{document_id}:{index}", "document_id": document_id, "title": title,
+                "chunk_index": index, "content": content, "created_at": created_at,
+                "vector": self._norm(embedding),
+            })
+        with self._lock.write():
+            if replace_id is None:
+                self._documents.add(rows)
+            else:
+                old = replace_id.replace("'", "''")
+                merge = self._documents.merge_insert("id").when_not_matched_insert_all()
+                merge.when_not_matched_by_source_delete(f"document_id = '{old}'").execute(rows)
+
     def delete_document(self, document_id: str) -> None:
         safe = document_id.replace("'", "''")
         with self._lock.write():

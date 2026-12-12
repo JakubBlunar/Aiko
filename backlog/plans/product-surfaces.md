@@ -316,7 +316,7 @@ who may rewrite the row.
 
 ## UX11. A re-uploaded document should be a choice
 
-**Status: Open.**
+**Closed December 12, 2026.** Knowledge previews the first chunk without indexing, shows indexed dates and actual coverage, and lets the person replace a selected edition, keep both or confirm removal. Isolated REST, LanceDB and browser checks covered same-title siblings, partial coverage and failed replacement recovery.
 
 **What exists.** Documents accepts markdown, text, and PDF up to 16 MB. The
 id is a content prefix plus a fresh uuid, and the comment says that suffix

@@ -15,6 +15,11 @@ export function useDocumentsController(open: boolean) {
   const [documentsLoaded, setDocumentsLoaded] = useState(false);
   const documentFileRef = useRef<HTMLInputElement | null>(null);
 
+  const [pending, setPending] = useState<{
+    file: File; preview: Awaited<ReturnType<typeof api.previewDocument>>;
+  } | null>(null);
+  const [coverage, setCoverage] = useState("");
+
   const refreshDocuments = useCallback(async () => {
     setDocumentsBusy(true);
     setDocumentsError(null);
@@ -35,19 +40,38 @@ export function useDocumentsController(open: boolean) {
     }
   }, [open, documentsLoaded, refreshDocuments]);
 
-  const onUploadDocument = async (file: File) => {
+  const onPreviewDocument = async (file: File) => {
+    setPending(null);
+    setCoverage("");
     setDocumentsBusy(true);
     setDocumentsError(null);
     try {
-      const result = await api.uploadDocument(file);
-      setDocuments(result.documents);
+      const preview = await api.previewDocument(file);
+      setDocuments(preview.documents);
+      setPending({ file, preview });
     } catch (err) {
       setDocumentsError(String(err));
     } finally {
       setDocumentsBusy(false);
-      if (documentFileRef.current) {
-        documentFileRef.current.value = "";
-      }
+      if (documentFileRef.current) documentFileRef.current.value = "";
+    }
+  };
+
+  const onUploadDocument = async (replaceId?: string, keepBoth = false) => {
+    if (!pending) return;
+    setDocumentsBusy(true);
+    setDocumentsError(null);
+    try {
+      const result = await api.uploadDocument(pending.file, replaceId, keepBoth);
+      setDocuments(result.documents);
+      const doc = result.document;
+      const skipped = doc.unreadable_pages ? ` Pages without readable text: ${doc.unreadable_pages}.` : "";
+      setCoverage(`${doc.title}: indexed ${doc.chunk_count} of ${doc.extracted_chunks} chunks.${skipped}`);
+      setPending(null);
+    } catch (err) {
+      setDocumentsError(String(err));
+    } finally {
+      setDocumentsBusy(false);
     }
   };
 
@@ -69,6 +93,7 @@ export function useDocumentsController(open: boolean) {
     documentsBusy,
     documentsError,
     documentFileRef,
+    pending, coverage, onPreviewDocument, onCancelPreview: () => setPending(null),
     onUploadDocument,
     onDeleteDocument,
   };

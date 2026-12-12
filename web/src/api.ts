@@ -961,10 +961,22 @@ export const api = {
   },
   listDocuments: () =>
     jsonFetch<{ documents: RagDocument[] }>("/api/documents"),
-  uploadDocument: async (file: File): Promise<UploadDocumentResponse> => {
+  previewDocument: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return jsonFetch<UploadDocumentResponse>("/api/documents/upload", {
+    return jsonFetch<{
+      title: string; first_chunk: string; extracted_chunks: number;
+      unreadable_pages: number; documents: RagDocument[];
+    }>("/api/documents/preview", { method: "POST", body: form });
+  },
+  uploadDocument: async (
+    file: File, replaceId?: string, keepBoth = true,
+  ): Promise<UploadDocumentResponse> => {
+    const form = new FormData();
+    form.append("file", file);
+    const query = new URLSearchParams({ keep_both: String(keepBoth) });
+    if (replaceId) query.set("replace_id", replaceId);
+    return jsonFetch<UploadDocumentResponse>(`/api/documents/upload?${query}`, {
       method: "POST",
       body: form,
     });

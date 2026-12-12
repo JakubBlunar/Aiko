@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 
@@ -92,6 +93,94 @@ class IngestHappyPathTests(_IngestBase):
         self.ingestor.ingest(filename="doc.txt", data=body_v1)
         listing = self.ingestor.list_documents()
         self.assertEqual(len(listing), 2)
+
+    def test_preview_and_selected_replacement(self) -> None:
+        def add(text, **kwargs):
+            return self.ingestor.ingest(filename="Notes.txt", data=text, **kwargs).document_id
+
+        chosen = add(b"obsolete")
+        sibling = add(b"keep this edition")
+        before = self.embedder.calls
+        preview = self.ingestor.preview(filename="Notes.md", data=b"new edition")
+        self.assertEqual(preview["first_chunk"], "new edition")
+        self.assertEqual(self.embedder.calls, before)
+        root = self.tmp / "documents"
+        self.assertEqual({p.name for p in root.iterdir()}, {chosen, sibling})
+        with self.assertRaisesRegex(ValueError, "already indexed"):
+            add(b"new edition", keep_both=False)
+        new = add(b"new edition", replace_id=chosen)
+        self.assertEqual({p.name for p in root.iterdir()}, {new, sibling})
+        rows = self.store._documents.to_arrow().to_pylist()
+        self.assertEqual({r["content"] for r in rows}, {"new edition", "keep this edition"})
+        with self.assertRaisesRegex(ValueError, "no longer available"):
+            add(b"stale choice", replace_id=chosen)
+
+    def test_partial_index_and_failed_replacement_preserve_earlier_copy(self) -> None:
+        original = self.ingestor.ingest(filename="notes.txt", data=b"original")
+        root = self.tmp / "documents"
+        vec = self.embedder.embed("example")
+        data = b"x" * 1700
+        with patch.object(self.embedder, "embed", side_effect=[vec, RuntimeError()]):
+            partial = self.ingestor.ingest(filename="partial.txt", data=data)
+        self.assertEqual((partial.chunk_count, partial.extracted_chunks), (1, 2))
+        self.assertEqual(partial.bytes_indexed, 1000)
+        with patch.object(self.embedder, "embed", side_effect=[vec, RuntimeError()]):
+            with self.assertRaisesRegex(ValueError, "Incomplete coverage"):
+                self.ingestor.ingest(
+                    filename="notes.txt", data=data, replace_id=original.document_id,
+                )
+        with patch.object(self.store, "store_document", side_effect=RuntimeError("index failed")):
+            with self.assertRaisesRegex(RuntimeError, "index failed"):
+                self.ingestor.ingest(
+                    filename="notes.txt", data=b"new", replace_id=original.document_id,
+                )
+        self.assertEqual(
+            {p.name for p in root.iterdir()}, {original.document_id, partial.document_id},
+        )
+        self.assertEqual((root / original.document_id / "notes.txt").read_bytes(), b"original")
+        self.assertTrue(self.store.has_document(original.document_id))
+
+    def test_document_upload_routes(self) -> None:
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+
+        from app.web.rest.tasks_files_routes import register
+
+        app = FastAPI()
+        session = MagicMock(document_ingestor=self.ingestor)
+        register(app, session, MagicMock(), MagicMock(), MagicMock())
+        with TestClient(app) as client:
+            files = {"file": ("sample.md", b"sample passage", "text/markdown")}
+            preview = client.post("/api/documents/preview", files=files)
+            self.assertEqual(preview.json()["first_chunk"], "sample passage")
+            self.assertEqual(self.embedder.calls, 0)
+            first = client.post("/api/documents/upload?keep_both=false", files=files)
+            doc = first.json()["document"]
+            self.assertEqual(doc["chunk_count"], doc["extracted_chunks"])
+            self.assertEqual(client.post(
+                "/api/documents/upload?keep_both=false", files=files,
+            ).status_code, 400)
+            second = client.post("/api/documents/upload", params={"replace_id": doc["document_id"]},
+                                 files=files).json()["documents"]
+            self.assertEqual(len(second), 1)
+            self.assertTrue(second[0]["created_at"])
+            self.assertNotEqual(second[0]["document_id"], doc["document_id"])
+            self.assertEqual(client.delete("/api/documents/" + doc["document_id"]).status_code, 404)
+            self.assertEqual(client.delete(
+                "/api/documents/" + second[0]["document_id"],
+            ).json()["documents"], [])
+
+    def test_startup_recovers_interrupted_source_changes(self) -> None:
+        result = self.ingestor.ingest(filename="Notes.txt", data=b"original")
+        root = self.tmp / "documents"
+        old = root / result.document_id
+        old.rename(root / (".retired-" + old.name))
+        pending = root / "doc_0123456789_01234567"
+        pending.mkdir()
+        (root / (".writing-" + pending.name)).touch()
+        DocumentIngestor(self.store, self.embedder, storage_root=root)
+        self.assertEqual(list(root.iterdir()), [old])
+        self.assertEqual((old / "Notes.txt").read_bytes(), b"original")
 
     def test_delete_removes_listing(self) -> None:
         body = b"a small text\n\nfor cleanup tests"

@@ -935,6 +935,8 @@ export interface UploadDocumentResponse {
     title: string;
     chunk_count: number;
     bytes_indexed: number;
+    extracted_chunks: number;
+    unreadable_pages: number;
   };
   documents: RagDocument[];
 }

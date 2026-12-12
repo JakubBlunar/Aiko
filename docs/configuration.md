@@ -1953,3 +1953,15 @@ Some runtime state belongs in `user.json` because it's hyper-local and never app
 4. Add a row to the right section of this file using the format `` - `key` *(type, default)* — what it does. Higher → effect. Lower → effect. ``
 5. If it's a user-facing knob (i.e. someone might actually want to tune it without reading the source), add a row to the **Cheatsheet** at the top.
 6. Grep this file for the new field name to confirm it's there — the rule's validation step. If it's missing, the change is incomplete.
+
+## Documents in Settings → Knowledge
+
+Choose a Markdown, text or PDF file (up to 16 MB) to preview its first chunk.
+Indexing starts when you confirm. If another document has the same title, choose
+the copy by its indexed date and ID, or select **Keep both**. Replacement retires
+the selected source file and its searchable chunks together. If the replacement
+cannot be fully indexed, the previous copy stays available.
+
+The upload result shows how many extracted chunks entered the index and how many
+PDF pages had no readable text. Each document lists its indexed date and stored
+chunk count. Removing it asks for confirmation before deleting its file and chunks.

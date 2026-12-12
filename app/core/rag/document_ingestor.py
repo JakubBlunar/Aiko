@@ -22,6 +22,7 @@ import re
 import shutil
 import threading
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterable
@@ -42,7 +43,6 @@ SUPPORTED_EXTENSIONS = {".md", ".markdown", ".txt", ".pdf"}
 # higher chance an irrelevant paragraph isn't surfaced).
 _CHUNK_SIZE = 1000
 _CHUNK_OVERLAP = 120
-_MAX_CHUNK_BYTES = 256 * 1024  # safety: refuse absurd single-paragraph blocks
 
 
 @dataclass(slots=True)
@@ -51,6 +51,8 @@ class IngestResult:
     title: str
     chunk_count: int
     bytes_indexed: int
+    extracted_chunks: int
+    unreadable_pages: int
 
 
 class DocumentIngestor:
@@ -65,11 +67,24 @@ class DocumentIngestor:
         self._embedder = embedder
         self._storage = Path(storage_root)
         self._storage.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        for marker in self._storage.glob(".writing-doc_*"):
+            document_id = marker.name.removeprefix(".writing-")
+            source = self._storage / document_id
+            if source.is_dir() and not self._rag.has_document(document_id):
+                shutil.rmtree(source)
+            marker.unlink()
+        # A stopped process may leave a source parked during a vector transaction.
+        for backup in self._storage.glob(".retired-doc_*"):
+            document_id = backup.name.removeprefix(".retired-")
+            if self._rag.has_document(document_id):
+                backup.rename(self._storage / document_id)
+            else:
+                shutil.rmtree(backup)
 
     # ── public API ───────────────────────────────────────────────────────
 
-    def ingest(self, *, filename: str, data: bytes) -> IngestResult:
+    def _prepare(self, filename: str, data: bytes) -> tuple[str, list[str], int]:
         if not filename:
             raise ValueError("filename is required")
         suffix = Path(filename).suffix.lower()
@@ -81,78 +96,98 @@ class DocumentIngestor:
         if not data:
             raise ValueError("file is empty")
 
-        doc_id = _generate_document_id(filename, data)
         title = Path(filename).stem.strip() or "untitled"
-
-        # Persist the source file so we can re-ingest later if needed.
-        with self._lock:
-            doc_dir = self._storage / doc_id
-            doc_dir.mkdir(parents=True, exist_ok=True)
-            (doc_dir / Path(filename).name).write_bytes(data)
-
-        text = _extract_text(suffix, data, filename)
-        if not text.strip():
-            raise ValueError("extracted no readable text from file")
-
+        text, unreadable = _extract_text(suffix, data, filename)
         chunks = list(_chunk_text(text))
         if not chunks:
-            raise ValueError("file produced zero chunks (text too short?)")
+            raise ValueError("extracted no readable text from file")
+        return title, chunks, unreadable
 
-        # Fresh upload of the same doc_id replaces any previous chunks.
-        try:
-            self._rag.delete_document(doc_id)
-        except Exception:
-            log.debug("rag delete_document failed for %s", doc_id, exc_info=True)
+    def preview(self, *, filename: str, data: bytes) -> dict:
+        title, chunks, unreadable = self._prepare(filename, data)
+        return {
+            "title": title, "first_chunk": chunks[0], "extracted_chunks": len(chunks),
+            "unreadable_pages": unreadable, "documents": self.list_documents(),
+        }
 
+    def ingest(
+        self, *, filename: str, data: bytes, replace_id: str | None = None,
+        keep_both: bool = True,
+    ) -> IngestResult:
+        title, chunks, unreadable = self._prepare(filename, data)
+        doc_id = _generate_document_id(filename, data)
+        embedded = []
+        stored_bytes = 0
         for idx, chunk in enumerate(chunks):
             try:
-                vec = self._embedder.embed(chunk)
+                vector = self._embedder.embed(chunk)
             except Exception:
-                log.warning(
-                    "embedder failed on chunk %d of %s; skipping", idx, filename,
-                    exc_info=True,
-                )
+                log.warning("embedder failed for %s/%d", doc_id, idx, exc_info=True)
                 continue
+            embedded.append((idx, chunk, vector))
+            stored_bytes += len(chunk.encode("utf-8"))
+        if not embedded:
+            raise ValueError(f"No chunks could be indexed (0 of {len(chunks)}).")
+        if replace_id and (len(embedded) != len(chunks) or unreadable):
+            raise ValueError("Incomplete coverage. The original document is still indexed.")
+
+        with self._lock:
+            matches = {
+                doc["document_id"] for doc in self.list_documents()
+                if str(doc["title"]).casefold() == title.casefold()
+            }
+            if replace_id and replace_id not in matches:
+                raise ValueError("The selected document is no longer available for replacement.")
+            if matches and not replace_id and not keep_both:
+                raise ValueError("That title is already indexed. Preview again to choose a copy.")
+            doc_dir = self._storage / doc_id
+            marker = self._storage / (".writing-" + doc_id)
+            marker.touch(exist_ok=False)
             try:
-                self._rag.add_document_chunk(
-                    document_id=doc_id,
-                    title=title,
-                    chunk_index=idx,
-                    content=chunk,
-                    embedding=vec,
-                )
+                doc_dir.mkdir()
+                (doc_dir / Path(filename).name).write_bytes(data)
+                with self._retire_source(replace_id):
+                    self._rag.store_document(doc_id, title, embedded, replace_id=replace_id)
             except Exception:
-                log.warning(
-                    "rag add_document_chunk failed for %s/%d", doc_id, idx,
-                    exc_info=True,
-                )
-        log.info("ingested document %s (%d chunks)", doc_id, len(chunks))
-        return IngestResult(
-            document_id=doc_id,
-            title=title,
-            chunk_count=len(chunks),
-            bytes_indexed=sum(len(c.encode("utf-8")) for c in chunks),
-        )
+                if doc_dir.exists():
+                    shutil.rmtree(doc_dir)
+                raise
+            finally:
+                marker.unlink(missing_ok=True)
+        return IngestResult(doc_id, title, len(embedded), stored_bytes, len(chunks), unreadable)
+
+    @contextmanager
+    def _retire_source(self, document_id: str | None):
+        source = self._storage / document_id if document_id else None
+        if source is None or not source.exists():
+            yield
+            return
+        backup = source.with_name(".retired-" + source.name)
+        source.rename(backup)
+        try:
+            yield
+        except Exception:
+            backup.rename(source)
+            raise
+        # The index has committed. A locked retired file can be cleaned at restart.
+        try:
+            shutil.rmtree(backup)
+        except OSError:
+            log.warning("Deferred cleanup of %s", backup, exc_info=True)
 
     def list_documents(self) -> list[dict[str, object]]:
-        return self._rag.list_documents()
+        with self._lock:
+            return self._rag.list_documents()
 
     def delete_document(self, document_id: str) -> bool:
-        if not document_id:
-            return False
-        try:
-            self._rag.delete_document(document_id)
-        except Exception:
-            log.debug("rag delete_document failed", exc_info=True)
         with self._lock:
-            doc_dir = self._storage / document_id
-            if doc_dir.exists():
-                try:
-                    shutil.rmtree(doc_dir)
-                except Exception:
-                    log.debug("doc dir cleanup failed for %s", doc_dir, exc_info=True)
-                    return False
-        return True
+            if not re.fullmatch(r"doc_[0-9a-f]{10}_[0-9a-f]{8}", document_id):
+                return False
+            if not self._rag.has_document(document_id):
+                return False
+            with self._retire_source(document_id):
+                self._rag.delete_document(document_id)
+            return True
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────
@@ -173,12 +208,12 @@ def _generate_document_id(filename: str, data: bytes) -> str:
     return f"doc_{short}_{uuid.uuid4().hex[:8]}"
 
 
-def _extract_text(suffix: str, data: bytes, filename: str) -> str:
+def _extract_text(suffix: str, data: bytes, filename: str) -> tuple[str, int]:
     if suffix in (".md", ".markdown", ".txt"):
-        return _decode_text(data)
+        return _decode_text(data), 0
     if suffix == ".pdf":
         return _extract_pdf_text(data, filename)
-    return ""
+    return "", 0
 
 
 def _decode_text(data: bytes) -> str:
@@ -190,7 +225,7 @@ def _decode_text(data: bytes) -> str:
     return data.decode("utf-8", errors="replace")
 
 
-def _extract_pdf_text(data: bytes, filename: str) -> str:
+def _extract_pdf_text(data: bytes, filename: str) -> tuple[str, int]:
     try:
         from io import BytesIO
 
@@ -209,9 +244,9 @@ def _extract_pdf_text(data: bytes, filename: str) -> str:
             text = page.extract_text() or ""
         except Exception:
             text = ""
-        if text:
+        if text.strip():
             parts.append(text)
-    return "\n\n".join(parts)
+    return "\n\n".join(parts), len(reader.pages) - len(parts)
 
 
 def _chunk_text(text: str) -> Iterable[str]:
@@ -228,10 +263,6 @@ def _chunk_text(text: str) -> Iterable[str]:
     chunks: list[str] = []
     buffer = ""
     for para in paragraphs:
-        if len(para.encode("utf-8")) > _MAX_CHUNK_BYTES:
-            # Refuse pathological input rather than blowing up the embedder.
-            log.warning("skipping chunk: paragraph exceeds %d bytes", _MAX_CHUNK_BYTES)
-            continue
         candidate = (buffer + "\n\n" + para).strip() if buffer else para
         if len(candidate) <= _CHUNK_SIZE:
             buffer = candidate

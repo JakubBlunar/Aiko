@@ -146,14 +146,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
   const liveActiveTitle = useAssistantStore((s) => s.liveActiveTitle);
 
   // ── Knowledge tab (RAG documents) ─────────────────────────────────
-  const {
-    documents,
-    documentsBusy,
-    documentsError,
-    documentFileRef,
-    onUploadDocument,
-    onDeleteDocument,
-  } = useDocumentsController(open);
+  const documentController = useDocumentsController(open);
 
   // ── World tab ─────────────────────────────────────────────────────
   const {
@@ -495,12 +488,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
 
               {activeTab === "knowledge" ? (
                 <KnowledgeTab
-                  documents={documents}
-                  documentsError={documentsError}
-                  documentsBusy={documentsBusy}
-                  documentFileRef={documentFileRef}
-                  onUploadDocument={(f) => void onUploadDocument(f)}
-                  onDeleteDocument={(id) => void onDeleteDocument(id)}
+                  {...documentController}
                   onGoToMemory={() => setActiveTab("memory")}
                 />
               ) : null}
