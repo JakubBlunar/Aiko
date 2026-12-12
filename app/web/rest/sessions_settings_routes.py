@@ -206,6 +206,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     def get_settings() -> JSONResponse:
         s = session.settings
         return JSONResponse({
+            "memory": {"enabled": bool(getattr(getattr(s, "memory", None), "enabled", True))},
             "chat": {
                 "model": session.effective_chat_model,
                 "context_window": session.context_window_size,
@@ -447,6 +448,11 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
     @app.patch("/api/settings")
     async def patch_settings(payload: dict[str, Any]) -> JSONResponse:
         # Accepts a partial settings doc and applies only the keys present.
+        if "memory" in payload:
+            memory = payload["memory"]
+            if not isinstance(memory, dict) or type(memory.get("enabled")) is not bool:
+                raise HTTPException(400, "memory.enabled must be a boolean")
+            session.set_memory_enabled(memory["enabled"])
         chat = payload.get("chat") or {}
         if "model" in chat:
             session.set_chat_model(str(chat["model"]))

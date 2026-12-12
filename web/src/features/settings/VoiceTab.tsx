@@ -171,7 +171,7 @@ export function VoiceTab({
           Microphone
         </label>
         <select
-          value={inputDeviceId}
+          data-setting="input-device" value={inputDeviceId}
           onChange={async (e) => {
             const id = e.target.value;
             setInputDeviceId(id);
@@ -191,7 +191,7 @@ export function VoiceTab({
           Output
         </label>
         <select
-          value={outputDeviceId}
+          data-setting="output-device" value={outputDeviceId}
           onChange={async (e) => {
             const id = e.target.value;
             setOutputDeviceId(id);

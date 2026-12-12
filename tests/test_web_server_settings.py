@@ -106,6 +106,7 @@ class _AudioBlock:
 
 @dataclass
 class _MemoryBlock:
+    enabled: bool = True
     world_notice_interval_seconds: int = 300
     world_notice_cooldown_seconds: int = 3600
     world_notice_ttl_seconds: int = 1800
@@ -475,6 +476,17 @@ class CompanionSettingsTests(unittest.TestCase):
 
 
 class PatchSettingsTests(unittest.TestCase):
+    def test_enable_memory_persists_and_rejects_malformed_switch(self):
+        client, _, settings = _build_client()
+        settings.memory.enabled = False
+        with patch("app.core.session.web_facade_mixin.persist_user_overrides") as persist:
+            self.assertFalse(client.get("/api/settings").json()["memory"]["enabled"])
+            self.assertEqual(client.patch("/api/settings", json={
+                "memory": {"enabled": "false"}}).status_code, 400)
+            result = client.patch("/api/settings", json={"memory": {"enabled": True}})
+            self.assertTrue(result.json()["memory"]["enabled"])
+            persist.assert_called_once_with({"memory": {"enabled": True}})
+
     def test_patch_typed_proactive(self) -> None:
         client, session, settings = _build_client()
         response = client.patch(

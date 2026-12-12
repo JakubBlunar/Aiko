@@ -24,6 +24,8 @@ announcement needs only that sentence. A reported action can keep its context,
 including what “that” referred to. This keeps who participated, and when,
 at the level of detail the speaker supplied.
 
+When long-term memory is off, both Settings → Memory and Diary offer Turn memory on. The switch saves the local preference. Restart Aiko to start extraction and embedding with the new setting. Find a setting in the drawer can jump to a memory subsection, a settings area, or a named control such as the search provider or microphone input.
+
 ## Topic evidence profiles
 
 `topic_evidence_profile` is a bounded read model over current eligible topic members.

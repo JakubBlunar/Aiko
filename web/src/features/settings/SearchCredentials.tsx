@@ -21,7 +21,7 @@ export function SearchCredentials({ search, onSaved, onProvider }: {
     finally { setBusy(false); }
   }
   return <div className="ml-4 space-y-2 text-xs">
-    <label>Search provider <select value={search.provider} disabled={busy}
+    <label>Search provider <select data-setting="search-provider" value={search.provider} disabled={busy}
       onChange={(e) => void onProvider(e.target.value)}>
       <option value="duckduckgo">DuckDuckGo</option><option value="langsearch">LangSearch</option>
     </select></label>
@@ -29,7 +29,7 @@ export function SearchCredentials({ search, onSaved, onProvider }: {
       : lang ? "No LangSearch key. Searches use DuckDuckGo through DDGS."
       : "Search uses DuckDuckGo through DDGS."}</p>
     <label className="block">LangSearch API key
-      <input type="password" autoComplete="new-password" value={key} disabled={busy}
+      <input data-setting="search-key" type="password" autoComplete="new-password" value={key} disabled={busy}
         className="ml-2 rounded bg-black/40 px-2 py-1" onChange={(e) => setKey(e.target.value)} />
     </label>
     <p>{search.environment_key ? "Key supplied by the environment." : search.has_api_key ? "Key set." : "No key set."}</p>

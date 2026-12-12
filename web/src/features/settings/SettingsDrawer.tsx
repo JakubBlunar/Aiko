@@ -8,6 +8,7 @@ import type {
   AvatarSettingsKnobs,
   MetricsResponse,
 } from "@/types";
+import { SettingsSearch } from "./SettingsSearch";
 import { SettingsNavigation, type SettingsTabId } from "./SettingsNavigation";
 import { SettingsNavigationProvider, SettingsSections, useSettingsScrollRoot } from "./SettingsSections";
 import { useAssistantStore } from "@/store";
@@ -430,7 +431,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
           <div>
             <h2 className="text-base font-semibold text-ink-100">Settings</h2>
             <p className="text-xs text-ink-100/50">
-              Changes apply instantly and persist via the backend.
+              Settings are saved on this device. Some changes take effect after restart.
             </p>
           </div>
           <button
@@ -442,6 +443,7 @@ function SettingsDrawerContent({ open, onClose }: SettingsDrawerProps) {
           </button>
         </header>
 
+        <SettingsSearch onSelect={setActiveTab} />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <SettingsNavigation active={activeTab} onSelect={setActiveTab} />
           <div ref={scrollRoot} className="min-w-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 text-sm">

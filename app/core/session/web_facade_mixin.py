@@ -149,6 +149,11 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
                 "missing_chat_model": missing, "retrieval": retrieval, "brain": brain,
                 "last_turn_error": last_error, "timed_out_turn_pending": waiting}
 
+    def set_memory_enabled(self, enabled: bool) -> None:
+        # Store, extraction workers and embedding index are constructed at startup.
+        persist_user_overrides({"memory": {"enabled": enabled}})
+        self._settings.memory.enabled = enabled
+
     def set_background_work_enabled(self, enabled: bool) -> None:
         # The task queue, worker handles and WebSocket subscription are built at startup.
         persist_user_overrides({"agent": {"tasks_enabled": enabled}})

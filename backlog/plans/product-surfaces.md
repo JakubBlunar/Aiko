@@ -368,7 +368,7 @@ prose editing off; the journal's authorship stays hers.
 
 ## UX13. Find a setting, and turn memory back on from the screen that says it is off
 
-**Status: Open.**
+**Closed December 12, 2026.** Find a setting opens the matching area and focuses the control. Memory and Diary save memory enablement and explain the restart for extraction and embedding. Checked both recovery paths in desktop and mobile Chromium layouts.
 
 **What exists.** The drawer has twelve sections and remembers subtabs. Memory
 alone has fourteen. There is no search inside the drawer. When

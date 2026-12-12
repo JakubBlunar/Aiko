@@ -1,3 +1,6 @@
+import { MEMORY_SUB_TABS, type MemorySubTab } from "./memorySections";
+import { useSettingsNavigation } from "./SettingsSections";
+import { MemoryRecovery } from "./MemoryRecovery";
 import { useMemo, useState } from "react";
 import type { Memory, MemoryOrder, MemoryTier } from "../../types";
 import { MEMORY_KINDS, MEMORY_TIERS } from "../../types";
@@ -44,39 +47,6 @@ const CONFIDENCE_BANDS: ReadonlyArray<{ id: ConfidenceBand; label: string }> = [
 // of scrolling to reach Beliefs / Topics / Goals at the bottom. We split
 // it into sub-tabs: the main memory list plus one tab per panel. The
 // FactChecker status footer stays persistent below all sub-tabs.
-type MemorySubTab =
-  | "memories"
-  | "knowledge"
-  | "gaps"
-  | "conflicts"
-  | "beliefs"
-  | "cues"
-  | "topics"
-  | "concepts"
-  | "hypotheses"
-  | "discoveries"
-  | "evolution"
-  | "story"
-  | "goals"
-  | "agenda";
-
-const MEMORY_SUB_TABS: ReadonlyArray<{ id: MemorySubTab; label: string }> = [
-  { id: "memories", label: "Memories" },
-  { id: "knowledge", label: "Knowledge" },
-  { id: "gaps", label: "Knowledge gaps" },
-  { id: "conflicts", label: "Conflicts" },
-  { id: "beliefs", label: "Beliefs" },
-  { id: "cues", label: "Cues" },
-  { id: "topics", label: "Topics" },
-  { id: "concepts", label: "Concepts" },
-  { id: "hypotheses", label: "Hypotheses" },
-  { id: "discoveries", label: "Discoveries" },
-  { id: "evolution", label: "Evolution" },
-  { id: "story", label: "Story" },
-  { id: "goals", label: "Goals" },
-  { id: "agenda", label: "Agenda" },
-];
-
 function memoryIsConflicted(memory: Memory): boolean {
   const flags = (memory.metadata as { flags?: { conflict?: unknown } } | undefined)?.flags;
   return Boolean(flags?.conflict);
@@ -226,7 +196,13 @@ export function MemoryTab({
   // filter so we don't need backend query support for it; per-tier
   // totals stay accurate because the API call is unchanged.
   const [confidenceBand, setConfidenceBand] = useState<ConfidenceBand>("all");
-  const [subTab, setSubTab] = useState<MemorySubTab>("memories");
+  const navigation = useSettingsNavigation();
+  const [localTab, setLocalTab] = useState<MemorySubTab>("memories");
+  const subTab = navigation?.selected.Memory ?? localTab;
+  const setSubTab = (id: MemorySubTab) => {
+    setLocalTab(id);
+    navigation?.select("Memory", id);
+  };
   const visibleItems = useMemo(
     () => view.items.filter((m) => memoryMatchesConfidenceBand(m, confidenceBand)),
     [view.items, confidenceBand],
@@ -234,9 +210,7 @@ export function MemoryTab({
   if (!enabled) {
     return (
       <Section title="Memory">
-        <p className="rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 text-xs text-ink-100/50">
-          Long-term memory is disabled in config (memory.enabled).
-        </p>
+        <MemoryRecovery />
       </Section>
     );
   }
@@ -253,7 +227,7 @@ export function MemoryTab({
             <button
               key={t.id}
               type="button"
-              onClick={() => setSubTab(t.id)}
+              data-setting={`Memory-${t.id}`} onClick={() => setSubTab(t.id)}
               aria-pressed={isActive}
               className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                 isActive

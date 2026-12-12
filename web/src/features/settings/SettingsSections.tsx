@@ -21,6 +21,8 @@ export function SettingsNavigationProvider({ children }: { children: ReactNode }
   }}>{children}</Navigation.Provider>;
 }
 
+export function useSettingsNavigation() { return useContext(Navigation); }
+
 export function useSettingsScrollRoot() {
   return useContext(Navigation)?.scrollRoot;
 }
@@ -50,7 +52,7 @@ export function SettingsSections({ area, sections }: {
     <div className="sticky -top-5 z-10 -mx-5 -mt-5 border-b border-white/10 bg-[#0f0a1f]/95 px-5 py-3 backdrop-blur">
       <div role="tablist" aria-label={`${area} sections`} className="flex flex-wrap gap-1">
         {sections.map((section, index) => <button key={section.id} type="button" role="tab"
-          id={`${uid}-${section.id}-tab`} aria-controls={`${uid}-${section.id}-panel`}
+          data-setting={`${area}-${section.id}`} id={`${uid}-${section.id}-tab`} aria-controls={`${uid}-${section.id}-panel`}
           aria-selected={selected === section.id} tabIndex={selected === section.id ? 0 : -1}
           ref={(element) => { buttons.current[index] = element; }} onClick={() => select(section.id)}
           onKeyDown={(event) => {

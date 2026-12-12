@@ -451,6 +451,7 @@ export interface ReminderHistoryEntry extends Reminder {
 }
 
 export interface AssistantSettings {
+  memory?: { enabled: boolean };
   search?: {
     provider: string;
     has_api_key?: boolean;

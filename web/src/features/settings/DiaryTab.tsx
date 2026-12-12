@@ -1,3 +1,4 @@
+import { MemoryRecovery } from "./MemoryRecovery";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../api";
 import type { Memory } from "../../types";
@@ -177,10 +178,7 @@ export function DiaryTab() {
   if (!enabled) {
     return (
       <Section title="Diary">
-        <p className="rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 text-xs text-ink-100/50">
-          Long-term memory is disabled in config (memory.enabled), so there's
-          no diary to read yet.
-        </p>
+        <MemoryRecovery />
       </Section>
     );
   }
