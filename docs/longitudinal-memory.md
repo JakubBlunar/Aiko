@@ -350,7 +350,8 @@ change. A clear conflict about entry to a permanently closed place can prompt
 a choice between the two conditions. If a meeting needs to happen inside an
 empty place whose entrance must stay shut, Aiko can ask how the characters
 get there. A route supplied by the speaker or characters already inside can
-let her write the scene directly.
+let her write the scene directly. When a later story wish blocks a route, or
+a vent carries sound alone, Aiko can leave the characters' entry unresolved.
 
 ## A milestone in an ordinary update
 

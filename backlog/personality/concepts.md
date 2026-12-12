@@ -2221,6 +2221,8 @@ she presents the new idea as a proposal.
 
 **12 December 2026, paired normal-turn replay.** Aiko initially invented an airlock and moved two couriers inside. Four versions now distinguish meeting outside, needing access to an empty vault, already being inside, and having a skylight route. Only the missing route prompted a question about entry. With the skylight she used that route, though she also asked an optional question about the mood. Replay with `python -m scripts.choice_chat_replay --dated-cases shared_creation_cases L75` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
 
+**12 December 2026, follow-up replay.** Four capsule scenes compared a working service tube, a welded tube, hearing voices through a vent, and a route closed after its introduction. With a usable tube the pilots entered and one steadied the other. Aiko asked how they should enter in the other three. This covers explicit access statements and closures. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases shared_creation_cases L75_MORE`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L76. Notice a milestone hidden in an ordinary update
 
 **Pilot.** A first-person report can connect to a matching goal the user

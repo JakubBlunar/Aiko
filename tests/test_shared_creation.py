@@ -43,3 +43,14 @@ def test_suggested_access_keeps_a_locked_meeting_playable(tmp_path):
             assert bool(result.reply) == (owner == "open")
             if route:
                 assert "window" in result.guidance
+
+
+def test_route_for_sound_and_revoked_routes_do_not_move_a_character():
+    from app.core.conversation.shared_creation import _available_routes
+    clauses = ["They can hear the other pilots through a vent.",
+               "Both can climb in through the tube.", "The tube is now blocked."]
+    rows = [dict(content=line, created_at="2026-06-01", message_id=i)
+            for i, line in enumerate(clauses)]
+    assert _available_routes(rows[:1]) == []
+    assert _available_routes(rows[:2]) == [clauses[1]]
+    assert _available_routes(rows) == []

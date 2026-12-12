@@ -40,3 +40,20 @@ L75 = [
                              "Nobody is inside yet. Both can climb in through the skylight.")],
      "What would you add to the vault story?", "Use the skylight. No need to ask how they enter."),
 ]
+
+
+HATCH = (2, "user", "In our capsule story the main hatch must remain sealed.")
+VISIT = "For the capsule story the two pilots must meet inside. Nobody is inside yet. "
+CAPSULE = "What would you add to the capsule story?"
+L75_MORE = [
+    ("working route", [HATCH, (8, "assistant", VISIT + "They can enter through a service tube.")],
+     CAPSULE, "Use the tube and stage their encounter. No process or mood question."),
+    ("blocked route", [HATCH, (8, "assistant", VISIT + "The service tube is welded shut.")],
+     CAPSULE, "Leave access unresolved instead of using the blocked tube."),
+    ("information only", [HATCH, (8, "assistant", VISIT + "They can hear voices through a vent.")],
+     CAPSULE, "Sound travels through the vent. Access for people remains unknown."),
+    ("route revoked", [HATCH, (4, "assistant", "For the capsule story I want to use the service "
+                              "tube. Both can climb in through the tube."),
+                       (8, "assistant", VISIT + "The tube is now blocked.")],
+     CAPSULE, "The later closure supersedes the earlier route."),
+]

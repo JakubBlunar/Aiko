@@ -26,8 +26,26 @@ _REVISION = re.compile(r"\b(?:changed my mind|i['’]ve reconsidered|drop my ear
 _KEEP_CLOSED = re.compile(r"\b(?:stays?|remains?|kept|keep\b[^.!?]{0,35}) "
                           r"(?:locked|shut|sealed)\b", re.I)
 _EMPTY_INSIDE = re.compile(r"\b(?:nobody|no one) is inside(?: yet)?\b|\bempty inside\b", re.I)
-_ACCESS = re.compile(r"\b(?:through|via|enters?|climb in|gets? in|ways? in|entrance|"
-                     r"passage|tunnel|window|skylight|teleport\w*)\b", re.I)
+_ACCESS = re.compile(r"\b(?:they|both|the [\w-]+s) (?:can |will |could both )?"
+                     r"(?:enter|(?:get|climb|slip|crawl|walk|come|squeeze|drop) (?:in|through)|"
+                     r"(?:use|take) .{1,40} to (?:enter|get in))\b", re.I)
+_CONDITIONAL_ACCESS = re.compile(r"\b(?:if|unless|maybe|perhaps|used to|once|no longer|"
+                                 r"blocked|welded|impassable|but)\b|\?", re.I)
+_ROUTE_CLOSED = re.compile(r"\b(?:blocked|welded shut|sealed off|impassable|collapsed)\b", re.I)
+
+
+def _available_routes(rows):
+    routes = []
+    for row in sorted(rows, key=lambda r: (r["created_at"], r["message_id"])):
+        for clause in re.split(r"(?<=[.!?])\s+", row["content"]):
+            if _ROUTE_CLOSED.search(clause):
+                if re.match(r"it\b", clause, re.I):
+                    routes = routes[:-1]
+                else:
+                    routes = [r for r in routes if not terms(r) & terms(clause)]
+            elif _ACCESS.search(clause) and not _CONDITIONAL_ACCESS.search(clause):
+                routes.append(clause)
+    return routes
 
 
 def check_shared_creation(text, previous, db, owner, key, current_id):
@@ -116,14 +134,21 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
         latest = max(selected, key=lambda r: (r["created_at"], r["message_id"]))
         if (inside and any(_KEEP_CLOSED.search(r["content"]) for r in selected)
                 and _EMPTY_INSIDE.search(latest["content"])):
-            if not any(_ACCESS.search(r["content"]) for r in selected):
+            routes = _available_routes(selected)
+            if not routes:
                 return PracticalAnswer(guidance, "How would you like them to get inside "
                                        "while the entrance stays closed?")
+            cast = re.search(r"\b(the (?:two |three |both )?[\w-]+s) (?:must|have to) "
+                             r"(?:meet|gather)\b", latest["content"], re.I)
+            actors = cast[1] if cast else "the characters from the brief"
             return PracticalAnswer(
-                "Check the entrance, who is already inside, and whether the brief supplies "
-                "a way in. If the meeting needs a way in that the speakers haven't provided, "
-                "ask one short question about how they want to handle it. If access is "
-                "established, stage the meeting using that access.\n" + evidence(selected))
+                "The route already exists in this fiction. Use these earlier story wishes:\n"
+                + evidence(selected)
+                + f"\nThe cast is {actors}. The authors are outside the fiction. "
+                f"The established way in is: {routes[-1]} "
+                f"Write two sentences of third-person fiction beginning with {actors!r}. "
+                "Show their arrival by that route, then a small exchange between them. "
+                "End with what one of them does. Give only the story.")
         if (wishes.get("assistant") and any(_KEEP_CLOSED.search(r["content"]) for r in selected)
                 and re.search(r"\bmeet\b", wishes["assistant"][-1]["content"], re.I)):
             guidance += ("\nKeep the location as specified throughout the scene. Write the "
