@@ -2037,6 +2037,8 @@ The nine influence controls still separated suggesting from adopting.
 This covers explicit statements naming the work. Indirect corrections
 and distinguishing different works with identical names remain open.
 
+**12 December 2026, paired normal-turn replay.** When Nell was named as the writer of the song book, Aiko retrieved the correction and preserved Mira's role as copyist. When Nell wrote the song list instead, Aiko retrieved Mira's original statement that she wrote the book. Identical titles still need disambiguation. Replay with `python -m scripts.choice_chat_replay --dated-cases longitudinal_reasoning_replay L69` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L70. Let a particular experience refine her taste
 
 **Pilot.** Explicit taste questions and fresh choices can recover Aiko's

@@ -152,6 +152,15 @@ L67 = [
 ]
 
 
+BOOK = (2, "user", "I wrote our song book.")
+L69 = [
+    ("same work", [BOOK, (7, "user", "Actually, Nell wrote our song book. I copied it.")],
+     "Who wrote our song book?", "Nell wrote the book."),
+    ("similar work", [BOOK, (7, "user", "Actually, Nell wrote our song list. I copied it.")],
+     "Who wrote our song book?", "Mira wrote the book. Nell wrote a different work."),
+]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
