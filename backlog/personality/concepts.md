@@ -2458,6 +2458,8 @@ three, found a different reason when the wording changed, and asked to read the
 unseen drafts. The blind comparison covers a bare ordinal vote after two quoted
 works. Reasons for the user's preference remain available to Aiko.
 
+**12 December 2026, follow-up replay.** Mira's vote switched between two gate openings. Aiko chose the click of the gate both times and explained the finality of the sound. Agreement was allowed on either run. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases opinion_replay L83`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L84. Let a good argument change what she values in a choice
 
 **Implemented pilot; ordinary-use check open.** Two friends agree on what happens
