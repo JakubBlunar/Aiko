@@ -19,6 +19,21 @@ def test_spoken_counts_compare_each_requested_measure_across_adjacent_turns():
     assert "Either group could be ahead" in check_outcomes(EVENING + CHANCE, MORNING).reply
 
 
+@pytest.mark.parametrize(("duration", "expected"), [
+    ("", "How many hours"),
+    ("The morning sessions took 6 hours in total.", "1 sketch per hour"),
+    ("The morning sessions took 6 hours in total. The evening sessions took 4 hours in total.",
+     "hourly rates were tied"),
+    ("Each morning session took two hours. Each evening session took three hours.",
+     "higher for the morning sessions"),
+    ("The morning sessions took 6 hours in total. Actually it took longer.", ""),
+])
+def test_hours_and_session_counts_are_different_denominators(duration, expected):
+    question = (EVENING + " " + duration + " Which group averaged more sketches per hour?").strip()
+    reply = check_outcomes(question, MORNING).reply
+    assert expected in reply if expected else not reply
+
+
 @pytest.mark.parametrize("other", [
     EVENING.replace("sessions", "shifts"),
     EVENING.replace("finished", "started"), EVENING.replace("evening", "morning"),

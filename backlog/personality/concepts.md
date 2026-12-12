@@ -1550,6 +1550,13 @@ reply now gives the known result and asks for the missing count. All eight
 final cases used the checked answer at both seeds. Coverage is limited to
 explicit first-person counts and at most the preceding user turn.
 
+**12 December, time spent versus opportunities.** Six normal-turn cases in
+`--cognition L60` compare cards per shift, shifts with a finish, and cards per
+hour. At seeds 83 and 97 the checked replies used stated total hours or the
+stated duration of each shift. Eight cards in eight hours beat twelve in
+24 hours. One known duration yielded one rate and one question. Without
+hours, the shift labels alone did not establish a rate.
+
 ## L61. Hear why this part of the story mattered
 
 **Ordinary-chat pilot.** “I finally tried making Dad's soup myself. I really wanted him to

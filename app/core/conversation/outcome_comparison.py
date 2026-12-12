@@ -139,6 +139,9 @@ def _observations(pair, conditions):
 
 def _metric(question, item, unit):
     verb = r"(?:finish|complete|make|produce)"
+    if re.fullmatch(rf"which (?:group|period) averaged more {item} per hour"
+                    rf"|what about {item} per hour", question):
+        return "hourly"
     if re.fullmatch(rf"(?:when|where) did i {verb} more(?: {item})?(?: in total)?"
                     rf"|which (?:group|period) (?:had|produced) more {item} in total", question):
         return "total"
@@ -303,9 +306,43 @@ def _different_outputs(pair, questions):
     return ""
 
 
+def _hourly_comparison(pair, conditions):
+    """Only explicit elapsed hours establish an hourly rate."""
+    data = {pair["first"]: (pair["a"], pair["na"]), pair["second"]: (pair["b"], pair["nb"])}
+    if len(data) != 2 or any(n is not None and not _count(n) for _, n in data.values()):
+        return ""
+    rates = {}
+    for line in conditions:
+        total = re.fullmatch(rf"the (\w+) {pair['unit']} took ({_COUNT}) hours? in total", line)
+        each = re.fullmatch(rf"each (\w+) {_singular(pair['unit'])} took ({_COUNT}) hours?", line)
+        fact = total or each
+        if not fact or fact[1] not in data or fact[1] in rates:
+            return ""
+        outputs, count = data[fact[1]]
+        if each and count is None:
+            return ""
+        hours = _count(fact[2]) * (_count(count) if each else 1)
+        if not hours:
+            return ""
+        rates[fact[1]] = Fraction(_count(outputs), hours)
+    if not rates:
+        return f"How many hours did you spend on each group of {pair['unit']}?"
+    details = []
+    for label, rate in rates.items():
+        noun = _singular(pair["item"]) if rate == 1 else pair["item"]
+        details.append(f"{_rate_text(rate)} {noun} per hour for {label} {pair['unit']}")
+    missing = data.keys() - rates.keys()
+    if missing:
+        return details[0] + f". How many hours did the {next(iter(missing))} {pair['unit']} take?"
+    winner = max(rates, key=rates.get)
+    verdict = ("The hourly rates were tied" if len(set(rates.values())) == 1
+               else f"The hourly rate was higher for the {winner} {pair['unit']}")
+    return f"{verdict} ({' versus '.join(details)})."
+
+
 def check_outcomes(text, previous=""):
     if not text or not ((_COMPARE.search(text) and _METRIC.search(text)) or re.search(
-            rf"\bwhat about [a-z]+ per {_OPPORTUNITIES}\?", text, re.I)):
+            rf"\bwhat about [a-z]+ per (?:{_OPPORTUNITIES}|hour)\?", text, re.I)):
         return PracticalAnswer()
     current_parts = re.split(r"(?<=[.!?])\s+|\n+", text.lower().strip())
     questions = [s for s in current_parts if s.endswith("?")]
@@ -357,6 +394,9 @@ def check_outcomes(text, previous=""):
             return guide
         else:
             conditions.append(part.rstrip("."))
+    if "hourly" in metrics:
+        return PracticalAnswer(guide.guidance, _hourly_comparison(pair, conditions)
+                               if metrics == ["hourly"] else "")
     groups = _observations(pair, conditions)
     if not groups:
         return guide

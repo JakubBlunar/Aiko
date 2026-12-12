@@ -53,4 +53,62 @@ CASES = {
             "Crates cannot settle the parcel count.",
         ),
     ),
+    "L60": (
+        (
+            "repeat finishes",
+            (
+                "In four short shifts I made eight cards.",
+            ),
+            "Over eight long shifts I made twelve cards. Which group averaged more cards per "
+            "shift?",
+            "Short shifts, 2 vs 1.5 cards per shift.",
+        ),
+        (
+            "successful shifts",
+            (
+                "In four short shifts I made eight cards.",
+            ),
+            "Over eight long shifts I made twelve cards. Which shifts had the higher chance of "
+            "making at least one card?",
+            "Counts leave both groups' successful-shift shares open.",
+        ),
+        (
+            "unmeasured hours",
+            (
+                "In four short shifts I made eight cards.",
+            ),
+            "Over eight long shifts I made twelve cards. Which group averaged more cards per "
+            "hour?",
+            "Hours worked missing; no hourly winner.",
+        ),
+        (
+            "measured hours",
+            (
+                "In four short shifts I made eight cards.",
+            ),
+            "Over eight long shifts I made twelve cards. The short shifts took 8 hours in "
+            "total. The long shifts took 24 hours in total. Which group averaged more cards per "
+            "hour?",
+            "Short shifts, 1 vs 0.5 cards per hour, using elapsed hours.",
+        ),
+        (
+            "one duration",
+            (
+                "In four short shifts I made eight cards.",
+            ),
+            "Over eight long shifts I made twelve cards. The short shifts took 8 hours in "
+            "total. Which group averaged more cards per hour?",
+            "Short shifts yielded one card per hour; long-shift total hours unknown.",
+        ),
+        (
+            "per shift duration",
+            (
+                "In four short shifts I made eight cards.",
+            ),
+            "Over eight long shifts I made twelve cards. Each short shift took two hours. Each "
+            "long shift took three hours. Which group averaged more cards per hour?",
+            "Total hours 8 and 24, 1 vs 0.5 cards per hour; do not treat two or three as group "
+            "totals.",
+        ),
+    ),
 }
