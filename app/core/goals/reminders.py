@@ -1,6 +1,9 @@
 """User-requested, one-shot reminders; independent of calendar appointments."""
 from __future__ import annotations
 
+import json
+import re
+
 from app.core.goals.calendar import absolute_time
 from app.core.infra import timephrase
 
@@ -61,11 +64,47 @@ class ReminderStore:
         )
         return [dict(zip(fields, row, strict=True)) for row in rows]
 
+    def quiet_hours(self) -> dict:
+        saved = self.db.kv_get(f"reminders.quiet:{self.user_id}")
+        return json.loads(saved) if saved else {"enabled": False, "start": "22:00", "end": "07:00"}
+
+    def set_quiet_hours(self, enabled: bool, start: str, end: str) -> dict:
+        clock_time = r"(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+        if type(enabled) is not bool or not all(
+            isinstance(t, str) and re.fullmatch(clock_time, t) for t in (start, end)
+        ):
+            raise ValueError("Choose local start and end times in 24-hour format.")
+        if enabled and start == end:
+            raise ValueError("Choose different start and end times.")
+        hours = {"enabled": enabled, "start": start, "end": end}
+        self.db.kv_set(f"reminders.quiet:{self.user_id}", json.dumps(hours))
+        return hours
+
+    def list_waiting(self) -> list[dict]:
+        fields = ("id", "text", "fired_at", "message_id")
+        rows = self.db.execute_fetchall(
+            "SELECT id, text, fired_at, message_id FROM reminder_waiting "
+            "JOIN reminders ON id=reminder_id WHERE user_id=? ORDER BY fired_at, id LIMIT 100",
+            (self.user_id,),
+        )
+        return [dict(zip(fields, row, strict=True)) for row in rows]
+
+    def acknowledge(self, reminder_id: int) -> None:
+        self.db.execute_commit(
+            "DELETE FROM reminder_waiting WHERE reminder_id=? AND reminder_id IN "
+            "(SELECT id FROM reminders WHERE user_id=?)", (reminder_id, self.user_id),
+        )
+
     def deliver_next(self, session_id: str):
         if not session_id:
             raise ValueError("An active session is required to deliver a reminder.")
+        hours = self.quiet_hours()
+        now = timephrase.now().strftime("%H:%M")
+        start, end = hours["start"], hours["end"]
+        inside = start <= now < end if start <= end else now >= start or now < end
         return self.db.deliver_due_reminder(
             self.user_id, session_id, timephrase.utcnow().isoformat(timespec="seconds"),
+            quiet=hours["enabled"] and inside,
         )
 
     def cancel(self, reminder_id: int) -> dict:

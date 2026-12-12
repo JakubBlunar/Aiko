@@ -9,7 +9,23 @@ def register(app, session) -> None:
         result = {"reminders": session.reminder_store.list_pending()}
         if include_history:
             result["history"] = session.reminder_store.list_history()
+            result["quiet_hours"] = session.reminder_store.quiet_hours()
+            result["waiting"] = session.reminder_store.list_waiting()
         return result
+
+    @app.put("/api/reminders/quiet-hours")
+    def set_quiet_hours(payload: dict) -> dict:
+        try:
+            return session.reminder_store.set_quiet_hours(
+                payload.get("enabled"), payload.get("start"), payload.get("end"),
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/api/reminders/{reminder_id}/acknowledge")
+    def acknowledge(reminder_id: int) -> dict:
+        session.reminder_store.acknowledge(reminder_id)
+        return {"acknowledged": True}
 
     @app.post("/api/reminders")
     def set_reminder(payload: dict) -> dict:

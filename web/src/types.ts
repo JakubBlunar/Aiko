@@ -447,6 +447,14 @@ export interface Reminder {
   cancelled_at: string | null;
 }
 
+export interface ReminderQuietHours {
+  enabled: boolean;
+  start: string;
+  end: string;
+}
+
+export type WaitingReminder = Pick<ReminderHistoryEntry, "id" | "text" | "fired_at" | "message_id">;
+
 export interface ReminderHistoryEntry extends Reminder {
   message_id: number | null;
 }

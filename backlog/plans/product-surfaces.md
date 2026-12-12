@@ -566,7 +566,7 @@ Large pastes must not enter the room summary.
 
 ## SF6. A quiet window for reminders she already delivers
 
-**Status: Open.**
+**Closed December 12, 2026.** The owner can save a local quiet window. Due reminders still persist exactly once as silent system messages and wait in the panel until marked seen. Verified restart, same-day and overnight boundaries, active Live speech, owner isolation and phone-width controls.
 
 **What exists.** `ReminderDispatcher` delivers due one-shots about every 30
 seconds while the process is up, including with no browser connected. Delivery

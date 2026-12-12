@@ -810,7 +810,7 @@ rig are not in this set. Start at
 - [SF3](../plans/product-surfaces.md#sf3) — **open**. Deleting a chat says what is still remembered.
 - [SF4](../plans/product-surfaces.md#sf4) — **open**. One card for what she can do in this session.
 - [SF5](../plans/product-surfaces.md#sf5) — **closed**. Book rows accept passages, units and credits, preserve read progress on appended text and reject stale edits. Reading and room summaries use their existing bounded views.
-- [SF6](../plans/product-surfaces.md#sf6) — **open**. A quiet window for reminders she already delivers.
+- [SF6](../plans/product-surfaces.md#sf6) — **closed**. The owner can save a local quiet window. Due reminders still persist exactly once as silent system messages and wait in the panel until marked seen. Verified restart, same-day and overnight boundaries, active Live speech, owner isolation and phone-width controls.
 
 ### The path a turn takes
 

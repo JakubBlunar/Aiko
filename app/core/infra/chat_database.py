@@ -63,6 +63,9 @@ CREATE TABLE IF NOT EXISTS reminders (
     source_session TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS reminder_waiting (
+    reminder_id INTEGER PRIMARY KEY REFERENCES reminders(id) ON DELETE CASCADE
+);
 CREATE INDEX IF NOT EXISTS idx_reminders_due
     ON reminders(user_id, due_at) WHERE fired_at IS NULL AND cancelled_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reminders_pending_identity
@@ -2463,7 +2466,7 @@ class ChatDatabase(MessageOutcomesMixin):
                 pass
 
     def deliver_due_reminder(
-        self, user_id: str, session_id: str, now_iso: str,
+        self, user_id: str, session_id: str, now_iso: str, *, quiet: bool = False,
     ) -> MessageRow | None:
         """Persist one due notification and its fired state as a single transaction."""
         conn = self._get_conn()
@@ -2486,21 +2489,24 @@ class ChatDatabase(MessageOutcomesMixin):
                     session_id = origin
                 else:
                     content += " (Original chat unavailable.)"
+            role = "system" if quiet else "assistant"
             cursor = conn.execute(
                 "INSERT INTO messages (session_id, role, content, token_count, created_at, "
-                "dialogue_act) VALUES (?, 'assistant', ?, 0, ?, 'reminder')",
-                (session_id, content, now_iso),
+                "dialogue_act) VALUES (?, ?, ?, 0, ?, 'reminder')",
+                (session_id, role, content, now_iso),
             )
             conn.execute(
                 "UPDATE reminders SET fired_at=?, message_id=? WHERE id=? AND user_id=?",
                 (now_iso, cursor.lastrowid, reminder_id, user_id),
             )
+            if quiet:
+                conn.execute("INSERT INTO reminder_waiting VALUES (?)", (reminder_id,))
             conn.commit()
         except Exception:
             conn.rollback()
             raise
         row = MessageRow(
-            id=int(cursor.lastrowid), session_id=session_id, role="assistant",
+            id=int(cursor.lastrowid), session_id=session_id, role=role,
             content=content, token_count=0, created_at=now_iso, dialogue_act="reminder",
         )
         self._notify_added_message(row)

@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "@/api";
 import { formatDateTime, localMinuteDate } from "@/lib/time";
-import type { Reminder, ReminderHistoryEntry } from "@/types";
+import type { Reminder, ReminderHistoryEntry, ReminderQuietHours, WaitingReminder } from "@/types";
 import { Section } from "./SettingsSection";
 import { SourceReader } from "./archive/ArchiveContent";
 
@@ -36,6 +36,11 @@ export function ReminderHistory({ history }: { history: ReminderHistoryEntry[] }
 export function RemindersPanel() {
   const [items, setItems] = useState<Reminder[]>([]);
   const [history, setHistory] = useState<ReminderHistoryEntry[]>([]);
+  const [hours, setHours] = useState<ReminderQuietHours | null>(null);
+  const [edit, setEdit] = useState<ReminderQuietHours | null>(null);
+  const [waiting, setWaiting] = useState<WaitingReminder[]>([]);
+  const request = useRef(0);
+  const form = edit ?? hours;
   const [text, setText] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,7 +48,11 @@ export function RemindersPanel() {
 
   async function refresh() {
     try {
+      const version = ++request.current;
       const result = await api.getReminders();
+      if (version !== request.current) return;
+      setHours(result.quiet_hours ?? null);
+      setWaiting(result.waiting ?? []);
       setItems(result.reminders);
       setHistory(result.history ?? []);
       setError("");
@@ -57,6 +66,29 @@ export function RemindersPanel() {
     const timer = window.setInterval(() => void refresh(), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  async function saveHours(event: FormEvent) {
+    event.preventDefault();
+    if (!edit) return;
+    setBusy(true);
+    try {
+      const updated = await api.saveReminderQuietHours(edit);
+      ++request.current;
+      setHours(updated);
+      setEdit(null);
+      setError("");
+    } catch (reason) { setError(String(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function acknowledge(id: number) {
+    setBusy(true);
+    try {
+      await api.acknowledgeReminder(id);
+      await refresh();
+    } catch (reason) { setError(String(reason)); }
+    finally { setBusy(false); }
+  }
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -137,6 +169,26 @@ export function RemindersPanel() {
           ))}
         </ul>
       )}
+      {form && <form onSubmit={saveHours} className="space-y-2 border-t border-white/10 py-2 text-xs">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={form.enabled}
+          onChange={e => setEdit({ ...form, enabled: e.target.checked })} />Reminder quiet hours</label>
+        <p>During quiet hours on Aiko’s computer, reminders arrive silently and wait here for you.</p>
+        <div className="flex flex-wrap items-end gap-3">
+          {(["start", "end"] as const).map(key => <label key={key}>{key === "start" ? "From" : "Until"}
+            <input type="time" required value={form[key]} className="block rounded bg-ink-900 p-1"
+              onChange={e => setEdit({ ...form, [key]: e.target.value })} /></label>)}
+          <button type="submit" className="rounded border border-white/20 px-2 py-1"
+            disabled={busy || !edit}>Save quiet hours</button>
+        </div>
+      </form>}
+      {waiting.length > 0 && <section aria-label="Waiting reminders" className="space-y-2 text-xs">
+        <h4>Waiting from quiet hours</h4>
+        {waiting.map(item => <div key={item.id} className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 break-words">{item.text}</span>
+          <button type="button" className="underline" disabled={busy}
+            onClick={() => void acknowledge(item.id)}>Mark seen</button>
+        </div>)}
+      </section>}
       <ReminderHistory history={history} />
     </Section>
   );

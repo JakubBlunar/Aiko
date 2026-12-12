@@ -209,6 +209,64 @@ def test_delivery_retries_after_insert_failure(reminders, monkeypatch):
     assert reminders.deliver_next("owner:chat").content == "Reminder: Dentist"
 
 
+@pytest.mark.parametrize(("start", "end", "local_hour", "quiet"), [
+    ("22:00", "07:00", 22, True), ("22:00", "07:00", 6, True),
+    ("22:00", "07:00", 7, False), ("12:00", "14:00", 13, True),
+    ("12:00", "14:00", 14, False),
+])
+def test_quiet_delivery_after_restart_is_persisted_once_and_waits_for_review(
+    reminders, monkeypatch, start, end, local_hour, quiet,
+):
+    from app.core.goals.reminder_dispatcher import ReminderDispatcher
+    from app.core.session.proactive_presence_mixin import ProactivePresenceMixin
+    from app.web.rest import reminders_routes
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    host = ProactivePresenceMixin()
+    host.session_key = "owner:chat"
+    host._live_voice_session_active, host._turn_in_progress = True, False
+    events, speech = [], []
+    host._history_listeners = [events.append]
+    host.speak_text = speech.append
+    host._reminder_dispatcher = ReminderDispatcher(
+        reminders, lambda: host.session_key, host._on_reminder_delivered,
+    )
+    app = FastAPI()
+    reminders_routes.register(app, host)
+    client = TestClient(app)
+    created = client.post("/api/reminders", json={
+        "text": "Bring the tuner", "due_at": "2026-10-01T08:00:00Z",
+    }).json()["reminder"]
+    url = "/api/reminders/quiet-hours"
+    assert client.put(url, json={"enabled": True, "start": start, "end": start}).status_code == 400
+    assert client.put(url, json={"enabled": True, "start": start, "end": end}).status_code == 200
+    reopened = ReminderStore(ChatDatabase(reminders.db._db_path), reminders.user_id)
+    host._reminder_dispatcher.store = reopened
+    now = datetime(2026, 10, 2, local_hour, tzinfo=timezone.utc)
+    monkeypatch.setattr(timephrase, "utcnow", lambda: now)
+    monkeypatch.setattr(timephrase, "now", lambda: now)
+    assert host._reminder_dispatcher.run_due() == 1
+    row, = reopened.db.get_messages(host.session_key)
+    assert row.role == ("system" if quiet else "assistant")
+    assert row.dialogue_act == "reminder"
+    assert len(events) == 1 and events[0]["role"] == "system"
+    read = "/api/reminders?include_history=true"
+    result = client.get(read).json()
+    assert result["history"][0]["message_id"] == row.id
+    assert [r["id"] for r in result["waiting"]] == ([created["id"]] if quiet else [])
+    other = ReminderStore(reopened.db, "someone-else")
+    other.acknowledge(created["id"])
+    assert not other.list_waiting() and not other.quiet_hours()["enabled"]
+    assert client.put(url, json={"enabled": False, "start": start, "end": end}).status_code == 200
+    assert host._reminder_dispatcher.run_due() == 0
+    assert speech == ([] if quiet else [row.content])
+    assert len(client.get(read).json()["waiting"]) == int(quiet)
+    assert client.post(f"/api/reminders/{created['id']}/acknowledge").status_code == 200
+    assert not client.get(read).json()["waiting"]
+    assert reopened.db.get_messages(host.session_key) == [row]
+
+
 def test_reminder_rest_routes_are_user_scoped(reminders):
     from types import SimpleNamespace
 

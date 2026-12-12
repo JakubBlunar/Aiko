@@ -39,7 +39,8 @@ class ProactivePresenceMixin:
             "type": "message", "role": "system", "speaker": "Reminder",
             "session": message.session_id, "message_id": message.id, "content": message.content,
         })
-        if self._live_voice_session_active and not self._turn_in_progress:
+        if (message.role != "system" and self._live_voice_session_active
+                and not self._turn_in_progress):
             self.speak_text(message.content)
 
     def build_startup_greeting(self) -> str:

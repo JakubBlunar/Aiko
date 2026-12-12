@@ -48,6 +48,8 @@ import type {
   JournalGoal,
   Reminder,
   ReminderHistoryEntry,
+  ReminderQuietHours,
+  WaitingReminder,
   RequiredModels,
   SessionRow,
   SharedMoment,
@@ -244,9 +246,18 @@ export const api = {
     }),
   cancelAppointment: (id: string) =>
     jsonFetch<{ event: CalendarAppointment }>(`/api/calendar/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  getReminders: () => jsonFetch<{ reminders: Reminder[]; history?: ReminderHistoryEntry[] }>(
+  getReminders: () => jsonFetch<{
+    reminders: Reminder[]; history?: ReminderHistoryEntry[];
+    quiet_hours?: ReminderQuietHours; waiting?: WaitingReminder[];
+  }>(
     "/api/reminders?include_history=true",
   ),
+  saveReminderQuietHours: (hours: ReminderQuietHours) =>
+    jsonFetch<ReminderQuietHours>("/api/reminders/quiet-hours", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(hours),
+    }),
+  acknowledgeReminder: (id: number) =>
+    jsonFetch<{ acknowledged: boolean }>(`/api/reminders/${id}/acknowledge`, { method: "POST" }),
   setReminder: (text: string, due_at: string) =>
     jsonFetch<{ reminder: Reminder }>("/api/reminders", {
       method: "POST",

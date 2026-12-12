@@ -147,6 +147,8 @@ it off to get the latency back and keep the background lanes).
 
 ## Local reminders (D1)
 
+In Settings → Tools → Reminders, quiet hours use the local clock on the computer running Aiko. The start is inclusive and the end is exclusive. A reminder due during quiet hours is saved as a silent system message. It stays under **Waiting from quiet hours** until you mark it seen. Ending quiet hours leaves that message available without replaying it aloud. Quiet hours start disabled.
+
 The `reminders` tool sets, lists and cancels one-shot, user-requested alarms.
 It is separate from calendar appointments: adding an event does not set a
 reminder. The tool requires an explicit time with timezone offset; it may call
