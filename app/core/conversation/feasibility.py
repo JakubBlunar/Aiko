@@ -142,20 +142,42 @@ def _schedule_reply(statements, question):
     return why + " The full activity won't fit within those times."
 
 
+_MM = {"mm": 1, "cm": 10, "inch": Decimal("25.4"), "inches": Decimal("25.4"),
+       "meter": 1000, "meters": 1000, "metre": 1000, "metres": 1000}
+
+
 def _size_reply(statements):
     # One-piece length and maximum intake width are capacities. Joining a
     # second piece or cutting the original would change the requested outcome.
     amount = r"(\d{1,9}(?:\.\d{1,9})?)\s*(mm|cm|inch(?:es)?|meters?|metres?)"
     material = re.fullmatch(
-        rf"I (?:have|can use) {amount} of [\w -]+\. I need (?:one|a) (?:unbroken|continuous) "
-        rf"(?:length|piece|strip) of {amount}(?:\. (I can (?:get|buy|use) a longer piece))?\.?",
+        rf"I (?:have|can use) {amount} of ([\w -]+)\. I need (?:one|a) (?:unbroken|continuous) "
+        rf"(?:length|piece|strip) of {amount}"
+        rf"(?:\. (?:(I need another) {amount} on that same piece for (?:the|a) [\w-]+|"
+        rf"That already includes {amount} for (?:the|a) [\w-]+|"
+        rf"I also need {amount} of ([\w-]+)))?"
+        rf"(?:\. (I can (?:get|buy|use) a longer piece))?\.?",
         statements, re.I)
     equipment = re.fullmatch(
         rf"(?:The only ([\w-]+) available|My ([\w-]+)) (?:accepts|fits) [\w -]+ up to {amount} "
         rf"wide\. (?:My|The) [\w -]+ is {amount} wide and must stay intact"
         rf"(?:\. I can use (?:a different|another) ([\w-]+))?\.?", statements, re.I)
+    extra_requirement = ""
     if material:
-        have, unit, need, other_unit, permitted = material.groups()
+        (have, unit, stock, need, other_unit, added, extra, extra_unit, included, included_unit,
+         separate, separate_unit, second_stock, permitted) = material.groups()
+        if added:
+            total = (Decimal(need) * _MM[other_unit.lower()]
+                     + Decimal(extra) * _MM[extra_unit.lower()])
+            need, other_unit = f"{total.normalize():f}", "mm"
+        if included and Decimal(included) * _MM[included_unit.lower()] > (
+                Decimal(need) * _MM[other_unit.lower()]):
+            return ""
+        if second_stock:
+            if stock.casefold() == second_stock.casefold():
+                return ""
+            extra_requirement = (f" You also need {separate} {separate_unit} of {second_stock}. "
+                                 "You haven't said how much of that you have.")
         target = f"one continuous piece of at least {need} {other_unit}"
     elif equipment:
         only, owned, have, unit, need, other_unit, permitted = equipment.groups()
@@ -167,18 +189,17 @@ def _size_reply(statements):
         return ""
     if min(Decimal(need), Decimal(have)) <= 0:
         return ""
-    mm = {"mm": 1, "cm": 10, "inch": Decimal("25.4"), "inches": Decimal("25.4"),
-          "meter": 1000, "meters": 1000, "metre": 1000, "metres": 1000}
-    available_scale, required_scale = mm[unit.lower()], mm[other_unit.lower()]
+    available_scale, required_scale = _MM[unit.lower()], _MM[other_unit.lower()]
     gap = Decimal(need) * required_scale - Decimal(have) * available_scale
     if gap <= 0:
-        return f"The {have} {unit} you have covers the required {need} {other_unit}."
+        return (f"The {have} {unit} you have covers the required {need} {other_unit}."
+                + extra_requirement)
     # Mixed lengths have an exact decimal difference in mm, even for inch conversions.
     gap_unit = "mm"
     if available_scale == required_scale:
         gap, gap_unit = Decimal(need) - Decimal(have), other_unit
     change = "Use" if permitted else "You'd need"
-    return f"You're {gap.normalize():f} {gap_unit} short. {change} {target}."
+    return f"You're {gap.normalize():f} {gap_unit} short. {change} {target}." + extra_requirement
 
 
 def _clock_minutes(match):

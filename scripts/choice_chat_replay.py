@@ -132,6 +132,8 @@ TRADEOFFS = {
 
 
 def main():
+    from scripts.cognition_followup_cases import CASES as followups
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=83)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
@@ -139,6 +141,7 @@ def main():
     group.add_argument("--decisions", action="store_true", help="Run the matched everyday choices")
     group.add_argument("--counts", action="store_true", help="Check if an exact count matters")
     group.add_argument("--tradeoffs", action="store_true", help="Check thinking aloud")
+    group.add_argument("--cognition", choices=followups, help="Run an open backlog item's cases")
     parser.add_argument("--baseline", action="store_true", help="Disable the trade-off guidance")
     parser.add_argument("--show-reading", action="store_true",
                         help="Also print the model's private reading of fictional evidence")
@@ -191,6 +194,12 @@ def main():
             if args.decisions:
                 choices = DECISIONS
             cases = {key: [(q, expected)] for key, (_, q, expected) in choices.items()} or CASES
+            histories = {}
+            if args.cognition:
+                cases = {}
+                for key, history, question, expected in followups[args.cognition]:
+                    histories[key] = history
+                    cases[key] = [(question, expected)]
             if args.counts:
                 cases["crossing"].append(("Yes.", "print, no need to ask the exact count"))
                 cases["crossing_no"].append(("No.", "digital, no need to ask the exact count"))
@@ -199,6 +208,9 @@ def main():
             for case, turns in cases.items():
                 db = ChatDatabase(Path(tmp) / f"{case}.db")
                 with closing(db._get_conn()):
+                    for prior in histories.get(case, ()):
+                        db.add_message("replay:choice", "user", prior)
+                        db.add_message("replay:choice", "assistant", "Go on.")
                     if choices:
                         db.add_message("replay:choice", "user", choices[case][0])
                         db.add_message("replay:choice", "assistant", "Got it.")
@@ -207,7 +219,7 @@ def main():
                             db.add_message("replay:choice", "assistant",
                                            "What's on your mind about it?")
                     assembler = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
-                    if args.tradeoffs:
+                    if args.tradeoffs or args.cognition:
                         assembler.set_user_display_name_provider(lambda: "Mira")
                     runner = TurnRunner(client, db, assembler, model=args.model,
                                         context_window=8192, max_tokens=300, temperature=0,

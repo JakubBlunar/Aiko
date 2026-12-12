@@ -1423,6 +1423,13 @@ enough. Ordinary generation called a 5 cm shortfall 4 cm in one run and
 suggested stretching the cord in the other. The extra knot allowance stayed
 in generation. Multiple simultaneous constraints and ordinary use remain open.
 
+**12 December, allowances on a piece.** Run `python -m scripts.choice_chat_replay
+--cognition L58` at seeds 83 and 97. The initial reply said that 102 cm fit in
+100 cm and treated fabric as available elastic. All three final normal turns per
+seed used checked answers: an additional allowance increased the requirement,
+an included allowance counted once, and the supply of a second material stayed
+open. Other unrecognized conditions still go through ordinary chat.
+
 ## L59. Reason from what each person was told
 
 **Implemented in ordinary chat. Fictional replay tested, ordinary-use validation open.**

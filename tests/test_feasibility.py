@@ -62,3 +62,15 @@ def test_topic_switch_has_no_feasibility_answer():
     assert not check_feasibility(FEASIBILITY[-1][2]).guidance
     assert not check_feasibility("How much earlier would I need to be?",
                                  ["The garden looks great.", FEASIBILITY[0][2]]).guidance
+
+
+@pytest.mark.parametrize(("extra", "verdict"), [
+    ("I need another 1 inch on that same piece for a fold.", "15.4 mm short"),
+    ("That already includes 1 inch for a fold.", "covers the required 99 cm"),
+    ("I also need 1 inch of thread.", "how much of that you have"),
+    ("That already includes 2 metres for a fold.", ""),
+])
+def test_allowance_scope(extra, verdict):
+    reply = check_feasibility("I have 1 metre of cloth. I need one continuous length of 99 cm. "
+                              + extra + " Will it fit?").reply
+    assert verdict in reply if verdict else not reply

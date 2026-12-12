@@ -279,6 +279,9 @@ chat model. A related follow-up can use the immediately preceding user turn.
 For lengths, the check compares millimetres, centimetres, metres and inches
 exactly. A width limit applies to the intact item. If a larger tool would
 be necessary, its availability remains open unless the speaker says otherwise.
+For a continuous piece, an explicitly additional allowance on that piece
+increases the minimum. An allowance already included in the length counts
+once. A separate material needs its own supply.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
 For a comparison of two groups, Aiko can use the counts in the user's report
