@@ -2531,6 +2531,7 @@ export type WsServerEvent =
   | {
       type: "hello";
       turn_in_progress?: boolean;
+      epoch?: number;
       session: string;
       model: string;
       tts_enabled: boolean;

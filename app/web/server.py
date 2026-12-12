@@ -24,6 +24,7 @@ import logging
 import threading
 import time
 
+from concurrent.futures import Future
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -36,6 +37,7 @@ from fastapi.staticfiles import StaticFiles
 if TYPE_CHECKING:
     from app.core.session.session_controller import SessionController
 
+from app.web.json_outbox import JsonOutbox
 from app.core.infra import crash_logging
 from app.core.session.live_session import LiveSession
 from app.core.infra.settings import (
@@ -150,6 +152,8 @@ class _Hub:
         # Map: WebSocket -> client_id. Sockets without an id (briefly,
         # during accept) are stored under ``None``.
         self._sockets: dict[WebSocket, str] = {}
+        self._writers: dict[WebSocket, JsonOutbox] = {}
+        self._epoch = time.time_ns() // 1000
         self._lock = threading.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._voice_owner_id: str | None = None
@@ -213,8 +217,15 @@ class _Hub:
     def attach_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
 
-    def add(self, ws: WebSocket, client_id: str) -> None:
+    def add(self, ws: WebSocket, client_id: str, *, wait_for_hello: bool = False) -> int:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = self._loop
         with self._lock:
+            self._epoch += 1
+            if loop is not None:
+                self._writers[ws] = JsonOutbox(ws, loop, wait_for_hello=wait_for_hello)
             self._sockets[ws] = client_id
             # Default to ``False`` until the client sends its first
             # ``presence`` frame. Defaulting to ``True`` would let a
@@ -224,11 +235,15 @@ class _Hub:
 
             self._visible_by_client.setdefault(client_id, False)
             self._audio_muted_by_client.setdefault(client_id, False)
+            return self._epoch
 
     def discard(self, ws: WebSocket) -> str | None:
         """Remove ``ws``; if it owned the mic, return the freed id."""
         released: str | None = None
         with self._lock:
+            writer = self._writers.pop(ws, None)
+            if writer:
+                writer.close()
             client_id = self._sockets.pop(ws, None)
             if client_id is not None:
                 self._visible_by_client.pop(client_id, None)
@@ -513,7 +528,11 @@ class _Hub:
 
     def broadcast(self, message: dict[str, Any]) -> None:
         """Schedule a JSON broadcast onto the asyncio loop from any thread."""
-        self._schedule(self._broadcast_async(message))
+        payload = json.dumps(message, default=str)
+        with self._lock:
+            for writer in self._writers.values():
+                if not writer.loop.is_closed():
+                    writer.submit(payload)
 
     def broadcast_bytes(self, frame: bytes) -> None:
         """Schedule a binary-frame broadcast onto the asyncio loop.
@@ -525,13 +544,24 @@ class _Hub:
             return
         self._schedule(self._broadcast_bytes_async(frame))
 
-    async def _broadcast_async(self, message: dict[str, Any]) -> None:
+    async def broadcast_and_wait(self, message: dict[str, Any]) -> None:
         payload = json.dumps(message, default=str)
-        for ws, _cid in self.snapshot():
-            try:
-                await ws.send_text(payload)
-            except Exception:
-                self.discard(ws)
+        receipts = []
+        with self._lock:
+            for writer in self._writers.values():
+                receipt = Future()
+                writer.submit(payload, receipt)
+                receipts.append(asyncio.wrap_future(receipt))
+        await asyncio.gather(*receipts, return_exceptions=True)
+
+    async def send_json_text(self, ws: WebSocket, payload: str, *, hello: bool = False) -> None:
+        receipt = Future()
+        with self._lock:
+            writer = self._writers.get(ws)
+            if writer is None or writer.loop.is_closed():
+                raise ConnectionError("Socket is no longer connected")
+            writer.submit(payload, receipt, hello=hello)
+        await asyncio.wrap_future(receipt)
 
     async def _broadcast_bytes_async(self, frame: bytes) -> None:
         for ws, _cid in self.snapshot():
@@ -1069,48 +1099,17 @@ def create_web_app(session: "SessionController") -> FastAPI:
         hub.attach_loop(asyncio.get_running_loop())
 
     async def _broadcast_voice_owner_async(owner_id: str | None) -> None:
-        """Send ``voice_owner_changed`` to every connected client.
-
-        We send directly inside the active handler task instead of
-        scheduling onto the loop so the message lands deterministically
-        before the handler awaits its next receive — important for the
-        test client which drives requests synchronously.
-        """
-        payload = json.dumps(
-            {"type": "voice_owner_changed", "owner_id": owner_id},
-            default=str,
-        )
-        for sock, _cid in hub.snapshot():
-            try:
-                await sock.send_text(payload)
-            except Exception:
-                hub.discard(sock)
+        await hub.broadcast_and_wait({"type": "voice_owner_changed", "owner_id": owner_id})
 
     async def _broadcast_audio_owner_async(owner_id: str | None) -> None:
-        """Tell every client which one owns audio playback.
-
-        Sent inline (not scheduled) for the same determinism reason as
-        :func:`_broadcast_voice_owner_async`. The client uses it as a
-        belt-and-suspenders gate on top of the server-side targeted
-        send: only the owner plays PCM, so even a stray broadcast can't
-        double up.
-        """
-        payload = json.dumps(
-            {"type": "audio_owner_changed", "owner_id": owner_id},
-            default=str,
-        )
-        for sock, _cid in hub.snapshot():
-            try:
-                await sock.send_text(payload)
-            except Exception:
-                hub.discard(sock)
+        await hub.broadcast_and_wait({"type": "audio_owner_changed", "owner_id": owner_id})
 
     @app.websocket("/ws")
     async def websocket_endpoint(ws: WebSocket) -> None:
         await ws.accept()
         import uuid as _uuid
         client_id = _uuid.uuid4().hex
-        hub.add(ws, client_id)
+        epoch = hub.add(ws, client_id, wait_for_hello=True)
         ws.client_id = client_id  # type: ignore[attr-defined]
         log.info(
             "ws client connected: client=%s clients=%d",
@@ -1133,8 +1132,8 @@ def create_web_app(session: "SessionController") -> FastAPI:
 
         # On connect, prime the client with current state.
         try:
-            await ws.send_text(json.dumps({
-                "type": "hello",
+            await hub.send_json_text(ws, json.dumps({
+                "type": "hello", "epoch": epoch,
                 "turn_in_progress": bool(getattr(session, "_turn_in_progress", False)),
                 "client_id": client_id,
                 "session": session.session_key,
@@ -1227,7 +1226,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
                         ),
                     ),
                 },
-            }, default=str))
+            }, default=str), hello=True)
         except Exception:
             pass
 
@@ -1330,7 +1329,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     if not text and not msg.get("attachments"):
                         continue
                     if active_turn is not None and not active_turn.is_set():
-                        await ws.send_text(json.dumps({
+                        await hub.send_json_text(ws, json.dumps({
                             "type": "error",
                             "scope": "request",
                             "message": "A turn is already in progress; send 'stop' first.",
@@ -1415,7 +1414,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
                         live_session.stop()
 
                 elif msg_type == "ping":
-                    await ws.send_text(json.dumps({"type": "pong"}))
+                    await hub.send_json_text(ws, json.dumps({"type": "pong"}))
 
                 elif msg_type == "presence":
                     # Tab visibility / window focus from the React client.

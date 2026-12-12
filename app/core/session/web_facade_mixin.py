@@ -278,6 +278,7 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
         *,
         limit: int = 200,
         before_id: int | None = None,
+        after_id: int | None = None,
     ) -> list[Any]:
         """Messages for a session, oldest-first.
 
@@ -285,6 +286,8 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
         initial-load contract); with it, up to ``limit`` rows immediately older
         than that id, which is how the chat UI pages backwards.
         """
+        if after_id is not None:
+            return self._chat_db.get_messages_after(session_id, after_id=after_id, limit=limit)
         if before_id is not None:
             return self._chat_db.get_messages_before(  # type: ignore[attr-defined]
                 session_id, before_id=int(before_id), limit=limit,

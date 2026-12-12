@@ -66,6 +66,15 @@ class SessionMessagesPaginationTests(unittest.TestCase):
         chat_db.get_messages.assert_not_called()
         self.assertEqual(response.json()[0]["content"], "older")
 
+    def test_after_cursor_and_conflicting_cursors(self) -> None:
+        client, chat_db = _build_client()
+        chat_db.get_messages_after.return_value = [_row(9, "newer")]
+        response = client.get("/api/sessions/s1/messages?limit=1&after_id=7")
+        self.assertEqual([r["id"] for r in response.json()], [9])
+        chat_db.get_messages_after.assert_called_once_with("s1", after_id=7, limit=1)
+        conflict = client.get("/api/sessions/s1/messages?before_id=5&after_id=3")
+        self.assertEqual(conflict.status_code, 400)
+
     def test_limit_is_capped(self) -> None:
         client, chat_db = _build_client()
         chat_db.get_messages.return_value = []

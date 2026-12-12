@@ -103,6 +103,7 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         session_id: str,
         limit: int = 200,
         before_id: int | None = None,
+        after_id: int | None = None,
     ) -> JSONResponse:
         """Return a session's messages, oldest-first.
 
@@ -113,8 +114,11 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         (fewer than ``limit`` rows) signals there's no more history.
         """
         capped = max(1, min(limit, 1000))
+        if before_id is not None and after_id is not None:
+            raise HTTPException(400, "Choose one message cursor.")
         rows = session.get_session_messages(
             session_id, limit=capped, before_id=before_id,
+            **({"after_id": after_id} if after_id is not None else {}),
         )
 
         def _json_or_none(raw: str | None) -> Any:

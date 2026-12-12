@@ -300,11 +300,12 @@ export const api = {
     jsonFetch<{ cleared: string; clear_id: string }>(
       `/api/sessions/clear?expected_session=${encodeURIComponent(session)}`, { method: "POST" },
     ),
-  getMessages: (session_id: string, limit = 200, beforeId?: number) => {
+  getMessages: (session_id: string, limit = 200, beforeId?: number, afterId?: number) => {
     const params = new URLSearchParams({ limit: String(limit) });
     // Keyset "load older" pagination: ask for rows immediately older than
     // ``beforeId`` (the oldest message currently in the transcript).
     if (beforeId != null) params.set("before_id", String(beforeId));
+    if (afterId != null) params.set("after_id", String(afterId));
     return jsonFetch<RawMessage[]>(
       `/api/sessions/${encodeURIComponent(session_id)}/messages?${params.toString()}`,
     );

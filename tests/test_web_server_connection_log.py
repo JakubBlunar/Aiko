@@ -85,6 +85,15 @@ def _find(records, needle: str) -> str:
 
 
 class ConnectionLogTests(unittest.TestCase):
+    def test_reconnect_receives_a_newer_epoch_in_its_first_frame(self) -> None:
+        client = _build_client()
+        with client.websocket_connect("/ws") as first:
+            hello = first.receive_json()
+        with client.websocket_connect("/ws") as second:
+            reconnect = second.receive_json()
+        self.assertEqual((hello["type"], reconnect["type"]), ("hello", "hello"))
+        self.assertGreater(reconnect["epoch"], hello["epoch"])
+
     def test_a_connect_names_the_client_and_the_headcount(self) -> None:
         client = _build_client()
         with self.assertLogs("app.web.server", level="INFO") as captured:

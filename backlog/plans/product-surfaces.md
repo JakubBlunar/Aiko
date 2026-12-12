@@ -641,7 +641,7 @@ contract alone; this item is when the socket opens, not how an engine warms.
 
 ## AR2. One ordered JSON pump, and a cursor for reconnect
 
-**Status: Open.**
+**Closed December 12, 2026.** Every socket has one ordered JSON writer, including direct replies and hello. Handshakes carry increasing epochs. An interrupted turn pages forward from the last saved message ID. Verified slow and fast sockets, disconnect cleanup, real handshakes and a 202-row reconnect in Chromium.
 
 **What exists.** Binary audio used to schedule a concurrent `send_bytes` per
 frame. Starlette does not serialize those, so a slow link could deliver the

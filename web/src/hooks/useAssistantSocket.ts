@@ -150,6 +150,7 @@ export function useAssistantSocket(): {
     switch (evt.type) {
       case "hello":
         if (gap.current?.session === evt.session) {
+          gap.current.epoch = evt.epoch;
           void reloadGap();
           if (evt.turn_in_progress) {
             gap.current.open = true;
@@ -244,11 +245,17 @@ export function useAssistantSocket(): {
         break;
 
       case "session_changed":
+        gap.current = null;
+        ++recoverySerial.current;
         store.setSessionKey(evt.session);
         store.clearMessages();
         break;
 
       case "history_cleared":
+        if (evt.session === store.sessionKey) {
+          gap.current = null;
+          ++recoverySerial.current;
+        }
         applyHistoryCleared(evt.session, evt.clear_id);
         break;
       case "table_game_updated":

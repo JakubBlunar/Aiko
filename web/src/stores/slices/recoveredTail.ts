@@ -7,6 +7,7 @@ export interface InterruptedChat {
   partial?: string;
   user?: string;
   open: boolean;
+  epoch?: number;
 }
 
 // A saved user row can arrive over HTTP before its WebSocket acknowledgement.
