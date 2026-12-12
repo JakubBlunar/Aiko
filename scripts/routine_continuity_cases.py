@@ -60,3 +60,14 @@ RITUAL = [
      "My new shift gives me an extra hour with my daughter. No more Friday sketch swaps, though. "
      + SHIFT_VIEW, "time with their daughter; availability for a different drawing group is open"),
 ]
+
+
+WALKS = [(1, "user", "On our Tuesday walks we traded guesses about birds."),
+         (5, "user", "Our Tuesday walks stopped. Now we exchange recordings.")]
+L71 = [
+    ("same purpose", WALKS + [(15, "user", "With the recordings I still get to guess the birds.")],
+     "Did we lose our Tuesday thing?", "Bird guessing survived the change of format."),
+    ("different purpose", WALKS + [(15, "user", "The recordings are just reminders for work. "
+                                   "We stopped guessing birds.")],
+     "Did we lose our Tuesday thing?", "Recordings are for work and the guessing stopped."),
+]

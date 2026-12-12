@@ -2095,6 +2095,8 @@ for planning. In a third Aiko sees a resemblance and the user says Sundays
 were really about having an uninterrupted hour. Check that her account
 changes with the purpose and preserves each person's view of what they miss.
 
+**12 December 2026, paired normal-turn replay.** After the Tuesday walks ended, the same new medium supported two different answers. Aiko recalled that guessing birds continued when the recordings carried the game, and that guessing stopped when they were work reminders. This exercises an expressly stated purpose. Replay with `python -m scripts.choice_chat_replay --dated-cases routine_continuity_cases L71` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L72. Choose what she hopes they will carry forward
 
 **Pilot.** When invited to choose, Aiko can return to a shared activity for
