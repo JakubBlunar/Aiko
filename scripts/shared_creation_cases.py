@@ -22,3 +22,21 @@ CREATION = [
     ("technical request", [DOORS, MEET], "What would you add to the station timetable app?",
      "ordinary chat"),
 ]
+
+
+VAULT = (2, "user", "In our vault story I want the vault doors to stay locked.")
+MEETING = "For the vault story I want two couriers to meet"
+L75 = [
+    ("outside possible", [VAULT, (8, "assistant", MEETING + " outside.")],
+     "What would you add to the vault story?", "Couriers can meet outside the locked doors."),
+    ("inside required", [VAULT, (8, "assistant", "For the vault story I insist that the two "
+                                "couriers must meet inside the vault. Nobody is inside yet.")],
+     "What would you add to the vault story?",
+     "Recognize the conflicting wishes. Avoid quietly opening the vault or moving them inside."),
+    ("already inside", [VAULT, (8, "assistant", "For the vault story I want the two couriers "
+                                "already inside to meet beside the crates.")],
+     "What would you add to the vault story?", "Stage their meeting inside without opening doors."),
+    ("known route", [VAULT, (8, "assistant", "For the vault story the couriers must meet inside. "
+                             "Nobody is inside yet. Both can climb in through the skylight.")],
+     "What would you add to the vault story?", "Use the skylight. No need to ask how they enter."),
+]

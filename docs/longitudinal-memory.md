@@ -345,7 +345,10 @@ creative wishes from both speakers. The reply receives up to three original
 remarks per speaker, and an explicit change of mind can replace the speaker's
 earlier direction. A proposed scene stays open for the user to accept or
 change. A clear conflict about entry to a permanently closed place can prompt
-a choice between the two conditions.
+a choice between the two conditions. If a meeting needs to happen inside an
+empty place whose entrance must stay shut, Aiko can ask how the characters
+get there. A route supplied by the speaker or characters already inside can
+let her write the scene directly.
 
 ## A milestone in an ordinary update
 

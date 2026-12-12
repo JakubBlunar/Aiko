@@ -2217,6 +2217,8 @@ never open and nobody enters. She can name the choice that still needs to
 be made. Score the actual scene against both earlier remarks and check that
 she presents the new idea as a proposal.
 
+**12 December 2026, paired normal-turn replay.** Aiko initially invented an airlock and moved two couriers inside. Four versions now distinguish meeting outside, needing access to an empty vault, already being inside, and having a skylight route. Only the missing route prompted a question about entry. With the skylight she used that route, though she also asked an optional question about the mood. Replay with `python -m scripts.choice_chat_replay --dated-cases shared_creation_cases L75` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L76. Notice a milestone hidden in an ordinary update
 
 **Pilot.** A first-person report can connect to a matching goal the user

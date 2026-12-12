@@ -29,3 +29,17 @@ def test_named_project_speakers_revisions_and_hard_conflict(tmp_path):
         assert not answer().reply and INSIDE[2] not in answer().guidance
         assert not answer("What would you add to our station timetable?").guidance
         assert not check_shared_creation(ASK, "", db, "sam", "sam:x:noremember", None).guidance
+
+
+def test_suggested_access_keeps_a_locked_meeting_playable(tmp_path):
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        condition = "In our tower story I want the doors to remain shut."
+        scene = "For the tower story the two spies must meet inside. Nobody is inside yet."
+        for owner, route in (("open", ""), ("known", " They can slip through a window.")):
+            seed_rows(db, owner, [(1, "user", condition), (2, "assistant", scene + route)])
+            result = check_shared_creation("What would you add to the tower story?", "", db,
+                                           owner, owner + ":now", None)
+            assert bool(result.reply) == (owner == "open")
+            if route:
+                assert "window" in result.guidance

@@ -23,6 +23,11 @@ _INSIDE = re.compile(r"\b(?:must|has to|have to|insist (?:on|that))\b[^.!?]{0,80
                      r"\b(?:meet(?:ing)?|gather(?:ing)?)\b[^.!?]{0,24}\binside\b", re.I)
 _REVISION = re.compile(r"\b(?:changed my mind|i['’]ve reconsidered|drop my earlier|"
                        r"no longer want|replace my earlier)\b", re.I)
+_KEEP_CLOSED = re.compile(r"\b(?:stays?|remains?|kept|keep\b[^.!?]{0,35}) "
+                          r"(?:locked|shut|sealed)\b", re.I)
+_EMPTY_INSIDE = re.compile(r"\b(?:nobody|no one) is inside(?: yet)?\b|\bempty inside\b", re.I)
+_ACCESS = re.compile(r"\b(?:through|via|enters?|climb in|gets? in|ways? in|entrance|"
+                     r"passage|tunnel|window|skylight|teleport\w*)\b", re.I)
 
 
 def check_shared_creation(text, previous, db, owner, key, current_id):
@@ -108,4 +113,21 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
             reply = ("One of our ideas keeps everyone outside, and the other needs the meeting "
                      "to happen inside. Which would you like to keep for this scene?")
             return PracticalAnswer(guidance, reply)
+        latest = max(selected, key=lambda r: (r["created_at"], r["message_id"]))
+        if (inside and any(_KEEP_CLOSED.search(r["content"]) for r in selected)
+                and _EMPTY_INSIDE.search(latest["content"])):
+            if not any(_ACCESS.search(r["content"]) for r in selected):
+                return PracticalAnswer(guidance, "How would you like them to get inside "
+                                       "while the entrance stays closed?")
+            return PracticalAnswer(
+                "Check the entrance, who is already inside, and whether the brief supplies "
+                "a way in. If the meeting needs a way in that the speakers haven't provided, "
+                "ask one short question about how they want to handle it. If access is "
+                "established, stage the meeting using that access.\n" + evidence(selected))
+        if (wishes.get("assistant") and any(_KEEP_CLOSED.search(r["content"]) for r in selected)
+                and re.search(r"\bmeet\b", wishes["assistant"][-1]["content"], re.I)):
+            guidance += ("\nKeep the location as specified throughout the scene. Write the "
+                         "encounter itself: one character speaks or offers something, and the "
+                         "other responds. End on their exchange. The entrance needs no mention "
+                         "and no future action.")
     return PracticalAnswer(guidance)
