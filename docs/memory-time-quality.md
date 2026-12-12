@@ -54,6 +54,12 @@ matching names leave the short reference unresolved. A separate purpose such
 as booking a table for dinner can give even the full name a literal reading.
 This lookup uses the existing memory budget and creates no new memory.
 
+For a proposed shared term citing one direct user declaration, extraction can
+use that declaration as both definition and adoption in the session. Scope and
+source checks still apply. Literal chores can suppress even a full name. A
+direct meaning question about an explicitly retired name can recover its
+retirement without offering the old definition for reuse.
+
 ## Planning windows
 
 Elapsed plans keep `future_plan`: this denotes the source's intention, not a

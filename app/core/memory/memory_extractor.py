@@ -728,6 +728,10 @@ class MemoryExtractor:
         # allowance before the candidate that cites its correction.
         if changes:
             candidates = prepare_changes(candidates, changes)
+        if offer_names:
+            from app.core.memory.pattern_extraction import align_name_receipts
+
+            candidates = align_name_receipts(candidates, rows)
         candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
         historical_ids = set()
         for cand in candidates:

@@ -81,6 +81,11 @@ def test_explicit_retirement_inherits_the_existing_relationship_scope(tmp_path):
         store.add(value["content"], kind="shared_term", embedding=np.array([1., 0.]),
                   metadata=value["metadata"], source_session="s", source_message_id=2,
                   skip_dedupe=True)
+        retired = shorthand_hits(store, reader, RagRetriever,
+                                 user_text="What does our lab mode mean?",
+                                 session_key="other", owner="u")
+        assert "Retired name" in retired[0].record.content
+        assert "small experiments" not in retired[0].record.content
         assert not shorthand_hits(store, reader, RagRetriever,
                                   user_text="lab mode", session_key="other", owner="u")
     finally:
@@ -155,6 +160,7 @@ def test_shortened_name_needs_the_meaning_and_one_current_definition(tmp_path):
 
     try:
         adopt("quiet table", "a place to leave unfinished ideas")
+        assert not hits("I wiped the quiet table after dinner.")
         short = "Put that thought on the table."
         assert len(hits(short)) == 1
         assert not hits(short, session="another") and not hits(short, owner="another")
@@ -171,6 +177,25 @@ def test_shortened_name_needs_the_meaning_and_one_current_definition(tmp_path):
     finally:
         store.close()
         db._get_conn().close()
+
+
+def test_recover_only_cited_single_explicit_user_definition():
+    from app.core.memory.pattern_extraction import align_name_receipts
+
+    row = message(7, "user", "Let's call alternate endings the spare shelf.")
+    proposal = {"kind": "shared_term", "content": "the spare shelf",
+                "evidence": [{"message_id": 7, "quote": row.content}]}
+    fixed, = align_name_receipts([proposal, proposal], [row])
+    assert fixed["shorthand"]["adoption"] == proposal["evidence"][0]
+    assert fixed["shorthand"]["meaning"] == "alternate endings"
+    for role, line in [("assistant", row.content), ("user", "Maybe " + row.content),
+                       ("user", "Let's call only alternate endings the spare shelf.")]:
+        other = message(7, role, line)
+        assert align_name_receipts([proposal], [other]) == [proposal]
+    for evidence in [None, [{}], [{"message_id": 8, "quote": row.content}],
+                     [{"message_id": 7, "quote": "shelf"}]]:
+        bad = {**proposal, "evidence": evidence}
+        assert align_name_receipts([bad], [row]) == [bad]
 
 
 def test_existing_extraction_call_writes_an_adopted_meaning(tmp_path):

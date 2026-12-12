@@ -33,6 +33,71 @@ def extraction_schema(names, strategies):
     return record(fields)
 
 
+_DECLARATION = re.compile(
+    r"(?:let['’]s|we(?:'ll| will)) (?P<verb>call|stop calling) "
+    r"(?P<meaning>[\w'-]+(?: [\w'-]+){0,6}) the (?P<term>[\w'-]+(?: [\w'-]+){0,3})[.!]?",
+    re.I,
+)
+_REDEFINE = re.compile(
+    r"(?:actually,? )?by (?:the )?(?P<term>[\w'-]+(?: [\w'-]+){0,3}) "
+    r"(?:we|I) mean (?P<meaning>[\w'-]+(?: [\w'-]+){0,6})[.!]?", re.I,
+)
+
+
+def align_name_receipts(candidates, rows):
+    """Repair a proposed definition from a single unqualified user declaration.
+
+    The compact model sometimes cites Aiko's acknowledgement as adoption,
+    or returns a prose shared_term with no receipt. Don't infer a definition
+    from two nearby statements or widen a scope.
+    """
+    declarations = {}
+    for row in rows:
+        if row.role != "user":
+            continue
+        line = row.content.strip()
+        match = _DECLARATION.fullmatch(line) or _REDEFINE.fullmatch(line)
+        if not match or re.search(
+            r"\b(?:if|during|while|until|only|tomorrow|next|later|always|instead|maybe)\b",
+            line, re.I,
+        ):
+            continue
+        retired = match.re is _DECLARATION and match["verb"].lower() == "stop calling"
+        declarations[row.id] = (row, match["term"], "" if retired else match["meaning"])
+    if not declarations:
+        return candidates
+    result = []
+    used = set()
+    for candidate in candidates:
+        receipt = candidate.get("shorthand") or {}
+        if candidate["kind"] != "shared_term" or not isinstance(receipt, dict):
+            result.append(candidate)
+            continue
+        if receipt.get("scope", "session") != "session" or receipt.get("revises_memory_id"):
+            result.append(candidate)
+            continue
+        cites = candidate.get("evidence") or [receipt.get("definition")]
+        cite = cites[0] if isinstance(cites, list) and len(cites) == 1 else None
+        mid = cite.get("message_id") if isinstance(cite, dict) else None
+        if type(mid) is not int or mid not in declarations:
+            result.append(candidate)
+            continue
+        row, term, meaning = declarations[mid]
+        quote = cite.get("quote")
+        if (not isinstance(quote, str) or quote not in row.content or term not in quote
+                or meaning not in quote or (receipt and receipt.get("term") != term)
+                or (not receipt and term.casefold() not in candidate["content"].casefold())):
+            result.append(candidate)
+            continue
+        if mid in used:
+            continue
+        used.add(mid)
+        source = {"message_id": mid, "quote": row.content}
+        result.append({**candidate, "shorthand": {**receipt, "term": term, "meaning": meaning,
+                                                  "definition": source, "adoption": source}})
+    return result
+
+
 def compact_pattern(entry, messages):
     """Message ids address only the transcript actually offered in this extraction."""
     kind = entry.get("kind")

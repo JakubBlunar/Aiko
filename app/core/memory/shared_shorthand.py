@@ -182,6 +182,9 @@ def _reference(term, meaning, text):
     parts = term.casefold().split()
     full = re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.I)
     for match in full.finditer(text):
+        if re.search(r"\b(?:wipe|wash|paint|repair|move|clean|dust|sand|polish|scrub)"
+                     r"(?:d|ed|ing)? (?:the|our|my|a) $", text[:match.start()], re.I):
+            continue
         if (not _NEW_OBJECT.search(text[:match.start()])
                 or not re.match(r"\s+(?:for|at|from)\s+\w", text[match.end():], re.I)):
             return term.casefold()
@@ -226,7 +229,10 @@ def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity
         seen.add(key)
         priority = (2 if scope == "session" else 0 if scope == "relationship" else 1)
         preferred[term.casefold()] = max(preferred.get(term.casefold(), -1), priority)
-        if (not sources_current(value, db) or value.get("retired")
+        retired = value.get("retired")
+        asks = re.fullmatch(rf"what does (?:our |the )?{re.escape(term)} mean\?",
+                            user_text.strip(), re.I)
+        if (not sources_current(value, db) or (retired and not asks)
                 or (value.get("expires_on") or "9999-12-31")
                 <= timephrase.now().date().isoformat()):
             continue
@@ -240,6 +246,10 @@ def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity
                 f"{value['meaning']!r}. Use only if the speaker means it that way here. "
                 "If it fits, follow what they want to do with the thing they mentioned. "
                 "A literal use can stand on its own.")
+        if retired:
+            text = (f"Retired name (memory:{row.id}): {term!r}. They explicitly stopped "
+                    "using this name. The only known fact is that the name fell out of use. "
+                    "Answer briefly without adding a current meaning or sentiment.")
         hit.record = replace(hit.record, content=text)
         hit.memory_provenance = "validated_pattern"
         hits.append(hit)

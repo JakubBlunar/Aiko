@@ -459,6 +459,8 @@ valid controls, not failures to be made more expressive.
 
 ## K106. Shared shorthand with negotiated meaning
 
+**13 December, overnight replay.** In `scripts/shorthand_change_replay.py` (local baytout3/qwen3.5-uncensored:9b, qwen3-embedding:0.6b, seed 71, four extractions and six generated replies per run), the baseline lost all four definitions. After aligning single-source declarations, reopening gave the shortened table reference memory 1, the correction 3, retirement 4 and the new shelf 5. Both literal uses got no hint. Aiko used rejected ideas and alternate endings, but mixed a physical table into the correction. Retirement was clear, though she invented past “shared space” after an earlier run invented sentiment. These are isolated formatted retrieval replies, not full chat or general fluency evidence.
+
 **Status: Partial; live validation remains (28 Oct 2026).**
 
 **Implemented / available:** Explicitly adopted definitions are stored through MemoryStore by the
