@@ -307,6 +307,10 @@ conditions go through ordinary chat with guidance on the requested measure.
 See the [outcome comparison](../app/core/conversation/outcome_comparison.py)
 and [paired replay](../scripts/practical_reasoning_replay.py).
 
+For an empty record, Aiko can compare the period asked about with the
+period actually observed. A blank visitor book during staffed hours and
+empty footage during an outage give different evidence about visits.
+
 For a question about a story told out of order, the current-reply guidance
 follows the narrated event times. In a separate story about an earlier
 choice, a reason such as “so we could rehearse” can explain the booking.

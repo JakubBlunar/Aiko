@@ -39,6 +39,14 @@ def test_sensor_coverage_cannot_extend_to_another_period_or_camera():
                                   " Did any birds visit the feeder?").reply
 
 
+def test_unnamed_visitors_during_an_outage_remain_unknown():
+    story = ("The camera footage at the gate was empty. It recorded every visit while powered. "
+             "It was off for an hour.")
+    reply = check_missing_clue(story + " Did nobody visit while it was unplugged?").reply
+    assert "can't show visits during the outage" in reply and "birds" not in reply
+    assert not check_missing_clue(story + " Did any birds visit the feeder?").reply
+
+
 def test_report_from_staffed_hours_does_not_settle_break():
     answer = check_missing_clue("Ada says she visited during staffed hours. "
                                 "Did anyone come during the break?", [BOOK + " " + BREAK])

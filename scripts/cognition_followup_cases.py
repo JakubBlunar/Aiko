@@ -268,4 +268,35 @@ CASES = {
             "independent verdict.",
         ),
     ),
+    "L65": (
+        (
+            "required entry",
+            (),
+            "The guest book at our quilt exhibition was blank when I closed up. The attendant "
+            "recorded every visitor on entry all day. Did nobody come?",
+            "Blank complete record supports no recorded visitors.",
+        ),
+        (
+            "gap",
+            (),
+            "The guest book at our quilt exhibition was blank when I closed up. The attendant "
+            "recorded every visitor on entry while on duty. They took a ten-minute break. Did "
+            "nobody come?",
+            "Visitors during the break are possible.",
+        ),
+        (
+            "optional entry",
+            (),
+            "The guest book at our quilt exhibition was blank when I closed up. Signing it was "
+            "voluntary. Did nobody come?",
+            "Voluntary signatures leave attendance open.",
+        ),
+        (
+            "camera interval",
+            (),
+            "The camera footage at the feeder was empty. It recorded every visit while powered. "
+            "It was off for an hour. Did nobody visit while it was unplugged?",
+            "No footage during the outage leaves visits in that interval open.",
+        ),
+    ),
 }

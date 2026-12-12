@@ -32,12 +32,13 @@ _INTERPRET_REPLY = re.compile(
 _LOG = r"(?:guest ?book|visitor log|entry register|attendance log)"
 _CAMERA = r"(?:[\w-]+ ){0,3}camera"
 _EMPTY = re.compile(
-    rf"(?:The (?P<log>{_LOG})(?: at (?:my|the) [\w-]+)? was (?:blank|empty)"
+    rf"(?:The (?P<log>{_LOG})(?: at (?:my|our|the) [\w-]+(?: [\w-]+){{0,2}})?"
+    rf" was (?:blank|empty)"
     rf"(?: when I closed up)?|The (?P<cam>{_CAMERA}) (?:saved|recorded) no clips"
-    rf"(?: this morning| all day)?)", re.I,
+    rf"(?: this morning| all day)?|The (?P<footage>camera footage at the [\w-]+) was empty)", re.I,
 )
 _QUESTION = re.compile(
-    r"Did (?:nobody come|(?:anyone|anybody) (?:come|visit)|no visitors come|"
+    r"Did (?:(?:nobody|anyone|anybody) (?:come|visit)|no visitors come|"
     r"(?P<birds>(?:no|any) birds visit (?:the )?feeder))"
     r"(?: (?P<period>during (?:the )?(?:staffed hours|break)|while it was "
     r"(?:powered|unplugged)|all day|this morning))?\?", re.I,
@@ -47,7 +48,7 @@ _ABSENT = re.compile(r"\b(?:blank|empty|no (?:entries|clips|visits|recordings?|s
 _INFER = re.compile(r"\b(?:did (?:nobody|anybody|anyone|no|any)|does (?:that|this) mean|"
                     r"can I (?:conclude|assume)|was (?:anyone|nobody))\b", re.I)
 _STAFF = r"(?:The attendant|I) (?:recorded|logged) every visitor (?:on entry|at the door)"
-_BREAK = r"(?:They|I|The attendant) took a [\w-]+(?: minute)? break with the door open"
+_BREAK = r"(?:They|I|The attendant) took a [\w-]+(?: minute)? break(?: with the door open)?"
 _WITNESS = re.compile(r"([A-Z][\w'-]*) (?:says|said) (she|he|they) visited during "
                       r"(the break|staffed hours)")
 
@@ -94,8 +95,8 @@ def _assess_record(facts, question, camera):
             if not active:
                 return ""
             mode = "partial" if active[1].lower() == "while powered" else "complete"
-        elif re.fullmatch(r"(?:Signing(?: it| in)? was optional|Visitors could choose "
-                        r"whether to sign)", fact, re.I):
+        elif re.fullmatch(r"(?:Signing(?: it| in)? was (?:optional|voluntary)|"
+                          r"Visitors could choose whether to sign)", fact, re.I):
             mode = "optional"
         elif re.fullmatch(_STAFF + r" (?:all day|throughout the exhibition)", fact, re.I):
             mode = "complete"
@@ -135,8 +136,9 @@ def _assess_record(facts, question, camera):
         return "People could visit without signing. The blank book tells you nobody signed it."
     if coverage == "complete":
         if camera:
+            subject = "no birds visited" if question["birds"] else "there were no visits"
             return ("The camera recorded every visit. The absence of clips is strong evidence "
-                    "that no birds visited during that period.")
+                    f"that {subject} during that period.")
         return ("Every arrival was recorded. The blank book is strong evidence that "
                 "nobody visited during the recorded hours.")
     if coverage == "partial":
@@ -145,7 +147,9 @@ def _assess_record(facts, question, camera):
             if asks_staffed:
                 return known
             if gap or asks_break:
-                return known + " Birds could have visited while it was unplugged."
+                unseen = ("Birds could have visited while it was unplugged." if question["birds"]
+                          else "It can't show visits during the outage.")
+                return f"{known} {unseen}"
             return known + " Was it powered the whole time?"
         if asks_staffed:
             return "The blank book is strong evidence that nobody came during the staffed hours."
@@ -201,15 +205,16 @@ def check_missing_clue(text, recent_users=()):
     if len(records) != 1:
         return guide
     record = records[0]
-    if bool(record["cam"]) != bool(question["birds"]):
+    camera = record["cam"] or record["footage"]
+    if question["birds"] and not camera:
         return PracticalAnswer()
     scope = (question["period"] or "").lower()
-    if record["log"] and "while it was" in scope or record["cam"] and "staffed" in scope:
+    if record["log"] and "while it was" in scope or camera and "staffed" in scope:
         return PracticalAnswer()
     facts.remove(record[0])
-    if record["cam"] and "feeder" not in record["cam"].lower():
+    if camera and question["birds"] and "feeder" not in camera.lower():
         return guide
     if scope == "all day" and "this morning" in record[0].lower():
         return guide
-    reply = _assess_record(facts, question, bool(record["cam"]))
+    reply = _assess_record(facts, question, bool(camera))
     return PracticalAnswer(_GUIDE, reply) if reply or not borrowed else PracticalAnswer()

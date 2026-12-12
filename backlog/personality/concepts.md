@@ -1861,6 +1861,13 @@ In isolated local Qwen 9B replay (`python -m scripts.everyday_reasoning_replay
 kept turnout open, including a revised deadline and an in-person answer.
 Mixed audiences and unrecognized cancellations still use ordinary chat.
 
+**12 December, what an empty record covered.** The normal-turn baseline
+suggested the visitor book had been wiped and treated an unpowered camera as
+some evidence of no visits. At seeds 83 and 97, all four `--cognition L65`
+cases used the stated recording conditions. Voluntary entries leave attendance
+open; complete entries support an inference only for the covered period.
+Neither an unattended interval nor an outage establishes who visited then.
+
 ## L66. Find an option that works for the whole group
 
 **Ordinary-chat pilot.** “Lea can rehearse Wednesday or Thursday. Ben can do Thursday or
