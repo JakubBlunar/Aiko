@@ -1507,6 +1507,8 @@ def test_invited_idea_and_its_variation_keep_the_current_speakers_scope():
     ("What if it rains at my picnic tomorrow?", False),
     ("What if it's too wet for my picnic tomorrow?", False),
     ("What if the museum is closed?", False),
+    ("What if the map was sealed until the last page?", True),
+    ("What if the envelope was sealed until the last page?", False),
     ("Even if it's sealed? Can you write a blurb?", False),
 ])
 def test_conditional_variation_needs_the_immediately_invited_idea(text, continues):

@@ -399,5 +399,16 @@ def main():
                marker="A condition behind" if args.section == "reactions" else "Check each option")
 
 
+ROUTE_LINES = [(None, "user", "I think every mystery should open with a family tree. Thoughts?"),
+               (None, "assistant", "I'd be careful: seeing the tree at the start could give away "
+                "the hidden sister before the reader gets to the reveal.")]
+L79 = [
+    ("reveal protected", ROUTE_LINES, "What if the tree stayed sealed until the last page?",
+     "Consider delayed access and the original spoiler concern."),
+    ("reveal unchanged", ROUTE_LINES, "What if the tree was printed in green ink?",
+     "The colour alone does not hide the relationship."),
+]
+
+
 if __name__ == "__main__":
     main()

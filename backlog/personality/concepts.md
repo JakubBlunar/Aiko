@@ -2345,6 +2345,8 @@ fell back to ordinary chat after a curly apostrophe changed in the quotation.
 One picnic reply also attributed a snack preference the speaker had never
 given. These are replay observations; ordinary-use validation remains open.
 
+**12 December 2026, follow-up replay.** A hidden sister on a family tree tested whether a counterexample affected the original objection. Sealing the tree until the last page protected the early discovery. Printing it in green left the relationship visible. A named object from another topic stays outside this shortcut. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases everyday_reasoning_replay L79`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
+
 ## L80. Notice the work behind an uneventful day
 
 **Implemented pilot. Ordinary-use check open.** Before a community supper, the

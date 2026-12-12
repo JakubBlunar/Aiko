@@ -332,8 +332,14 @@ EXAMPLE_GUIDANCE = (
 )
 
 
-def conditional_variation(text):
-    return bool(_VARIATION.fullmatch(text))
+def conditional_variation(text, *, earlier=None):
+    if _VARIATION.fullmatch(text):
+        return True
+    named = re.match(r"\s*(?:even if|what if|suppose)\s+(the ([\w-]+(?: [\w-]+)?)) "
+                     r"(?=(?:was|were|is|stays?|stayed|remains?|remained)\b)", text, re.I)
+    if not named or (earlier is not None and not terms(named[2]) <= terms(earlier)):
+        return False
+    return bool(_VARIATION.fullmatch(text[:named.start(1)] + "it" + text[named.end(1):]))
 
 
 def _invited_idea(text):
@@ -473,7 +479,7 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
             parts = re.split(r"[.?!;]\s+", text, maxsplit=1)
             if len(parts) == 2 and _STORY_TASK.search(parts[1]):
                 return CURRENT_REPLY_GUIDANCE
-        if conditional_variation(text):
+        if conditional_variation(text, earlier=previous_user + " " + previous_assistant):
             return ARGUMENT_GUIDANCE
         suggestion = _SUGGESTION.match(text)
         # A proposed detail can introduce a new word for the solution. For other

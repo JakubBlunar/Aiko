@@ -687,7 +687,9 @@ words and leaves the cause open. A completed reading can supply the spoken reply
 reading falls back to ordinary generation, and a tool result takes precedence.
 When someone invites Aiko's take on an idea, the same reader can try it on one
 concrete example. The speaker's wording sets the scope, including whether they
-are describing a personal pleasure. An immediate suggested variation can draw on
+are describing a personal pleasure. A variation can refer to an object by
+name when that name belongs to the preceding idea. Its effect depends on
+when the earlier concern applied. An immediate suggested variation can draw on
 the preceding exchange so Aiko can see whether her original reason still holds.
 The reading takes its supporting quote from the current message.
 When someone counters a reasoned preference, the same reader can weigh their
