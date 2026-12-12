@@ -63,6 +63,17 @@ def test_volunteered_outcome_keeps_original_speaker_across_sessions(tmp_path):
         assert not check_influence(MIXED, [], db, "theirs", "theirs:here:noremember", None).guidance
 
 
+def test_purpose_clause_does_not_make_an_earlier_action_a_suggestion(tmp_path):
+    db = ChatDatabase(tmp_path / "chat.db")
+    news = "The room booking came through and we played the whole duet!"
+    with closing(db._get_conn()):
+        for earlier, offered in (("I reserved the room so that we could play the duet.", False),
+                                 ("We could reserve the room so we could play the duet.", True)):
+            history = [SimpleNamespace(role="user", content=earlier, created_at=NOW.isoformat())]
+            assert bool(check_influence(news, history, db, "sam", "sam:here", None).guidance
+                        ) == offered
+
+
 def test_volunteered_outcome_keeps_questions_and_unrelated_turns_on_normal_path():
     db = Mock()
     history = [SimpleNamespace(role="assistant", content=PROGRAMME, created_at=NOW.isoformat())]

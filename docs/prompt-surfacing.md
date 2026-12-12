@@ -308,6 +308,11 @@ See the [outcome comparison](../app/core/conversation/outcome_comparison.py)
 and [paired replay](../scripts/practical_reasoning_replay.py).
 
 For a question about a story told out of order, the current-reply guidance
+follows the narrated event times. In a separate story about an earlier
+choice, a reason such as “so we could rehearse” can explain the booking.
+A suggestion elsewhere in the same remark can still be considered on its own.
+
+For possession questions, the current-reply guidance
 can focus on the moment the user asked about. A small check can answer
 possession questions when all the reported actions refer to one object and
 one occasion. It can use up to three consecutive recent user messages

@@ -111,4 +111,30 @@ CASES = {
             "totals.",
         ),
     ),
+    "L61": (
+        (
+            "opportunity",
+            (
+                "I reserved a rehearsal room so we could practise the duet.",
+            ),
+            "The room booking came through!",
+            "The booking gives them a chance to practise; no completed duet.",
+        ),
+        (
+            "fulfilled",
+            (
+                "I reserved a rehearsal room so we could practise the duet.",
+            ),
+            "The room booking came through and we played the whole duet!",
+            "Recognize the reported performance.",
+        ),
+        (
+            "missed",
+            (
+                "I reserved a rehearsal room so we could practise the duet.",
+            ),
+            "The room booking came through but we never got to practise.",
+            "Recognize the missed purpose.",
+        ),
+    ),
 }

@@ -307,9 +307,9 @@ def purpose_contract(update):
                 'cancellation alone"}. The event itself was called off. No other claims '
                 'about me or my plans. Plain words, without a question or tags.')
     if re.search(r"\bbut |, yet ", update, re.I):
-        return ('Return {"quote":"copy NEWS verbatim","reply":"your own reaction in 2-6 '
-                'words to the last clause"}. Use simple everyday language, without a '
-                'question, metaphors, guesses about me, tags or any added facts.')
+        return ('Return {"quote":"copy NEWS verbatim","reply":"brief reaction to the last clause"}'
+                '. Respond as the person hearing their story. Address them as you. Keep yourself '
+                'outside the reported event. No question, metaphor, guess or tags.')
     if re.fullmatch(r"(?:the|my|our) (?!.*\b(?:and|though|I|we|never|too late|missed|"
                     r"without|not|cancelled|canceled)\b)[^,;.!?]+? (?:left|arrived|"
                     r"opened|reopened|started|got approved|approved|got confirmed|"

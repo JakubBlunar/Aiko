@@ -1603,6 +1603,13 @@ alike and a changed aim drew a terse “Punctual.” The no-aim control stayed
 in ordinary chat and still made assumptions about waiting in one run.
 Keep conversational variety and broader ordinary-use evidence open.
 
+**12 December, a purpose in the speaker's own story.** A past action explained
+with “so we could” triggered the suggestion-outcome reader and it repeated the
+entire update as a quote. The proposal check now distinguishes a purpose clause
+from a separate suggestion. `--cognition L61` at 83 and 97 gave a hope for the
+booking, a warm acknowledgment for the completed duet, and a reaction to the
+missed practice. A regression also preserves an actual proposal with a purpose.
+
 ## L62. Follow a story told out of order
 
 **Ordinary-chat pilot.** “I handed Jo the spare key at rehearsal. Oh, I should back up.

@@ -225,7 +225,9 @@ def _outcome_guidance(text, history, db, owner, session_key, current_id):
     def linked(role, content):
         return (role in ("user", "assistant") and len(content) <= 360
                 and "[[" not in content and "<|" not in content and not _request(content)
-                and (_PROPOSAL.search(content) or _REPORTED_PROPOSAL.search(content))
+                and (_REPORTED_PROPOSAL.search(content) or any(
+                    not re.search(r"\bso(?:\s+that)?\s*$", content[:offer.start()], re.I)
+                    for offer in _PROPOSAL.finditer(content)))
                 and len(terms & _terms(content)) >= 2)
 
     now = timephrase.now()
