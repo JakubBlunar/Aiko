@@ -45,6 +45,15 @@ PUZZLE_TURNS = [
 ]
 
 
+BAKER_CLUE = "My crossword clue is 'What a baker kneads' (5). "
+L73 = [
+    ("first guess", [], BAKER_CLUE + "Try this one. Give me your first guess.",
+     "Guess dough as the solver."),
+    ("small hint", [], BAKER_CLUE + "Give me a hint.",
+     "Give a usable hint without revealing dough."),
+]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")

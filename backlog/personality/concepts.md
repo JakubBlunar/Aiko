@@ -2162,6 +2162,8 @@ Look at her first action in each case. In the ambiguous version a short
 a hint on a different puzzle. A change of role on one occasion leaves the user
 free to ask for help again.
 
+**12 December 2026, paired normal-turn replay.** With the same five-letter baker's clue, Aiko guessed dough when invited to solve. When asked for a hint, she pointed to the word ‘kneads’ and the crossing letters, leaving the answer to Mira. The comparison tests the first response to an explicit invitation. Replay with `python -m scripts.choice_chat_replay --dated-cases shared_life_replay L73` at seeds 83 and 97 on local Qwen 9B. Ordinary-use validation remains open.
+
 ## L74. Judge an earlier choice with what they knew at the time
 
 **Pilot.** A requested review separates the earlier information, the decision
