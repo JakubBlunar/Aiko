@@ -1254,6 +1254,8 @@ export const api = {
     jsonFetch<{ tasks: TaskSnapshot[]; has_more: boolean }>(`/api/work?offset=${offset}`),
   getWork: (id: number, before?: number) =>
     jsonFetch<import("@/types").WorkDetail>(`/api/tasks/${id}/work${before == null ? "" : `?before=${before}`}`),
+  deleteWorkSource: (id: number, revision: string) => jsonFetch<{ deleted: boolean }>(
+    `/api/tasks/${id}/result/source?revision=${encodeURIComponent(revision)}`, { method: "DELETE" }),
   getWorkResult: (id: number, offset = 0, revision?: string, view: "rendered" | "source" | "saved" = "rendered") =>
     jsonFetch<import("@/types").WorkResult>(`/api/tasks/${id}/result?offset=${offset}&reading=${view !== "saved"}&view=${view === "saved" ? "rendered" : view}${revision ? `&revision=${encodeURIComponent(revision)}` : ""}`),
   postWorkMessage: (id: number, content: string, mode: string, clientId: string) =>

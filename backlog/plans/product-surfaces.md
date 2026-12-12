@@ -1493,7 +1493,7 @@ diagnostic files" action that does not touch the chat database.
 
 ## PR8. Say that plugin tool text stays with the job
 
-**Status: Open.**
+**Closed December 12, 2026.** Plugin cards explain retention. An owned step can delete its saved source, and browser jobs omit raw accessibility snapshots.
 
 **What exists.** External tool results land in `work_result_artifacts` and
 survive until the finished task is cleaned up (default 30 days). Running

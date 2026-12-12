@@ -16,6 +16,7 @@ function ResultPage({ taskId, onOpenStep, view, setView }: Props & { view: View;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void api.getWorkResult(taskId, 0, undefined, view).then(page => {
@@ -46,6 +47,16 @@ function ResultPage({ taskId, onOpenStep, view, setView }: Props & { view: View;
     finally { setBusy(false); }
   };
 
+  const removeSource = async () => {
+    if (!result || busy) return;
+    setBusy(true); setError("");
+    try {
+      await api.deleteWorkSource(taskId, result.revision);
+      setView("rendered");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not delete the source."); }
+    finally { setBusy(false); }
+  };
+
   return <div className="space-y-3 text-sm">
     {view !== "rendered" && <button type="button" className="underline"
       onClick={() => setView("rendered")}>Back to rendered text</button>}
@@ -53,6 +64,11 @@ function ResultPage({ taskId, onOpenStep, view, setView }: Props & { view: View;
       onClick={() => setView("source")}>View source</button>}
     {view === "rendered" && result?.has_saved_output && <button type="button" className="underline"
       onClick={() => setView("saved")}>View saved output</button>}
+    {view === "source" && result && (confirmDelete ? <div className="space-y-2 text-xs">
+      <p>Delete the saved source for this step? Its findings may still appear in the job.</p>
+      <button type="button" disabled={busy} className="mr-3 underline" onClick={() => setConfirmDelete(false)}>Keep source</button>
+      <button type="button" disabled={busy} className="underline" onClick={() => void removeSource()}>Confirm deletion</button>
+    </div> : <button type="button" className="ml-3 underline" onClick={() => setConfirmDelete(true)}>Delete saved source</button>)}
     {error && <p role="alert" className="text-rose-300">{error}</p>}
     {!result && !error && <p className="text-ink-100/50">Loading result…</p>}
     {result && <>

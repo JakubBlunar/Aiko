@@ -158,9 +158,22 @@ class McpToolHandler:
 
         is_error = bool(getattr(result, "isError", False))
         text, non_text = _flatten_content(result)
-        artifact = self._save_artifact(text, partial=non_text > 0)
+        keep_raw = True
+        for middleware in middleware_snapshot:
+            policy = getattr(middleware, "retain_raw_result", None)
+            if policy is not None:
+                try:
+                    keep_raw = policy(server_id, tool_name, text)
+                except Exception:
+                    keep_raw = False
+                    log.warning("source retention policy failed: server=%s tool=%s",
+                                server_id, tool_name)
+                if not keep_raw:
+                    break
+        artifact = self._save_artifact(text, partial=non_text > 0) if keep_raw else None
         if is_error:
-            emit(TaskFailed(error=(text or "MCP tool reported an error")[:200],
+            error_text = text if keep_raw else ""
+            emit(TaskFailed(error=(error_text or "MCP tool reported an error")[:200],
                             uncertain_effect=uncertain))
             log.info(
                 "mcp_tool tool-error: server=%s tool=%s", server_id, tool_name,
@@ -212,6 +225,14 @@ class McpToolHandler:
                     projection["partial"] = True
                 payload["planner_context"] = projection
             emit(TaskCompleted(result=payload))
+            return {"args": args, "phase": "done"}
+
+        if not keep_raw:
+            emit(TaskCompleted(result={
+                "server_id": server_id, "tool_name": tool_name, "receipt": receipt,
+                "summary": "The raw tool output was omitted by its retention policy.",
+                "truncated": True,
+            }))
             return {"args": args, "phase": "done"}
 
         content = text[:_CONTENT_CAP]

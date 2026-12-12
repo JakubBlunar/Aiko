@@ -79,7 +79,8 @@ class ToolResultMiddleware(Protocol):
     ``(server_id, tool_name)``; ``transform`` returns a reshaped result or
     ``None`` to pass the raw result through unchanged. Both are duck-typed --
     a third-party middleware need not import this Protocol, only match the
-    shape.
+    shape. An optional retain_raw_result(server_id, tool_name, text) method
+    can veto storage of the raw result even when transformation is disabled.
     """
 
     def claims(self, server_id: str, tool_name: str) -> bool: ...
@@ -122,6 +123,14 @@ class _FilteredMiddleware:
         if callable(target_claims):
             return bool(target_claims(server_id, tool_name))
         return True
+
+    def retain_raw_result(self, server_id: str, tool_name: str, text: str) -> bool:
+        if self.server_id is not None and server_id != self.server_id:
+            return True
+        if self._tool_names is not None and tool_name not in self._tool_names:
+            return True
+        policy = getattr(self._target, "retain_raw_result", None)
+        return policy is None or policy(server_id, tool_name, text)
 
     def transform(
         self,

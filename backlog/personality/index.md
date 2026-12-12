@@ -854,7 +854,7 @@ rig are not in this set. Start at
 - [PR5](../plans/product-surfaces.md#pr5) — **closed**. Weather names its endpoints and supports optional rounding for home lookups.
 - [PR6](../plans/product-surfaces.md#pr6) — **open**. Manage the search key from Settings.
 - [PR7](../plans/product-surfaces.md#pr7) — **open**. Stop logging refused personal text, and rotate crash files.
-- [PR8](../plans/product-surfaces.md#pr8) — **open**. Say that plugin tool text stays with the job.
+- [PR8](../plans/product-surfaces.md#pr8) — **closed**. Plugin cards explain retention. An owned step can delete its saved source, and browser jobs omit raw accessibility snapshots.
 
 ### World and together (second pass)
 

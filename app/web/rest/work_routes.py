@@ -25,6 +25,9 @@ def _reading_text(row):
     if row.handler_name == "mcp_tool" and row.parent_task_id is not None:
         # Plugin output can be an unfiltered browser tree. Only display its
         # human-facing representation by default when the handler produced one.
+        if ((result.get("source_artifact") or {}).get("reason") == "deleted"
+                and not result.get("content")):
+            return "Saved source deleted."
         if result.get("has_rendered_content") or result.get("planner_context"):
             return str(result.get("summary") or "Operation completed.")
         return "Operation output saved." if result.get("content") else ""
@@ -206,11 +209,30 @@ def register_work_routes(app, session) -> None:
             "has_source": has_source,
             "has_saved_output": (not has_source and row.parent_task_id is not None
                                  and bool((row.result or {}).get("content"))
-                                 and row.handler_name == "mcp_tool"),
+                                 and row.handler_name == "mcp_tool"
+                                 and ((row.result or {}).get("source_artifact") or {}).get("reason")
+                                 != "deleted"),
             "citations": citations,
             "receipt": (row.result or {}).get("receipt"),
             "error": row.error,
         }
+
+    @app.delete("/api/tasks/{task_id}/result/source")
+    def delete_result_source(task_id: int, revision: str):
+        row = owned(task_id)
+        if row.parent_task_id is None:
+            raise HTTPException(404, "Source not found")
+        owned(row.parent_task_id, root=True)
+        orchestrator = session.tasks.orchestrator
+        if orchestrator is None:
+            raise HTTPException(503, "Work is unavailable")
+        try:
+            removed = orchestrator.result_artifacts.delete_source(
+                row.parent_task_id, task_id, row.user_id, revision,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return {"deleted": removed}
 
     @app.post("/api/tasks/{task_id}/work/messages")
     def work_message(task_id: int, payload: dict):

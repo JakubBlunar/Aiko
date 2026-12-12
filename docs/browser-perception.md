@@ -3,7 +3,9 @@
 A server-agnostic middleware that turns a raw accessibility-tree snapshot
 (from *any* MCP browser server) into a compact, ranked, deduped,
 form-grouped, heading-contextualized, change-diffed page model for the
-background workflow planner.
+background workflow planner. Work saves the ranked observation. The source copy
+excludes raw browser snapshots, including failed parses and tool errors. Turning
+perception off also keeps that raw output out of saved work.
 
 The MCP browser server stays a swappable, dumb transport. All the
 optimizations live in our code, behind one per-server **adapter** — so if

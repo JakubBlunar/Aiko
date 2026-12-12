@@ -268,7 +268,10 @@ Result views, pause/resume/cancel, lazy paged source results and approval answer
 Result shows the saved answer with read-only quotes traced to visible steps. A quote
 opens its step, and Copy answer reads all pages at the same revision. Steps show
 their purpose and keep tool names and automatic completion messages in Operation
-details. Open Source to read an available plugin artifact.
+details. Open Source to read or delete an available plugin artifact. Deletion
+removes that source and any unprocessed copy in the step result. The job can
+still contain findings and previously reviewed quotes. The browser plugin keeps
+ranked observations and omits the raw accessibility tree.
 Try again opens a fresh job for a failed, partial or blocked read. It carries the
 goal, constraints and guidance forward. Repeat clicks on the original open the
 same new attempt. A write, a submission, or an operation with unknown effects

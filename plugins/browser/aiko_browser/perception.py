@@ -2,19 +2,19 @@
 
 Sits over an MCP browser server's accessibility-snapshot tool: parse via
 the configured adapter, then dedup -> heading-context -> form-group ->
-rank -> diff-vs-previous -> render. Best-effort: any failure returns
-``None`` so the caller falls back to the raw tool output and browsing
-never breaks.
+rank -> diff-vs-previous -> render. A failed parse yields no projection.
+The raw page tree is excluded from durable job evidence even on this path.
 """
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from dataclasses import dataclass
 from typing import Any
 
 from .accessibility import A11yNode
-from .adapters import get_adapter
+from .adapters import get_adapter, parse_json_tree
 from .grouping import dedup_nodes, group_forms, heading_context
 from .page_state import PageStateMemory
 from .ranking import RankingWeights, rank_elements
@@ -95,6 +95,17 @@ class BrowserPerception:
     @property
     def snapshot_tools(self) -> tuple[str, ...]:
         return tuple(sorted(self._snapshot_tools))
+
+    def retain_raw_result(self, server_id: str, tool_name: str, text: str) -> bool:
+        if server_id != self._server_id:
+            return True
+        if tool_name in self._snapshot_tools or tool_name == "browser_snapshot":
+            return False
+        # Some operations append a page snapshot to their acknowledgement.
+        if re.search(r"(?im)^\s*(?:#+\s*)?(?:page )?snapshot\s*:?\s*$|"
+                     r"^\s*-\s+[\w-]+[^\n]*\[ref[=:]", text):
+            return False
+        return not (text.lstrip().startswith(("{", "[")) and parse_json_tree(text))
 
     def claims(self, server_id: str, tool_name: str) -> bool:
         """True when this result should be reshaped by the perception layer."""

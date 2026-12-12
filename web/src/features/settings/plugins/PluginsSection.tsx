@@ -58,6 +58,8 @@ export function PluginCard({ row, onUpdate }: { row: PluginRow; onUpdate: () => 
       <span className={`text-xs ${row.phase === "error" ? "text-red-300" : "text-ink-100/50"}`} role="status">{phases[row.phase] ?? row.phase}</span>
     </div>
     {row.ui.description && <p className="text-xs leading-relaxed text-ink-100/60">{row.ui.description}</p>}
+    <p className="text-xs text-ink-100/60">Tool text stays with running or paused jobs, and normally for 30 days after a job finishes.
+      {" "}Delete a saved source from the step in Work.</p>
     {row.phase === "ready" ? <p className="text-xs text-ink-100/45">Saved settings are active{row.tool_count ? ` · ${row.tool_count} background tools` : ""}.</p>
       : row.enabled && <p className="text-xs text-ink-100/45">Settings are saved. Tools become available when this plugin is active.</p>}
     {row.access.length > 0 && <div className="space-y-1 rounded bg-black/15 p-2 text-xs text-ink-100/60">

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 
 from app.core.infra import timephrase
 
@@ -76,6 +77,33 @@ class ResultArtifacts:
             "retained_characters": len(body),
             "source_partial": partial,
         }
+
+    def delete_source(self, parent_id: int, task_id: int, user_id: str, revision: str) -> bool:
+        conn = self.db._get_conn()
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT a.revision,c.result,c.status FROM work_result_artifacts a "
+                "JOIN tasks c ON c.id=a.task_id JOIN tasks p ON p.id=a.parent_id "
+                "WHERE a.view='source' AND c.id=? AND p.id=? AND c.parent_task_id=p.id "
+                "AND c.user_id=? AND p.user_id=c.user_id AND p.parent_task_id IS NULL "
+                "AND c.visible_to_user=1 AND p.visible_to_user=1", (task_id, parent_id, user_id),
+            ).fetchone()
+            if row is None:
+                return False
+            if row[0] != revision:
+                raise ValueError("The saved source changed. Reopen it before deleting.")
+            if row[2] not in {"done", "failed", "cancelled", "interrupted"}:
+                raise ValueError("The step is still running.")
+            result = json.loads(row[1] or "{}")
+            result["source_artifact"] = {"available": False, "reason": "deleted"}
+            if not (result.get("has_rendered_content") or result.get("planner_context")):
+                result.pop("content", None)
+                result["summary"] = "Saved source deleted."
+            conn.execute("UPDATE tasks SET result=? WHERE id=?", (json.dumps(result), task_id))
+            conn.execute("DELETE FROM work_result_artifacts WHERE task_id=? AND view='source'",
+                         (task_id,))
+            return True
 
     def has_source(self, parent_id: int, task_id: int) -> bool:
         return self.db._get_conn().execute(
