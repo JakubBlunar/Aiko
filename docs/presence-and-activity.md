@@ -43,6 +43,14 @@ questions:
 - The client AND-folds the signals so the backend gets one boolean.
   No metadata about *which* signal flipped is sent.
 
+The phone header shows **Here** or **Away** from the server. Tap it to stay away across
+all connected windows. Tap it again to resume automatic presence. The desktop tray
+shows the same state and action, including while its main window is hidden. Returning
+to automatic presence immediately uses the current window visibility reports. The
+manual choice lasts until cleared or the server restarts. A reconnecting device
+receives the current state. Audio ownership and the diary's connected-device count
+continue to use their existing signals.
+
 ### Activity awareness
 
 A background `CollectorRuntime` in the Tauri process polls cheap

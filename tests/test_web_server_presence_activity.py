@@ -36,6 +36,36 @@ class PresenceWsCommandTests(unittest.TestCase):
     # disconnect-cleanup path now also folds presence (one extra call
     # with ``False`` once the only client drops). We only care that the
     # frame-driven update fired with the right value.
+    def test_manual_away_is_shared_and_reconnect_resumes_the_current_fold(self) -> None:
+        client, session = _build_client()
+
+        def read_state(ws):
+            while True:
+                event = ws.receive_json()
+                if event["type"] == "presence_state":
+                    return event["present"], event["manual_away"]
+
+        with client.websocket_connect("/ws") as main, client.websocket_connect("/ws") as phone:
+            main.receive_json()
+            phone.receive_json()
+            main.send_json({"type": "presence", "visible": True})
+            self.assertEqual(read_state(phone), (True, False))
+            self.assertEqual(read_state(main), (True, False))
+            phone.send_json({"type": "set_presence_away", "away": True})
+            self.assertEqual(read_state(main), (False, True))
+            self.assertEqual(read_state(phone), (False, True))
+            main.send_json({"type": "presence", "visible": False})
+            with client.websocket_connect("/ws") as other:
+                self.assertEqual(other.receive_json()["presence"], {
+                    "present": False, "manual_away": True,
+                })
+                other.send_json({"type": "presence", "visible": True})
+                # A socket reporting focus cannot cancel the person's choice.
+                other.send_json({"type": "set_presence_away", "away": False})
+                self.assertEqual(read_state(phone), (True, False))
+            self.assertEqual(read_state(phone), (False, False))
+            session.set_user_present.assert_any_call(False)
+
     def test_presence_visible_true(self) -> None:
         client, session = _build_client()
         with client.websocket_connect("/ws") as ws:

@@ -184,6 +184,7 @@ class _Hub:
         # ``discard`` -- which already returns the freed id -- can clean
         # up without an extra back-pointer.
         self._visible_by_client: dict[str, bool] = {}
+        self._manual_away = False
         # Per-client audio mute. A muted client is removed from the audio
         # owner election entirely (see ``_elect_audio_owner_locked``) so
         # the user can silence any one device while another keeps playing
@@ -296,12 +297,20 @@ class _Hub:
             if not muted:
                 self._stamp_active_locked(client_id)
 
-    def any_client_visible(self) -> bool:
-        """``True`` iff at least one connected client most-recently
-        reported visible. Empty cache (no clients) returns ``False`` --
-        no windows = no presence."""
+    def presence_state(self) -> dict[str, bool]:
         with self._lock:
-            return any(self._visible_by_client.values())
+            return {
+                "present": not self._manual_away and any(self._visible_by_client.values()),
+                "manual_away": self._manual_away,
+            }
+
+    def set_manual_away(self, away: bool) -> None:
+        with self._lock:
+            self._manual_away = away
+
+    def any_client_visible(self) -> bool:
+        """Whether the existing visibility fold currently reports someone present."""
+        return self.presence_state()["present"]
 
     def client_count(self) -> int:
         """Number of currently-connected websocket clients.
@@ -1137,7 +1146,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
         # On connect, prime the client with current state.
         try:
             await hub.send_json_text(ws, json.dumps({
-                "type": "hello", "epoch": epoch,
+                "type": "hello", "epoch": epoch, "presence": hub.presence_state(),
                 "turn_in_progress": bool(getattr(session, "_turn_in_progress", False)),
                 "client_id": client_id,
                 "session": session.session_key,
@@ -1450,6 +1459,14 @@ def create_web_app(session: "SessionController") -> FastAPI:
                 elif msg_type == "ping":
                     await hub.send_json_text(ws, json.dumps({"type": "pong"}))
 
+                elif msg_type == "set_presence_away":
+                    away = msg.get("away")
+                    if isinstance(away, bool):
+                        hub.set_manual_away(away)
+                        state = hub.presence_state()
+                        session.set_user_present(state["present"])
+                        hub.broadcast({"type": "presence_state", **state})
+
                 elif msg_type == "presence":
                     # Tab visibility / window focus from the React client.
                     # Folded into a single boolean client-side (browser
@@ -1463,7 +1480,11 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     # newly-blurred client overwrite a still-visible
                     # sibling.
                     visible = bool(msg.get("visible", True))
+                    previous_presence = hub.presence_state()
                     hub.set_client_presence(client_id, visible)
+                    current_presence = hub.presence_state()
+                    if current_presence != previous_presence:
+                        hub.broadcast({"type": "presence_state", **current_presence})
                     try:
                         session.set_user_present(hub.any_client_visible())
                     except Exception:
@@ -1536,7 +1557,11 @@ def create_web_app(session: "SessionController") -> FastAPI:
         except Exception:
             log.exception("websocket loop crashed")
         finally:
+            previous_presence = hub.presence_state()
             released_owner = hub.discard(ws)
+            current_presence = hub.presence_state()
+            if current_presence != previous_presence:
+                hub.broadcast({"type": "presence_state", **current_presence})
             _gone_at = time.monotonic()
             log.info(
                 "ws client gone: client=%s up=%.1fs silent=%.1fs code=%s "

@@ -2529,10 +2529,14 @@ export interface WeatherSettingsSnapshot {
   last_failed_at?: string | null;
 }
 
+export interface UserPresence { present: boolean; manual_away: boolean }
+
 export type WsServerEvent =
+  | ({ type: "presence_state" } & UserPresence)
   | { type: "plugins_updated"; plugin_id: string }
   | {
       type: "hello";
+      presence?: UserPresence;
       turn_in_progress?: boolean;
       epoch?: number;
       session: string;
@@ -2867,6 +2871,7 @@ export type WsClientCommand =
    * need to know which signal flipped. Gates the typed-mode
    * proactive-silence timer so a backgrounded UI never gets nudged. */
   | { type: "presence"; visible: boolean }
+  | { type: "set_presence_away"; away: boolean }
   /** Per-device audio mute. When ``true`` the server drops this client
    * from the audio-owner election so another device keeps playing (or
    * everything goes silent if every device is muted). Unmuting marks

@@ -155,7 +155,11 @@ export function useAssistantSocket(): {
     ) return;
 
     switch (evt.type) {
+      case "presence_state":
+        store.setPresence({ present: evt.present, manual_away: evt.manual_away });
+        return;
       case "hello":
+        store.setPresence(evt.presence ?? null);
         if (gap.current?.session === evt.session) {
           gap.current.epoch = evt.epoch;
           void reloadGap();

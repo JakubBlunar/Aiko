@@ -6,6 +6,7 @@ import { WorkToggle } from "@/features/tasks/WorkToggle";
 interface MobileTopBarProps {
   /** Open the left navigation drawer (chat history + new + settings). */
   onOpenNav: () => void;
+  onSetAway: (away: boolean) => void;
   /** Toggle the in-page floating persona window. */
   onTogglePersona: () => void;
   /** Whether the floating persona window is currently shown — drives the
@@ -55,11 +56,15 @@ function PersonaGlyph() {
  * chrome is untouched.
  */
 export function MobileTopBar({
-  onOpenNav,
+  onOpenNav, onSetAway,
   onTogglePersona,
   personaVisible,
 }: MobileTopBarProps) {
   const status = useAssistantStore((s) => s.connection.status);
+  const presence = useAssistantStore(s => s.presence);
+  const known = status === "connected" && presence;
+  const presenceAction = !known ? "Presence unavailable" : presence.manual_away
+    ? "Resume automatic presence" : "Set myself away";
   const dotColor =
     status === "connected"
       ? "bg-emerald-400"
@@ -78,9 +83,13 @@ export function MobileTopBar({
       </button>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="truncate text-sm font-semibold text-ink-100">
-          Aiko
-        </span>
+        <button type="button" disabled={!known} aria-pressed={known ? presence.manual_away : false}
+          aria-label={presenceAction} title={presenceAction}
+          aria-description={known ? (presence.present ? "Currently here" : "Currently away") : undefined}
+          onClick={() => onSetAway(!presence?.manual_away)}
+          className="min-h-9 min-w-0 truncate rounded py-1 text-xs font-medium">
+          {known ? (presence.present ? "Here" : "Away") : "Aiko"}
+        </button>
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`}
           title={status}

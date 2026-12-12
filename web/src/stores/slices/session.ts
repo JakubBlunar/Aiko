@@ -1,4 +1,4 @@
-import type { CompanionSettings, Identity, LiveEmbodimentState, SleepSnapshot } from "@/types";
+import type { UserPresence, CompanionSettings, Identity, LiveEmbodimentState, SleepSnapshot } from "@/types";
 import type { SliceCreator } from "../types";
 
 export interface ConnectionState {
@@ -8,6 +8,8 @@ export interface ConnectionState {
 
 export interface SessionSlice {
   // Connection
+  presence: UserPresence | null;
+  setPresence: (presence: UserPresence | null) => void;
   connection: ConnectionState;
   setConnection: (next: Partial<ConnectionState>) => void;
 
@@ -76,6 +78,8 @@ export interface SessionSlice {
 }
 
 export const createSessionSlice: SliceCreator<SessionSlice> = (set) => ({
+  presence: null,
+  setPresence: (presence) => set({ presence }),
   connection: { status: "disconnected", lastError: null },
   setConnection: (next) =>
     set((state) => ({ connection: { ...state.connection, ...next } })),

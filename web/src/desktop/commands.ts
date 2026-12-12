@@ -43,6 +43,8 @@ async function tauriInvoke<T>(
 }
 
 export const desktop = {
+  setTrayPresence: (present: boolean | null, away: boolean) =>
+    tauriInvoke<void>("set_tray_presence", { present, away }),
   /** Show + focus the persona window. No-op in the browser. */
   openPersona: () => tauriInvoke<void>("open_persona"),
   /** Hide the persona window. No-op in the browser. */

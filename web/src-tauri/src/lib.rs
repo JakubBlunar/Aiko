@@ -13,6 +13,27 @@
 
 mod activity;
 
+struct TrayPresence(MenuItem<tauri::Wry>);
+
+fn presence_label(present: Option<bool>, away: bool) -> &'static str {
+    match (present, away) {
+        (None, _) => "Presence unavailable",
+        (Some(_), true) => "Away — resume automatic presence",
+        (Some(true), false) => "Here — set myself away",
+        (Some(false), false) => "Away automatically — stay away",
+    }
+}
+
+#[tauri::command]
+fn set_tray_presence(
+    state: tauri::State<'_, TrayPresence>,
+    present: Option<bool>,
+    away: bool,
+) -> Result<(), String> {
+    state.0.set_text(presence_label(present, away)).map_err(|e| e.to_string())?;
+    state.0.set_enabled(present.is_some()).map_err(|e| e.to_string())
+}
+
 #[cfg(target_os = "macos")]
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -364,6 +385,7 @@ pub fn run() {
             open_persona,
             close_persona,
             is_persona_visible,
+            set_tray_presence,
             reset_persona_window_position,
             set_persona_always_on_top,
             get_active_app,
@@ -412,6 +434,8 @@ pub fn run() {
 /// either way so a future "no icon" report can be diagnosed from the
 /// terminal output.
 fn install_tray(app: &AppHandle) -> tauri::Result<()> {
+    let presence = MenuItem::with_id(app, "presence", "Presence unavailable", false, None::<&str>)?;
+    app.manage(TrayPresence(presence.clone()));
     let show_main = MenuItem::with_id(app, "show_main", "Show main window", true, None::<&str>)?;
     let show_persona = MenuItem::with_id(
         app,
@@ -451,6 +475,7 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
             &hide_persona,
             &reset_main,
             &reset_persona,
+            &presence,
             &separator,
             &quit,
         ],
@@ -471,6 +496,9 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("Aiko")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id.as_ref() {
+            "presence" => {
+                let _ = app.emit_to(MAIN_LABEL, "tray-presence-toggle", ());
+            }
             "show_main" => {
                 if let Some(window) = app.get_webview_window(MAIN_LABEL) {
                     let _ = window.show();
@@ -566,6 +594,15 @@ fn recover_window(app: &AppHandle, label: &str) -> tauri::Result<()> {
 
 #[cfg(test)]
 mod recovery_tests {
+    #[test]
+    fn tray_presence_distinguishes_disconnection_manual_away_and_focus() {
+        use super::presence_label;
+        assert_eq!(presence_label(None, true), "Presence unavailable");
+        assert_eq!(presence_label(Some(false), true), "Away — resume automatic presence");
+        assert_eq!(presence_label(Some(false), false), "Away automatically — stay away");
+        assert_eq!(presence_label(Some(true), false), "Here — set myself away");
+    }
+
     #[test]
     fn centers_in_the_selected_work_area_in_physical_pixels() {
         use super::centered_axis;

@@ -1201,7 +1201,7 @@ reload if it stays the product surface.
 
 ## SH5. Presence chrome for the boolean the server already folds
 
-**Status: Open.**
+**Closed December 12, 2026.** The phone header and desktop tray show the shared presence fold and can hold it away across windows or resume automatic focus. Multi-socket reconnect/disconnect checks, a 320px browser, desktop IPC and the Windows Rust tray code covered the control.
 
 **What exists.** Presence is a per-socket boolean, OR-folded. Away is zero
 sockets; a backgrounded phone that keeps the WebSocket is not away. Quiet

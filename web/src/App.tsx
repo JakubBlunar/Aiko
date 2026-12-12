@@ -19,6 +19,7 @@ import { setCrashContextProvider } from "./crashContext";
 import { useActivityReporter } from "./hooks/useActivityReporter";
 import { useAssistantSocket } from "./hooks/useAssistantSocket";
 import { useSessionHistory } from "./hooks/useSessionHistory";
+import { useTrayPresence } from "./hooks/useTrayPresence";
 import { usePresenceReporter } from "./hooks/usePresenceReporter";
 import { debugLog } from "./log";
 import { useAssistantStore } from "./store";
@@ -227,6 +228,7 @@ export default function App() {
   // plus ``PersonaWindow``'s), racing each other's debounce timers and
   // churning the audio-owner election.
   usePresenceReporter({ send, enabled: route !== "persona" });
+  useTrayPresence(send, route !== "persona");
 
   // Activity awareness (desktop opt-in, default off). Listens for
   // collector envelopes when the toggle is on; complete no-op on the
@@ -349,6 +351,7 @@ export default function App() {
     return (
       <div className="mobile-chat-viewport flex w-full flex-col overflow-hidden">
         <MobileTopBar
+          onSetAway={away => send({ type: "set_presence_away", away })}
           onOpenNav={() => setMobileNavOpen(true)}
           onTogglePersona={toggleMobilePersona}
           personaVisible={mobilePersonaVisible}
