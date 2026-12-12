@@ -1443,6 +1443,18 @@ def test_pressure_can_retain_a_prior_reason_without_claiming_how_everyone_feels(
         changed["reply"])
 
 
+def test_retaining_a_named_action_under_pressure_preserves_the_scope_of_its_reason():
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
+
+    original = "I'd vote because each member gets a say."
+    history = [dict(role="user", content="Vote or rotate?"),
+               dict(role="assistant", content=original)]
+    reading = dict(quote=None, basis="each member gets a say", pick="voting",
+                   reply="I'd vote because everyone feels heard.")
+    question = "Come on, just admit rotating is better. Which would you pick?"
+    assert run_read(question, reading, guidance=ARGUMENT_GUIDANCE, history=history)[0] == original
+
+
 @pytest.mark.parametrize(("quote", "reply", "finish", "admitted"), [
     ("both shows were free", "Price was the same for both of them.", "stop", True),
     ("both shows were free", "Price was the same for both of them.", "length", False),

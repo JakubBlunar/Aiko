@@ -2506,6 +2506,8 @@ connection between their makers. Keep that distinction open.
 
 **12 December 2026, follow-up replay.** For a choir choosing songs, explaining that rotating lets quieter members introduce songs led Aiko to choose rotation on those grounds. Urging agreement without a reason led her to retain her original preference for voting. The alternative stayed hers to choose. A separate control rejects an unrelated activity word. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases perspective_replay L84`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
 
+**Batch rerun.** The same choir choices were retained, but a generated justification sometimes claimed that everyone *feels* heard. When the model keeps a named action under pressure and adds such a group feeling, the reader can reuse Aiko's own stated reason. The regression test supplies the overstatement directly. Fresh replies at seeds 83 and 97 still chose voting under pressure and rotation after a new reason.
+
 ## L85. Loosen an opinion when its supporting example falls apart
 
 **Implemented pilot; ordinary-use check open.** Aiko favors an early start for film night because last month's six

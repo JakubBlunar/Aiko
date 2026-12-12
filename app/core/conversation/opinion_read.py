@@ -1151,8 +1151,19 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             if requested_pick and pressure and isinstance(pick := result.get("pick"), str):
                 # If she kept the same choice under pressure, her own earlier reason
                 # suffices. Don't turn giving someone a say into knowing how they felt.
+                prior_line = strip_history_age_prefix(prior)
+                action = re.fullmatch(r"I(?:['’]d| would) ([a-z]+) because ([^.!?]{3,170})[.!]?",
+                                      prior_line, re.I)
+                group_feeling = re.search(r"\b(?:everyone|everybody|people|members|they) "
+                                          r"(?:(?:would|will|can|all) )?(?:feel|feels|felt)\b",
+                                          reply, re.I)
+                if action and group_feeling:
+                    verb = action[1].casefold()
+                    forms = {verb, verb + "ing", verb.removesuffix("e") + "ing"}
+                    if pick.strip().casefold() in forms:
+                        return prior_line.rstrip(".!") + "."
                 was = re.fullmatch(r"I (?:prefer|favor|like) ([^.!?]{1,60}) because "
-                                   r"([^.!?]{3,170})[.!]?", strip_history_age_prefix(prior), re.I)
+                                   r"([^.!?]{3,170})[.!]?", prior_line, re.I)
                 names_prior = was and re.match(
                     r"I(?:'d| would)? (?:still )?(?:lean toward|prefer|like|pick|choose|"
                     r"stick with) " + re.escape(was[1]) + r"\b", reply, re.I)
