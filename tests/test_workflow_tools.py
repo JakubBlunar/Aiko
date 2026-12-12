@@ -56,6 +56,9 @@ class _FakeOrchestrator:
     def handler_for(self, name: str) -> Any | None:
         return self._handlers.get(name)
 
+    def start_message_work(self, **request):
+        return self.start_task(**request), True
+
     def start_task(
         self,
         *,

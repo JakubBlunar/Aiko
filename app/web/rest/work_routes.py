@@ -57,6 +57,18 @@ def register_work_routes(app, session) -> None:
             raise HTTPException(404, "Work not found")
         return row
 
+    @app.get("/api/work/settings")
+    def work_settings():
+        return {"enabled": session.settings.agent.tasks_enabled,
+                "running": session.tasks.orchestrator is not None}
+
+    @app.patch("/api/work/settings")
+    def set_work_settings(payload: dict):
+        if type(payload.get("enabled")) is not bool:
+            raise HTTPException(400, "Provide a boolean for enabled")
+        session.set_background_work_enabled(payload["enabled"])
+        return work_settings()
+
     @app.get("/api/work/approval-grants")
     def work_grants():
         return {"grants": session.approvals_state()["session_approved"]}

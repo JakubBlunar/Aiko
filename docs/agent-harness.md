@@ -277,6 +277,9 @@ dispatched step can already have reached it.
 Paused jobs show their original expiry in local time. At expiry you can close the
 job, or start a fresh attempt if its operation history allows it. Starting fresh
 closes the expired job first. Neither action runs the expired step.
+On a saved user message, **Have her do this** opens a job for that message. The
+chat tool and the button share admission by message ID and conversation. Settings
+→ Tasks controls whether the task runtime starts the next time Aiko launches.
 History always includes active roots, even when newer completed jobs fill a page.
 A running job or step shows its last heartbeat when it exceeds the configured stall
 threshold. A job waiting for a skill names it and offers Resume once it is available.

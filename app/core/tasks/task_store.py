@@ -326,6 +326,19 @@ class TaskStore:
         )
         return task_id
 
+    def workflow_for_message(self, user_id: str, session_key: str, metadata: dict):
+        row = self._db._get_conn().execute(
+            "SELECT id FROM tasks WHERE user_id=? AND handler_name='goal_workflow' "
+            "AND parent_task_id IS NULL AND visible_to_user=1 AND json_valid(metadata) "
+            "AND json_extract(metadata,'$.source_session')=? "
+            "AND (json_extract(metadata,'$.source_message_id')=? "
+            "OR json_extract(metadata,'$.private_work_key')=?) "
+            "AND json_extract(metadata,'$.retry_of') IS NULL ORDER BY id LIMIT 1",
+            (user_id, session_key, metadata.get("source_message_id"),
+             metadata.get("private_work_key")),
+        ).fetchone()
+        return self.get(row[0]) if row else None
+
     def retry_for(self, task_id: int, user_id: str) -> int | None:
         row = self._db._get_conn().execute(
             "SELECT id FROM tasks WHERE user_id=? AND parent_task_id IS NULL AND visible_to_user=1 "

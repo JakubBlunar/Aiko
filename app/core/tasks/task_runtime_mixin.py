@@ -14,6 +14,17 @@ log = logging.getLogger("app.tasks.runtime")
 
 
 class TaskRuntimeMixin:
+    def start_message_work(self, **request):
+        """Both entry points claim a transcript message under normal task admission."""
+        metadata = request["metadata"]
+        with self._lock:
+            existing = self._store.workflow_for_message(
+                request["user_id"], metadata["source_session"], metadata,
+            )
+            if existing is not None:
+                return existing.id, False
+            return self.start_task(**request), True
+
     def retry_work(self, task_id: int, user_id: str) -> int | None:
         from app.core.tasks.work_retry import retry_state
 

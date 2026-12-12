@@ -15,6 +15,15 @@ log = logging.getLogger("app.web.server")
 def register(app, session, hub) -> None:
     from app.web.server import _spawn_chat_turn
 
+    @app.post("/api/sessions/{session_id}/messages/{message_id}/work")
+    def start_message_work(session_id: str, message_id: int):
+        try:
+            return session.start_message_work(session_id, message_id)
+        except HistoryMessageNotFound as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except HistoryConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.delete("/api/sessions/{session_id}/messages/{message_id}")
     def delete_message(session_id: str, message_id: int) -> JSONResponse:
         try:

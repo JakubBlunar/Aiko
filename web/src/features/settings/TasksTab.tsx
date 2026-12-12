@@ -20,6 +20,7 @@ import type { TaskEvent, TaskSnapshot, TaskStatus } from "../../types";
 import { taskOutcomeLabel } from "../tasks/taskOutcome";
 import { WorkApproval } from "../tasks/WorkApproval";
 import { SessionGrants } from "./SessionGrants";
+import { BackgroundWorkSetting } from "./BackgroundWorkSetting";
 import {
   ACTIVE_TASK_STATUSES,
   TERMINAL_TASK_STATUSES,
@@ -514,13 +515,7 @@ export function TasksTab({
   if (!enabled) {
     return (
       <Section title="Tasks">
-        <div className="rounded-md border border-white/5 bg-white/[0.02] p-4 text-sm text-ink-100/60">
-          Background tasks are disabled. Set
-          <code className="mx-1 rounded bg-white/10 px-1 py-0.5 text-xs">
-            agent.tasks_enabled
-          </code>
-          in <code>config/user.json</code> to surface this view.
-        </div>
+        <BackgroundWorkSetting running={false} />
       </Section>
     );
   }
@@ -528,6 +523,7 @@ export function TasksTab({
   return (
     <Section title="Tasks">
       <div className="flex flex-col gap-3">
+        <BackgroundWorkSetting running />
         <SessionGrants />
         <div className="flex flex-wrap items-center gap-2">
           {STATUS_FILTERS.map((filter) => {

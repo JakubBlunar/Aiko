@@ -47,7 +47,7 @@ describe("message actions", () => {
     state.turnInProgress = reason === "busy";
     state.connection.status = reason === "disconnected" ? "disconnected" : "connected";
     const html = renderToStaticMarkup(<MessageActions backendId={2} isUser />);
-    expect(html.match(/disabled=""/g)).toHaveLength(2);
+    expect(html.match(/disabled=""/g)).toHaveLength(reason === "disconnected" ? 3 : 2);
   });
 
   it("hides resend while a newer user bubble has not yet been persisted", () => {

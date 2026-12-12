@@ -87,8 +87,8 @@ function renderTab(
 describe("TasksTab — empty + disabled states", () => {
   it("shows the disabled hint when enabled=false", () => {
     const html = renderTab({ enabled: false });
-    expect(html).toContain("Background tasks are disabled");
-    expect(html).toContain("agent.tasks_enabled");
+    expect(html).toContain("Background work is off.");
+    expect(html).toContain("Enable background work on startup");
   });
 
   it("renders an empty hint when no tasks have been recorded yet", () => {

@@ -110,6 +110,11 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
 
     # ── settings that need a live subsystem told ─────────────────────
 
+    def set_background_work_enabled(self, enabled: bool) -> None:
+        # The task queue, worker handles and WebSocket subscription are built at startup.
+        persist_user_overrides({"agent": {"tasks_enabled": enabled}})
+        self._settings.agent.tasks_enabled = enabled
+
     def set_earcons_enabled(self, enabled: bool) -> None:
         """Toggle earcons, sync the player, and persist the override."""
         enabled = bool(enabled)

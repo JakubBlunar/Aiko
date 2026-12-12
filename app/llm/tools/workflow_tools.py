@@ -191,13 +191,19 @@ class StartWorkflowTool:
         metadata["source_session"] = session_key
         db = getattr(self._session, "_chat_db", None)
         anchor = None
-        if (db is not None and session_key and origin
-                and getattr(self._session, "_remember_history", True)):
-            recent = db.get_messages(session_key, limit=6)
+        remember = getattr(self._session, "_remember_history", True)
+        if db is not None and session_key and origin:
+            storage_key = session_key if remember else f"{session_key}:noremember"
+            recent = db.get_messages(storage_key, limit=6)
             latest = next((row for row in reversed(recent) if row.role == "user"), None)
             if latest and latest.content.strip() == origin:
-                anchor = latest
-                metadata["source_message_id"] = anchor.id
+                if remember:
+                    anchor = latest
+                    metadata["source_message_id"] = anchor.id
+                else:
+                    from app.core.tasks.work_outcome import digest
+
+                    metadata["private_work_key"] = digest([latest.session_id, latest.id])
         from app.core.tasks.workflow_references import bind_references
 
         try:
@@ -211,7 +217,7 @@ class StartWorkflowTool:
                 or session_key != getattr(self._session, "session_key", None)):
             raise ToolError("The conversation changed before the work could start.")
         try:
-            task_id = orch.start_task(
+            request = dict(
                 user_id=user_id,
                 handler_name=HANDLER_GOAL_WORKFLOW,
                 args={
@@ -225,6 +231,15 @@ class StartWorkflowTool:
                 initiated_by="aiko",
                 metadata=metadata,
             )
+            if anchor is not None or "private_work_key" in metadata:
+                task_id, created = orch.start_message_work(**request)
+                if not created:
+                    return json.dumps({
+                        "task_id": task_id, "status": "already_started",
+                        "note": "This message already has a job. Open its progress in Work.",
+                    })
+            else:
+                task_id = orch.start_task(**request)
         except Exception as exc:
             log.exception("start_workflow: start_task failed: goal=%r", goal)
             raise ToolError(f"start_workflow failed: {exc}") from exc

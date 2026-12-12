@@ -1261,6 +1261,12 @@ export const api = {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, mode, client_id: clientId }),
     }),
+  startMessageWork: (session: string, id: number) => jsonFetch<{ task_id: number; created: boolean }>(
+    `/api/sessions/${encodeURIComponent(session)}/messages/${id}/work`, { method: "POST" }),
+  workSettings: () => jsonFetch<{ enabled: boolean; running: boolean }>("/api/work/settings"),
+  setWorkEnabled: (enabled: boolean) => jsonFetch<{ enabled: boolean; running: boolean }>("/api/work/settings", {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),
+  }),
   workGrants: () => jsonFetch<{ grants: string[] }>("/api/work/approval-grants"),
   revokeWorkGrant: (grant: string) => jsonFetch<{ grants: string[] }>("/api/work/approval-grants/revoke", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ grant }),

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "@/api";
 import { useAssistantStore } from "@/store";
+import { useWorkStore } from "../tasks/useWorkStore";
 
 export function MessageActions({
   backendId,
@@ -21,7 +22,7 @@ export function MessageActions({
     return undefined;
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [busy, setBusy] = useState<"delete" | "retry" | null>(null);
+  const [busy, setBusy] = useState<"delete" | "retry" | "work" | null>(null);
   const disabled = busy !== null || turnInProgress || !connected;
 
   async function act(action: "delete" | "retry"): Promise<void> {
@@ -49,6 +50,17 @@ export function MessageActions({
     } finally {
       setBusy(null);
     }
+  }
+
+  async function startWork() {
+    if (busy || !connected) return;
+    setBusy("work");
+    try {
+      const job = await api.startMessageWork(sessionKey, backendId);
+      if (useAssistantStore.getState().sessionKey === sessionKey) useWorkStore.getState().show(job.task_id);
+    } catch (e) {
+      useAssistantStore.getState().pushToast("warning", e instanceof Error ? e.message : "Could not start work.");
+    } finally { setBusy(null); }
   }
 
   const buttonClass =
@@ -87,6 +99,8 @@ export function MessageActions({
           Delete
         </button>
       )}
+      {isUser && <button type="button" className={buttonClass} disabled={busy !== null || !connected}
+        onClick={() => void startWork()}>{busy === "work" ? "Opening work…" : "Have her do this"}</button>}
       {isUser && latestUserId === backendId ? (
         <button
           type="button"

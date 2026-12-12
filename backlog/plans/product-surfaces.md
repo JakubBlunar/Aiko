@@ -912,7 +912,7 @@ as new arguments unless the operation is planned again.
 
 ## WK2. Start a job without hoping she calls the tool
 
-**Status: Open.**
+**Closed December 12, 2026.** Have her do this starts work from a saved user message and opens the drawer. Chat and button share one admission. Settings controls startup.
 
 **What exists.** `start_workflow` is the only spawn path. REST is
 deliberately spawn-free. The empty drawer says to ask in the conversation.
