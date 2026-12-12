@@ -1286,11 +1286,18 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             kwargs["state"] = value
         if not kwargs:
             raise HTTPException(400, "patch must include at least one field")
+        if "expected_updated_at" in payload:
+            revision = payload["expected_updated_at"]
+            if not isinstance(revision, str) or not revision:
+                raise HTTPException(400, "expected_updated_at must be a timestamp")
+            kwargs["expected_updated_at"] = revision
         try:
             result = session.update_world_item(int(item_id), **kwargs)
         except ProtectedKeepsakeBox as exc:
             raise HTTPException(409, str(exc)) from exc
         if result is None:
+            if "expected_updated_at" in kwargs:
+                raise HTTPException(409, "Item changed or is no longer available")
             raise HTTPException(404, "item not found")
         return JSONResponse({"item": result})
 

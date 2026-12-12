@@ -542,7 +542,7 @@ internal names is not the card. Do not store another copy of the prompt.
 
 ## SF5. Put the text of a book in from the World tab
 
-**Status: Open.**
+**Closed December 12, 2026.** Book rows accept passages, units and credits, preserve read progress on appended text and reject stale edits. Reading and room summaries use their existing bounded views.
 
 **What exists.** Idle reading and `inspect_item` only return passages stored
 in `state.chapters`. The room guide says to supply them with PATCH because

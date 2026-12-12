@@ -1365,6 +1365,7 @@ class WorldMixin:
         location_id: int | None | object = ...,
         quantity: int | None = None,
         state: dict[str, Any] | None = None,
+        expected_updated_at: str | None = None,
     ) -> dict[str, Any] | None:
         store = self._world_store
         if store is None:
@@ -1377,6 +1378,7 @@ class WorldMixin:
             location_id=location_id,
             quantity=quantity,
             state=state,
+            expected_updated_at=expected_updated_at,
         )
         if item is None:
             return None

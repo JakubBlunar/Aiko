@@ -1093,7 +1093,7 @@ export const api = {
     }),
   updateWorldItem: (
     id: number,
-    patch: Partial<WorldItemPayload> & { state?: Record<string, unknown> },
+    patch: Partial<WorldItemPayload> & { state?: Record<string, unknown>; expected_updated_at?: string },
   ) =>
     jsonFetch<{ item: WorldItem }>(`/api/world/items/${id}`, {
       method: "PATCH",

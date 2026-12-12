@@ -10,9 +10,10 @@ are reported as failures, not journalled as completed experiences.
 Reading requires actual supplied text in a book's `state.chapters` (a non-empty
 list of non-empty strings). A title, blurb or legacy progress counter alone does
 not enable reading. Each successful step retains a bounded `last_read_excerpt`;
-finishing does not invent replacement book contents. Supply those passages with
-the existing `PATCH /api/world/items/{item_id}` item-state endpoint (the World
-tab does not yet have a passage editor).
+finishing does not invent replacement book contents. Under World → Belongings,
+open a book’s passage editor to paste text, select chapters or passages, and
+record the author, source URL and rights. Editing already-read text resets
+progress. Adding passages preserves the portion Aiko already read.
 
 `inspect_item` returns one actual book passage (at most 2,000 characters), with
 optional 1-based `passage` and character `offset` arguments. `next_offset`

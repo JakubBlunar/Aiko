@@ -2,6 +2,7 @@ import { WORLD_KINDS, isWorldPortableKind } from "@/types";
 import type { WorldItem, WorldLocation } from "@/types";
 import type { ItemDraft } from "./WorldTabTypes";
 import { WorldCreation } from "../WorldCreation";
+import { BookPassages } from "./BookPassages";
 import { WorldDrink } from "../WorldDrink";
 import { WorldBathroom } from "../WorldBathroom";
 import { WorldSketchbook } from "../WorldSketchbook";
@@ -169,6 +170,7 @@ export function WorldItemRow({
                 {item.description}
               </div>
             ) : null}
+            {item.kind === "book" && <BookPassages item={item} />}
             <WorldCreation item={item} />
             <WorldSketchbook item={item} />
             <WorldDrink item={item} />
