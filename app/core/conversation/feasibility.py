@@ -19,7 +19,7 @@ _CLOCK = re.compile(
     r"(?<=at )(\d{1,2})\b(?![.:]\d|\s*(?:minutes?|hours?|cm|mm)\b))", re.I,
 )
 _RESOURCE = re.compile(
-    r"(?<![\w.])(\d+(?:\.\d+)?)\s*(mm|cm|metres?|meters?|inches|litres?|liters?|"
+    r"(?<![\w.])(\d+(?:\.\d+)?)\s*(mm|cm|metres?|meters?|inch(?:es)?|litres?|liters?|"
     r"sheets?|pages?|slots?|ports?)\b", re.I,
 )
 _FOLLOW_UP = re.compile(
@@ -145,7 +145,7 @@ def _schedule_reply(statements, question):
 def _size_reply(statements):
     # One-piece length and maximum intake width are capacities. Joining a
     # second piece or cutting the original would change the requested outcome.
-    amount = r"(\d+(?:\.\d+)?)\s*(mm|cm|inches|meters?|metres?)"
+    amount = r"(\d{1,9}(?:\.\d{1,9})?)\s*(mm|cm|inch(?:es)?|meters?|metres?)"
     material = re.fullmatch(
         rf"I (?:have|can use) {amount} of [\w -]+\. I need (?:one|a) (?:unbroken|continuous) "
         rf"(?:length|piece|strip) of {amount}(?:\. (I can (?:get|buy|use) a longer piece))?\.?",
@@ -156,22 +156,29 @@ def _size_reply(statements):
         rf"(?:\. I can use (?:a different|another) ([\w-]+))?\.?", statements, re.I)
     if material:
         have, unit, need, other_unit, permitted = material.groups()
-        target = f"one continuous piece of at least {need} {unit}"
+        target = f"one continuous piece of at least {need} {other_unit}"
     elif equipment:
         only, owned, have, unit, need, other_unit, permitted = equipment.groups()
         item = only or owned
         if permitted and permitted.casefold() != item.casefold():
             return ""
-        target = f"a {item} that accepts at least {need} {unit} of width"
+        target = f"a {item} that accepts at least {need} {other_unit} of width"
     else:
         return ""
-    if unit.casefold() != other_unit.casefold() or min(Decimal(need), Decimal(have)) <= 0:
+    if min(Decimal(need), Decimal(have)) <= 0:
         return ""
-    gap = Decimal(need) - Decimal(have)
+    mm = {"mm": 1, "cm": 10, "inch": Decimal("25.4"), "inches": Decimal("25.4"),
+          "meter": 1000, "meters": 1000, "metre": 1000, "metres": 1000}
+    available_scale, required_scale = mm[unit.lower()], mm[other_unit.lower()]
+    gap = Decimal(need) * required_scale - Decimal(have) * available_scale
     if gap <= 0:
-        return f"The {have} {unit} you have covers the required {need} {unit}."
-    return (f"You're {gap:f} {unit} short. Use {target}." if permitted
-            else f"You're {gap:f} {unit} short. You'd need {target}.")
+        return f"The {have} {unit} you have covers the required {need} {other_unit}."
+    # Mixed lengths have an exact decimal difference in mm, even for inch conversions.
+    gap_unit = "mm"
+    if available_scale == required_scale:
+        gap, gap_unit = Decimal(need) - Decimal(have), other_unit
+    change = "Use" if permitted else "You'd need"
+    return f"You're {gap.normalize():f} {gap_unit} short. {change} {target}."
 
 
 def _clock_minutes(match):

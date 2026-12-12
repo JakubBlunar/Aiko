@@ -1414,6 +1414,15 @@ constraint. The paired replay covers eight plan questions and a poem control.
 Travel buffers, mixed units and other unrecognized conditions remain with the
 chat model. Natural-use evidence is still open.
 
+**12 December, mixed length units.** The length check now handles metric
+and inch measurements for a continuous piece or an intact item's width.
+Run `python -m scripts.practical_reasoning_replay --section lengths` at
+seeds 58 and 97. In six fictional comparisons per seed, five received exact
+checked answers, including a press 6.8 mm too narrow and wire just long
+enough. Ordinary generation called a 5 cm shortfall 4 cm in one run and
+suggested stretching the cord in the other. The extra knot allowance stayed
+in generation. Multiple simultaneous constraints and ordinary use remain open.
+
 ## L59. Reason from what each person was told
 
 **Implemented in ordinary chat. Fictional replay tested, ordinary-use validation open.**

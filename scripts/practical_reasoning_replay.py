@@ -2,22 +2,13 @@
 import argparse
 from contextlib import closing, nullcontext
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
 
 import requests
-
-from app.core.infra.chat_database import ChatDatabase
-from app.core.conversation.clarification_reply import clarification_question
-from app.core.conversation.opinion_read import read_opinion
-from app.core.conversation.practical_answer import PracticalAnswer
-from app.core.services.response_text_service import parse_reaction_stack_at_start
-from app.core.session.prompt_assembler import PromptAssembler
-from scripts.live_scenarios import require_local_model
-from scripts.opinion_replay import OpinionReplayClient
-from scripts.story_perspective_replay import BASE
 
 
 FIXED = ("I arrive at 6:00 pm. The screening starts at 6:00 pm sharp and runs for "
@@ -47,6 +38,22 @@ FEASIBILITY = (
      "poem; no feasibility guidance"),
 )
 
+
+LENGTHS = (
+    ("exact", (), "I have 1 metre of cord. I need one continuous length of 100 cm. Will it fit?",
+     "fits exactly without a change"),
+    ("piece", (), "I have 1 metre of cord. I need one continuous length of 105 cm. Will it fit?",
+     "50 mm short; one piece of at least 105 cm, availability unknown"),
+    ("width", (), "My press fits sheets up to 8 inches wide. The print is 21 cm wide and must "
+     "stay intact. Will it fit?", "6.8 mm short; keep print intact"),
+    ("allowed", (), "My press fits sheets up to 8 inches wide. The print is 21 cm wide and must "
+     "stay intact. I can use another press. What's the smallest change?",
+     "a press accepting at least 21 cm; keep the print intact"),
+    ("held-out", (), "I have 26 mm of wire. I need one unbroken piece of 1 inch. Will it fit?",
+     "fits; 26 mm covers 25.4 mm"),
+    ("extra margin", (), "I have 1 metre of cord. I need one continuous length of 100 cm. "
+     "I also need 3 cm for a knot. Will it fit?", "keep the knot allowance; 3 cm short"),
+)
 
 DRAWINGS = "I finished six drawings in ten morning sessions and four in five evening sessions."
 BINARY = " Each session produced at most one drawing."
@@ -113,7 +120,18 @@ BOUNDS = (
 def replay(cases, route_name, seed, model, *, marker=""):
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
-    with requests.Session() as session, TemporaryDirectory(dir=scratch) as directory:
+    with (requests.Session() as session, TemporaryDirectory(dir=scratch) as directory,
+          patch.dict(os.environ, {"AIKO_USER_CONFIG": str(Path(directory) / "user.json")})):
+        from app.core.infra.chat_database import ChatDatabase
+        from app.core.conversation.clarification_reply import clarification_question
+        from app.core.conversation.opinion_read import read_opinion
+        from app.core.conversation.practical_answer import PracticalAnswer
+        from app.core.services.response_text_service import parse_reaction_stack_at_start
+        from app.core.session.prompt_assembler import PromptAssembler
+        from scripts.live_scenarios import require_local_model
+        from scripts.opinion_replay import OpinionReplayClient
+        from scripts.story_perspective_replay import BASE
+
         session.trust_env = False
         require_local_model(session, BASE, model)
         client = OpinionReplayClient(session, model, seed)
@@ -161,12 +179,14 @@ def replay(cases, route_name, seed, model, *, marker=""):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=58)
-    parser.add_argument("--section", choices=("feasibility", "outcomes", "bounds"),
+    parser.add_argument("--section", choices=("feasibility", "lengths", "outcomes", "bounds"),
                         default="feasibility")
     parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     args = parser.parse_args()
     if args.section == "feasibility":
         replay(FEASIBILITY, "check_feasibility", args.seed, args.model)
+    elif args.section == "lengths":
+        replay(LENGTHS, "check_feasibility", args.seed, args.model)
     elif args.section == "bounds":
         replay(BOUNDS, "check_outcomes", args.seed, args.model)
     else:

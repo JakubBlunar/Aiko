@@ -45,7 +45,17 @@ def test_unknown_equipment_permission_and_units():
     plan = ("My printer fits sheets up to 8 inches wide. The photo is 10 inches wide "
             "and must stay intact. Will it fit?")
     assert "You'd need a printer that accepts at least 10 inches" in check_feasibility(plan).reply
-    assert not check_feasibility(plan.replace("8 inches", "20 cm")).reply
+    assert "54 mm short" in check_feasibility(plan.replace("8 inches", "20 cm")).reply
+
+
+def test_mixed_lengths_keep_the_requested_minimum_and_extra_constraints():
+    plan = "I have 1 metre of twine. I need one continuous piece of 102 cm."
+    assert check_feasibility(plan + " Will it fit?").reply == (
+        "You're 20 mm short. You'd need one continuous piece of at least 102 cm.")
+    assert "covers the required 100 cm" in check_feasibility(
+        plan.replace("102 cm", "100 cm") + " Will it fit?").reply
+    assert not check_feasibility(plan + " Leave extra for a knot. Will it fit?").reply
+    assert not check_feasibility(plan.replace("102 cm", "102 sheets") + " Will it fit?").reply
 
 
 def test_topic_switch_has_no_feasibility_answer():

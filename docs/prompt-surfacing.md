@@ -276,6 +276,9 @@ Aiko can give the checked answer directly. She offers an earlier arrival
 when the activity starts on demand and the user can move their arrival.
 Additional conditions such as a transfer keep the whole question with the
 chat model. A related follow-up can use the immediately preceding user turn.
+For lengths, the check compares millimetres, centimetres, metres and inches
+exactly. A width limit applies to the intact item. If a larger tool would
+be necessary, its availability remains open unless the speaker says otherwise.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
 For a comparison of two groups, Aiko can use the counts in the user's report
