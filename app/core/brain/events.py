@@ -174,6 +174,7 @@ class UserMessageEvent:
     callbacks: ProducerCallbacks | None = None
     resume_message_id: int | None = None
     retry_message_id: int | None = None
+    client_send: tuple[str, str] | None = None
     capture_ms: float = 0.0
     stt_ms: float = 0.0
     # D2 Part B — in-chat attachments the user added to this message.

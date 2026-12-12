@@ -1,6 +1,7 @@
 // Wire types shared between the FastAPI server and React.
 
 export interface ChatMessage {
+  clientSendId?: string;
   failure?: string;
   id: string;
   /** Backend SQLite ``messages.id`` when the row was loaded from history.
@@ -2587,7 +2588,7 @@ export type WsServerEvent =
       owner_id: string | null;
     }
   | { type: "turn_started"; session: string }
-  | { type: "user_message_saved"; session: string; message_id: number; text: string }
+  | { type: "user_message_saved"; session: string; message_id: number; text: string; client_send_id?: string; attachments?: AttachmentRef[] }
   | { type: "messages_deleted"; session: string; message_ids: number[] }
   | { type: "reply_replacing"; session: string; user_message_id: number; content?: string }
   | { type: "token"; chunk: string; session?: string }
@@ -2636,6 +2637,8 @@ export type WsServerEvent =
   | { type: "audio_level"; level: number }
   | {
       type: "message";
+      client_send_id?: string;
+      attachments?: AttachmentRef[];
       session?: string;
       role: string;
       speaker: string;
@@ -2849,7 +2852,7 @@ export interface ActivityEnvelope {
 }
 
 export type WsClientCommand =
-  | { type: "chat"; text: string; attachments?: AttachmentRef[] }
+  | { type: "chat"; text: string; attachments?: AttachmentRef[]; client_send_id?: string; session?: string }
   | { type: "stop" }
   | { type: "switch_session"; session_id: string }
   | { type: "new_session" }

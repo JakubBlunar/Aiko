@@ -100,6 +100,12 @@ CREATE TABLE IF NOT EXISTS messages (
     attachments TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
+CREATE TABLE IF NOT EXISTS chat_send_receipts (
+    session_id TEXT NOT NULL,
+    send_id TEXT NOT NULL,
+    message_id INTEGER NOT NULL UNIQUE REFERENCES messages(id) ON DELETE CASCADE,
+    PRIMARY KEY (session_id, send_id)
+);
 CREATE TABLE IF NOT EXISTS walkthroughs (
     session_id TEXT PRIMARY KEY,
     opening_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
@@ -1448,6 +1454,7 @@ class MessageRow:
     # ``{id, filename, kind, rel_path, bytes}`` for files the user
     # attached to this message. NULL when nothing's attached.
     attachments: str | None = None
+    client_send_id: str | None = None
 
 
 @dataclass(slots=True)
@@ -2839,7 +2846,8 @@ class ChatDatabase(MessageOutcomesMixin):
         conn = self._get_conn()
         select = (
             "SELECT id, session_id, role, content, token_count, created_at, "
-            "       arc, dialogue_act, gestures, reactions, attachments "
+            "       arc, dialogue_act, gestures, reactions, attachments, "
+            "(SELECT send_id FROM chat_send_receipts WHERE message_id=messages.id) "
             "FROM messages WHERE session_id = ?"
         )
         if offset is not None and limit:
@@ -2886,7 +2894,8 @@ class ChatDatabase(MessageOutcomesMixin):
         conn = self._get_conn()
         rows = conn.execute(
             "SELECT id, session_id, role, content, token_count, created_at, "
-            "       arc, dialogue_act, gestures, reactions, attachments "
+            "       arc, dialogue_act, gestures, reactions, attachments, "
+            "(SELECT send_id FROM chat_send_receipts WHERE message_id=messages.id) "
             "FROM messages WHERE session_id = ? AND id < ? "
             "ORDER BY id DESC LIMIT ?",
             (session_id, int(before_id), int(limit)),
@@ -2920,7 +2929,8 @@ class ChatDatabase(MessageOutcomesMixin):
         conn = self._get_conn()
         rows = conn.execute(
             "SELECT id, session_id, role, content, token_count, created_at, "
-            "       arc, dialogue_act, gestures, reactions, attachments "
+            "       arc, dialogue_act, gestures, reactions, attachments, "
+            "(SELECT send_id FROM chat_send_receipts WHERE message_id=messages.id) "
             "FROM messages WHERE session_id = ? AND id > ? "
             "ORDER BY id LIMIT ?",
             (session_id, int(after_id), int(limit)),

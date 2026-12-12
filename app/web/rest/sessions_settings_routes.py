@@ -140,6 +140,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             {
                 "id": int(r.id),
                 "role": r.role,
+                **({"client_send_id": r.client_send_id} if getattr(r, "client_send_id", None)
+                   else {}),
                 "content": r.content,
                 "created_at": r.created_at,
                 "reactions": _json_or_none(r.reactions),

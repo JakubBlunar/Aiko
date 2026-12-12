@@ -30,7 +30,8 @@ class ListenersMetricsMixin:
             self._message_listeners.append(callback)
 
     def _notify_message(
-        self, speaker: str, text: str, message_id: int | None = None,
+        self, speaker: str, text: str, message_id: int | None = None, *,
+        send_info: dict | None = None,
     ) -> None:
         """Fan a chat line out to listeners.
 
@@ -43,6 +44,15 @@ class ListenersMetricsMixin:
         """
         for listener in list(self._message_listeners):
             try:
+                if send_info:
+                    from inspect import signature
+                    try:
+                        signature(listener).bind(speaker, text, message_id, send_info=send_info)
+                    except (TypeError, ValueError):
+                        pass  # Older listeners accept only the speaker, text and optional ID.
+                    else:
+                        listener(speaker, text, message_id, send_info=send_info)
+                        continue
                 try:
                     listener(speaker, text, message_id)
                 except TypeError:

@@ -22,6 +22,7 @@ import { useWorldStore } from "../stores/useWorldStore";
 import { useWeatherStore } from "../stores/useWeatherStore";
 import type { WsClientCommand, WsServerEvent } from "../types";
 import { announceReply } from "../features/chat/ReplyAnnouncement";
+import { confirmSend, pendingSends } from "../features/chat/pendingSends";
 import { recordDisconnect, recoverTranscript } from "./transcriptRecovery";
 import { finishTurnBubble } from "./finishTurnBubble";
 
@@ -272,7 +273,10 @@ export function useAssistantSocket(): {
         break;
 
       case "user_message_saved":
-        store.stampUserBackendId(evt.message_id, evt.text);
+        if (evt.client_send_id) {
+          store.receiveUserSend(evt.client_send_id, evt.text, evt.attachments, evt.message_id);
+          confirmSend(evt.session, evt.client_send_id);
+        } else store.stampUserBackendId(evt.message_id, evt.text);
         break;
 
       case "messages_deleted":
@@ -298,7 +302,11 @@ export function useAssistantSocket(): {
         if (evt.role === "system") {
           store.pushSystemMessage(evt.content, evt.message_id);
         } else if (evt.role === "user") {
-          store.appendUserMessage(evt.content);
+          if (evt.client_send_id) {
+            if (!pendingSends(store.sessionKey).some(row => row.client_send_id === evt.client_send_id)) {
+              store.receiveUserSend(evt.client_send_id, evt.content, evt.attachments, evt.message_id);
+            }
+          } else store.appendUserMessage(evt.content);
           // New user message = new turn boundary. Cancel any pending
           // tool-activity linger timer from the previous turn and
           // clear the strip so the next turn's chips render fresh.

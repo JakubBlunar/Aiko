@@ -1223,7 +1223,7 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
             )
             return
         text = event.text or ""
-        if not text.strip():
+        if not text.strip() and not getattr(event, "attachments", ()):
             # ``chat_once_streaming`` would early-out anyway, but we
             # still need to resolve the future so a producer doesn't
             # block forever on whitespace-only input.
@@ -1287,6 +1287,8 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
                 {"_retry_message_id": event.retry_message_id}
                 if event.retry_message_id is not None else {}
             )
+            if event.client_send:
+                retry_kwargs["client_send"] = event.client_send
             reply = self.chat_once_streaming(  # type: ignore[attr-defined]
                 user_text=text,
                 mode=chat_mode,
@@ -1348,6 +1350,7 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
         callbacks: ProducerCallbacks | None = None,
         resume_message_id: int | None = None,
         retry_message_id: int | None = None,
+        client_send: tuple[str, str] | None = None,
         capture_ms: float = 0.0,
         stt_ms: float = 0.0,
         attachments: "list[dict] | tuple[dict, ...] | None" = None,
@@ -1386,8 +1389,8 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
         """
         cleaned = (text or "").strip()
         attachment_tuple: tuple[dict, ...] = tuple(attachments or ())
-        if not cleaned:
-            # Empty / whitespace-only input never reaches the queue.
+        if not cleaned and not attachment_tuple:
+            # Empty input with no attachments never reaches the queue.
             # Voice producers that wait on the reply still need a
             # value back; MCP / typed producers that don't wait get
             # ``None`` (matches the legacy direct-call shape).
@@ -1455,6 +1458,8 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
                         )
                 if resume_message_id is not None:
                     direct_kwargs["_resume_message_id"] = int(resume_message_id)
+                if client_send:
+                    direct_kwargs["client_send"] = client_send
                 if retry_message_id is not None:
                     direct_kwargs["_retry_message_id"] = int(retry_message_id)
                 if capture_ms:
@@ -1490,6 +1495,7 @@ class TaskOrchestrationMixin(WorkReportingMixin, PluginSettingsMixin):
             callbacks=effective_callbacks,
             resume_message_id=int(resume_message_id) if resume_message_id is not None else None,
             retry_message_id=int(retry_message_id) if retry_message_id is not None else None,
+            client_send=client_send,
             capture_ms=float(capture_ms or 0.0),
             stt_ms=float(stt_ms or 0.0),
             attachments=attachment_tuple,

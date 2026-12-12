@@ -23,7 +23,8 @@ export function mergeRecoveredTail(current: ChatMessage[], saved: ChatMessage[],
     let local = localById.get(row.backendId);
     if (!local && row.role === "user" && (row.backendId ?? 0) > gap.lastSaved) {
       local = current.find(candidate => candidate.backendId == null && candidate.role === "user" &&
-        !matched.has(candidate.id) && candidate.content === row.content);
+        !matched.has(candidate.id) && (row.clientSendId ? row.clientSendId === candidate.clientSendId :
+          !candidate.clientSendId && candidate.content === row.content));
     }
     if (!local) return row;
     matched.add(local.id);

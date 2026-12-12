@@ -76,7 +76,7 @@ when nothing is streaming.
 
 ## UX2. Keep a send that the server has not echoed
 
-**Status: Open.**
+**Closed December 12, 2026.** Each send has a session-scoped ID saved atomically with the user row. The sending tab can retry the same text and uploaded references after a drop or reload. Verified lost requests, lost acknowledgements, uncaptioned attachments and intentional repeats through the queue, WebSocket and Chromium.
 
 **What exists.** Send clears the textarea and the attachment tray, then posts
 `{ type: "chat" }`. The user bubble appears only when the `message` echo

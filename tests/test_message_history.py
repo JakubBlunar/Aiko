@@ -321,6 +321,95 @@ def test_turn_done_offers_delivery_only_for_a_saved_reply(session_key):
     ledger.offer_text.assert_called_once_with(8, "listening-window")
 
 
+@pytest.mark.parametrize("queued", [True, False])
+@pytest.mark.parametrize("text", ["Same words", ""])
+def test_client_send_receipt_survives_lost_confirmation_and_keeps_attachment(db, queued, text):
+    from app.web.chat_sends import ChatSends
+
+    host = chat_host(db, queued=queued)
+    host._turn_runner.run.return_value = TurnResult(text="Acknowledged", reaction="neutral")
+    hub = MagicMock()
+    hub.chat_sends = ChatSends()
+    events = []
+    host.add_history_listener(events.append)
+    files = [{"id": "p", "filename": "postcard.png", "kind": "image",
+              "rel_path": "Attachments:postcard.png", "bytes": 5}]
+    for send_id in ("first", "second"):
+        cmd = {"session": "u:s", "client_send_id": send_id}
+        key, saved = hub.chat_sends.reserve(host, cmd, False)
+        assert not saved
+        assert hub.chat_sends.reserve(host, cmd, True) == (None, None)
+        done = threading.Event()
+        with patch("app.web.ws_live_commands.offer_text_delivery", return_value=""):
+            _spawn_chat_turn(host, hub, text, done, files, client_send=key)
+            assert done.wait(5)
+        echo = next(call.kwargs["send_info"] for call in host._notify_message.call_args_list
+                    if call.kwargs.get("send_info", {}).get("client_send_id") == send_id)
+        assert echo["session"] == "u:s" and echo["attachments"] == files
+        receipt = next(e for e in events if e.get("client_send_id") == send_id)
+        # Reconnect to a fresh backend after SQLite committed but the client missed the ack.
+        reopened = make_session(ChatDatabase(db._db_path))
+        assert ChatSends().reserve(reopened, cmd, True) == (None, receipt)
+        assert receipt["attachments"] == files and receipt["text"]
+        with pytest.raises(ValueError):
+            ChatSends().reserve(reopened, {**cmd, "session": "other"}, False)
+    rows = db.get_messages("u:s")
+    assert [r.client_send_id for r in rows if r.role == "user"] == ["first", "second"]
+    assert host._turn_runner.run.call_count == 2
+
+
+def test_socket_retry_returns_original_row_without_starting_a_second_turn(db):
+    from app.core.session.listeners_metrics_mixin import ListenersMetricsMixin
+    from test_web_server_connection_log import _make_session
+
+    session = _make_session()
+    host = chat_host(db, queued=True)
+    committed = threading.Event()
+    release = threading.Event()
+    listeners = SimpleNamespace(_message_listeners=[])
+    session.add_message_listener.side_effect = listeners._message_listeners.append
+    session.notify_user_message.side_effect = (
+        lambda *args, **kwargs: ListenersMetricsMixin._notify_message(listeners, *args, **kwargs)
+    )
+    session.add_history_listener.side_effect = host.add_history_listener
+    session.find_chat_send.side_effect = host.find_chat_send
+    session.enqueue_user_message.side_effect = host.enqueue_user_message
+    session.get_last_metrics.side_effect = host.get_last_metrics
+
+    def generate(*args, **kwargs):
+        committed.set()
+        assert release.wait(5)
+        return TurnResult(text="Delivered", reaction="neutral")
+
+    host._turn_runner.run.side_effect = generate
+    client = TestClient(create_web_app(session))
+    cmd = {"type": "chat", "session": "u:s", "text": "Same words", "client_send_id": "first"}
+    try:
+        with client.websocket_connect("/ws") as sender:
+            assert sender.receive_json()["type"] == "hello"
+            sender.send_json(cmd)
+            assert committed.wait(5)
+            # Close before reading the acknowledgement.
+        with client.websocket_connect("/ws") as receiver:
+            assert receiver.receive_json()["type"] == "hello"
+            receiver.send_json(cmd)
+            receiver.send_json({"type": "ping"})
+            events = []
+            while True:
+                event = receiver.receive_json()
+                if event["type"] == "pong":
+                    break
+                events.append(event)
+            assert [e for e in events if e["type"] == "user_message_saved"] == [
+                host.find_chat_send("u:s", "first"),
+            ]
+            assert all(e["type"] != "turn_started" for e in events)
+    finally:
+        release.set()
+    assert len(db.get_messages("u:s")) == 1
+    assert host._turn_runner.run.call_count == 1
+
+
 @pytest.mark.parametrize("fail", [False, True])
 def test_spawn_retry_uses_queue_without_user_echo_and_releases_reservation(db, fail):
     host = chat_host(db, queued=True)

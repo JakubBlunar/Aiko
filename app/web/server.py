@@ -37,6 +37,7 @@ from fastapi.staticfiles import StaticFiles
 if TYPE_CHECKING:
     from app.core.session.session_controller import SessionController
 
+from app.web.chat_sends import ChatSends
 from app.web.json_outbox import JsonOutbox
 from app.core.infra import crash_logging
 from app.core.session.live_session import LiveSession
@@ -154,6 +155,7 @@ class _Hub:
         self._sockets: dict[WebSocket, str] = {}
         self._writers: dict[WebSocket, JsonOutbox] = {}
         self._epoch = time.time_ns() // 1000
+        self.chat_sends = ChatSends()
         self._lock = threading.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._voice_owner_id: str | None = None
@@ -610,7 +612,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
     # ── SessionController -> hub bridges ────────────────────────────
 
     def _on_message(
-        speaker: str, text: str, message_id: int | None = None,
+        speaker: str, text: str, message_id: int | None = None, *, send_info: dict | None = None,
     ) -> None:
         # Map the legacy "You / Assistant / You (MCP)" speaker convention to
         # an explicit role so the React store doesn't have to guess.
@@ -632,6 +634,8 @@ def create_web_app(session: "SessionController") -> FastAPI:
             "speaker": speaker,
             "content": text,
         }
+        if send_info:
+            payload.update(send_info)
         if kind is not None:
             payload["kind"] = kind
         # K32: proactive bubbles persist a row but bypass the streamed
@@ -1328,7 +1332,31 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     # nothing attached is a no-op.
                     if not text and not msg.get("attachments"):
                         continue
-                    if active_turn is not None and not active_turn.is_set():
+                    try:
+                        attachments = _sanitize_attachment_refs(msg.get("attachments"))
+                    except (TypeError, ValueError, OverflowError):
+                        attachments = []
+                    if not text and not attachments:
+                        await hub.send_json_text(ws, json.dumps({
+                            "type": "error", "scope": "request",
+                            "message": "No valid attachment was received.",
+                        }))
+                        continue
+                    busy = active_turn is not None and not active_turn.is_set()
+                    client_send = None
+                    if "client_send_id" in msg:
+                        try:
+                            client_send, saved = hub.chat_sends.reserve(session, msg, busy)
+                        except ValueError as exc:
+                            await hub.send_json_text(ws, json.dumps({
+                                "type": "error", "scope": "request", "message": str(exc),
+                            }))
+                            continue
+                        if client_send is None:
+                            if saved:
+                                await hub.send_json_text(ws, json.dumps(saved))
+                            continue
+                    if busy:
                         await hub.send_json_text(ws, json.dumps({
                             "type": "error",
                             "scope": "request",
@@ -1341,11 +1369,17 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     # We only forward well-formed refs that point at the
                     # managed ``Attachments`` root (never trust a
                     # client-supplied path into another root).
-                    attachments = _sanitize_attachment_refs(msg.get("attachments"))
                     active_turn = threading.Event()
                     cancel_turn = threading.Event()
-                    _spawn_chat_turn(session, hub, text, active_turn, attachments,
-                                     cancel_event=cancel_turn)
+                    try:
+                        _spawn_chat_turn(session, hub, text, active_turn, attachments,
+                                         cancel_event=cancel_turn,
+                                         **({"client_send": client_send} if client_send else {}))
+                    except Exception:
+                        if client_send:
+                            hub.chat_sends.finish(client_send)
+                        active_turn.set()
+                        raise
 
                 elif msg_type == "stop":
                     if cancel_turn is not None:
@@ -1609,6 +1643,7 @@ def _spawn_chat_turn(
     *,
     retry_message_id: int | None = None,
     cancel_event: threading.Event | None = None,
+    client_send: tuple[str, str] | None = None,
 ) -> None:
     """Run a chat turn on a worker thread, streaming tokens via the hub.
 
@@ -1633,21 +1668,26 @@ def _spawn_chat_turn(
     is already thread-safe so this works without further locking.
     """
 
-    turn_session = session.session_key
+    turn_session = client_send[0] if client_send else session.session_key
     cancelled = cancel_event or threading.Event()
     stream_lock = threading.Lock()
 
     def _run() -> None:
         try:
             hub.broadcast({"type": "turn_started", "session": turn_session})
-            if retry_message_id is None:
+            if client_send:
+                session.notify_user_message("You", text, send_info={
+                    "session": turn_session, "client_send_id": client_send[1],
+                    "attachments": attachments or [],
+                })
+            elif retry_message_id is None:
                 session.notify_user_message("You", text)
             # D2 Part B: the user bubble is created from the
             # ``notify_user_message`` broadcast above (which has no
             # attachment channel); follow it with a dedicated event so
             # the live bubble renders the chips/thumbnails. History
             # reloads pick the same data off ``messages.attachments``.
-            if attachments:
+            if attachments and not client_send:
                 hub.broadcast({
                     "type": "user_attachments",
                     "attachments": attachments,
@@ -1672,6 +1712,8 @@ def _spawn_chat_turn(
             retry_kwargs = (
                 {"retry_message_id": retry_message_id} if retry_message_id is not None else {}
             )
+            if client_send:
+                retry_kwargs["client_send"] = client_send
             reply = session.enqueue_user_message(
                 text=text,
                 mode="typed",
@@ -1694,6 +1736,8 @@ def _spawn_chat_turn(
             log.exception("chat turn failed")
             hub.broadcast({"type": "error", "message": str(exc), "session": turn_session})
         finally:
+            if client_send:
+                hub.chat_sends.finish(client_send)
             if retry_message_id is not None:
                 session.finish_chat_retry(retry_message_id)
             done_event.set()

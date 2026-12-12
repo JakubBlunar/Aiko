@@ -67,6 +67,17 @@ class MessageHistoryMixin:
             else f"{session_key}:noremember"
         )
 
+    def find_chat_send(self, session_key: str, send_id: str) -> dict | None:
+        storage_key = self._history_storage_key(session_key)
+        row = self._chat_db.execute_fetchone(
+            "SELECT m.id, m.content, m.attachments FROM chat_send_receipts r JOIN messages m "
+            "ON m.id=r.message_id WHERE r.session_id=? AND r.send_id=?", (storage_key, send_id),
+        )
+        if row is None:
+            return None
+        return {"type": "user_message_saved", "session": session_key, "client_send_id": send_id,
+                "message_id": row[0], "text": row[1], "attachments": json.loads(row[2] or "[]")}
+
     def start_message_work(self, session_key: str, message_id: int):
         from app.core.tasks.work_outcome import digest
 

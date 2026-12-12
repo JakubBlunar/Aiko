@@ -80,8 +80,11 @@ class ChatTurnMixin:
         user_vocal_tone: str | None = None,
         _resume_message_id: int | None = None,
         _retry_message_id: int | None = None,
+        client_send: tuple[str, str] | None = None,
         attachments: "list[dict] | None" = None,
     ) -> str:
+        if client_send and client_send[0] != self.session_key:
+            raise ValueError("This send belongs to another conversation.")
         if _retry_message_id is not None:
             source, attachments = self.prepare_chat_retry(_retry_message_id)
             user_text = source.content
@@ -149,6 +152,8 @@ class ChatTurnMixin:
         # If chat history is disabled, replay the message into a transient key
         # so we never persist it across restarts.
         public_session_key = self.session_key
+        if client_send and client_send[0] != public_session_key:
+            raise ValueError("This send belongs to another conversation.")
         session_key = (
             public_session_key if self._remember_history else f"{public_session_key}:noremember"
         )
@@ -184,11 +189,14 @@ class ChatTurnMixin:
                 content=cleaned,
                 token_count=estimate_tokens(cleaned),
                 attachments=attachments_json,
+                **({"client_send_id": client_send[1]} if client_send else {}),
             )
 
         notify_history(self, {
             "type": "user_message_saved", "session": public_session_key,
-            "message_id": user_message_id, "text": user_text,
+            "message_id": user_message_id, "text": cleaned if client_send else user_text,
+            **({"client_send_id": client_send[1], "attachments": self._active_turn_attachments}
+               if client_send else {}),
         })
 
         # Schema v43: capture the durable lifecycle after the user row exists

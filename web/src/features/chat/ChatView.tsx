@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { api, mapRawMessages } from "@/api";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -16,6 +16,7 @@ import { ChatEmptyState } from "./ChatEmptyState";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { ReadinessLine } from "./ReadinessLine";
 import { LoadOlderHeader } from "./LoadOlderHeader";
+import { confirmSend, pendingSends, retainSend, watchPending } from "./pendingSends";
 import { ReplyAnnouncement } from "./ReplyAnnouncement";
 import { MessageBubble } from "./MessageBubble";
 import { streamRepinSignature } from "./streamRepin";
@@ -129,6 +130,13 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
   const currentPartial = useAssistantStore((s) => s.currentPartial);
   const toolActivity = useAssistantStore((s) => s.toolActivity);
   const sessionKey = useAssistantStore((s) => s.sessionKey);
+  const pending = useSyncExternalStore(watchPending, () => pendingSends(sessionKey));
+  useEffect(() => {
+    if (!pending.length) return;
+    for (const row of messages) {
+      if (row.backendId != null && row.clientSendId) confirmSend(sessionKey, row.clientSendId);
+    }
+  }, [sessionKey, messages, pending]);
   const clientId = useAssistantStore((s) => s.clientId);
   const voiceOwnerId = useAssistantStore((s) => s.voiceOwnerId);
   const audioOwnerId = useAssistantStore((s) => s.audioOwnerId);
@@ -459,11 +467,8 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
     if (!text && pendingAttachments.length === 0) return;
     if (turnInProgress || connectionStatus !== "connected") return;
     submittedHere.current = true;
-    send(
-      pendingAttachments.length > 0
-        ? { type: "chat", text, attachments: pendingAttachments }
-        : { type: "chat", text },
-    );
+    const request = retainSend(sessionKey, text, pendingAttachments);
+    send(request);
     setDraft("");
     // Sending ends the compose gesture — relax the listening pose now
     // rather than waiting for the idle debounce.
@@ -667,6 +672,15 @@ export function ChatView({ send, sendBytes }: ChatViewProps) {
             components={virtuosoComponents}
           />
         )}
+        {pending.map(request => <div key={request.client_send_id} className="mx-4 my-1 rounded border border-white/15 p-2 text-sm">
+          <div className="whitespace-pre-wrap break-words">{request.text}</div>
+          {request.attachments?.map(a => <span className="mr-2 text-xs" key={a.rel_path}>{a.filename}</span>)}
+          <div className="flex items-center gap-2 text-xs text-ink-100/70">
+            Waiting for confirmation
+            <button type="button" className="underline" disabled={connectionStatus !== "connected"}
+              onClick={() => send(request)}>Retry send</button>
+          </div>
+        </div>)}
         {readingEarlier && messages.length > 0 && (
           <button type="button" className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/20 bg-ink-900 px-4 py-2 text-sm text-ink-100 shadow-lg"
             onClick={() => {

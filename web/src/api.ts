@@ -98,6 +98,7 @@ interface SessionListResponse {
 }
 
 interface RawMessage {
+  client_send_id?: string;
   id?: number;
   role: ChatMessage["role"];
   content: string;
@@ -124,6 +125,7 @@ export function mapRawMessages(rows: RawMessage[]): ChatMessage[] {
   return rows.map((row, idx) => ({
     id: row.id != null ? `hist_${row.id}` : `hist_${row.created_at}_${idx}`,
     backendId: typeof row.id === "number" ? row.id : undefined,
+    ...(row.client_send_id ? { clientSendId: row.client_send_id } : {}),
     role:
       row.role === "user" || (row.role === "assistant" && row.dialogue_act !== "reminder")
         ? row.role

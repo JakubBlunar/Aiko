@@ -337,14 +337,18 @@ class WebFacadeMixin(MessageHistoryMixin, ArchiveMixin):
     # ── turn plumbing ────────────────────────────────────────────────
 
     def notify_user_message(
-        self, speaker: str, text: str, message_id: int | None = None,
+        self, speaker: str, text: str, message_id: int | None = None, *,
+        send_info: dict | None = None,
     ) -> None:
         """Announce a chat message to every message listener.
 
         Drives the chat transcript for both typed and voice input, and for
         Aiko's own replies.
         """
-        self._notify_message(speaker, text, message_id)  # type: ignore[attr-defined]
+        if send_info:
+            self._notify_message(speaker, text, message_id, send_info=send_info)
+        else:
+            self._notify_message(speaker, text, message_id)  # type: ignore[attr-defined]
 
     def request_turn_stop(self) -> None:
         """Ask the in-flight turn to stop generating at its next checkpoint."""

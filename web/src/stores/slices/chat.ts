@@ -31,6 +31,7 @@ function stripMetaMarkers(s: string): string {
 }
 
 export interface ChatSlice {
+  receiveUserSend: (sendId: string, text: string, attachments?: AttachmentRef[], id?: number) => void;
   recoverMessages: (rows: ChatMessage[], gap: InterruptedChat, confirmed?: number, fullPage?: boolean) => void;
   // Chat transcript
   messages: ChatMessage[];
@@ -83,6 +84,22 @@ export interface ChatSlice {
 
 export const createChatSlice: SliceCreator<ChatSlice> = (set) => ({
   messages: [],
+  receiveUserSend: (sendId, text, attachments, id) => set(state => {
+    if (id != null && state.deletedMessageIds.has(id)) return state;
+    const index = state.messages.findIndex(row => row.clientSendId === sendId ||
+      (id != null && row.backendId === id));
+    const prior = state.messages[index];
+    if (prior?.backendId != null && id == null) return state;
+    const row: ChatMessage = {
+      ...prior, id: prior?.id ?? nextId(), role: "user", content: text,
+      createdAt: prior?.createdAt ?? new Date().toISOString(), clientSendId: sendId,
+      backendId: id ?? prior?.backendId, attachments: attachments ?? prior?.attachments,
+    };
+    if (index < 0) return { messages: [...state.messages, row] };
+    const messages = state.messages.slice();
+    messages[index] = row;
+    return { messages };
+  }),
   recoverMessages: (rows, gap, confirmed, fullPage) => set(state => ({
     messages: mergeRecoveredTail(state.messages, rows.filter(row =>
       row.backendId != null && !state.deletedMessageIds.has(row.backendId)
