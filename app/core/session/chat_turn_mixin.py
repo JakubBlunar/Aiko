@@ -281,19 +281,21 @@ class ChatTurnMixin:
             # only; the chat route sees her words about the image.
             self._maybe_describe_turn_images(on_tts_chunk=wrapped_tts_cb)
 
-            result = self._turn_runner.run(
-                session_key,
-                cleaned,
-                on_token=on_token,
-                on_tts_chunk=wrapped_tts_cb,
-                on_earcon=on_earcon_cb,
-                on_overlay=self._emit_avatar_overlay,
-                on_outfit=self._emit_avatar_outfit,
-                on_motion=self._emit_avatar_motion,
-                on_touch=self._emit_avatar_touch,
-                stop_requested=stop_requested,
-                resume_user_message_id=user_message_id,
-            )
+            from app.llm.llm_gate import report_reply_wait
+            with report_reply_wait(on_generation_status):
+                result = self._turn_runner.run(
+                    session_key,
+                    cleaned,
+                    on_token=on_token,
+                    on_tts_chunk=wrapped_tts_cb,
+                    on_earcon=on_earcon_cb,
+                    on_overlay=self._emit_avatar_overlay,
+                    on_outfit=self._emit_avatar_outfit,
+                    on_motion=self._emit_avatar_motion,
+                    on_touch=self._emit_avatar_touch,
+                    stop_requested=stop_requested,
+                    resume_user_message_id=user_message_id,
+                )
         except Exception:
             self._failed_turn_session = public_session_key
             raise

@@ -525,17 +525,12 @@ class LlmSettingsMixin:
             self._effective_worker_model, _ = self._worker_route_model_ctx()
         # Drop the model-listing cache so the next /api/models is fresh.
         self._models_cache = None
-        for target, label in (
-            (getattr(self, "_turn_runner", None), "turn_runner"),
-            (getattr(self, "_proactive", None), "proactive"),
-        ):
-            update = getattr(target, "update_runtime", None)
-            if not callable(update):
-                continue
+        update = getattr(getattr(self, "_proactive", None), "update_runtime", None)
+        if callable(update):
             try:
                 update(client=self._chat_client)
             except Exception:
-                log.debug("%s update_runtime(client=) failed", label, exc_info=True)
+                log.debug("proactive update_runtime(client=) failed", exc_info=True)
         # Cascades the model + context window to the turn runner, the
         # proactive director and every registered worker.
         self.set_chat_model(

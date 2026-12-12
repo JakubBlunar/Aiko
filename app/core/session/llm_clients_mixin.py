@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
-from app.llm.llm_gate import CONVERSATION_WORKER
+from app.llm.llm_gate import CONVERSATION_WORKER, USER_BLOCKING
 from collections.abc import Callable
 from app.llm.chat_client import ChatClient
 from app.llm.llm_gate import GatedChatClient
@@ -241,6 +241,22 @@ class LlmClientsMixin:
         route = (self._route_or_none(LLM_ROLE_WORKFLOW)
                  or self._route_or_none(LLM_ROLE_WORKER_DEFAULT))
         return route.context_window if route is not None else None
+
+    def _foreground_chat_client(self) -> ChatClient:
+        from urllib.parse import urlsplit
+
+        chat = self._route_or_none(LLM_ROLE_MAIN_CHAT)
+        worker = self._route_or_none(LLM_ROLE_WORKER_DEFAULT) or chat
+        key = self._route_resource_key(chat)
+        gate = getattr(self, "_worker_llm_gate", None)
+        if gate is None or key is None or key != self._route_resource_key(worker):
+            return self._chat_client
+        kind, endpoint, _ = key
+        provider = self._find_llm_provider(chat.provider_id)
+        if (kind != "ollama" and getattr(provider, "dialect", "") != "lm_studio"
+                and urlsplit(endpoint).hostname not in ("localhost", "127.0.0.1", "::1")):
+            return self._chat_client
+        return GatedChatClient(self._chat_client, gate, USER_BLOCKING, name="reply")
 
     def _install_worker_clients(self, raw_worker_client: ChatClient) -> None:
         """Wrap the raw worker client in the priority gate (Phase 6).
@@ -517,6 +533,7 @@ class LlmClientsMixin:
         self._context_window, self._context_source = self._resolve_context_window(
             route.context_window if route is not None else None, normalized,
         )
+        self._turn_runner.update_runtime(client=self._foreground_chat_client())
         self._turn_runner.update_runtime(
             model=normalized, context_window=self._context_window,
         )

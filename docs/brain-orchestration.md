@@ -5,6 +5,8 @@ This guide owns the event loop and task runtime beneath the
 procedural reuse are described there. This document describes the current
 runtime rather than the original schema-v16/v17 rollout sequence.
 
+When the foreground reply shares the worker’s local inference resource, each of its tool-selection and streaming calls queues at user-blocking priority. If another call already holds the slot, the header reports the wait. The slot is released between calls.
+
 A typed turn that exceeds the web wait budget requests cancellation and suppresses further stream callbacks for that turn. Its waiter stays attached to the original queue future and sends a terminal result when the consumer actually finishes. Stop also keeps the socket’s turn guard occupied until completion.
 
 ## Queue and consumer

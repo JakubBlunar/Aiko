@@ -695,7 +695,7 @@ per-socket guard.
 
 ## AR4. Admit the user turn ahead of the next worker on a shared model
 
-**Status: Open.**
+**Closed December 12, 2026.** Shared local reply generation and tool selection take the next free slot at user-blocking priority. Tested an occupied gate, a queued worker, the full stream lifetime and independent routes. Chromium verified the wait and generating status in chat.
 
 **What exists.** `LlmPriorityGate` is non-preemptive: priority chooses who
 starts next, and an in-flight call runs to completion. `USER_BLOCKING` exists

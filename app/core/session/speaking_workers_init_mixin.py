@@ -3414,7 +3414,7 @@ class SpeakingWorkersInitMixin:
                 log.warning("SleepLifecycleWorker init failed", exc_info=True)
                 self._sleep_lifecycle_worker = None
         self._turn_runner = TurnRunner(
-            self._chat_client,
+            self._foreground_chat_client(),
             self._chat_db,
             self._prompt_assembler,
             model=self._effective_chat_model,

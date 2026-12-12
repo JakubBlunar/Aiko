@@ -24,8 +24,8 @@ Two pieces:
 Four tiers plus Live policy (lower int wins, matching ``BrainEventQueue``):
 
 * ``USER_BLOCKING`` (0) — the user is sitting there watching a spinner
-  while this runs. Currently just H25's in-turn vision pass: he shared a
-  photo and the reply cannot be written until she has looked at it.
+  while this runs. The current reply and its in-turn image description
+  use this tier when they share the local worker resource.
   Nothing that merely *feeds* a later reply belongs here.
 * ``CONVERSATION_WORKER`` (10) — per-turn / speaking-window workers
   that feed the next reply (memory extraction, dialogue-act, …).
@@ -48,6 +48,7 @@ Logging contract:
 from __future__ import annotations
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 import heapq
 import itertools
 import logging
@@ -121,6 +122,19 @@ def tier_label(priority: int) -> str:
     return "task"
 
 
+_reply_status = ContextVar("reply_generation_status", default=None)
+
+
+@contextmanager
+def report_reply_wait(status):
+    """Report foreground contention to the caller that owns this turn."""
+    token = _reply_status.set(status)
+    try:
+        yield
+    finally:
+        _reply_status.reset(token)
+
+
 class LlmPriorityGate:
     """Fair priority semaphore.
 
@@ -154,7 +168,7 @@ class LlmPriorityGate:
             self._cond.notify_all()
 
     def acquire(
-        self, priority: int, timeout: float | None = None, *, cancelled=None
+        self, priority: int, timeout: float | None = None, *, cancelled=None, on_contended=None
     ) -> float | None:
         """Block until granted. Returns the wait in seconds.
 
@@ -191,6 +205,15 @@ class LlmPriorityGate:
                         heapq.heappop(self._heap)
                         self._inflight += 1
                         break
+                    if on_contended is not None:
+                        # Keep our place in the heap while notifying outside the scheduling lock.
+                        callback, on_contended = on_contended, None
+                        self._cond.release()
+                        try:
+                            callback()
+                        finally:
+                            self._cond.acquire()
+                        continue
                     if deadline is not None:
                         left = deadline - time.monotonic()
                         if left <= 0.0:
@@ -365,14 +388,24 @@ class GatedChatClient:
                 scope.on_acquired()
             yield inner
             return
+        status = _reply_status.get() if self._name == "reply" else None
+        reported_wait = False
+
+        def report_wait():
+            nonlocal reported_wait
+            reported_wait = True
+            status("Waiting for another local model call to finish…")
+
+        contention = {"on_contended": report_wait} if status else {}
         queued = time.monotonic()
         if scope:
             scope.on_wait()
         try:
             waited = (
-                gate.acquire(priority, timeout=scope.queue_timeout, cancelled=scope.cancelled)
+                gate.acquire(priority, timeout=scope.queue_timeout, cancelled=scope.cancelled,
+                             **contention)
                 if scope
-                else gate.acquire(priority)
+                else gate.acquire(priority, **contention)
             )
         finally:
             if scope:
@@ -381,6 +414,8 @@ class GatedChatClient:
             raise LlmCallDeferred()
         started = time.monotonic()
         try:
+            if reported_wait:
+                status("AI is generating response...")
             if scope:
                 if scope.cancelled():
                     raise LlmCallCancelled()
