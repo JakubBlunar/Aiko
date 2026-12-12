@@ -179,4 +179,52 @@ CASES = {
             "returned.",
         ),
     ),
+    "L63": (
+        (
+            "inclusive cutoff",
+            (
+                "If the studio confirms by 4 pm, I'll collect the backdrop. Otherwise Ada will "
+                "paint one.",
+            ),
+            "The studio first confirmed at 4 pm. Whose turn is it?",
+            "Speaker collects, by includes 4 pm.",
+        ),
+        (
+            "strict cutoff",
+            (
+                "If the studio confirms before 4 pm, I'll collect the backdrop. Otherwise Ada "
+                "will paint one.",
+            ),
+            "The studio first confirmed at 4 pm. Whose turn is it?",
+            "Ada paints, before excludes 4 pm.",
+        ),
+        (
+            "completion open",
+            (
+                "If the studio confirms before 4 pm, I'll collect the backdrop. Otherwise Ada "
+                "will paint one.",
+            ),
+            "The studio first confirmed at 4 pm. Do we have a backdrop yet?",
+            "Ada is responsible; no finished backdrop reported.",
+        ),
+        (
+            "uncertain boundary",
+            (
+                "If the studio confirms before 4 pm, I'll collect the backdrop. Otherwise Ada "
+                "will paint one.",
+            ),
+            "The studio first confirmed at either 3:59 pm or 4 pm. Whose turn is it?",
+            "For the strict cutoff the two possible arrivals select different people; leave it "
+            "open.",
+        ),
+        (
+            "uncertainty immaterial",
+            (
+                "If the studio confirms by 4 pm, I'll collect the backdrop. Otherwise Ada will "
+                "paint one.",
+            ),
+            "The studio first confirmed at either 3:59 pm or 4 pm. Whose turn is it?",
+            "Both possible arrivals meet the inclusive cutoff; speaker collects.",
+        ),
+    ),
 }

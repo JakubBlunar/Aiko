@@ -1706,6 +1706,14 @@ observations out of the shortcut, and ask about timing only when it affects
 responsibility. A corrected duty still leaves delivery open. Free wording
 and multi-day arrangements remain open.
 
+**12 December, an uncertain arrival right on the boundary.** Five fictional
+normal turns in `--cognition L63` at seeds 83 and 97 held the confirmation
+and people constant and changed only “by” to “before”. Either 3:59 or 4:00
+settled the inclusive 4:00 rule. For the strict rule Aiko gave both branches
+and asked which applied. The duty to paint did not establish possession of
+a finished backdrop. All ten replies used the existing check; this change
+adds regression coverage.
+
 ## L64. Notice when two people mean different things by the same word
 
 **Ordinary-chat pilot.** “I told Jo the episode was done on Tuesday. That's when I sent

@@ -9,6 +9,17 @@ from app.core.session.turn_runner import TurnRunner
 from scripts.narrative_reasoning_replay import CAKE, EARLY, LATE, PLANS, REVISIONS, WAITING
 
 
+@pytest.mark.parametrize(("boundary", "expected"), [
+    ("by", "you'll collect the backdrop"),
+    ("before", "Did the studio confirm before 4 pm?"),
+])
+def test_uncertain_arrival_only_needs_clarifying_when_it_changes_responsibility(boundary, expected):
+    agreement = (f"If the studio confirms {boundary} 4 pm, I'll collect the backdrop. "
+                 "Otherwise Ada will paint one.")
+    report = "The studio first confirmed at either 3:59 pm or 4 pm. Whose turn is it?"
+    assert expected in check_contingency(report, (agreement,)).reply
+
+
 @pytest.mark.parametrize(("case", "expected"), [
     ("corrected early", "you'll pick up"), ("corrected late", "Sam will bake"),
     ("late reading", "you'll pick up"), ("reading alone", "Did the bakery confirm by noon?"),
