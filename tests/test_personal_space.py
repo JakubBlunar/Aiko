@@ -292,3 +292,54 @@ def test_acquisition_is_not_a_use_or_a_preference(home):
     used = world.get_item(item.id)
     assert comparison(used, now)["decision"] == "acquired it"
     assert not used.state.get("home_favorite")
+
+
+@pytest.mark.parametrize("decision", ["keep", "decline"])
+def test_notes_are_immutable_discoveries_and_only_the_recipient_can_respond(home, decision):
+    from app.core.conversation.handoff_status import handoff_status
+    from scripts.personal_space_replay import writing
+
+    world, db = home
+    saved = writing(world)
+    print_edition(world, "Marsh")
+    gift, = offers(world, "offer_gift")
+    action, = offers(world, "leave_note")
+    receipt = world.perform_home_action(action["token"], autonomous=True)
+    key = receipt["note_id"]
+    assert key == saved["text_sha256"]
+    assert world.perform_home_action(action["token"], autonomous=True)["already_applied"]
+    assert not offers(world, "offer_gift")
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(gift["token"], autonomous=True)
+    assert world.gift_drawing(key) is None
+    assert "haven't taken" in handoff_status("Did I take your note?", db).reply
+    assert not handoff_status("Did I take your drawing?", db).reply
+    with closing(WorldStore(world._db_path)) as reopened:
+        note, = reopened.snapshot()["shared_gifts"]
+        assert note["spot"] == reopened.get_location("desk").name
+        assert note["text"].startswith("Night ferry")
+        assert "your note" in reopened.render_block(user_display_name="Mira")
+        assert not reopened.respond_to_offer(decision, key)["already_applied"]
+        assert reopened.respond_to_offer(decision, key)["already_applied"]
+        assert bool(reopened.snapshot()["shared_gifts"]) == (decision == "keep")
+        assert not offers(reopened, "leave_note")
+        perform(reopened, "offer_gift")
+        answer = handoff_status("Did I take the note?", db).reply
+        assert ("took a copy" if decision == "keep" else "turned it down") in answer
+        assert "Marsh" in handoff_status("Did I take your drawing?", db).reply
+
+
+def test_changed_draft_cannot_be_substituted_and_private_text_is_not_offered(home):
+    from scripts.personal_space_replay import writing
+
+    world, _ = home
+    saved = writing(world)
+    action, = offers(world, "leave_note")
+    item = world.get_item(saved["item_id"])
+    state = item.state
+    state["revisions"][0]["text"] = "Changed without a matching revision."
+    world.update_item(item.id, state=state)
+    assert not offers(world, "leave_note")
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(action["token"], autonomous=True)
+    assert world.snapshot()["shared_gifts"] == []

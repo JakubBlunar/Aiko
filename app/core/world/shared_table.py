@@ -31,6 +31,49 @@ def reserved(item):
     return drink_of(item).get("handoff") in ("offered", "held")
 
 
+def note_actions(conn, items, places):
+    """Offer one discoverable copy, bound to verified text and the spot of the original."""
+    from types import SimpleNamespace
+
+    from app.core.world.writing_practice import verified_revisions
+
+    if not any(item["state"].get("creation_schema") for item in items):
+        return
+    saved = gifts(conn)
+    if any(g["status"] == "offered" for g in saved):
+        return
+    used = {g["id"] for g in saved}
+    for item in items:
+        spot = item["location_id"]
+        if spot not in places or not item["state"].get("creation_schema"):
+            continue
+        editions = verified_revisions(SimpleNamespace(state=item["state"]))
+        if not editions:
+            continue
+        edition = editions[-1]
+        key = edition["text_sha256"]
+        if key in used or len(edition["text"]) > 500:
+            continue
+        yield HomeAction(
+            "leave_note", item["id"], spot,
+            f"left a copy of {edition['title']} at {places[spot]} for my companion to find",
+            (_version(item),), parameters={
+                "note_id": key, "title": edition["title"], "spot": places[spot],
+                "revision": edition["revision"], "preview": edition["text"][:150],
+            },
+        )
+
+
+def save_note(conn, action, item, at):
+    edition = item["state"]["revisions"][-1]
+    row = dict(id=action.parameters["note_id"], kind="note", status="offered",
+               at=at.isoformat(), title=edition["title"], text=edition["text"],
+               spot=action.parameters["spot"], location_id=action.location_id,
+               item_id=item["id"], revision=edition["revision"])
+    _write(conn, GIFTS, gifts(conn) + [row], at)
+    return {"note_id": row["id"], "revision": row["revision"]}
+
+
 def gift_actions(conn, items, locations, room):
     books = [item for item in items if (sketchbook_state(item) or {}).get("pages")]
     if not books:

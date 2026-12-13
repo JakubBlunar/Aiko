@@ -2405,6 +2405,9 @@ export interface WorldState {
 }
 
 export interface SharedGift {
+  kind?: "note";
+  text?: string;
+  spot?: string;
   id: string;
   title: string;
   status: "offered" | "kept";

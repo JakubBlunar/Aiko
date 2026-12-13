@@ -223,6 +223,7 @@ def _child(args):
                     "atmosphere",
                     "corner",
                     "transformation",
+                    "note_id",
                     "child_id",
                     "box_id",
                     "finished",

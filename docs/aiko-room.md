@@ -811,6 +811,19 @@ meant and whether to change anything remain up to Aiko. The planner
 records which item received this context and excludes a prompted
 placement of it from independent habit evidence.
 
+### Notes left for you
+
+Aiko can leave a copy of her own saved short writing at its apartment
+spot. It appears folded on the shared table in chat. Expand to read,
+then choose **Keep note** or **No thanks**, or just leave it there.
+Kept copies are also available under World → Home shop. Keeping a
+copy doesn't establish that you read or liked it.
+
+Only a verified latest revision of at most 500 characters qualifies.
+Chat can find the action by naming the work. Notes and drawing gifts
+share one pending offer. Editing an original cannot change a delivered
+copy, and the same text can't be offered again after a decision.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

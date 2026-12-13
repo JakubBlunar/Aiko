@@ -8,7 +8,7 @@ from app.core.world.shared_table import GIFTS
 
 
 _GIFT = re.compile(r"(?:did i|have i) (?:already )?(?:take|taken|accept|accepted|keep|kept) "
-                   r"(?:the|your|that) (?:gift|drawing|sketch|present)(?: yet)?[?.!]*", re.I)
+                   r"(?:the|your|that) (gift|drawing|sketch|present|note)(?: yet)?[?.!]*", re.I)
 _DRINK = re.compile(
     r"(?:(?:did i|have i) (?:already )?(?:drink|drunk|sip|sipped|finish|finished)"
     r"(?: any of)? (?:the |my |that )?([\w ]+?)(?: yet)?"
@@ -20,18 +20,22 @@ def handoff_status(text, db):
     question = (text or "").strip().replace("’", "'")
     if not db or len(question) > 160:
         return PracticalAnswer()
-    if _GIFT.fullmatch(question):
+    if request := _GIFT.fullmatch(question):
         data = db.kv_get(GIFTS)
         if not data:
             return PracticalAnswer()
         gifts = json.loads(data)
+        subject = request[1].casefold()
+        if subject in {"note", "drawing", "sketch"}:
+            gifts = [g for g in gifts if (g.get("kind") == "note") == (subject == "note")]
         if not gifts:
             return PracticalAnswer()
         row = gifts[-1]
         outcome = {"offered": "I offered it, but you haven't taken it yet.",
                    "kept": "Yes, you took a copy.", "declined": "You turned it down."}
-        return PracticalAnswer("Use the recorded response to the most recent gift.",
-                               f'For my drawing “{row["title"]}” — {outcome[row["status"]]}')
+        kind = "note" if row.get("kind") == "note" else "drawing"
+        return PracticalAnswer("Use the recorded response to the requested gift.",
+                               f'For my {kind} “{row["title"]}” — {outcome[row["status"]]}')
     match = _DRINK.fullmatch(question)
     if not match:
         return PracticalAnswer()

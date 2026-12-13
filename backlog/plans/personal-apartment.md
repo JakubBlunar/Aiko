@@ -70,3 +70,13 @@ the cushion with the fairy lights once and rested with it once. With
 no use she chose the window once and rested once. An action alone
 cannot tell us why she chose it. Tests cover a new decision resetting
 the comparison and an acquisition without evidence of use.
+
+### Notes left for you
+
+Expect a discoverable copy, no second offer while one is pending and
+no re-offer after decline. In the final trials (503, 941, 1283) all
+three left Night ferry and all six controls chose something else.
+Backend tests exercise keeping, declining, stale drafts, drawing
+interactions, restart and asking about a specific handoff. Frontend
+checks cover mobile and desktop widths with a fictional component
+fixture and simulated responses, plus related Vitest coverage.

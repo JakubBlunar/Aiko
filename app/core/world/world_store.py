@@ -2030,7 +2030,8 @@ class WorldStore(
             latest = self._shared_gifts[-1]
             outcome = {"offered": "hasn't responded yet", "kept": "took the copy",
                        "declined": "declined the copy"}[latest["status"]]
-            lines.append(f"You offered a copy of your drawing “{latest['title']}”. "
+            kind = "note" if latest.get("kind") == "note" else "drawing"
+            lines.append(f"You offered a copy of your {kind} “{latest['title']}”. "
                          f"{user_display_name} {outcome}.")
         from app.core.world.home_routines import bathroom_view
 

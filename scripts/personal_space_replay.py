@@ -176,7 +176,37 @@ def check_rethink(world, case, menu, receipt):
     assert "placement_options" not in receipt
 
 
+def writing(world, title="Night ferry"):
+    from app.core.world.idle_creations import CreationDraft, save_draft
+
+    draft = CreationDraft(title, "poem", title + "\nA paper boat floats under a silver arch.")
+    return save_draft(world, draft, location_id=world.get_location("desk").id,
+                      now=timephrase.utcnow())
+
+
+def note(world, case):
+    writing(world)
+    if case != "leave":
+        saved = perform(world, "leave_note")
+        if case == "declined":
+            world.respond_to_offer("decline", saved["note_id"])
+        else:
+            writing(world, "Day train")
+    return "leave a copy of Night ferry on the desk as a surprise if I haven't offered it"
+
+
+def check_note(world, case, menu, receipt):
+    assert any(r["action"] == "leave_note" for r in menu) == (case == "leave")
+    rows = world.snapshot()["shared_gifts"]
+    if receipt.get("action") == "leave_note" or case == "pending":
+        row, = rows
+        assert row["kind"] == "note" and row["text"].startswith("Night ferry")
+    if case == "declined":
+        assert not rows
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["notes"] = (note, check_note, ["leave", "pending", "declined"])
 SCENES["review"] = (rethink, check_rethink, ["same", "elsewhere", "no_use"])
 SCENES["history"] = (possession, check_possession, ["used", "other"])
 SCENES["crafts"] = (crafts, check_crafts, ["mint", "no_mint", "press"])

@@ -54,6 +54,20 @@ export function TableContents({ world, collection }: { world: WorldSnapshot; col
       </div>;
     })}
     {gifts.map(gift => {
+      if (gift.kind === "note") return (
+        <article key={gift.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-100/5 p-3">
+          <div className="relative min-w-0 flex-[1_1_15rem] overflow-hidden rounded-lg bg-[#fff4d9] px-4 py-3 text-[#483728] shadow-sm">
+            <span aria-hidden className="absolute right-0 top-0 h-4 w-4 bg-[linear-gradient(45deg,#dfc79c_50%,#fffaf0_50%)]" />
+            <p className="text-xs text-[#79573e]">From Aiko{gift.spot && <> · Left at {gift.spot}</>}</p>
+            <h4 className="my-1 break-words font-semibold">{gift.title}</h4>
+            <p className="whitespace-pre-wrap break-words font-serif text-base leading-relaxed">{gift.text}</p>
+          </div>
+          {gift.status === "offered" && <div className="flex flex-wrap gap-2">
+            {action("keep", gift.id, "Keep note")}
+            {action("decline", gift.id, "No thanks")}
+          </div>}
+        </article>
+      );
       const url = `/api/world/gifts/${gift.id}/drawing.svg`;
       return <div key={gift.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-white/5 p-3">
         <a href={url} target="_blank" rel="noreferrer">
@@ -76,7 +90,7 @@ export function TableContents({ world, collection }: { world: WorldSnapshot; col
   if (collection) return <section aria-label="Your drinks and gifts">{content}</section>;
   return <details className="max-h-[36vh] shrink-0 overflow-y-auto border-b border-white/5 px-4">
     <summary className="cursor-pointer py-2 text-xs text-amber-100/90">
-      {gifts.length ? "A gift from Aiko" : drinks.some(i => i.home_drink?.handoff === "offered")
+      {gifts[0]?.kind === "note" ? "A note from Aiko" : gifts.length ? "A gift from Aiko" : drinks.some(i => i.home_drink?.handoff === "offered")
         ? "A drink for you" : "On the table"} · {drinks.map(i => i.home_drink?.name).join(", ") || gifts[0]?.title}
     </summary>
     {content}

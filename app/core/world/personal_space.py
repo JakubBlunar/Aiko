@@ -7,7 +7,7 @@ from app.core.world.home_prints import print_rack_view
 from app.core.world.room_arrangement import movable
 
 GALLERY = {"frame_print", "display_memento", "clear_display"}
-VERBS = GALLERY | home_atmosphere.VERBS | home_corners.VERBS | home_crafts.VERBS
+VERBS = GALLERY | home_atmosphere.VERBS | home_corners.VERBS | home_crafts.VERBS | {"leave_note"}
 
 
 def actions(items, local, now):
@@ -65,6 +65,9 @@ def apply(action, items, now):
 
 
 def entry(choice, row):
+    if row["action"] == "leave_note":
+        return {"choice": choice, "action": row["action"], "item": row["item"],
+                "writing_preview": row["parameters"]["preview"], "result": row["summary"]}
     if row["action"] in home_atmosphere.VERBS:
         return {"choice": choice, "action": row["action"], "item": row["item"],
                 "current": row["parameters"]["before"], "result": row["summary"]}

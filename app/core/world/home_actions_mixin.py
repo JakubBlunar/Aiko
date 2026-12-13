@@ -18,7 +18,7 @@ from app.core.world.home_drinks import RECIPES, HomeAction, apply_drink_action, 
 from app.core.world.room_evolution import available_book_step
 from app.core.world.home_prints import PRINT_ACTIONS, apply_print_action, print_actions
 from app.core.world.shared_table import (
-    COPY, GIFTS, SharedTableMixin, gift_actions, reserved, save_offer,
+    COPY, GIFTS, SharedTableMixin, gift_actions, note_actions, reserved, save_note, save_offer,
 )
 from app.core.world.home_routines import ROUTINE_ACTIONS, apply_routine_action, routine_actions
 from app.core.world.home_belongings import (
@@ -43,6 +43,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     personal = personal_space.actions(active, places, at) if include_placements else []
     if include_placements:
         personal.extend(home_crafts.offers(active, places, filled, at, occupants))
+        personal.extend(note_actions(conn, active, places))
     readings = []
     for book in active:
         loc = book["location_id"] or room.get("location_id")
@@ -236,6 +237,9 @@ class HomeActionsMixin(SharedTableMixin):
                     changes, additions, details = home_crafts.apply(
                         action, {i["id"]: i for i in items}, at,
                     )
+                elif action.action == "leave_note":
+                    details = save_note(conn, action, target, at)
+                    changes = []
                 elif action.action in personal_space.VERBS:
                     changes, details = personal_space.apply(action, items, at)
                 elif action.action == "offer_gift":

@@ -17,6 +17,23 @@ function show(view: WorldSnapshot, collection = false) {
 }
 
 describe("shared table", () => {
+  it("reveals a saved note as text, with actions only on the pending copy", () => {
+    const view = structuredClone(world);
+    view.items = [];
+    view.shared_gifts = [{ ...gift, kind: "note", spot: "the desk", text: "Rain\n<small>" }];
+    const html = show(view);
+    expect(html).toContain("A note from Aiko");
+    expect(html).toContain("Left at the desk");
+    expect(html).toContain("Rain\n&lt;small&gt;");
+    expect(html).toContain("Keep note");
+    expect(html).toContain("No thanks");
+    expect(html).not.toContain("drawing.svg");
+    view.shared_gifts[0].status = "kept";
+    expect(show(view)).toBe("");
+    expect(show(view, true)).toContain("Rain");
+    expect(show(view, true)).not.toContain("Keep note");
+  });
+
   it("only exposes actions for the current cup and scene", () => {
     expect(show(world)).toContain("Take cup");
     const held = structuredClone(world);
