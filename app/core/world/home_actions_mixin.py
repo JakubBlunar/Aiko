@@ -476,14 +476,12 @@ class HomeActionsMixin(SharedTableMixin):
         conn = self._get_conn()
         from app.core.world.home_bathroom_mixin import BATHROOM_SEED_KEY
         from app.core.world.home_lifecycle_mixin import LIFECYCLE_SEED_KEY
-        from app.core.world.home_sketchbook_mixin import (
-            MAT_SEED_KEY, PRINT_SEED_KEY, SKETCH_SEED_KEY,
-        )
+        from app.core.world.home_sketchbook_mixin import MATERIAL_SEED_KEYS
 
         conn.execute("DELETE FROM kv_meta WHERE key=? OR key GLOB ?", (GIFTS, COPY + "*"))
-        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?,?,?)",
-                     (SEED_KEY, RECEIPTS_KEY, WATERING_KEY, BATHROOM_SEED_KEY, LIFECYCLE_SEED_KEY,
-                      SKETCH_SEED_KEY, PRINT_SEED_KEY, MAT_SEED_KEY))
+        reset_keys = (SEED_KEY, RECEIPTS_KEY, WATERING_KEY, BATHROOM_SEED_KEY,
+                      LIFECYCLE_SEED_KEY, *MATERIAL_SEED_KEYS)
+        conn.executemany("DELETE FROM kv_meta WHERE key=?", ((key,) for key in reset_keys))
         conn.commit()
         self.ensure_home_drinks()
         self.ensure_home_bathroom()

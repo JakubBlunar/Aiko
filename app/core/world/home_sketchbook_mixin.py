@@ -10,6 +10,10 @@ SKETCH_SEED_KEY = "home_actions.sketch_seed.v1"
 PRINT_SEED_KEY = "home_actions.print_seed.v1"
 FRAME_SEED_KEY = "home_actions.frame_seed.v1"
 MAT_SEED_KEY = "home_actions.mat_seed.v1"
+WINDOW_SEED_KEY = "home_actions.window.v1"
+MUSIC_SEED_KEY = "home_actions.music.v1"
+MATERIAL_SEED_KEYS = (SKETCH_SEED_KEY, PRINT_SEED_KEY, FRAME_SEED_KEY, MAT_SEED_KEY,
+                      WINDOW_SEED_KEY, MUSIC_SEED_KEY)
 
 
 class HomeSketchbookMixin:
@@ -28,11 +32,11 @@ class HomeSketchbookMixin:
             ("folio_frame", "wall frame", "gadget",
              {"home_frame": True, "home_essential": True}),
         ), "A frame beside the bookshelf for one signed print.")
-        window = self._ensure_materials("home_actions.window.v1", "window_seat", (
+        window = self._ensure_materials(WINDOW_SEED_KEY, "window_seat", (
             ("home_window", "window", "gadget", {"home_essential": True}),
             ("home_curtains", "curtains", "gadget", {"home_essential": True}),
         ), "An adjustable fixture beside the window seat.")
-        music = self._ensure_materials("home_actions.music.v1", "beanbag", (
+        music = self._ensure_materials(MUSIC_SEED_KEY, "beanbag", (
             ("home_music", "music player", "gadget", {"home_essential": True}),
         ), "A simulated music player with a small instrumental selection.")
         return sketch or rack or frame or window or music

@@ -427,3 +427,15 @@ def test_closed_collection_only_refreshes_after_a_real_open(home):
     assert perform(world, "open_box", item=tin)["contents"] == before[1:]
     refreshed = perform(world, "visit_collection")
     assert refreshed["collection"] == {"name": "Small skies", "members": before[1:]}
+
+
+def test_only_explicit_apartment_reset_reprovisions_personal_fixtures(home):
+    world, _ = home
+    slugs = {"folio_frame", "home_music", "home_window", "home_curtains"}
+    assert not world.ensure_home_sketchbook()
+    world.seed_default(force=True)
+    world.reset_home_life()
+    assert not world.ensure_home_sketchbook()
+    assert sorted(i.slug for i in world.list_items() if i.slug in slugs) == sorted(slugs)
+    assert not world.find_item("wall frame").state.get("gallery")
+    assert offers(world, "set_atmosphere")

@@ -733,6 +733,10 @@ while she narrated a biscuit that kept vanishing before it reached her.
 
 ## Personal apartment choices
 
+Existing apartments receive the wall frame, window, curtains and music
+player once. A restart preserves the room. An explicit full apartment
+reset restores these fixtures in their initial state.
+
 ### A gallery of her own
 
 A wall frame beside the bookshelf and the shop's picture frames can
@@ -833,8 +837,8 @@ in or taking it out changes the collection. A closed box keeps its
 label and last observation. Opening it reveals any changes since then.
 
 The idle planner can revisit a nonempty collection or retire its label,
-even after emptying the box. Retiring a label leaves every object where it was. Named
-boxes stay out of automatic storage and disposal. The weighted fallback
+even after emptying the box. Retiring a label leaves every object where
+it was. Named boxes stay out of automatic storage and disposal. The weighted fallback
 doesn't change their membership. In chat, inspect the box or use its
 physical name in `available_home_actions`. Only `name_collection`
 accepts `collection_name` (2 to 48 plain characters).

@@ -91,3 +91,21 @@ all three retirement trials kept both pins. In the closed controls she
 prepared tea twice and arranged a corner once. The closed menu never
 disclosed the pins. Tests cover private rearrangement, invalid titles,
 retries, stale or mismatched actions, empty boxes and the three-box cap.
+
+### Combined check and reset
+
+Seed 2143 passed all 24 cases across the eight groups. She chose a
+bookmark from the source drawing when the print was wet, swapped two
+signed editions, left a note, named the collection Stardust & Sunlight
+and visited an existing one. In the retirement scenario she chose to
+switch off the lamp instead. The label remained. These are individual
+decisions in separate fictional rooms, not a measure of how frequently
+she will do any of this in ordinary life.
+
+An explicit reset originally left all four added fixtures missing.
+The regression checks each is restored exactly once. Repeating the
+gallery and atmosphere groups after a full fictional room reset
+(seed 2179) passed all six checks. She framed a signed print, offered
+a drawing instead of framing wet ink, cleared a display instead of
+swapping, dimmed a bright lamp, stretched when it was already dim
+and chose quiet piano.
