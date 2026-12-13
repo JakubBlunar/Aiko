@@ -356,6 +356,11 @@ The interpretation and the speaker attribution still depend on the model.
 See the [story reader](../app/core/conversation/story_reply.py) and the
 [fictional comparison](../scripts/story_perspective_replay.py).
 
+A named question can also reach across a short aside to a handoff within
+the same eight-message quote window. For a directly stated weekday change
+and a quoted promise to call, a narrow check can report the last known
+day while leaving delivery open. A subsequent receipt takes precedence.
+
 When the user asks whether a whole plan fits, the existing current-reply
 guidance can include differences between the stated times or quantities.
 For fully recognized schedules, continuous lengths and equipment widths,

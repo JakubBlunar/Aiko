@@ -89,17 +89,40 @@ CASES = (
 )
 
 
+def interrupted_handoffs():
+    for first, last in (("Eli", "Zara"), ("Zara", "Eli")):
+        start = (f"I told {first}, Nia and {last} the practice was Monday. "
+                 f"I moved it to Friday and only told {first}.")
+        bridge = f"{first} called Nia and she confirmed Friday."
+        for label, ending, expected in (
+            ("promise", f"Nia promised to call {last}.", "Monday last known"),
+            ("unread", f"Nia sent {last} the update. It is still unread.", "Monday last known"),
+            ("confirmed", f"Nia called {last} and {last} confirmed Friday.", "Friday"),
+        ):
+            yield (label + "_" + last, (start, bridge + " " + ending, "My tea is cold."),
+                   f"Which day is {last} expecting?", expected)
+    yield ("relay_place", ("After Ben left I moved lunch from the park to the cafe. "
+                           "I only told Vera.", "Vera told Mei who told Ben. Ben confirmed "
+                           "the cafe.", "I found my glasses."), "Where will Ben go?", "cafe")
+
+
+CASES += tuple(interrupted_handoffs())
+
+
 class ReplayClient(LoopbackPolicyClient):
     """Use the checked loopback session for both structured and ordinary replies."""
 
     def __init__(self, session, model, seed):
         super().__init__(OllamaSettings(BASE, chat_model=model, context_window=8192), BASE, session)
         self.seed = seed
+        self.calls = 0
 
     def chat_json(self, messages, *, options=None, **kwargs):
+        self.calls += 1
         return super().chat_json(messages, options={**(options or {}), "seed": self.seed}, **kwargs)
 
     def chat_stream(self, messages, *, options, model, format_json=False, **kwargs):
+        self.calls += 1
         payload = {"model": model, "messages": messages, "stream": False, "think": False,
                    "options": {**options, "seed": self.seed}}
         if format_json:
@@ -148,6 +171,7 @@ def main():
                 for turn in history:
                     db.add_message(case, "user", turn)
                     db.add_message(case, "assistant", "Go on.")
+                client.calls = 0
                 observed = None
                 store = ConversationSituationStore(db)
                 if args.observer and history:
@@ -182,7 +206,7 @@ def main():
                 if not reply:
                     reply = "".join(client.chat_stream(messages, options=options, model=args.model))
                 print(json.dumps({"case": case, "expected": expected,
-                                  "observed": observed,
+                                  "observed": observed, "calls": client.calls,
                                   "projected": "Earlier narrated events" in telemetry.system_prompt,
                                   "requested": telemetry.story_read, "admitted": admitted,
                                   "selection": client.selection if telemetry.story_read else None,

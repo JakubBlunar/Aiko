@@ -6,6 +6,36 @@ from app.core.conversation.plan_recipients import check_recipients
 from scripts.story_perspective_replay import SHIFT, VENUE
 
 
+def test_recent_relay_needs_both_recipient_and_connection():
+    from types import SimpleNamespace as NS
+
+    from app.core.conversation.story_reply import immediate_story_block
+    from scripts.story_perspective_replay import interrupted_handoffs
+
+    for _, history, question, _expected in interrupted_handoffs():
+        rows = [NS(role="user", content=line) for line in (*history, question)]
+        db = NS(get_messages=lambda key, limit, rows=rows: rows[-limit:])
+        assert immediate_story_block(question, db, "s")
+        assert not immediate_story_block("Does May know?", db, "s")
+        assert not immediate_story_block("Where will she go?", db, "s")
+        rows[1].role = "assistant"
+        assert not immediate_story_block(question, db, "s")
+
+
+def test_promise_alone_does_not_establish_outcome_or_override_receipt():
+    from app.core.conversation.story_reply import _promised_relay
+    from scripts.story_perspective_replay import interrupted_handoffs
+
+    for case, history, ask, _ in interrupted_handoffs():
+        if not case.startswith("promise"):
+            continue
+        quote = history[1].split(". ")[1]
+        rows = ["[just now] " + text for text in history] + [ask]
+        assert "Monday" in _promised_relay(rows, ask, quote)
+        rows[-2] = "They confirmed it."
+        assert not _promised_relay(rows, ask, quote)
+
+
 def test_correcting_direct_delivery_preserves_separate_acknowledgement():
     for first, second in permutations(("Tara", "Joel")):
         initial = (f"I told {first} and {second} the rehearsal was Sunday. "
