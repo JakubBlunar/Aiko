@@ -15,6 +15,8 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
+- [20 follow-ups on independent choices and conversation](plans/aiko-overnight-2026-12-13-b.md).
+
 - [20-item overnight plan for Aiko, 13 December](plans/aiko-overnight-2026-12-13.md).
   Four groups cover relationship learning, timing and boundaries, reasoning,
   and shared creative work.
