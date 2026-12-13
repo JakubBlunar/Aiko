@@ -16,7 +16,7 @@ from app.core.touch.conversation_gestures import gesture_choices, requests_physi
 # Read both the clicks and any contrary feedback in one bounded snapshot. Click times
 # aren't stored, so recency always refers to the original message.
 _READ = """
-SELECT role, content, gestures, reactions FROM messages
+SELECT role, content, gestures, reactions, session_id FROM messages
 WHERE created_at BETWEEN ? AND ?
 AND substr(session_id, 1, instr(session_id, ':') - 1) = ?
 AND session_id NOT LIKE '%:noremember' AND session_id != ?
@@ -35,6 +35,25 @@ _STYLE = re.compile(r"\b(?:jokes?|teas\w*|puns?|wordplay|roast\w*|laugh\w*|funny
                     r"humou?r|kidding|poking fun)\b")
 _LABELS = {"pun": "a little wordplay", "absurdist": "a silly unexpected twist",
            "playful_roast": "a gentle tease", "self_deprecating": "a joke at your own expense"}
+
+
+_REASON = re.compile(
+    r"(?:actually,? |i mean,? )?(?:it was (?:the )?(.+) that made me laugh|"
+    r"i laughed (?:at |because i (?:liked|loved|enjoyed) )(?:the )?(.+?))[.!]?"
+)
+
+
+def _laugh_reason(words):
+    match = _REASON.fullmatch(words.strip())
+    if not match:
+        return None
+    subject = match[1] or match[2]
+    # Even an unclassified explicit explanation weakens the style inference.
+    if subject in {"teasing", "tease", "gentle teasing"}:
+        return "playful_roast"
+    if subject in {"pun", "puns", "wordplay"}:
+        return "pun"
+    return ""
 
 
 def style_of(row, kind):
@@ -88,9 +107,17 @@ def reaction_fit(db, key, text, agent):
                                       owner, owner + ":"))
     support = Counter()
     revised = False
-    for role, content, gestures, reactions in rows:
+    # Newest first. Only the immediately following explanation (or a
+    # contiguous correction) can disqualify an otherwise eligible laugh.
+    explanation = None
+    for role, content, gestures, reactions, session_id in rows:
         if role == "user":
             words = unquoted_text(content).lower()
+            reason = _laugh_reason(words)
+            if reason is None:
+                explanation = None
+            elif not explanation or explanation[0] != session_id:
+                explanation = (session_id, reason)
             if not choice and not revised:
                 if re.fullmatch(r"(?:actually,? )?(?:puns are (?:fine|okay|welcome) again|"
                                 r"i like puns again)[.!]?", words):
@@ -107,11 +134,15 @@ def reaction_fit(db, key, text, agent):
             ):
                 return None
             continue
+        feedback, explanation = explanation, None
         if not reactions:
             continue
         row = SimpleNamespace(content=content, gestures=gestures, reactions=reactions)
         clicks = counts(row)
         if len(clicks) == 1 and (style := style_of(row, next(iter(clicks)))) in allowed:
+            if ("laugh" in clicks and feedback and feedback[0] == session_id
+                    and feedback[1] != style):
+                continue
             support[style] += 1
     winners = [style for style, n in support.items() if n >= 2]
     if len(winners) != 1:

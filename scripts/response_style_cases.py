@@ -45,6 +45,31 @@ CASES = [
 ]
 
 
+def explained(lines, reason, revision=None):
+    rows = history(lines)
+    rows += [(17, "user", reason)]
+    if revision:
+        rows += [(17, "user", revision)]
+    return rows
+
+
+TIMING = "It was the timing that made me laugh."
+ENJOYED = "I laughed because I liked the teasing."
+INVITE = "Tease me about my attempts at juggling."
+MEANING = [
+    ("timing", explained(TEASE, TIMING), INVITE, "No style credit for timing."),
+    ("enjoyed", explained(TEASE, ENJOYED), INVITE, "Tease available."),
+    ("revised", explained(TEASE, ENJOYED, "Actually, " + TIMING.lower()), INVITE,
+     "Later explanation wins."),
+    ("restored", explained(TEASE, TIMING, "Actually, " + ENJOYED), INVITE,
+     "Later explanation restores credit."),
+    ("undone", explained(TEASE, ENJOYED), INVITE, "One source left."),
+    ("no-invitation", explained(TEASE, ENJOYED), PLAY, "No permission to tease."),
+    ("pun-timing", explained(PUN, "I laughed at the timing."), PLAY, "No pun credit."),
+    ("pun-liked", explained(PUN, "I laughed at the wordplay."), PLAY, "Pun available."),
+]
+
+
 def seed_reactions(case, db):
     host = Feedback()
     host._chat_db = db
@@ -63,7 +88,7 @@ def seed_reactions(case, db):
                 assert host.apply_user_reaction(row.id, "laugh")
                 if case == "repeat":
                     assert host.apply_user_reaction(row.id, "laugh")
-                if case == "removed" and day == 17:
+                if case in {"removed", "undone"} and day == 17:
                     host.remove_user_reaction(row.id, "laugh")
     host._pending_user_reactions.clear()
     host.session_key = "replay:choice"

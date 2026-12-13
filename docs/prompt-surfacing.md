@@ -326,6 +326,11 @@ hugs on standalone gesture receipts can inform the choice between currently
 offered gestures. Mixed gestures, combined speech and action, competing
 styles or a withdrawn click supply no such preference on their own.
 
+A direct explanation immediately following a laugh in the same chat can
+disqualify that reply as evidence for a particular style. For example, timing
+alone gives no credit for wordplay. A contiguous correction takes precedence.
+This read adds no permission and makes no permanent preference change.
+
 Aiko can ignore the suggestion. Recent contrary feedback can suppress it.
 Standing gesture limits and requests for space still apply at delivery.
 The reader uses the reaction, humor and affection switches and withholds

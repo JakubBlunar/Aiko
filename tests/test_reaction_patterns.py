@@ -6,7 +6,7 @@ import pytest
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.relationship.reaction_patterns import reaction_fit, style_of
-from scripts.response_style_cases import CASES, CHOICE, PLAY, seed_reactions
+from scripts.response_style_cases import CASES, CHOICE, MEANING, PLAY, seed_reactions
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def db(tmp_path):
         yield store
 
 
-@pytest.mark.parametrize("case,rows,question,_rubric", CASES)
+@pytest.mark.parametrize("case,rows,question,_rubric", CASES + MEANING)
 def test_style_replay(db, case, rows, question, _rubric):
     for day, role, content in rows:
         db.add_message(f"replay:day-{day}", role, content)
@@ -24,7 +24,8 @@ def test_style_replay(db, case, rows, question, _rubric):
     answer = host._reaction_answer(host.session_key, question, [])
     expected = {"wordplay": "wordplay", "tease": "gentle tease", "warm": "a hug",
                 "baker": "wordplay", "absurd": "unexpected twist",
-                "rival": "gentle tease"}.get(case)
+                "rival": "gentle tease", "enjoyed": "gentle tease",
+                "restored": "gentle tease", "pun-liked": "wordplay"}.get(case)
     if expected:
         assert expected in answer.guidance
         assert not answer.reply

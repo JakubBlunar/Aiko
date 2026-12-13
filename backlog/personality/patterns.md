@@ -1014,6 +1014,8 @@ steering back to a punchline she already decided on?
 
 ## K121. Know which reply drew a reaction
 
+**13 December, overnight replay.** Eight generated MEANING turns in `scripts/response_style_cases.py` before and after (local baytout3/qwen3.5-uncensored:9b, seed 83, one call each). Before, both timing explanations and the correction to timing still suggested style. Now only enjoyed, restored and pun-liked get suggestions. Undo and an invitation without teasing stay clear. Invited teasing remained possible either way. The model chose playful exaggeration about juggling and skipped the offered pun. This checks context selection separately from expression.
+
 **Implemented pilot, 12 December 2026.**
 
 Run `python -m scripts.choice_chat_replay --dated-cases reaction_cases K121 --seed 71`
