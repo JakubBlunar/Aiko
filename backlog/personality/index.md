@@ -64,6 +64,11 @@ embedding-time measurement. Their remaining work is listed below.
 
 ### Grounded memory and cognition
 
+The [13 December review of 25 cognition pilots](../reviews/reasoning-contrasts-2026-12-13.md)
+compares fresh wording, earlier sessions and immediately available evidence.
+Start with speaker attribution (L86), practical limits (L91) and alternative
+explanations (L85). The review includes passing controls for each.
+
 The [18 November review](../reviews/grounded-cognition-review-2026-11-18.md) traces
 original turns through stored memories, topic digests, live concept support and
 recorded selections. Pick up these slices in order of dependency. The digest fix
