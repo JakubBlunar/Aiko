@@ -200,6 +200,13 @@ For runs that start in a window, it counts incomplete traces and runs that
 finish at or after the window cutoff separately. A `null` comparison means
 the retained windows contain too few eligible choices.
 
+Use `--target sketching` to include new pages and revisions together.
+`returns_by_action` shows their separate episode IDs. Count the distinct
+`returns` for the total, since an episode can include both. Exact keys
+still work. A printed copy, a gift or an idea for a drawing does not count
+as drawing. The report measures observed choices and makes no inference
+about enjoyment.
+
 The standalone module runs against a **read-only SQLite backup**, in a disposable
 child process under `.tmp-idle-life/run-*`, and removes its own scratch afterward:
 

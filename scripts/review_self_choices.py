@@ -76,7 +76,8 @@ def review_snapshot(path, target, *, earlier, later):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True, help="A SQLite backup")
-    parser.add_argument("--target", required=True, help="An activity key, e.g. home_new_sketch")
+    parser.add_argument("--target", required=True,
+                        help="An activity key (home_new_sketch) or pursuit (sketching)")
     parser.add_argument("--earlier", nargs=2, required=True, metavar=("START", "END"))
     parser.add_argument("--later", nargs=2, required=True, metavar=("START", "END"))
     args = parser.parse_args()

@@ -1346,6 +1346,18 @@ feasibility of the final suggestion need separate evidence.
 
 ## L57. Ground Aiko's changing interests in her own choices
 
+**Open observation, 13 December.** In the [second overnight batch](../plans/aiko-overnight-2026-12-13-b.md)
+all four free switches after tea were sketches. Check ordinary use after
+restart within the retained 14 days. Use `scripts.review_self_choices` with
+`--target sketching` on a backup, splitting the post-restart period into
+two windows. Count new pages and revisions separately as well as distinct
+returns. Check what else was offered and whether returns also happened
+away from drinks, with and without a recent drawing. Review the saved
+pages alongside the choices. Keep prompted work, fallback, interruptions,
+printing and failed attempts separate. If the eligible sample is thin,
+leave this open. A pattern can show she keeps choosing it. Only her own
+account can speak to enjoyment or why. No variety target or steering.
+
 **13 December, second overnight replay.** In `scripts/pursuit_chat_replay.py` (seed 83),
 after two free choices to read, Aiko wrote three times. If two writing
 sessions followed requests, the recorded answer left recent reading

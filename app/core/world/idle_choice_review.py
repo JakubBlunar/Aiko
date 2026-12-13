@@ -88,6 +88,11 @@ def _completed_choices(events, reviewed, coverage):
 
 
 def _window(store, target, reviews):
+    # Pursuit labels group only the executor actions that establish that activity.
+    # A print or an imagined drawing does not count as making a sketch.
+    keys = {k for k, label in ACTIVITY_BY_KEY.items() if label == target} or {target}
+    families = {family(k) for k in keys}
+    by_action = defaultdict(set)
     completed, returns, alternatives = set(), set(), set()
     endpoints = []
     for review in reviews:
@@ -96,17 +101,23 @@ def _window(store, target, reviews):
         if events:
             endpoints.extend((events[0]["id"], events[-1]["id"]))
         if any(
-            row["kind"] == "step_completed" and row["payload"].get("key") == target
+            row["actor"] == "autonomous" and row["kind"] == "step_completed"
+            and row["payload"].get("key") in keys
             for row in events
         ):
             completed.add(review.episode_id)
         if decision.get("truncated") or any(row["kind"] == "planning_fallback" for row in events):
             continue
         for selected, eligibility, _, _ in _completed_choices(events, review.unprompted, Counter()):
-            if (target in eligibility and any(family(key) != family(target) for key in eligibility)
-                    and (selected == target or family(selected) != family(target))):
-                picked = returns if selected == target else alternatives
-                picked.add(review.episode_id)
+            if not keys.intersection(eligibility) or not any(
+                family(key) not in families for key in eligibility
+            ):
+                continue
+            if selected in keys:
+                returns.add(review.episode_id)
+                by_action[selected].add(review.episode_id)
+            elif family(selected) not in families:
+                alternatives.add(review.episode_id)
     # A resumed or multi-step episode is one occasion. Mixed choices within an
     # episode do not establish either side of the before/after comparison.
     span = (min(endpoints), max(endpoints)) if endpoints else None
@@ -115,6 +126,7 @@ def _window(store, target, reviews):
         "returns": sorted(returns - alternatives),
         "chose_alternative": sorted(alternatives - returns),
         "mixed_choices": sorted(returns & alternatives),
+        "returns_by_action": {key: sorted(by_action[key] - alternatives) for key in sorted(keys)},
     }, span
 
 

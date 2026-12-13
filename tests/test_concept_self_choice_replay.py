@@ -109,6 +109,41 @@ def test_resume_and_cued_fallback_or_unfinished_actions_never_add_returns(replay
         compare_choices(store, _SKETCH, earlier=reviews[-1:], later=reviews[:1])
 
 
+def test_review_groups_starts_and_edits_without_counting_a_print_or_an_assigned_edit(replay):
+    _, store = replay
+    edit = "home_revise_sketch"
+    actions = [_SKETCH, edit, "home_hang_print"]
+
+    def choose(run, picked, *, offered=actions, eligible=(_READ,), cued=False, episode=None):
+        options = {
+            "choice_inputs": {"version": 1, "optional_inspiration": cued,
+                              "daily_intention": False, "ongoing_interest": False},
+            "offered": [{"action": key.removeprefix("home_")} for key in offered],
+        }
+        return _episode(store, run, picked=picked, eligible=eligible, unprompted=None,
+                        options=options, episode_id=episode)
+
+    earlier = [choose("book", _READ), choose("print", "home_hang_print")]
+    later = [
+        choose("start", _SKETCH), choose("edit", edit, offered=[edit]),
+        choose("again", edit, episode="edit"), choose("asked", edit, cued=True),
+        choose("same family", edit, offered=[_SKETCH, edit], eligible=()),
+        choose("unavailable", _READ, offered=[]),
+    ]
+    report = compare_choices(store, "sketching", earlier=earlier, later=later)
+    assert report["changed_choice_pattern"]
+    assert report["earlier"]["chose_alternative"] == ["book", "print"]
+    assert report["later"]["returns_by_action"] == {_SKETCH: ["start"], edit: ["edit"]}
+    assert report["later"]["completed"] == ["asked", "edit", "same family", "start"]
+    assert report["later"]["returns"] == ["edit", "start"]
+    assert not compare_choices(store, _SKETCH, earlier=earlier, later=later)["repeated_return"]
+    later.append(choose("switched", _READ, episode="edit"))
+    mixed = compare_choices(store, "sketching", earlier=earlier, later=later)
+    assert mixed["later"]["mixed_choices"] == ["edit"]
+    assert mixed["later"]["returns_by_action"][edit] == []
+    assert not mixed["repeated_return"]
+
+
 def test_choice_reviews_use_actual_model_options_and_reject_cues(replay):
     _, store = replay
     inputs = {"version": 1, "optional_inspiration": False,
