@@ -119,6 +119,55 @@ def _venue_choice(decision, before, after, hindsight):
     return reply
 
 
+# A retrospective can give the rule, the evidence and the choice in one message.
+# Preserve their order and speaker. Never substitute the later outcome for the report.
+_RULE_REVIEW = re.compile(
+    r"^(?:given|with|knowing) what we knew(?: then| at [\w:]+| at the time)?,? "
+    r"did (?:the )?([\w -]{1,48}?) (?:fit|follow|match) (?:our|my|the) rule\?$", re.I)
+_RULE_CHOICE = re.compile(
+    r"(?:^|[.!] +)(we|i) (?:wanted|preferred) (?:the )?([\w -]{1,48}?) "
+    r"(if|unless) ([\w -]{1,36}?) was (?:forecast|expected|predicted)"
+    r"(?:,? otherwise (?:the )?([\w -]{1,48}))?\. (?:at [\w:]+ )?"
+    r"the (forecast|estimate|report) (?:said|predicted|showed) ([\w -]{1,50}?),? "
+    r"so \1 (?:booked|chose|reserved|picked|ordered) (?:the )?([\w -]{1,48})[.!]?$", re.I)
+
+
+def _rule_review(text, decision):
+    question = _RULE_REVIEW.search(text)
+    if not question or not decision or decision["role"] != "user":
+        return ""
+    content = decision["content"].strip().casefold()
+    rule = _RULE_CHOICE.search(content)
+    if not rule or rule[8] != question[1].casefold() or re.search(
+            r"\b(?:maybe|possibly|could|might|chance|instead|except|never|not|or|but)\b",
+            rule[0]):
+        return ""
+    _, primary, operator, trigger, fallback, source, observation, choice = rule.groups()
+    if fallback and (operator == "unless" or choice not in (primary, fallback)):
+        return ""
+    if trigger == observation:
+        applies = True
+    elif observation == "no " + trigger:
+        applies = False
+    elif (source == "forecast" and {trigger, observation} <= {
+            "rain", "rainy", "dry", "clear skies", "sunny"}):
+        applies = _weather(trigger) == _weather(observation)
+    else:
+        return ""
+    if operator == "unless":
+        if applies:
+            return (f"The {source} called for {observation}, so the exception applied. "
+                    f"The {choice} was consistent with your rule.")
+        expected = primary
+    else:
+        expected = primary if applies else fallback
+    if not expected:
+        return ""
+    verdict = "Yes" if expected == choice else "No"
+    return (f"{verdict}. The {source} said {observation}, so your rule pointed to "
+            f"the {expected} at the time.")
+
+
 def check_hindsight(text, previous, db, owner, key, current_id):
     then, hindsight = _THEN.search(text), _NOW.search(text)
     if not (then or hindsight) or ("?" not in text and not re.search(
@@ -134,7 +183,10 @@ def check_hindsight(text, previous, db, owner, key, current_id):
     # Prefer the decision with the most words in common. Ties for different decisions
     # stay ambiguous unless the latest turn supplies the missing context.
     choices = [(len(subjects & terms(r["content"])), r) for r in rows
-               if _DECIDED.search(r["content"]) and subjects & terms(r["content"])]
+               if subjects & terms(r["content"]) and (
+                   _DECIDED.search(r["content"]) or
+                   (_RULE_REVIEW.search(text) and r["role"] == "user"
+                    and _RULE_CHOICE.search(r["content"].strip())))]
     chosen = []
     if choices:
         best = max(score for score, _ in choices)
@@ -179,7 +231,12 @@ def check_hindsight(text, previous, db, owner, key, current_id):
         + (evidence(after[-2:]) if hindsight else "(set aside for this judgment)")
         + "\nOther remarks; use their wording to establish timing:\n" + evidence(unplaced[-2:]))
     local = _THEN.sub("", text) + " " + previous
-    if then and not hindsight and not (before or unplaced or _BEFORE.search(local)):
+    if (then and not hindsight and not unplaced and text.count("?") == 1
+            and not re.search(r"\b(?:also|actually|correction|instead|translate)\b", text, re.I)):
+        if verdict := _rule_review(text, decision):
+            return PracticalAnswer(guidance, verdict)
+    if then and not hindsight and not (before or unplaced or _BEFORE.search(local)
+                                       or decision and _BEFORE.search(decision["content"])):
         return PracticalAnswer(guidance, "What did we expect or have to allow for when we chose? "
                                "I'd need that to judge the call fairly.")
     if hindsight and not then and not (after or _AFTER.search(previous)

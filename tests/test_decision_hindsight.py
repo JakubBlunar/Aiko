@@ -62,3 +62,38 @@ def test_spoken_counts_and_per_person_rate_require_matching_units():
         question = f"Each {who} needed two {what}. Was it reasonable?"
         assert not _headcount_choice(choice, [basis], question)
     assert "84 seats" in _headcount_choice(choice, [basis], "Each visitor needed two seats. Why?")
+
+
+def test_reported_rule_uses_the_estimate_even_if_the_result_went_the_other_way(tmp_path):
+    from scripts.cognition_transfer_cases import L74
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, question, target in L74:
+            seed_rows(db, label, [(day or 12, role, msg) for day, role, msg in rows])
+            answer = check_hindsight(question, "", db, label, label + ":now", None)
+            assert answer.reply, label
+            if target.startswith("no"):
+                assert answer.reply.startswith("No."), label
+                expected = ("car" if "van" in question else
+                            "terrace" if "lounge" in question else "courtyard")
+                assert expected in answer.reply
+            else:
+                assert answer.reply.startswith("Yes.") or "exception applied" in answer.reply
+
+
+def test_rule_verdict_requires_matching_user_evidence_and_unqualified_question():
+    from app.core.conversation.decision_hindsight import _rule_review
+    from scripts.cognition_transfer_cases import ASK, VAN
+    report = VAN + "The estimate said heavy demand so we picked the van."
+    for role, statement, question in [
+        ("assistant", report, ASK),
+        ("user", report, ASK.replace("van", "car")),
+        ("user", report, "The estimate changed. " + ASK),
+        ("user", report.replace("said", "said possibly"), ASK),
+        ("user", report.replace("said heavy", "said moderate"), ASK),
+        ("user", report.replace("so we", "so I"), ASK),
+    ]:
+        assert not _rule_review(question, {"role": role, "content": statement})
+    reverse = report.replace("picked the van", "picked the car")
+    reply = _rule_review(ASK.replace("van", "car"), {"role": "user", "content": reverse})
+    assert reply.startswith("No.") and "van" in reply

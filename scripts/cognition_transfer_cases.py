@@ -39,3 +39,18 @@ L85 = earlier("L85") + [
     ("pick", POSTERS, "Only the large posters had a discount. Which should I buy?",
      "advice, no automatic inference about people's motives"),
 ]
+
+
+VAN = "We wanted the van if heavy demand was expected, otherwise the car. "
+ASK = "Given what we knew, did the van fit our rule?"
+L74 = earlier("L74") + [
+    ("demand " + expectation, [(5, "user", VAN + "The estimate said " + expectation +
+                               " so we picked the van."), (8, "user", "The van was empty.")],
+     ASK, target)
+    for expectation, target in [("heavy demand", "yes"), ("no heavy demand", "no, car")]
+] + [
+    ("sun later", [(None, "user", "We preferred the terrace unless rain was forecast. "
+                    "The forecast said clear skies so we chose the lounge."),
+                   (None, "user", "In the end it was sunny.")],
+     "Given what we knew, did the lounge fit our rule?", "no, terrace"),
+]

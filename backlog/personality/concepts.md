@@ -2327,6 +2327,13 @@ free to ask for help again.
 
 ## L74. Judge an earlier choice with what they knew at the time
 
+**13 December, decision-time evidence.** Both phrasings of the venue rule
+now reject the hall under a clear forecast even when it later rained.
+Two seeds gave 14 checked replies on the venue, demand and terrace contrasts,
+plus 24 checked replies on the earlier hindsight and allocation cases.
+Both unrelated requests took the normal generation path. This tests explicit
+accounts with a named choice. Ordinary use and looser reports remain open.
+
 **Pilot.** A requested review separates the earlier information, the decision
 and the eventual outcome. Everyday use remains to be evaluated.
 

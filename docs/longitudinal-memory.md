@@ -352,6 +352,12 @@ remembered conversations over the past 180 days.
 
 ## Judging a past choice
 
+A compact account of a preference, forecast or estimate and resulting
+choice can support a direct check against the stated rule. An exception
+can release a preference without specifying a replacement. A named fallback
+can settle which option fit. Unclear estimates, mismatched choices and
+revisions outside that account need contextual judgment.
+
 When asked to judge an earlier decision, Aiko can look for original remarks
 about what was expected, the choice itself and the reported result. A later
 retelling of an expectation keeps its timing qualified. The answer can use
