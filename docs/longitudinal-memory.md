@@ -344,6 +344,18 @@ the estimated need, including when one quantity was written in words.
 
 ## A new contribution to a shared story
 
+When a creative request names one work and asks for the perspective at
+an earlier choice, the story takes priority over evaluating that decision.
+A single read supplies the matching brief and up to two explicitly reported
+knowledge statements before a unique choice. Without that anchor the reader
+requires explicit timing. Later discoveries and other works stay out. This
+uses the existing reply, without a second opinion call.
+
+For a separate conditional plan, one explicit availability report about a
+named participant can qualify the selected branch. A conflict with that
+assignment can leave a practical gap. It doesn't transfer responsibility or
+establish completion. Ambiguous updates stay with conversational reasoning.
+
 On a request to contribute to a named fictional work, Aiko can use earlier
 creative wishes from both speakers. The reply receives up to three original
 remarks per speaker, and an explicit change of mind can replace the speaker's

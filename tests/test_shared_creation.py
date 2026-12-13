@@ -69,3 +69,52 @@ def test_route_for_sound_and_revoked_routes_do_not_move_a_character():
     assert _available_routes(rows[:1]) == []
     assert _available_routes(rows[:2]) == [clauses[1]]
     assert _available_routes(rows) == []
+
+
+def test_composed_story_uses_one_read_and_only_current_matching_evidence(tmp_path):
+    from unittest.mock import patch
+
+    from app.core.conversation import shared_creation
+    from app.core.session.prompt_assembler import PromptAssembler
+    from scripts.combined_reasoning_replay import ASK, CHOICE, CLUE, NEW, WISH
+
+    db = ChatDatabase(tmp_path / "period.db")
+    persona = tmp_path / "persona.txt"
+    persona.write_text("Tell the story.", encoding="utf-8")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [(1, "user", WISH), (2, "user", CLUE),
+                  (3, "user", CLUE.replace("station", "quarry")),
+                  (4, "user", CHOICE), (5, "user", NEW),
+                  (6, "user", "I want a submarine in our station story.")])
+        seed_rows(db, "other", [(1, "user", CLUE.replace("danger", "peace"))])
+        key = "sam:now"
+        mid = db.add_message(key, "user", ASK)
+
+        def prompt():
+            assembler = PromptAssembler(db, persona_path=persona, continuity_owner="sam",
+                                        continuity_max_messages=0)
+            with patch.object(shared_creation, "remarks", wraps=shared_creation.remarks) as read:
+                messages, tel = assembler.assemble_with_budget(
+                    key, ASK, current_user_message_id=mid, context_window=8192, response_budget=240)
+            assert read.call_count == 1
+            assert not tel.decision_reply and not tel.opinion_guidance
+            return messages[0]["content"]
+
+        block = prompt()
+        assert WISH in block and CLUE in block
+        assert not any(word in block for word in ("quarry", "submarine", "peace", "all clear"))
+        db._get_conn().execute("DELETE FROM messages WHERE content=?", (CLUE,))
+        db._get_conn().commit()
+        assert CLUE not in prompt()
+
+
+def test_period_qualification_requires_one_creative_task():
+    from app.core.conversation.shared_creation import period_scene
+    from scripts.combined_reasoning_replay import ASK
+
+    assert period_scene(ASK)
+    assert period_scene(ASK.replace("station story", "sunken garden novel"))
+    assert not period_scene("Given what we knew, were we wrong to choose that ending?")
+    assert not period_scene(ASK + " Was it reasonable?")
+    assert not period_scene(ASK.replace("story", "story or our forest tale"))
+    assert not period_scene("What would you add to our station story?")

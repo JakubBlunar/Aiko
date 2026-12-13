@@ -45,7 +45,7 @@ from app.core.conversation.routine_continuity import (
 from app.core.conversation.shared_future import check_shared_future
 from app.core.conversation.activity_role import check_activity_role, teaching_guidance
 from app.core.conversation.decision_hindsight import check_hindsight
-from app.core.conversation.shared_creation import check_shared_creation
+from app.core.conversation.shared_creation import check_shared_creation, period_scene
 from app.core.conversation.story_version import VERSION_GUIDE
 from app.core.conversation.improv import improv_guidance
 from app.core.conversation.temporary_comparison import comparison_answer
@@ -3920,7 +3920,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                             self._continuity_owner, session_key,
                                             current_user_message_id, older_users=recent_users[1:2])
             practical_kind = "activity_role"
-        if not practical.guidance:
+        if not practical.guidance and not period_scene(user_text):
             practical = check_hindsight(user_text, previous_user, self._db, self._continuity_owner,
                                         session_key, current_user_message_id)
             practical_kind = "decision_hindsight"

@@ -95,6 +95,7 @@ def check_contingency(text, recent_users=()):
         return guide
     cutoff = _minutes(deadline)
     evidence = source[plan.end():-len(question)].strip()
+    availability = None
     responsible = None
     confirmed = accepted = complete = False
     offered = False
@@ -107,6 +108,13 @@ def check_contingency(text, recent_users=()):
         if _RESPONSIBLE.fullmatch(line) or _RESULT.fullmatch(line):
             continue
         fact = line.strip().rstrip(".")
+        status = re.fullmatch(
+            r"([A-Z][a-z]+) is (free|available|away|unavailable|busy)( all week)?", fact)
+        if status and not result:
+            if availability or status[1] not in {yes, no}:
+                return guide
+            availability = status
+            continue
         wait = _WAITING.fullmatch(fact)
         if wait:
             if wait["party"].casefold() != party.casefold():
@@ -232,4 +240,8 @@ def check_contingency(text, recent_users=()):
         reply = f"The cutoff passed without a timely confirmation, so under your plan {fallback}."
         if offered:
             reply += " Taking the late offer is still a suggestion."
+    if availability and responsible is not None:
+        assigned = yes if responsible else no
+        if availability[1] == assigned and availability[2] not in {"free", "available"}:
+            reply += (f" But {availability[0]}, so that may need a new arrangement.")
     return PracticalAnswer(_GUIDANCE, reply)

@@ -135,6 +135,19 @@ def test_unrecognized_updates_do_not_settle_the_plan(update):
     assert not check_contingency(update + " Whose turn is it?", [CAKE]).reply
 
 
+@pytest.mark.parametrize(("status", "gap"), [
+    ("Ada is away all week.", True), ("Ada is free.", False), ("Leo is busy.", False),
+])
+def test_availability_qualifies_the_selected_branch_only(status, gap):
+    source = ("If the studio confirms by noon, Leo will collect the backdrop. "
+              "Otherwise Ada will paint one. The studio confirmed at 1 pm. ")
+    reply = check_contingency(source + status + " Which plan applies?").reply
+    assert "Ada will paint one" in reply
+    assert ("new arrangement" in reply) == gap
+    assert not check_contingency(source + "Ada is busy. Ada is free. Which plan applies?").reply
+    assert not check_contingency(source + "Nina is away. Which plan applies?").reply
+
+
 def test_ambiguous_clock_and_missing_completion():
     assert "Did the bakery confirm" in check_contingency(
         "The bakery first confirmed at 2:10. Who is responsible?", [CAKE]).reply

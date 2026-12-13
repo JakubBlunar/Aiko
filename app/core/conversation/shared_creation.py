@@ -59,8 +59,47 @@ def _available_routes(rows):
     return routes
 
 
+_LENS = re.compile(r"\b(?:(?:given|with|knowing) what we knew|with the same information)\b",
+                   re.I)
+_LATER = re.compile(r"\b(?:later|afterwards?|actually|turned out|eventually|since then)\b",
+                    re.I)
+
+
+def period_scene(text):
+    """The verb requests fiction. The knowledge qualifier limits its viewpoint."""
+    return bool(_LENS.search(text) and _ASK.search(text) and len(_TITLE.findall(text)) == 1
+                and text.count("?") <= 1 and not re.search(
+                    r"\b(?:hindsight|reasonable|wrong|mistake|should we have|judge|evaluate|"
+                    r"translate|instead of|ignore|don't|do not)\b", text, re.I))
+
+
+def _period_rows(text, rows):
+    title = _TITLE.search(text).group().casefold().split(" ", 1)[1]
+    matching = [r for r in rows if len(names := list(_TITLE.finditer(r["content"]))) == 1
+                and names[0].group().casefold().split(" ", 1)[1] == title]
+    choices = [r for r in matching if r["role"] == "user" and re.match(
+        r"^(?:we|i) (?:chose|decided|agreed|picked)\b", r["content"], re.I)
+        and "?" not in r["content"]]
+    if len(choices) == 1:
+        matching = matching[:matching.index(choices[0])]
+    else:
+        # Without a unique decision only the explicitly scoped brief can travel.
+        matching = [r for r in matching if re.search(
+            r"\b(?:before we (?:chose|decided)|at the time)\b", r["content"], re.I)]
+    earlier = [r for r in matching if not _LATER.search(r["content"])]
+    known = [r for r in earlier if r["role"] == "user" and re.search(
+        r"\b(?:we knew|we learned|we found out|we were told|we believed)\b",
+        r["content"], re.I) and "?" not in r["content"]]
+    return earlier, known[-2:]
+
+
 def check_shared_creation(text, previous, db, owner, key, current_id):
-    version = version_answer(text, db, owner, key, current_id)
+    rows = None
+    known = []
+    period = period_scene(text)
+    if period:
+        rows, known = _period_rows(text, remarks(db, owner, key, current_id))
+    version = version_answer(text, db, owner, key, current_id, rows=rows)
     if version.guidance:
         return version
     if not _ASK.search(text):
@@ -74,7 +113,8 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
         subject = terms(previous) - _FILLER
     if not subject:
         return PracticalAnswer()
-    rows = remarks(db, owner, key, current_id)
+    if rows is None:
+        rows = remarks(db, owner, key, current_id)
     wishes = {}
     access = []
     previous_rows = {}
@@ -101,7 +141,7 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
             if _REVISION.search(content):
                 speaker_wishes.clear()
             speaker_wishes.append(row)
-    if not wishes:
+    if not wishes and not period:
         return PracticalAnswer()
     selected = [r for speaker_wishes in wishes.values() for r in speaker_wishes[-3:]]
     guidance = (
@@ -125,7 +165,17 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
     opening = ("Give the requested creative text directly." if re.search(
         r"\bwrite (?:us |me )?(?:(?:a|the|our) )?(?:new|next)\b", text, re.I)
         else "Start with 'What if' and give the proposed scene itself in two or three sentences.")
-    guidance += "\n" + opening + " Leave out commentary, attribution and alternative suggestions."
+    if period:
+        guidance += ("\nWrite only the requested passage in the requested form. "
+                     "Start in the action. Both writers are offstage. "
+                     "The following is fixed story context, as known at the choice:\n"
+                     + evidence(known)
+                     + "\nShow the characters responding to that information literally. "
+                     "Invent their actions, never a new interpretation of the facts. "
+                     "If no information is recorded, use the creative brief alone.")
+    else:
+        guidance += ("\n" + opening
+                     + " Leave out commentary, attribution and alternative suggestions.")
     # Give the writer a playable exterior scene. Restating a forbidden door action
     # repeatedly made it the main action of the generated story.
     if closed:

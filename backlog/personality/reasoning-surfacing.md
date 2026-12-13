@@ -1073,7 +1073,20 @@ Report held-out quality and uncertainty before activating learned weights.
 
 ### RS10. Let two kinds of reasoning inform one answer
 
-**Open, replay first.** “Given what we knew when we chose the ending,
+**13 December, narrow pilot.** In `scripts.combined_reasoning_replay`
+(Qwen 9B, seeds 71 and 193), the original order asked for clarification
+on all eight mixed requests. Reversing it gave scenes but missed the
+earlier clue. The final combined pass used danger and safety correctly
+in four scenes and omitted the clue in four late or other-work controls.
+Some replies included process commentary. One bounded read, one ordinary
+generation per scene, no private call. This replaces a fixed clarification
+on some turns. The available and absent fallback controls kept the stated
+assignment, qualifying only the latter, with no inference. Arithmetic and
+story-only controls stayed separate. A judgment-only control still asked
+which decision, mistaking a reference to the choice for another choice.
+Keep broader arbitration, token/cache measurements and first audio open.
+
+**Original trial.** “Given what we knew when we chose the ending,
 what would you add to our station story?” A scene can respect the creative
 brief and keep a later discovery out of a character's earlier decision.
 An answer that merely evaluates the choice misses the request. An elegant

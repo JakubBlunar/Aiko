@@ -40,14 +40,16 @@ def continue_version(opening, line):
     return first + " " + line.strip()
 
 
-def version_answer(text, db, owner, key, current_id):
+def version_answer(text, db, owner, key, current_id, *, rows=None):
     projects = _PROJECT.findall(text)
     recount = _RECOUNT.search(text)
     if len(projects) != 1 or not (recount or _RESUME.search(text)) or _PITCH.search(text):
         return PracticalAnswer()
     project = tuple(word.casefold() for word in projects[0])
     pitch = decision = None
-    for row in remarks(db, owner, key, current_id):
+    if rows is None:
+        rows = remarks(db, owner, key, current_id)
+    for row in rows:
         content = row["content"].strip()
         names = _PROJECT.findall(content)
         if names:
