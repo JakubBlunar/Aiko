@@ -111,3 +111,41 @@ Keep choices voluntary and avoid another model call on every turn.
 Test and commit each coherent change separately. Update the owning guide for
 behavior changes and keep experiment results in the backlog. A replay result
 does not close a task that needs ordinary conversations.
+
+## Results
+
+All twenty trials ran on 13 December. The linked backlog entries above
+contain the individual replays, baselines, controls and remaining weaknesses.
+They used fictional data and isolated local stores. The generation model was
+`baytout3/qwen3.5-uncensored:9b`, with `qwen3-embedding:0.6b` where needed.
+Seeds varied by trial. No new always-on model pass was enabled.
+Ordinary-use observation is still separate from these results.
+
+| Item | Commit | Result in the tested cases |
+| --- | --- | --- |
+| L43 | `308c8a49` | Kept enthusiasm alongside a request for less detail. Temporary fatigue stayed temporary. |
+| J13 | `6181bbc9` | Paused the nickname for the named activity. Two eligible greetings used it. |
+| K106 | `8a241a88` | Updated and retired shorthand without prompting on literal uses. A reply still invented shared history. |
+| K121 | `401eaf6d` | A changed explanation or an undone reaction changed the available suggestion. |
+| K104 | `15d26beb` | Followed a full trial with one clear subject. Some extra details were unsupported. |
+| K112 | `5440ce2c` | Distinguished estimates, actual savings and a refund. Several openings still sounded alike. |
+| K40 | `1b75a5b9` | Kept optional cues available at explicit endings and delivered both owed results. Inference stays experimental. |
+| K77 | `2de7fac6` | Waited for the invitation in four opt-in dialogues. The model still supplied unsupported reasons. |
+| K83 | `58dc5716` | Repeated and narrower requests no longer leaked the detail in the trial. This check cannot guarantee privacy. |
+| K117 | `948e6a19` | Kept offline. Missed one change, suggested a change at a neutral handoff and failed three goodbye validations. |
+| L59 | `214362b8` | Distinguished a promise, unread news and a confirmed relay in both name orders. |
+| L51 | `378f9639` | Resumed the corrected problem after three days. One observer extraction still failed. |
+| L53 | `c32a5251` | Interpreted both outcomes and left confounded results open for two problems. |
+| L54 | `47ec8246` | Asked both useful questions and waited twice. The fixture supplied the old answer after recall opened. |
+| L56 | `8bc01aef` | Kept offline. Reviewed constraints helped, but the automatic analogy choices were unreliable. |
+| L75 | `18fbd9b2` | Used a confirmed entrance in either author order. Edits and suggestions kept access open. |
+| L97 | `17845c58` | Preserved the chosen image in four varied continuations. One placed the reader inside the scene. |
+| K118 | `5ff3d54b` | Used specific listener feedback across chats to skip a repeated opening. |
+| K119 | `955077e7` | Preserved deadlines, left ownership open for images and recognized a real purchase. Some independent narrative probes invented causes. |
+| IM19 | `ee03dca3` | Saved seven guided cup outlines across two passes. Free choices went elsewhere. Removing source evidence preserved the drawing. |
+
+The final combined regression run covered 27 relevant test files, with
+1,148 tests and 19 subtests passing. The one warning came from Starlette's
+test client and its HTTP dependency. Focused affected selections, lint,
+the backlog link checker and whitespace checks passed. The full repository
+suite and live conversations were outside this replay pass.
