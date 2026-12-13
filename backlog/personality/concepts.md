@@ -3150,6 +3150,16 @@ question. Check attribution in the actual reply as well as which cue was shown.
 
 ## L91. Untangle a choice made out of consideration
 
+**13 December, availability follow-up.** The original bus claim was
+intermittent. In fresh cases, even explicit guidance sometimes turned
+a hope into agreement or put a pickup off. With the bounded check,
+`cognition_transfer_cases LIMITS` at seeds 83 and 97 gave 20 checked
+replies. These accepted departures, a submission and pickup, distinguished
+a hoped-for wait from a commitment, and kept unspecified durations open.
+The 24 earlier L91 controls included 10 generated replies, retaining
+choices when time allowed and both speakers' accounts later. More complex
+negotiations and ordinary use remain open.
+
 **13 December, indirect constraints.** Free replies sometimes offered
 a snack before an imminent departure or promised a full reading despite
 insufficient time. With the duration check, the dance and reading both

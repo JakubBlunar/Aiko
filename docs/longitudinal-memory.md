@@ -284,6 +284,14 @@ and the wording of the reaction stay with her.
 
 ## Choosing out of consideration
 
+In an exchange about accommodating one another, a clear need to act
+now can settle the choice without predicting whether another person
+will wait or whether the action will succeed. A short statement of
+possible extra time keeps that time uncertain. A reported agreement
+can be repeated with its stated duration and Aiko's own earlier wish.
+Conditional obligations, changed plans and additional requests stay
+with conversational reasoning.
+
 A personal wish and a considerate offer can share a sentence. When the
 speaker then gives a remaining time and the duration of a proposed activity,
 the reader can compare both quantities in seconds. A clear shortfall can

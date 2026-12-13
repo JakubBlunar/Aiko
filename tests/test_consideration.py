@@ -111,3 +111,37 @@ def test_time_pressure_requires_a_real_conflict_in_the_speakers_own_window(timin
     assert answer.guidance.startswith(LIMIT_GUIDANCE if short else CHOICE_GUIDANCE)
     assert ("won't fit" in answer.reply) == short
     assert bool(answer.reply) == short
+
+
+def test_immediate_priority_does_not_decide_somebody_elses_availability():
+    from scripts.cognition_transfer_cases import LIMITS
+    for label, rows, text, _ in LIMITS:
+        history = [Message(role, words) for _, role, words in rows]
+        result = check_consideration(text, history)
+        if label in {"confirmed", "hope alone"}:
+            assert "I'd love to hear the reading" in result.reply
+            assert ("said they'd wait fifteen minutes" in result.reply) == (label == "confirmed")
+            assert ("wouldn't count" in result.reply) == (label == "hope alone")
+            continue
+        if label in {"tentative", "agreed"}:
+            assert ("said they'd wait." in result.reply) == (label == "agreed")
+            assert ("wouldn't count" in result.reply) == (label == "tentative")
+            continue
+        assert result.guidance.startswith(LIMIT_GUIDANCE)
+        assert result.reply and "wait" not in result.reply and "stay" not in result.reply
+        if label == "pickup":
+            assert "pick up Eli" in result.reply
+        if label == "deadline":
+            assert "submit your entry" in result.reply
+
+
+@pytest.mark.parametrize("detail", [
+    "I must leave now if the others are ready.",
+    "I need to leave now. Actually they extended the deadline.",
+    "I have to leave now or in five minutes.",
+    "I have to leave now. Can you check the timetable?",
+    "I need to leave now. They've agreed to wait. Should we stay?",
+    "If I have to leave now, should we stay?",
+])
+def test_urgent_acknowledgment_yields_to_conditions_changes_and_new_requests(detail):
+    assert not check_consideration(WHY + " " + detail, HISTORY).reply

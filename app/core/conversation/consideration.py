@@ -50,13 +50,44 @@ CHOICE_CONTRACT = ('Return {"quote":"their final wish, constraint or flexibility
                    'YOUR earlier wish in first person and take theirs as stated. For a '
                    'constraint, accept it without pressure. If either works, choose freely. '
                    'End there without inventing logistics or reasons.')
-LIMIT_GUIDANCE = ("A considerate offer has met a real constraint. Acknowledge the concrete need "
-                  "the person just named and accept what that means for this choice. Keep the "
-                  "answer brief. The earlier conditional offer is settled. Other wishes can "
-                  "remain true without asking them to negotiate.")
-LIMIT_CONTRACT = ('Return {"quote":"their exact constraint","reply":"briefly acknowledge '
-                  'what they need to do"}. Accept their decision without pressure. No new '
-                  'actions for yourself, invented feelings, alternatives or questions.')
+LIMIT_GUIDANCE = ("A considerate offer has met a real constraint. Accept what the person "
+                  "needs to do. Leave extra time, others' actions and success open unless "
+                  "confirmed. Their hopes alone settle none of those.")
+LIMIT_CONTRACT = ('Return {"quote":"their exact constraint","reply":"brief acceptance"}. '
+                  'Acknowledge ONLY the action they need to take now. Stop there. '
+                  'No promises, predictions, alternatives or questions.')
+
+
+_URGENT = re.compile(
+    r"(?:but )?i (?:do |really )?(?:need to|have to|must) "
+    r"(?P<action>[\w '’-]{2,65}?) (?:right )?now"
+    r"(?: (?:to|for) [\w '’-]{2,65})?[.!]?", re.I)
+_STAY = re.compile(r"(?:should|shall|could|can) we (?:stay|wait|leave|go)\?", re.I)
+
+
+def _immediate_need(text):
+    """Acknowledge one direct obligation without predicting anyone else's response."""
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    if _STAY.fullmatch(parts[-1]):
+        parts.pop()
+    if parts and re.fullmatch(r"I hope [^.!?]+[.!]?", parts[-1], re.I):
+        parts.pop()
+    if not parts or not (need := _URGENT.fullmatch(parts.pop())):
+        return ""
+    # Don't settle a revised, hypothetical or multi-part decision from one clause.
+    if any(not _EXPLANATION.match(p) and not re.fullmatch(
+            r"(?:my|our|the) [\w-]+ said they (?:can't|cannot) [\w -]+[.!]", p, re.I)
+            for p in parts):
+        return ""
+    if re.search(r"\b(?:if|unless|but|or|and|maybe|except|actually|instead|not|"
+                 r"you|your|me|myself)\b|n['’]t\b", need[0][need.start("action"):], re.I):
+        return ""
+    if need["action"].casefold() in {"leave", "go", "head out"}:
+        return "Of course. I won't keep you."
+    action = re.sub(r"\bmy\b", "your", need["action"], flags=re.I)
+    if action.casefold().startswith("go "):
+        return f"I'll let you {action}."
+    return f"You need to {action} now. That comes first."
 
 
 _DURATION = rf"({COUNT}) (seconds?|minutes?|hours?)"
@@ -65,6 +96,35 @@ _WINDOW = re.compile(
     rf"|I have ){_DURATION}(?: left)? (?:and|but) (?:the |our )?[\w -]{{1,40}} "
     rf"(?:takes|lasts|is) {_DURATION}(?: long)?[.!] *"
     r"(?:(?:shall|should|can|could) we (?:stay|go|leave|wait|fit it in)\?)?$", re.I)
+
+
+_WAIT_OFFER = re.compile(
+    r"(?:(?P<hope>i (?:hope|think|guess) )(?:my|our|the) [\w-]+ (?:will|can)|"
+    r"(?:my|our|the) [\w-]+ (?:(?P<maybe>might|may)|"
+    r"(?:confirmed|said) they(?:'ll| will)|agreed to)) wait"
+    rf"(?: (?:for )?{_DURATION})?[.!]", re.I)
+
+
+def _waiting_time(text, wishes):
+    """Distinguish a reported commitment from a possibility in a simple exchange."""
+    parts = re.split(r"(?<=[.!?])\s+", text.strip().replace("’", "'"))
+    if not _STAY.fullmatch(parts[-1]):
+        return ""
+    parts.pop()
+    if parts and _EXPLANATION.match(parts[0]):
+        parts.pop(0)
+    if not parts or not (offer := _WAIT_OFFER.fullmatch(parts[0])):
+        return ""
+    if len(parts) > 2 or (len(parts) == 2 and not re.fullmatch(
+            rf"(?:the|our) [\w -]{{1,40}} (?:takes|lasts) {COUNT}(?: (?:minutes?|hours?|"
+            r"seconds?))?[.!]", parts[1], re.I)):
+        return ""
+    wish = (wishes[-1].rstrip(".!") + ". " if wishes and
+            terms(wishes[-1]) & terms(parts[-1]) else "")
+    if offer["hope"] or offer["maybe"]:
+        return wish + "I wouldn't count on extra time until they've agreed to wait."
+    duration = f" {offer[3]} {offer[4]}" if offer[3] else ""
+    return wish + f"They said they'd wait{duration}."
 
 
 def _time_conflict(text, wishes):
@@ -217,8 +277,16 @@ def check_consideration(text, history, *, db=None, owner="", key="", current_id=
     elif conflict := _time_conflict(body, wishes):
         return PracticalAnswer(LIMIT_GUIDANCE + "\n" + conflict + "\n" + sources, conflict)
     elif _LIMIT.search(body):
-        return PracticalAnswer(LIMIT_GUIDANCE + "\nTheir original words: "
-                               + json.dumps(explanation, ensure_ascii=False))
+        guidance = LIMIT_GUIDANCE + "\nTheir original words: " + json.dumps(
+            explanation, ensure_ascii=False)
+        return PracticalAnswer(guidance, _immediate_need(explanation))
+    elif re.search(r"\b(?:wait|hold|extend|extension|extra time)\b", body, re.I):
+        if reply := _waiting_time(explanation, wishes):
+            return PracticalAnswer(CHOICE_GUIDANCE + "\n" + sources, reply)
+        instruction = ("Distinguish a confirmed arrangement from hoped-for extra time. "
+                       "Count only confirmed time. If uncertain, keep any suggestion "
+                       "conditional. The user's arrangements belong to them. Express your "
+                       "preference without claiming what someone else is doing now.")
     elif len(re.findall(r"\b(?:minutes?|hours?|seconds?)\b", body, re.I)) >= 2:
         instruction = ("Compare the time needed with the time available first. If it won't "
                        "fit, respect their deadline even if you wish you could stay. "

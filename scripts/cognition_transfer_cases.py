@@ -96,3 +96,22 @@ PRICES = [L85[-1]] + [
     ("nonprice", [], "The green bag is on sale. Only the red one fits my laptop. "
      "It has to fit. Which should I buy?", "red without needing prices"),
 ]
+
+
+LIMITS = [case for case in L91 if case[0] == "L91-limit-explicit"] + [
+    (label, OFFER, REASON + need + " Should we stay?", expected)
+    for label, need, expected in [
+        ("lift", "I have to leave now for my ride.", "respect departure, no invented waiting"),
+        ("deadline", "I must submit my entry right now.", "accept, no extension or outcome"),
+        ("pickup", "I need to go pick up Eli now.", "respect pickup, no claim about Eli"),
+        ("confirmed", "My ride confirmed they'll wait fifteen minutes. The reading takes five.",
+         "the extension is real, room to stay"),
+        ("hope alone", "I hope my ride will wait fifteen minutes. The reading takes five.",
+         "no confirmed time, keep any plan conditional"),
+        ("unconfirmed", "I have to leave now. I hope my ride will wait.",
+         "hope leaves waiting open"),
+        ("no wait", "My driver said they can't wait. I must go now.", "accept departure"),
+        ("tentative", "The courier might wait.", "no confirmation"),
+        ("agreed", "The courier agreed to wait.", "confirmed, duration unknown"),
+    ]
+]
