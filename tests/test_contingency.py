@@ -173,3 +173,27 @@ def test_single_message_and_public_followup(tmp_path):
     assert result.telemetry.practical_reply_kind == "conditional_agreement"
     assert "".join(tokens) == db.get_message_row(result.assistant_message_id).content == result.text
     model.chat_stream.assert_not_called()
+
+
+@pytest.mark.parametrize(("rule", "time", "place"), [
+    ("by", "15:00", "the courtyard"), ("by", "15:01", "the cafe"),
+    ("before", "14:59", "the courtyard"), ("before", "15:00", "the cafe"),
+])
+def test_location_question_obeys_the_confirmations_actual_cutoff(rule, time, place):
+    plan = (f"If the courtyard confirms {rule} 15:00, we use it. "
+            "Otherwise we meet at the cafe.")
+    question = f"The courtyard first confirmed at {time}. Where should we meet under that plan?"
+    reply = check_contingency(question, [plan]).reply
+    assert place in reply and ("the cafe" in reply) != ("the courtyard" in reply)
+
+
+def test_location_is_not_guessed_after_a_changed_plan_or_wrong_confirmation():
+    plan = "If the cabin confirms by noon, we use it. Otherwise we meet in the lobby."
+    ask = "Where should we meet?"
+    for fact in ("The studio confirmed at 11:00.", "The lobby is closed.",
+                 "The cabin might have confirmed at 10:00."):
+        assert not check_contingency(fact + " " + ask, [plan]).reply
+    assert not check_contingency(ask, [CAKE]).guidance
+    assert "Did the cabin confirm" in check_contingency(ask, [plan]).reply
+    correction = "The cabin first confirmed at 11:55. Actually, the cabin confirmed at 12:05. "
+    assert "lobby" in check_contingency(correction + ask, [plan]).reply

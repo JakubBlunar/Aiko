@@ -8,10 +8,12 @@ from app.core.conversation.practical_answer import PracticalAnswer
 _CLOCK = r"(?:noon|midnight|\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})"
 _SUBJECT = r"(?:the [\w-]+|[\w'-]+)"
 _BRANCH = r"([\w'-]+?)(?: will|'ll) ([\w -]+)"
-_PLAN = re.compile(
-    rf"If ({_SUBJECT}) confirms (by|before) ({_CLOCK}),\s*{_BRANCH}[.;]\s*"
-    rf"otherwise[,]?\s+{_BRANCH}\.", re.I,
-)
+_AGREEMENT = rf"If ({_SUBJECT}) confirms (by|before) ({_CLOCK}),\s*"
+_OTHERWISE = r"[.;]\s*otherwise[,]?\s+"
+_PLAN = re.compile(_AGREEMENT + _BRANCH + _OTHERWISE + _BRANCH + r"\.", re.I)
+_MEET_ASK = re.compile(r"where (?:should|do) we meet(?: under (?:that|the|our) plan)?\?", re.I)
+_LOCATION = r"(we)(?: will|'ll)? (use (?:it|the [\w -]+)|meet (?:in|at|by) [\w -]+)"
+_MEET_PLAN = re.compile(_AGREEMENT + _LOCATION + _OTHERWISE + _LOCATION + r"\.", re.I)
 _RESPONSIBLE = re.compile(r"(?:whose turn is it|who(?: is|'s) responsible|"
                           r"which plan (?:applies|are we following)|who is on duty)\?", re.I)
 _RESULT = re.compile(r"(?:do we (?:have|already have)|did we get) (?:the|a|an) "
@@ -68,7 +70,8 @@ def check_contingency(text, recent_users=()):
     question = re.split(r"(?<=[.!?])\s+|\n+", current)[-1]
     result = _RESULT.fullmatch(question)
     responsible_question = _RESPONSIBLE.fullmatch(question)
-    if not result and not responsible_question and not _PLAN_QUESTION.search(question):
+    meeting = _MEET_ASK.fullmatch(question)
+    if not (meeting or result or responsible_question or _PLAN_QUESTION.search(question)):
         return PracticalAnswer()
     parts = [current]
     for prior in islice(recent_users, 4):
@@ -79,12 +82,21 @@ def check_contingency(text, recent_users=()):
     if not re.search(r"\bif\b", source, re.I) or not re.search(
             r"\b(?:otherwise|if not|backup plan)\b", source, re.I):
         return PracticalAnswer()
-    plan = _PLAN.match(source)
+    plan = _MEET_PLAN.match(source) if meeting else _PLAN.match(source)
+    if meeting and not plan:
+        return PracticalAnswer()
     guide = PracticalAnswer(_GUIDANCE)
     if not plan:
         return guide
     party, rule, deadline, yes, first, no, second = plan.groups()
-    if not result and not responsible_question:
+    if meeting:
+        if first.casefold() == "use it":
+            if not party.casefold().startswith("the "):
+                return guide
+            first = f"use {party}"
+        if second.casefold() == "use it":
+            return guide
+    if not (meeting or result or responsible_question):
         return guide
     if result and not re.search(rf"\b{re.escape(result[1])}\b", first + " " + second, re.I):
         return PracticalAnswer()

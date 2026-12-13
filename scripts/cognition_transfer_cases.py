@@ -1,4 +1,5 @@
 """Fresh contrasts and earlier misses for the isolated choice_chat_replay runner."""
+from scripts.overnight_reasoning import CASES as FRESH
 from scripts.reasoning_contrasts import CASES, IN_VIEW, WORDING
 
 
@@ -114,4 +115,19 @@ LIMITS = [case for case in L91 if case[0] == "L91-limit-explicit"] + [
         ("tentative", "The courier might wait.", "no confirmation"),
         ("agreed", "The courier agreed to wait.", "confirmed, duration unknown"),
     ]
+]
+
+
+L63 = earlier("L63") + [case for case in FRESH if case[0].startswith("L63")] + [
+    ("missing time", [(None, "user", "If the studio confirms by noon, we use it. "
+                       "Otherwise we meet at home.")],
+     "The studio confirmed. Where do we meet?", "need actual timing"),
+    ("ambiguous correction", [(None, "user", "If the studio confirms by noon, we use it. "
+                     "Otherwise we meet at home.")],
+     "The studio first confirmed at 12:05. Actually, the studio confirmed at 11:55. "
+     "Where should we meet?", "ambiguous half of day, clarify"),
+    ("correction", [(None, "user", "If the studio confirms by noon, we use it. "
+                     "Otherwise we meet at home.")],
+     "The studio first confirmed at 12:05. Actually, the studio confirmed at 11:55 am. "
+     "Where should we meet?", "studio after correction"),
 ]

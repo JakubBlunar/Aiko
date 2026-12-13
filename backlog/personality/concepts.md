@@ -1788,6 +1788,14 @@ named return, an intended return and an earlier packing detail.
 
 ## L63. Keep track of which backup plan applies
 
+**13 December, meeting plans.** The fresh gallery pair reproduced an
+inclusive reading of a strict deadline once. In `cognition_transfer_cases L63`,
+18 checked replies over two seeds used the meeting plan across present
+and future wording, strict and inclusive cutoffs, a missing time and
+corrected times. Bare 11:55 needed clarification, while 11:55 am settled
+the noon question. Changed plans and other parties have regression tests.
+Ordinary-chat observation remains open.
+
 **Ordinary-chat pilot.** “If the bakery confirms by noon, I'll pick up the cake. Otherwise
 Sam will bake one.” The bakery's first confirmation arrives at 12:20.
 Under the plan they agreed, it's Sam's turn. Whether Sam has started baking

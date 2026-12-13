@@ -529,6 +529,10 @@ delivery uses the reported outcome even if the confirmation time is unknown.
 See the [agreement check](../app/core/conversation/contingency.py) and the
 [fictional replay](../scripts/narrative_reasoning_replay.py).
 
+A direct question about where to meet can use a two-location agreement
+phrased in the present tense. The answer follows the place selected by
+the agreement, without claiming anyone has already gone there.
+
 For questions about an apparent disagreement, Aiko can compare each
 speaker's stated milestone with their date or time. A missing definition
 can prompt a focused question. A speaker's guess about what someone else
