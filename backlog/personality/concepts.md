@@ -2024,6 +2024,14 @@ are places to look for supporting exchanges.
 
 ## L68. Practise something she chose and see whether it carries over
 
+**13 December, second overnight replay.** In `scripts/writing_practice_replay.py` (seed
+68), the practice block missed a three-sentence story. Both arms ended
+in a moral. With length support the guided version ended on applause.
+The seaside scene ended on sea foam. Both explicit explanations skipped
+the exercise and supplied the requested feeling or reason. The magician
+scene still drifted on who returned the glove. This measures a craft
+choice in prompt assembly and generation, not mastery or idle transfer.
+
 **Pilot.** The first optional exercise is ending on an image. Aiko can point
 to the actual endings of saved originals, revisions and later attempts.
 Ordinary-use carry-over is still open.

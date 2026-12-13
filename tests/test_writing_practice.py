@@ -33,3 +33,16 @@ def test_practice_reads_original_revised_and_separate_endings(tmp_path, later):
         assert not writing_practice.practice_answer(FRESH + " Explain the ending.",
                                                     store.list_items).guidance
         assert not writing_practice.practice_answer("Hello!", None).guidance
+
+
+def test_length_is_compatible_with_an_exercise_but_a_requested_ending_takes_priority(tmp_path):
+    path = tmp_path / "practice.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as store:
+        seed_work(store)
+        for request in ("Write a three-sentence story.", "Tell us a short 6-line poem."):
+            assert writing_practice.practice_answer(request, store.list_items).guidance
+            for ending in (" Finish by naming the culprit.", " End it with a question.",
+                           " Make the final line dialogue."):
+                result = writing_practice.practice_answer(request + ending, store.list_items)
+                assert not result.guidance

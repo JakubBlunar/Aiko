@@ -105,6 +105,10 @@ both wordings and the original, removal and reuse revisions. The comparison
 allows a different line ending or capitalization. Paraphrases have no automatic
 credit. The link records a textual connection, and leaves her motive open.
 
+A saved exercise to end on an image can also accompany a short story,
+poem or scene with a length constraint. A requested ending or explanation
+takes priority. The exercise is optional and only comes from verified work.
+
 ## Reviewing behavior and running isolated experiments
 
 Window summaries stream the retained events to report autonomous steps, project

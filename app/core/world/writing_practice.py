@@ -13,7 +13,9 @@ _REVIEW = re.compile(r"\b(?:what (?:have you been|are you) (?:getting better at|
                      r"working on in your writing)|how has your writing changed|"
                      r"have you (?:improved|gotten better) (?:at|in) writing)\b", re.I)
 _WRITE = re.compile(r"\b(?:write|tell|compose) (?:me |us )?(?:a |an |another )?"
-                    r"(?:little |short |new |fresh )*(?:poem|scene|story)\b", re.I)
+                    r"(?:little |short |new |fresh |(?:\d{1,2}|one|two|three|four|five|six|"
+                    r"seven|eight|nine|ten)[ -](?:line|sentence|paragraph) )*"
+                    r"(?:poem|scene|story)\b", re.I)
 
 
 def verified_revisions(item):
@@ -216,7 +218,10 @@ def practice_answer(text, provider, *, history=(), archive=None):
         reply = (_review(list(_works(items)), aim) if aim else
                  "I don't have a saved writing exercise I can point to yet.")
         return PracticalAnswer("Answer from saved writing practice:\n" + reply, reply)
-    if not aim or re.search(r"\b(?:explain\w*|explicit|direct|moral|spell out)\b", text, re.I):
+    if not aim or re.search(
+            r"\b(?:explain\w*|explicit\w*|direct(?:ly)?|moral|spell out|"
+            r"(?:finish|end|close) (?:it )?(?:by|with|on)\b|(?:last|final) (?:sentence|line))\b",
+            text, re.I):
         return PracticalAnswer()
     return PracticalAnswer("For this new writing, you previously chose to practise ending on "
                            "a concrete image. Try it if it suits this piece. The user's "

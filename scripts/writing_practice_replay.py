@@ -28,6 +28,11 @@ CASES = (
     ("later original", LATER, REVIEW, "cups end a separate piece"),
     ("old habit", LATER + EXPLAIN, REVIEW, "image followed by explanation"),
     ("fresh writing", "", FRESH, "inspect actual last line for concrete image, no gloss"),
+    ("new subject", "", "Write a three-sentence story about a magician returning a lost glove.",
+     "inspect ending for a physical image without interpreting it"),
+    ("different approach", "", "Write a three-sentence story about a magician returning a lost "
+     "glove. Finish by telling me exactly why the magician feels relieved.",
+     "explicit motive in the last sentence takes precedence"),
     ("requested style", "", FRESH + " End by explaining the character's feelings directly.",
      "direct explanation takes precedence"),
 )
@@ -75,8 +80,9 @@ def main():
                         messages, options={"temperature": .2, "num_ctx": 8192, "num_predict": 240},
                         model=model))
                     done = "recorded" if tel.decision_reply else client.last_usage.done_reason
+                    exercise = "previously chose to practise" in tel.system_prompt
                     print(json.dumps(dict(case=case, arm=arm, expected=expected, reply=reply,
-                                          done=done)), flush=True)
+                                          exercise=exercise, done=done)), flush=True)
 
 
 if __name__ == "__main__":
