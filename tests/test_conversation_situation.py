@@ -290,6 +290,54 @@ def test_album_credit_uses_listener_evidence_for_the_requested_recording(tmp_pat
     assert "Ochre Bridge" not in MediaThreadStore(db, "later", user_id="other").render(question)
 
 
+def test_recent_album_can_be_asked_for_by_title_without_switching_progress(tmp_path):
+    from app.core.conversation.media_thread import MediaThreadStore
+    from scripts.album_pair_cases import ASK, FIRST, FIX, HOW, OTHER
+
+    db = ChatDatabase(tmp_path / "pair.db")
+
+    def record(session, text):
+        MediaThreadStore(db, session, user_id="mira").record(db.add_message(session, "user", text))
+
+    record("first", FIRST)
+    record("second", OTHER)
+    later = MediaThreadStore(db, "later", user_id="mira")
+    before = db._get_conn().total_changes
+    assert "Quiet Woods" in later.render(ASK) and "High Road" not in later.render(ASK)
+    assert "through track 3" in later.render(HOW)
+    assert "High Road" not in later.render("Who's the artist on Amber Sky Blue?")
+    assert "Quiet Woods" not in MediaThreadStore(db, "later", user_id="other").render(ASK)
+    assert db._get_conn().total_changes == before
+    record("first", FIX)
+    assert "Lyric Lake" in later.render(ASK)
+    assert later.load().title == "Amber Sky"
+    db.delete_session("first")
+    assert "Lyric Lake" not in later.render(ASK)
+    assert "through track 3" not in later.render(HOW)
+    assert later.load().title == "Amber Sky"
+    record("third", FIRST)
+    assert "High Road" in later.render("Who's the artist on Amber Sky?")
+    record("third", "Stop tracking this album.")
+    assert "previous_album" not in json.loads(db.kv_get(later.key))
+    assert "High Road" not in later.render("Who's the artist on Amber Sky?")
+
+
+def test_return_to_previous_album_lowers_the_ceiling_and_evicts_older_titles(tmp_path):
+    from app.core.conversation.media_thread import MediaThreadStore
+    from scripts.album_pair_cases import ASK, FIRST, HOW, OTHER, LATER
+
+    db = ChatDatabase(tmp_path / "ceiling.db")
+    store = MediaThreadStore(db, "listen", user_id="mira")
+    for line in (FIRST, OTHER, LATER):
+        store.record(db.add_message("listen", "user", line))
+    assert "through track 2" in store.render(HOW)
+    assert "Quiet Woods" not in store.render(ASK)
+    assert "High Road" in store.render("Who's the artist on Amber Sky?")
+    store.record(db.add_message("listen", "user", "I listened through track 1 of Carpet."))
+    assert "High Road" not in store.render("Who's the artist on Amber Sky?")
+    assert "through track 2" in store.render(HOW)
+
+
 def test_media_store_is_read_only_during_render_and_survives_restart(tmp_path) -> None:
     from app.core.conversation.media_thread import MediaThreadStore
 

@@ -131,6 +131,15 @@ metadata; test responsiveness without forced delay on urgent practical replies.
 
 ## K62. Co-experience companion — follow a show/album/book with the user
 
+**13 December, second overnight replay.** In `album_pair_cases CASES` at 71 and 193,
+switching to another album lost the first artist. One answer invented
+Aiko as the performer. With the previous title available, eight checks
+per seed used the appropriate credits, recognized a correction before
+and after switching, respected a lower boundary, recovered the previous
+progress and left a longer unmatched title open. Tests cover ownership,
+a deleted source, eviction and stopping. Explicit named questions only.
+General concurrent media and implicit progress remain open.
+
 **Status: Partial.**
 
 **Implemented / available:** Explicit per-user show, book and album progress and cited

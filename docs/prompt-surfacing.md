@@ -882,6 +882,14 @@ progress question. A performer needs a credit on that recording. An earlier
 guess from Aiko or a name attached to a different release leaves the artist
 open. Ordinary discussion of the music keeps its conversational reply path.
 
+Switching directly between albums retains the previous album's
+bounded references in the same record. An explicit question about the
+artist on that exact title or how far the listener listened through
+it can use those references without switching back. A named credit
+can update that record. Returning to the album with a new progress report
+applies the new listening boundary. A third album evicts the oldest.
+Stopping tracking or switching to a book or show clears the extra slot.
+
 For a named show or book, the same media thread can retain a stopping point
 such as “partway through chapter 6” or “12 minutes into episode 4.” Only a
 reported position supplies a minute mark. The length of a break leaves the

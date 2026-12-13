@@ -352,10 +352,28 @@ class MediaThreadStore:
         )
 
     def load(self) -> MediaThread | None:
+        return self._pair()[0]
+
+    def _pair(self):
+        # Keep one displaced album in the same bounded record. A direct
+        # named question can consult it without changing the active title.
         try:
             payload = json.loads(self.db.kv_get(self.key) or "null")
-            if not isinstance(payload, dict):
-                return None
+        except (TypeError, ValueError, AttributeError):
+            return None, None
+        if not isinstance(payload, dict):
+            return None, None
+        other = payload.pop("previous_album", None)
+        current = self._decode(payload)
+        if not current or not current.active or current.unit != "track":
+            return current, None
+        return current, other
+
+    def _decode(self, payload):
+        if not isinstance(payload, dict):
+            return None
+        try:
+            payload = dict(payload)
             exchanges = tuple(MediaExchange(**item) for item in payload.pop("exchanges", [])[-4:])
             thread = MediaThread(**payload, exchanges=exchanges)
             if (
@@ -399,7 +417,7 @@ class MediaThreadStore:
         user = self.db.get_message_row(user_message_id)
         if user is None or user.session_id != self.session_id or user.role != "user":
             return
-        previous = self.load()
+        previous, other = self._pair()
         if previous is not None and user_message_id <= previous.source_message_id:
             return
         thread = project_thread(
@@ -409,6 +427,24 @@ class MediaThreadStore:
         if thread is None:
             return
         changed = thread != previous
+        correcting_other = False
+        if other and thread.active and thread.unit == "track":
+            if changed and thread.title.casefold() != previous.title.casefold():
+                # A return to the earlier album can lower its old spoiler ceiling.
+                saved = self._decode(other)
+                if (saved and saved.active and saved.unit == "track"
+                        and saved.title.casefold() == thread.title.casefold()):
+                    if saved.source_message_id >= user_message_id:
+                        return
+                    thread = project_thread(saved, user.content, user_message_id)
+            elif (not changed and "?" not in user.content and _CREDIT_WORDS.search(user.content)
+                  and not relevant(thread, user.content)):
+                saved = self._decode(other)
+                if (saved and saved.active and saved.unit == "track"
+                        and saved.source_message_id < user_message_id
+                        and _mentions_credit(saved.title, user.content)):
+                    correcting_other = True
+                    thread = saved
         if changed and thread.active and thread.unit != "track":
             thread = replace(thread, bookmark_message_id=user_message_id,
                              bookmark_session_id=self.session_id)
@@ -442,7 +478,15 @@ class MediaThreadStore:
                 thread, source_message_id=user_message_id, exchanges=exchanges,
             )
         thread = replace(thread, source_session_id=self.session_id)
-        self.db.kv_set(self.key, json.dumps(asdict(thread)))
+        payload = asdict(thread)
+        if correcting_other:
+            payload = {**asdict(previous), "previous_album": payload}
+        elif thread.active and thread.unit == "track" and previous and previous.active:
+            if previous.unit == "track" and thread.title.casefold() != previous.title.casefold():
+                payload["previous_album"] = asdict(previous)
+            elif other:
+                payload["previous_album"] = other
+        self.db.kv_set(self.key, json.dumps(payload))
 
     def _bookmark_account(self, thread: MediaThread) -> str:
         # A legacy source can be an unrelated discussion turn. Use it only when
@@ -471,7 +515,7 @@ class MediaThreadStore:
             [r for r in rows if len(r.content) <= 500], role_labels={"user": "Their report"})
 
     def render(self, user_text: str) -> str:
-        previous = self.load()
+        previous, other = self._pair()
         next_id = previous.source_message_id + 1 if previous is not None else 0
         thread = project_thread(
             previous, user_text, next_id,
@@ -483,6 +527,20 @@ class MediaThreadStore:
             question, re.I))
         credit_question = single and _CREDIT_QUESTION.match(question)
         progress_question = single and _LISTENING_RECALL.search(question)
+        if (credit_question or progress_question) and previous and previous.unit == "track":
+            named = re.search(
+                r"\b(?:artist|band) (?:on|behind|for|of) (.+?)\s*[?.!]*$|"
+                r"\blisten(?:ed|ing)? through (.+?)\s*[?.!]*$", question, re.I)
+            if named:
+                target = (named[1] or named[2]).strip(' "“”').casefold()
+                if target != previous.title.casefold():
+                    candidate = self._decode(other)
+                    if (not candidate or candidate.unit != "track" or not candidate.active
+                            or candidate.title.casefold() != target):
+                        if progress_question:
+                            return _PROGRESS_HEADER + "\nNo matching saved listening boundary."
+                        return _CREDIT_HEADER + "\nNo matching saved artist credit."
+                    thread = candidate
         stopping_point = _STOPPING_POINT.fullmatch(question) if single else None
         part = _completion_part(question) if single else None
         if part and part["unit"].lower() != "track":
