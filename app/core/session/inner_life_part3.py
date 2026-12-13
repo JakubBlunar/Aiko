@@ -65,6 +65,12 @@ class InnerLifePart3Mixin(DebugOverridesHostMixin):
             log.debug("opinion-injection import failed", exc_info=True)
             return ""
 
+        from app.core.relationship.candor_gate import follow_up
+
+        invited = follow_up(self, user_text)
+        if invited:
+            return invited
+
         # P21: a borderline verdict confirmed by the post-turn resolver
         # renders here, exactly one turn after the contradicting message
         # (the stance hasn't changed in those few seconds, so the lag is

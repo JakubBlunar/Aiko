@@ -164,7 +164,7 @@ def test_candor_extends_only_grounded_taste_once(monkeypatch):
     block = host._render_opinion_injection_block(CONTRADICTING_USER_MSG)
     assert "Candor permission" in block
     assert "Say your take" not in block
-    assert source.label in block
+    assert source.label not in block
     assert len(stored) == 1
     host._opinion_injection_cooldown = 0
     assert "Candor permission" not in host._render_opinion_injection_block(CONTRADICTING_USER_MSG)
@@ -173,6 +173,42 @@ def test_candor_extends_only_grounded_taste_once(monkeypatch):
     host._arc_store.get_or_default = lambda _uid: SimpleNamespace(arc="support")
     assert "Candor permission" not in host._render_opinion_injection_block(CONTRADICTING_USER_MSG)
     assert stored == {}
+
+
+def test_candor_after_actual_question_requires_same_active_taste(monkeypatch, tmp_path):
+    from contextlib import closing
+
+    from app.core.concepts import concept_view
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.relationship import candor_gate
+    from scripts.permission_replay import host_for
+
+    source = SimpleNamespace(concept_id=8, kind="taste", subject="aiko",
+                             confidence=.9, label="I prefer quiet cafes.")
+    view = SimpleNamespace(enabled=True, for_consumer=lambda name: [source])
+    monkeypatch.setattr(concept_view, "concept_view_from", lambda host: view)
+    stance = SimpleNamespace(stance_origin="concept", stance_memory_id=-8,
+                             trigger="contradiction_definite", stance_text=source.label)
+    db = ChatDatabase(tmp_path / "c.db")
+    with closing(db._get_conn()):
+        host = host_for(db)
+        key = host.session_key
+        db.add_message(key, "user", "I like loud cafes.")
+        assert candor_gate.offer_for_stance(host, stance) == candor_gate.PERMISSION
+        mid = db.add_message(key, "assistant", "Did you see the menu?")
+        answer = db.add_message(key, "user", "Yes.")
+        assert not candor_gate.follow_up(host, "Yes.")
+        db.update_message_content(mid, "Want my honest take?")
+        assert source.label in candor_gate.follow_up(host, "Yes.")
+        db.update_message_content(answer, "No thanks.")
+        assert "passed on" in candor_gate.follow_up(host, "No thanks.")
+        db.update_message_content(answer, "Yes.")
+        source.label = "I love noise."
+        assert not candor_gate.follow_up(host, "Yes.")
+        source.label = stance.stance_text
+        db.add_message(key, "assistant", "Hi!")
+        db.add_message(key, "user", "Yes.")
+        assert not candor_gate.follow_up(host, "Yes.")
 
 
 def test_candor_does_not_promote_raw_memories():

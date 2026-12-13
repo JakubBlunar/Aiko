@@ -1,7 +1,10 @@
 """K77: rare permission for candor about a grounded, low-stakes taste."""
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import re
 import logging
 from datetime import datetime, timedelta
 
@@ -35,13 +38,67 @@ def eligible(
 
 
 PERMISSION = (
-    "Candor permission, only about the grounded taste above: you may briefly ask "
-    "whether they want your candid take. Wait for their agreement before expanding. "
-    "Keep it kind, subjective, and easy to decline; silence is not consent. "
-    "Do not infer a flaw in them, diagnose a pattern, or extend this permission "
-    "to health, safety, finances, or their relationships. This is optional, "
-    "never a reason to withhold requested help."
+    "Candor permission for their taste comment. You can simply enjoy their enthusiasm. "
+    "If you'd like to share a personal opinion, first ask one short question about "
+    "whether they'd like your take. Stop before revealing or hinting at the opinion. "
+    "No judgment of them."
 )
+
+_AGREE = re.compile(
+    r"(?:yes|sure|please|go ahead|of course|absolutely|okay|yeah)"
+    r"(?:[,! ]+ *(?:please|go ahead|tell me|what do you think|"
+    r"give me your (?:honest |candid )?(?:take|opinion)))?[?!.]*", re.I)
+_ASKED = re.compile(
+    r"\b(?:want|like|hear|share|give|tell|interested in)\b[^?!.]{0,60}"
+    r"\b(?:my (?:own |honest |candid )?(?:take|opinion|thoughts|view)|what I think)\b"
+    r"[^?!.]*\?\s*$", re.I)
+
+
+def follow_up(host, text):
+    """Only reopen the source after an actual invitation and adjacent clear yes."""
+    if not getattr(host._settings.agent, "candor_gate_enabled", False):
+        return ""
+    declining = re.fullmatch(r"(?:no|nope|not now)(?:,? thanks|,? thank you)?[.!]*",
+                             text.strip(), re.I)
+    if not declining and not _AGREE.fullmatch(text.strip()):
+        return ""
+    try:
+        from app.core.concepts.concept_view import concept_view_from
+        from app.core.infra import timephrase
+
+        db = host._chat_db
+        state = json.loads(db.kv_get(f"aiko.candor.{host._user_id}.invitation") or "{}")
+        if not state or state["session"] != host.session_key:
+            return ""
+        elapsed = timephrase.utcnow() - datetime.fromisoformat(state["at"])
+        if not timedelta() <= elapsed <= timedelta(minutes=30):
+            return ""
+        rows = db.get_messages(host.session_key, limit=3)
+        if (len(rows) != 3 or rows[0].id != state["anchor"] or rows[0].role != "user"
+                or rows[1].role != "assistant"
+                or not _ASKED.search(rows[1].content.replace(" vs. ", " vs "))
+                or rows[1].content.count("?") != 1
+                or rows[2].role != "user" or rows[2].content.strip() != text.strip()):
+            return ""
+        if declining:
+            return ("They passed on hearing your take. A few words accepting that are enough. "
+                    "Let the subject go without further comment.")
+        view = concept_view_from(host)
+        if not view or not view.enabled:
+            return ""
+        for row in view.for_consumer("stance"):
+            if (row.concept_id == state["id"] and row.kind == "taste" and row.subject == "aiko"
+                    and .75 <= row.confidence <= 1 and _digest(row.label) == state["digest"]):
+                return ("They invited your opinion. Your grounded taste is " + row.label[:180]
+                        + " Speak for yourself briefly. Leave the reason open unless known. "
+                        "No judgment about them or second permission question.")
+    except (AttributeError, TypeError, KeyError, ValueError):
+        return ""
+    return ""
+
+
+def _digest(label):
+    return hashlib.sha256(label.encode()).hexdigest()
 
 
 def offer_for_stance(host: object, result: object) -> str:
@@ -84,7 +141,15 @@ def offer_for_stance(host: object, result: object) -> str:
         logging.getLogger("app.candor_gate").info(
             "candor offered: concept_id=%d", source.concept_id,
         )
-        return f"Grounded taste you hold: {source.label[:180]}\n{PERMISSION}"
+        session = getattr(host, "session_key", "")
+        if session and not session.endswith(":noremember"):
+            rows = host._chat_db.get_messages(session, limit=1)
+            if rows and rows[0].role == "user":
+                host._chat_db.kv_set(f"aiko.candor.{host._user_id}.invitation", json.dumps({
+                    "session": session, "anchor": rows[0].id, "id": source.concept_id,
+                    "at": now.isoformat(), "digest": _digest(source.label),
+                }))
+        return PERMISSION
     except Exception:
         logging.getLogger("app.candor_gate").debug("candor unavailable", exc_info=True)
         return ""

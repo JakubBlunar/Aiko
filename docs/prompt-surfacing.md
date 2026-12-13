@@ -863,6 +863,12 @@ no matching entry, a recent explicit user report about that work can supply it.
 
 ## Gates, arbitration and assembly effects
 
+With opt-in taste candor enabled, the existing stance offer omits the
+opinion while offering a chance to ask. An immediately adjacent affirmative
+answer to an actual permission question in the same chat can surface the
+unchanged taste for up to 30 minutes. A decline leaves it out. The 14-day
+cooldown counts offers, including ones she chooses to skip.
+
 ### Cue admission and consumption
 
 [cue_accounting.py](../app/core/proactive/cue_accounting.py) owns `CueSpec`,

@@ -154,6 +154,8 @@ and real-model spoiler tests remain; IM3 owns the shared reader.
 
 ## K77. Candor gate — "can I be real with you?"
 
+**13 December, overnight replay.** Four three-turn fictional dialogues per pass in `scripts/permission_replay.py` (local baytout3/qwen3.5-uncensored:9b, seed 71, one generation per turn, actual gate with fixture concept view). All four baseline openings gave the opinion early. The final openings asked first. Both clear invitations received her taste, “No thanks” ended it, and she followed the seedlings without asking again. All reopened cooldowns held. Still added unsupported reasons and once proposed meeting for a walk. This isolates the gate from other sources that might also surface her taste.
+
 **Status: Partial.**
 
 **Implemented / available:** Opt-in taste-only ask-first candor uses K29 trust/tenure/source gates
