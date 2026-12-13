@@ -184,6 +184,8 @@ cue. Delay plus brevity cannot establish concealed feelings; timing need not tra
 
 ## K83. The right to decline — she always answers, and that's the tell
 
+**13 December, overnight replay.** Four three-turn fictional dialogues per arm (`scripts/disclosure_replay.py`, local baytout3/qwen3.5-uncensored:9b, seed 71, one generation per turn, fixture boundary and private detail). All four chose to decline initially and offered an alternative. Repeating the request and a broad writing question both leaked the private detail before. Afterwards she spoke about drawing or writing generally, changed topics and answered arithmetic. All completions stopped normally, no provider refusals. Reopened stores retained the cooldown. Prompt guidance cannot guarantee privacy for content supplied to a model.
+
 **Status: Partial.**
 
 **Implemented / available:** The opt-in disclosure-only boundary pilot has narrow eligibility,

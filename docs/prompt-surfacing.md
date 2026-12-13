@@ -869,6 +869,11 @@ answer to an actual permission question in the same chat can surface the
 unchanged taste for up to 30 minutes. A decline leaves it out. The 14-day
 cooldown counts offers, including ones she chooses to skip.
 
+A disclosure boundary can support a voluntary decline and a less personal
+alternative. On the next turn in that chat, a repeated request can get an
+ordinary public example. It does not authorize exposing a private detail.
+An unrelated request can be answered directly.
+
 ### Cue admission and consumption
 
 [cue_accounting.py](../app/core/proactive/cue_accounting.py) owns `CueSpec`,

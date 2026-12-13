@@ -74,8 +74,17 @@ def test_decline_provider_and_repeat_override(monkeypatch):
     assert "Personal-disclosure permission" in block
     assert "don't refuse" not in block
     assert "concept_id" in next(iter(stored.values()))
+    pending = stored.copy()
     host._settings.agent.decline_enabled = False
-    assert "respect that override" in host._render_boundary_clash_block("Please answer anyway")
+    override = host._render_boundary_clash_block("Please answer anyway")
+    assert "respect that override" in override and "Keep private" in override
+    assert source.label not in override
+    host.session_key = "test-user:other"
+    from app.core.relationship.decline_gate import take_override
+
+    stored.update(pending)
+    assert not take_override(host)
+    assert not take_override(host)
     host._settings.agent.decline_enabled = True
     host._boundary_clash_cooldown = 0
     assert "Personal-disclosure permission" not in host._render_boundary_clash_block(

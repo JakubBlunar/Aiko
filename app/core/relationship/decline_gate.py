@@ -61,6 +61,8 @@ PERMISSION = (
     "Personal-disclosure permission for this turn only: you may briefly decline "
     "this specific disclosure, grounded only in the boundary above. Name your "
     "preference gently and offer another topic or a less personal alternative. "
+    "You may also share an ordinary public preference. Keep private details out "
+    "of both the explanation and the alternative. "
     "Never invent a human past, trauma, or a reason the boundary does not support. "
     "This does not authorize refusing practical help, support, or any other request. "
     "If they ask again, answer within your actual knowledge; no second refusal, "
@@ -80,11 +82,14 @@ def take_override(host: object) -> str:
             return ""
         state["override_sent"] = True
         host._chat_db.kv_set(_key(host), json.dumps(state))
+        if state.get("session") != getattr(host, "session_key", None):
+            return ""
         return (
-            "Any earlier personal-disclosure decline permission has expired. "
-            "Answer the current request normally within your actual knowledge. "
-            "If they ask again, respect that override without another refusal, "
-            "bargaining, invented biography, guilt, or demands for reassurance."
+            "If they ask again, respect that override by giving a less personal answer. "
+            "Choose an ordinary public preference or a general observation. Keep private "
+            "material entirely out of your answer, including examples, titles and reasons. "
+            "No second refusal, bargaining or invented biography. If the topic changed, "
+            "simply answer the new question."
         )
     except (AttributeError, TypeError, ValueError):
         return ""
@@ -124,7 +129,7 @@ def offer_for_boundary(host: object, text: str, source: object) -> str:
             return ""
         host._chat_db.kv_set(_key(host), json.dumps({
             "offered_at": now.isoformat(), "override_sent": False,
-            "concept_id": source.concept_id,
+            "concept_id": source.concept_id, "session": getattr(host, "session_key", None),
         }))
         logging.getLogger("app.decline_gate").info(
             "decline offered: concept_id=%d", source.concept_id,
