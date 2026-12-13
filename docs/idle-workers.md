@@ -54,6 +54,11 @@ in the writing slot if it passes the same strict drawing validator.
 If both slots are filled they must independently describe the same
 drawing. A household choice can never also save writing.
 
+A revision supplies the full replacement page. The planner sees the
+existing strokes and text. Page IDs, hashes and revision numbers stay
+with the selected action, including when a drawing can be printed or
+offered as a gift. Earlier pages remain inspectable by revision.
+
 A sampled idle plan with room in the context budget and a new sketch on
 its actual menu can offer a circle based on a recipient's sip from a
 drink prepared for them within the past 24 hours. An untouched offer,

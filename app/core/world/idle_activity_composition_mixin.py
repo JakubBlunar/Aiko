@@ -23,6 +23,21 @@ def _utcnow():
     return timephrase.utcnow()
 
 
+def _menu_entry(choice, row):
+    """Show the editable content. Only the executor needs revision identity."""
+    entry = {"choice": choice, **{k: v for k, v in row.items() if k != "token"}}
+    if row["action"] in {"new_sketch", "revise_sketch"}:
+        entry["parameters"] = {"drawing_required": True}
+        context = row.get("sketch_context") or {}
+        latest = context.get("latest_drawing")
+        if latest:
+            drawing = {k: latest[k] for k in ("title", "strokes", "note") if k in latest}
+            entry["sketch_context"] = {**context, "latest_drawing": drawing}
+    elif row["action"] in {"hang_print", "offer_gift"}:
+        entry["parameters"] = {"title": row.get("parameters", {}).get("title", "")}
+    return entry
+
+
 def _include_print_alternative(choices, offers, rng):
     """Keep the original family draw. Expand only an already visible rack."""
     for index, selected in enumerate(choices):
@@ -212,10 +227,7 @@ class ActivityCompositionMixin:
         sip_source = ""
         if any(row["action"] == "new_sketch" for row in menu.values()):
             context, sip_source = context.offer_rim(self._world_store, _utcnow())
-        model_menu = [
-            {"choice": choice, **{k: v for k, v in row.items() if k != "token"}}
-            for choice, row in menu.items()
-        ]
+        model_menu = [_menu_entry(choice, row) for choice, row in menu.items()]
         if sip_source:
             for entry in model_menu:
                 if entry["action"] == "new_sketch":
@@ -234,7 +246,9 @@ class ActivityCompositionMixin:
             "with points=[[x,y],...] (2-32 points), width=0.5-8, shade integer 0-3, filled=true "
             "or false. Coordinates stay within x=0-512 and y=0-320, at most 256 points "
             "total. Supply the actual strokes, not a description or markup. "
-            "Other actions use drawing=null. Fictional "
+            + ("A revision replaces the whole page. Include all strokes you wish to keep. "
+               if "revise_sketch" in families else "")
+            + "Other actions use drawing=null. Fictional "
             "references are authored material, not an actual visual observation. "
         ) if home_actions else ""
         intent_line = ""

@@ -169,6 +169,14 @@ and the existing document path; this item scopes its open media UI/retrieval.
 
 ## IM4. Aiko can show what she made
 
+**13 December, second overnight replay.** Only the executor needs the page identity and
+hash. One intermediate revision returned just the added line. With full
+page guidance, the sketch and continue cases of `idle_recency_replay`
+at 71, 193 and 347 retained the first three points and added a second
+stroke on all three requested revisions. Two unprompted controls hung a
+print and one started a fresh sketch. Tests check the original revision
+by number after saving. This checks stored content, not visual quality.
+
 **Status: Partial.**
 
 **Implemented / available:** Saved research evidence, hobby progression from stored results,

@@ -67,3 +67,31 @@ def test_model_and_weighted_draw_share_completed_steps_after_reopen(tmp_path, ca
             weights = compute_weights([plan.key, "wander"], recent_keys=keys)
             assert 0 < weights[plan.key] < weights["wander"]
         assert client.chat_json.call_count == 1
+
+
+def test_planner_gets_content_but_executor_retains_revision_identity(tmp_path):
+    from app.core.world.home_sketches import inspect_sketch
+
+    path = tmp_path / "revise.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as world:
+        seed(db, world, "continue")
+        option = next(a for a in world.available_home_actions()["actions"]
+                      if a["action"] == "revise_sketch")
+        item_id = option["item_id"]
+        old = inspect_sketch(world.get_item(item_id))["drawing"]
+        client = Mock()
+        art = {"title": "Hill", "strokes": old["strokes"] + [{"points": [[0, 0], [1, 2]]}]}
+        client.chat_json.return_value = (json.dumps({
+            "home_action_token": option["token"], "drawing": art}), {})
+        worker, snap = composer(db, world, client, "test", 71)
+        plan = worker._compose_plan_llm("Mira", snap.locations, snap.items)
+        prompt = client.chat_json.call_args.args[0][-1]["content"]
+        assert old["title"] in prompt and json.dumps(old["strokes"]) in prompt
+        assert old["sha256"] not in prompt and option["parameters"]["page_id"] not in prompt
+        assert plan.home_action_token == option["token"]
+        worker._apply_world_mutation(plan)
+        saved = world.get_item(item_id)
+        assert inspect_sketch(saved, revision=1)["drawing"] == old
+        assert inspect_sketch(saved)["drawing"]["revision"] == 2
+        assert len(inspect_sketch(saved)["drawing"]["strokes"]) == 2
