@@ -9,7 +9,7 @@ from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
 from app.core.world import beat_detail
-from app.core.world import idle_creations, idle_shop, room_arrangement
+from app.core.world import idle_creations, idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import SEATED_ACTIONS, box_menu, idle_home_choices
 from app.core.world.idle_activity_plan import (
     ActivityPlan, ItemEffect, EFFECT_ADVANCE_BOOK, EFFECT_POUR_TEA, EFFECT_WATER_PLANT,
@@ -42,6 +42,8 @@ def _utcnow():
 
 
 def _menu_entry(choice, row):
+    if row["action"] in personal_space.VERBS:
+        return personal_space.entry(choice, row)
     """Show the editable content. Only the executor needs revision identity."""
     if row["action"] in {"put_in_box", "take_from_box", "bring_to_box"}:
         params = row["parameters"]
@@ -265,12 +267,14 @@ class ActivityCompositionMixin:
             families, intention, self._rng, receipts, now,
         )
         boxes = box_menu(families, intention, self._rng)
+        personal = personal_space.menu(families, intention, self._rng)
+        selected = personal + placements + boxes
         choices = [self._rng.choice(rows) for rows in families.values()]
-        if len(choices) + len(placements) + len(boxes) > _MENU_LIMIT:
+        if len(choices) + len(selected) > _MENU_LIMIT:
             self._rng.shuffle(choices)
         choices.extend(action for action in home["actions"]
                        if action["action"] == "prepare_drink" and action not in choices)
-        choices = choices[:_MENU_LIMIT - len(placements) - len(boxes)] + placements + boxes
+        choices = choices[:_MENU_LIMIT - len(selected)] + selected
         print_context = _include_print_alternative(choices, families.get("hang_print", []),
                                                    self._rng)
         home_actions = {action["token"]: action for action in choices}

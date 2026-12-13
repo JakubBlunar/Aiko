@@ -23,7 +23,7 @@ _USES = {
     "sketchbook": "blank pages for drawing with pencils",
     "pencils": "draw and revise on sketchbook pages",
     "cushion": "soft support while resting or sitting",
-    "frame": "picture decoration only",
+    "frame": "display a signed print from the folio",
     "plant_pot": "decorative pot only, no plant",
     "bookmarks": "mark places in books without folding pages",
     "storage_tin": "put small objects inside, close the lid, reopen and take them out",
@@ -174,6 +174,8 @@ def lifecycle_actions(items, locations, room, now: datetime) -> list[HomeAction]
                 offer(verb, item, f"brought {item['name']} back into the room",
                       {"destination_id": dest}, ledger["location_id"])
             continue
+        if item["state"].get("gallery"):
+            continue  # Put the display away before packing or discarding it.
         if stored < 8:
             offer("store_item", item, f"put {item['name']} away in the storage box")
         if not protected_item(item) and discarded < 16:

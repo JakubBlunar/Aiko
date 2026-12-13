@@ -8,6 +8,7 @@ from app.core.world.home_sketches import new_sketchbook
 
 SKETCH_SEED_KEY = "home_actions.sketch_seed.v1"
 PRINT_SEED_KEY = "home_actions.print_seed.v1"
+FRAME_SEED_KEY = "home_actions.frame_seed.v1"
 MAT_SEED_KEY = "home_actions.mat_seed.v1"
 
 
@@ -23,7 +24,11 @@ class HomeSketchbookMixin:
             ("home_print_rack", "print drying rack", "gadget",
              {"home_print_rack": {"schema": 1, "prints": []}, "home_essential": True}),
         ), "A tabletop print kit with ink, paper, one drying clip, a signing pencil and a folio.")
-        return sketch or rack
+        frame = self._ensure_materials(FRAME_SEED_KEY, "bookshelf", (
+            ("folio_frame", "wall frame", "gadget",
+             {"home_frame": True, "home_essential": True}),
+        ), "A frame beside the bookshelf for one signed print.")
+        return sketch or rack or frame
 
     def ensure_home_stretch_mat(self):
         return self._ensure_materials(MAT_SEED_KEY, "mirror_corner", (

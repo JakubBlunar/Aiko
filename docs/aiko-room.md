@@ -731,6 +731,23 @@ while she narrated a biscuit that kept vanishing before it reached her.
 
 ---
 
+## Personal apartment choices
+
+### A gallery of her own
+
+A wall frame beside the bookshelf and the shop's picture frames can
+show one signed edition each. Aiko can choose an older print, swap
+editions, take one down or put an individual keepsake or card on
+display where it stands. The folio retains the printed revision.
+A displayed object stays out of normal tidying and packing until
+taken down. Naming the frame or memento in `available_home_actions`
+exposes these choices in conversation. Inspect the item's `gallery`
+state for the edition on view.
+
+These choices share the household transaction and the existing idle
+planner. Up to four personal options compete inside its 24 household
+choices. The weighted fallback cannot decide what goes on display.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

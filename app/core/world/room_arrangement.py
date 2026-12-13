@@ -14,7 +14,7 @@ def movable(item):
     return (active_item(item) and is_portable(item["kind"]) and not reserved(item)
             and not any(state.get(key) for key in (
                 "home_essential", "kit_piece", "display", "home_drawing_tools",
-                "home_sketchbook", "gift_wrapping"))
+                "home_sketchbook", "gift_wrapping", "gallery"))
             and not (state.get("home_vessel") or {}).get("drink")
             and not (state.get("box") or {}).get("open"))
 

@@ -219,6 +219,7 @@ def _child(args):
                     "observation_sha256",
                     "moves",
                     "placement_options",
+                    "gallery",
                     "child_id",
                     "box_id",
                     "finished",

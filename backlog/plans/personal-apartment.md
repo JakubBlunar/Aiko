@@ -1,0 +1,19 @@
+# Personal apartment choices
+
+See the [room guide](../../docs/aiko-room.md#personal-apartment-choices) for current behavior.
+Run `python -m scripts.personal_space_replay --seed 503` and repeat with 941.
+Trials use the local baytout3/qwen3.5-uncensored:9b model, one planner call
+per fictional apartment, normal alternatives and a fresh database for each
+case. A day intention gives direction. The checks cover availability, actual
+effects and state after restart. They do not measure everyday frequency.
+Placement habits remain under observation.
+
+### A gallery of her own
+
+Expect a signed edition to be frameable, a wet one to be unavailable
+and a newer signed revision to be interchangeable with the first.
+She framed River bend twice and never framed wet ink. She selected a
+photo instead in both wet cases, once moving it and once displaying it.
+She swapped in Evening tide once and cleared the old display once.
+Regression tests check the saved revision, folio, stale and repeated
+tokens, a second frame, chat inspection and protection during tidying.

@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from app.core.infra import timephrase
-from app.core.world import idle_shop, room_arrangement
+from app.core.world import idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -37,6 +37,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
     local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
+    personal = personal_space.actions(active, local, at) if include_placements else []
     readings = []
     for book in active:
         loc = book["location_id"] or room.get("location_id")
@@ -54,7 +55,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
             + placement_actions(active, locations, room, at)
             + sketch_actions(items, locations, room, at)
             + print_actions(active, locations, room, at)
-            + gift_actions(conn, active, locations, room) + arrangements)
+            + gift_actions(conn, active, locations, room) + arrangements + personal)
 
 RECEIPTS_KEY = "home_actions.receipts.v1"
 WATERING_KEY = "home_actions.watering.v1"
@@ -226,6 +227,8 @@ class HomeActionsMixin(SharedTableMixin):
                     state["last_read_at"] = at.isoformat()
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
+                elif action.action in personal_space.VERBS:
+                    changes, details = personal_space.apply(action, items, at)
                 elif action.action == "offer_gift":
                     details = save_offer(conn, action, target, at)
                     changes = []

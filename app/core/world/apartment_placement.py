@@ -95,6 +95,7 @@ def placement_actions(items, locations, room, now):
         state = item["state"]
         target = (_version(item),)
         if (tree and item["kind"] in {"container", "keepsake", "toy"} and not state.get("display")
+                and not state.get("gallery")
                 and (state.get("home_favorite") or state.get("gift_wrapping"))
                 and not state.get("home_essential")):
             relation = "on" if item["kind"] == "keepsake" and not state.get(
