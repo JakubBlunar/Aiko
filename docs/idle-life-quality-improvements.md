@@ -171,6 +171,28 @@ the saved revision again. Only the newest idea in the last eight entries and
 seven days can surface, when its source and activity are available. An idea
 doesn't reserve an item, execute a tool or create a promise.
 
+Aiko can also select a detail from a piece she is making, without deciding
+what medium to use next. The optional top-level `return_to` quotes 3–80
+characters from a drawing title or note, or a writing title or text. The
+planner keeps the location of that phrase and its hash. The existing journal
+attaches it to the saved revision only after the activity completes.
+An explicit direction such as offering a gift takes precedence. An
+explicit selection while printing, signing or offering a copy must
+match the copy receipt and its exact original page and revision.
+Handling a copy alone never selects a detail.
+
+After a pause or restart the planner checks the source, age, phrase and
+available activities again. It can offer that detail as fictional material
+when writing or drawing is possible. The artist can approach it differently,
+leave it alone or use `next_interest=release`. A later completed creative
+activity retires the earlier suggestion, even if it explored something else.
+A new interest can replace it. Release removes the suggestion while the
+original work remains available to read or edit. The planner records the
+offer as optional inspiration, so it cannot count as independent evidence
+of taste. No additional inference, activity weight or conversation cue is
+involved. When writing is available, editable pieces show the exact item
+and base revision to use. Pieces at the revision limit remain readable.
+
 Three separate completed choices of the same pursuit with real alternatives
 can invite reflection on the attraction. Prompted choices, fallback picks and
 interruptions don't count. This doesn't write a lasting preference. A failed

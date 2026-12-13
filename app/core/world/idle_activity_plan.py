@@ -79,7 +79,7 @@ class ActivityPlan:
     creation: CreationDraft | None = None
     home_action_token: str = ""
     home_action_drawing: dict[str, Any] | None = None
-    next_interest: str = ""
+    next_interest: str | dict = ""
     sip_source: str = ""
 
 

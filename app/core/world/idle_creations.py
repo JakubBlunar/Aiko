@@ -165,9 +165,11 @@ def prompt_context(items: list[Any], *, can_write: bool = True) -> str:
     lines = []
     for item, rows in works[:4]:
         latest = rows[-1]
+        edit = (f"To revise use item_id={item.id}, base_revision={len(rows)}"
+                if can_write and len(rows) < MAX_REVISIONS else "Read only")
         lines.append(
-            f"item_id={item.id}; title={latest.get('title')!r}; form={latest.get('form')}; "
-            f"revision={len(rows)}/{MAX_REVISIONS}; saved_at={latest.get('at')}; "
+            f"{edit}; title={latest.get('title')!r}; form={latest.get('form')}; "
+            f"saved_at={latest.get('at')}; "
             f"creative text (not life evidence): {str(latest.get('text') or '')[:800]}"
         )
     if aim := writing_practice.available_aim(items):

@@ -249,10 +249,11 @@ stored books. Revisions retain timestamps and content hashes. Stale versions
 are rejected; an exact retry recovers the original receipt, while different
 drawing data submitted with an already-used token is rejected.
 
-The book includes a stable authored fictional rooftop reference. It is not an
-image of real buildings or a visual observation. The idle model sees that
-reference, relevant saved drawing data and its optional ongoing interest, then
-must supply a real draft to use the action. Its bounded output budget grows for
+The book includes a fictional rooftop exercise. It remains available for
+inspection in the blank book. The idle menu leaves the subject open and shows
+relevant saved drawing data. Aiko can take inspiration from a detail she
+picked in an earlier [creative work](idle-life-quality-improvements.md#apartment-choices).
+She must supply a real draft to use the action. Its bounded output budget grows for
 drawing-capable turns. Deterministic fallback does not invent drawings when no
 model draft is available. No timer awards drawing skill or claims improvement.
 

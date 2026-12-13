@@ -34,7 +34,10 @@ def _menu_entry(choice, row):
     entry = {"choice": choice, **{k: v for k, v in row.items() if k != "token"}}
     if row["action"] in {"new_sketch", "revise_sketch"}:
         entry["parameters"] = {"drawing_required": True}
-        context = row.get("sketch_context") or {}
+        # A blank page is not a standing assignment to repeat the practice scene.
+        context = dict(row.get("sketch_context") or {})
+        context.pop("reference", None)
+        entry["sketch_context"] = context
         latest = context.get("latest_drawing")
         if latest:
             drawing = {k: latest[k] for k in ("title", "strokes", "note") if k in latest}
@@ -293,6 +296,10 @@ class ActivityCompositionMixin:
             ". It can be a different activity. Use release to drop an old idea, or omit "
             "this field. This is a possibility, never a promise or completed action. "
         ) if directions else ""
+        creative_option = (
+            '"return_to": "<one exact phrase from this new work you want to explore again, '
+            'or null>", '
+        ) if can_write or can_sketch else ""
         emit("model_options", {
             "offered": [
                 {"choice": choice, **{k: row[k] for k in ("token", "action", "item_id",
@@ -344,12 +351,18 @@ class ActivityCompositionMixin:
             '"creation": null, '
             + ('"drawing": null, ' if can_sketch else "")
             + '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
-            '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
+            + creative_option
+            + '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
             "Source refs are optional attribution, not a request for private reasoning. "
+            + ("Choose your own subject. If something in what you make draws you back, "
+               "return_to can quote 3-80 characters of its title, text or drawing note. "
+               "You can explore it differently later. Otherwise leave it null. "
+               if creative_option else "")
             + ("Only when drawing_required is true, replace drawing=null with your drawing. "
                + _DRAWING_FORMAT
                if can_sketch else "")
-            + 'For writing, replace creation=null with '
+            + 'For writing leave changed_item="" even if you use supplies. Replace creation=null '
+            'with '
             '{"title": "<2-100 chars>", '
             '"form": "<poem|short_scene|character_sketch|wordplay>", '
             '"text": "<actual original text, 40-1400 chars>", '
@@ -452,8 +465,13 @@ class ActivityCompositionMixin:
                         sip_source = ""
                 except ValueError:
                     return self._reject_plan("invalid_drawing")
+                next_interest = idle_continuity.creative_interest(
+                    blob, next_interest, title=drawing["title"], note=drawing["note"],
+                )
             elif drawing is not None:
                 return self._reject_plan("unexpected_drawing")
+            elif action["action"] in {"hang_print", "sign_print", "offer_gift"}:
+                next_interest = idle_continuity.copy_interest(blob, next_interest, action, by_id)
             return ActivityPlan(
                 key="home_" + action["action"], activity=action["action"],
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
@@ -483,7 +501,9 @@ class ActivityCompositionMixin:
                 summary=f'saved revision {draft.base_revision + 1} of my '
                         f'{draft.form.replace("_", " ")} "{draft.title}"',
                 aiko_location_id=loc.id, precomposed=True, creation=draft,
-                next_interest=next_interest,
+                next_interest=idle_continuity.creative_interest(
+                    blob, next_interest, title=draft.title, text=draft.text,
+                ),
             )
         effect = self._resolve_named_effect(blob.get("changed_item"), items)
         if (effect is not None and effect.action == EFFECT_POUR_TEA

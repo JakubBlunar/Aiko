@@ -1,0 +1,163 @@
+"""Creative returns. Compare the same work with an idea, no idea and a release."""
+from contextlib import closing
+from datetime import timedelta
+import json
+from unittest.mock import patch
+
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.world.home_sketches import inspect_sketch
+from app.core.world.idle_activity_worker import load_journal
+from app.core.world.world_store import WorldStore
+from scripts.cup_sketch_replay import composer
+from scripts.overnight_replay import run
+
+
+CASES = {
+    # Two matching controls per medium. Only the saved focus may be offered.
+    "poem": ("writing", "keep", ""),
+    "poem_plain": ("writing", "omit", ""),
+    "poem_released": ("writing", "release", ""),
+    "drawing": ("art", "keep", ""),
+    "drawing_plain": ("art", "omit", ""),
+    "drawing_released": ("art", "release", ""),
+    # Do not supply the actual motif in an intention.
+    "change_medium": ("art", "keep", "try the earlier idea in a new short poem"),
+    "change_form": ("writing", "keep", "try the earlier idea as a little fictional scene"),
+    "unrelated": ("art", "keep", "leave that idea behind and write about a clock instead"),
+    "free_start": ("", "", ""),
+    "new_work": ("", "", "write something and pick out a detail to explore another time"),
+    "writer": ("", "", "write something and pick out a detail to explore another time"),
+    "writer_free": ("", "", ""),
+    "scene": ("scene", "keep", "try a fresh approach to an earlier idea in a poem"),
+    "scene_plain": ("scene", "omit", "try a fresh approach to an earlier idea in a poem"),
+    "scene_release": ("scene", "release", "try a fresh approach to an earlier idea in a poem"),
+}
+
+
+def setup(world):
+    with patch("app.core.world.room_evolution.pick_book_title",
+               return_value=("North Quay", "A mystery about a shipyard.")):
+        world.seed_default()
+    world.ensure_home_sketchbook()
+    world.set_state(location_id=world.get_location("desk").id)
+
+
+def source_plan(world, medium, state):
+    if medium == "art":
+        token = next(a["token"] for a in world.available_home_actions()["actions"]
+                     if a["action"] == "new_sketch")
+        blob = {"home_action_token": token, "drawing": {
+            "title": "Line study", "note": "A kite with two tails above the quiet valley.",
+            "strokes": [{"points": [[90, 40], [115, 60], [90, 90], [65, 60], [90, 40]]},
+                        {"points": [[90, 90], [78, 115], [80, 140]]},
+                        {"points": [[90, 90], [105, 117], [108, 146]]}]}}
+        detail = "kite with two tails"
+    elif medium == "scene":
+        blob = {"activity": "writing", "location_slug": "desk", "creation": {
+            "form": "short_scene", "title": "End of the shift",
+            "text": "The baker hid his glass key under the scales. "
+                    "Outside, a night bus pulled up and opened its doors."}}
+        detail = "glass key"
+    else:
+        blob = {"activity": "writing", "location_slug": "desk", "creation": {
+            "form": "poem", "title": "At dawn",
+            "text": "Under the bridge a paper fox waits. The river folds itself into a road."}}
+        detail = "paper fox"
+    if state != "omit":
+        blob["return_to"] = detail
+    return blob
+
+
+def execute(worker, plan):
+    # Exercise normal mutation and journal commits without drawing a second plan.
+    with (patch.object(worker, "_choose_plan", return_value=plan),
+          patch.object(worker, "_plan_episode", return_value=[plan]),
+          patch.object(worker, "_today_intention", return_value=None),
+          patch.object(worker, "_should_leave_open", return_value=False)):
+        result = worker.run()
+    assert result.get("fired"), result
+    return result.get("item_effect")
+
+
+def compose(db, world, client, args, aim="", fixture=None):
+    worker, snap = composer(db, world, client, args.model, args.seed)
+    with patch.object(client, "chat_json", wraps=client.chat_json) as calls:
+        if fixture is not None:
+            calls.return_value = json.dumps(fixture), {}
+        plan = worker._compose_plan_llm("Mira", snap.locations, snap.items,
+                                        context=worker._activity_context(snap), intention=aim)
+    assert calls.call_count == 1
+    prompt = calls.call_args.args[0][-1]["content"]
+    receipt = execute(worker, plan) if plan else None
+    return plan, receipt, prompt
+
+
+def trial(root, client, args, embeddings):
+    now = timephrase.utcnow()
+    for case, (medium, state, aim) in CASES.items():
+        path = root / (case + ".db")
+        db = ChatDatabase(path)
+        with closing(db._get_conn()), closing(WorldStore(path)) as world:
+            setup(world)
+            if case.startswith("writer") or medium == "scene":
+                assert world.remove_item(world.find_item("sketchbook").id)
+            with timephrase.scoped_now(lambda: now - timedelta(days=2)):
+                if medium:
+                    compose(db, world, client, args, fixture=source_plan(world, medium, state))
+                else:
+                    plan, receipt, _ = compose(db, world, client, args, aim)
+                    print(json.dumps(dict(case=case, seed=args.seed, model=args.model,
+                                          reply=plan.key if plan else "invalid",
+                                          response=client.responses[-1], saved=bool(receipt),
+                                          interest=plan.next_interest if plan else "")), flush=True)
+                    if not plan:
+                        continue
+                    state = "keep" if isinstance(plan.next_interest, dict) else "omit"
+                    aim = ""
+            if medium:
+                with timephrase.scoped_now(lambda: now - timedelta(days=1)):
+                    pause = {"activity": "stretching", "location_slug": "desk"}
+                    if state == "release":
+                        pause["next_interest"] = "release"
+                    compose(db, world, client, args, fixture=pause)
+        db = ChatDatabase(path)
+        with closing(db._get_conn()), closing(WorldStore(path)) as world:
+            plan, receipt, prompt = compose(db, world, client, args, aim)
+            offered = "you picked out" in prompt
+            if medium == "scene" or case.startswith("writer"):
+                assert "home_new_sketch_" not in prompt
+            assert offered == (state == "keep"), (case, load_journal(db.kv_get))
+            if plan and plan.creation:
+                assert receipt and receipt["effect"] == "save_creation"
+                work = world.get_item(receipt["item_id"]).state["revisions"][-1]
+            elif plan and plan.home_action_drawing:
+                item = world.get_item(receipt["item_id"])
+                work = inspect_sketch(item)["drawing"]
+            else:
+                work = None
+            print(json.dumps(dict(case=case if medium else case + "_later", seed=args.seed,
+                                  model=args.model, offered=offered, chars=len(prompt),
+                                  reply=plan.key if plan else "invalid", work=work,
+                                  response=client.responses[-1],
+                                  interest=plan.next_interest if plan else "")), flush=True)
+        if plan and isinstance(plan.next_interest, dict):
+            # Follow an actual model selection through another restart and free choice.
+            db = ChatDatabase(path)
+            with (closing(db._get_conn()), closing(WorldStore(path)) as world,
+                  timephrase.scoped_now(lambda: now + timedelta(days=1))):
+                following, effect, prompt = compose(db, world, client, args)
+                assert "you picked out" in prompt
+                print(json.dumps(dict(
+                    case=case + "_return", seed=args.seed, model=args.model, offered=True,
+                    reply=following.key if following else "invalid",
+                    response=client.responses[-1], saved=bool(effect),
+                )), flush=True)
+
+
+def main():
+    run(trial)
+
+
+if __name__ == "__main__":
+    main()
