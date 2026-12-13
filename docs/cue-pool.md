@@ -417,6 +417,11 @@ actually present.
 
 ## Cues chosen at render time (the surface-time ledger)
 
+A whole-turn statement that the answer was exactly or just what the speaker
+needed can close the exchange. Optional providers defer before spending a
+cue. A repair or a result can still get through. A short answer to an open
+question alone does not close it.
+
 In the conversation outcome ledger, `item_key` identifies the cue family.
 When the final prompt commits a pooled cue, `item_id` identifies that pool
 row. Family-only and historical exposures use zero. A settled engagement

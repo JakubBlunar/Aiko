@@ -681,10 +681,9 @@ def render_block(
         )
     if decision.brevity and decision.brevity_reason == "completed_exchange":
         parts.append(
-            "The user explicitly says this exchange is complete. A brief warm "
-            "acknowledgement, even a few words, is enough. Let it end without "
-            "a new question, recap or unrelated subject. Still deliver any owed "
-            "repair or task result. Completion is not disengagement."
+            "They've told you this is settled. Deliver any owed repair or task result. "
+            "Otherwise reply with only a few warm words of acknowledgement. "
+            "Let it end there. Skip narration, questions and next steps."
         )
     elif decision.brevity:
         parts.append(

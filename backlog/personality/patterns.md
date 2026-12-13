@@ -54,6 +54,8 @@ across prompt/cadence/UI.
 
 ## K40. Comfortable silence — don't always fill space
 
+**13 December, overnight replay.** In six stopping_point_cases turns (local baytout3/qwen3.5-uncensored:9b, seed 83, one call per turn), “exactly what I needed” initially spent a real lighthouse cue. With the explicit ending recognized and stance guidance wired, that cue stayed available with zero exposures in both settled cases and the settled case owing 17. Both owed counts were delivered. The short answer, “Perfect” and “Okay” still allowed the optional cue. Aiko still asked about more adjustments once despite the ending. Inferred completion stays experimental.
+
 **Status: Partial.**
 
 **Implemented / available:** Explicit completion can get a brief acknowledgement while optional cues

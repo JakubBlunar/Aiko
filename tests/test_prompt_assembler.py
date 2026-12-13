@@ -314,6 +314,26 @@ class ProviderOutcomeTests(unittest.TestCase):
             )
             self.assertTrue(calls)
 
+    def test_explicit_ending_preserves_available_cue_and_owed_count(self) -> None:
+        from app.core.proactive.cue_store import CueStore
+        from scripts.stopping_point_cases import CUE, OWED, setup_chat
+
+        with _TempDb() as db:
+            assembler = _make_assembler(db, persona_text="Persona.")
+            setup_chat("owed", db, assembler, None)
+            store = CueStore(db)
+            cid = int(db.kv_get("trial.cue"))
+            for line in ("That's exactly what I needed.", "That is just what I needed!"):
+                _, info = assembler.assemble_with_budget(
+                    "s1", line, context_window=32000, response_budget=512)
+                self.assertIn(OWED, info.system_prompt)
+                self.assertNotIn(CUE, info.system_prompt)
+                self.assertEqual(store.available(cid).surfaced_count, 0)
+            _, info = assembler.assemble_with_budget(
+                "s1", "The coast.", context_window=32000, response_budget=512)
+            self.assertIn(CUE, info.system_prompt)
+            self.assertEqual(store.get(cid).surfaced_count, 1)
+
     def test_pooled_share_choice_and_preview_are_not_consumption(self) -> None:
         from app.core.proactive.cue_store import CueStore
         from app.core.session.cue_pool_mixin import CuePoolMixin

@@ -79,7 +79,7 @@ def is_direct_question(
 _COMPLETION = re.compile(
     r"(?:thanks[,!]?\s+)?(?:that (?:fixed|solved|answers|answered) it|"
     r"(?:that|this|it) (?:works(?: perfectly)?|makes sense)|"
-    r"(?:that'?s|that is) (?:all|enough|what i needed)|"
+    r"(?:that'?s|that is) (?:all|enough|(?:exactly |just )?what i needed)|"
     r"(?:we'?re|we are|i'?m|i am) (?:done|all set))"
     r"(?:[,!]?\s+(?:thanks|thank you))?[.!]*",
     re.IGNORECASE,
