@@ -8,7 +8,7 @@ import re
 ACTIVITY_BY_KEY = {
     "home_new_sketch": "sketching", "home_revise_sketch": "sketching",
     "read_book": "reading", "writing": "writing", "garden": "tending plants",
-    "tea": "making tea", "stretching": "stretching",
+    "tea": "making tea", "stretching": "stretching", "home_stretch_on_mat": "stretching",
 }
 ALIASES = {name: name for name in ACTIVITY_BY_KEY.values()}
 ALIASES.update({"drawing": "sketching", "gardening": "tending plants", "reading books": "reading"})

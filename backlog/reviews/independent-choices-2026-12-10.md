@@ -138,6 +138,24 @@ duplicate in the four after-repeat trials.
   to strokes or text, and check cooldown, token retries and the absence of a
   replacement activity. Similar ideas and independent returns remain welcome.
 
+## Noticing the mat, 13 December
+
+[Stretch replay](../../scripts/stretch_mat_replay.py) compared fresh rooms
+with and without a mat at the mirror corner. The same local 9B model made
+20 decisions at seeds 193 and 347 using the live menu, one normal planner
+call and a single-step worker. Cases varied only the provision and the
+optional intention. Adding an item can change other offers in a bounded
+menu. The replay checked the actual location, receipt, journal and saved
+timestamp after reopen.
+
+With the mat, the model chose it in both movement-break cases and both
+comfortable-stretch cases without the intention naming the mat. Both
+explicit mat intentions also led to use. It chose drinks on both free
+turns and both reading intentions. The ten absent controls had no mat
+offer or mat use. A separate deterministic control exercised ordinary
+stretching with equipment present. Spontaneous frequency and longer-term
+interests remain open for observation.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

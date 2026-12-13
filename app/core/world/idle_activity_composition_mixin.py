@@ -267,6 +267,10 @@ class ActivityCompositionMixin:
         if any(row["action"] == "new_sketch" for row in menu.values()):
             context, sip_source = context.offer_rim(self._world_store, _utcnow())
         model_menu = [_menu_entry(choice, row) for choice, row in menu.items()]
+        for entry in model_menu:
+            if entry["action"] == "stretch_on_mat":
+                entry["spot"] = next((loc.slug for loc in locations
+                                      if loc.id == entry["location_id"]), "")
         if sip_source:
             for entry in model_menu:
                 if entry["action"] == "new_sketch":
@@ -543,7 +547,8 @@ class ActivityCompositionMixin:
             elif action["action"] in {"hang_print", "sign_print", "offer_gift"}:
                 next_interest = idle_continuity.copy_interest(blob, next_interest, action, by_id)
             return ActivityPlan(
-                key="home_" + action["action"], activity=action["action"],
+                key="home_" + action["action"],
+                activity="stretching" if action["action"] == "stretch_on_mat" else action["action"],
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=summary, aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True,

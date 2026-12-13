@@ -365,6 +365,22 @@ through the validated restore action. `GET /api/world/home` supplies that view;
 `POST /api/world/home/action` accepts only restore/retrieve tokens, including
 safe retries. It is not a generic endpoint for arbitrary model actions.
 
+## Stretching mat
+
+Household setup adds one rollable padded mat at the mirror corner of the
+built-in apartment, including in an existing room. Setup never moves it back
+or replaces it after removal. A full room reset provisions it again.
+
+The ordinary `stretching` activity works anywhere. When the mat is set down
+in the current scene and accessible, `available_home_actions` also offers
+`stretch_on_mat`. Aiko can choose it during a conversation or an idle break.
+The action takes her to the mat during idle time. In chat she can move there
+or use `walk_to_action`. Success records the location, standing posture,
+`stretching` activity, a receipt and `home_stretch_mat.last_stretched_at`.
+The mat is floor equipment and cannot be carried in a pocket. Moving it
+or putting it away invalidates an outstanding choice. Looking at it or
+standing nearby does not count as stretching.
+
 ## Bathroom routines
 
 An additive, one-time migration creates one compact bathroom location in the

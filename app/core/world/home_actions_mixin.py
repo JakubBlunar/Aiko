@@ -247,7 +247,9 @@ class HomeActionsMixin(SharedTableMixin):
                     end_location = changes[0]["location_id"]
                 if action.action in {"store_item", "discard_item", "retrieve_item", "restore_item"}:
                     end_location = changes[0]["location_id"]
-                activity = "reading" if action.action == "read_passage" else action.action
+                activity = {"read_passage": "reading", "stretch_on_mat": "stretching"}.get(
+                    action.action, action.action,
+                )
                 if autonomous or relocate or end_location != action.location_id:
                     posture = "sitting" if action.action in SEATED_ACTIONS else "standing"
                     conn.execute(
@@ -395,14 +397,17 @@ class HomeActionsMixin(SharedTableMixin):
         conn = self._get_conn()
         from app.core.world.home_bathroom_mixin import BATHROOM_SEED_KEY
         from app.core.world.home_lifecycle_mixin import LIFECYCLE_SEED_KEY
-        from app.core.world.home_sketchbook_mixin import PRINT_SEED_KEY, SKETCH_SEED_KEY
+        from app.core.world.home_sketchbook_mixin import (
+            MAT_SEED_KEY, PRINT_SEED_KEY, SKETCH_SEED_KEY,
+        )
 
         conn.execute("DELETE FROM kv_meta WHERE key=? OR key GLOB ?", (GIFTS, COPY + "*"))
-        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?,?)",
+        conn.execute("DELETE FROM kv_meta WHERE key IN (?,?,?,?,?,?,?,?)",
                      (SEED_KEY, RECEIPTS_KEY, WATERING_KEY, BATHROOM_SEED_KEY, LIFECYCLE_SEED_KEY,
-                      SKETCH_SEED_KEY, PRINT_SEED_KEY))
+                      SKETCH_SEED_KEY, PRINT_SEED_KEY, MAT_SEED_KEY))
         conn.commit()
         self.ensure_home_drinks()
         self.ensure_home_bathroom()
         self.ensure_home_lifecycle()
         self.ensure_home_sketchbook()
+        self.ensure_home_stretch_mat()

@@ -116,6 +116,8 @@ class ActivityCandidatesMixin:
                 candidates.pop("tea", None)
             grouped: dict[str, list[dict[str, Any]]] = {}
             for action in idle_home_choices(offered["actions"], now):
+                if action["action"] == "stretch_on_mat":
+                    continue  # Keep a single generic stretch in the weighted fallback.
                 if action.get("parameters", {}).get("drawing_required"):
                     continue  # Creative output needs a real model draft, not a fabricated fallback.
                 grouped.setdefault(action["action"], []).append(action)

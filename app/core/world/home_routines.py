@@ -11,7 +11,7 @@ from app.core.world.home_drinks import HomeAction, _version, parse_at
 
 ROUTINE_ACTIONS = frozenset({
     "brush_teeth", "wash_face", "brush_hair", "start_bath", "finish_bath", "drain_bath",
-    "restock_bathroom", "take_shower",
+    "restock_bathroom", "take_shower", "stretch_on_mat",
 })
 
 
@@ -57,14 +57,19 @@ def routine_actions(items, locations, room, now: datetime) -> list[HomeAction]:
     local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
     actions = []
     for item in items:
-        state = bathroom_state(item)
-        if state is None or item["location_id"] not in local or item["quantity"] <= 0:
+        if item["location_id"] not in local or item["quantity"] <= 0:
             continue
 
         def offer(name, summary, target=item):
             actions.append(HomeAction(name, target["id"], target["location_id"], summary,
                                       (_version(target),)))
 
+        mat = item["state"].get("home_stretch_mat")
+        if isinstance(mat, dict) and mat.get("schema") == 1:
+            offer("stretch_on_mat", "took a break to stretch on my mat")
+        state = bathroom_state(item)
+        if state is None:
+            continue
         equipment, supplies = state["equipment"], state["supplies"]
         last_brushed = parse_at(state.get("last_brushed_teeth_at"))
         if ("toothbrush" in equipment and "sink" in equipment
@@ -104,8 +109,11 @@ def routine_actions(items, locations, room, now: datetime) -> list[HomeAction]:
 
 def apply_routine_action(action: HomeAction, items, now: datetime) -> list[dict[str, Any]]:
     item = deepcopy(items[action.item_id])
-    state = item["state"]["home_bathroom"]
     stamp = now.isoformat()
+    if action.action == "stretch_on_mat":
+        item["state"]["home_stretch_mat"]["last_stretched_at"] = stamp
+        return [item]
+    state = item["state"]["home_bathroom"]
     if action.action == "brush_teeth":
         state["supplies"]["toothpaste"] -= 1
         state["last_brushed_teeth_at"] = stamp

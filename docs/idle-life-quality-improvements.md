@@ -222,6 +222,12 @@ interruptions don't count. This doesn't write a lasting preference. A failed
 execution can inform the next plan in the running worker without adding a
 retry loop. These hints use the existing planning call.
 
+A movement break can happen anywhere or on an accessible
+[stretching mat](aiko-room.md#stretching-mat). The model sees the mat's
+current spot with its household action when offered. Both choices count
+as stretching. The weighted fallback keeps its single ordinary stretch.
+There is no exercise schedule or extra planning call.
+
 The idle chooser can hang a print from an existing sketch and return to sign
 it once dry. Reading, wandering and other activities stay available. An
 afternoon spent elsewhere can dry the paper. A signing entry in the idle
