@@ -9,7 +9,7 @@ from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
 from app.core.world import beat_detail
-from app.core.world import idle_creations
+from app.core.world import idle_creations, idle_shop
 from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
 from app.core.world.idle_activity_plan import (
     ActivityPlan, ItemEffect, EFFECT_ADVANCE_BOOK, EFFECT_POUR_TEA, EFFECT_WATER_PLANT,
@@ -242,7 +242,10 @@ class ActivityCompositionMixin:
         recent_line = idle_continuity.recent_context(recent, now)
         period = self._read_period() or "unspecified"
         available = getattr(self._world_store, "available_home_actions", None)
-        home = available(now=_utcnow()) if callable(available) else {"actions": []}
+        refs = idle_shop.preference_refs(context)
+        shop_args = {"idle_shopping": True} if refs else {}
+        home = available(now=now, **shop_args) if callable(available) else {"actions": []}
+        shop = idle_shop.options(home["actions"]) if refs else {}
         families: dict[str, list[dict[str, Any]]] = {}
         for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
@@ -275,6 +278,9 @@ class ActivityCompositionMixin:
             for entry in model_menu:
                 if entry["action"] == "new_sketch":
                     entry["optional_first_stroke"] = 'cup rim circle via inspired_by=["cup_rim"]'
+        if shop:
+            model_menu.append({"choice": "home_shop", "action": "virtual shopping at the desk",
+                               "selection": list(shop)})
         can_sketch = any(row.get("parameters", {}).get("drawing_required")
                          for row in home_actions.values())
         home_context = (
@@ -284,7 +290,7 @@ class ActivityCompositionMixin:
             + '\nFor a household activity set "activity" to the exact choice from this menu. '
             "The choice already specifies the item, location "
             "and effect. Leave changed_item empty and omit creation. "
-        ) if home_actions else ""
+        ) if model_menu else ""
         if can_sketch:
             home_context += (
                 "Only new_sketch and revise_sketch take drawing. The title is 2-80 characters "
@@ -340,10 +346,11 @@ class ActivityCompositionMixin:
             "offered": [
                 {"choice": choice, **{k: row[k] for k in ("token", "action", "item_id",
                                                           "location_id") if k in row}}
-                for choice, row in menu.items()
+                for choice, row in (*menu.items(), *shop.items())
             ],
             "household_actions_total": len(home["actions"]),
-            "household_actions_omitted": max(0, len(home["actions"]) - len(home_actions)),
+            "household_actions_omitted": max(0, len(home["actions"]) - len(home_actions)
+                                            - len(shop)),
             "writing_available": can_write,
             "recent_steps": [{"key": key, "via": via} for _, key, via in recent],
             "unavailable_hint": home.get("unavailable_hint", ""),
@@ -359,6 +366,8 @@ class ActivityCompositionMixin:
         if can_write:
             activities.append("writing")
         activities.extend(menu)
+        if shop:
+            activities.append("home_shop")
         can_leave = bool((can_write and idle_creations.visible_works(items)) or any(
             entry.get("sketch_context", {}).get("latest_drawing") for entry in model_menu
         ))
@@ -378,13 +387,14 @@ class ActivityCompositionMixin:
             review += (f"Your previous {previous} draft matched saved work in its "
                        + ("strokes" if previous == "drawing" else "words")
                        + ". Nothing was added. Make a change if you still want one, or move on. ")
+        # Keep a visit's source material beside its selector without repeating it.
+        background = hobby_line if shop else intent_line + hobby_line + inspiration
         prompt = (
             timephrase.today_anchor() + "\n" + timephrase.STORED_TEXT_TIME_RULE + "\n"
             f"You are Aiko, alone in your cozy room while {user_name} is away. "
             f"It's currently {period}. Your room's spots: {loc_lines}. "
             f"Things around: {item_names}. {home_context}"
-            f"{intent_line}{hobby_line}{inspiration}"
-            f"{future}"
+            f"{background}{future}"
             f"{recent_line}"
             f"{review}"
             "A quiet stretch or rest is also fine. "
@@ -412,7 +422,9 @@ class ActivityCompositionMixin:
             '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
             + creative_option
             + '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
-            "Source refs are optional attribution, not a request for private reasoning. "
+            + ("Source refs are optional outside the shop. Never explain private reasoning. "
+               if shop else "Source refs are optional attribution, not a request "
+               "for private reasoning. ")
             + ("Choose your own subject. If something in what you make draws you back, "
                "return_to can quote 3-80 characters of its title, text or drawing note. "
                "You can explore it differently later. Otherwise leave it null. "
@@ -431,15 +443,16 @@ class ActivityCompositionMixin:
             + (" For any action using existing work (printing, signing or offering a copy), "
                'return only {"activity":"<exact choice>"} and any optional next_interest. '
                "The saved work supplies all the data. Never redraw it." if can_sketch else "")
+            + ("\n" + intent_line + inspiration + idle_shop.prompt(shop, refs) if shop else "")
         )
         structured = {}
-        if ((can_write or can_sketch) and loc_by_slug
+        if ((can_write or can_sketch or shop) and loc_by_slug
                 and getattr(self._ollama, "supports_open_object_schema", False) is True):
             from app.core.world.idle_plan_schema import plan_schema
 
             structured["json_schema"] = plan_schema(
                 menu, supported_items, loc_by_slug, directions, items, can_write=can_write,
-                can_leave=can_leave,
+                can_leave=can_leave, shop=shop, preference_refs=refs,
             )
         try:
             content, _usage = self._ollama.chat_json(
@@ -486,9 +499,16 @@ class ActivityCompositionMixin:
         if choice or token not in (None, ""):
             if choice and token not in (None, ""):
                 return self._reject_plan("conflicting_household_selectors")
-            selector = choice or token
-            offered = menu if choice else home_actions
-            action = offered.get(selector) if isinstance(selector, str) else None
+            if choice == "home_shop":
+                selection = blob.get("selection")
+                basis = blob.get("inspired_by")
+                if not (isinstance(basis, list) and len(basis) == 1 and basis[0] in refs):
+                    return self._reject_plan("missing_shop_preference")
+                action = shop.get(selection) if isinstance(selection, str) else None
+            else:
+                selector = choice or token
+                offered = menu if choice else home_actions
+                action = offered.get(selector) if isinstance(selector, str) else None
             if action is None:
                 return self._reject_plan("household_choice_not_offered")
             needs_art = action.get("parameters", {}).get("drawing_required")

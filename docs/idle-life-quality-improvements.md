@@ -187,6 +187,17 @@ observation after restart.
 General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
 ## Apartment choices
 
+When the sampled context contains an active, supported taste, pursuit,
+aspiration or value of Aiko's own, the planner can offer one optional
+`home_shop` choice at her computer. She sees available products together
+and can ignore them. A visit selects one offered reference in `inspired_by`
+and one live option to browse, wish or order. The reference identifies the
+source she selected. The model judges whether the product actually fits.
+No extra model call, scheduled purchase or automatic conversion of wishes
+is involved. The weighted fallback cannot shop, cancel orders or discard
+shop purchases. It can still unpack a delivered parcel. [Household limits](aiko-room.md#virtual-shopping-storage-and-the-bin)
+apply again when the action runs.
+
 The existing away planner can suggest a direction for later with `next_interest`.
 It can change medium, keep going, release an idea or leave the field empty.
 The journal ties a direction to a completed item action. For drawings it checks

@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 from app.core.infra import timephrase
+from app.core.world import idle_shop
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -96,11 +97,18 @@ class HomeActionsMixin(SharedTableMixin):
         room = dict(zip(names, row, strict=True)) if row else {}
         return items, locations, room
 
-    def available_home_actions(self, *, now: datetime | None = None) -> dict[str, Any]:
+    def available_home_actions(self, *, now: datetime | None = None,
+                               idle_shopping: bool = False) -> dict[str, Any]:
         conn = self._get_conn()
         items, locations, room = self._home_rows(conn)
         at = now or timephrase.utcnow()
         actions = _actions(items, locations, room, at, conn)
+        if idle_shopping:
+            ledger = next((a.targets[0] for a in actions if a.action == "browse_home_shop"), None)
+            state = ledger["state"]["home_household"] if ledger else None
+            products = idle_shop.eligible(conn, state, at) if state else set()
+            actions = [a for a in actions if a.action not in idle_shop.VISIT
+                       or idle_shop.allowed(a, products)]
         return {
             "capabilities": (
                 "Reusable vessels: prepare tea, coffee, hot chocolate, water or juice; "
@@ -194,6 +202,10 @@ class HomeActionsMixin(SharedTableMixin):
                     raise ValueError("Prepare their drink in a vessel set down at the station")
                 if target["location_id"] not in (None, action.location_id):
                     raise ValueError("Bring the target item to the action's location first")
+                if autonomous and action.action in idle_shop.VISIT:
+                    eligible = idle_shop.eligible(conn, target["state"]["home_household"], at)
+                    if not idle_shop.allowed(action, eligible):
+                        raise ValueError("This idle shop visit is no longer available")
                 additions = []
                 if parsed_drawing is not None and action.action not in SKETCH_ACTIONS:
                     raise ValueError("This action does not accept drawing data")
@@ -239,6 +251,11 @@ class HomeActionsMixin(SharedTableMixin):
                     apply_action = (apply_routine_action if action.action in ROUTINE_ACTIONS
                                     else apply_drink_action)
                     changes = apply_action(action, {item["id"]: item for item in items}, at)
+                if action.action in idle_shop.VISIT:
+                    if autonomous:
+                        changes[0]["state"]["home_household"]["last_idle_shop_at"] = at.isoformat()
+                    if "product" in action.parameters:
+                        details["product"] = action.parameters["product"]
                 if for_user:
                     changes[0]["state"]["home_vessel"]["drink"]["handoff"] = "offered"
                     details["for_user"] = True

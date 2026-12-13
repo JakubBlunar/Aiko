@@ -8,15 +8,18 @@ import json
 from app.core.world.carry import CARRY_CAP, counts_toward_cap, is_portable
 from app.core.world.home_belongings import active_item, organizer, room_space
 from app.core.world.home_drinks import HomeAction, _version, parse_at
+from app.core.world.idle_shop import VISIT
 
 BOX_ACTIONS = {"open_box", "close_box", "put_in_box", "take_from_box", "read_card",
                "rest_with_item"}
-SEATED_ACTIONS = {"read_card", "rest_with_item", "mark_passage"}
+SEATED_ACTIONS = {"read_card", "rest_with_item", "mark_passage"} | VISIT
 
 
 def idle_home_choices(rows, now):
     """Keep repetitive reversals out of quiet time; deliberate chat actions stay available."""
     for row in rows:
+        if row["action"] in VISIT:
+            continue  # The model can consider the catalogue together with its own interests.
         params = row.get("parameters", {})
         if params.get("together"):
             continue

@@ -156,6 +156,39 @@ offer or mat use. A separate deterministic control exercised ordinary
 stretching with equipment present. Spontaneous frequency and longer-term
 interests remain open for observation.
 
+## Occasional virtual shopping, 13 December
+
+`scripts/idle_shop_replay.py` used disposable fictional apartments and
+`baytout3/qwen3.5-uncensored:9b`. Each case sampled one synthetic concept
+through the idle context provider and requested one fresh model decision.
+The room started at the window. An earlier menu kept drawing tea, and one
+variant ordered a tin against a preference for keeping shelves clear.
+Putting the preference beside the shop selector and asking about actual use
+improved that control. Naming drink features in the guidance also drew a mug
+choice for a reader, so the final guidance applies to the whole catalogue.
+
+Final seeds 347, 607 and 823 gave 60 decisions, 20 per seed.
+
+- With no intention, 2/24 ordered. Both were seed 607 in the room with a
+  drink already prepared. Changing only what Aiko wanted changed the order
+  from a thermos to bookmarks. The other 22 did something else. Preparing
+  tea still dominated the fresh rooms.
+- With a general computer intention, 0/9 shopped. With a conditional shop
+  intention, readers ordered bookmarks 3/3, and those who wanted less
+  browsed 3/3 without saving anything. The hot-drink walkers ordered two
+  thermoses and one lidded mug. The mug helps carry tea but misses the
+  insulation benefit. Product fit remains a model judgment.
+- With a shopping intention and an explicit preference, all 9/9 orders
+  matched the desired product. Browsing alone succeeded 3/3. With only
+  a user preference or withdrawn evidence the menu excluded shopping 6/6.
+
+Reopening each store verified the desk, posture and ledger for visits.
+A separate executor check unpacked each of the 17 orders after 31 minutes
+and verified product identity. Wishlist behavior has deterministic coverage.
+These cases exercise the decision path with context sampling enabled.
+Observe spontaneous frequency, preference fit and later use over the existing
+14-day window. Do not infer a production purchase rate from seeded interests.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

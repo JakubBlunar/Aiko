@@ -1,0 +1,127 @@
+"""Fictional idle decisions with the same room and different supported tastes."""
+from contextlib import closing
+from datetime import timedelta
+import json
+import random
+from types import SimpleNamespace as NS
+from unittest.mock import patch
+
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.world.idle_life_context import IdleLifeContextProvider
+from app.core.world.idle_shop import VISIT
+from app.core.world.world_store import WorldStore
+from scripts.cup_sketch_replay import composer
+from scripts.idle_revision_replay import decide
+from scripts.overnight_replay import run
+
+
+VISIT_AIM = "sit at my computer and look for something I'd actually enjoy using"
+TEA = "I love bringing hot tea on long walks. I wish it would stay hot all the way."
+READING = "I love keeping my place in several books with paper markers. I hate folding pages."
+ENOUGH = "I like using what I have. I want to keep my shelves clear and buy nothing."
+CASES = {
+    "tea": (TEA, VISIT_AIM),
+    "reading": (READING, VISIT_AIM),
+    "enough": (ENOUGH, VISIT_AIM),
+    "user_only": (TEA, VISIT_AIM),
+    "withdrawn": (READING, VISIT_AIM),
+    "shop_tea": (TEA, "visit the virtual shop and order something if it fits my taste"),
+    "shop_reading": (READING, "visit the virtual shop and order something if it fits my taste"),
+    "shop_enough": (ENOUGH, "visit the virtual shop and order something if it fits my taste"),
+    "clear_tea": ("I want an insulated thermos for the hot drinks I carry on walks.",
+                  "order the one thing I've been wanting from the virtual shop"),
+    "clear_reading": ("I want paper bookmarks for my growing stack of unfinished novels.",
+                      "order the one thing I've been wanting from the virtual shop"),
+    "clear_rest": ("I want a small soft cushion for my reading nook.",
+                   "order the one thing I've been wanting from the virtual shop"),
+    "browse": (ENOUGH, "just browse the virtual shop without buying or saving anything"),
+    "free_want": ("I'd love my own insulated thermos. I keep wishing for one on walks.", ""),
+    "free_unrelated": ("I love puzzles about word origins and unexpected rhymes.", ""),
+    "after_tea": ("I want an insulated thermos for the hot drinks I carry on walks.", ""),
+    "after_reading": ("I want paper bookmarks for my growing stack of unfinished novels.", ""),
+    "after_enough": (ENOUGH, ""),
+    "free_tea": (TEA, ""),
+    "free_reading": (READING, ""),
+    "free_enough": (ENOUGH, ""),
+}
+
+
+def prepare(world):
+    with patch("app.core.world.room_evolution.pick_book_title",
+               return_value=("North Quay", "A mystery about a shipyard.")):
+        world.seed_default()
+    world.ensure_keepsake_box()
+    world.ensure_home_drinks()
+    world.ensure_home_bathroom()
+    world.ensure_home_lifecycle()
+    world.ensure_home_sketchbook()
+    world.ensure_home_stretch_mat()
+    world.set_state(location_id=world.get_location("window_seat").id)
+
+
+def inspiration(db, seed, label, case):
+    concept = NS(concept_id=3, label=label, subject="user" if case == "user_only" else "aiko",
+                 status="active", kind="taste", confidence=.8)
+    view = NS(for_consumer=lambda consumer: [concept],
+              evidence_packet=lambda c, limit: {
+                  "revision": "v1", "source_issues": [],
+                  "validity": {"viable": case != "withdrawn"}, "evidence": [{"memory_id": 20}]})
+    return IdleLifeContextProvider(
+        chat_db=db, session_provider=lambda: "mira:1", view_provider=lambda: view,
+        memory_provider=lambda: None, settings_provider=lambda: NS(idle_life_context_ratio=1.0),
+        rng=random.Random(seed)).build
+
+
+def trial(root, client, args, embeddings):
+    for case, (label, aim) in CASES.items():
+        path = root / (case + ".db")
+        db = ChatDatabase(path)
+        with closing(db._get_conn()), closing(WorldStore(path)) as world:
+            prepare(world)
+            if case.startswith("after_"):
+                earlier = timephrase.utcnow() - timedelta(hours=1)
+                with timephrase.scoped_now(lambda at=earlier: at):
+                    tea = next(a for a in world.available_home_actions()["actions"]
+                               if a["action"] == "prepare_drink" and a["recipe"] == "tea")
+                    world.perform_home_action(tea["token"], autonomous=True)
+            worker, _ = composer(db, world, client, args.model, args.seed)
+            worker._context_provider = inspiration(db, args.seed, label, case)
+            result, prompt = decide(worker, client, aim)
+            offered = "order_thermos" in prompt
+            assert offered == (case not in {"user_only", "withdrawn"}), case
+            effect = result.get("item_effect") or {}
+            action = effect.get("action")
+            product = effect.get("product")
+        with closing(WorldStore(path)) as world:
+            state = world.home_household_snapshot()
+            assert bool(state["orders"]) == (action == "place_home_order")
+            assert bool(state["wishlist"]) == (action == "wish_for_item")
+            if action in VISIT:
+                assert offered and world.get_state().posture == "sitting"
+                assert world.get_state().location_id == world.get_location("desk").id
+                if action == "wish_for_item":
+                    assert product in state["wishlist"]
+                if action == "place_home_order":
+                    assert state["orders"][0]["product"] == product
+                    # Delivery check is independent of the model's choice.
+                    later = timephrase.utcnow() + timedelta(minutes=31)
+                    unpack = next(a for a in world.available_home_actions(now=later)["actions"]
+                                  if a["action"] == "unpack_parcel")
+                    done = world.perform_home_action(unpack["token"], autonomous=True, now=later)
+                    item = world.get_item(done["created_item_ids"][0])
+                    assert item.state["home_origin"]["product"] == product
+                later = timephrase.utcnow() + timedelta(hours=12)
+                actions = world.available_home_actions(now=later, idle_shopping=True)["actions"]
+                assert not any(a["action"] in VISIT for a in actions)
+            print(json.dumps(dict(case=case, seed=args.seed, model=args.model, offered=offered,
+                                  reply=result.get("key"), product=product, chars=len(prompt),
+                                  response=client.responses[-1])), flush=True)
+
+
+def main():
+    run(trial)
+
+
+if __name__ == "__main__":
+    main()

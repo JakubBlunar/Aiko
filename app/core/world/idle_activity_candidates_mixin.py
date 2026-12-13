@@ -115,9 +115,13 @@ class ActivityCandidatesMixin:
             if any("home_drink_station" in item.state for item in items):
                 candidates.pop("tea", None)
             grouped: dict[str, list[dict[str, Any]]] = {}
+            purchases = {item.id for item in items if item.state.get("home_origin")}
             for action in idle_home_choices(offered["actions"], now):
-                if action["action"] == "stretch_on_mat":
-                    continue  # Keep a single generic stretch in the weighted fallback.
+                if action["action"] == "discard_item" and action["item_id"] in purchases:
+                    continue  # Let her deliberately part with a purchase.
+                if action["action"] in {"stretch_on_mat", "cancel_home_order"}:
+                    # No duplicate stretch weight or random reversal of a deliberate order.
+                    continue
                 if action.get("parameters", {}).get("drawing_required"):
                     continue  # Creative output needs a real model draft, not a fabricated fallback.
                 grouped.setdefault(action["action"], []).append(action)

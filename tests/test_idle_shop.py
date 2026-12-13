@@ -1,0 +1,188 @@
+"""An idle purchase is a deliberate, grounded desk choice with durable limits."""
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+import json
+from unittest.mock import Mock
+
+import pytest
+
+from app.core.infra import timephrase
+from app.core.infra.chat_database import ChatDatabase
+from app.core.world import idle_shop
+from app.core.world.world_store import WorldStore
+from scripts.creative_continuity_replay import execute
+from scripts.idle_shop_replay import TEA, composer, inspiration, prepare
+
+
+NOW = datetime(2026, 12, 14, 11, tzinfo=timezone.utc)
+DAY = timedelta(days=1)
+
+
+@pytest.fixture
+def home(tmp_path):
+    path = tmp_path / "shop.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as world, timephrase.scoped_now(
+        lambda: NOW
+    ):
+        prepare(world)
+        yield world, db
+
+
+def actions(world, at=NOW, *, idle=True):
+    return world.available_home_actions(now=at, idle_shopping=idle)["actions"]
+
+
+def shop(world, at=NOW):
+    return idle_shop.options(actions(world, at))
+
+
+def perform(world, name, at, **filters):
+    row = next(a for a in actions(world, at) if a["action"] == name
+               and all(a[k] == v for k, v in filters.items()))
+    return world.perform_home_action(row["token"], autonomous=True, now=at)
+
+
+def choose(home, decision, case="tea"):
+    world, db = home
+    model = Mock(supports_open_object_schema=True)
+    model.chat_json.return_value = json.dumps(decision), {}
+    worker, snap = composer(db, world, model, "fixture", 7)
+    if case != "none":
+        worker._context_provider = inspiration(db, 7, TEA, case)
+    assert not ({"home_" + a for a in idle_shop.VISIT | {"cancel_home_order"}}
+                & set(snap.candidates))
+    plan = worker._compose_plan_llm("Mira", snap.locations, snap.items,
+                                    context=worker._activity_context(snap))
+    call = model.chat_json.call_args
+    return worker, plan, call.args[0][-1]["content"], call.kwargs["json_schema"]
+
+
+def visit(selection="order_thermos"):
+    return {"activity": "home_shop", "selection": selection, "inspired_by": ["concept:3"]}
+
+
+@pytest.mark.parametrize("selection", ["browse", "wish_thermos", "order_thermos"])
+def test_choice_grounded_seated_and_optional(home, selection):
+    world, _ = home
+    worker, plan, prompt, schema = choose(home, visit(selection))
+    assert "order_thermos" in prompt and "order_bookmarks" in prompt
+    assert "order_pencils" not in prompt and "order_sketchbook" not in prompt
+    branch = next(b for b in schema["anyOf"] if "selection" in b["properties"])
+    assert set(branch["properties"]["selection"]["enum"]) == set(shop(world))
+    assert branch["properties"]["inspired_by"]["items"]["enum"] == ["concept:3"]
+    expected = shop(world)[selection]
+    assert plan.home_action_token == expected["token"]
+    count = len(world.list_items())
+    receipt = execute(worker, plan)
+    assert receipt["action"] == expected["action"]
+    assert world.get_state().posture == "sitting"
+    assert world.get_state().location_id == world.get_location("desk").id
+    assert len(world.list_items()) == count
+    state = world.home_household_snapshot()
+    assert bool(state["orders"]) == selection.startswith("order")
+    assert bool(state["wishlist"]) == selection.startswith("wish")
+    assert not shop(world, NOW + DAY - timedelta(seconds=1))
+    if not state["orders"]:
+        assert "order_thermos" in shop(world, NOW + DAY)
+    assert world.perform_home_action(expected["token"], autonomous=True)["already_applied"]
+
+
+@pytest.mark.parametrize("case", ["user_only", "withdrawn", "none"])
+def test_no_admitted_own_preference_no_shopping(home, case):
+    _, plan, prompt, schema = choose(home, visit(), case)
+    assert plan is None and "order_thermos" not in prompt
+    assert all("selection" not in b["properties"] for b in schema["anyOf"])
+
+
+def test_cannot_smuggle_an_order_or_invent_its_basis(home):
+    world, _ = home
+    token = shop(world)["order_thermos"]["token"]
+    for decision in ({"home_action_token": token}, visit("order_sketchbook"),
+                     visit("order_piano"), {**visit(), "home_action_token": token},
+                     *({**visit(), "inspired_by": refs}
+                       for refs in (None, [], ["concept:4"], ["concept:3", "concept:4"]))):
+        assert choose(home, decision)[1] is None
+    assert not world.home_household_snapshot()["orders"]
+
+
+def test_pending_delivery_wish_and_elapsed_limit_even_if_manually_offered(home):
+    world, _ = home
+    world.perform_home_action(shop(world)["wish_thermos"]["token"], autonomous=True)
+    placed = NOW + DAY
+    order = shop(world, placed)["order_thermos"]
+    world.perform_home_action(order["token"], now=placed, autonomous=True)
+    assert not shop(world, placed + 8 * DAY)
+    delivered = placed + timedelta(minutes=31)
+    receipt = perform(world, "unpack_parcel", delivered)
+    assert not world.home_household_snapshot(now=delivered)["wishlist"]
+    bought = receipt["created_item_ids"][0]
+    discard = next(a for a in actions(world, delivered)
+                   if a["action"] == "discard_item" and a["item_id"] == bought)
+    _, snap = composer(home[1], world, Mock(), "fixture", 7)
+    assert all(p.home_action_token != discard["token"] for p in snap.candidates.values())
+    perform(world, "store_item", delivered, item_id=bought)
+    early = placed + 7 * DAY - timedelta(seconds=1)
+    assert not shop(world, early)
+    normal = idle_shop.options(actions(world, early, idle=False))
+    with pytest.raises(ValueError, match="idle shop"):
+        world.perform_home_action(normal["order_frame"]["token"], now=early, autonomous=True)
+    later = shop(world, placed + 7 * DAY)
+    assert "order_frame" in later and "wish_thermos" not in later and "order_thermos" not in later
+
+
+def test_kept_limit_includes_storage_and_bin_and_leaves_chat_available(home):
+    world, _ = home
+    for i, product in enumerate(("bookmarks", "frame", "cushion")):
+        at = NOW + i * 7 * DAY
+        order = shop(world, at)["order_" + product]
+        world.perform_home_action(order["token"], autonomous=True, now=at)
+        later = at + timedelta(hours=1)
+        receipt = perform(world, "unpack_parcel", later)
+        perform(world, "store_item" if i else "discard_item", later,
+                item_id=receipt["created_item_ids"][0])
+    later = NOW + 21 * DAY
+    assert not shop(world, later)
+    normal = idle_shop.options(actions(world, later, idle=False))
+    token = normal["order_thermos"]["token"]
+    with pytest.raises(ValueError, match="idle shop"):
+        world.perform_home_action(token, now=later, autonomous=True)
+    assert world.perform_home_action(token, now=later, relocate=True)["product"] == "thermos"
+
+
+def test_arriving_gift_can_make_a_planned_purchase_redundant(home):
+    world, _ = home
+    token = shop(world)["order_thermos"]["token"]
+    world.add_item(name="blue flask", kind="vessel", given_by="user",
+                   state={"home_vessel": {"insulated": True, "has_lid": True}},
+                   location_id=world.get_location("bookshelf").id)
+    assert "order_thermos" not in shop(world)
+    assert "wish_lidded_mug" not in shop(world)
+    with pytest.raises(ValueError, match="idle shop"):
+        world.perform_home_action(token, autonomous=True)
+    assert not world.home_household_snapshot()["orders"]
+    assert world.get_state().location_id == world.get_location("window_seat").id
+
+
+def test_full_desk_can_still_browse_but_cannot_order(home):
+    world, _ = home
+    desk = world.get_location("desk").id
+    for i in range(5):
+        world.add_item(name=f"decor {i}", kind="decor", location_id=desk, given_by="user")
+    choices = shop(world)
+    assert "browse" in choices and "wish_bookmarks" in choices
+    assert not any(key.startswith("order_") for key in choices)
+    assert choose(home, visit())[1] is None
+
+
+def test_no_computer_and_no_random_cancellation(home):
+    world, db = home
+    world.perform_home_action(shop(world)["order_frame"]["token"], autonomous=True)
+    assert any(a["action"] == "cancel_home_order" for a in actions(world))
+    _, snap = composer(db, world, Mock(), "fixture", 7)
+    assert "home_cancel_home_order" not in snap.candidates
+    perform(world, "cancel_home_order", NOW)
+    assert not shop(world, NOW + DAY)
+    assert shop(world, NOW + 7 * DAY)
+    world.remove_item(world.find_item("dual monitors").id)
+    assert not any(a["action"] in idle_shop.VISIT for a in actions(world, NOW + 7 * DAY))

@@ -327,14 +327,24 @@ provides execution tokens. Ordering requires the computer in the home scene.
 It is entirely simulated and makes no external purchases or payment requests.
 
 The catalogue offers lidded/insulated vessels, sketchbook/materials, and a few
-modest decorations. There is no forced acquisition quota: she may wish for
-something, order it, or use what she owns. One order is admitted per 24 elapsed
-hours, with at most two outstanding. An order can be cancelled before its
-five-minute dispatch point. It is delivered thirty minutes after ordering;
-delivery stages derive from persisted timestamps. Only explicit unpacking
-creates the actual item. Retries recover the same execution receipt and never
-duplicate the parcel contents. Ordered drawing materials are just materials;
-they are not evidence that a drawing exists.
+modest decorations. Aiko can sit at the computer and browse without saving
+anything, add a wish or order one item. The ordinary limit is one order per
+24 elapsed hours, with at most two outstanding. An order can be cancelled
+before its five-minute dispatch point. Delivery takes thirty minutes from
+the order time. Only unpacking creates the item and clears a matching wish.
+Retries recover the same receipt. Drawing materials alone say nothing about
+whether she has drawn anything.
+
+Idle shopping adds stricter limits. Aiko waits at least 24 hours after any
+idle visit and seven days after **any** order, including a cancelled one.
+An outstanding parcel or three retained shop items pauses idle shopping.
+Storage, closed boxes, loans and the recoverable bin still count. She can
+keep what she already has indefinitely. Nothing gets removed to make room.
+The planner skips owned products and recognizable equivalents such as a
+gifted insulated vessel. Both the menu and the transaction check availability,
+including room and desk space for an order. A full desk still allows browsing
+and wishing. See [idle choices](idle-life-quality-improvements.md#apartment-choices)
+for how her interests inform a visit.
 
 Space is bounded by active belongings and per-surface capacities. Existing
 possessions are grandfathered intact at migration, with a little spare space;

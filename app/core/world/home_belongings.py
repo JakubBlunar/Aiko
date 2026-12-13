@@ -20,7 +20,7 @@ PRODUCTS = {
     "storage_tin": ("plain lidded tin", "container", "bookshelf"),
 }
 LIFECYCLE_ACTIONS = frozenset({
-    "place_home_order", "wish_for_item", "cancel_home_order", "unpack_parcel",
+    "browse_home_shop", "place_home_order", "wish_for_item", "cancel_home_order", "unpack_parcel",
     "store_item", "retrieve_item", "discard_item", "restore_item", "keep_item",
 })
 
@@ -95,8 +95,11 @@ def lifecycle_actions(items, locations, room, now: datetime) -> list[HomeAction]
     last = parse_at(state.get("last_ordered_at"))
     pending = pending_orders(state)
     can_order = computer and (last is None or (now - last).total_seconds() >= 86400)
+    if computer:
+        offer("browse_home_shop", ledger, "sat at my computer and browsed the virtual shop",
+              location=desk)
     for product, (name, _kind, _home) in PRODUCTS.items():
-        if product not in state.get("wishlist", []):
+        if computer and product not in state.get("wishlist", []):
             offer("wish_for_item", ledger, f"put {name} on my virtual shop wishlist",
                   {"product": product}, desk)
         already = any(item["state"].get("home_origin", {}).get("product") == product
@@ -158,7 +161,9 @@ def apply_lifecycle_action(action: HomeAction, items, now: datetime):
     state = ledger["state"]["home_household"]
     additions = []
     stamp = now.isoformat()
-    if action.action == "wish_for_item":
+    if action.action == "browse_home_shop":
+        state["last_browsed_at"] = stamp
+    elif action.action == "wish_for_item":
         state.setdefault("wishlist", []).append(action.parameters["product"])
     elif action.action == "place_home_order":
         state["orders"] = (state.get("orders", []) + [{
@@ -173,6 +178,7 @@ def apply_lifecycle_action(action: HomeAction, items, now: datetime):
         order["status"] = "cancelled" if action.action == "cancel_home_order" else "unpacked"
         order["updated_at"] = stamp
         if action.action == "unpack_parcel":
+            state["wishlist"] = [p for p in state.get("wishlist", []) if p != order["product"]]
             name, kind, _home = PRODUCTS[order["product"]]
             new_state = {"home_origin": {"product": order["product"], "order_id": order["id"],
                                          "acquired_at": stamp}}
