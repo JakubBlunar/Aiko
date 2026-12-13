@@ -582,7 +582,7 @@ class ActivityCompositionMixin:
             elif action["action"] in {"hang_print", "sign_print", "offer_gift"}:
                 next_interest = idle_continuity.copy_interest(blob, next_interest, action, by_id)
             return ActivityPlan(
-                key="home_" + action["action"],
+                key="tidy_desk" if action["action"] == "tidy_desk" else "home_" + action["action"],
                 activity="stretching" if action["action"] == "stretch_on_mat" else action["action"],
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=summary, aiko_location_id=action["location_id"],

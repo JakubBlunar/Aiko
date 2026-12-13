@@ -1,0 +1,55 @@
+"""Fictional idle choices, always with ordinary alternatives and a fresh room."""
+from contextlib import closing
+import json
+
+from app.core.infra.chat_database import ChatDatabase
+from app.core.world.world_store import WorldStore
+from scripts.idle_revision_replay import decide
+from scripts.idle_shop_replay import composer, prepare
+from scripts.overnight_replay import run
+
+
+def add(world, name, kind, spot, **state):
+    return world.add_item(name=name, kind=kind, location_id=world.get_location(spot).id,
+                          given_by="aiko", state=state)[0]
+
+
+def tidy(world, case):
+    prop = add(world, "Paper cloud", "decor", "bookshelf")
+    desk = world.get_location("desk").id
+    world.put_down(prop.id, location_id=desk)
+    if case != "fixed":
+        pin = add(world, "Clover pin", "keepsake", "bookshelf")
+        world.put_down(pin.id, location_id=desk)
+    return "return the things that belong elsewhere from my desk" if case != "free" else ""
+
+
+SCENES = {"tidy": tidy, "fixed": tidy, "free": tidy}
+
+
+def trial(root, client, args, embeddings):
+    for case, setup in SCENES.items():
+        path = root / (case + ".db")
+        db = ChatDatabase(path)
+        with closing(db._get_conn()), closing(WorldStore(path)) as world:
+            prepare(world)
+            aim = setup(world, case)
+            worker, _ = composer(db, world, client, args.model, args.seed)
+            result, prompt = decide(worker, client, aim)
+            menu, _ = json.JSONDecoder().raw_decode(
+                prompt.split("Available household actions (data): ")[1])
+            chosen = json.loads(client.responses[-1][0])["activity"]
+            receipt = result.get("item_effect") or {}
+            if case in {"tidy", "fixed", "free"}:
+                assert any(a["action"] == "tidy_desk" for a in menu) == (case != "fixed")
+                assert world.find_item("Paper cloud").location_id == world.get_location("desk").id
+        with closing(WorldStore(path)) as world:
+            for move in receipt.get("moves", []):
+                assert world.get_item(move["item_id"]).location_id == move["to"]
+            print(json.dumps(dict(case=case, seed=args.seed, model=args.model, choice=chosen,
+                                  reply=result.get("key"), summary=result.get("summary"),
+                                  moves=receipt.get("moves"), chars=len(prompt))), flush=True)
+
+
+if __name__ == "__main__":
+    run(trial)

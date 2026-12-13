@@ -127,10 +127,10 @@ class ActivityCandidatesMixin:
                 grouped.setdefault(action["action"], []).append(action)
             for name, choices in grouped.items():
                 action = self._rng.choice(choices)
-                key = "home_" + name
+                key = name if name == "tidy_desk" else "home_" + name
                 candidates[key] = ActivityPlan(
                     key=key, posture="sitting" if name in SEATED_ACTIONS else "standing",
-                    activity=name,
+                    activity=name, precomposed=name == "tidy_desk",
                     summary=action["summary"], aiko_location_id=action["location_id"],
                     home_action_token=action["token"],
                 )
@@ -153,21 +153,6 @@ class ActivityCandidatesMixin:
                 activity="looking_outside",
                 summary="sat by the window for a bit, watching the world go by",
                 aiko_location_id=window.id,
-            )
-
-        # Desk — tidy / tinker: put stray pocketables back where they live.
-        if loc_desk is not None and any(
-            getattr(item, "location_id", None) == loc_desk.id
-            and getattr(item, "home_location_id", None) not in (None, loc_desk.id)
-            for item in items
-        ):
-            candidates["tidy_desk"] = ActivityPlan(
-                key="tidy_desk",
-                posture="sitting",
-                activity="tinkering",
-                summary="put a few things back where they belong from the desk",
-                aiko_location_id=loc_desk.id,
-                restore_strays_at_location_id=loc_desk.id,
             )
 
         # Awake rest only. SleepLifecycleWorker owns actual sleep transitions.

@@ -733,16 +733,13 @@ while she narrated a biscuit that kept vanishing before it reached her.
 
 ## Idle life puts things back
 
-Carrying is a chat-time pocket, not how the room rearranges itself while
-you are away. [`IdleAwayActivityWorker`](../app/core/world/idle_activity_worker.py)
-never persists `location_id=NULL` for a beat:
-
-- A `read_book` beat moves the paperback **to the beanbag** with her,
-  then restores it to `home_location_id` (the shelf) when the beat or
-  episode finishes. A chain of tea → read → nap does not leave the book
-  on the beanbag overnight.
-- `tidy_desk` is a real mutation: portable strays sitting on the desk
-  whose home is elsewhere go home. It never picks them up.
+- A reading activity can take a book to her chosen seat, then return it
+  to its home when the activity ends.
+- `tidy_desk` returns eligible portable items to their own spots in the
+  same scene. Aiko can choose it or leave things out. The household
+  transaction checks the exact items, previous spots, homes, reservations
+  and available surface slots again. The journal names what actually
+  moved. An empty, repeated or stale action earns no new entry.
 - `move_cat` only targets other spots in the **current scene**. The cat
   stays there; that beat is a wander, not a borrow.
 - If you return mid-beat, the caught-mid-activity cue `put_item`s the

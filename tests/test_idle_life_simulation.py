@@ -126,6 +126,31 @@ def test_child_flag_cannot_point_at_original_state(world):
     assert world_fingerprint(store) == fingerprint
 
 
+def test_tidy_desk_returns_strays_home_and_replays_exact_moves(world, tmp_path):
+    store, db, trace = world
+    shelf = store.get_location("bookshelf").id
+    desk = store.get_location("desk").id
+    book, _ = store.add_item(name="Ferns", kind="book", location_id=shelf)
+    store.put_down(book.id, location_id=desk)
+    before = tmp_path / "before.db"
+    backup(db, before)
+    worker = IdleAwayActivityWorker(world_store=store, kv_get=db.kv_get, kv_set=db.kv_set,
+                                    user_display_name_provider=lambda: "Mira")
+    worker.force_activity("tidy_desk")
+    result = worker.run()
+    assert store.get_item(book.id).location_id == shelf
+    assert "Ferns" in result["summary"]
+    assert result["item_effect"]["moves"] == [{"item_id": book.id, "from": desk, "to": shelf}]
+    run_id = trace.history(kind="plan_ready")["events"][0]["run_id"]
+    manifest = replay_manifest(trace.decision(run_id)["events"], store)
+    path = tmp_path / "tidy.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert run_child(before, "--replay", str(path))["status"] == "matched"
+    manifest["plans"][0]["expected_receipt"]["moves"][0]["to"] = desk
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert run_child(before, "--replay", str(path))["status"] == "diverged"
+
+
 def test_recorded_home_executor_replays_only_compatible_snapshot(world, tmp_path):
     store, db, trace = world
     before = tmp_path / "before.db"

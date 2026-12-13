@@ -1228,6 +1228,8 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 **({"sip_source": plan.sip_source} if plan.sip_source else {}),
                 admit=lambda: not self._mutation_block_reason(_utcnow()),
             )
+            if receipt and receipt.get("already_applied"):
+                raise ValueError("This household step already ran")
             self._broadcast({"snapshot": self._world_store.snapshot()})
             return receipt
         try:
@@ -1275,18 +1277,6 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             except Exception:
                 log.warning("away_activity update_item failed", exc_info=True)
                 raise
-
-        if plan.restore_strays_at_location_id is not None:
-            restore = getattr(self._world_store, "restore_strays_at", None)
-            if callable(restore):
-                try:
-                    for restored in restore(plan.restore_strays_at_location_id) or []:
-                        self._broadcast({"item": restored.to_dict()})
-                except Exception:
-                    log.warning(
-                        "away_activity restore_strays failed", exc_info=True,
-                    )
-                    raise
 
         if plan.item_effect is not None:
             receipt = self._apply_item_effect(plan.item_effect)

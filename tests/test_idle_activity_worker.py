@@ -121,7 +121,6 @@ class _FakeWorldStore:
         self.watered: list[int] = []
         self._scene_id = 1
         self.restored_home: list[int] = []
-        self.restored_strays: list[int] = []
         self.put_down_calls: list[tuple[int, int | None]] = []
 
     def current_scene_id(self) -> int:
@@ -144,23 +143,6 @@ class _FakeWorldStore:
         self.restored_home.append(int(item_id))
         self.moved.append((int(item_id), int(home)))
         return item
-
-    def restore_strays_at(self, location_id: int) -> list[_FakeItem]:
-        self.restored_strays.append(int(location_id))
-        lid = int(location_id)
-        moved: list[_FakeItem] = []
-        for item in list(self._items):
-            if item.location_id != lid:
-                continue
-            home = item.home_location_id
-            if home is None or int(home) == lid:
-                continue
-            if item.kind not in ("food", "book", "toy", "keepsake", "seed"):
-                continue
-            item.location_id = int(home)
-            self.moved.append((item.id, int(home)))
-            moved.append(item)
-        return moved
 
     def put_down(
         self, item_id: int, *, location_id: int | None = None,
@@ -347,24 +329,6 @@ class ActivitySelectionTests(unittest.TestCase):
         self.assertIn((4, 3), world.moved)
         self.assertEqual(book.location_id, 2)
         self.assertIn(4, world.restored_home)
-
-    def test_tidy_desk_returns_strays_home(self) -> None:
-        kv = _FakeKV()
-        book = _FakeItem(
-            4, "paperback", kind="book", location_id=1, home_location_id=2,
-        )
-        world = _FakeWorldStore(
-            items=[book],
-            locations=[
-                _FakeLoc(1, "the desk", "desk"),
-                _FakeLoc(2, "the bookshelf", "bookshelf"),
-            ],
-        )
-        worker = _make_worker(world=world, kv=kv, cooldown=0.0)
-        worker.force_activity("tidy_desk")
-        worker.run()
-        self.assertEqual(world.restored_strays, [1])
-        self.assertEqual(book.location_id, 2)
 
     def test_move_cat_stays_in_the_current_scene(self) -> None:
         kv = _FakeKV()

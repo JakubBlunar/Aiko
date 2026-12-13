@@ -1,11 +1,11 @@
 # Letting Aiko arrange her apartment
 
-Proposed on 13 December 2026. Start with a reliable account of what moved,
+Started on 13 December 2026. Start with a reliable account of what moved,
 then let Aiko decide what belongs where. Leaving a book out, keeping a
 favorite in sight, making room for a new project and doing nothing are
 all reasonable choices. A tidy room is only one possible outcome.
 
-## What works already
+## Baseline before implementation
 
 | Situation | Current behavior |
 | --- | --- |
@@ -51,7 +51,23 @@ They do not measure how often Aiko would choose the actions.
   covers opening and closing a box and arranging decorations. It doesn't
   cover these item moves. This establishes eligibility only.
 
-## Suggested order of work
+## Implementation and replay
+
+Use `python -m scripts.room_arrangement_replay --seed 419` with the installed
+local `baytout3/qwen3.5-uncensored:9b` model. Each case uses a separate
+fictional room and one planner call. A day intention gives direction
+in paired cases. Free choices are separate. These checks cover choice
+and persistence, without estimating everyday frequency.
+
+### 1. Honest tidying
+
+Seeds 419 and 829 returned only the clover pin in both mixed cases.
+With only the immovable decoration, the menu omitted tidying and she
+made tea or drew. With no intention she made a drink twice. The separate
+executor replay matched the saved move and rejected a different destination.
+Tests cover full, moved and already completed targets and journal behavior.
+
+## Original proposal
 
 1. **Make tidying report the actual change.** Share one eligibility check
    between planning and execution. Revalidate exact item, source, destination,

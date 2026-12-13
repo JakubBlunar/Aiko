@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from app.core.infra import timephrase
-from app.core.world import idle_shop
+from app.core.world import idle_shop, room_arrangement
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -29,6 +29,7 @@ from app.core.world.home_sketches import (
 
 
 def _actions(items, locations, room, at, conn):
+    arrangements = room_arrangement.arrangement_actions(items, locations, room)
     items = [item for item in items if not reserved(item)]
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
@@ -50,7 +51,7 @@ def _actions(items, locations, room, at, conn):
             + placement_actions(active, locations, room, at)
             + sketch_actions(items, locations, room, at)
             + print_actions(active, locations, room, at)
-            + gift_actions(conn, active, locations, room))
+            + gift_actions(conn, active, locations, room) + arrangements)
 
 RECEIPTS_KEY = "home_actions.receipts.v1"
 WATERING_KEY = "home_actions.watering.v1"
@@ -223,6 +224,10 @@ class HomeActionsMixin(SharedTableMixin):
                 elif action.action == "offer_gift":
                     details = save_offer(conn, action, target, at)
                     changes = []
+                elif action.action == "tidy_desk":
+                    changes, details = room_arrangement.apply_arrangement(
+                        action, {item["id"]: item for item in items},
+                    )
                 elif action.action in BOX_ACTIONS:
                     changes, details = apply_box_action(
                         conn, action, {item["id"]: item for item in items}, at,

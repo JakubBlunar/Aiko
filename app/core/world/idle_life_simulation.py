@@ -217,6 +217,7 @@ def _child(args):
                     "text_sha256",
                     "drawing_sha256",
                     "observation_sha256",
+                    "moves",
                     "finished",
                     "progress",
                 ):
