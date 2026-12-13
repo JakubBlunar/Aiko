@@ -630,6 +630,8 @@ Closed 30 November. [Pilot, replay controls and everyday follow-up](shipped/cogn
 
 ## K112. Miss a small ritual inside a welcome change
 
+**13 December, overnight replay.** Six fictional turns per pass with `scripts/ritual_cost_cases.py` (local baytout3/qwen3.5-uncensored:9b, seed 83, one opinion read each in the final run). Baseline invented free weekends and treated an estimate as savings. Changing the system guidance alone didn't fix this. After putting the distinction in the existing read, both estimates stayed tentative, only the refund got money back and neither person's pleasure transferred. The read recognized paint bought with the difference. Its reply simply repeated enjoying the accounts, a weak response to an ending. Several openings still sounded alike.
+
 **Implemented pilot.** A later train means an extra hour of sleep. It also ends the early
 platform breakfasts Aiko said she looked forward to hearing about. Asked what
 she thinks of the new timetable, she might be pleased for you and miss those

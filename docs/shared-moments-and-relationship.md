@@ -74,6 +74,12 @@ can ease her worry without guaranteeing the next one.
 This is a narrow English follow-up reader. Pronouns alone don't trigger
 cross-chat retrieval. It writes no mood, grievance or permanent resolution.
 
+When asked about a changed routine, the opinion reader can also use a
+reported change to a lease, contract or membership. It keeps past pleasure
+with the speaker who expressed it. Estimated savings, a lower cost and a
+refund have different implications. An activity ending alone establishes
+neither free time nor a purchase.
+
 ## Familiarity in conversation
 
 A large topic cluster lets Aiko skip the introduction. Specific nicknames,

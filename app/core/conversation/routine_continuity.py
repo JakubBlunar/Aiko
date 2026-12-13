@@ -40,7 +40,7 @@ _CHANGE_VIEW = re.compile(
     r"(?:^|(?<=[.!])\s+)(?:what do you (?:think|make) (?:of|about)|how do you feel about) "
     r"(?:the|my|our) (?:new|changed|later|earlier) (?P<subject>[\w -]{1,60})\?\s*$", re.I)
 _ARRANGEMENT = re.compile(r"\b(?:timetable|schedule|rota|shift|hour|commute|route|routine|"
-                          r"arrangement|job|move)s?\b", re.I)
+                          r"arrangement|job|move|lease|contract|membership)s?\b", re.I)
 _RITUAL_STATUS = re.compile(
     r"\b(?:(?:might|may|could|will) (?:not )?)?(?:no more|no longer|end(?:s|ed)?|stopped|"
     r"still|moves? to|moved to|continues?|anymore)\b", re.I)
@@ -53,7 +53,10 @@ RITUAL_VIEW_GUIDANCE = (
     "them. Consider the fate of the activity mentioned in their update. If you enjoyed "
     "hearing their accounts, decide whether you want to mention that. An activity that "
     "moved can still be enjoyed. Keep a definite change settled and a possible one open. "
-    "Keep the gain at the scope they gave it. Whether another activity fits and whether "
+    "Keep the gain at the scope they gave it. An estimate is a possibility. A lower "
+    "cost differs from an actual payment back. Count spending only if reported. "
+    "An activity ending tells you nothing about available time. "
+    "Whether another activity fits and whether "
     "they plan to do it are separate facts the speaker can supply. "
     "Each dated remark belongs to its speaker. Let them tell "
     "you how they feel about the change. Speak briefly in your own voice."

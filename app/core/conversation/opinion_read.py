@@ -834,6 +834,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         latest = (f"Their update: {json.dumps(update)}\n"
                   f"What they say about the activity: {json.dumps(status_clauses)}\n"
                   "What do you think of that change?")
+        if re.search(r"\b(?:cost|saving|save|estimate|quote|refund|price|cheaper|rent|"
+                     r"paid|euros?|dollars?|pounds?)\b", update, re.I):
+            latest += ("\nDistinguish a possible price, a reduced cost and money received. "
+                       "Which did they report? Respond to just that financial detail or "
+                       "the ritual itself. Leave out schedules, plans, imagined uses for "
+                       "purchases and what they might do with the difference.")
+            if re.search(r"\b(?:estimate[d]?|quote[d]?|might|could|projected)\b", update, re.I):
+                latest += ("\nIf mentioning a projected benefit, explicitly name it as "
+                           "an estimate or possibility in your reply. React to the prospect "
+                           "alone without assuming spare money.")
         if re.search(r"\b(?:have|has) (?:enough |no )?time to\b", update, re.I):
             latest += ("\nWhat would still be true if they never took up the alternative? "
                        "React to that. If you choose to discuss an option they haven't taken "

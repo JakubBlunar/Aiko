@@ -64,6 +64,19 @@ def test_invited_change_keeps_each_ritual_with_its_speaker(tmp_path):
         assert not view("What time is the new train?").guidance
 
 
+def test_cost_change_leaves_spending_and_free_time_open(tmp_path):
+    from scripts.ritual_cost_cases import CASES
+
+    db = ChatDatabase(tmp_path / "cost.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for case, history, text, _ in CASES:
+            seed_rows(db, case, history)
+            result = check_routine(text, "", db, case, case + ":now", None)
+            assert "actual payment" in result.guidance and not result.reply
+            assert history[0][-1] in result.guidance
+            assert f'"speaker": "{history[0][1]}"' in result.guidance
+
+
 def test_ritual_quote_keeps_the_word_that_makes_an_ending_uncertain():
     from app.core.conversation.routine_continuity import cites_ritual_status
 
