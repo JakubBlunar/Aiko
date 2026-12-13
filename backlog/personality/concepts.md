@@ -3246,6 +3246,17 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**13 December, second overnight replay.** Three new method contrasts in
+`self_pattern_replay --methods --worker` at 71 and 193. Both paired
+sample-making histories proposed a shared approach and chose a paint
+swatch, as did their children. Replacing the second choice with a
+required sample and contrary preference suppressed both proposals.
+One of two bottom-up reading pairs yielded a parent. It left out the
+menu-specific reason but the later explanation invented a design
+purpose. A sample answer also switched to “you”. No demonstrated
+benefit over the children and no wider surfacing. Keep the explanation
+and speaker checks open.
+
 **Implemented pilot, 12 December 2026.** Aiko prefers the bustling market to the empty square and the quiet
 kitchen to the crowded ballroom. In both she singled out a little sign someone
 had just been there. Could she discover that she likes evidence of a life

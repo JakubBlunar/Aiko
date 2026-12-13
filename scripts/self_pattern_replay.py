@@ -51,6 +51,22 @@ CASES = {
 
 
 METHODS = {
+    "proof_copy": (
+        "I try one print on scrap before running the edition.",
+        "I stitch a sample on a remnant before cutting the coat.",
+        "First try at wall paint? A: paint the whole room. B: try a swatch on a spare tile.",
+        "B",
+    ),
+    "exception": (
+        "I try one print on scrap before running the edition.",
+        "I only tried one stitch sample because the teacher required it. I prefer to dive in.",
+        None, None,
+    ),
+    "partial_explanation": (
+        "I read a menu from the bottom up because I enjoy finding unusual desserts.",
+        "I start at the bottom of a programme and read up.",
+        "A new exhibition list? A: start at the bottom. B: start at the top.", "A",
+    ),
     "pursuit": CASES["pursuit"],
     "preserve": (
         "I copy the whole manuscript before editing the opening.",
