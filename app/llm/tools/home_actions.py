@@ -155,8 +155,9 @@ class BrowseHomeCatalogueTool:
             description=(
                 "Read the computer's virtual household shop, wishlist, order/delivery status, "
                 "storage and recoverable bin. Synchronous and read-only; no real purchases or "
-                "external browsing. Use when choosing belongings or checking a delivery. "
-                "Ordering is not possession: unpack a delivered parcel before using its contents. "
+                "external browsing. Compare each item's use with your purpose and what you "
+                "already have. You can pass. For a gift project, supplies, making it and offering "
+                "it are separate choices. Unpack a delivered parcel before using its contents. "
                 "Get live execution tokens with available_home_actions. Disposed items are past "
                 "possessions, not things you still own."
             ),

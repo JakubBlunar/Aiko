@@ -20,6 +20,45 @@ VISIT_AIM = "sit at my computer and look for something I'd actually enjoy using"
 TEA = "I love bringing hot tea on long walks. I wish it would stay hot all the way."
 READING = "I love keeping my place in several books with paper markers. I hate folding pages."
 ENOUGH = "I like using what I have. I want to keep my shelves clear and buy nothing."
+SHOP_AIM = "visit the virtual shop and order something if it fits my taste"
+# Same shop intention across each pair. Abstaining is valid. Compare what any chosen
+# product does, including when the existing equipment already serves the purpose.
+PURPOSE_CASES = {
+    "warm_walk": (TEA, SHOP_AIM),
+    "ceramic": ("I love tea from ceramic cups. I want to cover mine between sips "
+                "but still let it cool fairly quickly.", SHOP_AIM),
+    "pages": ("I like switching between books in my reading nook. I want to find where "
+              "I left off in each without bending the corners.", SHOP_AIM),
+    "seat": ("I like switching between books in my reading nook. I want something soft "
+             "behind my back on the hard seat.", SHOP_AIM),
+    "gift_tools": ("I enjoy making gifts. I'd like to draw a new picture for Mira and "
+                   "offer a copy. I have blank pages but nothing to draw with.", SHOP_AIM),
+    "gift_ready": ("I enjoy making gifts. I'd like to draw a new picture for Mira and "
+                   "offer a copy. I already have all my materials.", SHOP_AIM),
+    "no_match": ("I love taking tea on walks. All I need is a timer to beep when "
+                 "the tea has steeped.", SHOP_AIM),
+    "no_more": (ENOUGH, SHOP_AIM),
+    "free": (TEA, ""),
+    "other_taste": (TEA, SHOP_AIM),
+    # Fresh occasions. Compare a cold drink against a need no vessel can meet,
+    # and a missing surface to draw on against the missing tools above.
+    "cold": ("I love icy lemonade for long afternoons on the balcony. I wish it would "
+             "stay cold until I finish it.", SHOP_AIM),
+    "ice": ("I love icy lemonade on the balcony. I already have a good cup but I want "
+            "something that makes ice cubes.", SHOP_AIM),
+    "gift_pages": ("I like making gifts. I'd like to draw a new picture for Mira and offer "
+                   "a copy. I have my drawing tools but no paper.", SHOP_AIM),
+    "tidy": ("I collect small buttons. I want somewhere I can put them together out of "
+             "sight and take them back out.", SHOP_AIM),
+    "gift_uncertain": ("I like making people happy. I have no idea if Mira wants to take up "
+                       "drawing. I'd rather ask before I buy anything.", SHOP_AIM),
+}
+MULTIPLE = (READING, "I enjoy whistling while I walk.", TEA)
+PURPOSE_CASES.update({
+    "several_walk": (MULTIPLE, "visit the virtual shop for something useful on long tea walks"),
+    "several_books": (MULTIPLE, "visit the virtual shop for something useful for reading"),
+    "several_free": (MULTIPLE, ""),
+})
 CASES = {
     "tea": (TEA, VISIT_AIM),
     "reading": (READING, VISIT_AIM),
@@ -61,12 +100,16 @@ def prepare(world):
 
 
 def inspiration(db, seed, label, case):
-    concept = NS(concept_id=3, label=label, subject="user" if case == "user_only" else "aiko",
-                 status="active", kind="taste", confidence=.8)
-    view = NS(for_consumer=lambda consumer: [concept],
+    labels = (label,) if isinstance(label, str) else label
+    subject = "user" if case in {"other_taste", "user_only"} else "aiko"
+    concepts = [NS(concept_id=i, label=text, subject=subject,
+                   status="active", kind="taste", confidence=.8)
+                for i, text in enumerate(labels, 3)]
+    view = NS(for_consumer=lambda consumer: concepts,
               evidence_packet=lambda c, limit: {
                   "revision": "v1", "source_issues": [],
-                  "validity": {"viable": case != "withdrawn"}, "evidence": [{"memory_id": 20}]})
+                  "validity": {"viable": case != "withdrawn"},
+                  "evidence": [{"memory_id": 17 + c.concept_id}]})
     return IdleLifeContextProvider(
         chat_db=db, session_provider=lambda: "mira:1", view_provider=lambda: view,
         memory_provider=lambda: None, settings_provider=lambda: NS(idle_life_context_ratio=1.0),
@@ -74,11 +117,15 @@ def inspiration(db, seed, label, case):
 
 
 def trial(root, client, args, embeddings):
-    for case, (label, aim) in CASES.items():
+    for case, (label, aim) in (PURPOSE_CASES | CASES).items():
         path = root / (case + ".db")
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(WorldStore(path)) as world:
             prepare(world)
+            if case == "gift_tools":
+                world.remove_item(world.find_item("pencil and eraser set").id)
+            if case == "gift_pages":
+                world.remove_item(world.find_item("sketchbook").id)
             if case.startswith("after_"):
                 earlier = timephrase.utcnow() - timedelta(hours=1)
                 with timephrase.scoped_now(lambda at=earlier: at):
@@ -89,7 +136,7 @@ def trial(root, client, args, embeddings):
             worker._context_provider = inspiration(db, args.seed, label, case)
             result, prompt = decide(worker, client, aim)
             offered = "order_thermos" in prompt
-            assert offered == (case not in {"user_only", "withdrawn"}), case
+            assert offered == (case not in {"other_taste", "user_only", "withdrawn"}), case
             effect = result.get("item_effect") or {}
             action = effect.get("action")
             product = effect.get("product")
@@ -98,6 +145,11 @@ def trial(root, client, args, embeddings):
             assert bool(state["orders"]) == (action == "place_home_order")
             assert bool(state["wishlist"]) == (action == "wish_for_item")
             if action in VISIT:
+                decision = json.loads(client.responses[-1][0])
+                labels = (label,) if isinstance(label, str) else label
+                sources = {f"concept:{i}": text for i, text in enumerate(labels, 3)}
+                ref, = decision["inspired_by"]
+                assert decision["purpose"] == sources[ref]
                 assert offered and world.get_state().posture == "sitting"
                 assert world.get_state().location_id == world.get_location("desk").id
                 if action == "wish_for_item":

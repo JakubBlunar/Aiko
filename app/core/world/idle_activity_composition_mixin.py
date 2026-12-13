@@ -443,7 +443,7 @@ class ActivityCompositionMixin:
             + (" For any action using existing work (printing, signing or offering a copy), "
                'return only {"activity":"<exact choice>"} and any optional next_interest. '
                "The saved work supplies all the data. Never redraw it." if can_sketch else "")
-            + ("\n" + intent_line + inspiration + idle_shop.prompt(shop, refs) if shop else "")
+            + idle_shop.prompt(shop, refs, intent_line + inspiration)
         )
         structured = {}
         if ((can_write or can_sketch or shop) and loc_by_slug
@@ -465,7 +465,7 @@ class ActivityCompositionMixin:
                 ],
                 model=self._model,
                 options={"temperature": 0.9, "num_predict": (
-                    _drawing_budget(model_menu) if can_sketch else 600 if can_write else 160
+                    _drawing_budget(model_menu) if can_sketch else 600 if can_write or shop else 160
                 )},
                 format_json=True,
                 surface="away_activity_plan",
@@ -502,9 +502,14 @@ class ActivityCompositionMixin:
             if choice == "home_shop":
                 selection = blob.get("selection")
                 basis = blob.get("inspired_by")
-                if not (isinstance(basis, list) and len(basis) == 1 and basis[0] in refs):
+                if not (isinstance(basis, list) and len(basis) == 1
+                        and isinstance(basis[0], str) and basis[0] in refs):
                     return self._reject_plan("missing_shop_preference")
                 action = shop.get(selection) if isinstance(selection, str) else None
+                if action and selection != "browse" and (
+                    blob.get("purpose") != refs[basis[0]] or blob.get("fit") != "useful"
+                ):
+                    return self._reject_plan("missing_shop_use")
             else:
                 selector = choice or token
                 offered = menu if choice else home_actions

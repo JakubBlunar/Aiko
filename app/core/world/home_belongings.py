@@ -19,6 +19,33 @@ PRODUCTS = {
     "bookmarks": ("paper bookmark set", "other", "bookshelf"),
     "storage_tin": ("plain lidded tin", "container", "bookshelf"),
 }
+_USES = {
+    "sketchbook": "blank pages for drawing with pencils",
+    "pencils": "draw and revise on sketchbook pages",
+    "cushion": "soft support while resting or sitting",
+    "frame": "picture decoration only",
+    "plant_pot": "decorative pot only, no plant",
+    "bookmarks": "mark places in books without folding pages",
+    "storage_tin": "open, close and store small belongings",
+}
+
+
+def product_use(key: str) -> str:
+    """Describe the same capabilities the parcel supplies, independent of anyone's taste."""
+    name, kind, _ = PRODUCTS[key]
+    if kind == "vessel":
+        vessel = new_vessel(name)
+        features = ["holds drinks"]
+        if vessel["has_lid"]:
+            features.append("closable lid")
+        if vessel["insulated"]:
+            features.append("insulation keeps drinks hot or cold longer")
+        else:
+            features.append("uninsulated, cools faster")
+        return ", ".join(features)
+    return _USES[key]
+
+
 LIFECYCLE_ACTIONS = frozenset({
     "browse_home_shop", "place_home_order", "wish_for_item", "cancel_home_order", "unpack_parcel",
     "store_item", "retrieve_item", "discard_item", "restore_item", "keep_item",
@@ -184,6 +211,8 @@ def apply_lifecycle_action(action: HomeAction, items, now: datetime):
                                          "acquired_at": stamp}}
             if kind == "vessel":
                 new_state["home_vessel"] = new_vessel(name)
+            if order["product"] == "cushion":
+                new_state["soft_furnishing"] = True
             if order["product"] == "sketchbook":
                 new_state["home_sketchbook"] = {"schema": 1, "pages": []}
             if order["product"] == "pencils":

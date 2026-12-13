@@ -66,6 +66,8 @@ class IdleLifeContext:
     reason: str = "free_choice"
     omitted: int = 0
     token_cap: int = 0
+    # Only admitted labels. Keep them out of source metadata and the activity trace.
+    concept_labels: tuple[tuple[str, str], ...] = ()
 
     def offer_rim(self, store, now):
         """Only for a sampled model menu that actually offers a new drawing."""
@@ -166,6 +168,7 @@ class IdleLifeContextProvider:
 
         view = self._view()
         concept_labels = []
+        admitted_labels = []
         if view is not None:
             for concept in view.for_consumer(consumer)[:3]:
                 if concept.subject != "aiko" or concept.status != "active":
@@ -178,12 +181,16 @@ class IdleLifeContextProvider:
                     omitted += 1
                     continue
                 label = str(concept.label)[:420]
-                add(f"concept:{concept.concept_id}",
+                ref = f"concept:{concept.concept_id}"
+                if add(
+                    ref,
                     f"Aiko interpretation ({concept.kind}, confidence {concept.confidence:.2f}; "
                     f"basis may be incomplete): {label}", type="concept", id=concept.concept_id,
                     subject="aiko", kind=concept.kind, revision=packet.get("revision"),
                     basis_memory_ids=[e["memory_id"] for e in packet.get("evidence", [])],
-                    uncertainty=packet.get("uncertainty", ""))
+                    uncertainty=packet.get("uncertainty", ""),
+                ):
+                    admitted_labels.append((ref, label))
                 concept_labels.append(label)
         relevant_words |= words(" ".join(concept_labels))
         memories = self._memories()
@@ -307,7 +314,7 @@ class IdleLifeContextProvider:
         ) if key in dict(biases))
         return IdleLifeContext(text, tuple(sources), biases, intentions, True,
                                "no_relevant_sources" if not text else "optional_inspiration",
-                               omitted, cap)
+                               omitted, cap, tuple(admitted_labels))
 
 
 def context_from(provider, consumer, **kwargs):

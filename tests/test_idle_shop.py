@@ -9,9 +9,13 @@ import pytest
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world import idle_shop
+from app.core.world.home_belongings import PRODUCTS
+from app.core.world.home_drinks import new_vessel, temperature
+from app.core.world.shared_table import gifts
 from app.core.world.world_store import WorldStore
+from app.llm.tools.home_actions import BrowseHomeCatalogueTool
 from scripts.creative_continuity_replay import execute
-from scripts.idle_shop_replay import TEA, composer, inspiration, prepare
+from scripts.idle_shop_replay import MULTIPLE, TEA, composer, inspiration, prepare
 
 
 NOW = datetime(2026, 12, 14, 11, tzinfo=timezone.utc)
@@ -43,23 +47,24 @@ def perform(world, name, at, **filters):
     return world.perform_home_action(row["token"], autonomous=True, now=at)
 
 
-def choose(home, decision, case="tea"):
+def choose(home, decision, case="tea", *, labels=TEA, structured=True):
     world, db = home
-    model = Mock(supports_open_object_schema=True)
+    model = Mock(supports_open_object_schema=structured)
     model.chat_json.return_value = json.dumps(decision), {}
     worker, snap = composer(db, world, model, "fixture", 7)
     if case != "none":
-        worker._context_provider = inspiration(db, 7, TEA, case)
+        worker._context_provider = inspiration(db, 7, labels, case)
     assert not ({"home_" + a for a in idle_shop.VISIT | {"cancel_home_order"}}
                 & set(snap.candidates))
     plan = worker._compose_plan_llm("Mira", snap.locations, snap.items,
                                     context=worker._activity_context(snap))
     call = model.chat_json.call_args
-    return worker, plan, call.args[0][-1]["content"], call.kwargs["json_schema"]
+    return worker, plan, call.args[0][-1]["content"], call.kwargs.get("json_schema")
 
 
 def visit(selection="order_thermos"):
-    return {"activity": "home_shop", "selection": selection, "inspired_by": ["concept:3"]}
+    return {"activity": "home_shop", "selection": selection, "inspired_by": ["concept:3"],
+            "purpose": TEA, "fit": "just_looking" if selection == "browse" else "useful"}
 
 
 @pytest.mark.parametrize("selection", ["browse", "wish_thermos", "order_thermos"])
@@ -68,9 +73,12 @@ def test_choice_grounded_seated_and_optional(home, selection):
     worker, plan, prompt, schema = choose(home, visit(selection))
     assert "order_thermos" in prompt and "order_bookmarks" in prompt
     assert "order_pencils" not in prompt and "order_sketchbook" not in prompt
-    branch = next(b for b in schema["anyOf"] if "selection" in b["properties"])
+    branches = [b for b in schema["anyOf"] if "selection" in b["properties"]]
+    branch = next(b for b in branches if b["properties"]["fit"]["enum"] == ["useful"])
     assert set(branch["properties"]["selection"]["enum"]) == set(shop(world))
-    assert branch["properties"]["inspired_by"]["items"]["enum"] == ["concept:3"]
+    negative = next(b for b in branches if b is not branch)
+    assert negative["properties"]["selection"]["enum"] == ["browse"]
+    assert branch["properties"]["inspired_by"]["items"]["const"] == "concept:3"
     expected = shop(world)[selection]
     assert plan.home_action_token == expected["token"]
     count = len(world.list_items())
@@ -101,7 +109,7 @@ def test_cannot_smuggle_an_order_or_invent_its_basis(home):
     for decision in ({"home_action_token": token}, visit("order_sketchbook"),
                      visit("order_piano"), {**visit(), "home_action_token": token},
                      *({**visit(), "inspired_by": refs}
-                       for refs in (None, [], ["concept:4"], ["concept:3", "concept:4"]))):
+                       for refs in (None, [], [{}], ["concept:4"], ["concept:3", "concept:4"]))):
         assert choose(home, decision)[1] is None
     assert not world.home_household_snapshot()["orders"]
 
@@ -173,6 +181,92 @@ def test_full_desk_can_still_browse_but_cannot_order(home):
     assert "browse" in choices and "wish_bookmarks" in choices
     assert not any(key.startswith("order_") for key in choices)
     assert choose(home, visit())[1] is None
+
+
+def test_shop_use_must_match_the_selected_interest_even_without_constrained_decoding(home):
+    world, _ = home
+    _, plan, _, schema = choose(home, visit())
+    assert plan.home_action_token == shop(world)["order_thermos"]["token"]
+    branch = next(b["properties"] for b in schema["anyOf"] if "purpose" in b["properties"])
+    assert branch["purpose"] == {"const": TEA}
+    for purpose in ("", "invented purpose", None, ["tea"]):
+        for choice in ("order_thermos", "wish_thermos"):
+            assert choose(home, {**visit(choice), "purpose": purpose})[1] is None
+    for fit in ("enough", "just_looking", "no_match", None, "maybe"):
+        assert choose(home, {**visit(), "fit": fit}, structured=False)[1] is None
+    assert choose(home, {**visit("browse"), "purpose": None})[1] is not None
+    assert not world.home_household_snapshot()["orders"]
+    assert not world.home_household_snapshot()["wishlist"]
+
+
+@pytest.mark.parametrize("structured", [True, False])
+def test_several_sources_cannot_swap_purposes_or_add_a_motive_to_a_receipt(home, structured):
+    world, db = home
+    context = inspiration(db, 7, MULTIPLE, "many")()
+    assert TEA not in json.dumps(context.trace())
+    assert choose(home, visit(), labels=MULTIPLE, structured=structured)[1] is None
+    valid = {**visit(), "inspired_by": ["concept:5"]}
+    worker, plan, _, schema = choose(home, valid, labels=MULTIPLE, structured=structured)
+    if structured:
+        pairs = {p["inspired_by"]["items"]["const"]: p["purpose"]["const"]
+                 for branch in schema["anyOf"] if "purpose" in (p := branch["properties"])}
+        assert pairs == idle_shop.preference_refs(context)
+    else:
+        assert schema is None
+    receipt = execute(worker, plan)
+    assert receipt["product"] == "thermos"
+    assert TEA not in json.dumps([receipt, world.home_household_snapshot()])
+
+
+def buy_and_unpack(world, product):
+    row = shop(world)["order_" + product]
+    world.perform_home_action(row["token"], autonomous=True)
+    later = NOW + timedelta(minutes=31)
+    receipt = perform(world, "unpack_parcel", later)
+    return world.get_item(receipt["created_item_ids"][0]), later
+
+
+def test_catalogue_use_matches_idle_menu_and_real_temperature_difference(home):
+    world, _ = home
+    tool = BrowseHomeCatalogueTool(Mock(_world_store=world))
+    entries = json.loads(tool.run({}))["catalogue"]
+    uses = {row["id"]: row["use"] for row in entries}
+    assert set(uses) == set(PRODUCTS) and all(uses.values())
+    _, _, prompt, _ = choose(home, visit("browse"))
+    assert uses["thermos"] in prompt and uses["lidded_mug"] in prompt
+    assert "insulation" in uses["thermos"] and "uninsulated" in uses["lidded_mug"]
+    assert uses["pencils"] not in prompt
+
+    def after_walk(product, initial):
+        vessel = new_vessel(PRODUCTS[product][0])
+        assert vessel["has_lid"]
+        vessel.update(lid_closed=True, drink={"thermal_at": NOW.isoformat(), "thermal_c": initial})
+        return temperature(vessel, NOW + timedelta(minutes=45))
+
+    assert after_walk("thermos", 75) > after_walk("lidded_mug", 75)
+    assert after_walk("thermos", 5) < after_walk("lidded_mug", 5)
+
+
+def test_purchased_cushion_can_actually_be_used(home):
+    world, _ = home
+    cushion, later = buy_and_unpack(world, "cushion")
+    assert "last_used_at" not in cushion.state
+    perform(world, "rest_with_item", later, item_id=cushion.id)
+    assert world.get_item(cushion.id).state["last_used_at"] == later.isoformat()
+
+
+def test_art_supplies_can_enable_a_gift_but_are_not_a_handoff(home):
+    world, _ = home
+    world.remove_item(world.find_item("pencil and eraser set").id)
+    assert not any(a["action"] == "new_sketch" for a in actions(world))
+    _, later = buy_and_unpack(world, "pencils")
+    assert not any(a["action"] == "offer_gift" for a in actions(world, later))
+    sketch = next(a for a in actions(world, later) if a["action"] == "new_sketch")
+    drawing = {"title": "Reeds", "strokes": [{"points": [[4, 9], [32, 11]]}]}
+    world.perform_home_action(sketch["token"], now=later, autonomous=True, drawing=drawing)
+    assert not gifts(world._get_conn())
+    offer = perform(world, "offer_gift", later)["gift"]
+    assert offer["status"] == "offered" and offer["title"] == "Reeds"
 
 
 def test_no_computer_and_no_random_cancellation(home):

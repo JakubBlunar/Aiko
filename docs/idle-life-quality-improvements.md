@@ -190,13 +190,22 @@ General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
 When the sampled context contains an active, supported taste, pursuit,
 aspiration or value of Aiko's own, the planner can offer one optional
 `home_shop` choice at her computer. She sees available products together
-and can ignore them. A visit selects one offered reference in `inspired_by`
-and one live option to browse, wish or order. The reference identifies the
-source she selected. The model judges whether the product actually fits.
-No extra model call, scheduled purchase or automatic conversion of wishes
-is involved. The weighted fallback cannot shop, cancel orders or discard
-shop purchases. It can still unpack a delivered parcel. [Household limits](aiko-room.md#virtual-shopping-storage-and-the-bin)
-apply again when the action runs.
+and can ignore them. A visit selects one offered reference in `inspired_by`.
+Before wishing or ordering, the model repeats the selected concept label
+in `purpose`, then assesses `fit` and chooses from live options. The schema
+pairs each reference with its admitted text (up to 420 characters). Only
+a `useful` assessment allows a wish or order. She can still just browse.
+The parser checks both conditions even for unconstrained responses.
+This keeps the interpretation beside the decision without saving a new
+motive in the journal or ledger.
+
+Aiko considers what would help and whom it would help, including a possible
+gift project. She can use her own materials, browse or move on. She judges
+product fit herself. There is no extra model call, scheduled purchase or
+automatic conversion of wishes. The weighted fallback cannot shop, cancel
+orders or discard shop purchases. It can still unpack a delivered parcel.
+[Household limits](aiko-room.md#virtual-shopping-storage-and-the-bin) apply
+again when the action runs.
 
 The existing away planner can suggest a direction for later with `next_interest`.
 It can change medium, keep going, release an idea or leave the field empty.

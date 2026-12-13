@@ -189,6 +189,53 @@ These cases exercise the decision path with context sampling enabled.
 Observe spontaneous frequency, preference fit and later use over the existing
 14-day window. Do not infer a production purchase rate from seeded interests.
 
+## Choosing a purchase for a purpose, 13 December
+
+`scripts/idle_shop_replay.py` compares fictional tastes in fresh rooms.
+A choice is optional. Score what an item would actually do, distinguish
+a wish from an order, and check the restored room before exercising
+unpacking separately. One local model decision per case, sampled context
+enabled and the same conditional shop intention across the purpose pairs.
+
+On the first ten cases with seeds 607 and 347, the prior planner chose
+a lidded mug once for heat retention and a cushion once for finding a
+page. It ordered for both timer requests and both fully equipped gift
+projects. Product descriptions alone left errors. Asking for an original
+motive also produced invented recipient preferences. The final planner
+keeps the selected interpretation intact beside the product choice.
+Its short descriptions use actual product properties. There is no
+mapping between concepts and particular products.
+
+The final comparison used the installed `baytout3/qwen3.5-uncensored:9b`
+with seeds 607, 347 and 829. In the 45 single-interest decisions:
+
+- All nine drink choices distinguished retaining heat, cooling sooner
+  in ceramic and keeping a cold drink cool. All six missing-material
+  cases chose the missing pencils or sketchbook. For reading comfort,
+  marking pages and keeping small things together, six orders fit the
+  need and three visits ended with browsing.
+- With all materials present, no clear gift preference, enough things,
+  a timer request or a need to make ice, 14/15 browsed. Seed 829 saved
+  a thermos wish for ice making. It could slow warming but cannot make
+  ice. No orders in these 15. The six free or user-only controls prepared
+  drinks without shopping.
+
+Nine further decisions offered three interests together. The three
+tea-walk intentions led to thermoses. The reading intentions led to
+bookmarks once and to thermoses twice. In the latter two cases the selected
+source was the separate tea preference. With no intention all three made
+tea. Moving the intention nearer the decision or selecting by label before
+ID did not improve alignment, so neither variant was retained. Aiko can
+still pursue a different valid interest. Watch whether recency or menu
+position dominates that choice over ordinary use.
+
+Across all 54 final decisions, 27 orders, one wish, 17 browse-only
+visits and nine other activities completed. The separate unpack check
+verified product identity for each order. Tests also exercised turning
+purchased supplies into a sketch and then offering a copy. No new
+automatic gift, recipient preference, real purchase or scheduled activity
+follows from shopping. Ordinary use and purchase frequency remain open.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

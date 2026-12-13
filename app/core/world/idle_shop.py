@@ -2,7 +2,7 @@
 from datetime import timedelta
 import json
 
-from app.core.world.home_belongings import PRODUCTS, pending_orders
+from app.core.world.home_belongings import PRODUCTS, pending_orders, product_use
 from app.core.world.home_drinks import parse_at
 
 VISIT = frozenset({"browse_home_shop", "wish_for_item", "place_home_order"})
@@ -14,11 +14,12 @@ VISIT_GAP = timedelta(days=1)
 def preference_refs(context):
     """Only sources actually admitted by the idle context provider."""
     if not context.sampled or not context.text:
-        return []
-    return [s["ref"] for s in context.sources
+        return {}
+    labels = dict(context.concept_labels)
+    return {s["ref"]: labels[s["ref"]] for s in context.sources
             if s.get("type") == "concept" and s.get("subject") == "aiko"
             and s.get("kind") in {"taste", "pursuit", "aspiration", "value"}
-            and s.get("basis_memory_ids") and s.get("ref")]
+            and s.get("basis_memory_ids") and labels.get(s.get("ref"))}
 
 
 def _inventory(conn):
@@ -86,21 +87,26 @@ def options(actions):
     return rows if "browse" in rows and len(rows) > 1 else {}
 
 
-def prompt(rows, refs):
+def prompt(rows, refs, interests):
     if not rows:
         return ""
     products = {a["parameters"]["product"] for a in rows.values()
                 if a["action"] != "browse_home_shop"}
-    catalogue = {key: product[0] for key, product in PRODUCTS.items() if key in products}
+    catalogue = {key: f"{title} — {product_use(key)}"
+                 for key, (title, _, _) in PRODUCTS.items() if key in products}
     return (
-        "\nVirtual desk shop (data): " + json.dumps(catalogue) + ". "
-        "For a visit choose home_shop. Start with your own preference from "
-        + json.dumps(refs) + ". Would any item actually help with something you like doing? "
-        "Compare what each item actually does with what matters to you. "
-        "Sharing a topic or being nice to have isn't a use. "
-        "A visit alone is enough. If you like what you have, want less or see no good fit, "
-        "select browse without saving a wish or ordering. You can always do something else. "
-        "Only for a positive match, wish_ saves an idea or order_ gets it for later unpacking. "
+        "\nVirtual desk shop (data): " + json.dumps(catalogue, ensure_ascii=False) + ". "
+        + interests + "\nFor a visit choose home_shop. Start with your own interest from "
+        + json.dumps(list(refs)) + ". Copy the chosen interpretation exactly into purpose. "
+        "What would you actually like to do, and for whom? Pick by what makes that possible, "
+        "not just a shared topic. A gift idea can guide choosing supplies to make it. "
+        "Don't invent a recipient's wishes. Buying materials doesn't make or give a gift. "
+        "If you already have enough, want less, or nothing supplies the missing feature, "
+        "select browse without saving or buying. You can always do something else. "
+        "Check fit for that exact purpose before choosing: enough, no_match or just_looking "
+        "means browse. Only useful means a feature here supplies something missing. "
+        "A wish saves an idea. An order needs later unpacking. "
         'For a visit return only {"activity":"home_shop","inspired_by":["<one ref>"],'
+        '"purpose":"<exact source label>","fit":"<enough|no_match|just_looking|useful>",'
         '"selection":"<browse or an offered wish_ or order_ key>"}.\n"'
     )

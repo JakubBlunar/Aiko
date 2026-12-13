@@ -6,7 +6,7 @@ import json
 
 from app.core.infra import timephrase
 from app.core.world.home_belongings import (
-    PRODUCTS, active_item, occupies_space, organizer, parse_at, protected_item,
+    PRODUCTS, active_item, occupies_space, organizer, parse_at, product_use, protected_item,
 )
 
 LIFECYCLE_SEED_KEY = "home_actions.lifecycle_seed.v1"
@@ -85,8 +85,9 @@ class HomeLifecycleMixin:
                     "protected": protected_item(item),
                 })
         return {
-            "enabled": True, "catalogue": [{"id": key, "name": value[0], "kind": value[1]}
-                                            for key, value in PRODUCTS.items()],
+            "enabled": True,
+            "catalogue": [{"id": key, "name": value[0], "kind": value[1], "use": product_use(key)}
+                          for key, value in PRODUCTS.items()],
             "orders": state["orders"], "wishlist": state["wishlist"],
             "stored": hidden["stored"], "bin": hidden["discarded"],
             "disposals": state["disposals"], "capacity": state["capacity"],

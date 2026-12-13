@@ -327,7 +327,13 @@ provides execution tokens. Ordering requires the computer in the home scene.
 It is entirely simulated and makes no external purchases or payment requests.
 
 The catalogue offers lidded/insulated vessels, sketchbook/materials, and a few
-modest decorations. Aiko can sit at the computer and browse without saving
+modest decorations. The chat catalogue and idle planner share short descriptions
+of what each product does. Vessel descriptions use the same lid and insulation
+properties as unpacking. A purchased cushion can be used for resting. Supplies
+can help with a gift project. Drawing, offering a copy and accepting it remain
+separate actions. Ordering a shop item never transfers it to another person.
+
+Aiko can sit at the computer and browse without saving
 anything, add a wish or order one item. The ordinary limit is one order per
 24 elapsed hours, with at most two outstanding. An order can be cancelled
 before its five-minute dispatch point. Delivery takes thirty minutes from
