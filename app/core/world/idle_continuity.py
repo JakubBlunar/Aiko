@@ -1,10 +1,56 @@
 """Short-lived, optional directions carried by the existing away journal."""
 from datetime import timedelta
 import json
+import re
 
 from app.core.infra import timephrase
 from app.core.world.home_sketches import sketchbook_state
 from app.core.world.pursuit_activities import ACTIVITY_BY_KEY
+
+
+def completed(journal, store, now):
+    """Last six completed steps. Idle receipts are already covered by the journal."""
+    recent = []
+    for row in journal:
+        if row.get("interrupted"):
+            continue
+        stamp = timephrase.parse_iso(row.get("at"))
+        if not stamp or not timedelta() <= now - stamp <= timedelta(hours=24):
+            continue
+        keys = row.get("keys")
+        if not isinstance(keys, list) or not keys:
+            keys = [row.get("key") or row.get("activity")]
+        for key in keys:
+            if isinstance(key, str) and re.fullmatch(r"[a-z][a-z_]{0,47}", key):
+                recent.append((stamp, key, "idle"))
+    receipts = getattr(store, "home_action_receipts", None)
+    if callable(receipts):
+        for row in receipts():
+            if row.get("actor") != "aiko" or row.get("via") != "chat":
+                continue
+            stamp = timephrase.parse_iso(row.get("at"))
+            action = row.get("action")
+            if (stamp and timedelta() <= now - stamp <= timedelta(hours=24)
+                    and isinstance(action, str) and re.fullmatch(r"[a-z][a-z_]{0,47}", action)):
+                recent.append((stamp, "home_" + action, "chat"))
+    return sorted(recent, key=lambda step: step[0])[-6:]
+
+
+def recent_context(steps, now):
+    if not steps:
+        return ""
+    descriptions = {"outing": "imagining an outing", "doodle": "thinking of a drawing",
+                    "wander": "thinking", "nap": "resting", "read_book": "reading",
+                    "garden": "plant care", "tea": "making tea"}
+    lines = []
+    for stamp, key, source in steps:
+        label = descriptions.get(key, key.removeprefix("home_").replace("_", " "))
+        age = timephrase.humanize_past(stamp.isoformat(), now)
+        lines.append(f"{label} ({source}, {age})")
+    return ("Recently completed, oldest first: " + ", ".join(lines) + ". "
+            "What would feel good now? Notice what you already did, even if another "
+            "version is available. You can continue it, repeat it for a reason of your "
+            "own, switch to something different or just rest. ")
 
 
 def directions(menu, supported, can_write):

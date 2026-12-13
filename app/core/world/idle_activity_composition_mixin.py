@@ -183,12 +183,9 @@ class ActivityCompositionMixin:
         except Exception:
             can_write = False
         journal = load_journal(self._kv_get)
-        recent = [
-            str(e.get("activity") or "")
-            for e in journal[-5:]
-            if e.get("activity")
-        ]
-        recent_line = ", ".join(recent) or "(none yet)"
+        now = _utcnow()
+        recent = idle_continuity.completed(journal, self._world_store, now)
+        recent_line = idle_continuity.recent_context(recent, now)
         period = self._read_period() or "unspecified"
         available = getattr(self._world_store, "available_home_actions", None)
         home = available(now=_utcnow()) if callable(available) else {"actions": []}
@@ -301,7 +298,7 @@ class ActivityCompositionMixin:
             f"Things around: {item_names}. {home_context}"
             f"{intent_line}{hobby_line}{inspiration}"
             f"{future}"
-            f"Recently you did: {recent_line}. Variety or a deliberate return can both fit. "
+            f"{recent_line}"
             "You may also write an original short poem, fictional scene, character sketch "
             "or wordplay, or revise one of your own saved writings below. Choose your own "
             "subject; it need not involve the user. A quiet stretch or rest is also fine. "

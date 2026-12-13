@@ -308,6 +308,8 @@ class HomeActionsMixin(SharedTableMixin):
                     "created_item_ids": created_ids,
                     "drawing_sha256": drawing_hash(parsed_drawing) if parsed_drawing else None,
                 }
+                if from_chat_tool and not autonomous:
+                    receipt.update(actor="aiko", via="chat")
                 save_receipts(conn, RECEIPTS_KEY, receipts + [receipt], at)
                 trace_store = getattr(self, "idle_life_store", None)
                 if trace_store is not None:

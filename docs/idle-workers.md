@@ -39,6 +39,16 @@ earlier days. Ordinary-use behavior still needs observation.
 
 ## Optional inspiration from concepts and conversations
 
+Before a free choice, Aiko can see up to six completed steps from the
+past 24 hours, oldest first. These include the steps of an idle episode
+and confirmed household actions she took through chat. The journal covers
+idle actions once. New chat receipts identify the actor and route. An
+older receipt without that information, another person's action, a plan
+or an interrupted entry contributes nothing. The planner sees short
+activity labels, their age and their source. It can repeat, continue,
+switch or rest. The weighted draw uses the same history with its existing
+soft repetition cost. No extra model call, daily quota or forced switch.
+
 A sampled idle plan with room in the context budget and a new sketch on
 its actual menu can offer a circle based on a recipient's sip from a
 drink prepared for them within the past 24 hours. An untouched offer,

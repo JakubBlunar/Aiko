@@ -964,7 +964,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         from app.core.world.activity_selection import compute_weights
 
         weight_args = dict(
-            recent_keys=self._recent_keys(), period=self._read_period(),
+            recent_keys=self._recent_keys(now), period=self._read_period(),
             valence=self._read_valence(), day_color=self._read_day_color(),
             intent_key=intention.beat_key if intention and not intention.satisfied else "",
             intent_boost=day_intention.INTENT_BOOST, context_weights=dict(context.biases),
@@ -977,23 +977,10 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                         "recent_keys": weight_args["recent_keys"]})
         return candidates[chosen]
 
-    def _recent_keys(self) -> list[str]:
-        """Beat keys from the journal, oldest first, episodes expanded.
-
-        An episode journals one entry for several beats, so H18's
-        anti-repetition has to read the whole chain or a beat inside an
-        episode would look like it never happened.
-        """
-        keys: list[str] = []
-        for entry in load_journal(self._kv_get):
-            chain = entry.get("keys")
-            if isinstance(chain, list) and chain:
-                keys.extend(str(k) for k in chain if k)
-                continue
-            key = entry.get("key")
-            if key:
-                keys.append(str(key))
-        return keys
+    def _recent_keys(self, now=None) -> list[str]:
+        recent = idle_continuity.completed(load_journal(self._kv_get), self._world_store,
+                                           now or _utcnow())
+        return [key for _, key, _ in recent]
 
     # ── K91: episodes ────────────────────────────────────────────────
 

@@ -529,6 +529,20 @@ in ordinary use.
 
 ## IM19. Let an ordinary action leave a creative trace
 
+**13 December, second overnight replay.** The cup trials above used independent rooms.
+In `scripts/idle_recency_replay.py` nine paired choices per seed compare the
+prior history line with completed activities in an otherwise identical
+prompt. Local Qwen 3.5 9B, seeds 71, 193 and fresh 347. After tea from
+chat or idle, all six baseline choices prepared another drink. Two of six
+revised choices did so, three saved a drawing and one attempted an invalid
+drawing. All three intentional repeats made juice. All three saved-sketch
+controls hung a print. The old, interrupted and repeated-rest controls
+checked history membership without prescribing a next choice. Across
+27 revised plans eight were invalid including two of three requested
+revisions. Follow up on misplaced art and copied revision fields. Only
+the revised choice was executed. This measures the planner, not the
+long-run mix of activities or the effect of weighted fallbacks.
+
 **13 December, overnight replay.** **Implemented for the shared cup.** Local baytout3/qwen3.5-uncensored:9b,
 seeds 71 and 193, `scripts/cup_sketch_replay.py`, one idle planner request
 per case, context sampling set to 100%. The original seed 71 trial had no
