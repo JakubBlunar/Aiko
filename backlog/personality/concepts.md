@@ -2694,6 +2694,16 @@ connection between their makers. Keep that distinction open.
 
 ## L85. Loosen an opinion when its supporting example falls apart
 
+**13 December, evidence versus choice.** In the walk replay, free entry
+at one time weakened the explanation about timing. Equal prices removed
+that distinction without proving the cause. The same contrast held for
+poster placement. All 18 evidence replies including the tea and zine
+controls respected the distinction. Eight were checked directly. Both
+buying questions remained advice, although Aiko called the discounted
+option better value without knowing the final prices. Normal turns via
+`cognition_transfer_cases L85` and `reasoning_evidence_replay L85`, local
+Qwen 9B, seeds 83 and 97. Keep implicit reasons and ordinary use open.
+
 **Implemented pilot; ordinary-use check open.** Aiko favors an early start for film night because last month's six
 o'clock screening drew twice the usual crowd. The user mentions it was also
 the only free screening. “Oh, then I've been giving six o'clock a lot of credit

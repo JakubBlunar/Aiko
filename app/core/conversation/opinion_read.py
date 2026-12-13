@@ -71,7 +71,7 @@ from app.core.conversation.clarification_reply import (
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
-    conditional_variation, literal_followup, practical_check_request,
+    comparison_basis, conditional_variation, literal_followup, practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, SHORTCUT_VIEW, cites_ritual_status,
@@ -604,6 +604,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 )
             if len(contract) + len(anchor) + 2 <= len(found):
                 contract += anchor
+    if found and guidance == REVISION_GUIDANCE:
+        prior = next((m["content"] for m in reversed(turns[:-1])
+                      if m["role"] == "user" and isinstance(m["content"], str)), "")
+        if basis := comparison_basis(strip_history_age_prefix(latest).strip(), prior):
+            return basis
     condition = _ONLY_CONDITION.search(latest.partition("?")[0])
     if condition and guidance == REVISION_GUIDANCE:
         prefix = strip_history_age_prefix(latest[:condition.start()]).strip(" ,")
@@ -1322,11 +1327,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         statement, _, request = strip_history_age_prefix(latest).strip().partition(". ")
         report = re.sub(r"^(?:oh|actually)[, ]+", "", statement, flags=re.I)
-        if (re.match(r"(?:do you still|which)\b", request, re.I)
+        if (re.match(r"(?:do you still|which|how (?:good|strong|convincing|reliable) "
+                     r"is (?:that |this |the )?evidence)\b", request, re.I)
                 and isinstance(quote, str) and quote.strip().rstrip(".!").casefold()
                 in statement.casefold()
                 and len(quote.strip()) >= 3 and not re.search(r"[<>\[\]]", report)):
-            if re.fullmatch(r"both [\w -]{1,60} (?:were free|(?:had|got|received|cost) the "
+            if re.fullmatch(r"both [\w -]{1,60} (?:were free|cost nothing|"
+                            r"(?:had|got|received|cost) the "
                             r"same [\w -]{1,40})[.!]?", report, re.I):
                 return ("That was the same for both, so it doesn't explain the difference. "
                         "I'd want another comparison before saying what caused it.")

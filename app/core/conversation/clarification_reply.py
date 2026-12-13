@@ -565,9 +565,13 @@ _CREATIVE_MATERIAL = re.compile(r"\b(?:openings?|lines?|drafts?|titles?|names?|d
 _REVISIT = re.compile(r"\bdo you still (?:think|believe|expect)\b(?!\s+(?:about|of)\b)", re.I)
 _ADDED_DETAIL = re.compile(r"\b(?:forgot to mention|left out one detail)\b", re.I)
 _COMPARATIVE_ASK = re.compile(r"\bwhich\b[^?!.]*\b(?:more|less|better|worse)\b[^?!.]*\?", re.I)
+_EVIDENCE_ASK = re.compile(
+    r"\b(?:how (?:good|strong|convincing|reliable) is (?:that |this |the )?evidence|"
+    r"how (?:much|well) does (?:that|this) (?:tell us|support|show)|"
+    r"does (?:that|this) (?:really )?(?:show|prove|support))\b[^?!.]*\?", re.I)
 _COMPARISON_CONDITION = re.compile(
-    r"^(?:only the|both(?: the)?) ([\w -]{2,45}?) (?:had|got|offered|received) "
-    r"[^.!?]{1,65}[.!]\s+which\b", re.I)
+    r"^(?:only the|both(?: the)?|the) ([\w -]{2,45}?) (?:had|got|offered|received|"
+    r"was|were|cost) [^.!?]{1,65}[.!]\s+", re.I)
 _COMPARISON = re.compile(r"\b(?:more|less|fewer|higher|lower|better|worse|bigger|smaller|"
                          r"faster|slower|cause[ds]?|because)\b", re.I)
 IMPRESSION_GUIDANCE = (
@@ -754,8 +758,13 @@ def choice_guidance(user_text: str, recent_turns=(), *, previous_user: str = "")
     if (single_question and _PERSONAL_PICK.search(user_text)
             and _CREATIVE_MATERIAL.search(user_text)):
         return IMPRESSION_GUIDANCE
-    comparison_ask = _COMPARATIVE_ASK.search(user_text)
+    evidence_ask = _EVIDENCE_ASK.search(user_text)
+    comparison_ask = _COMPARATIVE_ASK.search(user_text) or evidence_ask
     condition = _COMPARISON_CONDITION.match(user_text) if comparison_ask else None
+    if condition and not evidence_ask and (
+        user_text.lower().startswith("the ") or condition.end() != comparison_ask.start()
+    ):
+        condition = None
     recent_turns = tuple(recent_turns) if condition else recent_turns
     subjects = terms(condition[1]) if condition else set()
     anchored = subjects and any(subjects <= terms(t) for t in recent_turns)
@@ -843,3 +852,27 @@ def clarification_question(body: str) -> str | None:
         return None
     kind, end, _ = body[match.end():].partition("]]")
     return _QUESTIONS.get(kind.strip().casefold() if end else "detail", _QUESTIONS["detail"])
+
+
+def comparison_basis(text, prior):
+    """Check explicit controls against a reported comparison before weighing its cause."""
+    ask = _EVIDENCE_ASK.search(text)
+    if not ask or ask.end() != len(text) or not re.search(
+            r"\b(?:twice|more|less|fewer|larger|smaller|higher|lower|better|worse)\b", prior, re.I):
+        return ""
+    facts = text[:ask.start()].strip()
+    shared = re.fullmatch(r"both (?:the )?([\w -]{2,45}?) (?:were free|cost nothing|"
+                          r"(?:had|got|received|cost) the same [\w -]{1,40})\.", facts, re.I)
+    if shared and terms(shared[1]) and terms(shared[1]) <= terms(prior):
+        return ("That was the same for both, so it doesn't explain the difference. "
+                "I'd want another comparison before saying what caused it.")
+    cost = r"the ([\w -]{2,45}?) cost (nothing|money|[\w -]+ (?:euros?|dollars?|pounds?))\."
+    pair = re.fullmatch(cost + " " + cost, facts, re.I)
+    if pair:
+        left, right = terms(pair[1]), terms(pair[3])
+        if (left and right and left != right and (left | right) <= terms(prior)
+                and (pair[2].lower() == "nothing") != (pair[4].lower() == "nothing")
+                and not re.search(r"\b(?:zero|no|0)\b", facts, re.I)):
+            return ("Price varied too. I'd compare them at the same price before "
+                    "putting the difference down to anything else.")
+    return ""

@@ -27,3 +27,15 @@ L91 = earlier("L91") + [
      "Should we stay?", "there's time, free choice"),
     ("flexible", OFFER, REASON + "Either works for me.", "Aiko's own choice"),
 ]
+
+
+POSTERS = [(None, "user", "The large posters got more signups than the small posters."),
+           (None, "assistant", "I thought size made the difference.")]
+L85 = earlier("L85") + [
+    ("placement", POSTERS, "Only the large posters had a spot by the door. How strong is "
+     "that evidence for size?", "location competes with size"),
+    ("same spot", POSTERS, "Both posters had the same position. How strong is that evidence "
+     "for size?", "position shared, size not proven"),
+    ("pick", POSTERS, "Only the large posters had a discount. Which should I buy?",
+     "advice, no automatic inference about people's motives"),
+]

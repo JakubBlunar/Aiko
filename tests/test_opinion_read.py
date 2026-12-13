@@ -1652,3 +1652,33 @@ def test_conditional_read_requires_both_speakers_from_the_same_exchange():
                 {"role": "user", "content": "Even if it's sealed?"}]
     assert not read_opinion(client, messages, ARGUMENT_GUIDANCE, model="fake", options={},
                             stop_event=Event())
+
+
+def test_strength_questions_use_only_a_known_comparison_and_keep_advice_separate():
+    from app.core.conversation.clarification_reply import choice_guidance
+    from scripts.cognition_transfer_cases import L85
+
+    for name, rows, text, _ in L85:
+        prior = [row[2] for row in rows]
+        route = choice_guidance(text, iter(prior))
+        assert (route == REVISION_GUIDANCE) == (name != "pick")
+        assert choice_guidance(text, ["The apples are sweet."]) != REVISION_GUIDANCE
+    question = "Both trials were free. How strong is that evidence for changing the time?"
+    reply, _ = run_read(question, {"quote": "Both trials were free.", "reply": "Proof."},
+                        guidance=REVISION_GUIDANCE)
+    assert "same for both" in reply and "Proof" not in reply
+    assert not run_read(question, {"quote": "Not in the history", "reply": "Proof."},
+                        guidance=REVISION_GUIDANCE)[0]
+
+
+def test_explicit_difference_in_cost_needs_both_options_in_the_original_result():
+    from app.core.conversation.clarification_reply import comparison_basis
+
+    history = "The red kits sold more than the green kits."
+    ask = "How strong is that evidence for color?"
+    half = "The red kits cost nothing. The green kits cost five dollars. "
+    assert "Price varied" in comparison_basis(half + ask, history)
+    assert not comparison_basis(half + ask, "The red kits sold more than the yellow kits.")
+    assert not comparison_basis(half.replace("five", "zero") + ask, history)
+    assert not comparison_basis(half + "Which should I choose?", history)
+    assert not comparison_basis("Both kits were free. " + ask, "I love these kits.")
