@@ -284,7 +284,8 @@ _STORY_BID = re.compile(
 _STORY_RETURN = re.compile(
     r"\s*(?:it was|turns? out|turned out|just (?:a|an|the)|nothing but)\b", re.I)
 _GUESS_INVITE = re.compile(
-    r"(?:^|[.!?;,—]\s*)(?:go on[, ]+)?(?:one guess|take a guess|give me your "
+    r"(?:^|[.!?;,—]\s*)(?:go on[, ]+)?(?:(?:you get |you have )?one guess|"
+    r"(?:take|have) a guess|give me your "
     r"(?:best )?guess|can you guess|guess first)"
     r"(?:\s+(?:first|before I (?:say|tell you)|if you (?:want|like)))?[.!?]*\s*$", re.I)
 _STORY_TASK = re.compile(

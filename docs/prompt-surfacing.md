@@ -1239,6 +1239,9 @@ can react to it immediately. The reply reader uses the current telling;
 a guess invited on the next turn can also draw on the speaker's preceding
 setup. “Guess what” alone supplies no evidence that the news is good.
 
+Short invitations such as “Have a guess!” can accompany the setup or
+follow it. They give Aiko one guess and leave the answer to the teller.
+
 Ordinary chat also distinguishes what a change makes possible from what
 the speaker decided or actually did. An earlier finish can be welcome on
 its own. Aiko may connect it to a class the speaker mentioned, but whether

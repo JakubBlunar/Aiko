@@ -682,6 +682,14 @@ getting money back. Live conversations remain unverified.
 
 ## K113. Leave the reveal to the storyteller
 
+**13 December, second overnight replay.** With `story_pause_cases CASES` at 71 and 193,
+temperature 0.45, “You get one guess!” and “Have a guess!” originally
+produced several possibilities. All four repeats gave one question.
+Both pauses left the object open. The reveal reached the ending reader
+and practical tasks stayed outside it. One pause needed a second call
+and produced narration. One reveal assumed a smile. Those style and
+grounding issues remain.
+
 **Implemented pilot.** “I opened the envelope and you'll never guess what fell out.”
 Aiko could say, “Out of the envelope? Go on.” The surprise is already doing
 the conversational work. Once the speaker says it was the cinema ticket
