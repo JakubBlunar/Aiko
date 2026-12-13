@@ -36,6 +36,7 @@ IMPROV = (
     "describe their reaction or mark a real gesture. No narrator, tags or requests to continue."
 )
 CONTRACT = (
+    'Use the latest role assignment, including any swap. '
     'Return {"part":"role assigned to Aiko","reply":"one short spoken line from that '
     'character only"}. Accept their latest twist and offer an unexpected detail. '
     'Leave their character to them. No names before dialogue, stage directions or tags.'
@@ -49,6 +50,12 @@ def improv_line(reply):
     if "\n" in line or re.search(r"\b(?:you|user)\s*:", line, re.I):
         return ""
     return line
+
+
+def _swap(text):
+    if re.match(r"^let['’]s (?:swap|switch)(?: (?:roles|parts))?[.!,:] +", text, re.I):
+        return {m[1].lower(): m[2].casefold() for m in _ROLES.finditer(text)}
+    return {}
 
 
 def parts(text):
@@ -66,12 +73,26 @@ def improv_guidance(text, recent_users):
                           current, re.I)):
         return DUET
     if (re.match(r"^out of character[.:,] +.+\?$", current, re.I)
-            and any(parts(unquoted_text(t)) for t in recent_users[:3])):
+            and any(parts(unquoted_text(t)) or len(_swap(unquoted_text(t))) == 2
+                    for t in recent_users[:3])):
         return LEAVE
     if not current or _EXIT.search(current):
         return ""
     if parts(current):
         return IMPROV
+    swap = _swap(current)
+    if swap:
+        # A swap can follow unlabelled lines. Require the exact opposite
+        # assignment from the nearest explicit invitation in this scene.
+        for prior in recent_users[:3]:
+            line = unquoted_text(prior)
+            if _EXIT.search(line):
+                break
+            if original := parts(line):
+                if swap == {"i": original["you"], "you": original["i"]}:
+                    return IMPROV
+                break
+        return ""
     for earlier in recent_users[:3]:
         earlier = unquoted_text(earlier)
         roles = parts(earlier)

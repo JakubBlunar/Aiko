@@ -26,6 +26,17 @@ def test_roles_come_from_the_invitation_and_expire_on_a_pivot():
     assert improv_guidance("Out of character. What time is it?", (HOTEL,)) == LEAVE
 
 
+def test_explicit_swap_needs_a_recent_matching_scene_and_respects_exits():
+    from scripts.improv_cases import NEXT_TURNS
+
+    turns = NEXT_TURNS["lobby"]
+    swap, leave = turns[2][0], turns[3][0]
+    assert improv_guidance(swap, (turns[1][0], turns[0][0], HOTEL)) == IMPROV
+    assert improv_guidance(leave, (swap, turns[1][0], turns[0][0])) == LEAVE
+    for recent in ((), (RADIO,), ("Out of character.", HOTEL), (RADIO, HOTEL)):
+        assert not improv_guidance(swap, recent)
+
+
 def test_acted_lines_do_not_dispatch_tools_or_emit_real_actions():
     runner = object.__new__(TurnRunner)
     runner._tool_gate_turns = 0

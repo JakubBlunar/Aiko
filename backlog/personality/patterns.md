@@ -1035,6 +1035,16 @@ prolongs metaphors after the user has left them.
 
 ## K120. Leave the other person a good part to play
 
+**13 December, second overnight replay.** In `choice_chat_replay --dated-cases
+improv_cases SCENES` (71, temperature 0.45), earlier hotel banter leaked
+into an arithmetic answer after a role swap. The guest now supplied a
+booking name, followed by 54 alone after leaving character. The radio
+scene picked up the toaster and bagel and exited to Rome. Nine generated
+turns plus seven original controls, one request each. Unlabelled twists
+still rely on ordinary chat. The suitcase's booking blurred into the
+guest's, and the standalone producer twist lost the raise. No automatic
+scene lock or change to memory extraction.
+
 **Implemented pilot, 12 December 2026.**
 
 Run `python -m scripts.choice_chat_replay --dated-cases improv_cases K120 --seed 71`.

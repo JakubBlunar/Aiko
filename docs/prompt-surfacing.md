@@ -279,6 +279,10 @@ A specific request for both parts allows a full sketch. The two performance
 modes bypass real tools, and structured replies strip gesture tags. An
 explicit out-of-character question can return to ordinary answers.
 
+An explicit swap naming both roles in reverse can follow two unmarked
+lines from the user. It needs the matching invitation within three user
+turns. Ordinary unmarked dialogue alone does not force acting mode.
+
 A [temporary comparison](../app/core/conversation/temporary_comparison.py)
 can pair short labels with tasks within three prior user messages. A later
 correction can change the pairing. Straight identification and a two-option

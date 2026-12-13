@@ -220,7 +220,9 @@ def main():
                 setup_chat = getattr(fixtures, "setup_chat", None)
                 for label, rows, question, expected in getattr(fixtures, name):
                     dated[label] = rows
-                    cases[label] = [(question, expected)]
+                    # Follow-ups run in the same store after actual generated replies.
+                    extra = getattr(fixtures, "NEXT_TURNS", {}).get(label, ())
+                    cases[label] = [(question, expected), *extra]
             if args.cognition:
                 cases = {}
                 for key, history, question, expected in followups[args.cognition]:
