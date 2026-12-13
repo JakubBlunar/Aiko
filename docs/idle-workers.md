@@ -49,6 +49,11 @@ activity labels, their age and their source. It can repeat, continue,
 switch or rest. The weighted draw uses the same history with its existing
 soft repetition cost. No extra model call, daily quota or forced switch.
 
+For a selected sketch or revision, the idle planner accepts a drawing
+in the writing slot if it passes the same strict drawing validator.
+If both slots are filled they must independently describe the same
+drawing. A household choice can never also save writing.
+
 A sampled idle plan with room in the context budget and a new sketch on
 its actual menu can offer a circle based on a recipient's sip from a
 drink prepared for them within the past 24 hours. An untouched offer,

@@ -394,7 +394,9 @@ class ActivityCompositionMixin:
             action = offered.get(selector) if isinstance(selector, str) else None
             if action is None:
                 return self._reject_plan("household_choice_not_offered")
-            if blob.get("creation") is not None:
+            needs_art = action.get("parameters", {}).get("drawing_required")
+            creation = blob.get("creation")
+            if creation is not None and not needs_art:
                 return self._reject_plan("household_choice_with_creation")
             # Some models repeat the selected vessel's name in the generic
             # field. It names the same target and must never add a second effect.
@@ -405,11 +407,19 @@ class ActivityCompositionMixin:
             ):
                 return self._reject_plan("household_choice_with_other_item")
             drawing = blob.get("drawing")
-            if action.get("parameters", {}).get("drawing_required"):
+            if needs_art:
                 from app.core.world.home_sketches import validate_drawing
 
                 try:
-                    drawing = validate_drawing(drawing)
+                    # An offered sketch can put the same art in either output
+                    # slot. Both must independently validate and agree if present.
+                    if creation is not None:
+                        other = validate_drawing(creation)
+                        if drawing is not None and validate_drawing(drawing) != other:
+                            return self._reject_plan("conflicting_drawings")
+                        drawing = other
+                    else:
+                        drawing = validate_drawing(drawing)
                     refs = blob.get("inspired_by")
                     if (sip_source and action["action"] == "new_sketch"
                             and isinstance(refs, list) and "cup_rim" in refs[:12]):

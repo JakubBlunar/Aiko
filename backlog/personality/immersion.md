@@ -529,6 +529,14 @@ in ordinary use.
 
 ## IM19. Let an ordinary action leave a creative trace
 
+**13 December, second overnight replay.** **Sketch input.** In the seed 193 repeat of
+`scripts/idle_recency_replay.py` all nine revised plans executed. Three
+sketches used the writing slot and another duplicated the same strokes
+in both slots. All four saved exactly once. Regression cases reject a
+real poem alongside art, two different titles, invalid shade types and
+points outside the page. A different page ID can change the revision
+trial between rooms. This pass only repairs the art slot.
+
 **13 December, second overnight replay.** The cup trials above used independent rooms.
 In `scripts/idle_recency_replay.py` nine paired choices per seed compare the
 prior history line with completed activities in an otherwise identical

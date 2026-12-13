@@ -20,12 +20,12 @@ from scripts.cup_sketch_replay import composer, prepare
 DRAW = {"title": "Horizon", "strokes": [{"points": [[200, 150], [312, 150]]}]}
 
 
-def plan(db, world, use=True, drawing=DRAW):
+def plan(db, world, use=True, drawing=DRAW, creation=None):
     option = next(row for row in world.available_home_actions()["actions"]
                   if row["action"] == "new_sketch")
     client = Mock()
     client.chat_json.return_value = (json.dumps({
-        "home_action_token": option["token"], "drawing": drawing,
+        "home_action_token": option["token"], "drawing": drawing, "creation": creation,
         "inspired_by": ["cup_rim"] if use else [],
     }), {})
     worker, snap = composer(db, world, client, "test", 71)
@@ -52,6 +52,27 @@ def test_cannot_infer_a_stroke_from_an_offer_or_from_interest(tmp_path, case):
         page = read(world)
         assert "inspiration" not in page
         assert len(page["drawing"]["strokes"]) == 1
+
+
+@pytest.mark.parametrize("drawing,creation,ok", [
+    (None, DRAW, True), (DRAW, DRAW, True), (DRAW, dict(DRAW, title="Other"), False),
+    (DRAW, {"form": "poem", "body": "rain"}, False),
+    (None, dict(DRAW, strokes=[{"points": [[0, 0], [512, 321]]}]), False),
+    (DRAW, dict(DRAW, strokes=[{"points": [[200, 150], [312, 150]], "shade": False}]), False),
+])
+def test_one_supported_effect_even_if_model_put_art_in_creation(tmp_path, drawing, creation, ok):
+    path = tmp_path / "home.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(WorldStore(path)) as world:
+        prepare(db, world, "sip")
+        before = world.home_action_receipts()
+        worker, choice, _ = plan(db, world, drawing=drawing, creation=creation)
+        assert bool(choice) == ok
+        if ok:
+            assert not choice.creation
+            worker._apply_world_mutation(choice)
+            assert len(read(world)["drawing"]["strokes"]) == 2
+        assert len(world.home_action_receipts()) == len(before) + int(ok)
 
 
 def test_reopen_revise_and_withdraw_only_attribution(tmp_path):
