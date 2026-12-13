@@ -773,6 +773,21 @@ only while both are visible together at the recorded spot. Inspection
 of the first item then shows `corner_with`. Naming either item in
 `available_home_actions` finds the shared choice.
 
+### Using materials
+
+Aiko can add a harvested mint leaf to prepared tea in an open,
+unreserved vessel. She can press a harvested sprig of lavender into
+a book or arrange it in a ceramic shop pot. Each use consumes one
+unit of the actual harvest. A printed bookmark records a specific
+saved drawing revision and needs the print kit and a book. It leaves
+the original drawing and reading progress alone.
+
+An opened and emptied gift box can supply wrapping paper once. When
+there is space, Aiko can fold a blank card and keep the box for
+storage. Actual writing and giving are separate from folding. In
+conversation, name the target or material to find the available
+actions.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

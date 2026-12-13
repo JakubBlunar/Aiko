@@ -37,3 +37,13 @@ Thimble and both intact visits succeeded. In the split case one
 grouped Thimble with a blanket at the bed and one put Thimble on
 display. Neither visited a nonexistent pair. Tests cover separation
 during a plan, restart, letting go and a deliberate grouping on the desk.
+
+### Using materials
+
+Compare tea with and without a mint harvest and a separate lavender
+harvest. Both runs added mint when available and pressed the sprig
+in the book. Without mint she sipped plain tea once and made water
+once. The replay initially assumed every room could prepare another
+drink. It now also accepts an existing drink as an alternative.
+Checks include a competing use of the last sprig, shared cups, a
+specific drawing, unopened packaging, an occupied box and retry.

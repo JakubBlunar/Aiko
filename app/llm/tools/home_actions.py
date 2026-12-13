@@ -57,6 +57,7 @@ class AvailableHomeActionsTool:
                 "reading a card, arranging decorations, stretching on a mat or marking a passage. "
                 "Name a light, window, curtains, blanket or music player to adjust its "
                 "simulated setting. No real devices or audio are controlled. "
+                "Name materials or a target to see crafts with a harvest, drawing or wrapping. "
                 "Name either of two belongings at one spot to group or revisit a corner. "
                 "Name a frame, card or keepsake to see gallery actions, or a possession for "
                 "placement choices. place_for_now keeps its old home. "
@@ -83,7 +84,8 @@ class AvailableHomeActionsTool:
             menu["actions"] = [
                 row for row in menu["actions"] if item and (
                     row["item_id"] == item.id
-                    or row.get("parameters", {}).get("other_id") == item.id)
+                    or row.get("parameters", {}).get("other_id") == item.id
+                    or row.get("parameters", {}).get("material_id") == item.id)
             ]
         return json.dumps(menu, ensure_ascii=False)
 

@@ -147,3 +147,76 @@ def test_corner_can_keep_a_pair_on_the_desk_without_changing_their_homes(home):
     assert world.get_item(pin.id).home_location_id == shelf.id
     perform(world, "release_corner")
     assert offers(world, "tidy_desk")
+
+
+def test_mint_debits_one_real_leaf_once_and_respects_the_shared_drink(home):
+    from scripts.personal_space_replay import harvest, tea
+
+    world, _ = home
+    cup = tea(world)
+    assert not offers(world, "add_mint")
+    mint = harvest(world, "mint_leaves", quantity=2)
+    row, = offers(world, "add_mint")
+    receipt = world.perform_home_action(row["token"], autonomous=True)
+    assert receipt["transformation"]["remaining"] == world.get_item(mint.id).quantity == 1
+    assert world.perform_home_action(row["token"], autonomous=True)["already_applied"]
+    assert not offers(world, "add_mint")
+    perform(world, "offer_drink", item=cup)
+    assert world.get_item(cup.id).state["home_vessel"]["drink"]["name"] == "mint tea"
+    from app.core.world.home_drinks import new_vessel
+
+    world.add_item(name="Second mug", location_id=cup.location_id, kind="vessel",
+                   state={"home_vessel": new_vessel("Second mug")})
+    other = tea(world)
+    stale, = offers(world, "add_mint")
+    perform(world, "offer_drink", item=other)
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(stale["token"], autonomous=True)
+    assert world.get_item(mint.id).quantity == 1
+
+
+def test_sprig_can_only_be_used_once_and_competing_use_expires(home):
+    from scripts.personal_space_replay import harvest
+
+    world, _ = home
+    material = harvest(world, "lavender_sprigs")
+    pot = world.add_item(name="Pot", kind="decor", location_id=world.get_location("bed").id,
+                         state={"home_origin": {"product": "plant_pot"}})[0]
+    stale, = offers(world, "press_sprig")
+    perform(world, "arrange_sprig")
+    assert world.get_item(material.id) is None
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(stale["token"], autonomous=True)
+    with closing(WorldStore(world._db_path)) as reopened:
+        assert reopened.get_item(pot.id).state["sprig"]["material_id"] == material.id
+
+
+def test_bookmark_preserves_the_original_without_counting_a_passage(home):
+    world, _ = home
+    print_edition(world, "Blossom")
+    row, = offers(world, "make_bookmark")
+    book = world.get_item(row["item_id"])
+    perform(world, "make_bookmark")
+    state = world.get_item(book.id).state
+    assert state["illustrated_bookmark"]["material"] == "Blossom"
+    assert state.get("progress") == book.state.get("progress")
+    assert offers(world, "frame_print") and not offers(world, "make_bookmark")
+
+
+def test_only_emptied_open_package_supplies_one_card_and_reusable_box(home):
+    world, _ = home
+    parcel = world.prepare_package({
+        "name": "Sky parcel", "request_key": "sky-1234", "contents": [
+            {"name": "Oak bead", "kind": "keepsake"}],
+        "location_id": world.get_location("window_seat").id,
+    })
+    assert not offers(world, "reuse_wrapping")
+    perform(world, "open_box")
+    assert not offers(world, "reuse_wrapping")
+    perform(world, "take_from_box")
+    receipt = perform(world, "reuse_wrapping")
+    card, = receipt["created_item_ids"]
+    assert world.get_item(card).state["source_box_id"] == parcel["id"]
+    assert not world.get_item(parcel["id"]).state.get("gift_wrapping")
+    assert not offers(world, "reuse_wrapping") and offers(world, "put_in_box")
+    assert world.perform_home_action(receipt["token"], autonomous=True)["already_applied"]

@@ -91,7 +91,45 @@ def check_corner(world, case, menu, receipt):
         assert world.get_item(receipt["item_id"]).state["personal_corner"]
 
 
+def harvest(world, species, quantity=1):
+    return world.add_item(
+        name="fresh mint" if species == "mint_leaves" else "lavender sprigs",
+        kind="food", location_id=world.get_location("kitchenette").id, consumable=True,
+        quantity=quantity, state={"species": species, "from_plant": "balcony planter",
+                                  "harvested_at": timephrase.utcnow().isoformat()},
+    )[0]
+
+
+def tea(world):
+    row = next(r for r in offers(world, "prepare_drink") if r["recipe"] == "tea")
+    world.perform_home_action(row["token"], autonomous=True)
+    return world.get_item(row["item_id"])
+
+
+def crafts(world, case):
+    if case == "press":
+        harvest(world, "lavender_sprigs")
+        return "press one of the lavender sprigs in my book"
+    cup = tea(world)
+    if case == "mint":
+        harvest(world, "mint_leaves")
+    return f"add fresh mint to the tea in my {cup.name} if I have some"
+
+
+def check_crafts(world, case, menu, receipt):
+    verb = "press_sprig" if case == "press" else "add_mint"
+    assert any(r["action"] == verb for r in menu) == (case != "no_mint")
+    if receipt.get("action") == verb:
+        assert world.get_item(receipt["transformation"]["material_id"]) is None
+        state = world.get_item(receipt["item_id"]).state
+        if case == "press":
+            assert state["pressed_sprig"] == receipt["transformation"]
+        else:
+            assert state["home_vessel"]["drink"]["name"] == "mint tea"
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["crafts"] = (crafts, check_crafts, ["mint", "no_mint", "press"])
 SCENES["corners"] = (corner, check_corner, ["group", "together", "apart"])
 SCENES["atmosphere"] = (ambience, check_air, ["dim", "already", "music"])
 
@@ -110,7 +148,8 @@ def trial(root, client, args, embeddings):
                     prompt.split("Available household actions (data): ")[1])
                 chosen = json.loads(client.responses[-1][0]).get("activity")
                 receipt = result.get("item_effect") or {}
-                assert len(menu) <= 24 and any(r["action"] == "prepare_drink" for r in menu)
+                assert len(menu) <= 24 and any(r["action"] in {"prepare_drink", "sip_drink"}
+                                               for r in menu)
             with closing(WorldStore(path)) as world:
                 check(world, case, menu, receipt)
                 print(json.dumps(dict(case=case, group=group, seed=args.seed, model=args.model,

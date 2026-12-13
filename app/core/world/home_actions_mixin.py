@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from app.core.infra import timephrase
-from app.core.world import idle_shop, room_arrangement, personal_space
+from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -33,12 +33,15 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
         items, locations, room, include_placements=include_placements,
     )
     boxes = box_actions(conn, items, locations, room, at, include_placements=include_placements)
+    occupants = items  # Offered items still occupy space for newly created objects.
     items = [item for item in items if not reserved(item)]
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
     local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
     places = {loc["id"]: loc["name"] for loc in locations if loc["id"] in local}
     personal = personal_space.actions(active, places, at) if include_placements else []
+    if include_placements:
+        personal.extend(home_crafts.offers(active, places, filled, at, occupants))
     readings = []
     for book in active:
         loc = book["location_id"] or room.get("location_id")
@@ -228,6 +231,10 @@ class HomeActionsMixin(SharedTableMixin):
                     state["last_read_at"] = at.isoformat()
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
+                elif action.action in home_crafts.VERBS:
+                    changes, additions, details = home_crafts.apply(
+                        action, {i["id"]: i for i in items}, at,
+                    )
                 elif action.action in personal_space.VERBS:
                     changes, details = personal_space.apply(action, items, at)
                 elif action.action == "offer_gift":
@@ -315,7 +322,17 @@ class HomeActionsMixin(SharedTableMixin):
                         "value=excluded.value,updated_at=excluded.updated_at",
                         (at.isoformat(), at.isoformat()),
                     )
+                depleted = set()
                 for item in changes:
+                    if item["id"] == details.get("transformation", {}).get("material_id") and (
+                        action.action in home_crafts.VERBS and item["consumable"]
+                    ):
+                        if item["quantity"] == 0:
+                            conn.execute("DELETE FROM world_items WHERE id=?", (item["id"],))
+                            depleted.add(item["id"])
+                            continue
+                        conn.execute("UPDATE world_items SET quantity=? WHERE id=?",
+                                     (item["quantity"], item["id"]))
                     item["state"]["home_action_revision"] = (
                         int(item["state"].get("home_action_revision", 0)) + 1
                     )
@@ -327,8 +344,8 @@ class HomeActionsMixin(SharedTableMixin):
                     )
                 created_ids = []
                 for item in additions:
-                    product = item["state"]["home_origin"]["product"]
-                    home_slug = PRODUCTS[product][2]
+                    product = item["state"].get("home_origin", {}).get("product")
+                    home_slug = PRODUCTS[product][2] if product else None
                     home = next((loc["id"] for loc in locations if loc["slug"] == home_slug
                                  and loc["scene_id"] == room["scene_id"]), item["location_id"])
                     cursor = conn.execute(
@@ -365,7 +382,7 @@ class HomeActionsMixin(SharedTableMixin):
                     trace_store.record("action_effect", "home_actions", {
                         **receipt, "resource_changes": item_changes(items, [
                             next((row for row in changes if row["id"] == item["id"]), item)
-                            for item in items
+                            for item in items if item["id"] not in depleted
                         ] + [{**item, "id": iid}
                              for item, iid in zip(additions, created_ids, strict=True)]),
                         "drink_instance": str(action.item_id) + ":" + str(

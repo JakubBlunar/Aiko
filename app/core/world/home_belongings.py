@@ -24,7 +24,7 @@ _USES = {
     "pencils": "draw and revise on sketchbook pages",
     "cushion": "soft support while resting or sitting",
     "frame": "display a signed print from the folio",
-    "plant_pot": "decorative pot only, no plant",
+    "plant_pot": "display a harvested lavender sprig, no live plant",
     "bookmarks": "mark places in books without folding pages",
     "storage_tin": "put small objects inside, close the lid, reopen and take them out",
 }
