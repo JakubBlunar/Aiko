@@ -1902,6 +1902,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         from app.core.concepts.concept_applicability import (
             applicability_state, current_contexts, scope_hint, scope_sources_valid,
         )
+        from app.core.concepts.commitment_scope import commitment_current, relative_commitment
 
         record_graph_stage("surfacing_state")
         snapshot = None
@@ -2014,7 +2015,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 stale: list = []
                 for concept, _ in preferences.select((c, None) for c in core_concepts):
                     label = (getattr(concept, "label", "") or "").strip()
-                    if not label:
+                    if not label or not commitment_current(self, concept, owner):
                         continue
                     cid = int(getattr(concept, "concept_id", 0))
                     if cid in claimed_ids:
@@ -2071,7 +2072,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         def _add_scored(concept, cos, *, activation, order, lane) -> bool:
             cid = int(getattr(concept, "concept_id", 0))
             label = (getattr(concept, "label", "") or "").strip()
-            if not label:
+            if not label or not commitment_current(self, concept, owner):
                 return False
             # L39: already rendered by the T0 profile block this turn.
             if cid in claimed_ids:
@@ -2584,6 +2585,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         concept_offset = sum(len(s) + 2 for s in sections)
         concept_block, concept_trace = self._render_relevant_concepts(
             concept_pairs, pinned_ids=pinned_ids,
+            renewed_ids={c.concept_id for c in concept_pairs if relative_commitment(c)},
             score_components=score_components,
             style_states=style_states, style_scopes=style_scopes,
             preference_ids=preferences.keys, spans=concept_spans,
@@ -3190,7 +3192,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         score_components: "dict[int, dict] | None" = None,
         style_states: "dict[int, str] | None" = None,
         style_scopes: "dict[int, dict | None] | None" = None,
-        preference_ids=(), spans=None,
+        preference_ids=(), renewed_ids=(), spans=None,
     ) -> tuple[str, dict]:
         """Render the budget-chosen concepts as hedged impressions, reusing
         the L5 confidence hedging + evidence grounding. Returns
@@ -3300,7 +3302,12 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 lead = (f"{hedge} this {description} fits the current context:"
                         if state == "matched" else f"A possible {description}, not a current rule:")
                 rationale_clause += f" ({hint})"
-            if cid_int in preference_ids:
+            if cid_int in renewed_ids:
+                family = "current_commitment"
+                line = f"- {label}"
+                support = []
+                rationale_clause = ""
+            elif cid_int in preference_ids:
                 family = "reported_preference"
                 line = f"- {label}"
                 if (style_scopes or {}).get(cid_int):
@@ -3356,6 +3363,11 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                           if family == "reported_preference"
                           else self._concept_group_header(subject, family, name))
                 sections.append((header, lines))
+        for subject in ("user", "relationship", "aiko"):
+            if lines := groups.get((subject, "current_commitment")):
+                sections.append((f"Direct statement for this occasion. {name} is the person "
+                                 "you are talking to. This statement takes precedence over "
+                                 "a general impression or habit:", lines))
         if not sections:
             return "", {"surfaced": [], "reason": "no_eligible"}
         preamble = (self._concept_stance_preamble(name)
@@ -3802,8 +3814,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             f"Rituals and little patterns you and {name} have fallen into over "
             "time. When the occasion is actually happening, a small response they "
             "have welcomed is yours to offer, vary or leave quiet. Their earlier "
-            "wish tells you what mattered to them on that occasion. Call it a "
-            "promise only if you actually promised. Follow what they want now:"
+            "wish tells you what mattered to them on that occasion. This pattern "
+            "alone tells you nothing about a particular date. Look to a direct "
+            "statement for any commitment and otherwise leave it open:"
         )
 
     @staticmethod

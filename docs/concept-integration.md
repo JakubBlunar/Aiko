@@ -475,6 +475,24 @@ did not establish concept-cap starvation. Budgets remain unchanged. The live
 independence drill-down encountered a mixed-version SupportLedger after source
 edits; restart is needed for a consistent post-deployment audit.
 
+### Commitments for one occasion (L50)
+
+Before admitting a pinned or relevant concept to the conversational
+budget, [commitment scope](../app/core/concepts/commitment_scope.py)
+checks recognizable plans and promises. With a single ISO date, "until"
+and "before" exclude the endpoint. "On", "by" and "through" expire after
+it. A moving day such as "tonight" needs a same-local-day original message
+from the right speaker and owner with the matching action and day. A plan
+can't renew a promise. This check follows at most twelve direct evidence
+edges, including memory references to original messages. It doesn't search
+the archive or use concept creation or reinforcement time as the event date.
+
+The current statement appears separately from a ritual. Boundaries keep
+their existing handling. Unsupported wording, including a paraphrase or a
+renewal available only through cluster membership, can be withheld.
+No history is deleted. This check applies to the conversational concept
+block. The shadow experiment still measures its own age heuristic.
+
 ### Context-scoped styles (L50 pilot, 8 Oct 2026)
 
 Communication-style proposals can carry explicit applicability alongside their

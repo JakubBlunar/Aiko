@@ -982,6 +982,16 @@ under broader paraphrases, ordinary chat routing and promotion remain open.
 
 ## L50. Context-scoped claims and temporal validity
 
+**13 December, conversational scope.** `scripts.commitment_scope_replay`
+used the normal selector with fictional SQLite concepts and direct
+message edges, local embeddings and Qwen 9B (71, 193). The routine stayed
+in all ten contexts. Only two fresh matching promises reached the prompt
+and both replies recognized them. No stale, edited, other-activity or
+intention-only control became a current promise. Some replies said there
+was no promise more confidently than missing evidence warranted. Tests
+cover midnight, another speaker, owner, source edits and a memory-backed
+renewal. Keep wider language and ordinary use open.
+
 **Status: Partial.**
 
 **Implemented / available:** Bounded communication-style applicability has source/context admission,
