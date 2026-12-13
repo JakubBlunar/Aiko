@@ -211,3 +211,12 @@ def test_past_weekday_and_day_only_recall(phrase, day):
         assert packet["event_date"] is None
         assert packet["event_time_precision"] == "minute"
         assert "T00:00:00" in packet["event_time"]
+
+
+def test_an_action_in_the_same_turn_is_not_a_second_request():
+    claim = "Mira asks Aiko to hold the screen and turn the dial."
+    result = admit("Hold the screen. *I turn the dial.*", claim)
+    assert result.metadata["claim_fidelity_refusal"] == "speaker_action_as_request"
+    assert admit("Please hold the screen and turn the dial.", claim).accepted
+    assert admit("Hold the screen. I turn the dial.", "Mira turns the dial.").accepted
+    assert admit("I turn the dial. You turn it next.", "Mira asks Aiko to turn it.").accepted

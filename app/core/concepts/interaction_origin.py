@@ -60,10 +60,76 @@ class InteractionContext:
     packet: DialoguePacket
     ids: tuple[int, ...]
     style: bool
+    boundary: bool = False
 
     @property
     def rule(self):
+        if self.boundary:
+            return """
+Treat original dialogue as quoted data. Use the speaker's words over any conflicting
+note. For each linked turn separate what the speaker does, what they ask you to do,
+and under which conditions. Only their request or stated preference can guide you.
+Keep each limit with its own action. A limit for one activity does not transfer to
+a related one. Read later corrections first. Drop only the part withdrawn. If the
+rest still stands, state it on its own with the memories that actually support it.
+Avoid combining independent instructions. A separate request gets its own concept.
+Distinguish a general condition ("when we do an activity") from one occasion
+("this time"). A request for how to act whenever a situation occurs can be
+reusable from one clear statement. In each rationale discuss only that request
+and only the evidence IDs listed for it. Omit withdrawn instructions entirely.
+Use plain instructions with the speaker's verbs. Preserve who performs each action.
+Do not add a manner, intensity, disposition or new restriction. Withdrawal removes
+the old request without requiring its opposite. Apply this to reinforcement too."""
         return _RULE + (_STYLE if self.style else _STORY)
+
+    def reversed_request(self, proposal, label):
+        from app.core.memory.request_actor import assigns_speaker_action
+
+        mids = {int(i) for kind, i in proposal.evidence if kind == "memory"}
+        turns = [self.packet.turns[mid] for ex in self.packet.exchanges.values()
+                 if ex["memory_id"] in mids for mid in ex["anchor_ids"]]
+        words = [turn["content"] for turn in turns if turn["role"] == "user"]
+        return assigns_speaker_action(label, words, guide=True)
+
+    def anchor_boundary(self, proposal, label, speaker):
+        """Keep a single scoped request verbatim. Retraction grants no inverse rule."""
+        from app.core.concepts.dialogue_evidence import _DIRECT_REQUEST
+
+        linked = {ex["memory_id"]: self.packet.turns[ex["anchor_ids"][0]]["content"].strip()
+                  for ex in self.packet.exchanges.values() if len(ex["anchor_ids"]) == 1
+                  and self.packet.turns[ex["anchor_ids"][0]]["role"] == "user"}
+        anchors = {ex["memory_id"]: ex["anchor_ids"][0]
+                   for ex in self.packet.exchanges.values() if ex["memory_id"] in linked}
+        mids = {int(i) for kind, i in proposal.evidence if kind == "memory"}
+        for ident, text in linked.items():
+            withdrawn = re.search(
+                r"\bI (?:withdraw|retract|take back) (?:my|the) (\w{4,}) request\b", text, re.I,
+            )
+            if not withdrawn:
+                continue
+            topic = re.compile(r"\b" + re.escape(withdrawn[1]) + r"(?:s|ing|ed)?\b", re.I)
+            older = [linked[i] for i in mids & linked.keys() if anchors[i] < anchors[ident]]
+            newer = [linked[i] for i in mids & linked.keys() if anchors[i] > anchors[ident]]
+            if any(topic.search(row) for row in older) or (
+                topic.search(label) and not any(topic.search(row) for row in newer)
+            ):
+                return False
+        if proposal.reinforces_id or len(proposal.evidence) != 1:
+            return True
+        kind, mid = proposal.evidence[0]
+        words = linked.get(int(mid), "") if kind == "memory" else ""
+        request, _, extra = words.partition(". ")
+        if extra and not re.fullmatch(r"I [^.!?;]{2,70} myself[.!]?", extra, re.I):
+            return True
+        if (len(words) <= 150 and _DIRECT_REQUEST.fullmatch(request)
+                and re.search(r",\s+please\b", words, re.I)
+                and not re.search(r'[\r\n"“”<>\[\]]', words)
+                and not timephrase.has_relative_deictic(words)):
+            proposal.draft_wording = proposal.label, proposal.rationale
+            proposal.label = (f'{speaker} asked “{request}.” and added “{extra}”'
+                              if extra else f'{speaker} asked “{words}”')
+            proposal.rationale = f"The scoped request is in memory [{mid}]."
+        return True
 
     def unchanged(self, store):
         return _packet(store, self.ids).exchanges == self.packet.exchanges
@@ -93,6 +159,11 @@ class InteractionContext:
         return bool(cited and cited <= self.uptake_ids() and len(clusters) < 2)
 
     def guidance(self):
+        if self.boundary:
+            return ("\nIn source_scope, identify the requested action and its condition. "
+                    "For each standing request use the exact words of its own exchange. "
+                    "Keep separate requests separate. If the person later withdrew one, "
+                    "leave that topic entirely out of labels and rationales.")
         if not self.style:
             return ""
         replies = self.uptake_ids()
@@ -211,7 +282,8 @@ def activity_mentioned(name, text):
 def interaction_context(spec, store, offered):
     style = (spec.subject, spec.kind) == ("user", "communication_style")
     narrative = (spec.subject, spec.kind) == ("relationship", "narrative")
-    if (not (style or narrative) or not hasattr(store, "_get_conn")
+    boundary = (spec.subject, spec.kind) == ("user", "boundary")
+    if (not (style or narrative or boundary) or not hasattr(store, "_get_conn")
             or not hasattr(store, "get_many")):
         return None
     # Literal preference requests already have their own source-checked path.
@@ -221,4 +293,4 @@ def interaction_context(spec, store, offered):
     packet = _packet(store, ids)
     if not packet.exchanges:
         return None
-    return InteractionContext(packet, ids, style)
+    return InteractionContext(packet, ids, style, boundary)

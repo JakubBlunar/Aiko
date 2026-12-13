@@ -802,6 +802,16 @@ has demonstrated a benefit on fresh occasions and handles corrections.
 
 ## L48. Validate evidence routing and duplicate control
 
+**13 December, boundary control.** The original worker gave the same
+two-action instruction for a mixed turn and a genuine two-action request
+in `scripts.boundary_actor_replay` (71). With the original exchanges
+at 71 and 193, both runs kept the speaker's part separate, retained both
+actions when requested, scoped soft delivery to recordings, and retained
+chapter announcements without converting a withdrawn request into a ban.
+Tests check a partial support withdrawal and a separate surviving guide.
+The reader is bounded. Older claims and the separate chronology duplicate
+in the [review](../reviews/cognition-2026-12-13.md) remain uncorrected.
+
 **13 December.** [Pair judgment complete](../reviews/cognition-2026-12-13.md#grounding-and-duplicates).
 13995 and 14095 repeat an unsupported ordering. In contrast, 14344 and
 14348 share a misread action but address distinct questions. Test the

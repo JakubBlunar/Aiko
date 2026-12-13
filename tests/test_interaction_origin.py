@@ -112,3 +112,56 @@ def test_scoped_style_needs_the_requested_format_in_the_speakers_own_words(repli
             assert not current_contexts(absent, scope=line.applicability)
         h.db.execute_commit("DELETE FROM messages WHERE session_id='fiction:2' AND role='user'")
         assert not scope_sources_valid(line.applicability, h.mem)
+
+
+@pytest.mark.parametrize("utterance,keep", [
+    ("Please hold the paper. I fold the corners myself.", False),
+    ("Please hold the paper and fold the corners.", True),
+    ("I fold one corner. Please fold the other.", True),
+])
+def test_boundary_sees_original_utterance_and_refuses_speaker_reversal(utterance, keep):
+    from app.core.concepts.proposers.boundary_user import SPEC
+
+    h, rows = fixture([utterance])
+
+    def respond(system, user):
+        assert utterance in user and "Keep each limit" in system
+        return [{"label": "Hold the paper and fold the corners for Mira.",
+                 "evidence_memory_ids": [1], "rationale": "A utterance.", "confidence": 0.8}]
+
+    result = h.worker._capture_proposer(SPEC).propose(ProposerContext(respond), memories=rows)
+    assert bool(result) == keep
+
+
+def test_scoped_wording_is_bound_to_speaker_and_withdrawal_is_not_a_prohibition():
+    from app.core.concepts.proposers.boundary_user import SPEC
+
+    words = "For school plays, please open with a poem."
+    h, rows = fixture([words, "I withdraw the riddle request."])
+
+    def respond(system, user):
+        assert "During round" not in user
+        return [{"label": label, "evidence_memory_ids": [i], "confidence": 0.8,
+                 "rationale": "Standing guide."}
+                for i, label in enumerate(["Have Mira read softly.", "Never tell a riddle."], 1)]
+
+    ctx = ProposerContext(respond, user_name="Mira")
+    result, = h.worker._capture_proposer(SPEC).propose(ctx, memories=rows)
+    assert result.label == f'Mira asked “{words}”'
+    assert h.worker._routing_stats["withdrawn_request"] == 1
+
+
+def test_scoped_request_preserves_who_does_the_second_step():
+    from app.core.concepts.proposers.boundary_user import SPEC
+
+    words = "When we cook, please wash the fruit. I cut it myself."
+    h, rows = fixture([words])
+
+    def respond(system, user):
+        return [{"label": "Have Mira wash fruit.", "evidence_memory_ids": [1],
+                 "confidence": 0.8, "rationale": "A reusable preference."}]
+
+    ctx = ProposerContext(respond, user_name="Mira")
+    result, = h.worker._capture_proposer(SPEC).propose(ctx, memories=rows)
+    assert result.label == ('Mira asked “When we cook, please wash the fruit.” '
+                            'and added “I cut it myself.”')

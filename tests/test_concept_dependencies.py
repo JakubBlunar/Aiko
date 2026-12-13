@@ -687,3 +687,18 @@ def test_full_assessment_still_reports_all_sets_and_strongest_confidence(model):
     report = model.store.dependencies.assess(child.concept_id)
     assert report["valid_sets"] == [0, 1]
     assert report["confidence_bound"] == 0.95
+
+
+def test_withdrawal_breaks_whole_request_but_preserves_separate_guidance(model):
+    request, qualification, independent = map(model.memory, (71, 72, 73))
+    limited = model.concept("Speak softly for recordings only", kind="boundary")
+    separate = model.concept("Announce chapters", kind="boundary")
+    deps = model.store.dependencies
+    deps.admit(limited, [request, qualification])
+    deps.admit(separate, [independent])
+    assert deps.assess(limited.concept_id)["viable"]
+    deps.withdraw_premise(limited.concept_id, qualification)
+    assert not deps.assess(limited.concept_id)["viable"]
+    assert deps.assess(separate.concept_id)["viable"]
+    deps.admit(limited, [model.memory(74)])
+    assert deps.assess(limited.concept_id)["viable"]

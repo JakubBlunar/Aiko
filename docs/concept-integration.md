@@ -358,6 +358,14 @@ the proposed evidence must include them, including on reinforcement. A sole
 verified user source that explicitly limits a pause to one occasion also
 prevents that pause becoming a standing guide at write time.
 
+The same bounded exchange reader now gives the user boundary proposer
+the original wording in place of up to three linked summaries. It rechecks
+those exchanges after generation. A narrow first-person action check
+also runs during cited memory admission. A new guide grounded in a single
+short scoped request can retain the speaker's literal words. Explicit
+named retractions can block a new inverse rule. These checks do not
+rewrite earlier memories or automatically retire earlier concepts.
+
 The narrative proposer traces the opening and outcome to their stories before
 naming an arc. A person comparing two works can supply a narrative of their
 own. In viewing and reading clusters, named casts and works that share no
@@ -1074,7 +1082,9 @@ votes; L49 still owns the independence question.
 
 L2 captures support on creation and complete reinforcement. For ordinary `set`
 evidence, each admitted observation is an alternative; for `sequence` and `meta`
-evidence, the complete proposal is required together. A partially admitted
+evidence and user boundaries, the complete proposal is required together.
+A request can depend on a second message for its scope. A separate complete
+reinforcement can supply an alternative. A partially admitted
 proposal never becomes a smaller sufficient conjunction. On a legacy claim's
 first reinforcement, available existing evidence is captured first, preserving
 generalization's existing any-two-base policy when representable within the cap.

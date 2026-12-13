@@ -31,6 +31,13 @@ _CURRENT_GUIDANCE = {"affective", "boundary", "communication_style", "identity",
                      "ritual", "taste", "value"}
 
 
+def independent_sources(concept):
+    """A user guide may require request, adoption and qualifier together."""
+    return concept.evidence_model == "set" and (
+        concept.kind != "boundary" or concept.subject != "user"
+    )
+
+
 def _guidance_source_issue(concept, memory, reader):
     """A settled episode may support history while losing current applicability."""
     if concept.kind not in _CURRENT_GUIDANCE:
@@ -207,7 +214,7 @@ class DependencyLedger:
     def admit(self, concept, nodes, *, revisions=None):
         """Structural policy for existing L2 admissions, without new LLM calls.
 
-        Set evidence supplies alternative observations; sequence/meta proposals
+        Ordinary set evidence supplies alternatives. User boundaries and sequence/meta
         require their whole admitted set. Historical self-corrections are not
         live premises. Legacy evidence is captured before its first reinforcement.
         """
@@ -216,7 +223,7 @@ class DependencyLedger:
         nodes = sorted({(str(kind), str(ident)) for kind, ident in nodes})
         if not nodes:
             return
-        groups = [[node] for node in nodes] if concept.evidence_model == "set" else [nodes]
+        groups = [[node] for node in nodes] if independent_sources(concept) else [nodes]
         self.add(concept.concept_id, groups, revisions=revisions)
 
     def capture_legacy(self, concept):

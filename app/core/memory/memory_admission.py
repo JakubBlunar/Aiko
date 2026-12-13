@@ -375,7 +375,13 @@ def admit_memory(
             if any(row.role == "user" and asks_for_lookup(row.content) for row in rows):
                 return MemoryAdmission(False, "inferred", "scratchpad", None,
                                        {"claim_fidelity_refusal": "relayed_lookup_source"})
+        from app.core.memory.request_actor import assigns_speaker_action
+
         refused = refusal(content, clauses, basis)
+        if subject == "user" and not refused and assigns_speaker_action(
+            content, [source_rows[mid].content for mid in {v["message_id"] for v in validated}],
+        ):
+            refused = "speaker_action_as_request"
         if refused:
             return MemoryAdmission(False, "inferred", "scratchpad", None,
                                    {"claim_fidelity_refusal": refused})

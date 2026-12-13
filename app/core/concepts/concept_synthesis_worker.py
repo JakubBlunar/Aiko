@@ -3786,6 +3786,10 @@ class ConceptSynthesisWorker(
             # A reviewed premise can still exist in history. Repeating it must
             # neither update the belief nor supply wording for a relabel.
             return
+        if (proposal.kind == "boundary" and proposal.draft_wording
+                and concept.label != proposal.label):
+            self._defer_proposal(proposal, "uncertain_match")
+            return
         if proposal.clarified_wording and concept.label != proposal.label:
             self._defer_proposal(proposal, "uncertain_match")
             return
@@ -3862,7 +3866,9 @@ class ConceptSynthesisWorker(
             )
         observed = [*verdict.kept, *(item.node for item in verdict.full)]
         # A partially admitted conjunction must never become a sufficient set.
-        if concept.evidence_model == "set" or not verdict.offtopic and not verdict.full:
+        from app.core.concepts.concept_dependencies import independent_sources
+
+        if independent_sources(concept) or not verdict.offtopic and not verdict.full:
             self._record_dependencies(concept, verdict.kept, proposal.dependency_revisions)
         fresh_support = self._observe_support(concept, observed, held) if observed else False
         if fresh_support:

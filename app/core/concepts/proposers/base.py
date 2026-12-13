@@ -157,6 +157,7 @@ class ProposerContext:
     boundary_clarifications: Callable[
         [Sequence[Any]], dict[tuple[int, int], tuple[str, str]]
     ] | None = None
+    boundary_sources: dict[int, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -696,11 +697,13 @@ def propose_boundary(
         except (TypeError, ValueError, AttributeError):
             continue
         valid_mem_ids.add(mid)
+        ref = (ctx.boundary_sources or {}).get(mid)
+        line = f"[{mid}] See original exchange [{ref}]." if ref else mem_line(mem)
         if str(getattr(mem, "kind", "") or "") in trusted_kinds:
             deliberate_ids.add(mid)
-            anchor_lines.append(mem_line(mem))
+            anchor_lines.append(line)
         else:
-            stated_lines.append(mem_line(mem))
+            stated_lines.append(line)
 
     if not valid_reps and not valid_mem_ids:
         return []

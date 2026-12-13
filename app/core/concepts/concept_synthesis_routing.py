@@ -356,6 +356,12 @@ class SynthesisRoutingMixin:
             interaction = interaction_context(spec, self._memory_store, offered_rows)
             choice = None
             if interaction:
+                if interaction.boundary:
+                    from app.core.concepts.longitudinal_context import remaining_context
+
+                    source_context = remaining_context(offered_rows, {
+                        e["memory_id"] for e in interaction.packet.exchanges.values()
+                    })
                 choice = interaction.single_activity(kwargs)
                 source_context += interaction.packet.text
                 source_context += interaction.guidance()
@@ -393,6 +399,9 @@ class SynthesisRoutingMixin:
                 node: self._concept_store.dependencies.fingerprint(node)
                 for node in manifest_nodes(manifest)
             }
+            if interaction and interaction.boundary:
+                refs = {e["memory_id"]: ref for ref, e in interaction.packet.exchanges.items()}
+                ctx = replace(ctx, boundary_sources=refs)
             proposals = spec.propose(replace(ctx, call_llm=call), **kwargs)
             from app.core.concepts.longitudinal_context import sources_unchanged
 
@@ -407,6 +416,16 @@ class SynthesisRoutingMixin:
                 if interaction and interaction.only_uptake(proposal):
                     self._routing_stats["only_uptake"] += 1
                     continue
+                if interaction and interaction.boundary:
+                    target = (self._concept_store.get(proposal.reinforces_id)
+                              if proposal.reinforces_id else None)
+                    label = target.label if target else proposal.label
+                    if not interaction.anchor_boundary(proposal, label, ctx.user_name):
+                        self._routing_stats["withdrawn_request"] += 1
+                        continue
+                    if interaction.reversed_request(proposal, label):
+                        self._routing_stats["speaker_action_as_request"] += 1
+                        continue
                 if choice and proposal.applicability:
                     interaction.bind(proposal.applicability)
                 proposal.dependency_revisions = {
