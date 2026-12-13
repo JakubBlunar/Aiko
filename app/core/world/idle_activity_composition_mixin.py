@@ -286,7 +286,10 @@ class ActivityCompositionMixin:
         if any(row["action"] == "new_sketch" for row in menu.values()):
             context, sip_source = context.offer_rim(self._world_store, _utcnow())
         model_menu = [_menu_entry(choice, row) for choice, row in menu.items()]
+        changes = room_arrangement.recent_moves(self._world_store, now)
         for entry in model_menu:
+            if room_arrangement.reconsiders(menu[entry["choice"]], changes):
+                entry["revisits_recent_move"] = True
             if entry["action"] == "stretch_on_mat":
                 entry["spot"] = next((loc.slug for loc in locations
                                       if loc.id == entry["location_id"]), "")
@@ -307,6 +310,11 @@ class ActivityCompositionMixin:
             "The choice already specifies the item, location "
             "and effect. Leave changed_item empty and omit creation. "
         ) if model_menu else ""
+        if any(entry.get("revisits_recent_move") for entry in model_menu):
+            home_context += (
+                "Flagged choices would undo a recent move or pack up something just set out. "
+                "It's fine to leave it there, use it for something or change your mind. "
+            )
         if can_sketch:
             home_context += (
                 "Only new_sketch and revise_sketch take drawing. The title is 2-80 characters "

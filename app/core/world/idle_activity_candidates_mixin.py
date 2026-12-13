@@ -17,7 +17,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.core.world import beat_detail
+from app.core.world import beat_detail, room_arrangement
 from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
 from app.core.world.room_evolution import available_book_step
 from app.core.world.idle_activity_plan import (
@@ -116,7 +116,10 @@ class ActivityCandidatesMixin:
                 candidates.pop("tea", None)
             grouped: dict[str, list[dict[str, Any]]] = {}
             purchases = {item.id for item in items if item.state.get("home_origin")}
+            recent = room_arrangement.recent_moves(self._world_store, now)
             for action in idle_home_choices(offered["actions"], now):
+                if room_arrangement.reconsiders(action, recent):
+                    continue  # Leave a change of mind to a deliberate choice.
                 if action["action"] == "discard_item" and action["item_id"] in purchases:
                     continue  # Let her deliberately part with a purchase.
                 if action["action"] in {"stretch_on_mat", "cancel_home_order"}:

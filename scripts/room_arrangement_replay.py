@@ -1,7 +1,9 @@
 """Fictional idle choices, always with ordinary alternatives and a fresh room."""
 from contextlib import closing
+from datetime import timedelta
 import json
 
+from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.world_store import WorldStore
 from scripts.idle_revision_replay import decide
@@ -42,7 +44,18 @@ def boxes(world, case):
             if case == "bring" else "put the Gold leaf pin inside the Sky tin if it's open")
 
 
+def storage(world, case):
+    kit = add(world, "Pastel set", "art_supply", "desk")
+    row = next(r for r in world.available_home_actions()["actions"]
+               if r["action"] == "store_item" and r["item_id"] == kit.id)
+    world.perform_home_action(row["token"], autonomous=True,
+                              now=timephrase.utcnow() - timedelta(hours=1))
+    return {"quiet": "", "break": "have a stretch before lunch",
+            "reuse": "get my Pastel set back out to draw with"}[case]
+
+
 SCENES = {"tidy": tidy, "fixed": tidy, "free": tidy,
+          "quiet": storage, "break": storage, "reuse": storage,
           "bring": boxes, "pair": boxes, "closed": boxes,
           "try": place, "settle": place, "unrelated": place}
 
@@ -63,6 +76,9 @@ def trial(root, client, args, embeddings):
             if case in {"tidy", "fixed", "free"}:
                 assert any(a["action"] == "tidy_desk" for a in menu) == (case != "fixed")
                 assert world.find_item("Paper cloud").location_id == world.get_location("desk").id
+            if setup == storage:
+                assert any(a["action"] == "retrieve_item" and a.get("revisits_recent_move")
+                           for a in menu)
             if setup == boxes:
                 pairs = [(r["object"], r["box"]) for r in menu if "box" in r]
                 assert (("Gold leaf pin", "Sky tin") in pairs) == (case != "closed")

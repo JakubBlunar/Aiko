@@ -1,10 +1,11 @@
 """Room changes proposed and rechecked inside the household transaction."""
 from collections import Counter
 from copy import deepcopy
+from datetime import timedelta
 
 from app.core.world.carry import is_portable
 from app.core.world.home_belongings import active_item, occupies_space, organizer, pending_orders
-from app.core.world.home_drinks import HomeAction, _version
+from app.core.world.home_drinks import HomeAction, _version, parse_at
 from app.core.world.shared_table import reserved
 
 
@@ -78,6 +79,49 @@ def placement_menu(families, intention, rng):
     rng.shuffle(spots)
     spots.sort(key=lambda spot: spot.replace("_", " ") not in intention.casefold())
     return [row for row in choices if row["parameters"]["spot"] in spots[:4]]
+
+
+def recent_moves(store, now):
+    """Last committed arrangement per object. A box is a destination, not its contents."""
+    read = getattr(store, "home_action_receipts", None)
+    recent = {}
+    for row in read() if callable(read) else ():
+        stamp = parse_at(row.get("at"))
+        if not stamp or not timedelta() <= now - stamp < timedelta(hours=12):
+            continue
+        verb = row.get("action")
+        if verb in {"put_in_box", "take_from_box"}:
+            recent[row.get("child_id")] = (verb, row["item_id"], None)
+        elif verb in {"store_item", "retrieve_item", "discard_item", "restore_item"}:
+            recent[row["item_id"]] = (verb, None, None)
+        else:
+            for move in row.get("moves", []):
+                recent[move["item_id"]] = (verb, move["from"], move["to"])
+    return recent
+
+
+def reconsiders(row, recent):
+    """Identify a reversal or packing up a fresh placement. Keep new uses available."""
+    verb = row["action"]
+    params = row.get("parameters", {})
+    previous, origin, dest = recent.get(params.get("child_id", row["item_id"]), (None,) * 3)
+    if verb == "retrieve_item":
+        return previous == "store_item"
+    if verb == "restore_item":
+        return previous == "discard_item"
+    if verb == "take_from_box":
+        return previous == "put_in_box" and origin == row["item_id"]
+    if verb == "put_in_box" and previous == "take_from_box":
+        return origin == row["item_id"]
+    if verb in {"store_item", "discard_item", "put_in_box"}:
+        return previous in PERSONAL | {"tidy_desk", "retrieve_item", "restore_item"} or (
+            previous in {"bring_to_box", "take_from_box"} and verb != "put_in_box")
+    for move in params.get("moves", []):
+        previous, origin, dest = recent.get(move["item_id"], (None,) * 3)
+        if previous in PERSONAL | {"tidy_desk", "bring_to_box"} and dest == move["from"]:
+            if verb == "tidy_desk" or (origin == move["to"] and dest != origin):
+                return True
+    return False
 
 
 def arrangement_actions(items, locations, room, *, include_placements):

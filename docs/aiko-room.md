@@ -756,6 +756,16 @@ of the box and item. Taking it out preserves its usual home. Chat can
 request the same approach step by naming the item. Closed contents stay
 private until inspected through the existing box rules.
 
+### Leaving a project out
+
+For twelve hours the latest household move of each object can flag a
+reversal. The random fallback skips those actions, including packing up
+a fresh placement or tidying a project just set on the desk. The model
+can still see and choose them for a new use or a change of mind. Taking
+something out of one tin leaves the other tin open as a destination.
+This uses the existing bounded receipt history. It adds no timer, and
+chat requests still have immediate access to the normal actions.
+
 ## Idle life puts things back
 
 - A reading activity can take a book to her chosen seat, then return it

@@ -86,6 +86,14 @@ she opened it twice and made juice once. No choice bypassed the lid.
 Tests also cover a full box, changed lid, hand capacity, reopening,
 private changes and retry.
 
+### 4. Giving a recent move time
+
+Across seeds 419, 829 and 1381 the pastels were always available
+for retrieval one hour after storage. She made drinks in all three
+open choices, stretched in all three break cases and retrieved the set
+in all three drawing cases. Tests distinguish boxes, objects and
+destinations and cover restart, expiry and immediate chat retrieval.
+
 ## Original proposal
 
 1. **Make tidying report the actual change.** Share one eligibility check

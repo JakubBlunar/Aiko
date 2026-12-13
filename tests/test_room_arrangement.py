@@ -1,12 +1,13 @@
 """One fictional apartment per test, using real catalogue tokens and journal writes."""
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
 
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.world import room_arrangement
 from app.core.world.idle_activity_worker import load_journal
 from app.core.world.world_store import WorldStore
 from scripts.idle_shop_replay import composer, prepare
@@ -213,3 +214,54 @@ def test_full_box_has_no_put_or_bring_and_gives_no_duplicate_receipt(home):
     with pytest.raises(StopIteration):
         box_choice(world, "bring_to_box", tin, waiting)
     assert not rows(world, "put_in_box") and len(rows(world, "take_from_box")) == 8
+
+
+def test_recent_storage_leaves_retrieval_to_a_deliberate_choice(home):
+    world, db = home
+    kit = add(world, "Pastels", "desk", "art_supply")
+    store = next(row for row in rows(world, "store_item") if row["item_id"] == kit.id)
+    world.perform_home_action(store["token"], autonomous=True)
+    with closing(WorldStore(world._db_path)) as reopened:
+        worker, snap = composer(db, reopened, None, "", 23)
+        assert "home_retrieve_item" not in snap.candidates
+        later = worker._build_candidates("Mira", NOW + timedelta(hours=12))
+        assert "home_retrieve_item" in later.candidates
+        take, = rows(reopened, "retrieve_item")
+        assert not room_arrangement.reconsiders(
+            take, room_arrangement.recent_moves(reopened, NOW - timedelta(seconds=1)))
+        reopened.perform_home_action(take["token"], from_chat_tool=True, relocate=True)
+        assert reopened.get_item(kit.id).location_id == kit.location_id
+        again = next(row for row in rows(reopened, "store_item") if row["item_id"] == kit.id)
+        assert room_arrangement.reconsiders(again, room_arrangement.recent_moves(reopened, NOW))
+
+
+def test_a_project_can_stay_out_and_a_different_spot_is_fine(home):
+    world, db = home
+    pin = add(world, "Pin")
+    world.perform_home_action(placement(world, pin, "desk")["token"], autonomous=True)
+    worker, snap = composer(db, world, None, "", 9)
+    assert "tidy_desk" not in snap.candidates
+    assert "tidy_desk" in worker._build_candidates("Mira", NOW + timedelta(days=1)).candidates
+    changes = room_arrangement.recent_moves(world, NOW)
+    assert room_arrangement.reconsiders(placement(world, pin, "bookshelf"), changes)
+    assert not room_arrangement.reconsiders(placement(world, pin, "bed"), changes)
+    tidy, = rows(world, "tidy_desk")
+    world.perform_home_action(tidy["token"], from_chat_tool=True, relocate=True)
+    assert world.get_item(pin.id).location_id == pin.location_id
+
+
+def test_reversal_tracks_exact_object_and_box(home):
+    world, _ = home
+    tin, other = (add(world, name, "window_seat", "container", state={"box": {"open": True}})
+                  for name in ("Tin", "Other tin"))
+    pin = add(world, "Pin", "window_seat")
+    twin = add(world, "Other pin", "window_seat")
+    put = box_choice(world, "put_in_box", tin, pin)
+    world.perform_home_action(put["token"], autonomous=True)
+    take = box_choice(world, "take_from_box", tin, pin)
+    assert room_arrangement.reconsiders(take, room_arrangement.recent_moves(world, NOW))
+    world.perform_home_action(take["token"], autonomous=True)
+    recent = room_arrangement.recent_moves(world, NOW)
+    assert room_arrangement.reconsiders(box_choice(world, "put_in_box", tin, pin), recent)
+    assert not room_arrangement.reconsiders(box_choice(world, "put_in_box", tin, twin), recent)
+    assert not room_arrangement.reconsiders(box_choice(world, "put_in_box", other, pin), recent)
