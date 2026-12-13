@@ -258,3 +258,37 @@ def test_object_history_is_bounded_and_unattributed_moves_stay_unattributed(home
     assert len(item.state["object_history"]) == LIMIT
     assert context(item, timephrase.utcnow()) == []
     assert item.state["object_history"][-1]["actor"] == "unknown"
+
+
+def test_comparison_only_uses_later_actions_on_this_object(home):
+    from app.core.world.object_history import comparison
+    from scripts.personal_space_replay import rethink
+
+    world, _ = home
+    rethink(world, "elsewhere")
+    item = world.find_item("Sage cushion")
+    report = comparison(item, timephrase.utcnow())
+    assert world.get_location("window_seat").name in report["decision"]
+    assert all(world.get_location("beanbag").name in step for step in report["later_use"])
+    assert "reason" not in report and "preference" not in report
+    row = next(r for r in offers(world, "choose_home") if r["item_id"] == item.id)
+    world.perform_home_action(row["token"], autonomous=True)
+    assert comparison(world.get_item(item.id), timephrase.utcnow()) is None
+
+
+def test_acquisition_is_not_a_use_or_a_preference(home):
+    from datetime import timedelta
+
+    from app.core.world.object_history import comparison
+
+    world, _ = home
+    now = timephrase.utcnow()
+    origin = {"product": "cushion", "acquired_at": (now - timedelta(days=2)).isoformat()}
+    item = world.add_item(name="Slate cushion", kind="toy", given_by="aiko",
+                          location_id=world.get_location("bed").id,
+                          state={"soft_furnishing": True, "home_origin": origin})[0]
+    assert comparison(item, now) is None
+    perform(world, "rest_with_item", item=item)
+    used = world.get_item(item.id)
+    assert comparison(used, now)["decision"] == "acquired it"
+    assert not used.state.get("home_favorite")

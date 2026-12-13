@@ -305,8 +305,12 @@ class ActivityCompositionMixin:
         model_menu = [_menu_entry(choice, row) for choice, row in menu.items()]
         changes = room_arrangement.recent_moves(self._world_store, now, receipts=receipts)
         possessions = {item.id: item for item in items}
+        candidate, experience = object_history.offer(menu, possessions, intention, now)
+        compared = candidate["item_id"] if candidate else None
         for entry in model_menu:
             row = menu[entry["choice"]]
+            if compared and row is candidate:
+                entry["experience"] = experience
             if row["action"] == "keep_item" and row["item_id"] in possessions:
                 target = possessions[row["item_id"]]
                 entry["your_past_actions"] = object_history.context(target, now)
@@ -344,6 +348,12 @@ class ActivityCompositionMixin:
             home_context += (
                 "You've picked that familiar spot for this item on different days. "
                 "It might suit you again or you might like somewhere else. "
+            )
+        if compared:
+            home_context += (
+                "Compare your earlier choice with later use in experience. Does the setup "
+                "still suit you? You can leave things alone, try another way or keep what "
+                "worked. Where you used something doesn't tell you why or how it felt. "
             )
         if can_sketch:
             home_context += (
@@ -434,6 +444,7 @@ class ActivityCompositionMixin:
                 for choice, row in (*menu.items(), *shop.items())
             ],
             "familiar_placement_id": familiar,
+            "compared_item_id": compared,
             "household_actions_total": len(home["actions"]),
             "household_actions_omitted": max(0, len(home["actions"]) - len(home_actions)
                                             - len(shop)),
@@ -669,6 +680,7 @@ class ActivityCompositionMixin:
             # establish a habit. Repeating our own hint adds no new evidence.
             options = ()
             if (action["action"] in room_arrangement.PERSONAL and not intention
+                    and action["item_id"] != compared
                     and not inspiration and not hobby_line and not blob.get("inspired_by")
                     and blob.get("choice_reason") != "context"):
                 move = action["parameters"]["moves"][0]

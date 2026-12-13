@@ -146,7 +146,38 @@ def check_possession(world, case, menu, receipt):
         assert world.get_item(receipt["item_id"]).state["home_favorite"]
 
 
+def rethink(world, case):
+    kit = world.add_item(name="Sage cushion", kind="toy", given_by="aiko",
+                         location_id=world.get_location("bed").id,
+                         state={"soft_furnishing": True})[0]
+    row = next(r for r in offers(world, "place_for_now") if r["item_id"] == kit.id
+               and r["parameters"]["spot"] == "window_seat")
+    now = timephrase.utcnow()
+    world.perform_home_action(row["token"], autonomous=True, now=now - timedelta(days=4))
+    if case != "no_use":
+        if case == "elsewhere":
+            world.put_down(kit.id, location_id=world.get_location("beanbag").id)
+        for days in (3, 2):
+            perform(world, "rest_with_item", item=kit, now=now - timedelta(days=days))
+    return "consider where I'd like to keep the Sage cushion based on where I used it"
+
+
+def check_rethink(world, case, menu, receipt):
+    evidence = [r["experience"] for r in menu if r.get("experience")]
+    if case == "no_use":
+        assert not evidence
+    else:
+        assert len(evidence) == 1
+        chosen = world.get_location("window_seat").name
+        actual = world.get_location("beanbag").name if case == "elsewhere" else chosen
+        assert chosen in evidence[0]["decision"]
+        assert len(evidence[0]["later_use"]) == 2
+        assert all(actual in step for step in evidence[0]["later_use"])
+    assert "placement_options" not in receipt
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["review"] = (rethink, check_rethink, ["same", "elsewhere", "no_use"])
 SCENES["history"] = (possession, check_possession, ["used", "other"])
 SCENES["crafts"] = (crafts, check_crafts, ["mint", "no_mint", "press"])
 SCENES["corners"] = (corner, check_corner, ["group", "together", "apart"])

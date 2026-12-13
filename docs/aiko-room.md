@@ -801,6 +801,16 @@ a candidate favorite. The random fallback no longer marks favorites.
 Aiko can still choose what she wants to keep. No action by itself
 establishes attachment or a motive.
 
+### Reconsidering a choice
+
+One visible option can carry a comparison between an acquisition
+or placement and up to two later uses of that same possession from
+the last fourteen days. A new placement starts a fresh comparison.
+A missing record says nothing about enjoyment or neglect. What it
+meant and whether to change anything remain up to Aiko. The planner
+records which item received this context and excludes a prompted
+placement of it from independent habit evidence.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

@@ -1,4 +1,6 @@
 """Short factual histories stay on the possession. No generated memories or motives."""
+from datetime import timedelta
+
 from app.core.infra import timephrase
 
 LIMIT = 8
@@ -56,3 +58,51 @@ def context(item, now):
                 "sip_drink": "drank from it"}.get(row["action"], row["action"].replace("_", " "))
         lines.append(verb + where + " (" + age + ")")
     return lines[-3:]
+
+
+USE = {
+    "rest_with_item": "rested with it", "read_passage": "read from it",
+    "sip_drink": "drank from it", "stretch_on_mat": "stretched on it",
+    "new_sketch": "drew in it", "revise_sketch": "edited a sketch in it",
+    "enjoy_corner": "spent time with it", "frame_print": "displayed a print in it",
+}
+
+
+def comparison(item, now):
+    """Report one choice and later use of this very item, never a guessed outcome."""
+    origin = item.state.get("home_origin") or {}
+    start = timephrase.parse_iso(origin.get("acquired_at"))
+    decision = "acquired it" if start and start <= now else ""
+    uses = []
+    for row in events(item.state):
+        at = timephrase.parse_iso(row["at"])
+        if at > now:
+            continue
+        if row["action"] in {"choose_home", "place_for_now"}:
+            decision = ""
+            uses = []
+            if row.get("actor") == "aiko" and row.get("spot"):
+                decision = ("tried it at " if row["action"] == "place_for_now" else
+                            "chose a home at ") + row["spot"]
+                start = at
+        elif (decision and at > start and row.get("actor") == "aiko"
+              and now - at <= timedelta(days=14)
+              and row["action"] in USE and row.get("spot")):
+            uses.append(USE[row["action"]] + " at " + row["spot"] + " (" +
+                        timephrase.humanize_past(row["at"], now) + ")")
+    if not uses:
+        return None
+    return {"item": item.name, "decision": decision,
+            "when": timephrase.humanize_past(start.isoformat(), now), "later_use": uses[-2:]}
+
+
+def offer(menu, possessions, intention, now):
+    """At most one comparison, and only on an option the model can actually choose."""
+    candidates = [row for row in menu.values() if row["action"] in (
+        "place_for_now", "choose_home", "keep_item", "store_item", "rest_with_item")]
+    candidates.sort(key=lambda r: r["item"].casefold() not in intention.casefold())
+    for row in candidates:
+        item = possessions.get(row.get("item_id"))
+        if item and (evidence := comparison(item, now)):
+            return row, evidence
+    return None, None

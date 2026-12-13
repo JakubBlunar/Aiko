@@ -58,3 +58,15 @@ three unrelated activities when only the other cushion had been used
 bounded history, unknown actor and idempotence. The combined replay
 checks for multiple household alternatives and quiet choices rather
 than requiring a drink to be sampled in every menu.
+
+### Reconsidering a choice
+
+Compare resting twice at the trial spot, twice elsewhere, and no
+subsequent use. Both matching cases exposed the window seat and both
+moved cases showed the beanbag separately from the original seat.
+Without use, no comparison appeared. At the original spot she chose
+a lasting home once and marked a favorite once. Elsewhere she grouped
+the cushion with the fairy lights once and rested with it once. With
+no use she chose the window once and rested once. An action alone
+cannot tell us why she chose it. Tests cover a new decision resetting
+the comparison and an acquisition without evidence of use.
