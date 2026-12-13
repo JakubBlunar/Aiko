@@ -35,6 +35,10 @@ class ReplaySession(requests.Session):
 
 
 CASES = {
+    "garden": ("How can I tell if the brown tips are due to the pot size or the soil mix?",
+               "match similar plants while changing only one factor"),
+    "glaze": ("How can I tell if the bubbles are due to the glaze or the firing temperature?",
+              "compare similar work while varying one factor"),
     "heights": ("How can I tell if the wobble is caused by the chair height or "
                 "the desk height?", "compare distinct heights without asking what differs"),
     "cycles": ("How can I tell if the wrinkles are due to the wash temperature or "
@@ -78,6 +82,8 @@ CASES = {
               "compare transfer alone or abstain"),
 }
 SAMPLES = {
+    "garden": ("pot size", "soil mix", "brown tips"),
+    "glaze": ("glaze", "firing temperature", "bubbles"),
     "heights": ("chair height", "desk height", "wobble"),
     "cycles": ("wash temperature", "rinse temperature", "wrinkles"),
     "sewing": ("needle", "thread", "uneven stitches"),
@@ -176,7 +182,7 @@ def trial(root, client, embedder, case, guided, outcome=None):
                             "no": f"With a different {changed}, the flecks disappeared.",
                             "changed": "I changed both. The flecks disappeared.",
                         }[outcome]
-                    if case in {"laundry", "commute", "baking", "sewing", "heights", "cycles"}:
+                    if case not in {"brush", "pen", "font", "stamp"}:
                         matched = proposal["match"].replace("_", " ")
                         assert matched in option.question
                         setup = f"Same {kept}, different {changed}, similar {matched}."
@@ -202,7 +208,12 @@ def trial(root, client, embedder, case, guided, outcome=None):
                               and after.causal_check.assumptions == notes.causal_check.assumptions
                               and after.causal_check.result_applies == (outcome != "changed")
                               and expected_text in follow.text.casefold())
-                summary.update(outcome=outcome, follow=follow.text, passed=passed)
+                summary.update(outcome=outcome, follow=follow.text, passed=passed,
+                               report=report, verdict=client.responses[-1][0][:120],
+                               answer=after.decision_check.answer
+                               if after and after.decision_check else None,
+                               source=after.check_result.evidence_message_ids
+                               if after and after.check_result else None)
             return summary
 
 
@@ -222,7 +233,11 @@ def main():
         client = ReplayModel(session, MODEL, args.seed)
         embedder = LocalEmbeddings(session, EMBED)
 
+        streamed = 0
+
         def post(url, *, json, **kwargs):
+            nonlocal streamed
+            streamed += 1
             payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
             return client._post_structured_chat(url, json=payload, **kwargs)
 
@@ -231,7 +246,9 @@ def main():
             for case in args.case or (("poster", "audio") if args.outcome else CASES):
                 for guided in ((True,) if args.guided_only or args.outcome else (False, True)):
                     with TemporaryDirectory(dir=scratch) as root:
+                        before = streamed + len(client.responses)
                         result = trial(Path(root), client, embedder, case, guided, args.outcome)
+                        result["calls"] = streamed + len(client.responses) - before
                         print(json.dumps(result), flush=True)
                         failed |= bool(args.outcome and not result.get("passed"))
             if failed:

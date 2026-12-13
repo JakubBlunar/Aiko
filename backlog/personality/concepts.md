@@ -1066,6 +1066,8 @@ the new L47 cascade alone does not solve downstream deletion.
 
 ## L53. Causal explanations and counterfactual checks
 
+**13 December, overnight replay.** Local baytout3/qwen3.5-uncensored:9b, qwen3-embedding:0.6b, seed 71, `scripts/check_choice_replay.py` garden and glaze. Ordinary answers lacked paired predictions. Aiko chose to vary pot size with similar humidity and glaze with similar kiln atmosphere. Initially the observer treated an assistant control as a user constraint, dropping the plant check. It then named humidity as a third verdict on a confounded trial. With both fixes the six guided outcomes matched (three calls per decisive pair, four per inconclusive pair including observers). Checked replies favored the unchanged factor on persistence, the changed one on disappearance and neither when a control changed. All six result records cited message 6. This is a relative comparison between two proposed causes, not proof either is true.
+
 **Status: Partial.**
 
 **Implemented / available:** L33 alternatives, L51 working state and L52 support viability exist.

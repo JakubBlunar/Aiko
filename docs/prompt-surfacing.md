@@ -1263,6 +1263,11 @@ comparison. This does not refresh the world or reopen general recall. A
 request for a next step gets the reported result and the proposal tied to
 that outcome. An unreviewed correction still blocks reuse.
 
+When Aiko proposes a comparison, a condition she suggests holding steady
+belongs to that test. Her proposal alone cannot establish a user constraint.
+A report that the control also changed can remain a cited observation even
+when neither explanation can be favored.
+
 Task state reaches the brain through separate active-work and result blocks.
 The report decision can surface now, park, or drop discretionary results;
 user-requested results have a distinct reporting floor. A reportable result

@@ -259,7 +259,12 @@ class DiagnosticCapture:
             if observed is not None:
                 yes = self.notes["causal_check"]["expects_yes"]
                 selected = yes if observed == 0 else 1 - yes
-            if timing == "mixed":
+            past = PAST_QUESTION.fullmatch(question)
+            changed_control = past and re.fullmatch(
+                rf"The {re.escape(past[4])} changed too\. The {re.escape(past[3])} "
+                r"(?:disappeared|persisted)\.", self.report["text"], re.I,
+            )
+            if timing == "mixed" or changed_control:
                 selected = None
             elif selected is None and verdict != "inconclusive":
                 return raw
@@ -290,7 +295,15 @@ class DiagnosticCapture:
             payload["operation"] = "replace"
             proposed = payload.get("working_set")
             if isinstance(proposed, dict) and proposed.get("constraints"):
-                self.notes["constraints"] = proposed["constraints"]
+                constraints = proposed["constraints"]
+                if self.explicit and isinstance(constraints, list):
+                    # An assistant-proposed control is part of the test, not a
+                    # user constraint. Keep real constraints under normal validation.
+                    assistant_id = self.notes["next_check"]["evidence_message_ids"]
+                    constraints = [c for c in constraints if not (
+                        isinstance(c, dict) and c.get("evidence_message_ids") == assistant_id
+                    )]
+                self.notes["constraints"] = constraints
         evidence = payload.get("evidence_message_ids")
         if not isinstance(evidence, list) or not all(type(mid) is int for mid in evidence):
             return raw

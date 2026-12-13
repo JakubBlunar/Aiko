@@ -267,6 +267,40 @@ def test_no_further_test_requested():
     assert client.messages[-1]["content"].endswith(CHECK_LIMIT_CONTRACT)
 
 
+def test_suggested_control_is_not_a_user_constraint():
+    option = repeat_trial(GARDEN).past_option("pot size", "humidity")
+    rows = [SimpleNamespace(role="user", id=7, content=GARDEN),
+            SimpleNamespace(role="assistant", id=8, content=option.reply())]
+    capture = diagnostic_capture(rows, None)
+    real = {"text": "Same soil mix", "evidence_message_ids": [7]}
+    invented = {"text": "Similar humidity", "evidence_message_ids": [8]}
+    raw = json.dumps({"operation": "replace", "working_set": {"constraints": [real, invented]},
+                      "evidence_message_ids": [7, 8]})
+    notes = json.loads(capture.bind(raw))["working_set"]
+    assert notes["constraints"] == [real]
+    assert notes["next_check"]["evidence_message_ids"] == [8]
+
+
+def test_changed_control_keeps_observation_even_if_worker_names_a_third_cause():
+    from app.core.conversation.diagnostic_capture import DiagnosticCapture
+
+    option = repeat_trial(GARDEN).past_option("pot size", "humidity")
+    rows = [SimpleNamespace(role="user", id=7, content=GARDEN),
+            SimpleNamespace(role="assistant", id=8, content=option.reply())]
+    capture = diagnostic_capture(rows, None)
+    payload = {"operation": "replace", "evidence_message_ids": [7, 8]}
+    notes = json.loads(capture.bind(json.dumps(payload)))["working_set"]
+    notes["suspended"] = False
+    report = {"text": "The humidity changed too. The brown tips disappeared.",
+              "evidence_message_ids": [9]}
+    check = DiagnosticCapture(notes, {7, 8, 9}, "", report=report)
+    raw = json.dumps({**payload, "diagnostic_verdict": "The humidity"})
+    saved = json.loads(check.bind(raw))["working_set"]
+    assert saved["check_result"] == report
+    assert saved["causal_check"]["result_applies"] is False
+    assert saved["decision_check"]["answer"] is None
+
+
 @pytest.mark.parametrize("change", ["different goal", "edited reply", "no test"])
 def test_observer_only_binds_an_exact_offered_comparison(change):
     question = AUDIO if change == "different goal" else REQUEST
