@@ -3021,6 +3021,15 @@ the original remarks. Cross-session retrieval and ordinary use are unverified.
 
 ## L92. Try a borrowed idea on her own draft
 
+**13 December, second overnight replay.** In `draft_experiment_replay` seed 347 both
+eligible invitations led to stretching. Two unassisted trials revised
+the draft but drifted in content. The original survived each trial.
+An offer never reached another author's work. Keep the extra invitation
+offline. In `draft_passage_replay` seed 71, asking about a sentence led
+to two invented openings and one clarification. All 13 reopened trials
+now use verified revisions without generation or mutation. A change to
+the final sentence left the first unchanged.
+
 **Open, replay first.** Robin describes how a film feels different when a scene
 starts after the door has already closed. Aiko remembers her own station story.
 She might try opening one paragraph later on a copy, then decide she prefers the

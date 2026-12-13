@@ -8,7 +8,7 @@ _REQUEST = re.compile(
     r"(?:(?P<own>did you|have you(?: ever)?) (?:try a different|tried a different|"
     r"change the|changed the|rewrite the|rewritten the)|(?P<how>how did the)|"
     r"what changed (?:in|about) the) "
-    r"(?P<part>opening|ending|first line|last line) (?:of|for|in|to) "
+    r"(?P<part>opening|ending|(?:first|last) (?:line|sentence)) (?:of|for|in|to) "
     r"(?P<title>[^?\n!]{2,102}?)(?(how) change)[?.!]*"
     r"(?:\s+what (?:changed|was different)[?.!]*)?", re.I)
 _BOUNDARY = re.compile(
@@ -22,14 +22,14 @@ _BOUNDARY = re.compile(
 def _compare(rows, part):
     if len(rows) < 2:
         return f"I only have one saved version, so I can't compare the {part}."
-    index = 0 if part in ("opening", "first line") else -1
+    index = 0 if part == "opening" or part.startswith("first ") else -1
     edge = "first" if index == 0 else "last"
     lines = [[line.strip() for line in row["text"].splitlines() if line.strip()] for row in rows]
     if not all(lines):
         return "I can't verify that passage."
     unit = "line"
-    if ("line" not in part and any(len(group) == 1 for group in lines)
-            and all(row.get("form") != "poem" for row in rows)):
+    prose = all(row.get("form") != "poem" for row in rows)
+    if "sentence" in part or (prose and "line" not in part and any(len(g) == 1 for g in lines)):
         # A one-paragraph story can have a new ending and the same first sentence.
         lines = [re.split(r"(?<=[.!?])\s+", row["text"].strip()) for row in rows]
         unit = "sentence"

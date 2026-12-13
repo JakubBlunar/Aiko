@@ -112,6 +112,10 @@ takes priority. The exercise is optional and only comes from verified work.
 The draft comparison for curiosity ignores whitespace changes when
 finding a changed passage. Its citations keep the original saved wording.
 
+For a named writing, an explicit first or last sentence request compares
+that sentence across saved revisions, even within a longer paragraph.
+This uses simple punctuation boundaries. Asking for a line uses line breaks.
+
 ## Reviewing behavior and running isolated experiments
 
 Window summaries stream the retained events to report autonomous steps, project

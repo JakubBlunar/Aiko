@@ -24,6 +24,9 @@ def test_reopened_passage_in_normal_chat(tmp_path, fixture):
         "still_same": ("first line stayed the same",),
         "back_again": ("tried a different", "went back"),
         "last_sentence": ("between the reeds", "out to sea"),
+        "first_only": ("Mara climbed", "A towel lay"),
+        "inner_only": ("first sentence stayed",),
+        "last_only": ("Every face", "One face"),
     }
     assert all(fragment in answer for fragment in expected[fixture[0]])
     assert "sha256" not in answer and "revision:" not in answer

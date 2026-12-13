@@ -12,7 +12,7 @@ from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from app.core.world import idle_creations
 from app.core.world.world_store import WorldStore
-from scripts.draft_experiment_replay import BASE, MODEL, NOW, STATION, require_local_model
+from scripts.draft_experiment_replay import BASE, MODEL, NOW, POOL, STATION, require_local_model
 from scripts.independent_thought_replay import Client
 
 
@@ -34,6 +34,12 @@ def cases():
     yield "still_changed", "Platform Six", [STATION, cut], opening
     yield "still_same", "Platform Six", [STATION, changed_end], opening
     yield "back_again", "Platform Six", [STATION, cut, changed_end], opening
+    first = "Did you change the first sentence of High Board?"
+
+    yield "first_only", "High Board", [POOL, POOL.split("\n\n")[1]], first
+    yield "inner_only", "High Board", [POOL, POOL.replace("Every face", "One face")], first
+    yield "last_only", "High Board", [POOL, POOL.replace("Every face", "One face")], (
+        "How did the last sentence of High Board change?")
     yield "last_sentence", "Downstream", [original, later], (
         "Remind me, did you ever change how Downstream ends?")
 
