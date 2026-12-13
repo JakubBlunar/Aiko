@@ -3303,6 +3303,20 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**13 December, speaker attribution.** The transfer probe put "My perspective"
+in the user's question. Moving that premise to system context at seeds 71
+and 193 left both arms at 16/16 choices. Second person fell to 1/16 children
+and 0/16 parents. The unsupported resource motive and suggestion of further
+testing on a single-use ticket still warrant holding expansion.
+
+In `scripts.self_perspective_replay` on local Qwen 9B the old rendered notes
+reversed one pair and assigned an unknown taste to Robin once. The revised
+render kept both speakers separate, declined to confirm the suggested lost
+file in both runs, chose a proof on a new press and left arithmetic alone.
+One reply still embellished duration ("always") and focus. These are 12
+short generated replies per arm with supplied concepts, not live ranking.
+A further wording variant reintroduced an unsupported loss and was discarded.
+
 **13 December, hold wider use.** `scripts.pattern_transfer_replay` on
 local Qwen 9B at seeds 71 and 193 generated four patterns and rejected
 four negative controls per seed. All 16 paired choices tied, including

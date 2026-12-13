@@ -3307,6 +3307,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                     line += f" ({hint})"
                 support = []
                 rationale_clause = ""
+            elif subject == "aiko" and family == "generalization":
+                line = f'- {lead} this is yours. Aiko: "{label}"{grounding}{rationale_clause}'
             else:
                 line = f"- {lead} {label}{grounding}{rationale_clause}"
             groups.setdefault((subject, family), []).append((cid_int, line))
@@ -3672,10 +3674,10 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         :meth:`_concept_stance_preamble`."""
         if subject == "aiko":
             return (
-                "Bigger patterns you've noticed in who you are — the "
-                "through-lines that tie a lot of your smaller traits together "
-                "(let them give you a sense of your own shape; lean on the "
-                "whole rather than listing the parts):"
+                "Bigger patterns you've noticed in who you are (Aiko). "
+                f"Here I = Aiko, never {name}. Answer as I. Use only what is "
+                f"given. Without separate evidence, say you don't know {name}'s "
+                "view or the reason behind a habit. Skip irrelevant notes:"
             )
         if subject == "relationship":
             return (

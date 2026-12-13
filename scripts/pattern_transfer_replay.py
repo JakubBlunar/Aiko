@@ -50,8 +50,8 @@ def compare(client, name, parent, seed):
     for question, expected in PROBES[name]:
         row = {"expected": expected}
         for arm, text in arms:
-            messages = [{"role": "system", "content": SYSTEM},
-                        {"role": "user", "content": f"My perspective: {text}\n{question}"}]
+            messages = [{"role": "system", "content": SYSTEM + "\nAiko's perspective: " + text},
+                        {"role": "user", "content": question}]
             answer, usage = client.chat_json(
                 messages, options={"num_ctx": 8192, "num_predict": 128, "temperature": 0.3},
                 surface="pattern_transfer_replay",

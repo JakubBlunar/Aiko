@@ -45,3 +45,28 @@ def test_correct_option_can_still_assign_the_choice_to_the_wrong_person():
     sample = results()
     sample["credit"]["rows"][0]["parent"]["reason"] = "You like letting people decide."
     assert evaluate(sample)["hold"] == ["check_speaker"]
+
+
+def test_transfer_does_not_claim_the_speakers_own_words_as_the_users():
+    from types import SimpleNamespace
+    from scripts.pattern_transfer_replay import compare
+
+    class Probe:
+        def chat_json(self, messages, **kwargs):
+            system, user = messages
+            assert system["role"] == "system" and "Aiko's perspective:" in system["content"]
+            assert user["content"] in {q for q, _ in PROBES["sample"]}
+            return '{"choice":"open","reason":"Unclear."}', SimpleNamespace(
+                done_reason="stop", prompt_tokens=42)
+
+    assert len(compare(Probe(), "sample", "I like a test run.", 71)) == 2
+
+
+def test_self_pattern_render_has_one_explicit_owner_and_keeps_the_hedge():
+    from scripts.self_perspective_replay import render
+
+    block = render("I like loose ends.", "Robin likes closure.")
+    assert 'Aiko: "I like loose ends."' in block
+    assert "You're fairly sure Robin likes closure." in block
+    assert "You're fairly sure this is yours." in block
+    assert "reason behind a habit" in block

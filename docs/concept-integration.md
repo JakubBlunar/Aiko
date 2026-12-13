@@ -1185,6 +1185,11 @@ the inferred principle still need a semantic review.
 
 #### Patterns in Aiko's own choices (L94)
 
+When a self-generalization reaches the conversation, the rendered note
+identifies Aiko as the speaker. Its confidence and supporting material stay
+attached. The other person's view and any explanation for the pattern need
+their own evidence. This framing is confined to Aiko's generalizations.
+
 For a named recurring pursuit, each new independent activity receipt
 binds the unprompted planner choice, original completion time and run to
 the executor result. The [reader](../app/core/concepts/choice_observations.py)
