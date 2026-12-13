@@ -77,6 +77,7 @@ from app.core.concepts.hypothesis_store import (
 )
 from app.core.infra import timephrase
 from app.core.proactive.idle_worker import WorkSignal
+from app.core.proactive import hypothesis_review
 from app.core.concepts.hypothesis_quality import validate_proposal, usable_hypothesis
 from app.core.memory.memory_origin import memory_origin
 from app.core.proactive.worker_prompt_budget import pack_worker_prompt
@@ -100,7 +101,7 @@ _EVIDENCE_PROMPT = (
     "not speculate about a deeper reason. Look at the entire account. Did a choice, outcome "
     "or reaction change when circumstances changed? That is a clue even if the likely reason "
     "seems obvious to you. A plausible reason you supply is still a hunch; an explanation the "
-    "speaker supplies is settled. Return JSON with these keys in order: observation (quote "
+    "speaker supplies is settled. Use these JSON fields: observation (quote "
     "the source words that describe what happened and under what circumstances. Keep the "
     "original verbs), reason_given (a short verbatim quote of the speaker's actual explanation, "
     "or null), status (open if a clue is unexplained, settled if explained, ordinary if "
@@ -163,7 +164,10 @@ _USER_TEMPLATE = (
     "and what they intended for them to tell you. For your own experience, wonder in the "
     "first person about what you might notice next time. Keep the rationale grounded in "
     "the same quote; a detail invented by the provisional thought is still a guess. "
-    "You can still return an empty list."
+    "Name one possible reason for the observed choice. Ask yourself which difference "
+    "in the source would make this reason more likely. If it requires imagining an "
+    "extra action or a change that nobody described, discard it. Put any second "
+    "possibility in alternative only. You can still return an empty list."
 )
 _MIN_N = 0
 _MAX_N = 2
@@ -407,6 +411,7 @@ class HypothesisProposerWorker:
             )
 
         t0 = time.monotonic()
+        self._review_stage = "packing"
         try:
             candidates, outcome = self._call_llm(store)
         except Exception:
@@ -420,6 +425,7 @@ class HypothesisProposerWorker:
                 "checked": 0,
                 "wrote": 0,
                 "reason": outcome,
+                "stage": self._review_stage,
                 "expired": expired,
                 "llm_ms": int(llm_ms),
             }
@@ -925,17 +931,17 @@ class HypothesisProposerWorker:
                 return [], "unchanged_abstention"
         self._abstention = None
         selected = sources[:packed.item_count]
-        source_keys = {f"{kind}:{ident}" for kind, ident in self._offered_inspirations}
+        source_keys = [f"{kind}:{ident}" for kind, ident in self._offered_inspirations]
         evidence_prompt = timephrase.today_anchor(self._clock()) + "\n" + _EVIDENCE_PROMPT
         if len(source_keys) > 1:
-            evidence_prompt += (
-                "\nFirst return a reviewed object mapping each supplied source key (for "
-                "example memory:1) to ordinary, settled, or open. Then report the observation, "
-                "reason_given, status and hunch for the most promising open clue, if any."
-            )
+            evidence_prompt += hypothesis_review.instructions(source_keys)
         messages = [{"role": "system", "content": evidence_prompt},
                     {"role": "user", "content": "\n".join(selected)}]
-        raw, finish = self._generate(messages, route, "hypothesis_evidence", 400, 0.0)
+        self._review_stage = "evidence"
+        raw, finish = self._generate(
+            messages, route, "hypothesis_evidence", 400 + 16 * (len(source_keys) - 1), 0.0,
+            schema=hypothesis_review.schema(source_keys) if len(source_keys) > 1 else None,
+        )
         if finish not in (None, "stop"):
             return [], finish
         try:
@@ -952,11 +958,10 @@ class HypothesisProposerWorker:
             return [], "invalid_response"
         status, hunch = reading["status"], reading["hunch"]
         if len(source_keys) > 1:
-            reviewed = reading.get("reviewed", {k: reading[k] for k in source_keys if k in reading})
-            if (not isinstance(reviewed, dict) or set(reviewed) != source_keys
-                    or any(value not in ("ordinary", "settled", "open")
-                           for value in reviewed.values())
-                    or (status == "open") != ("open" in reviewed.values())):
+            reviewed = reading.get("reviewed")
+            fault = hypothesis_review.fault(reviewed, source_keys, status)
+            if fault:
+                self._review_stage = "evidence_" + fault
                 return [], "incomplete_evidence_review"
             if status == "open":
                 open_keys = {key for key, value in reviewed.items() if value == "open"}
@@ -969,7 +974,8 @@ class HypothesisProposerWorker:
         if status == "settled" and reason:
             quote = reason.strip().casefold()
             if not any(quote in row["text"].casefold()
-                       for row in self._offered_inspirations.values()):
+                       for (kind, ident), row in self._offered_inspirations.items()
+                       if len(source_keys) == 1 or reviewed[f"{kind}:{ident}"] == "settled"):
                 return [], "unoffered_explanation"
         if hunch is None and (
             (status == "settled" and reason) or (status == "ordinary" and reason is None)
@@ -977,6 +983,7 @@ class HypothesisProposerWorker:
             candidates, outcome = [], "abstained"
         elif (status == "open" and isinstance(hunch, str)
               and 0 < len(hunch.strip()) <= _MAX_HUNCH_CHARS):
+            self._review_stage = "proposal"
             raw, finish = self._generate(render(selected, hunch.strip()), route,
                                          "hypothesis_proposer_worker", _MAX_TOKENS, 0.35)
             if finish not in (None, "stop"):
@@ -988,15 +995,18 @@ class HypothesisProposerWorker:
             self._abstention = (digest, self._clock())
         return candidates, outcome
 
-    def _generate(self, messages, route, surface, tokens, temperature):
+    def _generate(self, messages, route, surface, tokens, temperature, *, schema=None):
         if self._cancel_event.is_set():
             return "", "cancelled"
         if route != getattr(self._ollama, "routing_revision", None):
             return "", "route_changed"
+        structured = {}
+        if schema and getattr(self._ollama, "supports_stream_schema", False) is True:
+            structured["json_schema"] = schema
         raw = "".join(self._ollama.chat_stream(
             messages, options={"num_predict": tokens, "temperature": temperature},
             model=self._chat_model, stop_event=self._cancel_event, format_json=True, think=False,
-            surface=surface,
+            surface=surface, **structured,
         )).strip()
         if self._cancel_event.is_set():
             return "", "cancelled"

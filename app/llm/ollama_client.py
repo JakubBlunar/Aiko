@@ -227,6 +227,7 @@ class OllamaClient:
     # Ollama accepts a partially constrained grammar with an open object for
     # ordinary memories. OpenAI-compatible strict schemas cannot express this.
     supports_open_object_schema = True
+    supports_stream_schema = True
 
     def __init__(
         self,
@@ -591,6 +592,7 @@ class OllamaClient:
         keep_alive: str | None = None,
         stop_event: threading.Event | None = None,
         format_json: bool = False,
+        json_schema: dict[str, Any] | None = None,
         think: bool = False,
         surface: str = "chat_stream",
     ) -> Generator[str, None, None]:
@@ -633,7 +635,9 @@ class OllamaClient:
         )
         if effective_keep_alive:
             payload["keep_alive"] = effective_keep_alive
-        if format_json:
+        if json_schema:
+            payload["format"] = json_schema
+        elif format_json:
             payload["format"] = "json"
         answer_parts: list[str] = []
         yield from self._stream_once(

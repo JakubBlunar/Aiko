@@ -80,6 +80,7 @@ class _Ollama:
     def chat_stream(self, messages, **kwargs: Any):
         if kwargs.get("surface") == "hypothesis_evidence":
             self.evidence_calls += 1
+            self.evidence_options = kwargs
             yield json.dumps(self.evidence)
             return
         self.calls += 1
@@ -295,6 +296,36 @@ class AbstentionTests(_Fixture):
         self.assertEqual(worker.run()["quality_faults"], {"unoffered_inspiration": 1})
         self.assertNotIn("Ren caught a bus", self.ollama.messages[-1]["content"])
         self.assertIn("Ren replayed a song", self.ollama.messages[-1]["content"])
+
+    def test_multi_source_schema_matches_packed_keys_and_retries_partial_reads(self):
+        graph = SimpleNamespace(topic_clusters=lambda: [
+            SimpleNamespace(cluster_id=i, size=1, summary="Library") for i in range(10, 18)])
+        note = SimpleNamespace(id=1, kind="fact", metadata={}, content="Ren caught a bus.")
+        worker = self._build(topic_graph_provider=lambda: graph, memory_store_provider=lambda:
+                             SimpleNamespace(list_recent=lambda **_: [note]))
+        self.ollama.supports_stream_schema = True
+        keys = ["memory:1", *(f"topic:{i}" for i in range(10, 18))]
+        reading = self.ollama.evidence
+        reading.update(reviewed=dict.fromkeys(keys[:-1], "ordinary"),
+                       status="ordinary", hunch=None)
+        self.assertEqual(worker.run()["stage"], "evidence_coverage")
+        options = self.ollama.evidence_options
+        self.assertEqual(list(options["json_schema"]["properties"]),
+                         ["observation", "reason_given", "reviewed", "status", "hunch"])
+        schema = options["json_schema"]["properties"]["reviewed"]
+        self.assertEqual(schema["required"], keys)
+        self.assertFalse(schema["additionalProperties"])
+        self.assertGreater(options["options"]["num_predict"], 400)
+        reading["reviewed"][keys[-1]] = "open"
+        self.assertEqual(worker.run()["stage"], "evidence_summary")
+        reading.update(status="settled", reason_given="caught a bus")
+        reading["reviewed"][keys[-1]] = "settled"
+        self.assertEqual(worker.run()["reason"], "unoffered_explanation")
+        reading.update(status="ordinary", reason_given=None)
+        reading["reviewed"][keys[-1]] = "ordinary"
+        self.assertEqual(worker.run()["reason"], "abstained")
+        self.assertEqual(worker.run()["reason"], "unchanged_abstention")
+        self.assertEqual(self.ollama.evidence_calls, 4)
 
     def test_an_inspiration_and_a_competing_idea_have_different_jobs(self):
         copied = "The user described organising a desk before a project"

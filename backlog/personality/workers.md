@@ -89,6 +89,16 @@ after five minutes under ordinary load. An empty reading also counts.
 
 ## G9. Let a worker remember a well-founded abstention
 
+**13 December, evidence review repaired in replay.** In
+`scripts.hypothesis_proposal_replay --full` all four fictional batches
+of eight memories and eight themes failed coverage before the change
+(seed 71). On local Qwen 9B at 71 and 79 the revised worker stored four
+tentative guesses from the correct open rows, including the independent
+clue beside an explained one. Four valid abstentions skipped inference
+on retry. The smaller six cases at 71 yielded four proposals and two
+cached passes. Precision of explanations varies (one sign hunch guessed
+personal focus). Check ordinary quality and graduation separately.
+
 **13 December.** [Ordinary-use review](../reviews/cognition-2026-12-13.md#other-validation-gates)
 found 158 invalid responses and 42 incomplete reviews in 200 completed
 attempts. Diagnose the two stages separately with full-size fictional

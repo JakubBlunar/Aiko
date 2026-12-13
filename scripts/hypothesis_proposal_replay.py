@@ -39,6 +39,7 @@ class LocalProposerClient(LoopbackPolicyClient):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--full", action="store_true")
     args = parser.parse_args()
     # Positive: a choice between drafts changes with viewing distance. What the
     # distance reveals is open. Control: the maker has already explained the choice.
@@ -58,6 +59,20 @@ def main():
         "sound": [("fact", "Mira chose the bell for the courtyard scene on the first listen. "
                            "For the same scene with the dialogue playing, she chose the chime.")],
     }
+    themes = []
+    if args.full:
+        themes = [SimpleNamespace(size=12, cluster_id=i, summary=t) for i, t in enumerate((
+            "Favourite music", "Reading", "Making bread", "Design and layout",
+            "Evening walks", "Local theatre", "Travel by train", "Aiko's plants",
+        ), start=300)]
+        quiet = [("fact", "Mira " + t) for t in (
+            "returned a book.", "took a tram home.", "bought flour.", "washed the cups.",
+            "sent a postcard.", "watered the ferns.", "closed the curtains.", "made tea.",
+        )]
+        # Only the change without an explanation should invite a hypothesis.
+        cases = {"full_open": [*quiet[:6], ("fact", observation), quiet[-1]],
+                 "full_explained": [*quiet[:6], ("fact", explained), quiet[-1]],
+                 "routine": quiet, "independent": [("fact", explained), *quiet[:6], song]}
     moment = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
     model = "baytout3/qwen3.5-uncensored:9b"
     embedding = "qwen3-embedding:0.6b"
@@ -79,6 +94,7 @@ def main():
                     worker = HypothesisProposerWorker(
                         hypothesis_store_provider=lambda db_store=hypotheses: db_store,
                         concept_store_provider=lambda: None,
+                        topic_graph_provider=lambda: SimpleNamespace(topic_clusters=lambda: themes),
                         memory_store_provider=lambda rows=memories: rows,
                         user_display_name_provider=lambda: "Mira", chat_model=model, ollama=client,
                         embedder=LocalEmbeddings(session, embedding), cancel_event=Event(),
@@ -89,6 +105,7 @@ def main():
                     rows = hypotheses.list_by(live=True)
                     second = worker.run() if not rows else {}
                     print(json.dumps({"case": case, "first": result, "retry": second,
+                                      "seed": args.seed,
                                       "calls": len(client.responses) - start,
                                       "responses": client.responses[start:],
                                       "stored": [(r.statement, r.quality) for r in rows]}),

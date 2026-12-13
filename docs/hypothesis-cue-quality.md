@@ -27,6 +27,14 @@ its pool row expired. These are separate production and delivery failures.
 
 ## Hypothesis admission
 
+For multiple sources the worker quotes the observation and any supplied
+explanation before assigning one verdict per packed key. Ollama receives
+a matching JSON schema. The same coverage, verdict and summary checks
+apply without structured decoding. Only open rows reach drafting. A
+settled explanation must occur in a row marked settled. The evidence
+allowance grows from 400 by 16 tokens per additional row (640 for 16).
+The result records the failing stage. Incomplete reviews remain retryable.
+
 The ordinary proposer can abstain and proposes at most two entries. Each needs:
 
 - A complete, qualified possibility with an explicit subject.

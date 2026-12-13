@@ -155,6 +155,15 @@ class ChatStreamTruncationTests(unittest.TestCase):
         self.assertIn("num_predict=64 finish=length answer_chars=2 thinking_chars=0",
                       " ".join(logs.output))
 
+    def test_review_schema_reaches_stream_request(self) -> None:
+        client = OllamaClient(self._ollama_settings)
+        schema = {"type": "object", "required": ["reviewed"]}
+        stub = _StreamResponseStub(_stream_lines(self._stream_chunks(done_reason="stop")))
+        with patch("app.llm.ollama_client.requests.post", return_value=stub) as send:
+            list(client.chat_stream([{"role": "user", "content": "review"}],
+                                    format_json=True, json_schema=schema))
+        self.assertEqual(send.call_args.kwargs["json"]["format"], schema)
+
     def _stream_chunks(self, *, done_reason: str | None) -> list[dict[str, object]]:
         chunks: list[dict[str, object]] = [
             {"message": {"content": "partial "}, "done": False},
