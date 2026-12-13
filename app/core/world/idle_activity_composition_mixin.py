@@ -42,9 +42,9 @@ def _utcnow():
 
 
 def _menu_entry(choice, row):
+    """Show the editable content. Only the executor needs revision identity."""
     if row["action"] in personal_space.VERBS:
         return personal_space.entry(choice, row)
-    """Show the editable content. Only the executor needs revision identity."""
     if row["action"] in {"put_in_box", "take_from_box", "bring_to_box"}:
         params = row["parameters"]
         return {"choice": choice, "action": row["action"], "box": params["box_name"],
@@ -283,6 +283,9 @@ class ActivityCompositionMixin:
         menu = {}
         for number, row in enumerate(home_actions.values(), 1):
             label = row["action"]
+            if label == "set_atmosphere":
+                params = row["parameters"]
+                label = f"set_{params['fixture']}_{params['after']}".replace(" ", "_")
             if label in room_arrangement.PERSONAL:
                 duration = "usual_home" if label == "choose_home" else "for_now"
                 label = "place_" + row["parameters"]["spot"] + "_" + duration
@@ -359,6 +362,13 @@ class ActivityCompositionMixin:
                 "Today you meant to " + intention + " — lean that way if it "
                 "fits the hour. "
             )
+            current = {row["item"]: row["parameters"]["before"] for row in personal
+                       if row["action"] == "set_atmosphere"
+                       and row["parameters"]["fixture"] in intention.casefold()}
+            if current:
+                intent_line += " ".join(
+                    f"The {item} is already {value}." for item, value in current.items()
+                ) + " Check whether that idea still calls for a change. "
         hobby_line = ""
         hobby_provider = getattr(self, "_hobby_provider", None)
         if hobby_provider is not None:

@@ -748,6 +748,16 @@ These choices share the household transaction and the existing idle
 planner. Up to four personal options compete inside its 24 household
 choices. The weighted fallback cannot decide what goes on display.
 
+### Changing the atmosphere
+
+The warm lamp offers bright, dim and off. The fairy lights switch
+on or off. Aiko can open, close or crack the window, adjust curtains,
+fold or spread the blanket and choose silence or one of three instrumental
+settings on the music player. These choices affect the simulated room
+only. They persist until changed, with no scheduled adjustment, device
+access or audio playback. Inspect a fixture for its `apartment_setting`
+or name it in `available_home_actions` to see different settings.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

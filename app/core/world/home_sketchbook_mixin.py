@@ -28,7 +28,14 @@ class HomeSketchbookMixin:
             ("folio_frame", "wall frame", "gadget",
              {"home_frame": True, "home_essential": True}),
         ), "A frame beside the bookshelf for one signed print.")
-        return sketch or rack or frame
+        window = self._ensure_materials("home_actions.window.v1", "window_seat", (
+            ("home_window", "window", "gadget", {"home_essential": True}),
+            ("home_curtains", "curtains", "gadget", {"home_essential": True}),
+        ), "An adjustable fixture beside the window seat.")
+        music = self._ensure_materials("home_actions.music.v1", "beanbag", (
+            ("home_music", "music player", "gadget", {"home_essential": True}),
+        ), "A simulated music player with a small instrumental selection.")
+        return sketch or rack or frame or window or music
 
     def ensure_home_stretch_mat(self):
         return self._ensure_materials(MAT_SEED_KEY, "mirror_corner", (

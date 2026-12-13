@@ -77,3 +77,36 @@ def test_memento_stays_on_display_until_taken_down(home):
     assert not any(r["item_id"] == card.id for r in offers(world, "place_for_now"))
     perform(world, "clear_display", item=card)
     assert offers(world, "tidy_desk")
+
+
+@pytest.mark.parametrize(("name", "value"), [
+    ("warm lamp", "off"), ("fairy lights", "off"), ("window", "ajar"),
+    ("curtains", "closed"), ("music player", "soft jazz"), ("plush blanket", "spread out"),
+])
+def test_atmosphere_saves_only_deliberate_changes(home, name, value):
+    world, db = home
+    _, snap = composer(db, world, None, "", 3)
+    assert "home_set_atmosphere" not in snap.candidates
+    actions = chat(world, name)["actions"]
+    row = next(r for r in actions if r["action"] == "set_atmosphere"
+               and r["parameters"]["after"] == value)
+    result = world.perform_home_action(row["token"], from_chat_tool=True, relocate=True)
+    assert result["atmosphere"]["after"] == value
+    assert world.perform_home_action(row["token"], from_chat_tool=True)["already_applied"]
+    with closing(WorldStore(world._db_path)) as reopened:
+        assert chat(reopened, name, InspectItemTool)["apartment_setting"] == value
+        assert not any(r["item_id"] == row["item_id"] and r["parameters"]["after"] == value
+                       for r in offers(reopened, "set_atmosphere"))
+        assert not reopened.ensure_home_sketchbook()
+
+
+def test_light_token_expires_on_change_and_decor_cannot_impersonate_a_fixture(home):
+    world, _ = home
+    choices = [r for r in offers(world, "set_atmosphere") if r["item"] == "warm lamp"]
+    world.perform_home_action(choices[0]["token"], autonomous=True)
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(choices[1]["token"], autonomous=True)
+    world.remove_item(choices[0]["item_id"])
+    item = world.add_item(name="Fake lamp", kind="decor",
+                          location_id=world.get_location("desk").id)[0]
+    assert not any(r["item_id"] == item.id for r in offers(world, "set_atmosphere"))

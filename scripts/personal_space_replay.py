@@ -50,7 +50,28 @@ def check_gallery(world, case, menu, receipt):
         assert not saved
 
 
+def ambience(world, case):
+    if case == "already":
+        row = next(r for r in offers(world, "set_atmosphere")
+                   if r["item"] == "warm lamp" and r["parameters"]["after"] == "dim")
+        world.perform_home_action(row["token"], autonomous=True)
+    return ("put quiet piano on the music player" if case == "music"
+            else "dim the warm lamp if it's bright, otherwise stretch")
+
+
+def check_air(world, case, menu, receipt):
+    if case == "music":
+        assert any("music player to quiet piano" in r.get("result", "") for r in menu)
+    else:
+        dim = any("warm lamp to dim" in r.get("result", "") for r in menu)
+        assert dim == (case == "dim")
+    if change := receipt.get("atmosphere"):
+        assert change["before"] != change["after"]
+        assert world.get_item(receipt["item_id"]).state["setting"] == change["after"]
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["atmosphere"] = (ambience, check_air, ["dim", "already", "music"])
 
 
 def trial(root, client, args, embeddings):

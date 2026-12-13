@@ -330,6 +330,10 @@ def item_state_hint(item: Any, *, now: datetime) -> str | None:
     """
     kind = str(getattr(item, "kind", "") or "")
     state = _state_of(item)
+    from app.core.world.home_atmosphere import setting
+
+    if current := setting(_text_of(item, "slug"), state):
+        return current
     if kind == "plant":
         bits = []
         stage = str(state.get("stage") or "").strip().lower()

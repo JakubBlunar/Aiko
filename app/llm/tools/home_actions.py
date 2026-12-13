@@ -55,6 +55,8 @@ class AvailableHomeActionsTool:
                 "activity, brushing teeth/hair, washing your face, showering or "
                 "starting/ending a bath, opening a parcel, finding something in a box, "
                 "reading a card, arranging decorations, stretching on a mat or marking a passage. "
+                "Name a light, window, curtains, blanket or music player to adjust its "
+                "simulated setting. No real devices or audio are controlled. "
                 "Name a frame, card or keepsake to see gallery actions, or a possession for "
                 "placement choices. place_for_now keeps its old home. "
                 "choose_home changes where it belongs. "

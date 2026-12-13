@@ -66,6 +66,13 @@ def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
         "kind": item.kind,
         "description": item.description,
     }
+    from app.core.world.home_atmosphere import setting
+
+    if current := setting(item.slug, item.state or {}):
+        payload["apartment_setting"] = current
+        # The original seed describes lights as always on.
+        if item.slug in ("warm_lamp", "fairy_lights"):
+            payload["description"] = f"{item.name} ({current})"
     if item.consumable:
         payload["quantity"] = int(item.quantity)
         payload["consumable"] = True

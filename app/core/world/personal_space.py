@@ -1,17 +1,18 @@
 """Optional, deliberate household choices. Never add a random fallback for these."""
 from copy import deepcopy
 
+from app.core.world import home_atmosphere
 from app.core.world.home_drinks import HomeAction, _version, parse_at
 from app.core.world.home_prints import print_rack_view
 from app.core.world.room_arrangement import movable
 
 GALLERY = {"frame_print", "display_memento", "clear_display"}
-VERBS = GALLERY
+VERBS = GALLERY | home_atmosphere.VERBS
 
 
 def actions(items, local, now):
     visible = [item for item in items if item["location_id"] in local]
-    return list(gallery(visible, now))
+    return [*gallery(visible, now), *home_atmosphere.offers(visible)]
 
 
 def gallery(visible, now):
@@ -51,6 +52,8 @@ def gallery(visible, now):
 
 def apply(action, items, now):
     item = deepcopy(next(i for i in items if i["id"] == action.item_id))
+    if action.action in home_atmosphere.VERBS:
+        return home_atmosphere.apply(action, item)
     state = item["state"]
     previous = state.pop("gallery", None)
     if piece := action.parameters.get("piece"):
@@ -59,6 +62,9 @@ def apply(action, items, now):
 
 
 def entry(choice, row):
+    if row["action"] in home_atmosphere.VERBS:
+        return {"choice": choice, "action": row["action"], "item": row["item"],
+                "current": row["parameters"]["before"], "result": row["summary"]}
     return {"choice": choice, "action": row["action"], "item": row["item"],
             "location_id": row["location_id"], "result": row["summary"]}
 
@@ -72,9 +78,9 @@ def menu(families, intention, rng):
     rng.shuffle(pool)
 
     def relevance(row):
-        piece = row.get("parameters", {}).get("piece", {})
-        return max((len(name) for name in (row["item"], piece.get("title", ""))
-                    if name and name.casefold() in aim), default=0)
+        params = row["parameters"]
+        labels = (row["item"], params.get("piece", {}).get("title"), params.get("fixture"))
+        return max((len(name) for name in labels if name and name.casefold() in aim), default=0)
 
     pool.sort(key=relevance, reverse=True)
     return pool[:4]

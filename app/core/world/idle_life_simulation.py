@@ -220,6 +220,7 @@ def _child(args):
                     "moves",
                     "placement_options",
                     "gallery",
+                    "atmosphere",
                     "child_id",
                     "box_id",
                     "finished",

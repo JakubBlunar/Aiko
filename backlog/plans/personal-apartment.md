@@ -17,3 +17,14 @@ photo instead in both wet cases, once moving it and once displaying it.
 She swapped in Evening tide once and cleared the old display once.
 Regression tests check the saved revision, folio, stale and repeated
 tokens, a second frame, chat inspection and protection during tidying.
+
+### Changing the atmosphere
+
+Compare dimming a bright lamp with an already dim one, plus a piano
+choice. Generic selectors first led to switching off once instead of
+dimming. After naming settings in selectors and showing the current
+state beside a matching intention, seeds 503, 941 and 1283 selected
+dim from bright and quiet piano three times each. With the lamp
+already dim she stretched twice and switched it off once. Conditional
+intentions can still be overridden. No unchanged setting was offered.
+Tests check each fixture, stale tokens, retry and persistence.
