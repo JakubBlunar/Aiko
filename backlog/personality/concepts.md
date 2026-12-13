@@ -1189,6 +1189,22 @@ plate result, and the microphone recaps retained their own evidence.
 
 ## L54. Choose evidence by how much it can change a decision
 
+**13 December, evidence after recall.** In `scripts.result_scope_replay` the
+baseline named a cause as certain in five of eight earlier-answer replies
+across printing, lighting, scanning and audio. With the new guidance, zero
+of the same eight did. Sewing and baking extended the final set to twelve
+earlier answers and twelve direct reports. All 24 indicated the matching
+lead and left the cause open. One bread reply asked for a further check of
+the original tin. Many answers started with "Since". Two missing-result
+controls asked for the observation, and two explicit confirmations kept
+the confirmed cause. The baking case exposed a reversed reading of an
+action that stopped. Tests cover doubled consonants and changed conditions.
+
+Local baytout3/qwen3.5-uncensored:9b, seeds 71 and 193, one observer and
+one short reply per case. Each lookup used an isolated saved row or an
+empty result after the real recall gate. Neither retrieval ranking nor
+spontaneous tool use was measured.
+
 **13 December, observer and reply replay.** In `scripts.decision_observer_replay`
 the original observer saved no usable decision in ten fictional exchanges.
 With explicit paired next steps, the same worker retained the intended
@@ -1216,7 +1232,7 @@ step. Isolated tests cover each branch, repeated questions and stale answer bind
 
 **Remaining:** Test less structured exchanges and naturally proposed checks,
 differentiate multiple useful alternatives and measure latency. Check ordinary
-retrieval and whether Aiko keeps possible causes tentative after recall.
+retrieval, variety of phrasing and causal restraint in longer conversations.
 
 **Source check:** [hypothesis_lane.py](../../app/core/concepts/hypothesis_lane.py),
 [conversation_situation.py](../../app/core/conversation/conversation_situation.py).

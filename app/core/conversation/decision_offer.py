@@ -115,9 +115,13 @@ def _direction(question, report):
         return short
     action = re.fullmatch(r"Does it (?:still )?([a-z]+)( [\w -]+)?\?", question, re.I)
     if action and action[1].lower() not in {"not", "stop", "never"}:
-        verb = action[1].lower().removesuffix("e")
+        verb = action[1].lower()
+        stems = {verb, verb.removesuffix("e")}
+        # An action may double its final consonant before -ing (hum, humming).
+        if re.search(r"[aeiou][bcdfghjklmnpqrstvz]$", verb):
+            stems.add(verb + verb[-1])
         setup = (action[2] or "").lower()
-        if short == f"it stopped {verb}ing{setup}":
+        if any(short == f"it stopped {stem}ing{setup}" for stem in stems):
             return "no"
     return None
 

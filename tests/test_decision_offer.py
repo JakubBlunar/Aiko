@@ -42,6 +42,14 @@ def test_worker_binds_one_check_and_revalidates_its_sources(tmp_path, arm, statu
             "Inspect the roller" if arm == "irrelevant" else "Inspect the original plate")
         block = host._render_conversation_situation_block(notes.question.text)
         assert expected in block
+        informed = arm in ("known", "recall")
+        assert ("independent confirmation" in block) == informed
+        assert ("observed clue" in block) == informed
+        if arm == "recall":
+            assert "it continued): Inspect the roller." in block
+            assert "it stopped): Inspect the original plate." in block
+            assert "keep both paths conditional" in block
+            assert "Answer: yes." not in block
         if arm == "known":
             assert f"Check: {notes.next_check.text} Answer: yes." in block
             assert block.index("User-reported check result") < block.index("Decision:")
@@ -82,6 +90,9 @@ def test_reversed_steps_status_polarity_and_exact_setup():
     assert '"check_status": "yes|no|skip"' in prompt
     assert "Use pragmatic_frame" in prompt and "decision_check" not in prompt
     assert offer.steps == {"no": "Check the link", "yes": "Check the recording"}
+    assert _direction(offer.check, rows[-1].content) == "no"
+    assert _direction(offer.check, "It stopped humming online.") is None
+    assert _direction("Does it drip upside down?", "It stopped dripping upside down.") == "no"
     assert _direction("Does it squeal at low speed?", "It stopped squealing at low speed.") == "no"
     assert _direction("Does it squeal at low speed?", "It stopped squealing at high speed.") is None
     assert _direction("Does it stop squealing?", "It stopped squealing.") is None

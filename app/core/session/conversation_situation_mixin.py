@@ -29,6 +29,13 @@ from app.core.conversation.diagnostic_capture import (
 )
 
 
+# The same observation has the same evidential weight after recall.
+_RESULT_SCOPE = (
+    "Unless there's independent confirmation, answer in terms of what to check next "
+    "and why. Give the observed clue and the suggested check in one short sentence. "
+    "Treat the suspect as a lead. Skip claims about what caused it or what can be ruled out."
+)
+
 _WORD_RE = re.compile(r"[a-z0-9]+")
 _PLACE_NOISE = frozenset(
     {"a", "an", "at", "by", "in", "near", "on", "our", "the", "their", "your"}
@@ -526,8 +533,7 @@ class ConversationSituationMixin:
             result = ("" if notes.causal_check else
                       f"Check: {notes.next_check.text} Answer: {check.answer}.\n")
             return (f"{result}Decision: use the recorded answer [messages {ids}]. Next step: "
-                    f"{step.rstrip('.')}. The cause is still open. "
-                    "Answer with the recommendation alone.")
+                    f"{step.rstrip('.')}. {_RESULT_SCOPE}")
         if action == "proceed":
             return ("Decision: both answers lead to the same step. Proceed with: "
                     f"{check.if_yes.rstrip('.')}. The proposed check would add nothing. "
@@ -539,9 +545,11 @@ class ConversationSituationMixin:
                 return (
                     "Decision: use a supplied answer when present. Otherwise, look it up once. "
                     f"Check: {notes.next_check.text} "
-                    f"If recall leaves it open, give conditional guidance. {paths}. "
-                    "If answered, recommend just the matching step without diagnosing a "
-                    "cause. A symptom stopping answers no to whether it persisted."
+                    f"If yes (for a persistence check, it continued): {check.if_yes.rstrip('.')}. "
+                    f"If no (for a persistence check, it stopped): {check.if_no.rstrip('.')}. "
+                    f"A missing result supports neither answer. {_RESULT_SCOPE} "
+                    "An earlier reference alone gives no result. If missing, keep both paths "
+                    "conditional. Leave the reason for the gap open."
                 )
             return f"Decision: use available evidence or keep both paths open. {paths}"
         balance = getattr(self, "_question_balance_suppressed", None)

@@ -815,9 +815,14 @@ The same observer call judges relevance and whether the user supplied an
 answer, referred to an earlier one or is waiting. The user's question,
 Aiko's proposal and any later report retain separate source IDs. A report
 that the same symptom stopped under the same conditions can answer a
-persistence check in the negative. A pending check can wait. A result
-guides the next step while the cause remains open. These choices use the
-existing situation block and call budget. They add no automatic search.
+persistence check in the negative. A pending check can wait.
+
+When a check suggests a next step, the reply can connect it to what changed
+or stayed the same. Finding the observation in an earlier exchange gives it
+the same weight as hearing it directly. The suggested check remains a lead
+until there is separate evidence of the cause. An empty lookup leaves the
+alternatives conditional. These choices use the existing situation block
+and call budget. They add no automatic search.
 
 ### Persisted feature audit (15 Oct 2026)
 
