@@ -3780,6 +3780,13 @@ class ConceptSynthesisWorker(
         """
         if not hasattr(self, "_routing_stats"):
             self._routing_begin(stats)
+        # An explicit target or a cosine match can carry a stronger sequence
+        # than the fresh label. Recheck that claim before admitting any support.
+        refusal = self._identity_order_refusal(proposal, concept)
+        if refusal:
+            reasons = stats.setdefault("source_policy_refusals", {})
+            reasons[refusal] = reasons.get(refusal, 0) + 1
+            return
         if self._concept_store.dependencies.withdrawn_premises(concept.concept_id).intersection(
             proposal.evidence
         ):

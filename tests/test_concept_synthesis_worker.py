@@ -944,6 +944,10 @@ class DedupeThresholdTests(unittest.TestCase):
             }]}
 
         h = WorkerHarness(responder)
+        # The cosine exercise needs real support for both timed phrasings.
+        h.mem._by_id[100].content = (
+            "Jacob winds down and takes a long bath to decompress after debugging."
+        )
         seed_id = h.store.add(
             Concept(
                 label=self.SEED, kind="identity", subject="user",

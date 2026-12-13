@@ -802,6 +802,16 @@ has demonstrated a benefit on fresh occasions and handles corrections.
 
 ## L48. Validate evidence routing and duplicate control
 
+**13 December, order admission.** In `scripts.identity_order_replay`
+(local Qwen 9B, seeds 71 and 193), the model proposed six claims from
+unconnected plans, including four when shown the existing sequence.
+All six were withheld. Both linked sequences and both distinct manual
+repair claims survived. Reversing the sequence produced no proposal and
+the forward probe was rejected twice. Managed tests forced a new label,
+rationale, explicit target and cosine match through persistence and
+checked the old reinforcement stamp. The replay used supplied focus
+clusters. Older rows and ordinary-use validation remain open.
+
 **13 December, boundary control.** The original worker gave the same
 two-action instruction for a mixed turn and a genuine two-action request
 in `scripts.boundary_actor_replay` (71). With the original exchanges

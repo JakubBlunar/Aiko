@@ -37,6 +37,48 @@ from test_concept_synthesis_worker import (
 
 
 class SynthesisRoutingTests(unittest.TestCase):
+    def test_action_order_checked_before_creation_and_both_reinforcement_paths(self):
+        from app.core.concepts.proposers.base import CandidateProposal
+        from scripts.identity_order_replay import CASES, CLAIM
+
+        for mode in ("new", "rationale", "explicit", "cosine"):
+            with self.subTest(mode=mode):
+                h, ident = self._harness()
+                target = h.store.get(ident)
+                target.label = CLAIM
+                h.store.update(target)
+                for mid, text in enumerate(CASES["separate"], 100):
+                    h.mem._by_id[mid].content = text
+                p = CandidateProposal(
+                    label=CLAIM if mode == "new" else "Robin likes a projector.",
+                    rationale=CLAIM if mode == "rationale" else "",
+                    confidence=.9, evidence=[("cluster", "100"), ("cluster", "101")],
+                    kind="identity", subject="user",
+                    reinforces_id=ident if mode == "explicit" else None,
+                )
+                stats = {"added": 0, "reinforced": 0, "by_subject": {}}
+                with patch.object(h.worker, "_find_duplicate", return_value=(target, .99)):
+                    h.worker._persist(p, stats)
+                assert stats["source_policy_refusals"] == {"unsupported_action_order": 1}
+                assert stats["added"] == stats["reinforced"] == 0
+                assert h.store.get(ident).last_reinforced_at == target.last_reinforced_at
+                h.mem._by_id[100].content = CASES["linked"][0]
+                assert h.worker._identity_order_refusal(p, target) is None
+
+    def test_independent_plans_and_reversed_actions_are_not_a_sequence(self):
+        from app.core.concepts.identity_order import supported_order
+        from scripts.identity_order_replay import CASES, CLAIM
+
+        assert supported_order([CLAIM], CASES["linked"])
+        assert supported_order([CLAIM], [CASES["linked"][1]])
+        assert supported_order(["Robin repairs things."], CASES["distinct"])
+        for sources in (CASES["separate"], CASES["reversed"], [],
+                        ["Robin never tests the projector before watching a film."],
+                        ["Will Robin test the projector before watching a film?"],
+                        ["Robin plans to test the projector before watching a film."],
+                        ["Robin tests the projector before watching a play."]):
+            assert not supported_order([CLAIM], sources)
+
     def test_actual_focus_profiles_reach_the_generation_prompt(self):
         prompts = []
 

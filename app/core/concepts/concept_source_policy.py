@@ -4,10 +4,12 @@ from app.core.memory.observation_receipts import longitudinal_sources_current
 
 
 class ConceptSourcePolicyMixin:
-    def _cluster_source_refusal(self, cluster, *, subject, kind):
+    def _cluster_source_refusal(self, cluster, *, subject, kind, observations=None):
         rows = self._memory_store.get_many(cluster.member_ids)
         if not rows or set(rows) != {int(mid) for mid in cluster.member_ids}:
             return "missing_cluster_sources"
+        if observations is not None:
+            observations.extend(m.content for m in rows.values())
         if any(not longitudinal_sources_current(memory, self._memory_store)
                for memory in rows.values()):
             return "changed_observation_sources"
@@ -19,7 +21,15 @@ class ConceptSourcePolicyMixin:
         return next((reason for memory in rows.values()
                      if (reason := claim_source_refusal(memory, subject=subject, kind=kind))), None)
 
-    def _claim_source_refusal(self, proposal):
+    def _identity_order_refusal(self, proposal, target):
+        if target.kind == "identity" and target.subject == "user":
+            from app.core.concepts.identity_order import has_order
+
+            if has_order(target.label) or has_order(target.rationale):
+                return self._claim_source_refusal(proposal, target)
+        return None
+
+    def _claim_source_refusal(self, proposal, target=None):
         if proposal.kind == "pursuit":
             from app.core.concepts.pursuit_choices import independent_run, note_activity
             from app.core.world.pursuit_activities import LABEL_ACTIVITIES
@@ -56,6 +66,8 @@ class ConceptSourcePolicyMixin:
                     return reason
                 if not longitudinal_sources_current(memory, self._memory_store):
                     return "changed_applicability_sources"
+        observations = ([] if proposal.kind == "identity" and proposal.subject == "user"
+                        else None)
         for node_type, raw_id in proposal.evidence:
             if node_type in {"memory", "moment"}:
                 memory = self._memory_store.get(int(raw_id))
@@ -72,6 +84,8 @@ class ConceptSourcePolicyMixin:
                           if memory is not None else "missing_memory")
                 if reason:
                     return reason
+                if observations is not None:
+                    observations.append(memory.content)
                 if (proposal.kind == "boundary" and proposal.subject == "user"
                         and len(proposal.evidence) == 1 and node_type == "memory"):
                     from app.core.concepts.dialogue_evidence import sole_boundary_source_issue
@@ -84,8 +98,16 @@ class ConceptSourcePolicyMixin:
                                 if int(c.representative_id) == int(raw_id)), None)
                 if cluster is None:
                     return "missing_cluster"
-                reason = self._cluster_source_refusal(cluster, subject=proposal.subject,
-                                                      kind=proposal.kind)
+                reason = self._cluster_source_refusal(
+                    cluster, subject=proposal.subject, kind=proposal.kind,
+                    observations=observations)
                 if reason:
                     return reason
+        if observations is not None:
+            from app.core.concepts.identity_order import identity_issue
+
+            claims = [proposal.label, proposal.rationale]
+            if target:
+                claims.extend((target.label, target.rationale))
+            return identity_issue(claims, observations)
         return None

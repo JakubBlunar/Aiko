@@ -180,6 +180,15 @@ excluded from `known_support_groups`. This applies to current resolution and new
 frozen captures. Older frozen captures retain their recorded coverage. Unknown
 lineage adds no vote, but is not discarded from the completeness diagnostic.
 
+For user identity proposals, a group consisting only of recognizable
+one-off intentions cannot establish a lasting connection. An explicit
+sequence in the label or rationale needs both actions in the same order
+in a cited observation. The same check applies before reinforcing an
+ordered target by ID or similarity. It uses existing memory content,
+without merging topics or changing the similarity threshold. This
+conservative vocabulary check can miss paraphrases or unsupported intent.
+It does not adjudicate every member of an older evidence set.
+
 **Limits.** Disjoint messages can still describe one episode; distinct URLs can
 copy one source. Conversely, overlapping input windows can conservatively merge
 genuinely separate observations. Cluster membership and referenced memory rows
