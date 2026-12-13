@@ -3,7 +3,7 @@ from datetime import timedelta
 import re
 
 from app.core.conversation.implicit_need import unquoted_text
-from app.core.conversation.perspective_sources import evidence, remarks
+from app.core.conversation.perspective_sources import evidence, near, remarks
 from app.core.conversation.story_stakes import concern_clause, expressed_outlook
 from app.core.infra import timephrase
 
@@ -45,8 +45,31 @@ def _weight(report):
     if _PARTIAL.search(report):
         return ("Check the scope of any partial result. Say what is still untested if it "
                 "falls short of the specific worry, even if you feel encouraged.")
-    return ("How much of your actual worry did the result address? You can feel relieved "
-            "about a success without predicting the future. Leave unrelated issues open.")
+    return ("How does hearing that result affect your worry? A success can ease it "
+            "for that run. Leave future performance open.")
+
+
+def _trial_update(rows, index, topic):
+    """A test announcement alone says nothing about the result."""
+    start = rows[index]
+    line = start["content"].strip()
+    if not re.fullmatch(r"(?:we|I) (?:tested|tried|checked) [\w' -]+[.!]?", line, re.I):
+        return None  # ordinary report
+    if not re.fullmatch(rf"(?:we|I) (?:tested|tried|checked) (?:the |our )?{topic.pattern}[.!]?",
+                        line, re.I):
+        return []  # multiple or qualified subjects
+    following = rows[index + 1:index + 3]
+    if following and following[0]["role"] == "assistant" and re.fullmatch(
+            r"(?:how did it go|did it work|what happened)\?|(?:okay|oh)[.!]?",
+            following[0]["content"].strip(), re.I):
+        following = following[1:]
+    if following and following[0]["role"] == "user" and near(start, following[0]):
+        update = following[0]["content"].strip()
+        if re.fullmatch(r"(?:it (?:only )?(?:lasted|worked|ran|held|failed|stopped|cut out|"
+                        r"didn't work)|(?:we|i)(?:'ll| will) (?:run|test|try) it)"
+                        r"(?: [\w' -]+)?[.!]?", update, re.I) and not _SKIP.search(update):
+            return [following[0]] if _PLAN.search(update) else [start, following[0]]
+    return []
 
 
 def earlier_outlook(db, owner, session_key, current_id, subject, text):
@@ -65,7 +88,7 @@ def earlier_outlook(db, owner, session_key, current_id, subject, text):
     mentioned = False
     reports = []
     other = re.compile(rf"\b(?:another|other|different|unrelated) {re.escape(subject)}\b", re.I)
-    for row in rows:
+    for index, row in enumerate(rows):
         text = unquoted_text(row["content"])
         if not topic.search(text) or _SKIP.search(text) or other.search(text):
             continue
@@ -75,7 +98,8 @@ def earlier_outlook(db, owner, session_key, current_id, subject, text):
                 origin = row
                 reports.clear()
         elif origin and row["role"] == "user" and "?" not in text:
-            reports.append(row)
+            trial = _trial_update(rows, index, topic)
+            reports.extend([row] if trial is None else trial)
     if not origin:
         return "" if mentioned or statement else _UNKNOWN
     if origin["session_id"] == session_key:
@@ -97,6 +121,7 @@ def earlier_outlook(db, owner, session_key, current_id, subject, text):
            else "No later outcome about this subject found here.")
         + (" A proposed step has no reported result of its own." if proposals else "")
         + "\n" + focus
-        + " Speak about your own feelings in one sentence, grounded in that evidence. "
-        "Speak only for yourself. No comments on their mood or added plans. Stop there."
+        + " They are the reporter and you are the listener. In one short sentence, "
+        "share just your own feeling about what you heard. Leave out plans, "
+        "physical actions and their feelings."
     )

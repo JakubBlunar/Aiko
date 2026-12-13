@@ -7,7 +7,7 @@ import pytest
 from app.core.conversation.outlook_recall import earlier_outlook, outlook_question
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
-from scripts.relationship_cases import OUTLOOK, FILM, WORRY
+from scripts.relationship_cases import INDIRECT, OUTLOOK, FILM, WORRY
 
 
 @pytest.fixture
@@ -43,6 +43,20 @@ def test_mixed_outlook(db, case, rows, question, _rubric):
             assert "whole film" in result
         if case == "duet":
             assert "last verse" in result
+
+
+@pytest.mark.parametrize("case,rows,question,_rubric", INDIRECT)
+def test_result_needs_a_single_subject(db, case, rows, question, _rubric):
+    for day, role, content in rows:
+        db.add_message(f"r:{day}", role, content)
+    result = lookup(db, question)
+    assert ("It lasted" in result) == (case == "completed")
+    assert ("It worked" in result) == (case == "light")
+    assert ("partial result" in result) == (case == "brief")
+    assert ("proposed step" in result) == (case == "proposed")
+    if case in {"other", "two", "proposed"}:
+        assert "We tested" not in result
+        assert "no reported result" in result
 
 
 def test_recheck_ownership_role_age_and_quotes(db):

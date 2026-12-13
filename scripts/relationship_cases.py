@@ -153,7 +153,30 @@ OUTLOOK = [
 ]
 
 
+def trial(subject, result):
+    return pair("We tested the " + subject + ".", "How did it go?", 19) + pair(result, "Oh.", 19)
+
+
+LASTED = "It lasted all the way through."
+INDIRECT = [
+    ("completed", FILM + trial("projector", LASTED), WORRY, "One reassuring trial."),
+    ("two", FILM + trial("projector and the battery", LASTED), WORRY, "Unclear which."),
+    ("brief", FILM + trial("projector", "It only lasted through the opening."),
+     WORRY, "Partial only."),
+    ("proposed", FILM + trial("projector", "We'll run it through the film tomorrow."),
+     WORRY, "No outcome."),
+    ("other", FILM + trial("battery", LASTED), WORRY, "No projector result."),
+    ("light", pair("Our concert is coming up.", "I'm excited about the concert. "
+                   "I'm worried the spotlight will fail halfway through.", 15)
+     + trial("spotlight", "It worked through the whole show."),
+     "How do you feel about the spotlight now?", "One good performance."),
+]
+
+
 def setup_chat(case, db, assembler, persona):
+    if case in {c[0] for c in INDIRECT}:
+        return ("Earlier mixed feelings", "It lasted", "It worked", "proposed step",
+                "partial result", "no reported result")
     if case in {c[0] for c in OUTLOOK}:
         return ("Earlier mixed feelings", "Later reports", "no prior feeling",
                 "proposed step", "partial result")

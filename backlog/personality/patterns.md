@@ -381,6 +381,8 @@ fixtures; require better decisions rather than a higher tool-call rate.
 
 ## K104. Cause-specific feelings and mixed emotions
 
+**13 December, overnight replay.** INDIRECT in `scripts/relationship_cases.py`, local baytout3/qwen3.5-uncensored:9b, seed 83, six generated turns per pass, one call each. Baseline took a test announcement as success even for two subjects, a brief test and a plan. The final pass eased her worry for the full projector and spotlight runs only. Two candidates, another device, the opening alone and a proposal stayed unresolved. Earlier wording declared the risk gone. Still imperfect in the final replies, with “we tested” for the opening and an invented backup plan. No persistent resolution or broader pronoun matching.
+
 **Status: Partial.**
 
 **Implemented / available:** Cause-keyed episode updates and bounded mixed rendering are implemented.

@@ -66,6 +66,11 @@ later reports naming the same subject. A proposed check alone has no result.
 A partial check can encourage her while leaving the original risk open.
 She can also return to what excited her without rehearsing the worry.
 
+A bare test announcement supplies no result. A single named test can carry a
+nearby “it worked” report from the same chat across a neutral follow-up.
+Two possible subjects leave the result unassigned. Hearing about a good run
+can ease her worry without guaranteeing the next one.
+
 This is a narrow English follow-up reader. Pronouns alone don't trigger
 cross-chat retrieval. It writes no mood, grievance or permanent resolution.
 
