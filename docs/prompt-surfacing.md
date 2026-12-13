@@ -266,6 +266,12 @@ the same named work can supply a way in. Either writer can establish it.
 A proposal leaves access open. Closing one named passage can leave a
 different one available.
 
+For a requested update to a named saved draft, [listener evidence](../app/core/world/draft_update.py)
+can come from an earlier chat. An intact named passage followed directly
+by a specific response can let the update skip an unchanged opening.
+The archive is read lazily. Ambiguous feedback keeps the setup, and asking
+for the whole work still returns the complete current text.
+
 [Improvisation](../app/core/conversation/improv.py) uses the current reply
 slot for an explicit invitation with both roles assigned. Aiko can answer
 one line in character and follow a marked turn within three user messages.

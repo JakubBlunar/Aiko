@@ -20,6 +20,31 @@ def test_start_with_the_change_only_after_the_listener_picked_it_up(case, histor
     assert "sank" not in answer.reply
 
 
+def test_only_adjacent_same_chat_pickup_survives_reopen(tmp_path):
+    from contextlib import closing
+
+    from app.core.conversation.perspective_sources import remarks
+    from app.core.infra.chat_database import ChatDatabase
+
+    path = tmp_path / "passage.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()):
+        db.add_message("r:last", "assistant", "Here's Crosswind: " + FIRST)
+        db.add_message("r:other", "user", "I remember that tall mast.")
+    db = ChatDatabase(path)
+    with closing(db._get_conn()):
+        def answer():
+            return practice_answer(ASK, replay_writing_items,
+                                   archive=lambda: remarks(db, "r", "r:new", None)).reply
+
+        assert LATEST in answer()
+        mid = db.add_message("r:last", "assistant", "Here's Crosswind: " + FIRST)
+        db.add_message("r:last", "user", "I liked how the tall mast capsized it.")
+        assert "launched" not in answer() and "shortened" in answer()
+        db.update_message_content(mid, "Here's Crosswind: A girl launched a paper boat.")
+        assert LATEST in answer()
+
+
 def test_exact_title_and_intact_authorship_are_required():
     item = draft(TITLE, FIRST, LATEST)
     assert "Which draft" in practice_answer(ASK, lambda: [item, item]).reply

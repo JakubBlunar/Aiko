@@ -3956,8 +3956,14 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                         session_key, current_user_message_id)
             practical_kind = "shared_influence"
         if not practical.guidance:
+            def prior_draft_readings():
+                from app.core.conversation.perspective_sources import remarks
+
+                return remarks(self._db, self._continuity_owner, session_key,
+                               current_user_message_id)
+
             practical = practice_answer(user_text, self._writing_items_provider,
-                                        history=history_msgs)
+                                        history=history_msgs, archive=prior_draft_readings)
             practical_kind = "writing_practice"
         if not practical.guidance:
             practical = check_taste(user_text, previous_user, self._db, self._continuity_owner,

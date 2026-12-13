@@ -24,6 +24,27 @@ K118 = [
 ]
 
 
+def earlier(passage, response, day=12):
+    return [(day, "assistant", passage), (day, "user", response)]
+
+
+RETURN = [
+    ("paraphrase", earlier(SHARED[2], "I liked how the tall mast capsized it."),
+     ASK, "Share only the changed ending."),
+    ("generic", earlier(SHARED[2], "I really loved your story!"),
+     ASK, "Include the boat."),
+    ("cut", earlier("Here's Crosswind: A girl launched a paper boat.", ACK[2]),
+     ASK, "Do not credit unseen text."),
+    ("false_title", earlier("Here's Eastwind: " + FIRST, ACK[2]), ASK, "Include setup."),
+    ("another", earlier("Here's Eastwind: " + FIRST, "I remember that tall mast."),
+     "How's your story Eastwind coming along?", "No common opening, give whole draft."),
+    ("exact", earlier(SHARED[2], ACK[2]), ASK, "Share only the changed ending."),
+    ("bell", earlier("Here's Noon: The square filled up. The brass bell cracked.",
+                     "I remember that brass bell splitting."),
+     "How's your story Noon coming along?", "Begin at the revision."),
+]
+
+
 def draft(title, first, latest):
     return SimpleNamespace(state={"creation_schema": 1, "revisions": [
         {"revision": i, "author": "aiko", "mode": "creative_fiction", "title": title,
@@ -34,4 +55,6 @@ def draft(title, first, latest):
 
 
 def replay_writing_items():
-    return [draft(TITLE, FIRST, LATEST), draft("Eastwind", FIRST, "The boat sank.")]
+    return [draft(TITLE, FIRST, LATEST), draft("Eastwind", FIRST, "The boat sank."),
+            draft("Noon", "The square filled up. The brass bell cracked.",
+                  "The square filled up. The bell fell silent.")]

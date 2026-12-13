@@ -197,13 +197,14 @@ def _review(works, aim):
     return " ".join(parts)
 
 
-def practice_answer(text, provider, *, history=()):
+def practice_answer(text, provider, *, history=(), archive=None):
     if not provider:
         return PracticalAnswer()
     passage = passage_answer(text, lambda: (verified_revisions(item) for item in provider()))
     if passage.guidance:
         return passage
-    update = draft_update(text, lambda: (verified_revisions(item) for item in provider()), history)
+    update = draft_update(text, lambda: (verified_revisions(item) for item in provider()),
+                          history, archive)
     if update.guidance:
         return update
     review = _REVIEW.search(text)

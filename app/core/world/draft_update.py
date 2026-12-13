@@ -39,7 +39,23 @@ def _heard(title, earlier, history):
     return False
 
 
-def draft_update(text, histories, history):
+def _earlier_readers(archive, title, passage):
+    if not archive:
+        return False
+    from types import SimpleNamespace
+
+    from app.core.conversation.perspective_sources import near
+
+    rows = archive()
+    for before, after in zip(rows, rows[1:], strict=False):
+        if (before["role"] == "assistant" and after["role"] == "user"
+                and before["message_id"] + 1 == after["message_id"] and near(before, after)
+                and _heard(title, passage, [SimpleNamespace(**before), SimpleNamespace(**after)])):
+            return True
+    return False
+
+
+def draft_update(text, histories, history, archive=None):
     if not text or len(text) > 160 or not (ask := _ASK.fullmatch(text.strip())):
         return PracticalAnswer()
     title = (ask[1] or ask[2]).strip(" “\"”*")
@@ -55,6 +71,14 @@ def draft_update(text, histories, history):
         return PracticalAnswer()
     if ask[2]:
         return PracticalAnswer(_GUIDE, latest)
+    archived = None
+
+    def load_archive():
+        nonlocal archived
+        if archived is None:
+            archived = archive() if archive else []
+        return archived
+
     for older in reversed(rows[:-1]):
         then, now = _units(older["text"]), _units(latest)
         common = 0
@@ -64,6 +88,7 @@ def draft_update(text, histories, history):
             common += 1
         if not common or common >= len(now) or then[-1] == now[-1]:
             continue
-        if older["title"].strip() and _heard(older["title"], then[-1], history):
+        if older["title"].strip() and (_heard(older["title"], then[-1], history)
+                                      or _earlier_readers(load_archive, older["title"], then[-1])):
             return PracticalAnswer(_GUIDE, "I changed the ending. " + " ".join(now[common:]))
     return PracticalAnswer(_GUIDE, "Here's how it reads now. " + latest)

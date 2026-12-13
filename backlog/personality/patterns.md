@@ -922,6 +922,14 @@ Ordinary-use review and foreground latency are later gates for enabling it.
 
 ## K118. Pick up her own story where the listener left it
 
+**13 December, overnight replay.** Qwen replay harness, `draft_update_cases RETURN`, seed 83.
+All seven answers were checked against saved revisions (zero model calls).
+Before, the earlier chat never changed the recap. Now the two specific
+mast responses and a fresh bell paraphrase start at the changed ending.
+A compliment, a cut passage, another title and a changed opening each get
+the whole latest draft. Reopening and editing the original delivery removed
+the shortcut. Paraphrases still need two shared substantial words.
+
 **Implemented pilot, 12 December 2026.**
 
 Run `python -m scripts.choice_chat_replay --dated-cases draft_update_cases K118 --seed 71`.
