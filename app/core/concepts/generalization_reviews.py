@@ -110,7 +110,24 @@ class GeneralizationReviewMixin:
         if depth == 1 and subject == "aiko" and concept.kind in PROPOSERS:
             # Reuse the same dependency snapshot for selection and the
             # pre-commit freshness check. Never certify a sampled subset.
-            roots = self._pattern_roots(groups, snapshot)
+            from app.core.world.pursuit_activities import LABEL_ACTIVITIES
+
+            activity = LABEL_ACTIVITIES.get(concept.label) if concept.kind == "pursuit" else None
+            if activity:
+                from app.core.concepts.choice_observations import observed_choices
+
+                choices = observed_choices(groups, self._memory_store, activity)
+                roots = tuple(sorted(revision_hash(["away", c.run])[:16] for c in choices))
+                # Admit only the operation. Neither the journal nor an old rationale
+                # can establish why she chose it or what happened afterwards.
+                actions = sorted({c.action.removeprefix("home_").replace("_", " ")
+                                  for c in choices})
+                base = replace(base, rationale=("Independent virtual choices: "
+                                                + ", ".join(actions)) if choices else "")
+                if choices:
+                    hints.append("execution record " + revision_hash(choices)[:16])
+            else:
+                roots = self._pattern_roots(groups, snapshot)
             base = replace(base, source_roots=roots)
             hints.append("recorded sources " + (", ".join(roots[:3]) or "unknown"))
         if depth > 1:

@@ -3,6 +3,8 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
+import hashlib
+import json
 
 from app.core.world.idle_life_context import family
 from app.core.world.pursuit_activities import ACTIVITY_BY_KEY
@@ -165,6 +167,15 @@ def _evidence(choice, step):
     }
 
 
+def execution_digest(choice, effect):
+    """Bind the chosen operation and occurrence to the executor's bounded result."""
+    from app.core.world.idle_life_trace import bounded
+
+    original = {k: v for k, v in choice.items() if k != "execution"}
+    raw = json.dumps([original, bounded(effect, 1)], sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
 def activity_choice_receipt(chain):
     """Snapshot the original choice while its trace still exists, including for delayed notes."""
     if len(chain) != 1 or chain[0].key not in ACTIVITY_BY_KEY:
@@ -183,7 +194,12 @@ def activity_choice_receipt(chain):
         key, options, choice, step = found[0]
         alternatives = sorted(option for option in options if family(option) != family(key))
         if key == chain[0].key and alternatives:
-            return {**_evidence(choice, step), "key": key, "alternatives": alternatives}
+            receipt = {**_evidence(choice, step), "key": key, "alternatives": alternatives}
+            effect = step["payload"].get("receipt")
+            if isinstance(effect, dict) and step.get("occurred_at"):
+                receipt["occurred_at"] = step["occurred_at"]
+                receipt["execution"] = execution_digest(receipt, effect)
+            return receipt
     return None
 
 

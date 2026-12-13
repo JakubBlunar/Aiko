@@ -1159,6 +1159,17 @@ the inferred principle still need a semantic review.
 
 #### Patterns in Aiko's own choices (L94)
 
+For a named recurring pursuit, each new independent activity receipt
+binds the unprompted planner choice, original completion time and run to
+the executor result. The [reader](../app/core/concepts/choice_observations.py)
+checks the simulated operation and target against the saved episode.
+Three distinct runs, completion events and episodes for the same activity
+must survive among complete singleton alternatives, matching the pursuit
+admission threshold. The reviewer gets only the operations and opaque
+source references. A repeated note, prompted action, journal prose,
+unverified older choice or missing effect adds no vote. Neither fictional
+content nor the reason for an action becomes an observed fact.
+
 The depth-one [Aiko proposer](../app/core/concepts/proposers/generalization_aiko.py)
 shares its normal synthesis batch with three [specialized comparisons](../app/core/concepts/proposers/self_patterns.py).
 The concept provenance response derives `meta_subtype` from the parent's

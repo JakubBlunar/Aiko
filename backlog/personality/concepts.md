@@ -3293,6 +3293,15 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**13 December, execution evidence.** `scripts.choice_observation_replay`
+at 71 and 79 exercised the virtual executor and reopened the notes.
+Controlled independent drawing and writing verified in both runs.
+Prompted and direct drawings never counted. Given free choice the local
+model arranged a corner and changed the atmosphere, neither counted as
+a pursuit. Tests exercised three occasions, duplicate and partial
+supports, changed actors, targets and loss of a source. No backfill.
+Wait for enough new independent choices before judging everyday coverage.
+
 **13 December, ordinary-use blocker.** [Source review](../reviews/cognition-2026-12-13.md#personal-patterns-and-stacked-concepts)
 found zero eligible pairs across 109 active premises. All had reached a
 review batch. Test verified action receipts and evidence specific to the
