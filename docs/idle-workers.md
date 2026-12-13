@@ -109,6 +109,9 @@ A saved exercise to end on an image can also accompany a short story,
 poem or scene with a length constraint. A requested ending or explanation
 takes priority. The exercise is optional and only comes from verified work.
 
+The draft comparison for curiosity ignores whitespace changes when
+finding a changed passage. Its citations keep the original saved wording.
+
 ## Reviewing behavior and running isolated experiments
 
 Window summaries stream the retained events to report autonomous steps, project

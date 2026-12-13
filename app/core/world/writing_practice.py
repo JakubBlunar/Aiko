@@ -144,8 +144,10 @@ def recent_revision_contrast(items):
     old, new, item_id = latest
     passages = []
     for version, other in ((old, new), (new, old)):
-        sentences = re.split(r"(?<=[.!?])\s+|\n+", version["text"].strip())
-        passage = next((s for s in sentences if 8 <= len(s) <= 220 and s not in other["text"]), "")
+        # Compare normalized spacing, but keep the exact saved words for citations.
+        comparison = " ".join(other["text"].split())
+        passage = next((s for s in _passages(version["text"])
+                        if 8 <= len(s) <= 220 and " ".join(s.split()) not in comparison), "")
         if not passage:
             return None
         passages.append({"ref": reference(item_id, version), "at": version["at"],

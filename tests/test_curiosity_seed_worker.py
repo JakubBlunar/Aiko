@@ -382,6 +382,16 @@ if __name__ == "__main__":
 
 
 class WritingSeedTests(_Fixture):
+    def test_spacing_does_not_hide_the_real_edit_or_rewrite_the_saved_quote(self):
+        from app.core.world.writing_practice import recent_revision_contrast
+        from scripts.writing_curiosity_replay import SOUND, station_item
+
+        item = station_item(SOUND.replace(" ", "   "))
+        self.assertIsNone(recent_revision_contrast([item]))
+        passage = "A bicycle   rattled past the door."
+        pair = recent_revision_contrast([station_item(passage)])
+        self.assertEqual(pair["after"]["passage"], passage)
+
     def test_a_quote_of_the_new_detail_can_spark_a_question_on_its_own(self):
         from app.core.proactive.curiosity_seed_worker import _draft_sources
         from app.core.world.writing_practice import recent_revision_contrast

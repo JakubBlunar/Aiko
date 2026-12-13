@@ -2693,6 +2693,15 @@ local Qwen 9B model and inspected cue creation; live delivery remains open.
 
 ## L88. Let making something give her a question
 
+**13 December, second overnight replay.** The old reader paired two copies of the
+same opening with different spacing. The full curiosity worker saved no
+question from that comparison. In `writing_curiosity_replay --stored-drafts`
+(seed 67) it now paired the bell with the sail and saved both verified
+references. Object and sound controls also retained both sources. A plan
+alone produced no draft evidence. The plan did still produce a speculative
+question about rain. A speculative interpretation remains distinct from
+the quoted words.
+
 **Implemented pilot; ordinary-use check open.** In two saved drafts of a scene,
 Aiko tries to make an empty station
 feel occupied. In one she adds footsteps. In the other she leaves a second

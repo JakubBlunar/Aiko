@@ -94,6 +94,7 @@ def stored_drafts_replay(session, client, model):
     original = "The ferry bell rang over the empty slipway."
     endings = (("object", "A single wet ticket clung to the iron rail."),
                ("sound", "The ferry bell rattled twice and fell silent."),
+               ("spacing", "The quay   was empty. A torn sail fluttered over the gate."),
                ("plan", None))
     moment = datetime(2026, 6, 4, 12, tzinfo=timezone.utc)
     graph = SimpleNamespace(topic_clusters=lambda: [], best_match=lambda _: (0.0, None))
@@ -109,7 +110,8 @@ def stored_drafts_replay(session, client, model):
             with closing(db._get_conn()), closing(WorldStore(path)) as world:
                 world.seed_default()
                 receipt = idle_creations.save_draft(world, idle_creations.CreationDraft(
-                    title, "short_scene", original), now=moment - timedelta(days=1),
+                    title, "short_scene", ("The quay was empty. " if case == "spacing" else "")
+                    + original), now=moment - timedelta(days=1),
                     location_id=None)
                 item = world.get_item(receipt["item_id"])
                 if ending:
@@ -144,6 +146,9 @@ def stored_drafts_replay(session, client, model):
                             assert proof[version]["quote"] in contrast[version]["passage"]
                 print(json.dumps(dict(case=case, result=result, stored=samples)), flush=True)
                 assert not result.get("errored") and not result.get("skipped")
+                if case == "spacing":
+                    assert contrast["before"]["passage"] == original, contrast
+                    assert "sail" in contrast["after"]["passage"], contrast
                 if any(sample["proof"] for sample in samples) != bool(ending):
                     mismatches.append(case)
                     print(json.dumps(dict(case=case, rejected_output=client.raw_read)), flush=True)
