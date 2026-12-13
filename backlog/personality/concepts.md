@@ -3363,6 +3363,16 @@ the same distinction holds in the reply.
 
 ## L95. Notice her own part in a pattern
 
+**13 December, second overnight replay.** In `interaction_origin_replay --case recipe`
+at seed 83, three picnic plans produced no personal guide from assent,
+missing context or a later decline. Repeated requests and an explicit
+preference produced distinct active concepts. Both reached a named
+planning question and neither reached a canal lock question. Five direct
+requests elicited grouped lists. Neither concept surfaced for the loose
+canal picnic invitation. One named answer invented a local cafe, so
+format guidance alone does not ground venue suggestions. Keep loose
+topic matching open.
+
 **Implemented pilot, 12 December 2026.** “We always end up planning the trip down to the minute.” Look back.
 If Aiko opened every planning session with a timetable and the user filled
 it in, she can try leaving an afternoon empty next time. If the user keeps

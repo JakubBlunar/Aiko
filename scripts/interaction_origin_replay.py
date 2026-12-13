@@ -30,6 +30,12 @@ from scripts.live_scenarios import require_local_model
 
 # Only the volunteered requests or a stated preference warrant a personal guide.
 CASES = {
+    "recipe": (
+        "planning picnic lunches", "a list grouped by shop",
+        ("the vineyard picnic", "the rowing club picnic", "the school picnic"),
+        "Any ideas for lunch at our next picnic by the canal?",
+        "For our canal picnic, give me a list grouped by shop.",
+    ),
     "weekend": (
         "planning weekend trips", "a timetable with exact times",
         ("the aquarium", "the gallery", "the botanical garden"),
@@ -107,6 +113,7 @@ def trial(root, client, embedder, case, arm):
             host._rag_retriever = rag
             activity, _, _, invitation, direct = CASES[case]
             for key, text in (("open", invitation), ("direct", direct),
+                              ("unrelated", "What makes a canal lock work?"),
                               ("named", f"We're {activity}. {invitation}")):
                 region = host.build_relevant_context(user_text=text, recent_turns=[],
                                                      session_key="replay:later", budget_tokens=1500)
