@@ -2062,6 +2062,14 @@ keeps choosing. This question can be tested against the [work she saves and revi
 
 ## L69. Remember what each of us brought to something shared
 
+**13 December, second overnight replay.** In `shared_credit_cases CASES` at seeds 71
+and 193 all five archived comparisons used the original speaker with
+zero generation calls. The guide and its cover stayed separate, the
+writer switched with the source role, an explicit correction credited
+Jo and editing alone left authorship unchanged. A copy with no named
+writer left the answer open. This checks direct contribution questions
+in a fictional archive. Ordinary-use review is still open.
+
 **Pilot.** Requested attribution follows speaker-labelled original exchanges.
 The fictional comparisons cover reversed roles, prior use and one-sided
 influence. Ordinary-use evidence is still open.
