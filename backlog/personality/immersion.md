@@ -169,6 +169,28 @@ and the existing document path; this item scopes its open media UI/retrieval.
 
 ## IM4. Aiko can show what she made
 
+**13 December, revisiting a saved drawing.** The original tool gate
+missed “your sketchbook” in eight fictional turns at 71 and 193. No
+inspection took place, even when the answer implied a comparison.
+With the gate open, `scripts/sketch_history_replay.py` compared ordinary
+turns after reopening four independent stores per arm at 71, 193 and
+509 on local baytout3/qwen3.5-uncensored:9b. Both arms had the same
+tool schema and saved strokes. With comparison evidence withheld, the
+model tried 23 inspections across 12 turns, including one failed lookup.
+It invented an earlier version at least once. With evidence, all 12
+turns used one successful inspection each. All distinguished adding a
+stroke, changing a line, renaming the work or having no predecessor.
+No saved drawings changed. The fictional rooftop prompt had leaked into
+descriptions in earlier trials and is now omitted from saved-page reads.
+
+**Open follow-up.** Eleven of those 12 answers began with “You're right”
+even though the speaker was asking a question. One answer had broken
+punctuation. Check varied everyday invitations across tools and subjects,
+including actual corrections. Preserve factual comparisons and avoid
+inventing agreement, artistic intent or ownership. This replay used
+one enabled inspection tool and repeated question wording. Full tool
+selection, larger drawings and ordinary-use discussion remain open.
+
 **13 December, second overnight replay.** Only the executor needs the page identity and
 hash. One intermediate revision returned just the added line. With full
 page guidance, the sketch and continue cases of `idle_recency_replay`

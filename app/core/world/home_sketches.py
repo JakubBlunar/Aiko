@@ -171,6 +171,82 @@ def inspect_sketch(item, page=None, revision=None):
             "render_url": f"/api/world/items/{item.id}/sketch.svg?page={number}&revision={version}"}
 
 
+def _line_change(before, after):
+    """Describe a single changed straight segment without reading out coordinates."""
+    changed = [(a["points"], b["points"]) for a, b in zip(before, after, strict=True)
+               if a["points"] != b["points"]]
+    if len(changed) != 1:
+        return ""
+    old, new = changed[0]
+    if len(old) != 2 or len(new) != 2 or old[0] == old[1] or new[0] == new[1]:
+        return ""
+
+    def direction(points):
+        (x1, y1), (x2, y2) = points
+        if x1 == x2:
+            return "vertical"
+        return "horizontal" if y1 == y2 else "slanted"
+
+    was, now = math.dist(*old), math.dist(*new)
+    length = "the same length" if was == now else ("shorter" if now < was else "longer")
+    return f" One segment was {direction(old)}. It is now {direction(new)} and {length}."
+
+
+def revision_change(item, sketch):
+    """Describe adjacent versions of one page without guessing what a mark represents."""
+    book = sketchbook_state(item)
+    number = sketch.get("page")
+    current = sketch.get("drawing", {})
+    version = current.get("revision")
+    if (not book or type(number) is not int or not 1 <= number <= len(book["pages"])
+            or type(version) is not int or version < 2):
+        return None
+    revisions = book["pages"][number - 1]["revisions"]
+    if version > len(revisions) or current != revisions[version - 1]:
+        return None
+    previous = revisions[version - 2]
+    for index, row in ((version - 1, previous), (version, current)):
+        if type(row.get("revision")) is not int or row["revision"] != index:
+            return None
+        try:
+            art = validate_drawing({k: row.get(k) for k in ("title", "strokes", "note")})
+        except (ValueError, OverflowError):
+            return None
+        if drawing_hash(art) != row.get("sha256"):
+            return None
+
+    before, after = previous["strokes"], current["strokes"]
+    count = abs(len(after) - len(before))
+    amount = "one stroke" if count == 1 else f"{count} strokes"
+    if before == after:
+        marks = "Same strokes in the same order."
+    elif after[:len(before)] == before:
+        marks = f"Kept every earlier stroke and added {amount} at the end."
+    elif before[:len(after)] == after:
+        marks = f"Kept the start and removed {amount} from the end."
+    elif count:
+        marks = "Stroke data and count changed."
+    elif sorted(before, key=drawing_hash) == sorted(after, key=drawing_hash):
+        marks = "Only the order of the strokes changed."
+    elif all(a["points"] == b["points"] for a, b in zip(before, after, strict=True)):
+        marks = "Stroke styling changed. The points stayed the same."
+    else:
+        marks = "Stroke coordinates changed. The count stayed the same."
+        marks += _line_change(before, after)
+    title_status = "changed" if previous["title"] != current["title"] else "unchanged"
+    return {
+        "from_revision": version - 1, "to_revision": version,
+        "previous_title": previous["title"], "title_changed": previous["title"] != current["title"],
+        "note_changed": previous.get("note", "") != current.get("note", ""),
+        "strokes_before": len(before), "strokes_after": len(after), "change": marks,
+        "scope": (
+            f"Start directly with what changed. Stroke count went from {len(before)} "
+            f"to {len(after)}. Title {title_status}. "
+            "Stick to the saved differences. Leave motives and ownership open."
+        ),
+    }
+
+
 def render_sketch_svg(drawing) -> str:
     drawing = validate_drawing({key: drawing[key] for key in ("title", "strokes", "note")})
     root = ET.Element("svg", {"xmlns": "http://www.w3.org/2000/svg", "viewBox": "0 0 512 320",

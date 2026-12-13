@@ -108,6 +108,69 @@ def test_shared_daily_budget_and_real_colocated_supplies_are_required(home):
                    for row in store.available_home_actions(now=tomorrow)["actions"])
 
 
+@pytest.mark.parametrize("change", ["title", "note", "extra", "removed", "moved", "style", "sort"])
+def test_inspect_compares_only_the_previous_verified_revision_on_that_page(home, change):
+    from app.core.world.home_sketches import revision_change
+
+    store, _, path = home
+    store.perform_home_action(option(store)["token"], drawing=DRAWING)
+    second = deepcopy(DRAWING)
+    if change in {"title", "note"}:
+        second[change] = "Evening"
+    elif change == "extra":
+        second["strokes"].append(deepcopy(second["strokes"][0]))
+    elif change == "removed":
+        second["strokes"].pop()
+    elif change == "sort":
+        second["strokes"].reverse()
+    elif change == "style":
+        second["strokes"][0]["width"] = 4
+    else:
+        second["strokes"][0]["points"][0][1] += 10
+    store.perform_home_action(option(store, "revise_sketch")["token"], drawing=second)
+    store.perform_home_action(option(store)["token"], drawing=DRAWING)
+    reopened = WorldStore(path)
+    try:
+        tool = InspectItemTool(SimpleNamespace(_world_store=reopened))
+        assert "revision_change" not in json.loads(tool.run({"item": "sketchbook"}))["sketch"]
+        args = {"item": "sketchbook", "page": 1}
+        initial = json.loads(tool.run(dict(args, revision=1)))["sketch"]
+        assert "revision_change" not in initial and "No previous" in initial["comparison"]
+        assert "reference" not in initial and "fictional view" not in tool.run(args)
+        report = json.loads(tool.run(args))["sketch"]["revision_change"]
+        assert report["previous_title"] == DRAWING["title"]
+        assert f"from 2 to {len(second['strokes'])}." in report["scope"]
+        assert report["title_changed"] == (change == "title")
+        assert report["note_changed"] == (change == "note")
+        assert report["strokes_before"] == 2 and report["strokes_after"] == len(second["strokes"])
+        assert ("Same strokes" in report["change"]) == (change in {"title", "note"})
+        assert ("added" in report["change"]) == (change == "extra")
+        assert ("removed" in report["change"]) == (change == "removed")
+        assert ("Only the order" in report["change"]) == (change == "sort")
+        assert ("styling" in report["change"]) == (change == "style")
+        assert ("coordinates" in report["change"]) == (change == "moved")
+        item = reopened.find_item("sketchbook")
+        sketch = inspect_sketch(item, 1)
+        item.state["home_sketchbook"]["pages"][0]["revisions"][0]["title"] = "Broken"
+        assert not revision_change(item, sketch)
+    finally:
+        reopened.close()
+
+
+def test_only_one_changed_segment_can_support_a_direction_comparison():
+    from app.core.world.home_sketches import _line_change
+
+    fixed, old, new = ({"points": p} for p in (
+        [[5, 5], [6, 6]], [[0, 0], [100, 0]], [[0, 10], [0, 55]],
+    ))
+    result = _line_change([fixed, old], [fixed, new])
+    assert "horizontal" in result and "vertical and shorter" in result
+    assert "longer" in _line_change([new], [old])
+    assert not _line_change([old, old], [new, new])
+    assert not _line_change([old], [{"points": [[0, 0], [0, 0]]}])
+    assert not _line_change([new], DRAWING["strokes"][:1])
+
+
 def test_inspection_returns_one_actual_page_and_renderer_never_executes_markup(home):
     store, _, _ = home
     drawing = {**DRAWING, "title": "<script>alert(1)</script>"}

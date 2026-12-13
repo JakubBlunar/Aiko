@@ -32,6 +32,14 @@ from app.core.session.tool_pass_gate import (
 )
 
 
+def test_saved_sketches_can_reach_room_inspection():
+    for text in ("Please check page 1 of your sketchbook.", "What changed in your saved drawing?"):
+        assert should_run_tool_pass(text, ["inspect_item"], context=GateContext()).run
+        assert not should_run_tool_pass(text, ["get_time"], context=GateContext()).run
+    assert not should_run_tool_pass("I bought a sketchbook.", ["inspect_item"],
+                                    context=GateContext()).run
+
+
 def test_material_premise_can_only_expose_enabled_readonly_recall():
     names = ["recall", "move_to", "start_workflow"]
     shadow = should_run_tool_pass("Those lenses", names, context=GateContext())

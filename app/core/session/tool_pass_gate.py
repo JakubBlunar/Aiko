@@ -295,6 +295,7 @@ _FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
     "world": _compile([
         r"room", r"move", r"couch", r"bed", r"desk", r"window",
         r"bookshelf", r"kitchenette", r"beanbag", r"mirror",
+        r"(?:your|the|our) sketchbooks?", r"(?:your|the) (?:saved|latest) (?:drawing|sketch)",
         r"(?:our(?: shared)?|keepsake|memory) box", r"shared box (?:for|of) notes",
         r"keepsake notes?",
         r"(?:revise|amend|edit|update|correct)\b[^.!?\n]{0,32}"

@@ -223,6 +223,17 @@ set available again. Loans add no recurring conversation cue.
 
 ### Drawing and revision
 
+Questions about Aiko's sketchbook or latest saved sketch can open the room
+tool pass. If she inspects a page, `inspect_item` compares the requested
+revision with the one immediately before it on that page. It verifies
+both saved content hashes and reports title and note changes separately
+from stroke counts, order, style or coordinate changes. If one straight
+segment changes it can describe the direction and relative length.
+Saved-page inspection omits the fictional practice prompt. The first version
+has no predecessor. An unverified comparison stays unavailable. This
+uses saved data and cannot establish why she changed a drawing, what
+a line depicts or how the result looks.
+
 `new_sketch` and `revise_sketch` are shared home actions. They require the book
 and a pencil at the same spot, or carried; revision additionally requires an
 eraser. A valid action includes actual bounded drawing data: a title, note and

@@ -488,7 +488,8 @@ class InspectItemTool:
                 "characters, with next_offset for more. Look here for the saved source of a "
                 "reused line when discussing where a piece came from. These are creative works."
                 " Sketchbooks use page (1-based) and revision, defaulting to latest. "
-                "Returns actual strokes and a render_url; preview is also in the World tab. "
+                "Returns strokes, render_url and, for edits, changes since the preceding "
+                "saved revision on this page. No earlier version exists for revision 1. "
                 "The drawing reference is fictional. Structured inspection supports describing "
                 "your intended marks, not claiming a visual assessment without vision."
             ),
@@ -557,7 +558,23 @@ class InspectItemTool:
                 out["sketch"] = inspect_sketch(
                     item, arguments.get("page"), arguments.get("revision"),
                 )
+                from app.core.world.home_sketches import revision_change
                 from app.core.world.sketch_inspiration import origin
+
+                sketch = out["sketch"]
+                if sketch.get("drawing"):
+                    # The practice prompt is not evidence of what the artist put on paper.
+                    sketch.pop("reference", None)
+                    out["state"]["home_sketchbook"].pop("reference", None)
+                if change := revision_change(item, sketch):
+                    sketch["revision_change"] = change
+                elif sketch.get("drawing", {}).get("revision") == 1:
+                    sketch["comparison"] = (
+                        "First saved version. No previous version to compare. If asked what "
+                        "changed, say there is only one saved version. No edits are documented."
+                    )
+                elif sketch.get("drawing"):
+                    sketch["comparison"] = "Earlier version unverified. Leave changes unknown."
 
                 if source := origin(store, item, out["sketch"]):
                     out["sketch"]["inspiration"] = source
