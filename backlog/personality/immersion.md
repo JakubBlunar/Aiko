@@ -401,6 +401,13 @@ checks the separate hanging and signing memories.
 
 ## IM15. Remember where an action stopped
 
+**13 December, second overnight replay.** Ten `apartment_action_followup_replay --walks`
+cases at seed 71. “Did you make it over there?” distinguished a failed
+walk, a completed walk to a relocated plant and actual watering. Each
+used one receipt query and no mutation. The failed walk supplied no
+destination. A fresh request alone watered the plant, and unrelated chat
+needed no receipt.
+
 **Implemented pilot, 2026-12-09.** Aiko walks to the shelf to water a plant. Someone
 moved the pot, so she reached the shelf and the watering failed. When Robin
 asks why she is over there, both parts matter. She can answer and leave the

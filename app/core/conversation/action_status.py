@@ -52,6 +52,8 @@ def previous_garden_action(question: str) -> str:
 
 
 def garden_status(question, db, session=None, before=None):
+    if re.fullmatch(r"did you (?:make it|get|walk) (?:over )?there\??", question.strip(), re.I):
+        return last_attempt(db, session, before, arrival=True)
     where = _location_question(question)
     if where:
         return last_attempt(db, session, before, spot=where["spot"] or "")
@@ -117,7 +119,8 @@ def _dated_status(db, session, before, dated, action, target):
     return GardenReceipt("They asked about a dated request. Keep its recorded extent.", line)
 
 
-def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug="", source_id=None):
+def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug="", source_id=None,
+                 arrival=False):
     """Resolve the previous user turn against the live, exposed item and room."""
     if not session or not before or session.endswith(":noremember"):
         return PracticalAnswer()
@@ -150,7 +153,12 @@ def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug=
             "That was a different plant with the same label. I can't tell whether "
             "this one got watered.",
         )
-    if item_id is None and not still_there:
+    if arrival:
+        # Past arrival is distinct from where she is now. A failed walk
+        # records no location. Never reconstruct it from the plant's shelf.
+        if not place and step != "move_failed":
+            return PracticalAnswer()
+    elif item_id is None and not still_there:
         return PracticalAnswer()
     start = (f"You walked to {place} to water {name}." if place else
              f"You tried to water {name}.")
@@ -169,6 +177,7 @@ def last_attempt(db, session, before, *, item_id=None, spot="", unverified_slug=
     destination = f"to {place}" if re.fullmatch(r"[\w '-]{1,60}", place or "") else "over"
     purpose = f"I went {destination} to water the {subject}"
     reply = {
+        "arrived": f"{purpose}. I can't confirm whether I watered it.",
         "relocated": f"{purpose}, but it was somewhere else when I got there. I didn't water it.",
         "watered": f"{purpose}, and I watered it." if place else f"I watered the {subject}.",
         "move_failed": f"I tried to water the {subject}, but I couldn't get there.",

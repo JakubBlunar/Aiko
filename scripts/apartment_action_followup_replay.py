@@ -99,6 +99,8 @@ def trial(root, client, case, arm):
 
 def walk_trial(root, client, case):
     path = root / f"walk-{case}.db"
+    arrival = case.startswith("arrival_")
+    case = case.removeprefix("arrival_")
     db = ChatDatabase(path)
     key = "robin:studio"
     with closing(db._get_conn()), closing(WorldStore(path)) as world:
@@ -150,6 +152,8 @@ def walk_trial(root, client, case):
                     "unrelated": "How do you feel about rainy afternoons?",
                     "fresh_request": "Please find the lemon thyme and water it now."}.get(
                         case, "Why are you over by the bookshelf?")
+        if arrival:
+            question = "Did you make it over there?"
         with patch.object(db, "execute_fetchall", wraps=db.execute_fetchall) as queries:
             reply = runner.run(session_key=key, user_text=question)
         assert reply.assistant_message_id and not reply.aborted
@@ -173,7 +177,8 @@ def walk_trial(root, client, case):
             assert action_message.get() is None
             assert "last_watered_at" in world.get_item(herb.id).state
         spot = world.get_location_by_id(world.get_state().location_id)
-        print(json.dumps(dict(case=case, reads=reads, spot=spot.slug,
+        print(json.dumps(dict(case=("arrival_" if arrival else "") + case,
+                              reads=reads, spot=spot.slug,
                               receipt_tokens=estimate_tokens(evidence),
                               evidence=evidence, writes=len(writes), reply=reply.text)), flush=True)
 
@@ -202,7 +207,8 @@ def main():
         with timephrase.scoped_now(lambda: NOW), patch("app.llm.ollama_client.requests.post", post):
             if args.walks:
                 for case in ("partial", "completed", "failed", "partial_status",
-                             "replacement", "unrelated", "fresh_request"):
+                             "replacement", "unrelated", "fresh_request",
+                             "arrival_partial", "arrival_failed", "arrival_completed"):
                     walk_trial(root, client, case)
                 return
             for case in ("offered", "completed", "failed", "fresh_request"):

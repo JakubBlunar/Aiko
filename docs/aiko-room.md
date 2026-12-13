@@ -577,6 +577,11 @@ completed. A failed walk establishes no arrival. An unverified replacement
 with the earlier slug does not inherit the outcome. A new invitation leaves
 tools available.
 
+A standalone follow-up like “Did you get there?” can also check
+arrival on the preceding watering attempt. This asks about the walk,
+so later room position is irrelevant. A reservation without a recorded
+arrival or failure leaves that question unresolved.
+
 A standalone garden status question can also identify the day of the original
 request, for example “When I asked you yesterday, did you water the mint?”
 The lookup reads that local day in the same remembered chat. It requires a
