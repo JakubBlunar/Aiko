@@ -102,6 +102,15 @@ def test_reviewed_preconditions_preserve_positive_analogies_and_veto_wrong_trans
         assert "spare offcut" not in reply_prompts[5]
 
 
+def test_new_craft_trials_have_independent_resource_quotes():
+    from scripts.feasible_transfer_replay import FACTS, TRIALS
+
+    for name, (question, _, _) in TRIALS.items():
+        assert all(fact.quote in question for fact in FACTS[name])
+        check = check_preconditions("wood_finish", question, FACTS[name])
+        assert check["allowed"] == name.endswith("_allowed")
+
+
 def test_preflight_needs_literal_positive_and_unambiguous_evidence():
     question = "Ink varies by stock. I have a spare, but it might not match."
     goal = ReportedFact("physical_check_pending", True, "Ink varies by stock")

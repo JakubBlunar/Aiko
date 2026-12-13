@@ -317,7 +317,7 @@ def check_preconditions(episode, question, facts):
 
 
 def replay(records, store, infer, *, as_of=None, require_fit=False, check_current=False,
-           held_out=False):
+           held_out=False, cases=None, facts=None):
     now = as_of or (timephrase.utcnow() + timedelta(weeks=3)).replace(
         hour=12, minute=0, second=0, microsecond=0,
     )
@@ -327,7 +327,10 @@ def replay(records, store, infer, *, as_of=None, require_fit=False, check_curren
         _SELECT, _SELECT_SCHEMA,
     )
     results = {}
-    cases = _HELD_OUT_CASES if held_out else _CASES
+    if cases is None:
+        cases = _HELD_OUT_CASES if held_out else _CASES
+    if facts is None:
+        facts = _REVIEWED_FACTS
     for case, (question, plain_topic, expected) in cases.items():
         by_id = {note.id: name for name, note in records.items()
                  if name in _EPISODES and name != plain_topic and packets[name]}
@@ -350,7 +353,7 @@ def replay(records, store, infer, *, as_of=None, require_fit=False, check_curren
         selection = considered if valid and (not require_fit or fit == "transferable") else None
         preflight = None
         if selection is not None and check_current:
-            preflight = check_preconditions(selection, question, _REVIEWED_FACTS.get(case, ()))
+            preflight = check_preconditions(selection, question, facts.get(case, ()))
             if not preflight["allowed"]:
                 selection = None
         sources = {"plain_topic": plain_topic, "analogy": selection}
@@ -360,8 +363,18 @@ def replay(records, store, infer, *, as_of=None, require_fit=False, check_curren
         for name, episode in sources.items():
             evidence = packets.get(episode, "")
             prompt = f"{anchor}\nEarlier context:\n{evidence.ljust(_CONTEXT_LIMIT)}\n{question}"
+            answer_task = _ANSWER
+            if check_current and held_out:
+                material = check_preconditions("wood_finish", question, facts.get(case, ()))
+                if material["allowed"]:
+                    answer_task += (" Describe one small test on the available spare alone. "
+                                    "Stop at the observation on the spare.")
+                elif "matching_spare" in material["blocked"]:
+                    answer_task += (" A representative test is unavailable. Explain in one "
+                                    "sentence what cannot be known and why. Give no procedure "
+                                    "or alternative experiment.")
             arms[name] = {"source": episode if evidence else None,
-                          **infer(_ANSWER, prompt, _ANSWER_SCHEMA)}
+                          **infer(answer_task, prompt, _ANSWER_SCHEMA)}
         results[case] = {
             "expected_analogy": expected,
             "considered_case": considered,

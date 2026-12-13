@@ -1265,6 +1265,8 @@ small; do not claim human-level cognition from selected successful dialogues.
 
 ## L56. Recall an analogy across different topics
 
+**13 December, overnight replay.** **Offline only.** `scripts/feasible_transfer_replay.py` compares dye on fabric and foil on leather with a matched spare or no permission to touch the original (local baytout3/qwen3.5-uncensored:9b, seed 71, 8 selections and 20 generated answers per run). The selector preferred a digital copy over the matching wood offcut and even suggested a hidden test in a forbidden case. Suppressing that analogy alone still produced unsupported verification methods. With reviewed material constraints also reaching the answer, all four blocked answers left verification open and all six allowed answers used the spare. The automatic analogy was withheld in all four guarded cases. Only the reviewed source arm actually supplied the wood trial. This supports checking feasibility at reply time, not deploying the selector.
+
 **Status: Isolated replay.** A useful connection can be temporary. Suppose the user
 once tested a wood finish on an offcut because it would look different when dry.
 Weeks later they are about to print wedding invitations and worry about the ink
