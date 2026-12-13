@@ -1149,6 +1149,8 @@ plate result, and the microphone recaps retained their own evidence.
 
 ## L54. Choose evidence by how much it can change a decision
 
+**13 December, overnight replay.** Two problems from L53, five choices each, one short local generation per arm (baytout3/qwen3.5-uncensored:9b, seed 71, 140-token cap, `scripts/decision_value_replay.py`). With only the candidate check, neither useful question was asked directly. Original guidance asked two unnecessary questions while waiting. Final guidance asked both useful checks and no others. Both pending results got a wait, both irrelevant alternatives a direct step and four available answers were used. Some plant explanations overreached beyond the report. Final guided calls took 0.24–0.66s, baseline 0.30–3.50s including cold start. Fixture observer, real decision and recall gates, supplied earlier answer after opening. This doesn't test open-ended retrieval or prove a latency gain.
+
 **Status: Partial.**
 
 **Implemented / available:** The troubleshooting working set can compare two next steps

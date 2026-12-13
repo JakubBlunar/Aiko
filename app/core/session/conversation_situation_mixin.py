@@ -523,7 +523,8 @@ class ConversationSituationMixin:
                 return "Decision: use the recorded check result and keep this check closed."
             ids = ",".join(str(mid) for mid in source.evidence_message_ids)
             step = check.if_yes if check.answer == "yes" else check.if_no
-            return f"Decision: use the recorded answer [messages {ids}]. Next step: {step}"
+            return (f"Decision: use the recorded answer [messages {ids}]. Next step: {step} "
+                    "Stick to that next step. Leave the underlying cause tentative.")
         if action == "proceed":
             return f"Decision: both answers lead to the same step. Proceed with: {check.if_yes}"
 
@@ -537,15 +538,18 @@ class ConversationSituationMixin:
                 )
             return f"Decision: use available evidence or keep both paths open. {paths}"
         balance = getattr(self, "_question_balance_suppressed", None)
-        if not (callable(balance) and balance()) and not self._working_check_already_asked(
-            notes.next_check.text,
-        ):
+        if callable(balance) and balance():
+            return f"Decision: use the latest answer or keep both paths open. {paths}"
+        if not self._working_check_already_asked(notes.next_check.text):
             return (
                 "Decision: use any answer in the latest message or supplied evidence. If still "
                 "needed, ask only "
                 f"this question, once: {notes.next_check.text} {paths}"
             )
-        return f"Decision: use any answer in the latest message or keep both paths open. {paths}"
+        return ("Decision: use any answer in the latest message or keep both paths open. "
+                "There is already a check pending. When they are waiting, the next step "
+                "is to wait for that result. Say just that in a short sentence without "
+                "asking another question or starting another check.")
 
     def _working_check_already_asked(self, question: str) -> bool:
         db = getattr(self, "_chat_db", None)

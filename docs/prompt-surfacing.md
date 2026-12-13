@@ -1263,6 +1263,10 @@ comparison. This does not refresh the world or reopen general recall. A
 request for a next step gets the reported result and the proposal tied to
 that outcome. An unreviewed correction still blocks reuse.
 
+When the working check has already been asked and the speaker is waiting,
+the decision prompt can leave both branches open without assigning another
+test. A recorded answer instead points to the step tied to that answer.
+
 When Aiko proposes a comparison, a condition she suggests holding steady
 belongs to that test. Her proposal alone cannot establish a user constraint.
 A report that the control also changed can remain a cited observation even
