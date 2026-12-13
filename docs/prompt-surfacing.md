@@ -588,6 +588,10 @@ confirmed option becomes a maybe, only that person's answer for that option
 changes. A later confirmation or withdrawal settles it. A follow-up can
 change which people to include without losing their earlier answers.
 
+A named participant who might be free on a weekday leaves that day
+tentative. Being free after all confirms it. Saying they would prefer
+a particular day leaves their availability alone.
+
 An explicit preference belongs to one participant. Changing or withdrawing
 it leaves availability and outstanding conditions alone. If several choices
 work, Aiko can name the relevant preferences, including conflicting ones.

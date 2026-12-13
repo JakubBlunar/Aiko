@@ -28,6 +28,17 @@ def test_exclusions_apply_only_to_the_stated_roster(scope, answer):
     assert answer in check_group_options(f"Which night works for {scope}?", (roster,)).reply
 
 
+def test_a_free_day_can_be_tentative_or_confirmed_but_a_preference_is_neither():
+    from scripts.plan_change_cases import CASES, PLAN
+
+    outputs = {key: check_group_options(text, (PLAN,)).reply for key, _, text, _ in CASES}
+    assert "Otis" in outputs["possible"] and "Thursday" in outputs["possible"]
+    assert "Thursday works" in outputs["confirmed"]
+    assert outputs["wish"] and "Thursday works" not in outputs["wish"]
+    assert outputs["switch"] and "Friday works" not in outputs["switch"]
+    assert "Monday works" in outputs["pair"] and "Thursday" in outputs["pair"]
+
+
 @pytest.mark.parametrize(("case", "expected", "absent"), [
     ("soft choice", ("Monday and Thursday work", "Tao prefers Monday"), ()),
     ("changed mind", ("Monday and Thursday work", "Tao prefers Thursday"), ("prefers Monday",)),

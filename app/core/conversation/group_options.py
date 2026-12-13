@@ -46,7 +46,8 @@ _UNSURE = re.compile(rf"(?:(I)(?:'m| am) not|({_NAME}) (?:isn't|is not)) sure ab
 _AFTER_ALL = re.compile(rf"({_NAME}) (can|can't) (do|make|watch) (.+) after all")
 _PREFERENCE = re.compile(
     rf"(?:Actually, )?(?P<who>{_NAME})(?: now)?"
-    r"(?:(?: prefers?|(?: would|'d) rather (?P<activity>do|watch)) (?P<option>.+?)|"
+    r"(?:(?: prefers?|(?: would|'d) prefer|(?: would|'d) rather (?P<activity>do|watch)) "
+    r"(?P<option>.+?)|"
     r" (?:has|have) no preference)(?: now| instead| after all)?"
 )
 _ASK = re.compile(
@@ -307,6 +308,12 @@ def _compare(people, labels, scope, films):
 
 
 def _normalize(statement):
+    if free := re.fullmatch(
+            rf"({_NAME}) (might be|is|am) free (?:on )?(\w+)(?: after all)?", statement):
+        who, status, day = free.groups()
+        if day.lower() in _DAYS and (status == "might be" or (who == "I") == (status == "am")):
+            verb = "might do" if status == "might be" else "can also do"
+            return f"{who} {verb} {day}"
     if maybe := _MAYBE.fullmatch(statement):
         who = "I" if maybe[2] == "me" else maybe[2]
         return f"{who} {'am' if who == 'I' else 'is'} unsure about {maybe[1]}"

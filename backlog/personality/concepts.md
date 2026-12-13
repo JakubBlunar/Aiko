@@ -1911,6 +1911,13 @@ Neither an unattended interval nor an outage establishes who visited then.
 
 ## L66. Find an option that works for the whole group
 
+**13 December, second overnight replay.** The earlier replay asked for clarification
+on a tentative day and misread a preference. In `plan_change_cases
+CASES` all five updated direct answers at 71 and 193 distinguished a
+possible Thursday, confirmation, a wish and a Friday that could not
+help. The smaller group kept Monday and left Thursday conditional.
+These are checked answers, not independent samples of model reasoning.
+
 **Ordinary-chat pilot.** “Lea can rehearse Wednesday or Thursday. Ben can do Thursday or
 Friday. I can do Wednesday or Friday. We all overlap with someone, so
 which night should I book?” Every pair shares a night, but none of the
