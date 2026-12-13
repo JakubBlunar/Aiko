@@ -64,28 +64,76 @@ def placements(items, local, room, free):
                 })
 
 
-def placement_menu(families, intention, rng):
+def destinations(rows, item_id):
+    """Two durations at one spot still offer only one destination."""
+    return sorted({move["to"] for row in rows
+                   if row["action"] in PERSONAL and row["item_id"] == item_id
+                   for move in row["parameters"]["moves"] if move["from"] != move["to"]})
+
+
+def familiar_place(receipts, item_id, now):
+    """Look for agreement on two different local days within the retained receipts."""
+    chosen = None
+    day = None
+    for row in reversed(receipts):
+        if row.get("action") not in PERSONAL or row.get("item_id") != item_id:
+            continue
+        stamp = parse_at(row.get("at"))
+        if not stamp or not timedelta() <= now - stamp < timedelta(days=14):
+            continue
+        move, = row["moves"]
+        dest = move["to"]
+        options = row.get("placement_options", ())
+        if (row.get("via") == "chat" or row.get("actor") == "user"
+                or move["from"] == dest or dest not in options or len(set(options)) < 2):
+            if row["action"] == "choose_home":
+                return None
+            continue
+        if chosen is None:
+            chosen, day = dest, stamp.astimezone().date()
+        elif chosen != dest:
+            return None
+        elif stamp.astimezone().date() != day:
+            return dest
+    return None
+
+
+def placement_menu(families, intention, rng, receipts, now):
     """One possession and a few paired destinations, without weighting by product count."""
     by_item = {}
     for verb in sorted(PERSONAL):
         for row in families.pop(verb, []):
             by_item.setdefault(row["item_id"], []).append(row)
     if not by_item:
-        return []
+        return [], None
     named = [rows for rows in by_item.values() if rows[0]["item"].casefold()
              in intention.casefold()]
     choices = rng.choice(named or list(by_item.values()))
     spots = list(dict.fromkeys(row["parameters"]["spot"] for row in choices))
     rng.shuffle(spots)
+    item_id = choices[0]["item_id"]
+    familiar = familiar_place(receipts, item_id, now)
+    options = destinations(choices, item_id)
+    if familiar not in options or len(options) < 2:
+        familiar = None
+    else:
+        slug = next(row["parameters"]["spot"] for row in choices
+                    if row["parameters"]["moves"][0]["to"] == familiar)
+        spots.sort(key=lambda spot: spot != slug)
     spots.sort(key=lambda spot: spot.replace("_", " ") not in intention.casefold())
-    return [row for row in choices if row["parameters"]["spot"] in spots[:4]]
+    selected = [row for row in choices if row["parameters"]["spot"] in spots[:4]]
+    return selected, familiar
 
 
-def recent_moves(store, now):
-    """Last committed arrangement per object. A box is a destination, not its contents."""
+def receipts_for(store):
     read = getattr(store, "home_action_receipts", None)
+    return read() if callable(read) else []
+
+
+def recent_moves(store, now, *, receipts=None):
+    """Last committed arrangement per object. A box is a destination, not its contents."""
     recent = {}
-    for row in read() if callable(read) else ():
+    for row in receipts if receipts is not None else receipts_for(store):
         stamp = parse_at(row.get("at"))
         if not stamp or not timedelta() <= now - stamp < timedelta(hours=12):
             continue

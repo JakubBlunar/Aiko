@@ -94,6 +94,25 @@ open choices, stretched in all three break cases and retrieved the set
 in all three drawing cases. Tests distinguish boxes, objects and
 destinations and cover restart, expiry and immediate chat retrieval.
 
+### 5. A familiar spot
+
+With scripted past moves and fresh decisions (419, 829 and 1381)
+she used the familiar window seat three times and a newly familiar
+beanbag three times. With a full window seat she used the desk twice
+and the beanbag once. With the window still available and a desk idea
+she chose the desk twice and the window once. The normal inspect_item
+tool gave the correct current location before and after reopening every
+room. These checks cover tool output, without testing a spoken answer.
+A separate scripted planner test builds the evidence through the worker
+and verifies that accepting the hint adds no new evidence.
+
+A final run of all 16 cases with seed 2309 passed the room checks.
+She tried the desk despite the familiar window, retrieved the pastels
+for drawing and chose to brush her teeth in the two-pin case.
+The five changes are implemented. Ordinary use can show whether the
+strict evidence filter leaves enough independent choices. Review
+completed decisions and alternatives before inferring a habit.
+
 ## Original proposal
 
 1. **Make tidying report the actual change.** Share one eligibility check

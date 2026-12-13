@@ -218,6 +218,7 @@ def _child(args):
                     "drawing_sha256",
                     "observation_sha256",
                     "moves",
+                    "placement_options",
                     "child_id",
                     "box_id",
                     "finished",

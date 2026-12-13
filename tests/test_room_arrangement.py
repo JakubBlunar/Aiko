@@ -1,6 +1,8 @@
 """One fictional apartment per test, using real catalogue tokens and journal writes."""
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+import json
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -117,9 +119,6 @@ def test_personal_placement_survives_restart_and_tidy(home, permanent):
 
 
 def test_choose_an_already_tried_spot_through_chat_and_reject_a_stale_move(home):
-    import json
-    from types import SimpleNamespace
-
     from app.llm.tools.home_actions import AvailableHomeActionsTool
 
     world, _ = home
@@ -265,3 +264,70 @@ def test_reversal_tracks_exact_object_and_box(home):
     assert room_arrangement.reconsiders(box_choice(world, "put_in_box", tin, pin), recent)
     assert not room_arrangement.reconsiders(box_choice(world, "put_in_box", tin, twin), recent)
     assert not room_arrangement.reconsiders(box_choice(world, "put_in_box", other, pin), recent)
+
+
+def choose_placement(world, db, *, aim="", reason="own_interest"):
+    from scripts.idle_revision_replay import decide
+
+    def choose(messages, **kwargs):
+        prompt = messages[-1]["content"].split("Available household actions (data): ")[1]
+        menu, _ = json.JSONDecoder().raw_decode(prompt)
+        trial = next(row for row in menu if row["action"] == "place_for_now")
+        return json.dumps({"activity": trial["choice"], "choice_reason": reason}), {}
+
+    client = SimpleNamespace(chat_json=choose)
+    worker, _ = composer(db, world, client, "fixture", 419)
+    result, prompt = decide(worker, client, aim)
+    assert result.get("key") == "home_place_for_now"
+    return result["item_effect"], prompt
+
+
+def test_independent_planner_choices_with_real_alternatives_and_no_self_reinforcement(home):
+    world, db = home
+    add(world, "Linen cushion", "bed", "toy")
+    for days in (3, 2, 1):
+        with timephrase.scoped_now(lambda days=days: NOW - timedelta(days=days)):
+            receipt, prompt = choose_placement(world, db)
+            move, = receipt["moves"]
+            assert ('"familiar_spot": true' in prompt) == (days == 1)
+            if days > 1:
+                assert len(set(receipt["placement_options"])) >= 2
+                assert move["to"] in receipt["placement_options"]
+            else:
+                assert "placement_options" not in receipt
+            world.put_down(move["item_id"], location_id=move["from"])
+    with closing(WorldStore(world._db_path)) as reopened:
+        receipts = reopened.home_action_receipts()
+        item_id = move["item_id"]
+        assert room_arrangement.familiar_place(receipts, item_id, NOW) == move["to"]
+        assert room_arrangement.familiar_place(receipts, item_id, NOW + timedelta(days=12)) is None
+        assert room_arrangement.familiar_place(receipts, item_id + 1, NOW) is None
+
+
+@pytest.mark.parametrize("aim,reason", [("move my Linen cushion", "own_interest"), ("", "context")])
+def test_directed_placements_are_not_habit_evidence(home, aim, reason):
+    world, db = home
+    add(world, "Linen cushion", "bed", "toy")
+    receipt, _ = choose_placement(world, db, aim=aim, reason=reason)
+    assert "placement_options" not in receipt
+
+
+def test_only_independent_days_and_available_distinct_spots_count(home):
+    world, _ = home
+    pin = add(world, "Pin")
+    trial = placement(world, pin, "window_seat")
+    usual = placement(world, pin, "window_seat", "choose_home")
+    window = world.get_location("window_seat").id
+    assert room_arrangement.destinations([trial, usual], pin.id) == [window]
+    choice = world.perform_home_action(trial["token"], autonomous=True,
+                                       placement_options=(window, world.get_location("bed").id))
+    earlier = dict(choice, at=(NOW - timedelta(days=1)).isoformat())
+    familiar = room_arrangement.familiar_place
+    assert familiar([choice, choice], pin.id, NOW) is None
+    assert familiar([earlier, choice], pin.id, NOW) == window
+    for changes in ({"via": "chat"}, {"actor": "user"}, {"placement_options": [window, window]},
+                    {"action": "tidy_desk"}, {"placement_options": []}):
+        assert familiar([dict(earlier, **changes), choice], pin.id, NOW) is None
+    world.perform_home_action(placement(world, pin, "bed", "choose_home")["token"],
+                              relocate=True, from_chat_tool=True)
+    assert familiar([earlier, choice, world.home_action_receipts()[-1]], pin.id, NOW) is None

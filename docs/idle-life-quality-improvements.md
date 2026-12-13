@@ -351,6 +351,12 @@ and a decoration just arranged receive a twelve-hour break from idle reversal.
 Conversation can still use the household actions immediately. Opening a box
 adds its observed contents to the completed activity summary.
 
+Aiko can [try a spot or choose a home](aiko-room.md#where-things-belong)
+and bring a possession over to a box before deciding whether to put it
+inside. The planner can notice a recent move or remember a place she
+has chosen independently on different days. Either way, she can leave
+things as they are or try a different arrangement.
+
 Aiko can set out pencils beside a sketchbook for another day and mark a
 passage she has read. A recent bookmark can surface on a book-related turn
 or an invitation to share. After seven days, mentioning the title still finds

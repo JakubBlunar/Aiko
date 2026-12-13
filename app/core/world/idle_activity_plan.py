@@ -80,6 +80,7 @@ class ActivityPlan:
     home_action_drawing: dict[str, Any] | None = None
     next_interest: str | dict = ""
     sip_source: str = ""
+    placement_options: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

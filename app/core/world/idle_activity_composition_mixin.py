@@ -260,7 +260,10 @@ class ActivityCompositionMixin:
         families: dict[str, list[dict[str, Any]]] = {}
         for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
-        placements = room_arrangement.placement_menu(families, intention, self._rng)
+        receipts = room_arrangement.receipts_for(self._world_store)
+        placements, familiar = room_arrangement.placement_menu(
+            families, intention, self._rng, receipts, now,
+        )
         boxes = box_menu(families, intention, self._rng)
         choices = [self._rng.choice(rows) for rows in families.values()]
         if len(choices) + len(placements) + len(boxes) > _MENU_LIMIT:
@@ -286,10 +289,14 @@ class ActivityCompositionMixin:
         if any(row["action"] == "new_sketch" for row in menu.values()):
             context, sip_source = context.offer_rim(self._world_store, _utcnow())
         model_menu = [_menu_entry(choice, row) for choice, row in menu.items()]
-        changes = room_arrangement.recent_moves(self._world_store, now)
+        changes = room_arrangement.recent_moves(self._world_store, now, receipts=receipts)
         for entry in model_menu:
-            if room_arrangement.reconsiders(menu[entry["choice"]], changes):
+            row = menu[entry["choice"]]
+            if room_arrangement.reconsiders(row, changes):
                 entry["revisits_recent_move"] = True
+            if (familiar and row["action"] in room_arrangement.PERSONAL
+                    and row["parameters"]["moves"][0]["to"] == familiar):
+                entry["familiar_spot"] = True
             if entry["action"] == "stretch_on_mat":
                 entry["spot"] = next((loc.slug for loc in locations
                                       if loc.id == entry["location_id"]), "")
@@ -314,6 +321,11 @@ class ActivityCompositionMixin:
             home_context += (
                 "Flagged choices would undo a recent move or pack up something just set out. "
                 "It's fine to leave it there, use it for something or change your mind. "
+            )
+        if familiar:
+            home_context += (
+                "You've picked that familiar spot for this item on different days. "
+                "It might suit you again or you might like somewhere else. "
             )
         if can_sketch:
             home_context += (
@@ -383,6 +395,7 @@ class ActivityCompositionMixin:
                                                           "location_id") if k in row}}
                 for choice, row in (*menu.items(), *shop.items())
             ],
+            "familiar_placement_id": familiar,
             "household_actions_total": len(home["actions"]),
             "household_actions_omitted": max(0, len(home["actions"]) - len(home_actions)
                                             - len(shop)),
@@ -613,12 +626,22 @@ class ActivityCompositionMixin:
                 return self._reject_plan("unexpected_drawing")
             elif action["action"] in {"hang_print", "sign_print", "offer_gift"}:
                 next_interest = idle_continuity.copy_interest(blob, next_interest, action, by_id)
+            # Only a freely chosen move with distinct, visible alternatives can
+            # establish a habit. Repeating our own hint adds no new evidence.
+            options = ()
+            if (action["action"] in room_arrangement.PERSONAL and not intent_line
+                    and not inspiration and not hobby_line and not blob.get("inspired_by")
+                    and blob.get("choice_reason") != "context"):
+                move = action["parameters"]["moves"][0]
+                spots = room_arrangement.destinations(menu.values(), action["item_id"])
+                if move["to"] != familiar and move["to"] in spots and len(spots) >= 2:
+                    options = tuple(spots)
             return ActivityPlan(
                 key="tidy_desk" if action["action"] == "tidy_desk" else "home_" + action["action"],
                 activity="stretching" if action["action"] == "stretch_on_mat" else action["action"],
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=summary, aiko_location_id=action["location_id"],
-                home_action_token=action["token"], precomposed=True,
+                home_action_token=action["token"], precomposed=True, placement_options=options,
                 home_action_drawing=drawing, sip_source=sip_source if drawing else "",
                 next_interest=next_interest,
             )

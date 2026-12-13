@@ -766,6 +766,22 @@ something out of one tin leaves the other tin open as a destination.
 This uses the existing bounded receipt history. It adds no timer, and
 chat requests still have immediate access to the normal actions.
 
+### A familiar spot
+
+When the same item comes up again, the idle planner can recognize
+a spot Aiko picked on two separate local days. It looks back up to
+fourteen days within the last 64 household receipts. Each choice needs
+a completed move and at least two distinct destinations visible in that
+decision. The two durations for one spot count as one destination.
+
+Chat, automatic returns, random picks, directed plans and accepting the
+suggested spot add no evidence. An open intention, hobby or inspiration
+in the prompt can therefore make evidence sparse. A different independent
+choice breaks a streak. An explicit new home supersedes an older pattern.
+A full or inaccessible spot gets no suggestion. This hint changes neither
+the actual location nor the home, and it creates no permanent preference.
+Use `inspect_item` for the current location.
+
 ## Idle life puts things back
 
 - A reading activity can take a book to her chosen seat, then return it
@@ -1053,7 +1069,8 @@ plant.
 | Suite | What it covers |
 |---|---|
 | [`tests/test_world_store.py`](../tests/test_world_store.py) | Schema migration, seed idempotency, CRUD, stacking on consumables, consume-to-zero, location-cascade (home, not NULL), carry refuse/cap/tidy-on-load, render-block shape + holding nudge, vocabulary clamping, garden seed + plant promotion + watering, harvest perennial/annual branches, outdoor render phrasing. |
-| [`tests/test_idle_activity_worker.py`](../tests/test_idle_activity_worker.py) | Idle beats: book to beanbag then home, tidy_desk returns strays, move_cat stays in-scene, in-progress settle puts the used item home. |
+| [`tests/test_idle_activity_worker.py`](../tests/test_idle_activity_worker.py) | Idle beats: book to beanbag then home, move_cat stays in-scene, in-progress settle puts the used item home. |
+| [Room arrangement tests](../tests/test_room_arrangement.py) | Verified tidying, positions and homes, boxes, recent moves and familiar places. |
 | [`tests/test_session_controller_world.py`](../tests/test_session_controller_world.py) | Listener fan-out, `give_item` defaults, render fallback when the store is missing, reseed snapshot. |
 | [`tests/test_web_server_world.py`](../tests/test_web_server_world.py) | REST surface — status codes, payload shapes, error branches. |
 | [`tests/test_world_tools.py`](../tests/test_world_tools.py) | Each agent tool's happy + sad paths, including `water_plant` / `plant_seed` / `harvest_plant` / `take_item` / `put_item`. |

@@ -163,6 +163,7 @@ class HomeActionsMixin(SharedTableMixin):
         self, token: str, *, now: datetime | None = None,
         autonomous: bool = False, admit: Callable[[], bool] | None = None,
         relocate: bool = False, drawing: dict[str, Any] | None = None,
+        placement_options: tuple[int, ...] = (),
         for_user: bool = False, from_chat_tool: bool = False, sip_source: str = "",
     ) -> dict[str, Any]:
         if not isinstance(token, str) or len(token) != 64:
@@ -233,6 +234,9 @@ class HomeActionsMixin(SharedTableMixin):
                     changes, details = room_arrangement.apply_arrangement(
                         action, {item["id"]: item for item in items},
                     )
+                    if (autonomous and not from_chat_tool and placement_options
+                            and action.action in room_arrangement.PERSONAL):
+                        details["placement_options"] = list(placement_options)
                 elif action.action in BOX_ACTIONS:
                     changes, details = apply_box_action(
                         conn, action, {item["id"]: item for item in items}, at,
