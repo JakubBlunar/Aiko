@@ -70,3 +70,13 @@ def test_self_pattern_render_has_one_explicit_owner_and_keeps_the_hedge():
     assert "You're fairly sure Robin likes closure." in block
     assert "You're fairly sure this is yours." in block
     assert "reason behind a habit" in block
+
+
+def test_exception_is_optional_and_only_attached_to_aikos_own_pattern():
+    from scripts.companion_pattern_replay import ConceptReplay
+
+    header = ConceptReplay._concept_group_header
+    for subject in ("user", "relationship", "aiko"):
+        assert ("A different choice" in header(subject, "generalization", "Robin")) == (
+            subject == "aiko")
+    assert "A different choice" not in header("aiko", "boundary", "Robin")

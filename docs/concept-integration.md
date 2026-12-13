@@ -1190,6 +1190,11 @@ identifies Aiko as the speaker. Its confidence and supporting material stay
 attached. The other person's view and any explanation for the pattern need
 their own evidence. This framing is confined to Aiko's generalizations.
 
+A usual preference can matter alongside a present wish, a tradeoff or a
+different priority. A one-time choice need not overturn the usual pattern.
+A newer explicit change of taste can supersede it in conversation. The
+renderer doesn't edit the stored concept or require a particular choice.
+
 For a named recurring pursuit, each new independent activity receipt
 binds the unprompted planner choice, original completion time and run to
 the executor result. The [reader](../app/core/concepts/choice_observations.py)

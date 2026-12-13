@@ -3303,6 +3303,18 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**13 December, voluntary exceptions.** `scripts.preference_exception_replay`
+used the self-pattern renderer and a temporary concept store with local
+Qwen 9B at seeds 71, 193 and 137. Three runs each acknowledged the quiet
+default, followed a passing wish for loud music, retained the usual preference
+after a festival and accepted an explicit lasting change. Three chose the
+tram when walking meant missing the opening. Two invented departure times,
+so leave travel detail grounding open. The open studio choice allowed either
+answer. Speaker, missing cause and arithmetic controls ran alongside these.
+A longer variant with an extra preceding turn missed a wish and a change
+once each. This tests immediate replies against supplied history. It doesn't
+test long-term replacement by the learning worker.
+
 **13 December, speaker attribution.** The transfer probe put "My perspective"
 in the user's question. Moving that premise to system context at seeds 71
 and 193 left both arms at 16/16 choices. Second person fell to 1/16 children

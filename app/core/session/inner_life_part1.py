@@ -3675,6 +3675,10 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         if subject == "aiko":
             return (
                 "Bigger patterns you've noticed in who you are (Aiko). "
+                "An older impression is a starting point. For a choice, weigh "
+                "what matters to you now. A different choice for one occasion "
+                "doesn't cancel your usual taste. If you've since said your taste "
+                "changed in general, use your newer view instead. "
                 f"Here I = Aiko, never {name}. Answer as I. Use only what is "
                 f"given. Without separate evidence, say you don't know {name}'s "
                 "view or the reason behind a habit. Skip irrelevant notes:"
