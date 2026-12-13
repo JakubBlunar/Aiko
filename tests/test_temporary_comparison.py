@@ -18,6 +18,31 @@ def test_current_mapping_only(case, history, question, _):
     assert result.reply == expected.get(case, "")
 
 
+def test_recalled_swap_uses_earlier_frame_without_turning_it_into_an_ownership_claim(tmp_path):
+    from contextlib import closing
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.rag.rag_store import MessageRecord, RagHit
+    from app.core.rag.recall_format import format_block
+    from scripts.comparison_game_cases import SWAP
+
+    db = ChatDatabase(tmp_path / "old.db")
+    with closing(db._get_conn()):
+        def recall(text, session="story"):
+            mid = db.add_message(session, "user", text)
+            row = MessageRecord(str(mid), session, mid, "user", text, "2026-11-12T12:00:00Z")
+            return format_block([RagHit("message", 1, row)], chat_db=db)
+
+        assert "figurative" in recall(START)
+        db.add_message("story", "assistant", "Okay.")
+        detail = " My application deadline is December 10."
+        response = recall(SWAP[2][2] + detail)
+        assert "figurative" in response and response.count(" said: ") == 1
+        assert detail.strip() in response
+        assert "figurative" not in recall(SWAP[2][2], "other")
+        assert "figurative" not in recall("Drop the metaphor. The kettle is my purchase.")
+
+
 def test_comparison_expires_on_a_pivot_or_without_a_frame():
     current = "In our metaphor, the soup is boiling over. What would you do first?"
     assert play_task(current, [START, current]) == "my grant application"

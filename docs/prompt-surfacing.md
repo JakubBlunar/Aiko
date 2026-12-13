@@ -285,6 +285,14 @@ correction can change the pairing. Straight identification and a two-option
 priority question can use a checked answer. A request to play inside the
 image can use the opinion reader. These readings bypass real tools. Marked
 figurative evidence alone does not establish literal memory or shorthand.
+
+During recall, a recognized leading comparison is labelled separately
+from any following report. For a direct ownership question about one
+of its images, the existing ownership reader checks literal user accounts
+mentioning the item. A separate purchase can supply the answer. A mapping
+alone leaves ownership unknown. A correction can use up to three prior user
+turns in the preceding six messages to recover the frame. The extractor
+also asks for a separate quote for a real statement after the comparison.
 At memory admission a correction can inherit an explicit comparison
 from up to three prior user messages in the same conversation, including
 the preceding extractor window. The cited clause must use an established

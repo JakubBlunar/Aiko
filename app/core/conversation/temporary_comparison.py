@@ -99,6 +99,55 @@ def figurative_evidence(text, quote, prior=()):
     return False
 
 
+def recalled_comparison(text, db, session, mid):
+    """Recognize a recalled swap even when the opening turn missed the search."""
+    prior = []
+    if not _MARK.search(text):
+        if not (_PAIR.search(text) and session and mid and hasattr(db, "get_messages_before")):
+            return ""
+        rows = db.get_messages_before(session, before_id=mid, limit=6)
+        prior = [row.content for row in reversed(rows) if row.role == "user"]
+    # Label only the leading image. Leave a following literal report in its own quote.
+    end = 0
+    for part in re.finditer(r".+?(?:(?<=[.!?])(?=\s)|$)", text, re.S):
+        if not figurative_evidence(text, part[0], prior):
+            break
+        end = part.end()
+    return text[:end]
+
+
+def comparison_ownership(text, system):
+    """Match a direct ownership question to a recalled image, not its literal task."""
+    if not text or " said in a temporary comparison:" not in system:
+        return ""
+    question = re.fullmatch(
+        r"(?:did I (?:ever )?(?:say|mention|tell you) (?:that )?|do )I (?:actually )?"
+        r"own (?:an? |the )?([\w-]+(?: [\w-]+)?)\s*\?", text.strip(), re.I)
+    if not question:
+        return ""
+    item = question[1].casefold()
+    for line in system.splitlines():
+        if line.startswith("- ") and " said in a temporary comparison:" in line:
+            quote = line.partition('comparison: "')[2].partition('"')[0]
+            if any(key.casefold() == item for key, _ in _PAIR.findall(quote)):
+                return item
+    return ""
+
+
+def literal_accounts(item, originals):
+    """Apply the same distinction to raw turns still in the short conversation."""
+    prior, statements = [], []
+    for role, words in originals:
+        if role != "user":
+            continue
+        for part in re.split(r"(?<=[.!?])\s+", words):
+            if (re.search(r"\b" + re.escape(item) + r"\b", part, re.I)
+                    and not figurative_evidence(words, part, prior)):
+                statements.append(part)
+        prior.insert(0, words)
+    return statements
+
+
 def comparison_answer(text, prior):
     if not text or not _ASK.search(text) or "?" not in text:
         return PracticalAnswer()

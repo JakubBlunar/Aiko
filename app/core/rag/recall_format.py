@@ -293,6 +293,7 @@ def format_block(
     reported_messages = set()
     message_reports = {}
     message_lines = []
+    comparisons = set()
     document_lines = []
     expansion_lines = []
     digest_lines = []
@@ -476,7 +477,18 @@ def format_block(
             age = timephrase.age_prefix(getattr(hit.record, "created_at", None), now)
             stamp = f"[{age}] " if age else ""
             key = (getattr(hit.record, "session_id", None), getattr(hit.record, "message_id", None))
-            message_lines.append((key, (index, f'- {stamp}{speaker}: "{_truncate(text, 200)}"')))
+            from app.core.conversation.temporary_comparison import recalled_comparison
+
+            image = recalled_comparison(text, chat_db, *key) if role == "user" else ""
+            if image:
+                comparisons.add(index)
+                line = (f'- {stamp}{speaker} in a temporary comparison: "{_truncate(image, 200)}"'
+                        " (figurative only, actual ownership unknown)")
+                if remainder := text[len(image):].strip():
+                    line += f'\n- {stamp}{speaker}: "{_truncate(remainder, 160)}"'
+            else:
+                line = f'- {stamp}{speaker}: "{_truncate(text, 200)}"'
+            message_lines.append((key, (index, line)))
         elif hit.source == "document":
             title = getattr(hit.record, "title", "")
             head = f"({title}) " if title else ""
@@ -488,6 +500,10 @@ def format_block(
         sections.append((REPORT_HEADER, [*report_lines, (None, REPORT_GUIDANCE)]))
     snippets = [line for key, line in message_lines if key not in reported_messages]
     if snippets:
+        if any(index in comparisons for index, _ in snippets):
+            snippets.append((None, "A comparison does not establish literal facts. Without "
+                             "separate evidence answer that you don't know. A separate "
+                             "statement of purchase counts as evidence."))
         sections.append(("Snippets you remembered from past chats:", snippets))
     if document_lines:
         sections.append(("From your notes:", document_lines))

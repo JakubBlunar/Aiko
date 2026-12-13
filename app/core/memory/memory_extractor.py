@@ -140,6 +140,8 @@ def _build_system_prompt(
         "banter or a role-play gesture is not a standing preference. "
         "In a temporary metaphor, retain only independently stated literal facts. "
         "The image supplies no event, possession, nickname or lasting agreement. "
+        "After a return to literal language, extract the real statement separately. "
+        "Quote just that sentence, excluding the comparison from both content and evidence. "
         "Routine stage directions and a laugh alone are not significant events; keep "
         "explicitly meaningful changes or milestones, not a catalog of each touch. An unaccepted "
         "suggestion stays a suggestion; choosing to try is not proof of repeated success. "

@@ -962,6 +962,28 @@ a baffling punchline or retelling a story the listener helped finish.
 
 ## K119. Think inside a comparison for a little while
 
+**13 December, overnight replay.** Run `python -m scripts.comparison_return_replay` with
+seeds 71 and 83 (local baytout3/qwen3.5-uncensored:9b and qwen3-embedding:0.6b).
+Six extractor calls, then reopened SQLite and indexed the original messages
+and surviving memories in disposable LanceDB. Five days later each question
+alone drove retrieval. Results went directly into the normal turn's context
+region with a minimal persona, no other ranking competition or manual hints.
+Before labelling, all four metaphor-only ownership questions got a misleading
+yes. A prompt alone sometimes led to needless clarification. In the final
+12 one-call turns, all four got the checked unknown, both literal purchases
+got a supported yes, and six ordinary answers recalled the right deadlines
+or copper kettle. Each store contained just the real fact. Initially the
+extractor bundled one purchase with the metaphor and lost both. One final
+deadline reply presumed plenty of time.
+
+Separately challenged the narrative proposer with the three original
+statements as synthetic notes, even though extraction filtered the game.
+Four of 18 requests truncated at the experiment's 512-token cap. The 14
+parsed labels recognized a comparison, but reasons sometimes reversed
+chronology or said buying the kettle caused the user to leave the game.
+These were probes, never promoted. Keep causal interpretation and unmarked
+comparisons open.
+
 **Implemented pilot, 12 December 2026.**
 
 Run `python -m scripts.choice_chat_replay --dated-cases comparison_game_cases K119 --seed 71`.

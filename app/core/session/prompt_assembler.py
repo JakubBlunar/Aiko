@@ -51,7 +51,8 @@ from app.core.conversation.improv import improv_guidance
 from app.core.conversation.temporary_comparison import comparison_answer
 from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
 from app.core.conversation import personal_association
-from app.core.conversation.shared_item import ITEM_ENCOUNTER
+from app.core.conversation.shared_item import ITEM_ENCOUNTER, ITEM_OWNERSHIP
+from app.core.conversation.temporary_comparison import comparison_ownership
 from app.core.conversation.curiosity_connection import CLUE_GUIDANCE, invited_clue
 from app.core.conversation.eye_for_detail import check_eye_for_detail
 from app.core.conversation.project_purpose import check_project_purpose
@@ -4345,6 +4346,11 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 prompt_history = history_msgs[:pending_episode.history_index]
                 cleaned_user = f"{cleaned_user}\n\n{pending_episode.text}"
                 user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
+        if (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+                and not (decision_reply or comparison_report or pending_episode)
+                and comparison_ownership(user_text, relevant_context_block)):
+            current_reply_guidance = ITEM_OWNERSHIP
+            system_parts[reply_guidance_slot] = current_reply_guidance
         if (current_reply_guidance in (CURRENT_REPLY_GUIDANCE, ITEM_ENCOUNTER)
                 and not (decision_reply or comparison_report or curiosity_seeds_block
                          or implicit_need_block

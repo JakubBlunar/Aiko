@@ -660,6 +660,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # Preserve the order and provenance of the conversation. Mark the current
         # choice so the model need not infer which turn is being answered.
         latest = "What I am considering now: " + strip_history_age_prefix(latest)
+    if guidance == ITEM_OWNERSHIP:
+        from app.core.conversation.temporary_comparison import (
+            comparison_ownership, literal_accounts,
+        )
+
+        item = comparison_ownership(strip_history_age_prefix(latest), before + after)
+        if item:
+            originals = personal_association.accounts(context_turns, before + after)
+            sources = literal_accounts(item, originals)
+            latest = json.dumps({"literal accounts": sources, "question": latest})
     if guidance == RECALLED_CREDIT:
         request = strip_history_age_prefix(latest)
         originals = personal_association.accounts([*context_turns, *tool_sources], before + after)

@@ -101,6 +101,29 @@ def test_ownership_reader_preserves_the_scope_of_the_report(statement, proposed,
                         options={}, stop_event=Event()) == expected
 
 
+@pytest.mark.parametrize("purchase", [False, True])
+def test_literal_accounts_for_a_recalled_image_require_independent_support(purchase):
+    from app.core.conversation.temporary_comparison import comparison_ownership
+
+    image = "In this analogy, the tent is my thesis."
+    literal = "I bought a red tent."
+    context = ("Snippets you remembered from past chats:\n"
+               f'- Sam said in a temporary comparison: "{image}" (figurative only)\n')
+    if purchase:
+        context += f'- Sam said: "{literal}"\n'
+    assert not comparison_ownership("Did I say I own a thesis?", context)
+    assert not comparison_ownership("What does the tent represent?", context)
+    messages = [{"role": "system", "content": context + ITEM_OWNERSHIP},
+                {"role": "user", "content": image},
+                {"role": "assistant", "content": "You own a tent."},
+                {"role": "user", "content": "Did I say I own a tent?"}]
+    client = Client({"quote": literal if purchase else "the tent is my thesis",
+                     "reply": "It's yours."}, "stop")
+    result = read_opinion(client, messages, ITEM_OWNERSHIP, model="fixture",
+                          options={}, stop_event=Event())
+    assert result == ("It's yours." if purchase else "I can't tell who owns it from that.")
+
+
 @pytest.mark.parametrize(("system", "role", "accepted"), [
     ("", "user", True),
     ("", "assistant", False),
