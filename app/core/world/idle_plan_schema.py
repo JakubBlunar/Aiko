@@ -40,7 +40,7 @@ def _creation(items):
 
 
 def plan_schema(menu, supported, locations, directions, items, *, can_write, can_leave=False,
-                shop=None, preference_refs=None):
+                shop=None, preference_refs=None, shop_focus=""):
     """Offer the same selectors as the prompt. The executor still validates every effect."""
     branches = []
 
@@ -77,6 +77,7 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write, can
     if shop and preference_refs:
         # Revisit the chosen source before assessing fit. Any product choice
         # remains the model's, and even a good fit can be left on the shelf.
+        focus = {"focus": {"enum": [shop_focus, None]}} if shop_focus else {}
         for ref, label in preference_refs.items():
             for fit, options in (
                 (["enough", "no_match", "just_looking"], ["browse"]),
@@ -84,11 +85,12 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write, can
             ):
                 branches.append(_object({
                     "activity": {"const": "home_shop"},
+                    **focus,
                     "inspired_by": _array({"const": ref}, 1, 1),
                     "purpose": {"const": label},
                     "fit": {"enum": fit},
                     "selection": {"enum": options},
-                }, "activity", "inspired_by", "purpose", "fit", "selection"))
+                }, "activity", *focus, "inspired_by", "purpose", "fit", "selection"))
     if can_leave:
         branches.append(_object({"activity": {"const": "leave_as_is"}}, "activity"))
     return {"anyOf": branches}

@@ -39,7 +39,7 @@ def product_use(key: str) -> str:
         if vessel["has_lid"]:
             features.append("closable lid")
         if vessel["insulated"]:
-            features.append("insulation keeps drinks hot or cold longer")
+            features.append("passive insulation slows temperature change, no heating or cooling")
         else:
             features.append("uninsulated, cools faster")
         return ", ".join(features)

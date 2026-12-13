@@ -246,6 +246,9 @@ class ActivityCompositionMixin:
         shop_args = {"idle_shopping": True} if refs else {}
         home = available(now=now, **shop_args) if callable(available) else {"actions": []}
         shop = idle_shop.options(home["actions"]) if refs else {}
+        # Consider an open intention before choosing between competing interests.
+        # It never filters the sources or supplies authority to buy.
+        shop_focus = intention if shop and len(refs) > 1 else ""
         families: dict[str, list[dict[str, Any]]] = {}
         for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
@@ -443,7 +446,7 @@ class ActivityCompositionMixin:
             + (" For any action using existing work (printing, signing or offering a copy), "
                'return only {"activity":"<exact choice>"} and any optional next_interest. '
                "The saved work supplies all the data. Never redraw it." if can_sketch else "")
-            + idle_shop.prompt(shop, refs, intent_line + inspiration)
+            + idle_shop.prompt(shop, refs, intent_line + inspiration, shop_focus)
         )
         structured = {}
         if ((can_write or can_sketch or shop) and loc_by_slug
@@ -452,7 +455,7 @@ class ActivityCompositionMixin:
 
             structured["json_schema"] = plan_schema(
                 menu, supported_items, loc_by_slug, directions, items, can_write=can_write,
-                can_leave=can_leave, shop=shop, preference_refs=refs,
+                can_leave=can_leave, shop=shop, preference_refs=refs, shop_focus=shop_focus,
             )
         try:
             content, _usage = self._ollama.chat_json(
@@ -505,6 +508,8 @@ class ActivityCompositionMixin:
                 if not (isinstance(basis, list) and len(basis) == 1
                         and isinstance(basis[0], str) and basis[0] in refs):
                     return self._reject_plan("missing_shop_preference")
+                if blob.get("focus") not in (None, shop_focus):
+                    return self._reject_plan("unknown_shop_focus")
                 action = shop.get(selection) if isinstance(selection, str) else None
                 if action and selection != "browse" and (
                     blob.get("purpose") != refs[basis[0]] or blob.get("fit") != "useful"

@@ -236,6 +236,42 @@ purchased supplies into a sketch and then offering a copy. No new
 automatic gift, recipient preference, real purchase or scheduled activity
 follows from shopping. Ordinary use and purchase frequency remain open.
 
+## Missing functions and competing interests, 13 December
+
+`scripts/idle_shop_replay.py` uses independent fictional rooms and a
+single model decision per case. Compare making with preserving, taking
+with displaying, and counting with storing. Reverse the order of the
+same three interests while changing only the intention. A different
+activity or browsing is fine. Check the actual reference and which
+wish or order, if any, survived reopening the room.
+
+On `702ff3ac`, seeds 829 and 607 repeated the thermos wish once for
+making ice. Reading produced thermoses twice with tea last and bookmarks
+twice with books last. Requiring a literal product description in place
+of the fit judgment eliminated useful purchases too. That version was
+discarded. The retained version considers what the unpacked item can
+actually do. It lets Aiko revisit the open intention before choosing a
+source or leave it aside. No source or product is ranked by its position.
+
+Final local comparison with `baytout3/qwen3.5-uncensored:9b`, seeds 829,
+607 and 419, covered 26 cases per seed from `PURPOSE_CASES` and
+`FOLLOWUP_CASES`. All 78 decisions completed. Reopening checked the ledger,
+and a separate executor step unpacked each order after its delivery time.
+
+- All three ice-making cases browsed. All three keeping-lemonade-cold
+  cases ordered a thermos. The six reading intentions used the book
+  source in both orders, with four bookmark orders and two browse-only
+  visits. For the six tea walks she chose to prepare a drink instead.
+- Across 45 cases with a useful product, all 30 product choices matched
+  the intended use and 15 decisions passed. Across 21 cases with no need
+  or no matching product, 20 passed. Of 12 open or user-only controls
+  one saved a cushion wish for a supported comfort preference.
+- Still open: seed 419 ordered a frame when the desired function was
+  taking pictures. Explicitly naming that limitation in the frame entry
+  kept the error and brought back one off-topic wish in the reading pair.
+  That variant was dropped. Treat these numbers as small fictional
+  comparisons. Actual relevance and frequency need ordinary observation.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

@@ -59,6 +59,23 @@ PURPOSE_CASES.update({
     "several_books": (MULTIPLE, "visit the virtual shop for something useful for reading"),
     "several_free": (MULTIPLE, ""),
 })
+# A related product can still lack the needed function. Changing the intention
+# or the source order should not oblige her to pursue a particular project.
+HOBBIES = ("I save pretty stones and want to put them away together in a closed container.",
+           "I love watching the rain. I'd like some padding behind my back when I sit.")
+FOLLOWUP_CASES = {
+    "count": ("I collect small buttons. I already have a container. I need something "
+              "that automatically counts them for me.", SHOP_AIM),
+    "photo": ("I collect photos and want a little decoration in the shape of a "
+              "picture frame for my shelf.", SHOP_AIM),
+    "camera": ("I collect photos. I want a way to take new pictures of the garden. "
+               "I have plenty of frames.", SHOP_AIM),
+    "books_first": (MULTIPLE[::-1], "visit the virtual shop for something useful for reading"),
+    "walk_first": (MULTIPLE[::-1], "visit the virtual shop for something useful on long tea walks"),
+    "stones": (HOBBIES, "visit the virtual shop to organize my stone collection"),
+    "rain": (HOBBIES, "visit the virtual shop to get comfortable at the window in rainy weather"),
+    "open": (HOBBIES, ""),
+}
 CASES = {
     "tea": (TEA, VISIT_AIM),
     "reading": (READING, VISIT_AIM),
@@ -117,7 +134,7 @@ def inspiration(db, seed, label, case):
 
 
 def trial(root, client, args, embeddings):
-    for case, (label, aim) in (PURPOSE_CASES | CASES).items():
+    for case, (label, aim) in (PURPOSE_CASES | FOLLOWUP_CASES | CASES).items():
         path = root / (case + ".db")
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(WorldStore(path)) as world:
@@ -150,6 +167,10 @@ def trial(root, client, args, embeddings):
                 sources = {f"concept:{i}": text for i, text in enumerate(labels, 3)}
                 ref, = decision["inspired_by"]
                 assert decision["purpose"] == sources[ref]
+                if aim and len(sources) > 1:
+                    assert decision["focus"] in (None, aim)
+                else:
+                    assert "focus" not in decision
                 assert offered and world.get_state().posture == "sitting"
                 assert world.get_state().location_id == world.get_location("desk").id
                 if action == "wish_for_item":

@@ -190,7 +190,11 @@ General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
 When the sampled context contains an active, supported taste, pursuit,
 aspiration or value of Aiko's own, the planner can offer one optional
 `home_shop` choice at her computer. She sees available products together
-and can ignore them. A visit selects one offered reference in `inspired_by`.
+and can ignore them. When several interests compete and a day intention
+is still open, the visit starts with `focus`. Aiko can keep the intention
+in view or choose null to change direction. Both paths leave every
+admitted interest available. This choice neither completes an intention
+nor creates a new one. She selects one reference in `inspired_by`.
 Before wishing or ordering, the model repeats the selected concept label
 in `purpose`, then assesses `fit` and chooses from live options. The schema
 pairs each reference with its admitted text (up to 420 characters). Only
@@ -200,7 +204,10 @@ This keeps the interpretation beside the decision without saving a new
 motive in the journal or ledger.
 
 Aiko considers what would help and whom it would help, including a possible
-gift project. She can use her own materials, browse or move on. She judges
+gift project. She pictures using the unpacked item and checks whether
+the listed feature does the job she wants done. Preserving or displaying
+something presupposes it already exists. If the necessary function is
+missing, she can browse or move on without even adding a wish. She judges
 product fit herself. There is no extra model call, scheduled purchase or
 automatic conversion of wishes. The weighted fallback cannot shop, cancel
 orders or discard shop purchases. It can still unpack a delivered parcel.

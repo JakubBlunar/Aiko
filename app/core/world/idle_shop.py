@@ -87,26 +87,35 @@ def options(actions):
     return rows if "browse" in rows and len(rows) > 1 else {}
 
 
-def prompt(rows, refs, interests):
+def prompt(rows, refs, interests, shop_focus=""):
     if not rows:
         return ""
+    focus = ('First set "focus" to your exact intention and choose the source that '
+             'would help with it, or null if changing direction. '
+             if shop_focus else "")
     products = {a["parameters"]["product"] for a in rows.values()
                 if a["action"] != "browse_home_shop"}
     catalogue = {key: f"{title} — {product_use(key)}"
                  for key, (title, _, _) in PRODUCTS.items() if key in products}
     return (
         "\nVirtual desk shop (data): " + json.dumps(catalogue, ensure_ascii=False) + ". "
-        + interests + "\nFor a visit choose home_shop. Start with your own interest from "
+        + interests + "\nFor a visit choose home_shop. " + focus
+        + "Start with your own interest from "
         + json.dumps(list(refs)) + ". Copy the chosen interpretation exactly into purpose. "
-        "What would you actually like to do, and for whom? Pick by what makes that possible, "
-        "not just a shared topic. A gift idea can guide choosing supplies to make it. "
+        "What would you actually like to do, and for whom? Picture the item unpacked. "
+        "What changes through its listed use? If you'd still need something else to do the "
+        "very job you wanted it for, choose no_match, even for a wish. Keeping something "
+        "as it is or displaying it requires it to exist first. "
+        "A gift idea can guide choosing supplies to make it. "
         "Don't invent a recipient's wishes. Buying materials doesn't make or give a gift. "
         "If you already have enough, want less, or nothing supplies the missing feature, "
         "select browse without saving or buying. You can always do something else. "
         "Check fit for that exact purpose before choosing: enough, no_match or just_looking "
         "means browse. Only useful means a feature here supplies something missing. "
         "A wish saves an idea. An order needs later unpacking. "
-        'For a visit return only {"activity":"home_shop","inspired_by":["<one ref>"],'
+        'For a visit return only {"activity":"home_shop",'
+        + ('"focus":"<intention or null>",' if focus else "")
+        + '"inspired_by":["<one ref>"],'
         '"purpose":"<exact source label>","fit":"<enough|no_match|just_looking|useful>",'
         '"selection":"<browse or an offered wish_ or order_ key>"}.\n"'
     )

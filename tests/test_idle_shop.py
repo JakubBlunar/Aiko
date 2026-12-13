@@ -47,7 +47,7 @@ def perform(world, name, at, **filters):
     return world.perform_home_action(row["token"], autonomous=True, now=at)
 
 
-def choose(home, decision, case="tea", *, labels=TEA, structured=True):
+def choose(home, decision, case="tea", *, labels=TEA, structured=True, intention=""):
     world, db = home
     model = Mock(supports_open_object_schema=structured)
     model.chat_json.return_value = json.dumps(decision), {}
@@ -57,7 +57,7 @@ def choose(home, decision, case="tea", *, labels=TEA, structured=True):
     assert not ({"home_" + a for a in idle_shop.VISIT | {"cancel_home_order"}}
                 & set(snap.candidates))
     plan = worker._compose_plan_llm("Mira", snap.locations, snap.items,
-                                    context=worker._activity_context(snap))
+                                    context=worker._activity_context(snap), intention=intention)
     call = model.chat_json.call_args
     return worker, plan, call.args[0][-1]["content"], call.kwargs.get("json_schema")
 
@@ -216,6 +216,27 @@ def test_several_sources_cannot_swap_purposes_or_add_a_motive_to_a_receipt(home,
     receipt = execute(worker, plan)
     assert receipt["product"] == "thermos"
     assert TEA not in json.dumps([receipt, world.home_household_snapshot()])
+
+
+def test_shop_focus_is_optional_and_does_not_remove_other_interests(home):
+    world, _ = home
+    aim = "find something for reading"
+    walk = {**visit(), "inspired_by": ["concept:5"], "focus": None}
+    _, plan, prompt, schema = choose(home, walk, labels=MULTIPLE, intention=aim)
+    assert '"focus"' in prompt
+    assert plan.home_action_token == shop(world)["order_thermos"]["token"]
+    options = [b["properties"] for b in schema["anyOf"] if "selection" in b["properties"]]
+    assert all(p["focus"]["enum"] == [aim, None] for p in options)
+    assert {p["purpose"]["const"] for p in options} == set(MULTIPLE)
+    read = {**visit("order_bookmarks"), "purpose": MULTIPLE[0], "focus": aim}
+    _, plan, _, _ = choose(home, read, labels=MULTIPLE, intention=aim)
+    assert plan.home_action_token == shop(world)["order_bookmarks"]["token"]
+    fake = {**read, "focus": "an invented plan"}
+    assert choose(home, fake, labels=MULTIPLE, intention=aim, structured=False)[1] is None
+    assert not world.home_household_snapshot()["orders"]
+    for labels, intention in ((TEA, aim), (MULTIPLE, "")):
+        _, _, _, schema = choose(home, walk, labels=labels, intention=intention)
+        assert not any("focus" in b["properties"] for b in schema["anyOf"])
 
 
 def buy_and_unpack(world, product):
