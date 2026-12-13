@@ -2729,6 +2729,15 @@ added imagined details. Implicit reasons and long-term retention remain open.
 
 ## L86. Remember whose observation changed her reading
 
+**13 December, named observations.** The original speaker swap produced
+the same invented scene. With the new reader, the title and detail linked
+the observation to Aiko's later reaction in both speaker orders and both
+history placements. A second work tested a missing observation, a missing
+reaction and a different title. The older glove controls retained their
+speakers. `cognition_transfer_cases L86` and `longitudinal_reasoning_replay L86`
+use the normal turn at seeds 83 and 97. These are checked replies. Broader
+paraphrases, unnamed works and ordinary use remain open.
+
 **Implemented pilot; ordinary-use check open.** Aiko calls a character's farewell
 abrupt. The user points out that
 every earlier goodbye in their story ends with “see you Friday.” This time the

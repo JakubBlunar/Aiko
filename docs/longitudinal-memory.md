@@ -296,6 +296,13 @@ fit, Aiko can ask which one they meant. The exchange creates no standing prefere
 
 ## Applying a past taste to a fresh choice
 
+A question naming both a work and a detail can ask who mentioned it and
+how it changed Aiko's reading. The taste reader looks for the earliest
+matching remark in the available 180 days and a distinct assistant reaction
+that names both again. They can come from different sessions. Aiko quotes
+what she found and leaves missing credit or a missing reaction open. The
+first recorded mention only establishes who brought it up in those messages.
+
 When asked which alternative she prefers, Aiko can retrieve her own relevant
 remarks from remembered dialogue over the preceding 180 days. The current
 reply receives the earlier reason and recent qualifications, including an

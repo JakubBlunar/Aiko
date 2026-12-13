@@ -199,7 +199,59 @@ _SHIFT = re.compile(r"\b(?:on rereading|when i reread|i (?:finally |just )?notic
                     r"(?:changes?|changed) (?:how i|my (?:mind|reading))|won me over)\b", re.I)
 
 
+_NAMED_DETAIL = re.compile(
+    r"who (?:first )?(?:noticed|pointed out) (?:the |that )?([\w '-]{3,48}?) "
+    r"(?:in|of|from) ([\w '-]{3,70}?),? and (?:what did (?:it|that) change for you|"
+    r"how did (?:it|that) change your (?:view|reading|mind))\?", re.I,
+)
+
+
+def _named_reading(match, db, owner, key, current_id):
+    """Trace mentions of a specific detail without treating a later opinion as its source."""
+    detail, work = match.groups()
+    title = re.compile(r"(?<!\w)" + re.escape(work) +
+                       r"(?=$|[.,!?'’]| (?:is|was|feels?|seem(?:s|ed)?|look(?:s|ed)?)\b)", re.I)
+    topic = re.compile(r"\b" + re.escape(detail) + r"(?:es|s)?\b", re.I)
+    response = re.compile(
+        r"^(?:that|this|the) " + re.escape(detail) +
+        r" (?:makes?|made|changes?|changed|helped|lets?|gave)\b", re.I)
+    first = reaction = None
+    for row in remarks(db, owner, key, current_id):
+        line = row["content"].strip()
+        if not (title.search(line) and topic.search(line)):
+            continue
+        if re.search(r"^(?:actually|correction)\b", line, re.I):
+            return PracticalAnswer("The account was corrected. Leave its origin open.",
+                                   "I can't tell who noticed it first.")
+        if ("?" in line or "\n" in line or re.search(
+                r"[“”\"]|\b(?:if|maybe|suppose|said|told|asked|quoted|might|would|"
+                r"never|not|didn['’]t|pointed out|suggested)\b", line, re.I)):
+            continue
+        if response.match(line):
+            if row["role"] == "assistant":
+                reaction = line
+                break
+            continue
+        if first is None:
+            first = row
+
+    if first:
+        speaker = "yours" if first["role"] == "user" else "mine"
+        answer = f'The earliest mention I found was {speaker}. “{first["content"]}”'
+    else:
+        answer = "I can't tell who noticed it first."
+        if not reaction:
+            answer += " I can't trace what changed for me either."
+    if reaction:
+        answer += f' My reaction was, “{reaction}”'
+    elif first:
+        answer += " I can't trace what it changed for me."
+    return PracticalAnswer(answer, answer)
+
+
 def _reading_origin(text, previous, db, owner, key, current_id):
+    if named := _NAMED_DETAIL.fullmatch(text.strip()):
+        return _named_reading(named, db, owner, key, current_id)
     match = _READING_ORIGIN.search(text)
     if not match or not _WORK_DETAIL.search(text + " " + previous):
         return None

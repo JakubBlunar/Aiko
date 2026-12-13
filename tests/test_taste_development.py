@@ -122,3 +122,27 @@ def test_new_choice_follows_the_qualified_reason_across_swapped_labels(tmp_path)
         question = "Which fabric would you pick for a winter hat, cotton or wool?"
         assert "choose wool" in answer(question)
         assert not answer(question.replace("winter", "summer"))
+
+
+def test_named_reading_traces_speakers_and_effect_separately(tmp_path):
+    from scripts.cognition_transfer_cases import LIGHT, OBS, TAKE
+
+    db = ChatDatabase(tmp_path / "reading.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def read(owner, rows):
+            seed_rows(db, owner, rows)
+            return check_taste(LIGHT, "", db, owner, owner + ":now", None).reply
+
+        for speaker, label in (("user", "yours"), ("assistant", "mine")):
+            reply = read(speaker, [(3, speaker, OBS[2]), TAKE])
+            assert label in reply and OBS[2] in reply and TAKE[2] in reply
+        for index, wrong in enumerate((
+            "Is there a reflection in Last Light?", "Maybe a reflection in Last Light.",
+            "The reflection in Last Light Returns is a clue.",
+            "Jo said the reflection in Last Light is strange.",
+        )):
+            reply = read(str(index), [(3, "user", wrong), TAKE])
+            assert wrong not in reply and "can't tell" in reply and TAKE[2] in reply
+        assert TAKE[2] not in read("only", [OBS])
+        assert OBS[2] not in read("after", [TAKE, (8, "user", OBS[2])])
+        assert OBS[2] not in check_taste(LIGHT, "", db, "user", "other:now", None).reply
