@@ -34,6 +34,10 @@ eligible/shown/used denominators. Do not lower gates merely to turn genuine miss
 
 ## H7. Validate the grounded hypothesis answer loop
 
+**13 December.** [H7, H44 and H54 remain blocked upstream](../reviews/cognition-2026-12-13.md#other-validation-gates).
+G9 produced no new hypotheses in the retained log window. H14 still
+needs an actual negative example on a matching turn.
+
 **Status: Partial.**
 
 **Implemented / available:** Awaiting-answer handling, passive listen and 23 Oct grounded

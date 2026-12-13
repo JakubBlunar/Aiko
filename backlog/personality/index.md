@@ -203,9 +203,13 @@ tracks startup and embedding measurements.
   Same-session summary growth verified in ordinary use. Verify interpretation
   runs again when a foreground session crosses five minutes.
 - [G9](workers.md#g9-let-a-worker-remember-a-well-founded-abstention) — **partial**.
-  Grounded hunch guidance and abstention reuse are implemented. Check ordinary proposal quality.
+  [200 logged attempts yielded no writes](../reviews/cognition-2026-12-13.md#other-validation-gates).
+  Test multi-source review failures before grading hunch quality.
 
 ### Higher-order concepts and reasoning
+
+[13 December review](../reviews/cognition-2026-12-13.md) covers L22, L29b, L36, L43,
+L46, L48–L52, L94–L95, hunch generation and shadow ranking.
 
 - [L4](concepts.md#l4-cluster-co-activation-signal) — **partial**: Optional window/gap-session axes
   and evidence-backed mood/arc/world joins remain. A sticky T1 day clause needs measured prefix
@@ -361,7 +365,7 @@ tracks startup and embedding measurements.
 - [L92](concepts.md#l92-try-a-borrowed-idea-on-her-own-draft) — **pilot complete, promotion open**. Verify her drafts. Ordinary choice already tried the idea. Check passage-specific readback.
 - [L93](concepts.md#l93-keep-the-association-when-the-explanation-changes) — **open after replay**. A guessed cause still sometimes supports an otherwise accurate taste.
 
-- [L94](concepts.md#l94-discover-what-two-surprising-choices-have-in-common) — **implemented pilot**. Compare patterns across Aiko's tastes, values and pursuits with the original concepts in ordinary use.
+- [L94](concepts.md#l94-discover-what-two-surprising-choices-have-in-common) — **implemented pilot**. Restore verifiable source pairs for tastes, values and pursuits before comparing patterns with the children alone.
 - [L95](concepts.md#l95-notice-her-own-part-in-a-pattern) — **implemented pilot**. Distinguish an invited response from a request or preference. Watch mixed histories.
 - [L96](concepts.md#l96-find-a-different-way-to-get-the-part-that-matters) — **implemented pilot**. Compare an invited alternative with the user's stated purpose and limits.
 - [L97](concepts.md#l97-keep-a-what-if-separate-from-the-story-we-kept) — **implemented pilot**. Reconstruct a named pitch, decision and retained detail.
@@ -494,7 +498,8 @@ latest measured delays, completed checks and storage counts.
   The cap shipped. RS4/P43 track remaining handling work and P31 tracks frequent-note cost.
 - [P52](perf.md#p52-concept-volume-and-topic-aware-continuity) — **partial**: Evaluate smaller
   concept caps and topic-aware carry-over with quality/token/cache controls. Historical
-  29.6-line/8.5k-char figures are snapshots. The same-budget RS3/RS7 shadow pilot awaits conversations.
+  29.6-line/8.5k-char figures are snapshots. [73 shadow comparisons](../reviews/cognition-2026-12-13.md#shadow-ranking)
+  show no extra walks or actual carry. Keep the ranking in shadow.
 - [P53](perf.md#p53-reconcile-the-memory-search-index-without-rewriting-it-on-every-boot) — **validation**.
   Measure full cold and warm startup. Unchanged-index reconciliation has its own benchmark.
 - [P24a](perf.md#p24a-repair-the-stt-partial-read-and-recorder-lifetime-contracts) — **partial**:

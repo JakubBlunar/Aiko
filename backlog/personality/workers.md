@@ -89,6 +89,11 @@ after five minutes under ordinary load. An empty reading also counts.
 
 ## G9. Let a worker remember a well-founded abstention
 
+**13 December.** [Ordinary-use review](../reviews/cognition-2026-12-13.md#other-validation-gates)
+found 158 invalid responses and 42 incomplete reviews in 200 completed
+attempts. Diagnose the two stages separately with full-size fictional
+inputs. Preserve genuine abstention and never cache a failed read as one.
+
 **Implemented, ordinary-use check open.** The proposer can remember an explicit
 empty answer for six hours and reconsider when the offered material changes.
 It asks what detail gave Aiko a hunch, what else could explain that detail, and

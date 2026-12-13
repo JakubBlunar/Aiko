@@ -609,6 +609,11 @@ validation remains; these status decisions do not certify semantic truth.
 
 ## L46. Validate useful depth-2 abstractions
 
+**13 December.** [Current support and T3 review](../reviews/cognition-2026-12-13.md#personal-patterns-and-stacked-concepts)
+found 20 assertable first-level generalizations and no viable second-level
+candidate. Trace why reinforcement fails to yield lasting support before
+trying a deeper level.
+
 **Status: Validation remaining.**
 
 **Implemented / available:** Same-subject depth-2 generalization, cycle/depth/restatement guards and
@@ -796,6 +801,11 @@ has demonstrated a benefit on fresh occasions and handles corrections.
 <a id="l48-refused-evidence-already-mints-a-new-concept-and-what-it-mints-is-a-twin"></a>
 
 ## L48. Validate evidence routing and duplicate control
+
+**13 December.** [Pair judgment complete](../reviews/cognition-2026-12-13.md#grounding-and-duplicates).
+13995 and 14095 repeat an unsupported ordering. In contrast, 14344 and
+14348 share a misread action but address distinct questions. Test the
+source correction and surviving alternatives before changing thresholds.
 
 **Status: Validation remaining.**
 
@@ -3282,6 +3292,11 @@ participation remain worth watching.
 **12 December 2026, follow-up replay.** The bell resemblance survived both versions of a chime's origin. Aiko accepted a confirmed glass rim, and kept the alternative qualified when Mira was only guessing. Neither ending required her to abandon the comparison. Normal-turn replay: `python -m scripts.choice_chat_replay --dated-cases association_turn_replay L93`, local Qwen 9B, seeds 83 and 97. Everyday use remains open.
 
 ## L94. Discover what two surprising choices have in common
+
+**13 December, ordinary-use blocker.** [Source review](../reviews/cognition-2026-12-13.md#personal-patterns-and-stacked-concepts)
+found zero eligible pairs across 109 active premises. All had reached a
+review batch. Test verified action receipts and evidence specific to the
+claim before widening the prompt or increasing depth.
 
 **13 December, second overnight replay.** Three new method contrasts in
 `self_pattern_replay --methods --worker` at 71 and 193. Both paired

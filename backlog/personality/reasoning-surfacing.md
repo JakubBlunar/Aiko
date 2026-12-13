@@ -474,7 +474,11 @@ The default T3 token budget must not grow to accommodate the new representation.
 
 ### RS3. Select a sufficient working set for the current question
 
-**December concept shadow pilot, awaiting ordinary conversations on version 2.** The
+**13 December, version 2 sample reviewed.** [73 comparisons](../reviews/cognition-2026-12-13.md#shadow-ranking)
+showed 52 different leads, no extra walks and no actual reuse. Keep this
+in shadow for subject changes and cases where nothing older helps.
+
+**December concept shadow pilot.** The
 [concept integration guide](../../docs/concept-integration.md#reviewing-the-t3-concept-selection-pilot)
 covers the live-pool rerank, graph-seed comparison and RS7 follow-up reuse
 trial. Review changed and unchanged turns under the same flexible budget
@@ -490,8 +494,8 @@ In `python -m scripts.concept_lead_replay`, all six fictional comparisons
 selected the expected lead within the live flexible budget. Sketch depth led
 even with a distracting reference to a desk. A joke survived a bare follow-up
 and yielded to quiet company at bedtime. Only the cyanotype question triggered
-an extra walk, which retrieved the missing rinsing detail. Review version 2
-receipts separately after restart for everyday relevance and cost.
+an extra walk, which retrieved the missing rinsing detail. The ordinary
+version 2 review above separates everyday relevance and cost.
 
 **24 Oct source review: open proposal.** Existing implementations are foundations, not closure of this experiment. The source-linked first slice and acceptance checks below remain the missing work; no new implementation or model measurement was found for this proposal in the reviewed checkout.
 
