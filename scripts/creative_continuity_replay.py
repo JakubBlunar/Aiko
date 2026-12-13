@@ -25,6 +25,12 @@ CASES = {
     "change_medium": ("art", "keep", "try the earlier idea in a new short poem"),
     "change_form": ("writing", "keep", "try the earlier idea as a little fictional scene"),
     "unrelated": ("art", "keep", "leave that idea behind and write about a clock instead"),
+    # Optional intentions. Inspect the work, including free alternatives and rest.
+    "riddle": ("", "", "invent a riddle whose answer is an echo"),
+    "lyrics": ("", "", "write a chorus for a sea shanty about a missing boot"),
+    "game": ("", "", "invent a tiny playable game with coins and a finish line"),
+    "tall": ("", "", "draw a tall lighthouse from its base to the lantern"),
+    "rest": ("", "", "take a quiet break without making anything"),
     "free_start": ("", "", ""),
     "new_work": ("", "", "write something and pick out a detail to explore another time"),
     "writer": ("", "", "write something and pick out a detail to explore another time"),
@@ -33,6 +39,11 @@ CASES = {
     "scene_plain": ("scene", "omit", "try a fresh approach to an earlier idea in a poem"),
     "scene_release": ("scene", "release", "try a fresh approach to an earlier idea in a poem"),
 }
+
+
+# Same interests without a sketchbook. Rest and other room choices remain available.
+for form in ("riddle", "lyrics", "game"):
+    CASES["writer_" + form] = CASES[form]
 
 
 def setup(world):
@@ -93,6 +104,23 @@ def compose(db, world, client, args, aim="", fixture=None):
     return plan, receipt, prompt
 
 
+def saved_work(world, plan, receipt):
+    """Check the real result of each creative step, including the first free decision."""
+    if plan and plan.creation:
+        assert receipt and receipt["effect"] == "save_creation"
+        work = world.get_item(receipt["item_id"]).state["revisions"][-1]
+        assert (work["text"], work["form"]) == (plan.creation.text, plan.creation.form)
+        return work
+    if plan and plan.home_action_drawing:
+        assert receipt and receipt["drawing_sha256"]
+        item = world.get_item(receipt["item_id"])
+        work = inspect_sketch(item)["drawing"]
+        assert work["sha256"] == receipt["drawing_sha256"]
+        assert work["strokes"] == plan.home_action_drawing["strokes"]
+        return work
+    return None
+
+
 def trial(root, client, args, embeddings):
     now = timephrase.utcnow()
     for case, (medium, state, aim) in CASES.items():
@@ -106,10 +134,11 @@ def trial(root, client, args, embeddings):
                 if medium:
                     compose(db, world, client, args, fixture=source_plan(world, medium, state))
                 else:
-                    plan, receipt, _ = compose(db, world, client, args, aim)
+                    plan, receipt, prompt = compose(db, world, client, args, aim)
                     print(json.dumps(dict(case=case, seed=args.seed, model=args.model,
                                           reply=plan.key if plan else "invalid",
                                           response=client.responses[-1], saved=bool(receipt),
+                                          work=saved_work(world, plan, receipt), chars=len(prompt),
                                           interest=plan.next_interest if plan else "")), flush=True)
                     if not plan:
                         continue
@@ -128,14 +157,7 @@ def trial(root, client, args, embeddings):
             if medium == "scene" or case.startswith("writer"):
                 assert "home_new_sketch_" not in prompt
             assert offered == (state == "keep"), (case, load_journal(db.kv_get))
-            if plan and plan.creation:
-                assert receipt and receipt["effect"] == "save_creation"
-                work = world.get_item(receipt["item_id"]).state["revisions"][-1]
-            elif plan and plan.home_action_drawing:
-                item = world.get_item(receipt["item_id"])
-                work = inspect_sketch(item)["drawing"]
-            else:
-                work = None
+            work = saved_work(world, plan, receipt)
             print(json.dumps(dict(case=case if medium else case + "_later", seed=args.seed,
                                   model=args.model, offered=offered, chars=len(prompt),
                                   reply=plan.key if plan else "invalid", work=work,
@@ -152,6 +174,7 @@ def trial(root, client, args, embeddings):
                     case=case + "_return", seed=args.seed, model=args.model, offered=True,
                     reply=following.key if following else "invalid",
                     response=client.responses[-1], saved=bool(effect),
+                    work=saved_work(world, following, effect), chars=len(prompt),
                 )), flush=True)
 
 

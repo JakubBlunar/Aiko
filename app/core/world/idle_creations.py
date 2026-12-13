@@ -16,7 +16,7 @@ from app.core.world import writing_practice
 MAX_REVISIONS = 8
 DAILY_WRITES = 3
 TEXT_LIMIT = 1400
-FORMS = frozenset({"poem", "short_scene", "character_sketch", "wordplay"})
+FORMS = ("poem", "short_scene", "character_sketch", "wordplay", "riddle", "lyrics", "game_rules")
 
 
 @dataclass(frozen=True)
@@ -159,11 +159,15 @@ def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
             "mode": "creative_fiction", "at": row["at"]}
 
 
-def prompt_context(items: list[Any], *, can_write: bool = True) -> str:
+def visible_works(items: list[Any]):
     works = [(item, rows) for item in items if (rows := writing_practice.verified_revisions(item))]
     works.sort(key=lambda pair: pair[1][-1].get("at", ""), reverse=True)
+    return works[:4]
+
+
+def prompt_context(items: list[Any], *, can_write: bool = True) -> str:
     lines = []
-    for item, rows in works[:4]:
+    for item, rows in visible_works(items):
         latest = rows[-1]
         edit = (f"To revise use item_id={item.id}, base_revision={len(rows)}"
                 if can_write and len(rows) < MAX_REVISIONS else "Read only")

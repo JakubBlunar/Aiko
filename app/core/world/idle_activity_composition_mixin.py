@@ -18,10 +18,22 @@ from app.core.world.idle_activity_plan import (
 log = logging.getLogger("app.idle_activity_worker")
 _MENU_LIMIT = 24
 _DRAWING_FORMAT = (
-    "Choose what you feel like doing first. The formats below are alternatives. "
-    "A sketch takes only drawing (creation=null), a written piece only creation "
-    "(activity=writing, drawing=null). Otherwise leave both null. On the wide page "
-    "each [x,y] runs at most 512 across and 320 down. Keep the note short. "
+    'For an activity marked drawing_required add "drawing": {"title": "...", '
+    '"strokes": [...], "note": "..."}. Keep the note to a short caption. '
+    "Use compact strokes so the page fits in your reply. The page measures "
+    "512 across and 320 down. "
+)
+_WRITING_FORMAT = (
+    'For activity=writing, drawing=null, leave changed_item="" and add "creation": '
+    '{"title": "<2-100 chars>", '
+    '"form": "<' + "|".join(idle_creations.FORMS) + '>", '
+    '"text": "<actual original text, 40-1400 chars>", '
+    '"item_id": null, "base_revision": 0}. '
+    "For a revision, use the existing work's item_id and latest revision as "
+    "base_revision; you may retitle or reshape your work. For a new work use null and 0. "
+    "Optionally choose a craft aim for a future piece by adding practice_aim="
+    "end_on_an_image. To try a previously chosen aim, copy its source into practice_ref "
+    "and quote the exact image from your new text in image_passage. Both are optional. "
 )
 
 
@@ -37,6 +49,8 @@ def _menu_entry(choice, row):
         # A blank page is not a standing assignment to repeat the practice scene.
         context = dict(row.get("sketch_context") or {})
         context.pop("reference", None)
+        # Keep explanatory metadata out of the examples the model copies.
+        context.pop("mode", None)
         entry["sketch_context"] = context
         latest = context.get("latest_drawing")
         if latest:
@@ -45,6 +59,17 @@ def _menu_entry(choice, row):
     elif row["action"] in {"hang_print", "offer_gift"}:
         entry["parameters"] = {"title": row.get("parameters", {}).get("title", "")}
     return entry
+
+
+def _drawing_budget(menu):
+    # A revision must include the complete page. Dense numeric coordinates can
+    # cost nearly a token per character. Budget for one page, never the whole menu.
+    largest = 0
+    for entry in menu:
+        latest = (entry.get("sketch_context") or {}).get("latest_drawing")
+        if latest:
+            largest = max(largest, len(json.dumps(latest["strokes"], separators=(",", ":"))))
+    return min(2048, max(1200, largest + 320))
 
 
 def _include_print_alternative(choices, offers, rng):
@@ -249,17 +274,19 @@ class ActivityCompositionMixin:
             + json.dumps(model_menu, ensure_ascii=True)
             + '\nFor a household activity set "activity" to the exact choice from this menu. '
             "The choice already specifies the item, location "
-            "and effect. Leave changed_item empty and creation null. "
-            "Only new_sketch and revise_sketch take drawing={title,strokes,note}. The title is "
-            "2-80 characters and the optional note at most 240. Supply 1-24 strokes, each "
-            "with points=[[x,y],...] (2-32 points), width=0.5-8, shade integer 0-3, filled=true "
-            "or false. Coordinates stay within x=0-512 and y=0-320, at most 256 points "
-            "total. Supply the actual strokes, not a description or markup. "
-            + ("A revision replaces the whole page. Include all strokes you wish to keep. "
-               if "revise_sketch" in families else "")
-            + "Other actions use drawing=null. Fictional "
-            "references are authored material, not an actual visual observation. "
+            "and effect. Leave changed_item empty and omit creation. "
         ) if home_actions else ""
+        if can_sketch:
+            home_context += (
+                "Only new_sketch and revise_sketch take drawing. The title is 2-80 characters "
+                "and the optional note at most 240. Supply 1-24 strokes, each with "
+                "points=[[x,y],...] (2-32 points). Omit defaults (width=2, shade=0, filled=false) "
+                "or set width=0.5-8, shade integer 0-3, filled=true or false. "
+                "Coordinates stay within x=0-512 and y=0-320, at most 256 points total. "
+                "Drawings are authored material, not autobiography or visual observation. "
+            )
+            if "revise_sketch" in families:
+                home_context += "A revision replaces the whole page. Include all strokes to keep. "
         intent_line = ""
         if intention:
             intent_line = (
@@ -319,6 +346,10 @@ class ActivityCompositionMixin:
                 "ongoing_interest": bool(hobby_line),
             },
         })
+        activities = ["thinking", "idle", "stretching", *supported_items]
+        if can_write:
+            activities.append("writing")
+        activities.extend(menu)
         prompt = (
             timephrase.today_anchor() + "\n" + timephrase.STORED_TEXT_TIME_RULE + "\n"
             f"You are Aiko, alone in your cozy room while {user_name} is away. "
@@ -327,12 +358,14 @@ class ActivityCompositionMixin:
             f"{intent_line}{hobby_line}{inspiration}"
             f"{future}"
             f"{recent_line}"
-            "You may also write an original short poem, fictional scene, character sketch "
-            "or wordplay, or revise one of your own saved writings below. Choose your own "
-            "subject; it need not involve the user. A quiet stretch or rest is also fine. "
-            "Writing must include the actual complete text, not a claim that you made it. "
-            "Fictional people/events are creative material, never facts about you or the user. "
-            "You may leave a work alone rather than revise it. Existing writings (data):\n"
+            "A quiet stretch or rest is also fine. "
+            + ('\nWriting choice (data): {"choice":"writing","forms":'
+               + json.dumps(idle_creations.FORMS) + '}\n'
+               "You can make something with words or revise a saved work. A riddle can invite "
+               "a guess, lyrics can have a chorus, game rules can give someone enough to play. "
+               "Choose your own subject. Include the complete text. " if can_write else "")
+            + "Fictional people/events are creative material, never facts about you or the user. "
+            "Existing writings (data):\n"
             + idle_creations.prompt_context(items, can_write=can_write) + "\n"
             + ("Writing is available. " if can_write else
                "The writing allowance is used; choose another activity, creation=null. ")
@@ -343,14 +376,11 @@ class ActivityCompositionMixin:
             "choose an exact changed_item from the matching list: "
             + json.dumps(supported_items, ensure_ascii=False)
             + ". Thinking or resting needs no item.\n"
-            '{"activity": "<' + "|".join([*menu, "thinking", "idle", "stretching",
-                                         *supported_items, "writing"]) + '>", '
+            '{"activity": "<' + "|".join(activities) + '>", '
             '"location_slug": "<one of the slugs above>", '
             '"posture": "<sitting|lying|standing|curled_up|leaning>", '
             '"changed_item": "<exact supported item name; empty string for none>", '
-            '"creation": null, '
-            + ('"drawing": null, ' if can_sketch else "")
-            + '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
+            '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
             + creative_option
             + '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
             "Source refs are optional attribution, not a request for private reasoning. "
@@ -358,21 +388,13 @@ class ActivityCompositionMixin:
                "return_to can quote 3-80 characters of its title, text or drawing note. "
                "You can explore it differently later. Otherwise leave it null. "
                if creative_option else "")
-            + ("Only when drawing_required is true, replace drawing=null with your drawing. "
-               + _DRAWING_FORMAT
-               if can_sketch else "")
-            + 'For writing leave changed_item="" even if you use supplies. Replace creation=null '
-            'with '
-            '{"title": "<2-100 chars>", '
-            '"form": "<poem|short_scene|character_sketch|wordplay>", '
-            '"text": "<actual original text, 40-1400 chars>", '
-            '"item_id": null, "base_revision": 0}. '
-            "For a revision, use the existing work's item_id and latest revision as "
-            "base_revision; you may retitle or reshape your work. For a new work use null and 0. "
-            "Optionally choose a craft aim for a future piece by adding practice_aim="
-            "end_on_an_image. To try a previously chosen aim, copy its source into practice_ref "
-            "and quote the exact image from your new text in image_passage. Both are optional. "
-            "Keep creation null for every activity except writing. For a quiet rest choose idle, "
+            + "Decide what you feel like doing before filling in any details. "
+            + ("For a work of words choose writing, for a picture use the sketchbook. "
+               "If you want both, pick one for this step. Leave the other field null. "
+               if can_write and can_sketch else "")
+            + (_DRAWING_FORMAT if can_sketch else "")
+            + (_WRITING_FORMAT if can_write else "")
+            + "For a quiet rest choose idle, "
             "thinking or stretching with changed_item empty. The sleep system owns sleep."
             + (print_context + " Hanging uses an existing sketch exactly as saved. "
                "For either print choice return drawing=null, creation=null and "
@@ -381,6 +403,14 @@ class ActivityCompositionMixin:
                'return only {"activity":"<exact choice>"} and any optional next_interest. '
                "The saved work supplies all the data. Never redraw it." if can_sketch else "")
         )
+        structured = {}
+        if ((can_write or can_sketch) and loc_by_slug
+                and getattr(self._ollama, "supports_open_object_schema", False) is True):
+            from app.core.world.idle_plan_schema import plan_schema
+
+            structured["json_schema"] = plan_schema(
+                menu, supported_items, loc_by_slug, directions, items, can_write=can_write,
+            )
         try:
             content, _usage = self._ollama.chat_json(
                 [
@@ -392,10 +422,11 @@ class ActivityCompositionMixin:
                 ],
                 model=self._model,
                 options={"temperature": 0.9, "num_predict": (
-                    1200 if can_sketch else 600 if can_write else 160
+                    _drawing_budget(model_menu) if can_sketch else 600 if can_write else 160
                 )},
                 format_json=True,
                 surface="away_activity_plan",
+                **structured,
             )
         except Exception:
             log.debug("away_activity plan compose failed", exc_info=True)
@@ -442,7 +473,7 @@ class ActivityCompositionMixin:
                 return self._reject_plan("household_choice_with_other_item")
             drawing = blob.get("drawing")
             if needs_art:
-                from app.core.world.home_sketches import validate_drawing
+                from app.core.world.home_sketches import fit_new_sketch_draft, validate_drawing
 
                 try:
                     # An offered sketch can put the same art in either output
@@ -452,6 +483,8 @@ class ActivityCompositionMixin:
                         if drawing is not None and validate_drawing(drawing) != other:
                             return self._reject_plan("conflicting_drawings")
                         drawing = other
+                    elif action["action"] == "new_sketch":
+                        drawing = fit_new_sketch_draft(drawing)
                     else:
                         drawing = validate_drawing(drawing)
                     refs = blob.get("inspired_by")
@@ -481,6 +514,8 @@ class ActivityCompositionMixin:
                 next_interest=next_interest,
             )
 
+        if blob.get("drawing") is not None:
+            return self._reject_plan("unexpected_drawing")
         activity = normalize_activity(blob.get("activity"))
         if not activity:
             return self._reject_plan("unknown_activity")

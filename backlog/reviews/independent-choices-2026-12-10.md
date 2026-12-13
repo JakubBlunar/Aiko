@@ -72,6 +72,50 @@ Spontaneous release, returns across longer gaps and whether the same ideas
 keep recurring remain open for ordinary use. A matching title and artist's
 note do not establish that the rendered strokes depict the intended scene.
 
+## Creative planning reliability, 13 December
+
+We replayed the three rejected outputs from the run above in disposable
+rooms. *Clockwork and Crows* reached y=380 and *November Shadows and
+Warmth* reached y=512. Both now save with the same strokes fitted to the
+page. *Morning Stillness* supplied prose and drawing data together and
+copied a context label. This still fails without changing the room.
+Silently discarding half a proposed work would hide the ambiguity.
+
+Prompt changes alone still produced mixed work, fractional shades and
+invented edit targets. With the sketchbook present, nine scenarios at seeds
+193 and 347 produced seven invalid plans in 29 decisions. With the same
+prompt and the [menu-based response format](../../app/core/world/idle_plan_schema.py)
+the same scenarios produced one invalid plan in 32 decisions. A failed
+first decision skips the later free choice, so denominators differ.
+These trials used the same local 9B model, temperature, one-call planner,
+executor and restart procedure as above. Sampling can vary even at a fixed seed.
+
+Including the three writing interests without a sketchbook, the paper fox
+with both controls and the glass key gave 51 valid plans in 52 decisions.
+The three previously failing situations all produced valid decisions at
+both seeds. With a sketchbook available, four of six optional intentions
+led to the corresponding writing (a riddle, two lyrics and a game).
+Two led to pictures instead. Without the book, five of six did so and one
+became a scene. One entirely free start produced a sketch and another a
+poem. Both lyric trials with a book led to drawings on the subsequent
+free turn. These are sample choices, not a measured change in preferences.
+
+The saved work matters too. *Coin Chase* included a goal, setup, movement
+and winning condition, but left how to collect coins unclear. In one
+return the model retitled a riddle as a poem with the text unchanged.
+The checks establish that original material was saved or revised, not
+that every revision is substantive or every game works in play.
+
+The one remaining failure reached the 1,200-token limit while redrawing
+a dense lighthouse page. After sizing the allowance to visible geometry,
+we restored that exact page for a free choice and an optional revision
+at each seed. All four decisions completed with a 1,647-token ceiling.
+One offered a copy, one saved another identical page and two revised
+the original. All three kept the same strokes. One revision changed the
+title and the other had the same drawing hash. Keep duplicate pages and
+unchanged revisions under observation alongside repeated sketching.
+The full 52-decision sample predates this last budget adjustment.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

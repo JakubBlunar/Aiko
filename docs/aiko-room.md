@@ -249,12 +249,23 @@ stored books. Revisions retain timestamps and content hashes. Stale versions
 are rejected; an exact retry recovers the original receipt, while different
 drawing data submitted with an already-used token is rejected.
 
+For a new idle sketch the planner can fit a draft up to twice the page
+dimensions (1024 by 640). If the drawing runs off the right or bottom edge,
+the planner scales all points together and centers the grid on the page.
+It preserves line widths and shades and checks the resulting drawing
+against the ordinary page limits. Already fitting drawings keep their
+coordinates. Revisions and direct household calls always use the original
+512 by 320 bounds. The saved artwork is the version that fits the page.
+
 The book includes a fictional rooftop exercise. It remains available for
 inspection in the blank book. The idle menu leaves the subject open and shows
 relevant saved drawing data. Aiko can take inspiration from a detail she
 picked in an earlier [creative work](idle-life-quality-improvements.md#apartment-choices).
-She must supply a real draft to use the action. Its bounded output budget grows for
-drawing-capable turns. Deterministic fallback does not invent drawings when no
+She must supply a real draft to use the action. Drawing-capable turns allow
+1,200 output tokens, rising to at most 2,048 when dense saved strokes are
+visible and a complete page may need to be returned. The allowance depends on
+the largest single page, even if it appears in multiple menu entries.
+Deterministic fallback does not invent drawings when no
 model draft is available. No timer awards drawing skill or claims improvement.
 
 The World tab renders the actual saved strokes, with page/revision selectors.

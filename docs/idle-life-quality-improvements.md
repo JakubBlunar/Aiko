@@ -40,9 +40,11 @@ Source tracing found several concrete limits:
 ### Work she can actually make and revisit
 
 The existing model-choice path can choose an original poem, short fictional
-scene, character sketch or wordplay. It must return the actual text. It can
-choose its own subject, start a work, revise it, retitle it or leave it alone.
-It can also stretch, think or rest; there is no requirement to produce something.
+scene, character sketch, wordplay, riddle, song lyrics or rules for a small
+game. These are written works. A lyric does not imply a performance and
+a set of rules does not mean anyone played. Aiko supplies the actual text.
+She can choose her own subject, start a work, revise it, retitle it or leave
+it alone. She can also stretch, think or rest.
 
 `idle_creations.py` validates the output and saves it as a world item. Every
 successful revision retains the earlier text, title, form, timestamp and text
@@ -50,6 +52,15 @@ hash. Updates use an expected timestamp so an intervening edit cannot be
 overwritten. Duplicate text, invalid output and failed saves earn no creation.
 The bounds are 40–1,400 characters, eight revisions per work and three saved
 writing steps per local day. Earlier works are retained.
+
+When writing or drawing is available, the Ollama planner builds its response
+format from the current menu. Choosing an activity determines which fields
+can follow. Aiko can explore one part of an idea and leave the rest for
+later. Providers without optional schema fields keep the ordinary JSON
+prompt. All routes validate the result before execution. A drawing and a
+piece of prose in the same response invalidate the plan in either direction.
+A new [sketch](aiko-room.md) can be fitted to the page before execution.
+The planner still uses one call, with no retry or forced rotation.
 
 Writing suggestions, practice evidence and revision saves require an intact
 sequence of Aiko's own creative fiction. The planner and save path both check

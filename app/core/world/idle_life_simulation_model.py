@@ -18,6 +18,7 @@ class BudgetedModel:
 
     def __init__(self, client, *, max_calls=12, max_tokens=24000):
         self._client = client
+        self.supports_open_object_schema = getattr(client, "supports_open_object_schema", False)
         self.max_calls = max(0, min(100, int(max_calls)))
         self.max_tokens = max(0, min(1000000, int(max_tokens)))
         self.calls = 0

@@ -45,6 +45,26 @@ def sketchbook_state(item: Any):
 
 
 def validate_drawing(raw: Any) -> dict[str, Any]:
+    return _validate_drawing(raw, width_limit=512, height=320)
+
+
+def fit_new_sketch_draft(raw: Any) -> dict[str, Any]:
+    """Fit a first draft of up to twice the page dimensions without clipping it."""
+    drawing = _validate_drawing(raw, width_limit=1024, height=640)
+    points = [p for stroke in drawing["strokes"] for p in stroke["points"]]
+    right = max(512, max(p[0] for p in points))
+    bottom = max(320, max(p[1] for p in points))
+    scale = min(512 / right, 320 / bottom)
+    if scale == 1:
+        return drawing
+    # Center the whole grid, preserving relative spacing and any deliberate margins.
+    for point in points:
+        point[0] = round(256 + (point[0] - right / 2) * scale, 4)
+        point[1] = round(160 + (point[1] - bottom / 2) * scale, 4)
+    return validate_drawing(drawing)
+
+
+def _validate_drawing(raw: Any, *, width_limit: int, height: int) -> dict[str, Any]:
     if not isinstance(raw, dict) or set(raw) - {"title", "strokes", "note"}:
         raise ValueError("Drawing needs a title and bounded strokes, not markup")
     title, strokes, note = raw.get("title"), raw.get("strokes"), raw.get("note", "")
@@ -66,10 +86,11 @@ def validate_drawing(raw: Any) -> dict[str, Any]:
         clean = []
         for point in points:
             if (not isinstance(point, list) or len(point) != 2
-                    or any(type(value) not in (int, float) or not math.isfinite(value)
-                           for value in point) or not 0 <= point[0] <= 512
-                    or not 0 <= point[1] <= 320):
-                raise ValueError("Drawing coordinates must stay inside the 512 by 320 page")
+                    or any(type(value) not in (int, float) for value in point)
+                    or not 0 <= point[0] <= width_limit or not 0 <= point[1] <= height):
+                raise ValueError(
+                    f"Drawing coordinates must stay inside the {width_limit} by {height} page"
+                )
             clean.append([float(point[0]), float(point[1])])
         total += len(clean)
         result.append({"points": clean, "width": float(width), "shade": shade, "filled": filled})
