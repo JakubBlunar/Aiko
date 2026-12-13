@@ -410,6 +410,9 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         )
         plan = self._choose_plan(user_name, now, snapshot, intention, context)
         if plan is None:
+            if getattr(self, "_creative_pause", ""):
+                self._mark_fired(now)  # Normal cooldown without a journal entry or retry loop.
+                return {"fired": 0, "reason": "creative_pause"}
             return {"fired": 0, "no_plan": True}
 
         # K91 — a long quiet stretch plays out as a short sequence rather
@@ -956,6 +959,8 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             if llm_plan is not None:
                 emit("choice", {"route": "model", "key": llm_plan.key})
                 return llm_plan
+            if getattr(self, "_creative_pause", ""):
+                return None
             emit("planning_fallback", {"reason": "model_failed_or_invalid_plan"})
 
         # H18 — weighted, anti-repetition draw over the available keys,

@@ -248,6 +248,12 @@ the shared daily drawing allowance is three saves across all books, including
 stored books. Revisions retain timestamps and content hashes. Stale versions
 are rejected; an exact retry recovers the original receipt, while different
 drawing data submitted with an already-used token is rejected.
+An unchanged submission on a fresh revision token leaves the page and
+allowance intact. Changing just the title or note is a valid edit.
+During idle planning, matching the strokes of a current page in the same
+book also prevents an accidental duplicate on a new page. This comparison
+uses normalized stroke data, including order and style, without guessing
+whether two different sets of strokes depict the same thing.
 
 For a new idle sketch the planner can fit a draft up to twice the page
 dimensions (1024 by 640). If the drawing runs off the right or bottom edge,

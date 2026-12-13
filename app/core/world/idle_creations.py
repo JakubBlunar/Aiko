@@ -93,6 +93,25 @@ def parse_draft(raw: Any, visible_items: list[Any], *, cut_sources=None) -> Crea
     return CreationDraft(title, form, text, item_id, base, item.updated_at, **practice)
 
 
+def draft_change(draft: CreationDraft, items) -> str:
+    """Compare with the targeted revision, preserving intentional changes of title or form."""
+    fingerprint = " ".join(draft.text.split()).casefold()
+    if any(" ".join(str(row.get("text") or "").split()).casefold() == fingerprint
+           for item in items if item.id != draft.item_id for row in revisions(item)):
+        return "duplicate"
+    if draft.item_id is None:
+        return "new"
+    item = next((i for i in items if i.id == draft.item_id), None)
+    rows = revisions(item)
+    if not rows or len(rows) != draft.base_revision:
+        return "stale"
+    latest = rows[-1]
+    if " ".join(str(latest.get("text") or "").split()).casefold() != fingerprint:
+        return "text"
+    changed = [key for key in ("title", "form") if latest.get(key) != getattr(draft, key)]
+    return " and ".join(changed) or "unchanged"
+
+
 def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
                now: datetime) -> dict[str, Any] | None:
     items = store.list_items()
@@ -103,19 +122,8 @@ def save_draft(store: Any, draft: CreationDraft, *, location_id: int | None,
         return None
     if writes_on_day(items, now) >= DAILY_WRITES:
         return None
-    fingerprint = " ".join(draft.text.split()).casefold()
-    if any(" ".join(str(row.get("text") or "").split()).casefold() == fingerprint
-           for item in items if item.id != draft.item_id for row in revisions(item)):
+    if draft_change(draft, items) in ("duplicate", "unchanged", "stale"):
         return None
-    if draft.item_id is not None:
-        item = store.get_item(draft.item_id)
-        existing = revisions(item)
-        if not existing:
-            return None
-        latest = existing[-1]
-        if (" ".join(str(latest.get("text") or "").split()).casefold() == fingerprint
-                and latest.get("title") == draft.title and latest.get("form") == draft.form):
-            return None
     row = {"revision": draft.base_revision + 1, "at": now.isoformat(),
            "title": draft.title, "form": draft.form, "text": draft.text,
            "text_sha256": hashlib.sha256(draft.text.encode()).hexdigest(),

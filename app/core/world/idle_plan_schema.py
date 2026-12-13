@@ -39,7 +39,7 @@ def _creation(items):
     }, "title", "form", "text", "item_id", "base_revision")
 
 
-def plan_schema(menu, supported, locations, directions, items, *, can_write):
+def plan_schema(menu, supported, locations, directions, items, *, can_write, can_leave=False):
     """Offer the same selectors as the prompt. The executor still validates every effect."""
     branches = []
 
@@ -73,4 +73,6 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write):
                 if row.get("parameters", {}).get("drawing_required")]
     offer(sketches, drawing=_DRAWING)
     offer([key for key in menu if key not in sketches])
+    if can_leave:
+        branches.append(_object({"activity": {"const": "leave_as_is"}}, "activity"))
     return {"anyOf": branches}

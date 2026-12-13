@@ -97,6 +97,11 @@ def _include_print_alternative(choices, offers, rng):
 class ActivityCompositionMixin:
     """Plans and prose share the same supported world actions."""
 
+    def _leave_work(self, reason):
+        # A skipped save is neither a failed model call nor a completed activity.
+        self._creative_pause = reason
+        emit("creative_pause", {"reason": reason})
+
     @staticmethod
     def _reject_plan(reason: str) -> None:
         # Keep private model output out of retained diagnostics.
@@ -350,6 +355,25 @@ class ActivityCompositionMixin:
         if can_write:
             activities.append("writing")
         activities.extend(menu)
+        can_leave = bool((can_write and idle_creations.visible_works(items)) or any(
+            entry.get("sketch_context", {}).get("latest_drawing") for entry in model_menu
+        ))
+        review = ""
+        if can_leave:
+            activities.append("leave_as_is")
+            review = (
+                "Before revisiting a work, compare it with the saved version. What, if anything, "
+                "would you like to change? A new title, note or form can be the whole edit. "
+                "Use a revision for that. Start a new work only for different strokes or words. "
+                "If nothing needs changing, choose something else or simply return "
+                '{"activity":"leave_as_is"} to leave things as they are. '
+            )
+        previous = getattr(self, "_creative_pause", "")
+        self._creative_pause = ""
+        if previous in ("drawing", "writing"):
+            review += (f"Your previous {previous} draft matched saved work in its "
+                       + ("strokes" if previous == "drawing" else "words")
+                       + ". Nothing was added. Make a change if you still want one, or move on. ")
         prompt = (
             timephrase.today_anchor() + "\n" + timephrase.STORED_TEXT_TIME_RULE + "\n"
             f"You are Aiko, alone in your cozy room while {user_name} is away. "
@@ -358,6 +382,7 @@ class ActivityCompositionMixin:
             f"{intent_line}{hobby_line}{inspiration}"
             f"{future}"
             f"{recent_line}"
+            f"{review}"
             "A quiet stretch or rest is also fine. "
             + ('\nWriting choice (data): {"choice":"writing","forms":'
                + json.dumps(idle_creations.FORMS) + '}\n'
@@ -410,6 +435,7 @@ class ActivityCompositionMixin:
 
             structured["json_schema"] = plan_schema(
                 menu, supported_items, loc_by_slug, directions, items, can_write=can_write,
+                can_leave=can_leave,
             )
         try:
             content, _usage = self._ollama.chat_json(
@@ -447,6 +473,8 @@ class ActivityCompositionMixin:
         self._unconfirmed_activity = ""
         next_interest = idle_continuity.selected_direction(blob, directions)
 
+        if can_leave and blob == {"activity": "leave_as_is"}:
+            return self._leave_work("leave_as_is")
         activity_choice = blob.get("activity")
         choice = (activity_choice if isinstance(activity_choice, str)
                   and activity_choice.startswith("home_") else None)
@@ -472,8 +500,11 @@ class ActivityCompositionMixin:
             ):
                 return self._reject_plan("household_choice_with_other_item")
             drawing = blob.get("drawing")
+            summary = action["summary"]
             if needs_art:
-                from app.core.world.home_sketches import fit_new_sketch_draft, validate_drawing
+                from app.core.world.home_sketches import (
+                    fit_new_sketch_draft, sketch_change, validate_drawing,
+                )
 
                 try:
                     # An offered sketch can put the same art in either output
@@ -498,6 +529,12 @@ class ActivityCompositionMixin:
                         sip_source = ""
                 except ValueError:
                     return self._reject_plan("invalid_drawing")
+                change = sketch_change(by_id.get(action["item_id"]), drawing,
+                                       page_id=action["parameters"].get("page_id"))
+                if change == "unchanged":
+                    return self._leave_work("drawing")
+                if change not in ("new", "strokes"):
+                    summary = f"changed the {change} of my sketch and kept the strokes"
                 next_interest = idle_continuity.creative_interest(
                     blob, next_interest, title=drawing["title"], note=drawing["note"],
                 )
@@ -508,7 +545,7 @@ class ActivityCompositionMixin:
             return ActivityPlan(
                 key="home_" + action["action"], activity=action["action"],
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
-                summary=action["summary"], aiko_location_id=action["location_id"],
+                summary=summary, aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True,
                 home_action_drawing=drawing, sip_source=sip_source if drawing else "",
                 next_interest=next_interest,
@@ -531,10 +568,15 @@ class ActivityCompositionMixin:
             if (draft is None or loc is None or activity != "writing"
                     or str(blob.get("changed_item") or "").strip()):
                 return self._reject_plan("invalid_writing")
+            change = idle_creations.draft_change(draft, items)
+            if change in ("duplicate", "unchanged"):
+                return self._leave_work("writing")
+            summary = (f'saved revision {draft.base_revision + 1} of my '
+                       f'{draft.form.replace("_", " ")} "{draft.title}"')
+            if change not in ("new", "text"):
+                summary = f'changed the {change} of my writing and kept the words: "{draft.title}"'
             return ActivityPlan(
-                key="writing", posture="sitting", activity="writing",
-                summary=f'saved revision {draft.base_revision + 1} of my '
-                        f'{draft.form.replace("_", " ")} "{draft.title}"',
+                key="writing", posture="sitting", activity="writing", summary=summary,
                 aiko_location_id=loc.id, precomposed=True, creation=draft,
                 next_interest=idle_continuity.creative_interest(
                     blob, next_interest, title=draft.title, text=draft.text,

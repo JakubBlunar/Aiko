@@ -92,6 +92,10 @@ def execute(worker, plan):
 
 
 def compose(db, world, client, args, aim="", fixture=None):
+    return decision(db, world, client, args, aim, fixture)[:3]
+
+
+def decision(db, world, client, args, aim="", fixture=None):
     worker, snap = composer(db, world, client, args.model, args.seed)
     with patch.object(client, "chat_json", wraps=client.chat_json) as calls:
         if fixture is not None:
@@ -101,7 +105,8 @@ def compose(db, world, client, args, aim="", fixture=None):
     assert calls.call_count == 1
     prompt = calls.call_args.args[0][-1]["content"]
     receipt = execute(worker, plan) if plan else None
-    return plan, receipt, prompt
+    pause = getattr(worker, "_creative_pause", "")
+    return plan, receipt, prompt, ("creative_pause_" + pause if pause else "invalid")
 
 
 def saved_work(world, plan, receipt):
@@ -134,9 +139,9 @@ def trial(root, client, args, embeddings):
                 if medium:
                     compose(db, world, client, args, fixture=source_plan(world, medium, state))
                 else:
-                    plan, receipt, prompt = compose(db, world, client, args, aim)
+                    plan, receipt, prompt, skipped = decision(db, world, client, args, aim)
                     print(json.dumps(dict(case=case, seed=args.seed, model=args.model,
-                                          reply=plan.key if plan else "invalid",
+                                          reply=plan.key if plan else skipped,
                                           response=client.responses[-1], saved=bool(receipt),
                                           work=saved_work(world, plan, receipt), chars=len(prompt),
                                           interest=plan.next_interest if plan else "")), flush=True)
@@ -152,7 +157,7 @@ def trial(root, client, args, embeddings):
                     compose(db, world, client, args, fixture=pause)
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(WorldStore(path)) as world:
-            plan, receipt, prompt = compose(db, world, client, args, aim)
+            plan, receipt, prompt, skipped = decision(db, world, client, args, aim)
             offered = "you picked out" in prompt
             if medium == "scene" or case.startswith("writer"):
                 assert "home_new_sketch_" not in prompt
@@ -160,7 +165,7 @@ def trial(root, client, args, embeddings):
             work = saved_work(world, plan, receipt)
             print(json.dumps(dict(case=case if medium else case + "_later", seed=args.seed,
                                   model=args.model, offered=offered, chars=len(prompt),
-                                  reply=plan.key if plan else "invalid", work=work,
+                                  reply=plan.key if plan else skipped, work=work,
                                   response=client.responses[-1],
                                   interest=plan.next_interest if plan else "")), flush=True)
         if plan and isinstance(plan.next_interest, dict):
@@ -168,11 +173,11 @@ def trial(root, client, args, embeddings):
             db = ChatDatabase(path)
             with (closing(db._get_conn()), closing(WorldStore(path)) as world,
                   timephrase.scoped_now(lambda: now + timedelta(days=1))):
-                following, effect, prompt = compose(db, world, client, args)
+                following, effect, prompt, skipped = decision(db, world, client, args)
                 assert "you picked out" in prompt
                 print(json.dumps(dict(
                     case=case + "_return", seed=args.seed, model=args.model, offered=True,
-                    reply=following.key if following else "invalid",
+                    reply=following.key if following else skipped,
                     response=client.responses[-1], saved=bool(effect),
                     work=saved_work(world, following, effect), chars=len(prompt),
                 )), flush=True)

@@ -116,6 +116,28 @@ title and the other had the same drawing hash. Keep duplicate pages and
 unchanged revisions under observation alongside repeated sketching.
 The full 52-decision sample predates this last budget adjustment.
 
+## Leaving creative work alone, 13 December
+
+[Revision replay](../../scripts/idle_revision_replay.py) used the same local
+9B model at seeds 193 and 347 in 22 fresh fictional rooms. Each room reopened
+a saved page or poem. The worker ran one model choice with optional intentions,
+without scheduling, multi-step episodes or delayed completion. We compared
+the original item's revisions, room and journal. The setup supplied the
+duplicate in the four after-repeat trials.
+
+- Both drawing-edit trials changed strokes. The two writing-edit intentions
+  led to a new poem and a drawing. A later free choice revised an existing
+  poem. The two title suggestions led to printing or a different drawing.
+- All four explicit leave intentions preserved the originals. Three chose
+  `leave_as_is` and one hung a print. This is evidence that the option works,
+  with spontaneous use still open for observation.
+- Four matching drafts spent no revision and completed no activity.
+  The next normal model decisions hung a print, offered a drawing, made a
+  new sketch and reworked the poem as a short scene. None repeated the save.
+- Regression tests also distinguish title, note and form changes from changes
+  to strokes or text, and check cooldown, token retries and the absence of a
+  replacement activity. Similar ideas and independent returns remain welcome.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

@@ -149,6 +149,26 @@ def sketch_actions(items, locations, room, now: datetime) -> list[HomeAction]:
     return actions
 
 
+def sketch_change(item, drawing, *, page_id=None):
+    """Compare normalized draft data with the selected page, or current pages for a new one."""
+    book = sketchbook_state(item)
+    for page in book["pages"] if book else ():
+        if page_id is not None and page["id"] != page_id:
+            continue
+        row = page["revisions"][-1]
+        try:
+            old = validate_drawing({key: row.get(key) for key in ("title", "note", "strokes")})
+        except (ValueError, OverflowError):
+            continue
+        if drawing_hash(old) != row.get("sha256") or old["strokes"] != drawing["strokes"]:
+            continue
+        changed = [key for key in ("title", "note") if old[key].strip() != drawing[key].strip()]
+        if page_id is None or not changed:
+            return "unchanged"
+        return " and ".join(changed)
+    return "strokes" if page_id is not None else "new"
+
+
 def apply_sketch_action(action: HomeAction, items, now: datetime, drawing):
     if drawing is None:
         raise ValueError("A sketch needs actual drawing data, not a narration or title alone")
@@ -158,7 +178,10 @@ def apply_sketch_action(action: HomeAction, items, now: datetime, drawing):
         page = {"id": uuid4().hex, "revisions": []}
         book["pages"].append(page)
     else:
-        page = next(page for page in book["pages"] if page["id"] == action.parameters["page_id"])
+        page_id = action.parameters["page_id"]
+        if sketch_change(item, drawing, page_id=page_id) == "unchanged":
+            raise ValueError("This page is already saved as submitted. Leave it or change it.")
+        page = next(page for page in book["pages"] if page["id"] == page_id)
     page["revisions"].append({**drawing, "revision": len(page["revisions"]) + 1,
                               "at": now.isoformat(), "sha256": drawing_hash(drawing)})
     return [item]

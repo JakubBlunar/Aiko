@@ -62,6 +62,18 @@ piece of prose in the same response invalidate the plan in either direction.
 A new [sketch](aiko-room.md) can be fitted to the page before execution.
 The planner still uses one call, with no retry or forced rotation.
 
+When the planner sees prior work, it can leave it as it is, do something
+else or choose an edit. Before moving, the worker compares the proposal
+with saved work. A new page with an existing page's strokes or a new piece
+with already saved words does not need another copy. Edits compare with the
+specific page or writing. A changed title, note or form can be the whole
+revision. The journal distinguishes those changes from new strokes or prose.
+
+A deliberate pause or a matching draft takes the normal cooldown without
+a replacement activity, journal entry or use of the daily allowance. After a
+match, the next planning call in that worker gets a short reminder that
+nothing was added. It can leave the work alone. No rejected draft is stored.
+
 Writing suggestions, practice evidence and revision saves require an intact
 sequence of Aiko's own creative fiction. The planner and save path both check
 authorship, revision order and each text hash. A work with an outside edit
