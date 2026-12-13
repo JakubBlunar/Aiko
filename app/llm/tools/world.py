@@ -557,6 +557,10 @@ class InspectItemTool:
                 out["sketch"] = inspect_sketch(
                     item, arguments.get("page"), arguments.get("revision"),
                 )
+                from app.core.world.sketch_inspiration import origin
+
+                if source := origin(store, item, out["sketch"]):
+                    out["sketch"]["inspiration"] = source
             except ValueError as exc:
                 raise ToolError(str(exc)) from exc
             return json.dumps(out, ensure_ascii=False)

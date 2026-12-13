@@ -212,10 +212,17 @@ class ActivityCompositionMixin:
             if row.get("recipe"):
                 label += "_" + row["recipe"]
             menu[f"home_{label}_{number}"] = row
+        sip_source = ""
+        if any(row["action"] == "new_sketch" for row in menu.values()):
+            context, sip_source = context.offer_rim(self._world_store, _utcnow())
         model_menu = [
             {"choice": choice, **{k: v for k, v in row.items() if k != "token"}}
             for choice, row in menu.items()
         ]
+        if sip_source:
+            for entry in model_menu:
+                if entry["action"] == "new_sketch":
+                    entry["optional_first_stroke"] = 'cup rim circle via inspired_by=["cup_rim"]'
         can_sketch = any(row.get("parameters", {}).get("drawing_required")
                          for row in home_actions.values())
         home_context = (
@@ -227,7 +234,7 @@ class ActivityCompositionMixin:
             "and effect. Leave changed_item empty and creation null. "
             "Only new_sketch and revise_sketch take drawing={title,strokes,note}. The title is "
             "2-80 characters and the optional note at most 240. Supply 1-24 strokes, each "
-            "with points=[[x,y],...] (2-32 points), width=0.5-8, shade=0-3, filled=true "
+            "with points=[[x,y],...] (2-32 points), width=0.5-8, shade integer 0-3, filled=true "
             "or false. Coordinates stay within x=0-512 and y=0-320, at most 256 points "
             "total. Supply the actual strokes, not a description or markup. "
             "Other actions use drawing=null. Fictional "
@@ -282,6 +289,7 @@ class ActivityCompositionMixin:
             "choice_inputs": {
                 "version": 1,
                 "optional_inspiration": bool(inspiration),
+                "cup_rim_offered": bool(sip_source),
                 "daily_intention": bool(intent_line),
                 "ongoing_interest": bool(hobby_line),
             },
@@ -367,6 +375,12 @@ class ActivityCompositionMixin:
             return self._reject_plan("invalid_json")
         if not isinstance(blob, dict):
             return self._reject_plan("invalid_object")
+        # Some local models place the drawing attribution inside the drawing.
+        # Keep the saved art schema strict and never override an explicit choice.
+        art = blob.get("drawing")
+        if (sip_source and isinstance(art, dict) and art.get("inspired_by") == ["cup_rim"]
+                and "inspired_by" not in blob):
+            blob["inspired_by"] = art.pop("inspired_by")
         context.attribution(blob)
         self._unconfirmed_activity = ""
         next_interest = idle_continuity.selected_direction(blob, directions)
@@ -399,6 +413,15 @@ class ActivityCompositionMixin:
 
                 try:
                     drawing = validate_drawing(drawing)
+                    refs = blob.get("inspired_by")
+                    if (sip_source and action["action"] == "new_sketch"
+                            and isinstance(refs, list) and "cup_rim" in refs[:12]):
+                        from app.core.world.sketch_inspiration import rim
+
+                        drawing["strokes"].insert(0, rim())
+                        drawing = validate_drawing(drawing)
+                    else:
+                        sip_source = ""
                 except ValueError:
                     return self._reject_plan("invalid_drawing")
             elif drawing is not None:
@@ -408,7 +431,7 @@ class ActivityCompositionMixin:
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=action["summary"], aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True,
-                home_action_drawing=drawing,
+                home_action_drawing=drawing, sip_source=sip_source if drawing else "",
                 next_interest=next_interest,
             )
 

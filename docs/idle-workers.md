@@ -39,6 +39,15 @@ earlier days. Ordinary-use behavior still needs observation.
 
 ## Optional inspiration from concepts and conversations
 
+A sampled idle plan with room in the context budget and a new sketch on
+its actual menu can offer a circle based on a recipient's sip from a
+drink prepared for them within the past 24 hours. An untouched offer,
+taking the cup and tea mentioned in chat cannot supply this reference.
+Choosing `cup_rim` in `inspired_by` adds a 21-point first stroke to a new
+sketch. The planner can ignore it. A saved selection consumes that sip
+for future drawings. This adds no model call or activity weight. See
+[Editable sketchbooks](aiko-room.md#editable-sketchbooks).
+
 Activity and hobby planners can receive a small context bundle from Aiko's own
 active concepts, relevant recent chat/memories, current project research and
 actual saved writings/sketches. The consumer diets are `idle_activity` and

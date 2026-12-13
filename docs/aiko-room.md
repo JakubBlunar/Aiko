@@ -171,6 +171,14 @@ proof of drink temperature or consumption.
 
 ## Editable sketchbooks
 
+If Aiko selects the optional cup outline in an idle drawing, the first
+stroke is a closed circle. Her other strokes are required and the ordinary
+page limits apply. The save receipt binds the sip to the original page
+and content hash. Inspecting that revision can explain the inspiration
+while the offer, sip, vessel and drawing receipt still verify. Later
+revisions have no automatic attribution. When the evidence leaves the
+64-action household history, the drawing remains available.
+
 The desk also has a printmaking kit with a single drying clip and room for
 sixteen impressions. With a saved sketch at the desk or in hand, Aiko can
 choose `hang_print` to make an impression of a particular revision. The rack

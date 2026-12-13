@@ -1,7 +1,7 @@
 """Optional, source-linked inspiration; never an activity mandate or evidence of doing."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 import json
 import random
@@ -65,6 +65,25 @@ class IdleLifeContext:
     sampled: bool = False
     reason: str = "free_choice"
     omitted: int = 0
+    token_cap: int = 0
+
+    def offer_rim(self, store, now):
+        """Only for a sampled model menu that actually offers a new drawing."""
+        if not self.sampled or not self.token_cap:
+            return self, ""
+        line = ("\nOptional cup_rim: your companion sipped an offered drink in the virtual "
+                "room. For a new sketch only, include \"cup_rim\" in inspired_by to add a "
+                "circle at (256,160), radius 56. Supply your own other strokes (1-23, "
+                "235 points max). You can ignore this or do anything else.\n")
+        if estimate_tokens(self.text + line) > self.token_cap:
+            return self, ""
+        from app.core.world.sketch_inspiration import inspiration
+
+        token = inspiration(store, now)
+        if not token:
+            return self, ""
+        source = {"ref": "cup_rim", "type": "household", "id": token}
+        return replace(self, text=self.text + line, sources=(*self.sources, source)), token
 
     def render(self):
         return self.text
@@ -288,7 +307,7 @@ class IdleLifeContextProvider:
         ) if key in dict(biases))
         return IdleLifeContext(text, tuple(sources), biases, intentions, True,
                                "no_relevant_sources" if not text else "optional_inspiration",
-                               omitted)
+                               omitted, cap)
 
 
 def context_from(provider, consumer, **kwargs):

@@ -1233,6 +1233,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             receipt = self._world_store.perform_home_action(
                 plan.home_action_token, autonomous=True,
                 drawing=plan.home_action_drawing,
+                **({"sip_source": plan.sip_source} if plan.sip_source else {}),
                 admit=lambda: not self._mutation_block_reason(_utcnow()),
             )
             self._broadcast({"snapshot": self._world_store.snapshot()})

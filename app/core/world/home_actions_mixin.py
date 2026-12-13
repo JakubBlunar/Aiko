@@ -66,12 +66,13 @@ def save_receipts(conn, key, receipts, at):
 
 
 class HomeActionsMixin(SharedTableMixin):
-    def home_action_receipt(self, token):
+    def home_action_receipts(self):
         row = self._get_conn().execute("SELECT value FROM kv_meta WHERE key=?",
                                       (RECEIPTS_KEY,)).fetchone()
-        if row is None:
-            return None
-        return next((entry for entry in json.loads(row[0]) if entry["token"] == token), None)
+        return json.loads(row[0]) if row else []
+
+    def home_action_receipt(self, token):
+        return next((e for e in self.home_action_receipts() if e["token"] == token), None)
 
     def _home_rows(self, conn):
         cursor = conn.execute("SELECT * FROM world_exposed_items ORDER BY id")
@@ -149,7 +150,7 @@ class HomeActionsMixin(SharedTableMixin):
         self, token: str, *, now: datetime | None = None,
         autonomous: bool = False, admit: Callable[[], bool] | None = None,
         relocate: bool = False, drawing: dict[str, Any] | None = None,
-        for_user: bool = False, from_chat_tool: bool = False,
+        for_user: bool = False, from_chat_tool: bool = False, sip_source: str = "",
     ) -> dict[str, Any]:
         if not isinstance(token, str) or len(token) != 64:
             raise ValueError("Choose an exact token from available_home_actions")
@@ -196,6 +197,8 @@ class HomeActionsMixin(SharedTableMixin):
                 additions = []
                 if parsed_drawing is not None and action.action not in SKETCH_ACTIONS:
                     raise ValueError("This action does not accept drawing data")
+                if sip_source and (not autonomous or action.action != "new_sketch"):
+                    raise ValueError("A cup reference needs a new idle sketch")
                 details = {}
                 if action.action == "read_passage":
                     step = available_book_step(target["state"])
@@ -223,6 +226,11 @@ class HomeActionsMixin(SharedTableMixin):
                     changes = apply_sketch_action(
                         action, {item["id"]: item for item in items}, at, parsed_drawing,
                     )
+                    if sip_source:
+                        from app.core.world.sketch_inspiration import sketch_receipt
+
+                        details = sketch_receipt(receipts, sip_source, parsed_drawing,
+                                                 changes[0], at, items)
                 elif action.action in LIFECYCLE_ACTIONS:
                     changes, additions = apply_lifecycle_action(
                         action, {item["id"]: item for item in items}, at,

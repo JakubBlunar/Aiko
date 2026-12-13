@@ -80,6 +80,7 @@ class ActivityPlan:
     home_action_token: str = ""
     home_action_drawing: dict[str, Any] | None = None
     next_interest: str = ""
+    sip_source: str = ""
 
 
 @dataclass(frozen=True, slots=True)

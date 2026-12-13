@@ -529,7 +529,22 @@ in ordinary use.
 
 ## IM19. Let an ordinary action leave a creative trace
 
-**Open.** After a shared drink, Aiko might use the outline of its cup as
+**13 December, overnight replay.** **Implemented for the shared cup.** Local baytout3/qwen3.5-uncensored:9b,
+seeds 71 and 193, `scripts/cup_sketch_replay.py`, one idle planner request
+per case, context sampling set to 100%. The original seed 71 trial had no
+linked strokes and rejected two plans. Two later passes of 12 choices
+each exposed the circle only after a sip. All eight free choices after
+tea or coffee prepared a drink instead. Three of four table studies and
+all four prompted portholes saved the circle plus original strokes.
+The other study saved an unrelated drawing. All seven links and first
+strokes survived reopening. One untouched-offer plan failed validation
+in the first pass. The small free sample shows repetitive drink preparation.
+The guided choices demonstrate the capability. They cannot establish
+how often she will choose it herself. Tests separately revised a
+page, withdrew the source, verified identical rendered art on restart
+and rejected a stale plan. Other transformations remain open.
+
+**Original proposal.** After a shared drink, Aiko might use the outline of its cup as
 the first circle in a sketch. It could become a porthole. The next time
 the user opens the sketchbook, the circle really is part of the drawing.
 She can say where she got the idea without claiming that tea spilled.
