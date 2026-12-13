@@ -769,6 +769,14 @@ both replies acknowledged the move and restored visibility.
 
 ## K115. Find another home for a line she cut
 
+**13 December, second overnight replay.** In `scripts/cut_line_replay.py` at 71, the
+exercise offered a deleted line and withdrew it after a third draft
+restored it. Neither keeping it nor recording a suggestion exposed a
+cut. The suggestion-only plan failed validation. Free poem and puzzle
+choices skipped reuse, while the deliberate run saved the quoted line
+with the correct source, removal and reuse references. No new reuse
+pressure or change to past credits.
+
 **Implemented and tested in isolated writing sessions.** Aiko cuts “Even the teaspoons went quiet” from a busy café
 scene. Later, while writing a poem about the instant before an announcement,
 she might find the line finally fits. That gives her a small, real creative

@@ -147,7 +147,7 @@ def test_retitle_is_a_real_revision_but_a_noop_is_not(world):
                       location_id=item.location_id, now=now) is None
 
 
-@pytest.mark.parametrize("history", ["cut", "suggested", "retained"])
+@pytest.mark.parametrize("history", ["cut", "suggested", "retained", "restored"])
 def test_only_a_verified_cut_can_be_offered(world, history):
     from scripts.cut_line_replay import LINE, seed
     from app.core.world.idle_creations import prompt_context

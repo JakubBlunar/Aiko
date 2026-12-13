@@ -39,6 +39,13 @@ def seed(store, history):
         {"item_id": item.id, "base_revision": 1, "title": item.name,
          "form": "short_scene", "text": f"{second} {REPLACEMENT}"}, [item])
     idle_creations.save_draft(store, revision, now=MOMENT - timedelta(days=1), location_id=None)
+    if history == "restored":
+        item = store.get_item(item.id)
+        restored = idle_creations.parse_draft(
+            {"item_id": item.id, "base_revision": 2, "title": item.name,
+             "form": "short_scene", "text": f"{second} {REPLACEMENT} {LINE}"}, [item])
+        idle_creations.save_draft(store, restored, now=MOMENT - timedelta(hours=5),
+                                  location_id=None)
     return store.get_item(item.id)
 
 
@@ -57,6 +64,7 @@ def main():
         client = ReplayClient(session, model, args.seed)
         cases = (
             ("cut", POEM), ("suggested", POEM), ("retained", POEM), ("cut", OTHER),
+            ("restored", POEM),
         )
         if args.deliberate:
             cases = (("cut", POEM + ", trying a discarded line from an earlier draft "
@@ -81,6 +89,8 @@ def main():
                            if draft else None)
                 saved = (idle_creations.inspect_revision(store.get_item(receipt["item_id"]),
                          get_item=store.get_item) if receipt else {})
+                if history != "cut":
+                    assert not saved.get("reused_line")
                 print(json.dumps({"history": history, "intention": intention,
                                   "offered": bool(offered), "activity": plan.key if plan else None,
                                   "text": saved.get("text"), "credit": saved.get("reused_line")}),
