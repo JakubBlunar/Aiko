@@ -15,7 +15,9 @@ from app.core.session.context_budget_selector import ContextCandidate
 from app.llm.token_utils import estimate_tokens
 
 
-RECEIPT_VERSION = 2
+RECEIPT_VERSION = 3
+# Coarse cosine band in this shadow experiment only. No added embedding pass.
+_SEMANTIC_BAND = 0.7
 _RESET = re.compile(r"\b(?:actually|correction|i meant|instead|different (?:topic|story)|"
                     r"changing (?:the )?subject|anyway|new question|no longer|"
                     r"(?:that|which) reminds me|speaking of|by the way)\b", re.I)
@@ -34,6 +36,25 @@ def _anchors(text):
     if _INDEPENDENCE.search(text):
         words.add("independence")
     return words
+
+
+def _focus(text):
+    """Use a substantive closing question or new sentence as the lexical probe."""
+    if _BARE.fullmatch(text.strip()):
+        return set(), False
+    tail = re.split(r"(?<=[.!?])\s+", text.strip())[-1]
+    if tail != text.strip() and len(tail.split()) >= 3 and not _BARE.fullmatch(tail):
+        last = _anchors(tail)
+        if len(last) >= (3 if _REFERENCE.search(tail) else 2):
+            return last, True
+    return _anchors(text), False
+
+
+def _aged_label(concept):
+    if not timephrase.has_relative_deictic(concept.label):
+        return False
+    stamp = timephrase.parse_iso(getattr(concept, "created_at", None))
+    return stamp is not None and (timephrase.utcnow() - stamp).days >= 1
 
 
 @dataclass
@@ -63,7 +84,7 @@ def _roots(edges):
 
 
 def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, memory_terms=(), *,
-            primed=(), carry=(), similarity=None, bare=False):
+            primed=(), carry=(), similarity=None, bare=False, focused=False):
     """Keep the live flex slot/token envelope; compare marginal benefit after each pick."""
     picked = []
     reasons = {}
@@ -82,6 +103,14 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
     carry_order = {cid: -index for index, cid in enumerate(carry)}
     # Compare like with like. Legacy concepts can lack a usable label vector.
     use_vectors = similarity and all(similarity.get(cid) is not None for cid in remaining)
+    semantic_id = None
+    if use_vectors and not bare and not focused:
+        scores = sorted(((similarity[cid], cid) for cid in remaining), reverse=True)
+        if scores:
+            best, ident = scores[0]
+            if best >= _SEMANTIC_BAND or (len(scores) > 1 and best >= .6
+                                         and round(best - scores[1][0], 1) >= .2):
+                semantic_id = ident
     while remaining and len(picked) < len(chosen):
         ranked = []
         for cid, (candidate, roots, anchors, qualified) in remaining.items():
@@ -93,19 +122,24 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
             matched = scopes.get(cid) == "matched"
             qualifier = bool(anchors and qualified)
             special = cid in protected or matched or qualifier
+            # Being the best of a weak pool does not establish a useful callback.
+            # A whole-turn vector can describe the earlier subject of a pivot.
+            if not (special or anchors or cid in carry or cid == semantic_id):
+                continue
             if (not special and roots and roots <= covered and not anchors - covered_words
                     and cid not in carry):
                 continue
             reason = ("boundary" if cid in protected else "scope" if matched else
                       "qualification" if qualifier else
                       "new_detail" if anchors - covered_words else "follow_up" if cid in carry
-                      else "graph" if cid in primed else "relevance")
+                      else "graph" if cid in primed else "semantic" if not anchors
+                      else "relevance")
             # A bare continuation is the one place an unchanged previous pick can
             # win without a repeated topic word. Break close ties by stable ID.
             # Reserve room for boundaries; their membership doesn't establish the subject.
             lead = ()
             if not picked:
-                lead = (similarity[cid] if use_vectors else 0, len(anchors))
+                lead = (bool(anchors), similarity[cid] if use_vectors else 0, len(anchors))
             continuity = (bare and cid in carry, carry_order.get(cid, 0) if bare else 0)
             rank = (continuity, lead, special, len(anchors - covered_words),
                     cid in carry, cid in primed, candidate.relevance, -cid)
@@ -153,6 +187,7 @@ def _graph_seeds(sample, terms, memory_terms, ranked, by_id, evidence, affinity)
     # A side detail can have its own cluster and still take us away from the turn.
     lead = affinity(by_id[ranked[0]].payload) if ranked else None
     alternatives = [c for c in sample.seed_candidates if c.concept_id not in seeds
+                    and not _aged_label(c)
                     and missing & _anchors(c.label) and clusters(c) - reached]
     if not alternatives:
         return seeds, "no_better_linked_seed"
@@ -174,13 +209,15 @@ def _graph_seeds(sample, terms, memory_terms, ranked, by_id, evidence, affinity)
 
 def compare(host, sample, text, previous):
     view = concept_view_from(host)
-    terms = _anchors(text)
+    terms, focused = _focus(text)
     pool = list(sample.candidates)
     by_id = {c.payload.concept_id: c for c in pool}
     evidence = view.selection_evidence(set(by_id) | {c.concept_id for c in sample.seed_candidates})
     chosen = [c for c in sample.chosen if not c.pinned]
     budget = sum(c.tokens for c in chosen)
-    candidates = [c for c in pool if c.pinned or c.relevance >= sample.minimum]
+    boundaries = {c.payload.concept_id for c in chosen if c.payload.kind == "boundary"}
+    candidates = [c for c in pool if c.pinned or c.payload.concept_id in boundaries
+                  or c.relevance >= sample.minimum and not _aged_label(c.payload)]
     similarities = {}
 
     def affinity(c):
@@ -194,8 +231,9 @@ def compare(host, sample, text, previous):
     memory_terms = _anchors(sample.memory_text)
     args = (chosen, budget, terms, evidence, sample.memory_ids, sample.scope_states,
             sample.visible, memory_terms)
-    ranked, rank_why = _select(candidates, *args, similarity=similarities)
     bare = bool(_BARE.fullmatch(text.strip()))
+    options = dict(similarity=similarities, bare=bare, focused=focused)
+    ranked, rank_why = _select(candidates, *args, **options)
     if bare:
         seeds, walk_reason = sample.seeds, "continuation"
     else:
@@ -215,7 +253,8 @@ def compare(host, sample, text, previous):
                   and not (sample.contexts and previous.get("contexts")
                            and sample.contexts.isdisjoint(previous["contexts"])))
     # A specific new subject on a short turn takes precedence over a pronoun.
-    topical = {c.payload.concept_id for c in pool if terms & _anchors(c.payload.label)}
+    topical = {c.payload.concept_id for c in pool if not c.pinned
+               and c.payload.kind != "boundary" and terms & _anchors(c.payload.label)}
     if (topical.isdisjoint(previous.get("combined", ())) and
             (topical or not bare)):
         compat = False
@@ -227,7 +266,7 @@ def compare(host, sample, text, previous):
     extras = []
     for cid in sorted(extra_ids):
         concept = view.selection_extra(cid, sample.owner)
-        if concept is not None:
+        if concept is not None and not _aged_label(concept):
             extras.append(ContextCandidate("concept", sample.minimum,
                           estimate_tokens(concept.label) + 16, 3000, concept, key=f"k{cid}"))
     if extras:
@@ -247,22 +286,21 @@ def compare(host, sample, text, previous):
             revisions[cid] = view.selection_revision(by_id[cid].payload, evidence.get(cid, ()))
         return revisions[cid]
 
-    carry = [cid for cid in prior if cid in by_id
+    carry = [cid for cid in prior if cid in by_id and not _aged_label(by_id[cid].payload)
+             and (bare or cid in topical)
              and sample.scope_states.get(cid, "matched") == "matched" and revision(cid)
              and previous.get("revisions", {}).get(str(cid)) == revision(cid)]
     primed = set(neighbors) - set(sample.neighbors)
-    boundaries = {c.payload.concept_id for c in chosen if c.payload.kind == "boundary"}
     seeded_pool = [c for c in candidates if not expanded or c.order < 2000
                    or c.payload.concept_id in neighbors or c.payload.concept_id in boundaries]
     seeded_pool += [c for c in extras if c.payload.concept_id in primed]
-    seeded, seed_why = (_select(seeded_pool, *args, primed=primed, similarity=similarities)
+    seeded, seed_why = (_select(seeded_pool, *args, primed=primed, **options)
                         if expanded else (ranked, rank_why))
     combined, why = seeded, seed_why
     if carry:
         seeded_ids = {c.payload.concept_id for c in seeded_pool}
         combined, why = _select(seeded_pool + [by_id[i] for i in carry if i not in seeded_ids],
-                                *args, primed=primed, carry=carry, similarity=similarities,
-                                bare=bare)
+                                *args, primed=primed, carry=carry, **options)
     live = [c.payload.concept_id for c in chosen]
     review_ids = set(live + ranked + seeded + combined)
     prefixes = {}
@@ -276,6 +314,9 @@ def compare(host, sample, text, previous):
             prefixes[name] = count
     return {
         "version": RECEIPT_VERSION, "owner": sample.owner, "live": live,
+        "focused_tail": focused,
+        "selection_outcome": ("no_slots" if not chosen else "empty" if not combined else
+                              "boundaries_only" if set(combined) <= boundaries else "topical"),
         "visible": sorted(sample.visible),
         "ranked": ranked, "seeded": seeded, "combined": combined,
         "reasons": [rank_why, seed_why, why], "pool_size": len(pool),

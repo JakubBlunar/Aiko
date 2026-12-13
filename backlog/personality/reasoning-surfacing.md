@@ -474,6 +474,18 @@ The default T3 token budget must not grow to accommodate the new representation.
 
 ### RS3. Select a sufficient working set for the current question
 
+**13 December, version 3 stays in shadow.** All 18 fictional
+`scripts.concept_lead_replay` comparisons matched the expected lead,
+membership and spend ceiling with local Qwen embeddings. The new
+subject displaced scheduling when the gift arrived. A joke yielded to
+bedtime despite a common boundary. Five turns kept no old detail and
+one kept just its boundary. Repairing bicycles matched fixing bikes.
+A separately supported practice beat an old relative promise. A supplied
+first-level attribution principle led on bylines and yielded on
+paper colour. Only the missing cyanotype detail triggered a walk.
+Compare ordinary version 3 receipts for unnecessary silence, paraphrases,
+prefix churn, renewals and actual carry before considering any live use.
+
 **13 December, version 2 sample reviewed.** [73 comparisons](../reviews/cognition-2026-12-13.md#shadow-ranking)
 showed 52 different leads, no extra walks and no actual reuse. Keep this
 in shadow for subject changes and cases where nothing older helps.

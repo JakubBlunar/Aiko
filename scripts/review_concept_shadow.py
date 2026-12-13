@@ -28,6 +28,7 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
     skipped = Counter()
     membership = Counter()
     versions = Counter()
+    outcomes = Counter()
     walk_reasons = Counter()
     for aid, raw, uid, question, reply, stamp in rows:
         rec = json.loads(raw)
@@ -43,6 +44,8 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
                 changed.append(name)
                 membership[name] += set(old) != set(new)
         walks += rec["extra_walk"]
+        if "selection_outcome" in rec:
+            outcomes[rec["selection_outcome"]] += 1
         if "walk_reason" in rec:
             walk_reasons[rec["walk_reason"]] += 1
         seed_choices += 0 < len(rec["live_seeds"]) < rec["seed_candidates"]
@@ -65,6 +68,7 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
             "changed_order_or_membership": changes, "changed_membership": dict(membership),
             "alternate_graph_walks": walks, "walk_reasons": dict(walk_reasons),
             "receipt_versions": dict(versions),
+            "selection_outcomes": dict(outcomes),
             "turns_with_alternative_seed_choices": seed_choices,
             "compatible_followups": compatible, "followups_with_reusable_concepts": retained,
             "adjacent_turn_leading_flex_ids_vs_live": dict(prefix_comparison),

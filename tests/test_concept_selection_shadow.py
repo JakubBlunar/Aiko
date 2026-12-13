@@ -98,7 +98,7 @@ def test_three_comparisons_and_revision_guard(tmp_path):
         assert report["followups_with_reusable_concepts"] == 1
         assert report["examples"][0]["actual_reply"] == "Synthetic reply."
         assert review(db._get_conn(), version=1)["recorded_turns"] == 0
-        assert review(db._get_conn(), version=2)["receipt_versions"] == {2: 3}
+        assert review(db._get_conn(), version=3)["receipt_versions"] == {3: 3}
 
 
 def test_cluster_continuity_rechecks_member_source_messages(tmp_path):
@@ -229,3 +229,68 @@ def test_lead_can_change_without_spending_a_selected_boundarys_slot_or_tokens():
     assert order == [2, 1]
     order, _ = _select(pool, [boundary], 36, {"packing"}, {}, set(), {}, set())
     assert order == [1]
+
+
+def test_empty_slots_and_semantic_matches_require_evidence():
+    from app.core.concepts.selection_shadow import _select
+
+    music = _candidate(1, "Plays the cello", .95)
+    paints = _candidate(2, "Likes painting outdoors", .85)
+    args = ([music, paints], [music], 36, {"landscapes"}, {}, set(), {}, set())
+    assert _select(*args)[0] == []
+    assert _select(*args, similarity={1: .5, 2: .6})[0] == []
+    assert _select(*args, similarity={1: None, 2: .7})[0] == []
+    assert _select(*args, similarity={1: .3, 2: .6}) == ([2], {2: "semantic"})
+    assert _select(*args, similarity={1: .2, 2: .8}, focused=True)[0] == []
+    assert _select(*args, similarity={1: .2, 2: .8}, bare=True)[0] == []
+
+
+def test_pivot_drops_the_old_subject_even_with_a_shared_boundary(tmp_path):
+    db = ChatDatabase(tmp_path / "turns.db")
+    with closing(db._get_conn()):
+        store = ConceptStore(db)
+        host = SimpleNamespace(_chat_db=db, _concept_store=store, _user_id="mira",
+                               session_key="s", _suppress_generalized_children=lambda rows: rows)
+        guard = _candidate(1, "Ask before sharing drawings", .99)
+        guard.payload.kind = "boundary"
+        paper = _candidate(2, "Makes origami boats", .95)
+        ink = _candidate(3, "Uses ink for landscape drawings", .85)
+        pool = [guard, paper, ink]
+        for c in pool:
+            store.add(c.payload)
+        sample = _pool(pool, pool)
+        previous = {"combined": [2, 1], "revisions": {}, "live": [2, 1]}
+        result = compare(host, sample, "The origami boats are done. "
+                         "Look at this landscape in ink and my new drawings!", previous)
+        assert result["focused_tail"] and not result["follow_up"]
+        assert result["combined"] == [3, 1]
+        assert result["live"] == [1, 2, 3]
+        assert result["selection_outcome"] == "topical"
+        neither = compare(host, sample, "New question. How do clarinets work?", result)
+        assert neither["combined"] == [1]
+        assert neither["selection_outcome"] == "boundaries_only"
+
+
+def test_old_relative_label_yields_to_recurring_choice_and_empty_receipt_is_counted(tmp_path):
+    from datetime import timedelta
+
+    from app.core.infra import timephrase
+
+    db = ChatDatabase(tmp_path / "relative.db")
+    with closing(db._get_conn()):
+        store = ConceptStore(db)
+        host = SimpleNamespace(_chat_db=db, _concept_store=store, session_key="s")
+        old = _candidate(1, "Practice cello tonight", .98)
+        old.payload.created_at = (timephrase.utcnow() - timedelta(days=3)).isoformat()
+        usual = _candidate(2, "Practice cello on Fridays", .8)
+        for c in (old, usual):
+            store.add(c.payload)
+        sample = _pool([old, usual], [old, usual])
+        assert compare(host, sample, "Practice cello tonight?", None)["combined"] == [2]
+        text = "What makes glass transparent?"
+        uid = db.add_message("s", "user", text)
+        aid = db.add_message("s", "assistant", "Which material?")
+        record_completed(host, SimpleNamespace(concept_shadow=sample), uid, aid, text)
+        report = review(db._get_conn(), version=3)
+        assert report["selection_outcomes"] == {"empty": 1}
+        assert report["alternate_graph_walks"] == 0

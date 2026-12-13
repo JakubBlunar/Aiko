@@ -19,7 +19,7 @@ no worker, model call or embedding request of its own.
 
 Run `python -m scripts.review_concept_shadow --limit 100 --examples 5` from
 the checkout. The report opens the chat database read-only. Add `--session`
-to focus on a chat, `--version 2` for the revised ranking and graph gate, or
+to focus on a chat, `--version 3` for current comparisons (2 for the prior sample), or
 `--examples 0` for counts alone. The report counts receipts by version and
 groups graph decisions by reason. SQLite keeps the
 latest 512 receipts keyed to the actual user and assistant messages.
@@ -53,6 +53,22 @@ Read each sequence of flexible concept IDs from left to right:
    evidence sets receive no continuity boost. An explicit correction or topic
    switch clears the boost. A bare continuation can preserve the previous
    order. A turn that supplies its own subject ranks its lead on that turn.
+
+Version 3 can leave the entire optional set empty. A substantive closing
+sentence supplies the focus words. A short trailing fragment or bare
+continuation keeps the earlier subject available. With a new subject,
+the whole-turn vector alone cannot resurrect the earlier sentence, and
+a shared boundary cannot authorize unrelated carry. The shadow keeps
+selected boundaries even when they are the only remaining entries.
+
+Outside those pivots a paraphrase without common words can qualify
+when all vectors are available. The strongest cosine band must reach
+0.7, or reach 0.6 with a margin of at least two tenths. These exploratory
+thresholds use cosine rounded to tenths. The experiment also sets aside
+optional labels with relative wording at least 24 hours after creation.
+That age screen can miss renewals. It changes no stored claim.
+`selection_outcomes` distinguishes a topical set, boundaries alone,
+an empty selection and no available slots.
 
 Use the actual reply, saved concept labels and winner reasons to judge whether
 a different selection supplied a missing premise, repeated one, or pulled
