@@ -66,8 +66,8 @@ embedding-time measurement. Their remaining work is listed below.
 
 The [13 December review of 25 cognition pilots](../reviews/reasoning-contrasts-2026-12-13.md)
 compares fresh wording, earlier sessions and immediately available evidence.
-Start with speaker attribution (L86), practical limits (L91) and alternative
-explanations (L85). The review includes passing controls for each.
+After L86, L91, L85, L74 and L78, a [second review of the remaining 20](../reviews/overnight-reasoning-2026-12-13.md)
+tests new examples, including a blind reading for L83.
 
 The [18 November review](../reviews/grounded-cognition-review-2026-11-18.md) traces
 original turns through stored memories, topic digests, live concept support and

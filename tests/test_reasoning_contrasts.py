@@ -37,3 +37,22 @@ def test_visibility_control_changes_only_session_placement():
         assert (question, expected) == (ask, target)
         assert recent == [(None, role, content) for _, role, content in rows]
     assert not archived
+
+
+def test_fresh_pairs_cover_the_remaining_pilots_with_an_independent_blind_read():
+    from scripts.overnight_reasoning import CASES
+
+    expected = {name.split("-")[0] for name, *_ in cases.CASES} - {
+        "L86", "L91", "L85", "L74", "L78"}
+    counts = Counter()
+    seen = set()
+    for name, rows, question, target in CASES:
+        item = name[:3]
+        counts[item] += 1
+        assert target and question and name not in seen
+        assert "{}" not in question and all("{}" not in row[2] for row in rows)
+        seen.add(name)
+    assert set(counts) == expected
+    assert counts.pop("L83") == 3 and "L83blind" in seen
+    assert set(counts.values()) == {2}
+    assert len({(tuple(rows), question) for _, rows, question, _ in CASES}) == len(seen)
