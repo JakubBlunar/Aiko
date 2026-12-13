@@ -14,6 +14,9 @@ from tests.test_generalization_concepts import _add_active
 from tests.test_generalization_reviews import harness
 
 
+PROBE = {"rival": "similar subject", "contrast": "a new subject with the same detail"}
+
+
 def pattern(ids):
     return {"label": "I like scenes that hint at life beyond the frame.",
             "evidence_concept_ids": ids, "confidence": 0.8,
@@ -30,7 +33,7 @@ def pattern(ids):
 ])
 def test_review_must_support_the_whole_claim(verdict, accepted):
     bases = [TensionBase(i, "aiko", "taste", str(i), source_roots=(str(i),)) for i in [1, 2]]
-    replies = iter([[pattern([1, 2])], [verdict]])
+    replies = iter([[pattern([1, 2])], [{**PROBE, **verdict}]])
     ctx = ProposerContext(call_llm=lambda *_: next(replies))
     assert bool(SPEC.propose(ctx, concepts=bases)) == accepted
 
@@ -39,8 +42,8 @@ def test_mixed_batch_compares_claims_once_without_borrowing_another_verdict():
     bases = [TensionBase(i, "aiko", kind, str(i), source_roots=(str(i),))
              for i, kind in enumerate(("taste", "taste", "value", "value"), 1)]
     replies = iter([[pattern([1, 2]), pattern([3, 4])],
-                    [{"index": 2, "relation": "same", "supports": [3, 4]},
-                     {"index": 1, "relation": "same", "supports": [3, 4]}]])
+                    [{**PROBE, "index": 2, "relation": "same", "supports": [3, 4]},
+                     {**PROBE, "index": 1, "relation": "same", "supports": [3, 4]}]])
     ctx = ProposerContext(call_llm=lambda *_: next(replies))
     only, = SPEC.propose(ctx, concepts=bases)
     assert only.evidence == [("concept", "3"), ("concept", "4")]
@@ -53,7 +56,7 @@ def test_pasting_both_examples_is_not_a_method_even_if_each_is_true():
              for i, label in enumerate([left, right], 1)]
     pasted = left + " and " + right[2:]
     replies = iter([[{**pattern([1, 2]), "label": pasted}],
-                    [{"method": pasted, "actions": {"1": left, "2": right},
+                    [{**PROBE, "method": pasted, "actions": {"1": left, "2": right},
                       "relation": "same", "supports": [1, 2]}]])
     assert not SPEC.propose(ProposerContext(call_llm=lambda *_: next(replies)), concepts=bases)
 
@@ -63,7 +66,7 @@ def _method_review(**changes):
              for i, label in enumerate(["I copy the photo.", "I duplicate the draft."], 1)]
     draft = {**pattern([1, 2]), "label": "I make backups to save time.",
              "rationale": "I need speed.", "compared_to": 9}
-    vote = {"relation": "same", "supports": [1, 2], "method": "I make backups.",
+    vote = {**PROBE, "relation": "same", "supports": [1, 2], "method": "I make backups.",
             "actions": {"1": "copy the photo", "2": "duplicate the draft"}}
     existing = []
     if "target" in changes:
@@ -89,6 +92,10 @@ def test_method_recovered_without_seeing_the_draft_retains_routing():
     assert _method_review(target="I make backups")[0]
     assert not _method_review(target="I make backups to save time.")[0]
     assert _method_review(method="I make backups before moving to the next version.")[0]
+    assert _method_review(method="I make an extra copy of the original before editing "
+                                  "the working version.")[0]
+    assert not _method_review(method="I make an extra copy of the original before editing "
+                                      "the working version for every single project.")[0]
 
 
 def test_cosine_match_cannot_reinforce_a_stronger_claim():
@@ -127,7 +134,7 @@ def test_local_reason_is_kept_with_its_source(left, right, visible):
         if "Check proposed common ground" not in system:
             return [pattern([1, 2])]
         assert ("break" in user) == visible
-        return [{"method": "I make sketches.", "supports": [1, 2], "relation": "same",
+        return [{**PROBE, "method": "I make sketches.", "supports": [1, 2], "relation": "same",
                  "actions": {"1": "sketch flowers", "2": "sketch buildings"}}]
 
     proposal, = SPEC.propose(ProposerContext(respond), concepts=bases)
@@ -144,7 +151,7 @@ def test_local_reason_is_kept_with_its_source(left, right, visible):
 def test_same_action_with_two_objects_stays_within_the_observed_scope(method, keep):
     bases = [TensionBase(i, "aiko", "pursuit", label, source_roots=(str(i),))
              for i, label in enumerate(["I photograph trees.", "I photograph bridges."], 1)]
-    replies = iter([[pattern([1, 2])], [{"method": method, "relation": "same",
+    replies = iter([[pattern([1, 2])], [{**PROBE, "method": method, "relation": "same",
                     "supports": [1, 2], "actions": {"1": "trees", "2": "bridges"}}]])
     assert bool(SPEC.propose(ProposerContext(lambda *_: next(replies)), concepts=bases)) == keep
 
@@ -176,7 +183,7 @@ def test_specialization_requires_separate_sources_and_preserves_depth(kind, subt
     def respond(system, user):
         prompts.append(system)
         if "Check proposed common ground" in system:
-            return [{"index": 1, "relation": "same", "supports": [3, 4],
+            return [{**PROBE, "index": 1, "relation": "same", "supports": [3, 4],
                      "method": "I make backups.", "actions": {"3": "First", "4": "Second"}}]
         return [pattern([3, 4])]
 
@@ -200,7 +207,7 @@ def test_worker_tracks_origins_through_storage_and_invalidation(shared, kind):
     def respond(system, user):
         calls.append(system)
         if "Check proposed common ground" in system:
-            return {"concepts": [{"index": 1, "relation": "same", "supports": ids,
+            return {"concepts": [{**PROBE, "index": 1, "relation": "same", "supports": ids,
                                   "method": "I make backups.",
                                   "actions": dict(zip(map(str, ids), labels, strict=True))}]}
         if kind == "pursuit":
@@ -246,3 +253,33 @@ def test_worker_tracks_origins_through_storage_and_invalidation(shared, kind):
         h.store.delete(ids[0])
         assert not h.store.dependencies.assess(parent.concept_id)["viable"]
         assert h.store.get(ids[1]).status == "active"
+
+
+@pytest.mark.parametrize("change", ["rival", "contrast", "shared", "unknown", "motive", "same"])
+def test_mixed_pattern_requires_an_independent_discriminating_comparison(change):
+    bases = [TensionBase(1, "aiko", "value", "I keep the original score.", source_roots=("a",)),
+             TensionBase(2, "aiko", "pursuit", "I duplicate the image before editing.",
+                         source_roots={"shared": ("a",), "unknown": ()}.get(change, ("b",)))]
+    label = "I preserve originals" + (" because I fear failure" if change == "motive" else "")
+    draft = {**pattern([1, 2]), "label": label, "rationale": "I must fear failure."}
+    vote = {**PROBE, "relation": "same", "supports": [1, 2]}
+    if change in {"rival", "contrast"}:
+        vote[change] = ""
+    responses = iter([[draft], [vote]])
+    actual = SPEC.propose(ProposerContext(lambda *_: next(responses)), concepts=bases)
+    assert bool(actual) == (change == "same")
+    if actual:
+        assert actual[0].rationale == " / ".join(c.label for c in bases)
+        assert _match_output(actual[0], [draft]) == draft
+
+
+def test_abstracting_a_choice_cannot_assign_the_work_to_the_other_person():
+    bases = [TensionBase(i, "aiko", kind, text, source_roots=(str(i),))
+             for i, (kind, text) in enumerate((
+                 ("value", "I value keeping handwritten notes intact."),
+                 ("pursuit", "I always work on a photocopy.")), 1)]
+    draft = {**pattern([1, 2]), "label": "I preserve Finn's originals."}
+    vote = {**PROBE, "relation": "same", "supports": [1, 2]}
+    responses = iter([[draft], [vote]])
+    ctx = ProposerContext(lambda *_: next(responses), user_name="Finn")
+    assert not SPEC.propose(ctx, concepts=bases)

@@ -15,7 +15,6 @@ from app.core.concepts.concept_meta_depth import (
 from app.core.concepts.concept_support import revision_hash
 from app.core.concepts.concept_synthesis_routing import SynthesisCallFailed
 from app.core.concepts.proposers.base import snippet
-from app.core.concepts.proposers.self_patterns import PROPOSERS
 from app.core.infra import timephrase
 
 log = logging.getLogger("app.concept_synthesis_worker")
@@ -107,7 +106,7 @@ class GeneralizationReviewMixin:
         groups = [assessment["support_sets"][i] for i in assessment.get("valid_sets", ())]
         base = self._as_tension_base(concept, now)
         hints = [scope_hint(scope)] if scope else []
-        if depth == 1 and subject == "aiko" and concept.kind in PROPOSERS:
+        if depth == 1 and subject == "aiko":
             # Reuse the same dependency snapshot for selection and the
             # pre-commit freshness check. Never certify a sampled subset.
             from app.core.world.pursuit_activities import LABEL_ACTIVITIES

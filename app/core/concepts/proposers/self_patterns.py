@@ -53,7 +53,7 @@ def pattern_for(children):
 
 def pattern_instructions(concepts):
     prompts = [p.instruction(concepts) for p in PROPOSERS.values()]
-    if not any(prompts):
+    if not any(prompts) and len({c.kind for c in concepts}) < 2:
         return ""
     return (
         "\nConsider these comparisons only where the evidence supports them. Each needs "
@@ -65,7 +65,7 @@ def pattern_instructions(concepts):
         "identify each supporting detail and give a near miss that would separate your "
         "reading from an obvious alternative. That hypothetical is a test, never evidence. "
         "If the reasons are missing, conflicting or attributable to one occasion, omit "
-        "the pattern. Mixed-kind abstractions remain possible.\n"
+        "the pattern. Mixed kinds need the same shared criterion.\n"
         + "\n".join(filter(None, prompts))
     )
 
@@ -180,7 +180,7 @@ def _apply_method(proposal, vote, observations, offered):
     if not isinstance(method, str) or not method.strip().startswith("I "):
         return False
     method = method.strip()
-    if (len(method) > 160 or not 3 <= len(method.split()) <= 12 or "\n" in method
+    if (len(method) > 160 or not 3 <= len(method.split()) <= 16 or "\n" in method
             or not _shared_operation(method, observations)):
         return False
     # Even a blind reviewer can volunteer an explanation. Require its words
@@ -225,6 +225,38 @@ def _copied_examples(label, bases):
     return any(b <= c or d <= a for (a, b), (c, d) in combinations(spans, 2))
 
 
+_CONTRAST = """
+For each verdict also give "rival" (another plausible interpretation in a few words)
+and "contrast" (a new situation where the rival and your reading would lead to
+different choices). These are hypothetical tests only. Never count them as evidence.
+Look for a counterexample among the observations. An exception must stay scoped,
+an imposed action supplies no preference. A mixture of kinds must pass the same
+test as any other pair. Doing something and liking its result are different claims.
+If no useful distinction survives, return relation "different"."""
+
+
+def _distinguishes(vote):
+    fields = [vote.get(k) for k in ("rival", "contrast")]
+    return (all(isinstance(x, str) and len(x.split()) >= 2 for x in fields)
+            and len({x.strip().casefold() for x in fields}) == 2)
+
+
+def _keep_criterion(proposal, label, observations):
+    # The proposal's rationale is not reviewed. Keep tests and invented reasons
+    # out of storage, just as for blind method reconstruction.
+    motive = re.search(
+        r"\b(?:because|so (?:that|I)|in order to|motivated by|driven by)\s+(.+)",
+        label.rstrip("."), re.I,
+    )
+    if motive and not all(_supports_purpose(s, motive[1].casefold())
+                          for s in observations.values()):
+        return False
+    proposal.draft_wording = proposal.label, proposal.rationale
+    proposal.label = label
+    proposal.rationale = " / ".join(observations.values())
+    return True
+
+
 def review_patterns(ctx, proposals, offered, existing):
     """One bounded comparison for the batch, without the proposing rationale."""
     known = {row.id: row.label for row in existing}
@@ -233,12 +265,15 @@ def review_patterns(ctx, proposals, offered, existing):
     accepted = set()
     for i, proposal in enumerate(proposals, 1):
         bases = [offered[int(cid)] for _, cid in proposal.evidence]
-        if not pattern_for(bases):
+        specialized = pattern_for(bases)
+        mixed = len({c.kind for c in bases}) > 1
+        if not specialized and not mixed:
             accepted.add(i)
-        elif len(checks) < 4 and proposal.rationale and independent_pair(bases):
+        elif (len(checks) < 4 and proposal.rationale and independent_pair(bases)
+              and all(c.source_roots for c in bases)):
             label = known.get(proposal.reinforces_id) or proposal.label
-            method = bases[0].kind == PURSUIT.premise
-            if method and any(_IMPOSED.search(row.label) for row in bases):
+            method = specialized == PURSUIT
+            if (method or mixed) and any(_IMPOSED.search(row.label) for row in bases):
                 continue
             checks[i] = {"observations": {row.id: row.label for row in bases}}
             if method:
@@ -251,6 +286,8 @@ def review_patterns(ctx, proposals, offered, existing):
         system = _CHECK if len(methods) < len(checks) else ""
         if methods:
             system += "\n" + _METHOD_CHECK
+        system += (_CONTRAST + f"\nThe observations are {ctx.assistant_name}'s own. "
+                   "Each I is the assistant. The person chatting with her is separate.")
         rows = ctx.call_llm(system, json.dumps(checks, ensure_ascii=False))
         for i, check in checks.items():
             # A lone verdict sometimes omits its ordinal. Only the exact
@@ -267,11 +304,21 @@ def review_patterns(ctx, proposals, offered, existing):
             if (not isinstance(support, list)
                     or {str(cid) for cid in support} != set(map(str, observations))):
                 continue
+            if not _distinguishes(votes[0]):
+                continue
             proposal = proposals[i - 1]
             if i in methods and not _apply_method(proposal, votes[0], observations, offered):
                 continue
             label = known.get(proposal.reinforces_id) or proposal.label
+            name = re.compile(r"(?<!\w)" + re.escape(ctx.user_name) + r"(?!\w)", re.I)
+            if (not label.strip().startswith("I ") or (
+                ctx.user_name and name.search(label)
+                and not all(name.search(s) for s in observations.values())
+            )):
+                continue
             if i in methods and not same_method(label, proposal.label):
+                continue
+            if i not in methods and not _keep_criterion(proposal, label, observations):
                 continue
             if not _copied_examples(label, [offered[cid] for cid in observations]):
                 accepted.add(i)

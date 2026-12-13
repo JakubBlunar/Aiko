@@ -3303,6 +3303,16 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**13 December, competing explanations.** Local `scripts.pattern_comparison_replay`
+at 71 and 193 generated eight first-level patterns from eight eligible
+pairs (visible traces of making, control of credit, trial first, preserve
+the original). All eight controls stayed empty, including an imposed step,
+two different attractions, a spurious link and a retelling. The first
+trial assigned originals to the companion without evidence. The revised
+labels kept ownership open. A sound 14-word method hit the original word
+limit, now 16 under the same character limit. These were fictional
+child statements with controlled provenance. Transfer is a separate test.
+
 **13 December, execution evidence.** `scripts.choice_observation_replay`
 at 71 and 79 exercised the virtual executor and reopened the notes.
 Controlled independent drawing and writing verified in both runs.

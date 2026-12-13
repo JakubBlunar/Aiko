@@ -1194,10 +1194,11 @@ older rows. It does not certify that an older row passed the new review.
 
 These are specializations of `generalization`. They retain its evidence
 edges, depth, lifecycle, promotion gates and existing conversational routes.
-Mixed children and higher levels use ordinary generalization. A shared
-subject alone cannot establish one of these patterns.
+Mixed first-level children use the same comparison without a new subtype.
+Higher levels keep ordinary generalization. A shared subject alone cannot
+establish one of these patterns.
 
-For a specialized proposal or reinforcement the review requires a pair
+For a specialized or mixed proposal or reinforcement the review requires a pair
 of children with disjoint recorded source roots. The bounded check follows
 viable support sets, skips reflection as a vote and treats missing lineage
 or an oversized set as unknown. Disjoint sources can still describe one
@@ -1206,10 +1207,18 @@ children is skipped. For tastes and values the separate comparison sees
 the proposed claim and child labels without the proposing rationale. It
 must support the whole claim for every listed child.
 
+The reviewer supplies a competing interpretation and a hypothetical
+choice separating the two readings. Missing, identical or empty comparisons
+cannot certify the proposal. Each cited child needs known roots. The writer
+keeps the original child statements as rationale and leaves these hypothetical
+tests out of evidence. A label must stay in the first person. Introducing the
+conversation partner by name or an explicit motivation requires matching
+support in each child. These checks cover recognizable wording only.
+
 For pursuits the reviewer sees the observations for that group without
 the proposed label. The comparison can set aside a trailing explanation
 given for only one action, including a purpose denied in another example.
-The reviewer reconstructs one short technique independently and must quote an
+The reviewer reconstructs one technique (up to 16 words and 160 characters) independently and must quote an
 action from every cited child. The reviewed method becomes the label.
 The child statements supply the rationale, preserving any distinct reasons
 at their original scope. Two objects joined by “and” can share one
