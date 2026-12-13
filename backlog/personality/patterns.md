@@ -822,6 +822,8 @@ original messages still in the same chat.
 
 ## K117. Let what matters to Aiko shape how a moment feels
 
+**13 December, overnight replay.** **Keep offline.** Compared concepts alone with the split-packet change arm in `scripts/feeling_replay.py` (local baytout3/qwen3.5-uncensored:9b, seed 83, narrow, invite_private/public/goodbye and all five lyrics cases). Eight paired turns, 16 generated replies and eight extra appraisals. Reviewed shuffled replies before reading the key. Three of four changed wishes got an admissible hint. The invited lobby handoff cited a general tendency and was rejected. The neutral lyrics handoff got a spurious hint even though its own text said there was no change. All three goodbye appraisals failed source validation, so none reached replies. Neither arm handled the private lyrics limit reliably. The hint helped notice publicity in the private lobby case. Both arms invented program plans at both lyrics departures. Quotation checks alone do not ensure relevance or natural behavior.
+
 **Narrower replay completed. Keep the worker offline.** In the new cookbook
 cases the private reading recognized a crossed boundary at both seeds. It
 reversed the meaning of the held-out letter writer's wish at both seeds and

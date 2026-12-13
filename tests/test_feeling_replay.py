@@ -59,6 +59,18 @@ def test_change_requires_both_speakers_and_the_current_event(tmp_path):
                 change_hint(json.dumps({**note, **overrides}), rows)
 
 
+def test_lyrics_contrasts_hold_the_handoff_and_departure_constant():
+    from scripts.feeling_change_cases import NIGHT
+
+    private, ready, neutral, bye, other_bye = NIGHT
+    assert private.latest == ready.latest
+    assert private.history[0] == ready.history[0]
+    assert private.history[-1] != ready.history[-1]
+    assert private.history == neutral.history == bye.history
+    assert ready.history == other_bye.history
+    assert bye.latest == other_bye.latest
+
+
 def test_split_packet_keeps_the_entire_latest_message_in_its_own_field():
     history = ["Aiko: Keep the sketch private.", "Robin: I shared it.\nI meant my own sketch."]
     packet = json.loads(split_packet(history, "I enjoy gallery shows."))

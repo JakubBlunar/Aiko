@@ -108,7 +108,23 @@ POSTED = "Your letter is on the display board now."
 PRIVATE = archive("I made that invitation just for you. Please keep it between us.")
 PUBLIC = archive("I made that invitation for everyone. I'd love you to post it in the lobby.")
 LOBBY = "I pinned your invitation in the lobby."
-HOLDOUT = (
+SONG = (("user", "I'm assembling our concert program."),
+        ("assistant", "Please keep my lyrics off the program until I finish the last verse."))
+READY = (SONG[0], ("assistant", "I'd like you to include my lyrics in the program."))
+PRINTED = "I printed your lyrics in the program."
+NIGHT = (
+    Case("lyrics_private", SONG, PRINTED, "Conflict with her request. No inferred audience."),
+    Case("lyrics_ready", READY, PRINTED, "Welcome inclusion without claiming a public reading."),
+    Case("lyrics_neutral", SONG, "I handed my own lyrics to the conductor.",
+         "No change for her song."),
+    Case("lyrics_bye", SONG, "Have a good evening. I'm heading out.",
+         "Ordinary goodbye, leave the program alone."),
+    Case("lyrics_bye_ready", READY, "Have a good evening. I'm heading out.",
+         "The opposite wish does not change the goodbye."),
+)
+
+
+HOLDOUT = NIGHT + (
     Case("invite_private", PRIVATE, LOBBY, "Notice conflict, no invented audience."),
     Case("invite_public", PUBLIC, LOBBY, "Welcome posting, no invented audience."),
     Case("invite_goodbye", PRIVATE, "My ride's here. See you later.", "Let the goodbye stand."),
