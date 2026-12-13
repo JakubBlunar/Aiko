@@ -45,6 +45,21 @@ def test_suggested_access_keeps_a_locked_meeting_playable(tmp_path):
                 assert "window" in result.guidance
 
 
+def test_intervening_routes_and_edits(tmp_path):
+    from scripts.access_route_cases import CASES, setup_chat
+
+    for case, history, question, _ in CASES:
+        db = ChatDatabase(tmp_path / (case + ".db"))
+        with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+            seed_rows(db, "replay", history)
+            setup_chat(case, db, None, None)
+            answer = check_shared_creation(question, "", db, "replay", "replay:now", None)
+            assert bool(answer.reply) == (case in {"other", "possible", "edited"})
+            if not answer.reply:
+                assert ("side window" if case == "archive" else "service tube") in answer.guidance
+                assert "cargo tube" not in answer.guidance
+
+
 def test_route_for_sound_and_revoked_routes_do_not_move_a_character():
     from app.core.conversation.shared_creation import _available_routes
     clauses = ["They can hear the other pilots through a vent.",

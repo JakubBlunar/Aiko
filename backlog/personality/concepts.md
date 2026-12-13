@@ -2226,6 +2226,8 @@ you choose if you knew how the day would turn out?” Score the answers separate
 
 ## L75. Make something new out of two different perspectives
 
+**13 December, overnight replay.** Seven ACCESS cases in `scripts/access_route_cases.py` (local baytout3/qwen3.5-uncensored:9b, seed 83). The baseline missed every separate entrance and the reversed brief. Final replay used the service tube in both author orders and when the cargo tube was blocked. The archive used a side window. A proposal, a source edited into a proposal and another title all left access open. Four generated scenes (one request each) and three checked questions (zero). An intermediate version cast the writers as pilots, corrected by foregrounding the named cast. Broader story constraints still need review.
+
 **Pilot.** An invitation to continue a named story can recover the user's
 creative wishes and Aiko's earlier interests in that project. Everyday use
 remains to be evaluated.

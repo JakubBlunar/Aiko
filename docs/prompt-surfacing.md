@@ -259,6 +259,11 @@ with the accepted words and adds a witness's reaction. A discarded pitch
 is available on request. An unresolved choice gets a question. There is
 no independent version store.
 
+For an indoor meeting in a closed setting, a separately stated route in
+the same named work can supply a way in. Either writer can establish it.
+A proposal leaves access open. Closing one named passage can leave a
+different one available.
+
 [Improvisation](../app/core/conversation/improv.py) uses the current reply
 slot for an explicit invitation with both roles assigned. Aiko can answer
 one line in character and follow a marked turn within three user messages.

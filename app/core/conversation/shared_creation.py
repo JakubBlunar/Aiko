@@ -31,7 +31,8 @@ _ACCESS = re.compile(r"\b(?:they|both|the [\w-]+s) (?:can |will |could both )?"
                      r"(?:enter|(?:get|climb|slip|crawl|walk|come|squeeze|drop) (?:in|through)|"
                      r"(?:use|take) .{1,40} to (?:enter|get in))\b", re.I)
 _CONDITIONAL_ACCESS = re.compile(r"\b(?:if|unless|maybe|perhaps|used to|once|no longer|"
-                                 r"blocked|welded|impassable|but)\b|\?", re.I)
+                                 r"blocked|welded|impassable|but|could|might|would|suggest|"
+                                 r"propose|imagine|want|hope|what if)\b|\?", re.I)
 _ROUTE_CLOSED = re.compile(r"\b(?:blocked|welded shut|sealed off|impassable|collapsed)\b", re.I)
 
 
@@ -39,11 +40,20 @@ def _available_routes(rows):
     routes = []
     for row in sorted(rows, key=lambda r: (r["created_at"], r["message_id"])):
         for clause in re.split(r"(?<=[.!?])\s+", row["content"]):
+            if re.search(r"\b(?:might|maybe|suppose|what if|could|would)\b|\?", clause, re.I):
+                continue
             if _ROUTE_CLOSED.search(clause):
                 if re.match(r"it\b", clause, re.I):
                     routes = routes[:-1]
                 else:
-                    routes = [r for r in routes if not terms(r) & terms(clause)]
+                    # Two routes can share a noun or the title of the work.
+                    # Compare the named passage rather than all story words.
+                    closed = re.split(_ROUTE_CLOSED, clause)[0]
+                    closed = re.sub(r"\s+(?:is|was|has|has been)(?: now)?\s*$", "", closed,
+                                    flags=re.I)
+                    label = re.split(r"\b(?:the|our|a|an) ", closed, flags=re.I)[-1].strip()
+                    routes = [r for r in routes
+                              if not re.search(rf"\b{re.escape(label)}\b", r, re.I)]
             elif _ACCESS.search(clause) and not _CONDITIONAL_ACCESS.search(clause):
                 routes.append(clause)
     return routes
@@ -66,6 +76,7 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
         return PracticalAnswer()
     rows = remarks(db, owner, key, current_id)
     wishes = {}
+    access = []
     previous_rows = {}
     for row in rows:
         prior = previous_rows.get(row["session_id"])
@@ -74,6 +85,10 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
         other_name = _TITLE.search(content)
         if name and other_name and not (subject & terms(other_name[1])):
             continue
+        if (name and other_name and terms(name[1]) == terms(other_name[1])
+                and (_ACCESS.search(content) or _ROUTE_CLOSED.search(content))
+                and not _WISH.search(content) and "?" not in content):
+            access.append(row)
         if not (_WISH.search(content) or _REVISION.search(content)) or _ASK.search(content):
             continue
         named = subject & terms(content)
@@ -135,10 +150,12 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
             reply = ("One of our ideas keeps everyone outside, and the other needs the meeting "
                      "to happen inside. Which would you like to keep for this scene?")
             return PracticalAnswer(guidance, reply)
-        latest = max(selected, key=lambda r: (r["created_at"], r["message_id"]))
+        latest = max((r for r in selected if _INSIDE.search(r["content"])),
+                     key=lambda r: (r["created_at"], r["message_id"]), default=None)
         if (inside and any(_KEEP_CLOSED.search(r["content"]) for r in selected)
                 and _EMPTY_INSIDE.search(latest["content"])):
-            routes = _available_routes(selected)
+            first = min(r["message_id"] for r in selected)
+            routes = _available_routes(selected + [r for r in access if r["message_id"] > first])
             if not routes:
                 return PracticalAnswer(guidance, "How would you like them to get inside "
                                        "while the entrance stays closed?")
@@ -146,11 +163,16 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
                              r"(?:meet|gather)\b", latest["content"], re.I)
             actors = cast[1] if cast else "the characters from the brief"
             return PracticalAnswer(
-                "The route already exists in this fiction. Use these earlier story wishes:\n"
+                f"The route already exists in this fiction. The only cast is {actors}. "
+                "Tell their story from outside. Both writers are offstage. "
+                "Keep these established conditions:\n"
                 + evidence(selected)
-                + f"\nThe cast is {actors}. The authors are outside the fiction. "
+                + "\n"
                 f"The established way in is: {routes[-1]} "
-                f"Write two sentences of third-person fiction beginning with {actors!r}. "
+                "Begin inside the action, with the characters already passing through "
+                "that route. Skip planning, explanation and commentary on the brief. "
+                f"Begin with these words: {actors.capitalize()}. "
+                "Write just two sentences in the third person. "
                 "Show their arrival by that route, then a small exchange between them. "
                 "End with what one of them does. Give only the story.")
         if (wishes.get("assistant") and any(_KEEP_CLOSED.search(r["content"]) for r in selected)
