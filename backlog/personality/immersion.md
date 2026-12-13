@@ -552,6 +552,23 @@ in ordinary use.
 
 ## IM19. Let an ordinary action leave a creative trace
 
+**13 December, drawing reliability.** In `scripts/sketch_format_replay.py`,
+local baytout3/qwen3.5-uncensored:9b, seeds 71, 193, 347 and 509, each
+pair changed only the drawing format guidance. The prior wording yielded
+22 valid plans out of 28. With separate writing and drawing instructions
+and width and height next to the output format, 27 executed. All four
+harbour trials saved drawings and all four hill edits saved two strokes.
+One new drawing used x=600 and was rejected. An earlier wording still
+mixed poems with drawings twice. Optional intentions to stretch and
+write did not lead to either activity in the final eight checks. The
+instructions can affect what gets chosen, so this is not a measured
+success rate for a fixed choice. In the sip, idle and again controls of
+`idle_recency_replay` with these seeds, four of eight recent drinks led
+to another preparation versus six of eight with the older history line.
+All four deliberate repeats made juice. Review the normal activity mix
+under [L57](concepts.md#l57-ground-aikos-changing-interests-in-her-own-choices).
+Check `recent_steps` in the planner trace for exposure, not causation.
+
 **13 December, second overnight replay.** **Sketch input.** In the seed 193 repeat of
 `scripts/idle_recency_replay.py` all nine revised plans executed. Three
 sketches used the writing slot and another duplicated the same strokes

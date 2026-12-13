@@ -1,7 +1,7 @@
 from contextlib import closing
 from datetime import timedelta
 import json
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -56,10 +56,16 @@ def test_model_and_weighted_draw_share_completed_steps_after_reopen(tmp_path, ca
         worker, snap = composer(db, world, client, "test", 71)
         keys = worker._recent_keys()
         assert keys == expected
-        plan = worker._compose_plan_llm("Mira", snap.locations, snap.items)
+        with patch("app.core.world.idle_activity_composition_mixin.emit") as emit:
+            plan = worker._compose_plan_llm("Mira", snap.locations, snap.items)
+        options = next(c.args[1] for c in emit.call_args_list if c.args[0] == "model_options")
+        assert options["recent_steps"] == [
+            {"key": key, "via": "chat" if case == "sip" else "idle"} for key in expected
+        ]
         assert plan.key == "home_prepare_drink"
         prompt = client.chat_json.call_args.args[0][-1]["content"]
         assert ("Recently completed" in prompt) == bool(expected)
+        assert "512 across and 320 down" in prompt and "activity=writing, drawing=null" in prompt
         if case in ("idle", "sip"):
             route = "chat" if case == "sip" else "idle"
             assert prompt.count("prepare drink (" + route) == 1

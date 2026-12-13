@@ -142,6 +142,14 @@ owner of those later stages.
 
 The away-activity model's `model_options` event records whether its prompt
 included optional inspiration, a daily intention or an ongoing interest.
+The same event's `recent_steps` lists the last six activity keys at most
+and their chat or idle origin, in the order shown. An empty list means no
+recent steps were shown. Older events without this field are unknown.
+This lets a reviewer check which activities followed a drink or recent
+drawing without retaining chat, drawing contents or journal text here.
+Drawing instructions distinguish the two axes of the page and separate
+writing from drawing. Both payloads together still fail validation unless
+they are identical drawings.
 These flags contain no excerpt text. The [choice review](../scripts/review_self_choices.py)
 combines them with the actual household actions offered to the model, available
 activities, attribution and the completed step. Drawing can appear in the model's

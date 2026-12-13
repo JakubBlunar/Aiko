@@ -17,6 +17,12 @@ from app.core.world.idle_activity_plan import (
 
 log = logging.getLogger("app.idle_activity_worker")
 _MENU_LIMIT = 24
+_DRAWING_FORMAT = (
+    "Choose what you feel like doing first. The formats below are alternatives. "
+    "A sketch takes only drawing (creation=null), a written piece only creation "
+    "(activity=writing, drawing=null). Otherwise leave both null. On the wide page "
+    "each [x,y] runs at most 512 across and 320 down. Keep the note short. "
+)
 
 
 def _utcnow():
@@ -296,6 +302,7 @@ class ActivityCompositionMixin:
             "household_actions_total": len(home["actions"]),
             "household_actions_omitted": max(0, len(home["actions"]) - len(home_actions)),
             "writing_available": can_write,
+            "recent_steps": [{"key": key, "via": via} for _, key, via in recent],
             "unavailable_hint": home.get("unavailable_hint", ""),
             "choice_inputs": {
                 "version": 1,
@@ -340,7 +347,7 @@ class ActivityCompositionMixin:
             '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
             "Source refs are optional attribution, not a request for private reasoning. "
             + ("Only when drawing_required is true, replace drawing=null with your drawing. "
-               "A few short strokes are enough for an idle sketch. Keep creation null. "
+               + _DRAWING_FORMAT
                if can_sketch else "")
             + 'For writing, replace creation=null with '
             '{"title": "<2-100 chars>", '
