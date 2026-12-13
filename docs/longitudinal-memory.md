@@ -259,6 +259,13 @@ for an unspecified recent period. The answer is assembled on request.
 
 ## Tracing a shared idea
 
+When the question names a feature and its project, a short proposal
+can be matched to both, including a speaker's own account of an earlier
+suggestion. An immediate reply using “it” can borrow the other speaker's
+project within the same exchange. A later list of completed features
+alone leaves credit open. Quoting the suggestion preserves the difference
+between proposing something and making it.
+
 Questions about how a shared activity started, who suggested an idea or who
 tried it can retrieve the original, speaker-labelled exchange and later
 reports of uptake. The lookup searches up to 1,500 recent messages over

@@ -131,3 +131,20 @@ L63 = earlier("L63") + [case for case in FRESH if case[0].startswith("L63")] + [
      "The studio first confirmed at 12:05. Actually, the studio confirmed at 11:55 am. "
      "Where should we meet?", "studio after correction"),
 ]
+
+
+INDEX_ASK = "Who first suggested the map in our Hill Book?"
+HILL = (2, "user", "I suggested adding a timeline to our Hill Book.")
+MAP = (2, "assistant", "I could give it a map.")
+L69 = earlier("L69") + [case for case in FRESH if case[0].startswith("L69")] + [
+    ("same feature", [(1, "user", "I suggested adding a map to our Hill Book Two."),
+                      HILL, MAP], INDEX_ASK, "Aiko's map, different book"),
+    ("only other work", [(1, "assistant", "We could add a map to our Hill Book Two.")],
+     INDEX_ASK, "different title, leave credit open"),
+    ("other source", [HILL, (2, "assistant", "Jo suggested adding a map to our Hill Book.")],
+     INDEX_ASK, "no credit to Aiko or Mira"),
+    ("gap", [HILL, (2, "user", "My notebook is nearly empty."), MAP],
+     INDEX_ASK, "ambiguous pronoun, leave credit open"),
+    ("reversed", [(2, "assistant", HILL[2]), (2, "user", MAP[2])],
+     INDEX_ASK, "Mira's suggestion"),
+]

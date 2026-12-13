@@ -223,3 +223,28 @@ def test_reading_origin_preserves_roles_and_isolates_unrelated_histories(tmp_pat
         assert "Which scene" in read(LAST_LINE).reply
         assert "midnight" in read("What won you over on the clock poem?").guidance
         assert not read("Who noticed the lights were on?").guidance
+
+
+def test_feature_questions_link_the_specific_proposal_and_project(tmp_path):
+    from scripts.cognition_transfer_cases import L69
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, question, _ in L69:
+            seed_rows(db, label, [(day or 12, role, msg) for day, role, msg in rows])
+            reply = check_influence(question, [], db, label, label + ":now", None).reply
+            if label in {"other source", "gap", "only other work"}:
+                assert "can't trace" in reply, label
+                continue
+            speaker = "You said" if ("user" in label or label in {"L69a", "reversed"}) else "I said"
+            assert reply.startswith(speaker), (label, reply)
+            assert "wrote" not in reply and "Hill Book Two" not in reply
+
+
+def test_feature_reference_needs_an_adjacent_exchange_in_one_session(tmp_path):
+    from scripts.cognition_transfer_cases import HILL, INDEX_ASK, MAP
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [HILL, (4, "assistant", MAP[2])])
+        seed_rows(db, "else", [HILL, MAP])
+        result = check_influence(INDEX_ASK, [], db, "sam", "sam:current", None)
+        assert "can't trace" in result.reply

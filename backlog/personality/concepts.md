@@ -2155,6 +2155,15 @@ keeps choosing. This question can be tested against the [work she saves and revi
 
 ## L69. Remember what each of us brought to something shared
 
+**13 December, proposals within a named project.** Four checked misses
+on the Tide Atlas led to a separate comparison of the feature and title.
+Across seeds 83 and 97, `cognition_transfer_cases L69` returned 26 checked
+answers including reversed speakers, short names, a second work, a
+third-party suggestion and an interrupted exchange. Ten older
+`shared_credit_cases CASES` answers retained the previous distinctions.
+This tests direct proposals and adjacent replies. A quoted proposal
+alone cannot establish original authorship or implementation.
+
 **13 December, second overnight replay.** In `shared_credit_cases CASES` at seeds 71
 and 193 all five archived comparisons used the original speaker with
 zero generation calls. The guide and its cover stayed separate, the

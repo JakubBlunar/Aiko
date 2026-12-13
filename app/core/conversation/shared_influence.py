@@ -3,6 +3,7 @@ import json
 import re
 from datetime import timedelta
 
+from app.core.conversation.perspective_sources import near
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.shared_item import SHARED_CREDIT, shared_item_guidance
 from app.core.conversation.shared_retrospective import excerpt, original_rows
@@ -258,6 +259,49 @@ def _said(row):
     return f'{speaker}, “{row["content"].strip()}”'
 
 
+_FEATURE_ASK = re.compile(
+    r"who (?:first )?suggested (?:the |an? )?([\w -]{2,55}?) (?:in|for) "
+    r"(?:our|the) ([\w -]{2,65})\?", re.I)
+_FEATURE_OFFER = re.compile(
+    r"(?:(?:i (?:suggest(?:ed)?|propos(?:e|ed)) (?:adding|including)|"
+    r"(?:i|we) could (?:add|include)) (?:an?|the) (?P<item>[\w -]{2,55}?) "
+    r"(?:to|in) (?:our|the) (?P<title>[\w -]{2,65})|"
+    r"(?:i|we) could give (?:it|(?:our|the) (?P<work>[\w -]{2,65}?)) "
+    r"(?:an?|the) (?P<detail>[\w -]{2,55}))[.!]?", re.I)
+
+
+def _feature_credit(question, rows):
+    """Match the specific feature, including short names the topic filter drops."""
+    feature, work = (value.casefold() for value in question.groups())
+    previous = None
+    matches = []
+    relevant = False
+    for row in rows:
+        words = row["content"].strip()
+        match = _FEATURE_OFFER.fullmatch(words)
+        if not match:
+            previous = None
+            continue
+        title = match["title"] or match["work"]
+        # A reply can say "it" only immediately after the other speaker's named offer.
+        anchored = title and title.casefold() == work
+        if not title and previous and previous["role"] != row["role"] and near(previous, row):
+            anchored = True
+        previous = row if title and anchored else None
+        same_feature = (match["item"] or match["detail"]).casefold() == feature
+        if anchored or same_feature:
+            relevant = True
+        if anchored and same_feature:
+            matches.append(row)
+    if not relevant:
+        return ""
+    if not matches:
+        return "I can't trace that suggestion to either of us."
+    if len({r["role"] for r in matches}) > 1:
+        return "I can find suggestions from both of us. " + _said(matches[0])
+    return _said(matches[0])
+
+
 def _trace(family, text, selected, terms):
     # Quote the original speaker. In particular a proposal never supplies its own uptake.
     safe = [r for r in selected if len(r["content"]) <= 320 and "[[" not in r["content"]
@@ -360,6 +404,10 @@ def check_influence(text, history, db, owner, session_key, current_id):
         return PracticalAnswer("The activity is unclear. Ask which idea the user means.")
     now = timephrase.now()
     rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=180), now)
+    if family == _CREDIT and (feature := _FEATURE_ASK.fullmatch(text.strip())):
+        if reply := _feature_credit(feature, rows):
+            return PracticalAnswer("Quote the specific proposal without inferring authorship.",
+                                   reply)
     if contribution:
         if reply := _role_credit(contribution, rows):
             return PracticalAnswer("Keep credit with the reported contributor.", reply)
