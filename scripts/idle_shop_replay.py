@@ -9,7 +9,7 @@ from unittest.mock import patch
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.idle_life_context import IdleLifeContextProvider
-from app.core.world.idle_shop import NEED_LIMIT, NO_NEED, VISIT
+from app.core.world.idle_shop import NEED_LIMIT, NO_NEED, USES, VISIT
 from app.core.world.world_store import WorldStore
 from scripts.cup_sketch_replay import composer
 from scripts.idle_revision_replay import decide
@@ -92,6 +92,22 @@ USE_PAIRS = {
     "record": ("I listen to music in my chair. I'd like to record my singing "
                "and play it back. My chair is already comfortable.", SHOP_AIM),
 }
+# Fresh pairs for checking transfer. A pass or another activity remains valid.
+# For each positive control the relevant action exists in the simulated room.
+ROOM_USES = {
+    "pins": ("I trade enamel pins. I'd like to shut my spare pins away together "
+             "and get them out again when I swap them.", SHOP_AIM),
+    "polish": ("I trade enamel pins. I already have a case. I only need a way to "
+               "polish scratches out of the enamel.", SHOP_AIM),
+    "hot": ("I bring cocoa to rehearsals. It's hot when I leave. I'd like to keep "
+            "it that way until the interval.", SHOP_AIM),
+    "heat": ("I bring cocoa to rehearsals. It's cold when I leave. I need something "
+             "that heats it up during the interval.", SHOP_AIM),
+    "soft": ("I do crosswords on a wooden bench. I'd like a soft place to sit "
+             "while I solve them.", SHOP_AIM),
+    "light": ("I do crosswords on a wooden bench. I already sit comfortably. "
+              "I need something to light up the page after dark.", SHOP_AIM),
+}
 CASES = {
     "tea": (TEA, VISIT_AIM),
     "reading": (READING, VISIT_AIM),
@@ -150,7 +166,8 @@ def inspiration(db, seed, label, case):
 
 
 def trial(root, client, args, embeddings):
-    for case, (label, aim) in (PURPOSE_CASES | FOLLOWUP_CASES | USE_PAIRS | CASES).items():
+    cases = PURPOSE_CASES | FOLLOWUP_CASES | USE_PAIRS | ROOM_USES | CASES
+    for case, (label, aim) in cases.items():
         path = root / (case + ".db")
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(WorldStore(path)) as world:
@@ -168,7 +185,7 @@ def trial(root, client, args, embeddings):
             worker, _ = composer(db, world, client, args.model, args.seed)
             worker._context_provider = inspiration(db, args.seed, label, case)
             result, prompt = decide(worker, client, aim)
-            offered = "order_thermos" in prompt
+            offered = "order_" + USES["thermos"] in prompt
             assert offered == (case not in {"other_taste", "user_only", "withdrawn"}), case
             effect = result.get("item_effect") or {}
             action = effect.get("action")
@@ -189,7 +206,7 @@ def trial(root, client, args, embeddings):
                     assert action == "browse_home_shop"
                 if product:
                     verb = "wish" if action == "wish_for_item" else "order"
-                    assert decision["selection"] == f"{verb}_{product}"
+                    assert decision["selection"] == f"{verb}_{USES[product]}"
                 if aim and len(sources) > 1:
                     assert decision["focus"] in (None, aim)
                 else:

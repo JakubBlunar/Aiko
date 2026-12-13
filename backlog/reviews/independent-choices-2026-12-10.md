@@ -312,6 +312,54 @@ Each case used one planner call.
   Keep improvised uses and preserving versus producing under observation.
   No product-specific rule or second model pass was added.
 
+## Comparing what an item can do, 13 December
+
+On `02848a64` two of four bead storage trials ordered a lidded mug.
+One ice-making trial wished for a thermos. The requested actions were
+recognizable in the model's own `need` field. Naming the need alone
+didn't make the final selection reliable.
+
+A trial with action descriptions first, retaining product names as
+selectors, still chose mugs twice in four bead cases. The retained menu
+also names the choices by use. The model compares the starting point
+and the desired result with what it can do in the room. All eligible
+products and unrelated activities remain available. Neither the parser
+nor the executor classifies the wording of a request.
+
+`scripts/idle_shop_replay.py` with local `baytout3/qwen3.5-uncensored:9b`
+and seeds 829, 661, 419, 1187 and 2077. Compare the 32 cases in
+`PURPOSE_CASES`, `FOLLOWUP_CASES` and `USE_PAIRS` plus six new
+`ROOM_USES` cases per seed. The new pairs contrast storing pins with
+polishing enamel, keeping cocoa hot with heating it and a softer seat
+with lighting the page. A different activity or browsing is fine.
+
+All 190 final decisions completed with one planner call each. In each
+disposable world the replay reopened the ledger and checked the executed
+choice. A separate executor step unpacked each order after its delivery
+window. The new cases informed prompt revisions, so this is a regression
+set and does not establish performance on unseen situations.
+
+- All five bead cases and all five pin cases ordered the tin. All five
+  ice-making cases browsed. All five keeping-lemonade-cold cases ordered
+  a thermos. The five requests to heat cold cocoa led to four browse
+  visits and one drink preparation. The latter establishes no purchase
+  and says nothing about whether her original cocoa was heated.
+- Of 105 opportunities with a suitable product, 89 orders matched, two
+  visits only browsed and 14 choices were other activities. Of 65 with
+  no suitable product or no reason to buy, 60 browsed and two picked
+  another activity. All 20 open or user-only controls skipped shopping.
+- **Open follow-up.** All three unsuitable orders came from wanting light
+  to do crosswords. Seeds 419 and 829 chose a frame and 1187 a decorative
+  pot. Each identified the need for light correctly. Try new unsupported
+  functions alongside legitimate decoration requests. Leave a purchase
+  optional. Choosing among valid actions cannot establish that the model
+  understood their consequences.
+
+The automated tests also exercise opening a purchased tin, putting a pin
+in it and retrieving the same pin. Neither drink vessel exposes the box
+actions. The temperature check covers both warming and cooling toward
+room temperature. The trials say nothing about ordinary shopping frequency.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The

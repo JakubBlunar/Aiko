@@ -256,9 +256,18 @@ admitted interest available. This choice neither completes an intention
 nor creates a new one. She selects one reference in `inspired_by`.
 Before wishing or ordering, she revisits the selected concept in
 `purpose` and names the missing action in `need` (up to 100 characters).
-She then judges `fit` and chooses from the available options. For example,
-keeping a drink cold and making ice call for different things. An insulated
-bottle helps with the first. She can leave the shop empty-handed for either.
+She then judges `fit` and chooses from the available options. The menu
+shows what she can do with each item and names the choices by use.
+She starts from `no_match` and can choose `useful` when a listed action
+can get her from the starting point to the result she wants. A lidded
+cup can cover a drink. A tin can hold small objects and let her
+take them back out. Insulation can keep an already cold drink cold for
+longer. Making ice would require a different capability.
+
+These names only apply to the planner's current menu. Each wish or order
+still points to a specific available product and its original action
+token. The room rechecks that token at execution. The planner can pick
+another interest, browse without saving anything or skip the shop.
 
 The planner checks that the purpose matches the selected source, the need
 is present and bounded, and the fit is `useful` before allowing a wish or

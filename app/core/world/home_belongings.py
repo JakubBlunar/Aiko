@@ -26,7 +26,7 @@ _USES = {
     "frame": "picture decoration only",
     "plant_pot": "decorative pot only, no plant",
     "bookmarks": "mark places in books without folding pages",
-    "storage_tin": "store small belongings under a lid, open and retrieve them",
+    "storage_tin": "put small objects inside, close the lid, reopen and take them out",
 }
 
 
@@ -35,11 +35,12 @@ def product_use(key: str) -> str:
     name, kind, _ = PRODUCTS[key]
     if kind == "vessel":
         vessel = new_vessel(name)
-        features = ["holds drinks only"]
+        features = ["fill with a drink and sip it"]
         if vessel["has_lid"]:
-            features.append("closable lid")
+            features.append("cover the drink between sips")
         if vessel["insulated"]:
-            features.append("passive insulation slows temperature change, no heating or cooling")
+            features.append("insulation keeps an already hot or cold drink near its starting "
+                            "temperature for longer, cannot heat or chill it")
         else:
             features.append("uninsulated, cools faster")
         return ", ".join(features)

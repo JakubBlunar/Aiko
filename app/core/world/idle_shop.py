@@ -76,6 +76,20 @@ def allowed(action, products):
     return action.parameters["product"] in products
 
 
+# Short, prompt-local selectors. The underlying tokens and ledger keep product IDs.
+USES = {
+    "lidded_mug": "cover_drink",
+    "thermos": "preserve_drink_temperature",
+    "sketchbook": "supply_blank_pages",
+    "pencils": "draw_on_paper",
+    "cushion": "support_back_or_seat",
+    "frame": "decorate_with_frame",
+    "plant_pot": "decorate_with_pot",
+    "bookmarks": "mark_book_pages",
+    "storage_tin": "store_small_objects",
+}
+
+
 def options(actions):
     """One menu branch for the whole shop, independent of catalogue size."""
     rows = {}
@@ -85,7 +99,7 @@ def options(actions):
             rows["browse"] = action
         elif verb in VISIT:
             product = action["parameters"]["product"]
-            rows[("order_" if verb == "place_home_order" else "wish_") + product] = action
+            rows[("order_" if verb == "place_home_order" else "wish_") + USES[product]] = action
     return rows if "browse" in rows and len(rows) > 1 else {}
 
 
@@ -97,19 +111,20 @@ def prompt(rows, refs, interests, shop_focus=""):
              if shop_focus else "")
     products = {a["parameters"]["product"] for a in rows.values()
                 if a["action"] != "browse_home_shop"}
-    catalogue = {key: f"{title} — {product_use(key)}"
-                 for key, (title, _, _) in PRODUCTS.items() if key in products}
+    catalogue = [{"can_do": product_use(key), "item": title, "key": USES[key]}
+                 for key, (title, _, _) in PRODUCTS.items() if key in products]
     return (
         "\nVirtual desk shop (data): " + json.dumps(catalogue, ensure_ascii=False) + ". "
         + interests + "\nFor a visit choose home_shop. " + focus
         + "Start with your own interest from "
         + json.dumps(list(refs)) + ". Copy the chosen interpretation exactly into purpose. "
         "In need, name the specific missing action in a few words, before looking at "
-        f"products. Set it to '{NO_NEED}' if you're already set. Match the action, not the "
-        "topic. Picture the item unpacked. "
-        "What changes through its listed use? If you'd still need something else to do the "
-        "very job you wanted it for, choose no_match, even for a wish. Keeping something "
-        "as it is or displaying it requires it to exist first. "
+        f"products. Set it to '{NO_NEED}' if you're already set. Compare the starting "
+        "point and result you want with can_do. These are the available actions in your "
+        "room. Start from no_match. Only change to useful if a listed action directly "
+        "supplies the missing function. A decorative item only decorates. Preserving "
+        "a condition requires it to exist first. An imagined extra feature or a "
+        "workaround outside the room still means no_match, even for a wish. "
         "A gift idea can guide choosing supplies to make it. "
         "Don't invent a recipient's wishes. Buying materials doesn't make or give a gift. "
         "If you already have enough, want less, or nothing supplies the missing feature, "
