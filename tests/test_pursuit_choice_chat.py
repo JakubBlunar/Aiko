@@ -178,6 +178,23 @@ def test_expired_choices_do_not_turn_a_recent_requested_activity_into_a_habit(tm
         assert "haven't pinned down" in pursuit_reply("Why do you like reading?", [], provider)
 
 
+@pytest.mark.parametrize("case,kind", [
+    ("one_free", "completed_activity"), ("two_free", "changed_choice_pattern"),
+])
+def test_mixed_requests_count_only_independent_choices(tmp_path, case, kind):
+    with history(tmp_path, case, "writing", paired=True) as (_, host):
+        provider = host._pursuit_reply_history
+        facts = provider("aiko")["choice_history"]
+        finding = facts["activities"]["writing"]["finding"]
+        assert finding["kind"] == kind
+        if case == "two_free":
+            assert finding["later_count"] == 2
+        else:
+            assert finding["count"] == 3
+        answer = pursuit_reply("Are you still reading?", [], provider)
+        assert ("I picked writing" in answer) == (case == "two_free")
+
+
 def test_quiet_pursuit_answer_reaches_stream_and_transcript(tmp_path):
     with history(tmp_path, "quiet", "writing", paired=True) as (db, host):
         persona = tmp_path / "persona.txt"

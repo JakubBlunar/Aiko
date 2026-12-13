@@ -1346,6 +1346,15 @@ feasibility of the final suggestion need separate evidence.
 
 ## L57. Ground Aiko's changing interests in her own choices
 
+**13 December, second overnight replay.** In `scripts/pursuit_chat_replay.py` (seed 83),
+after two free choices to read, Aiko wrote three times. If two writing
+sessions followed requests, the recorded answer left recent reading
+frequency open. With only one request the same question identified a
+shift in the comparable free choices. The two independent completions
+alone support the later side. The subsequent subject switch used the
+local model. These are synthetic decision traces and recorded answers,
+not estimates of actual preference.
+
 **Status: Choice-receipt pilot.** On 21 Nov 2026 a read-only check found active self-narrative
 `13830` describing how Aiko learned to finish her tea. Its three viable support
 sets span 17 distinct notes about brewing, warming, sipping, clearing tea and

@@ -61,6 +61,10 @@ RECENT_CASES = {
                 ("Why do you like reading?", "I remember saying " + EXAMPLES["read_book"][2])],
     "unavailable": [(READING_NOW, "I remember choosing reading a week or two ago. "
                                   "I'm not sure how often I've chosen it since.")],
+    "one_free": [(READING_NOW, "I remember choosing reading a week or two ago. "
+                               "I'm not sure how often I've chosen it since.")],
+    "two_free": [(READING_NOW, "I was reading earlier. Lately, when I had a free choice "
+                               "between reading and writing, I picked writing.")],
     "quiet": [(READING_NOW, "Reading is something I've come back to before. "
                             "I can't say how often I've been doing it lately.")],
 }
@@ -118,7 +122,8 @@ def history(root, case, key=SKETCH, previous="read_book", paired=False):
 
         def choose(day):
             source = ""
-            if case == "assigned":
+            requested = {"one_free": (5, 4), "two_free": (5,)}.get(case, ())
+            if case == "assigned" or day in requested:
                 with timephrase.scoped_now(lambda: NOW - timedelta(days=day, minutes=5)):
                     mid = db.add_message("replay:requests", "user",
                                          f"Will you spend some time {ACTIVITY_BY_KEY[key]} today?")
@@ -133,9 +138,9 @@ def history(root, case, key=SKETCH, previous="read_book", paired=False):
         with timephrase.scoped_now(lambda: NOW - timedelta(days=11)):
             ConceptLifecycleWorker(concept_store=concepts, agent_settings=settings,
                                    memory_settings=settings).run()
-        if case in {"changed", "unavailable"}:
+        if case in {"changed", "unavailable", "one_free", "two_free"}:
             for day in (10, 9):
-                _episode(trace, writer, day, key=previous, writing_available=case == "changed")
+                _episode(trace, writer, day, key=previous, writing_available=case != "unavailable")
         if case not in {"quiet", "requested_return"}:
             for day in (5, 4, 3):
                 choose(day)
