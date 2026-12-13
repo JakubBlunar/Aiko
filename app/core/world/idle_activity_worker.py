@@ -1226,6 +1226,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 plan.home_action_token, autonomous=True,
                 drawing=plan.home_action_drawing,
                 **({"placement_options": plan.placement_options} if plan.placement_options else {}),
+                **({"collection_name": plan.collection_name} if plan.collection_name else {}),
                 **({"sip_source": plan.sip_source} if plan.sip_source else {}),
                 admit=lambda: not self._mutation_block_reason(_utcnow()),
             )

@@ -8,7 +8,7 @@ from typing import Any
 
 from app.core.infra import timephrase
 from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space
-from app.core.world import object_history
+from app.core.world import home_collections, object_history
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -171,12 +171,15 @@ class HomeActionsMixin(SharedTableMixin):
         autonomous: bool = False, admit: Callable[[], bool] | None = None,
         relocate: bool = False, drawing: dict[str, Any] | None = None,
         placement_options: tuple[int, ...] = (),
+        collection_name: str | None = None,
         for_user: bool = False, from_chat_tool: bool = False, sip_source: str = "",
     ) -> dict[str, Any]:
         if not isinstance(token, str) or len(token) != 64:
             raise ValueError("Choose an exact token from available_home_actions")
         at = now or timephrase.utcnow()
         parsed_drawing = validate_drawing(drawing) if drawing is not None else None
+        if collection_name is not None:
+            collection_name = home_collections.validate_name(collection_name)
         conn = self._get_conn()
         with self._home_action_lock:
             conn.execute("BEGIN IMMEDIATE")
@@ -195,6 +198,10 @@ class HomeActionsMixin(SharedTableMixin):
                     if (parsed_drawing is not None
                             and prior.get("drawing_sha256") != drawing_hash(parsed_drawing)):
                         raise ValueError("This token already saved different drawing data")
+                    if prior["action"] == "name_collection" or collection_name is not None:
+                        if (prior["action"] != "name_collection"
+                                or prior["collection"]["name"] != collection_name):
+                            raise ValueError("This token already saved a different action or name")
                     conn.rollback()
                     self._reload_mirror()
                     return {**prior, "already_applied": True}
@@ -204,6 +211,8 @@ class HomeActionsMixin(SharedTableMixin):
                 ) if candidate.token == token), None)
                 if action is None:
                     raise ValueError("Home action is stale or unavailable; inspect actions again")
+                if (action.action == "name_collection") != (collection_name is not None):
+                    raise ValueError("Supply collection_name only when naming a collection")
                 if autonomous and action.parameters.get("together"):
                     raise ValueError("This parcel is set aside to open together")
                 if admit is not None and not admit():
@@ -240,6 +249,8 @@ class HomeActionsMixin(SharedTableMixin):
                 elif action.action == "leave_note":
                     details = save_note(conn, action, target, at)
                     changes = []
+                elif action.action in home_collections.VERBS:
+                    changes, details = home_collections.apply(action, target, at, collection_name)
                 elif action.action in personal_space.VERBS:
                     changes, details = personal_space.apply(action, items, at)
                 elif action.action == "offer_gift":
@@ -376,6 +387,8 @@ class HomeActionsMixin(SharedTableMixin):
                     "created_item_ids": created_ids,
                     "drawing_sha256": drawing_hash(parsed_drawing) if parsed_drawing else None,
                 }
+                if collection_name:
+                    receipt["summary"] += f' "{collection_name}"'
                 if from_chat_tool and not autonomous:
                     receipt.update(actor="aiko", via="chat")
                 save_receipts(conn, RECEIPTS_KEY, receipts + [receipt], at)

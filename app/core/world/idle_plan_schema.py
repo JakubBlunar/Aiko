@@ -1,5 +1,5 @@
 """Constrain the shape of one idle choice, without prescribing its subject or medium."""
-from app.core.world import idle_creations, idle_shop
+from app.core.world import home_collections, idle_creations, idle_shop
 
 
 def _object(fields, *required):
@@ -73,7 +73,9 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write, can
     sketches = [key for key, row in menu.items()
                 if row.get("parameters", {}).get("drawing_required")]
     offer(sketches, drawing=_DRAWING)
-    offer([key for key in menu if key not in sketches])
+    names = [key for key, row in menu.items() if row.get("action") == "name_collection"]
+    offer(names, collection_name=home_collections.NAME_SCHEMA)
+    offer([key for key in menu if key not in sketches and key not in names])
     if shop and preference_refs:
         # Revisit the chosen source before assessing fit. Any product choice
         # remains the model's, and even a good fit can be left on the shelf.

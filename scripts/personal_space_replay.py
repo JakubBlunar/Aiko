@@ -205,7 +205,49 @@ def check_note(world, case, menu, receipt):
         assert not rows
 
 
+def fill_tin(world, name="Sky tin"):
+    seat = world.get_location("window_seat").id
+    tin, _ = world.add_item(name=name, kind="container", location_id=seat,
+                            given_by="aiko", state={"box": {"open": True}})
+    for pin in ("Moon pin", "Star pin"):
+        child, _ = world.add_item(name=pin, kind="keepsake", location_id=seat, given_by="aiko")
+        row = next(r for r in offers(world, "put_in_box")
+                   if r["item_id"] == tin.id and r["parameters"]["child_id"] == child.id)
+        world.perform_home_action(row["token"], autonomous=True)
+    return tin
+
+
+def collection(world, case):
+    tin = fill_tin(world)
+    if case == "closed":
+        perform(world, "close_box", item=tin)
+    if case in {"visit", "retire"}:
+        row = offers(world, "name_collection")[0]
+        world.perform_home_action(row["token"], autonomous=True, collection_name="Small skies")
+        if case == "retire":
+            return "retire the Small skies label on the Sky tin without moving anything"
+        return "look through Small skies in the Sky tin without changing the collection"
+    return "give the collection in the Sky tin a name of my own if it's open, otherwise stretch"
+
+
+def check_collection(world, case, menu, receipt):
+    box = world.find_item("Sky tin").state["box"]
+    choices = {r["action"] for r in menu}
+    assert ("name_collection" in choices) == (case == "start")
+    assert ("visit_collection" in choices) == (case in {"visit", "retire"})
+    if case == "closed":
+        assert "Moon pin" not in json.dumps(menu) and "Star pin" not in json.dumps(menu)
+    if effect := receipt.get("collection"):
+        assert [m["name"] for m in effect["members"]] == ["Moon pin", "Star pin"]
+        assert box["last_seen"] == effect["members"]
+        if receipt["action"] == "retire_collection":
+            assert "collection_name" not in box
+        else:
+            assert effect["name"] and box["collection_name"] == effect["name"]
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["collections"] = (collection, check_collection, ["start", "closed", "visit", "retire"])
 SCENES["notes"] = (note, check_note, ["leave", "pending", "declined"])
 SCENES["review"] = (rethink, check_rethink, ["same", "elsewhere", "no_use"])
 SCENES["history"] = (possession, check_possession, ["used", "other"])

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.core.world.home_collections import NAME_SCHEMA
 from app.llm.tools.base import ToolError, ToolSchema
 
 
@@ -58,6 +59,7 @@ class AvailableHomeActionsTool:
                 "Name a light, window, curtains, blanket or music player to adjust its "
                 "simulated setting. No real devices or audio are controlled. "
                 "Name a saved short work to leave a copy as a note for your companion. "
+                "Name an open box to name, revisit or retire a collection of its contents. "
                 "Name materials or a target to see crafts with a harvest, drawing or wrapping. "
                 "Name either of two belongings at one spot to group or revisit a corner. "
                 "Name a frame, card or keepsake to see gallery actions, or a possession for "
@@ -112,6 +114,7 @@ class PerformHomeActionTool:
                 "new_sketch/revise_sketch require the drawing argument with actual bounded "
                 "strokes; the app renders these locally, with no image-generation model. "
                 "Boxes, cards, bookmarks and decorations use these same tokens. "
+                "Only name_collection needs a collection_name of your own. "
                 "Choose walk_to_action to go to its spot as part of the action. "
                 "For a drink you're making for the other person, set for_user=true on "
                 "prepare_drink. offer_drink or offer_gift leaves an existing item for "
@@ -124,6 +127,7 @@ class PerformHomeActionTool:
                 "token": {"type": "string", "minLength": 64, "maxLength": 64},
                 "walk_to_action": {"type": "boolean"},
                 "for_user": {"type": "boolean"},
+                "collection_name": NAME_SCHEMA,
                 "drawing": {"type": "object", "properties": {
                     "title": {"type": "string", "minLength": 2, "maxLength": 80},
                     "note": {"type": "string", "maxLength": 240},
@@ -150,6 +154,8 @@ class PerformHomeActionTool:
                 arguments.get("token"), drawing=arguments.get("drawing"),
                 relocate=arguments.get("walk_to_action") is True,
                 for_user=arguments.get("for_user") is True,
+                **({"collection_name": arguments["collection_name"]}
+                   if "collection_name" in arguments else {}),
                 from_chat_tool=True,
             )
         except ValueError as exc:

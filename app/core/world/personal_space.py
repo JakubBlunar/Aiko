@@ -1,13 +1,14 @@
 """Optional, deliberate household choices. Never add a random fallback for these."""
 from copy import deepcopy
 
-from app.core.world import home_atmosphere, home_corners, home_crafts
+from app.core.world import home_atmosphere, home_collections, home_corners, home_crafts
 from app.core.world.home_drinks import HomeAction, _version, parse_at
 from app.core.world.home_prints import print_rack_view
 from app.core.world.room_arrangement import movable
 
 GALLERY = {"frame_print", "display_memento", "clear_display"}
-VERBS = GALLERY | home_atmosphere.VERBS | home_corners.VERBS | home_crafts.VERBS | {"leave_note"}
+VERBS = (GALLERY | home_atmosphere.VERBS | home_corners.VERBS | home_crafts.VERBS
+         | home_collections.VERBS | {"leave_note"})
 
 
 def actions(items, local, now):
@@ -65,6 +66,12 @@ def apply(action, items, now):
 
 
 def entry(choice, row):
+    if row["action"] in home_collections.VERBS:
+        params = row["parameters"]
+        return {"choice": choice, "action": row["action"], "box": row["item"],
+                "collection": params.get("collection_name"),
+                "members": [m["name"][:60] for m in params["members"]],
+                "result": row["summary"]}
     if row["action"] == "leave_note":
         return {"choice": choice, "action": row["action"], "item": row["item"],
                 "writing_preview": row["parameters"]["preview"], "result": row["summary"]}
@@ -86,7 +93,8 @@ def menu(families, intention, rng):
     def relevance(row):
         params = row["parameters"]
         labels = (row["item"], params.get("piece", {}).get("title"), params.get("fixture"),
-                  params.get("other"), params.get("spot"), params.get("material"))
+                  params.get("other"), params.get("spot"), params.get("material"),
+                  params.get("collection_name"))
         return sum(len(name) for name in set(labels) if name and name.casefold() in aim)
 
     pool.sort(key=relevance, reverse=True)

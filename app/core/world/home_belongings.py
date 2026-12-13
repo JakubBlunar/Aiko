@@ -174,8 +174,8 @@ def lifecycle_actions(items, locations, room, now: datetime) -> list[HomeAction]
                 offer(verb, item, f"brought {item['name']} back into the room",
                       {"destination_id": dest}, ledger["location_id"])
             continue
-        if item["state"].get("gallery"):
-            continue  # Put the display away before packing or discarding it.
+        if item["state"].get("gallery") or item["state"].get("box", {}).get("collection_name"):
+            continue  # Retire a collection or put a display away before packing its container.
         if stored < 8:
             offer("store_item", item, f"put {item['name']} away in the storage box")
         if not protected_item(item) and discarded < 16:

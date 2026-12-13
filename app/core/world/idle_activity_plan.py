@@ -81,6 +81,7 @@ class ActivityPlan:
     next_interest: str | dict = ""
     sip_source: str = ""
     placement_options: tuple[int, ...] = ()
+    collection_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -80,3 +80,14 @@ Backend tests exercise keeping, declining, stale drafts, drawing
 interactions, restart and asking about a specific handoff. Frontend
 checks cover mobile and desktop widths with a fictional component
 fixture and simulated responses, plus related Vitest coverage.
+
+### Named collections
+
+The first three trials never named the collection. Two took a pin out.
+After showing the open box's actual members beside its naming choice,
+seeds 503, 941 and 1283 named the two pins North Quay Constellations,
+Stargazer's Twin Pin Set and Stardust Keepsakes. All three revisit and
+all three retirement trials kept both pins. In the closed controls she
+prepared tea twice and arranged a corner once. The closed menu never
+disclosed the pins. Tests cover private rearrangement, invalid titles,
+retries, stale or mismatched actions, empty boxes and the three-box cap.

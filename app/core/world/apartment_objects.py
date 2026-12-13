@@ -5,6 +5,7 @@ from copy import deepcopy
 from datetime import timedelta
 import hashlib
 import json
+from app.core.world import home_collections
 from app.core.world.carry import CARRY_CAP, counts_toward_cap
 from app.core.world.room_arrangement import movable, target as placement_target
 from app.core.world.home_belongings import active_item, organizer, room_space
@@ -50,7 +51,10 @@ def box_menu(families, intention, rng):
     if not groups:
         return []
     rng.shuffle(groups)
-    groups.sort(key=lambda group: group[0]["parameters"]["box_name"].casefold() not in aim)
+    groups.sort(key=lambda group: not any(
+        name and name.casefold() in aim for name in (
+            group[0]["parameters"]["box_name"], group[0]["parameters"].get("collection_name"))
+    ))
     offered = []
     for group in groups[:2]:
         rng.shuffle(group)
@@ -88,23 +92,28 @@ def box_actions(conn, items, locations, room, now, *, include_placements=False):
         if item["kind"] != "container":
             continue
         box = state.get("box", {})
+        label = home_collections.label(item)
+        named = {"collection_name": label} if label else {}
         if not box.get("open"):
             actions.append(HomeAction("open_box", item["id"], spot, f"opened {item['name']}",
                                       target, parameters={
+                                          **named,
                                           "last_observed": box.get("observed_at"),
                                           "together": bool(box.get("together")
                                                            and not box.get("first_seen_at")),
                                       }))
             continue
         actions.append(HomeAction("close_box", item["id"], spot, f"closed {item['name']}", target,
-                                  parameters={"last_observed": box.get("observed_at")}))
+                                  parameters={**named, "last_observed": box.get("observed_at")}))
         children = contents(conn, item["id"])
+        if include_placements:
+            actions.extend(home_collections.offers(item, spot, children, items))
         if len(children) < 8:
             for other in visible:
                 if other["kind"] == "container" or not movable(other):
                     continue
                 params = {"child_id": other["id"], "child_name": other["name"],
-                          "box_name": item["name"]}
+                          "box_name": item["name"], **named}
                 if other["location_id"] in (None, spot):
                     actions.append(HomeAction(
                         "put_in_box", item["id"], spot, f"put {other['name']} in {item['name']}",
@@ -130,7 +139,7 @@ def box_actions(conn, items, locations, room, now, *, include_placements=False):
             actions.append(HomeAction(
                 "take_from_box", item["id"], spot, f"took {child['name']} out of {item['name']}",
                 target, parameters={"child_id": child["id"], "carry": not on_surface,
-                                    "child_name": child["name"], "box_name": item["name"]},
+                                    "child_name": child["name"], "box_name": item["name"], **named},
             ))
     return actions
 

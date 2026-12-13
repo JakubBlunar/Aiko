@@ -8,7 +8,7 @@ from typing import Any
 from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
-from app.core.world import beat_detail, object_history
+from app.core.world import beat_detail, home_collections, object_history
 from app.core.world import idle_creations, idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import SEATED_ACTIONS, box_menu, idle_home_choices
 from app.core.world.idle_activity_plan import (
@@ -48,6 +48,8 @@ def _menu_entry(choice, row):
     if row["action"] in {"put_in_box", "take_from_box", "bring_to_box"}:
         params = row["parameters"]
         return {"choice": choice, "action": row["action"], "box": params["box_name"],
+                **({"collection": params["collection_name"]} if params.get("collection_name")
+                   else {}),
                 "object": params["child_name"], "result": row["summary"]}
     if row["action"] in room_arrangement.PERSONAL:
         return {"choice": choice, "action": row["action"], "item": row["item"],
@@ -339,6 +341,8 @@ class ActivityCompositionMixin:
             "The choice already specifies the item, location "
             "and effect. Leave changed_item empty and omit creation. "
         ) if model_menu else ""
+        naming = {entry["choice"]: {entry["box"]: entry["members"]} for entry in model_menu
+                  if entry["action"] == "name_collection"}
         if any(entry.get("revisits_recent_move") for entry in model_menu):
             home_context += (
                 "Flagged choices would undo a recent move or pack up something just set out. "
@@ -542,9 +546,13 @@ class ActivityCompositionMixin:
                "The saved work supplies all the data. Never redraw it." if can_sketch else "")
             + idle_shop.prompt(shop, refs, intent_line + inspiration, shop_focus)
             + possession_line
+            + (" These boxes are open. You can already see the items inside (data): "
+               + json.dumps(naming) + ". If you feel like naming a collection, nothing needs "
+               'moving. Use {"activity":"<naming choice>","collection_name":"<your short title '
+               'for this group>"}. You can also leave it as it is.' if naming else "")
         )
         structured = {}
-        if ((can_write or can_sketch or shop) and loc_by_slug
+        if ((can_write or can_sketch or shop or naming) and loc_by_slug
                 and getattr(self._ollama, "supports_open_object_schema", False) is True):
             from app.core.world.idle_plan_schema import plan_schema
 
@@ -635,6 +643,15 @@ class ActivityCompositionMixin:
                 return self._reject_plan("household_choice_with_other_item")
             drawing = blob.get("drawing")
             summary = action["summary"]
+            name = None
+            if action["action"] == "name_collection":
+                try:
+                    name = home_collections.validate_name(blob.get("collection_name"))
+                except ValueError:
+                    return self._reject_plan("invalid_collection_name")
+                summary += f' "{name}"'
+            elif blob.get("collection_name") is not None:
+                return self._reject_plan("unexpected_collection_name")
             if needs_art:
                 from app.core.world.home_sketches import (
                     fit_new_sketch_draft, sketch_change, validate_drawing,
@@ -693,6 +710,7 @@ class ActivityCompositionMixin:
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=summary, aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True, placement_options=options,
+                collection_name=name,
                 home_action_drawing=drawing, sip_source=sip_source if drawing else "",
                 next_interest=next_interest,
             )

@@ -824,6 +824,21 @@ Chat can find the action by naming the work. Notes and drawing gifts
 share one pending offer. Editing an original cannot change a delivered
 copy, and the same text can't be offered again after a decision.
 
+### Named collections
+
+Aiko can give an open, nonempty box a short title of her own. The
+collection is the contents of that exact box, with the usual limit of
+eight items. She can have up to three named boxes. Putting something
+in or taking it out changes the collection. A closed box keeps its
+label and last observation. Opening it reveals any changes since then.
+
+The idle planner can revisit a nonempty collection or retire its label,
+even after emptying the box. Retiring a label leaves every object where it was. Named
+boxes stay out of automatic storage and disposal. The weighted fallback
+doesn't change their membership. In chat, inspect the box or use its
+physical name in `available_home_actions`. Only `name_collection`
+accepts `collection_name` (2 to 48 plain characters).
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

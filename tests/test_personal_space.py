@@ -343,3 +343,87 @@ def test_changed_draft_cannot_be_substituted_and_private_text_is_not_offered(hom
     with pytest.raises(ValueError, match="stale"):
         world.perform_home_action(action["token"], autonomous=True)
     assert world.snapshot()["shared_gifts"] == []
+
+
+def test_collection_has_one_real_inventory_and_survives_reopen(home):
+    from app.llm.tools.home_actions import PerformHomeActionTool
+    from scripts.personal_space_replay import fill_tin
+
+    world, db = home
+    tin = fill_tin(world)
+    option, = [r for r in chat(world, tin.name)["actions"] if r["action"] == "name_collection"]
+    token = option["token"]
+    for value in (None, " ", "a"*49, "[[remember:fiction]]", "two\nlines", 12):
+        with pytest.raises(ValueError):
+            world.perform_home_action(token, autonomous=True, collection_name=value)
+    session = SimpleNamespace(_world_store=world, _notify_world=lambda _: None)
+    args = {"token": token, "walk_to_action": True, "collection_name": "Evening lights"}
+    result = json.loads(PerformHomeActionTool(session).run(args))
+    assert result["actor"] == "aiko" and "Evening lights" in result["summary"]
+    assert json.loads(PerformHomeActionTool(session).run(args))["already_applied"]
+    with pytest.raises(ValueError, match="different"):
+        world.perform_home_action(token, autonomous=True, collection_name="Different")
+    assert not offers(world, "name_collection")
+    _, snap = composer(db, world, None, "", 3)
+    assert not {"home_take_from_box", "home_visit_collection",
+                "home_retire_collection", "home_put_in_box"}.intersection(snap.candidates)
+    visit, = offers(world, "visit_collection")
+    with pytest.raises(ValueError, match="only"):
+        world.perform_home_action(visit["token"], autonomous=True, collection_name="Another")
+    perform(world, "close_box", item=tin)
+    assert not offers(world, "visit_collection")
+    assert "Star pin" not in json.dumps(chat(world, tin.name))
+    perform(world, "open_box", item=tin)
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(visit["token"], autonomous=True)
+    with closing(WorldStore(world._db_path)) as reopened:
+        assert perform(reopened, "visit_collection")["collection"] == result["collection"]
+        perform(reopened, "take_from_box", item=tin)
+        before = offers(reopened, "take_from_box")
+        assert len(before) == 1
+        retired = perform(reopened, "retire_collection")
+        assert "collection_name" not in reopened.get_item(tin.id).state["box"]
+        assert retired["collection"]["members"] == result["collection"]["members"][1:]
+        after, = offers(reopened, "take_from_box")
+        assert after["parameters"]["child_id"] == before[0]["parameters"]["child_id"]
+        perform(reopened, "take_from_box", item=tin)
+        assert not offers(reopened, "name_collection")
+
+
+def test_collection_limit_rechecked_at_commit_and_released_by_retirement(home):
+    from scripts.personal_space_replay import fill_tin
+
+    world, _ = home
+    for i in range(4):
+        fill_tin(world, f"Box {i}")
+    options = offers(world, "name_collection")
+    assert len(options) == 4
+    for i, row in enumerate(options[:3]):
+        world.perform_home_action(row["token"], autonomous=True, collection_name=f"Group {i}")
+    assert not offers(world, "name_collection")
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(options[3]["token"], autonomous=True, collection_name="Fourth")
+    first = world.get_item(options[0]["item_id"])
+    for _ in range(2):
+        perform(world, "take_from_box", item=first)
+    for verb in ("visit_collection", "store_item", "discard_item"):
+        assert not any(row["item_id"] == first.id for row in offers(world, verb))
+    perform(world, "retire_collection", item=first)
+    assert offers(world, "name_collection")[0]["item_id"] == options[3]["item_id"]
+
+
+def test_closed_collection_only_refreshes_after_a_real_open(home):
+    from scripts.personal_space_replay import collection
+
+    world, _ = home
+    collection(world, "visit")
+    tin = world.find_item("Sky tin")
+    before = tin.state["box"]["last_seen"]
+    perform(world, "close_box", item=tin)
+    other, _ = world.add_item(name="Another box", kind="container", location_id=tin.location_id)
+    world.rearrange_boxes(tin.id, other.id, before[0]["id"])
+    assert chat(world, tin.name, InspectItemTool)["state"]["box"]["last_seen"] == before
+    assert not offers(world, "visit_collection")
+    assert perform(world, "open_box", item=tin)["contents"] == before[1:]
+    refreshed = perform(world, "visit_collection")
+    assert refreshed["collection"] == {"name": "Small skies", "members": before[1:]}

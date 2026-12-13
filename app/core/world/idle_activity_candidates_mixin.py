@@ -118,6 +118,8 @@ class ActivityCandidatesMixin:
             purchases = {item.id for item in items if item.state.get("home_origin")}
             recent = room_arrangement.recent_moves(self._world_store, now)
             for action in idle_home_choices(offered["actions"], now):
+                if action.get("parameters", {}).get("collection_name"):
+                    continue  # Leave named boxes and their membership to deliberate choices.
                 if room_arrangement.reconsiders(action, recent):
                     continue  # Leave a change of mind to a deliberate choice.
                 if action["action"] == "discard_item" and action["item_id"] in purchases:
