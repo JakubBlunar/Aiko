@@ -146,6 +146,7 @@ def main():
     group.add_argument("--dated-cases", nargs=2, metavar=("MODULE", "CASES"),
                        help="Replay dated, speaker-labelled histories from a scripts fixture")
     parser.add_argument("--baseline", action="store_true", help="Disable the trade-off guidance")
+    parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--show-reading", action="store_true",
                         help="Also print the model's private reading of fictional evidence")
     args = parser.parse_args()
@@ -266,7 +267,8 @@ def main():
                         reactions(case, db, assembler, persona)
                     signals = setup_chat(case, db, assembler, persona) if setup_chat else ()
                     runner = TurnRunner(client, db, assembler, model=args.model,
-                                        context_window=8192, max_tokens=300, temperature=0,
+                                        context_window=8192, max_tokens=300,
+                                        temperature=args.temperature,
                                         filler_enabled=False)
                     if reactions:
                         from app.llm.tools.base import ToolRegistry

@@ -492,6 +492,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     elif guidance == VERSION_GUIDE:
         try:
             sources = [json.loads(after.strip().splitlines()[0])["quote"]]
+            image, _, setting = sources[0].partition(".")
+            if setting.strip():
+                latest += "\nFixed background: " + setting.strip()
+            latest += "\nWeave this phrase into your first sentence: " + image
         except (ValueError, KeyError, TypeError, IndexError):
             return ""
     elif guidance == SETTLED_GUIDANCE:
@@ -649,7 +653,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             )
             if pressure:
                 latest += " No new reason was given. Does your own earlier reason still hold?"
-    context_turns = turns[:-1]
+    context_turns = [] if guidance == VERSION_GUIDE else turns[:-1]
     if guidance == ALTERNATIVE_GUIDANCE:
         context_turns, latest, sources, contract = alternative_input(context_turns, latest, sources)
     if guidance == UNANSWERED_CHOICE_GUIDANCE:

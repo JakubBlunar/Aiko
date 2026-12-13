@@ -3431,6 +3431,15 @@ less explicit revisions and unstated priorities in ordinary use.
 
 ## L97. Keep a what-if separate from the story we kept
 
+**13 December, overnight replay.** Run `choice_chat_replay --dated-cases retained_detail_cases CASES`
+with Qwen 3.5 9B, seeds 71 and 193, temperature 0.65. The original
+template repeated a fixed opening and called for a witness. In the revised
+trial the tower stayed put and the footsteps or ribbon appeared in the
+opening sentence in 4/4 generated scenes, one call each. Each pair opened
+differently. One ribbon scene placed the reader there in second person.
+Both removals got a checked question (zero calls). Word overlap can miss
+a paraphrase or overlook a contradiction. This is a small variety check.
+
 **Implemented pilot, 12 December 2026.**
 
 Run `python -m scripts.choice_chat_replay --dated-cases story_version_cases L97 --seed 71`.

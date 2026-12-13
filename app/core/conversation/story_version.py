@@ -20,18 +20,24 @@ VERSION_GUIDE = (
     "images. The authors are outside the fiction. No preamble or other version."
 )
 VERSION_CONTRACT = (
-    'Return {"reply":"one short sentence beginning with A or An and the occupation '
-    'of a minor character who reacts at this instant"}. Keep every detail intact. '
-    'No scene changes, destruction, endings, authors, names or tags.'
+    'Return {"reply":"two sentences of fiction"}. Open in motion with the image. '
+    'Let one small sensory change affect the surroundings. Keep the setting intact. '
+    'Stay outside the scene. No new people, recap or ending.'
 )
 
 
 def continue_version(opening, line):
-    """Keep the chosen words as the opening, leaving the next beat to Aiko."""
+    """Let the scene carry the detail itself when the accepted image is present."""
     if not isinstance(opening, str) or not line.strip() or "[[" in line:
         return ""
-    first = opening[:1].upper() + opening[1:].rstrip(" .") + "."
-    return first + " " + line.strip().removeprefix(first).lstrip()
+    anchor = opening.partition(".")[0].strip()
+    words = set(re.findall(r"[\w'-]{3,}", anchor.casefold())) - {
+        "the", "and", "sound", "image", "sight"}
+    if words and words <= set(re.findall(r"[\w'-]{3,}", line.casefold())):
+        scene = line.strip()
+        return scene[:1].upper() + scene[1:]
+    first = anchor[:1].upper() + anchor[1:].rstrip(" .") + "."
+    return first + " " + line.strip()
 
 
 def version_answer(text, db, owner, key, current_id):

@@ -7,6 +7,16 @@ from scripts.longitudinal_reasoning_replay import NOW, seed_rows
 from scripts.story_version_cases import KEEP, OTHER, PITCH, RESUME
 
 
+def test_continue_with_the_kept_detail_without_printing_the_brief():
+    from app.core.conversation.story_version import continue_version
+
+    brief = "the red ribbon. The tower stays here."
+    assert continue_version(brief, "a red ribbon flickers.") == "A red ribbon flickers."
+    assert continue_version(brief, "A blue ribbon falls.") == (
+        "The red ribbon. A blue ribbon falls.")
+    assert not continue_version(brief, "[[remember:a ribbon]]")
+
+
 def test_reconstruct_only_the_named_branch_and_recheck_after_deletion(tmp_path):
     db = ChatDatabase(tmp_path / "works.db")
     with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
