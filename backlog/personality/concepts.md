@@ -2471,6 +2471,17 @@ staying within what the user described.
 
 ## L78. Recognize when a shared project has served its purpose
 
+**13 December, finished projects.** Guidance alone recovered the purpose
+but sometimes turned mailing into receipt or credited the wrong person.
+With the evidence check, the archived and recent Bird Cards reports
+separated posting from identifying a finch. Studio Index contrasts covered
+mailing, actual use, a hope, another person, another purpose and another
+item. Across two seeds, all 20 new and 18 earlier retrospective replies
+used the checked path. Both unrelated formatting requests went through
+generation. Replay via `cognition_transfer_cases L78` and
+`project_purpose_cases` (L78 and PROJECTS). Looser reports, later
+corrections in free conversation and everyday use remain open.
+
 **Pilot.** A retrospective on a named shared project can compare its
 original purposes with the artifact and what the participants actually
 accomplished. Everyday use remains to be evaluated.

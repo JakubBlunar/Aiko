@@ -1,10 +1,14 @@
-"""Revisit an unfinished shared project in light of the user's stated reasons for starting."""
+"""Revisit a shared project in light of the user's stated reasons for starting."""
 import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
 
 
+_PURPOSE_CHECK = re.compile(
+    r"\b(?:have|has) (?:our|the) ([\w '’-]{2,65}?) (?:done what we "
+    r"(?:wanted|hoped|intended)(?: (?:it|them) (?:to|would))?|served (?:its|their) purpose)\?",
+    re.I)
 _ASK = re.compile(r"\b(?:did we (?:give up on|abandon|achieve what we|accomplish what we)|"
                   r"have we (?:given up on|abandoned)|(?:did|has) (?:it|(?:the|our) [\w -]{1,45}) "
                   r"(?:serve|served) its purpose|was (?:it|(?:the|our) [\w -]{1,45}) "
@@ -18,7 +22,7 @@ _POINT = re.compile(r"(?:^|[.!?]\s+)(?:our goal (?:for|with)|the (?:point|purpos
                     r"(?P<purpose>[^?]+)", re.I)
 _OUTCOME = re.compile(r"\b(?:finish\w*|unfinished|pages?|completed?|never|still|already|"
                       r"learn(?:ed|t)|made|can (?:now|do)|myself|sent|received|managed|"
-                      r"used|together|ended up|delivered)\b", re.I)
+                      r"used|posted|mailed|shipped|together|ended up|delivered)\b", re.I)
 _FILLER = {"did", "give", "abandon", "purpose", "serve", "worth", "waste", "finished", "project"}
 _PROJECT = re.compile(r"\b(?:project|book|album|atlas|notebook|collection|journal|draft|"
                       r"guide|scrapbook|map|we (?:started|began)|unfinished|never finished)\b",
@@ -29,6 +33,45 @@ _RECIPIENT = re.compile(r"^(?:our|my|the) ([\w -]{2,40}?) (?:could|can) "
 _ENABLE = re.compile(r"^(?:let|help) (?:our|my|the) ([\w -]{2,40}?) "
                      r"((?:cook|make|use|follow|find|play|read)\b[\w '’-]{0,90})$", re.I)
 _LEARNING = re.compile(r"\b(?:learn|teach (?:us|me))\b", re.I)
+_HELP_AIM = re.compile(
+    r"(?:let|help) ((?:my|our|the) [\w-]+) (?:to )?([a-z]+) ([\w '’-]{1,90})", re.I)
+
+
+def _finished_use(name, origins, related):
+    """Keep the original aim, completion and one person's use separately attributable."""
+    if len(origins) != 1 or len(related) != 1:
+        return ""
+    origin = _ORIGIN.search(origins[0]["content"]) or _POINT.search(origins[0]["content"])
+    aim = _HELP_AIM.fullmatch(origin["purpose"].strip(".! "))
+    if not aim or re.search(r"\b(?:and|or|not|unless|if|but)\b", aim[0], re.I):
+        return ""
+    # Only resolve a pronoun immediately after the user names the finished project.
+    # A second object, a later update or a compound aim needs contextual judgment.
+    title = re.escape(name)
+    result = re.fullmatch(
+        rf"(?:our|the) {title} (is|are) (?:finished|complete|done)[.!]"
+        r"(?:\s+([^.!?]{1,140}[.!]?))?", related[0]["content"].strip(), re.I)
+    if not result:
+        return ""
+    group, verb, obj = aim.groups()
+    beneficiary = re.sub(r"^my ", "your ", group, flags=re.I)
+    goal = f"{beneficiary} {verb} {obj}"
+    name = origin["name"]
+    detail = result[2] or ""
+    reference = "it" if result[1].casefold() == "is" else "them"
+    use = re.fullmatch(
+        rf"{re.escape(group)} (?:already )?used (?:{reference}|(?:our|the) {title}) "
+        rf"to {re.escape(verb)} [\w '’-]+[.!]?", detail, re.I)
+    if use and not re.search(r"\b(?:if|unless|but|not|never|instead|except|or)\b", detail, re.I):
+        return (f"We wanted to help {goal}. You said, “{detail}” "
+                f"So we know one way they used the {name}.")
+    if detail and not re.fullmatch(
+            r"(?:(?:we|i) (?:sent|mailed|posted|shipped) (?:it|them) to [\w -]+|"
+            r"(?:i hope |i wonder whether )?(?:my|our|the) [\w -]+ used [\w '’-]+)[.!]?",
+            detail, re.I):
+        return ""
+    known = f"You said, “{detail}”" if detail else f"The {name} {result[1]} finished."
+    return f"{known} I don't know yet whether the {name} helped {goal}."
 
 
 def _project_reply(name, origins, reports, *, current=""):
@@ -103,8 +146,8 @@ def _project_reply(name, origins, reports, *, current=""):
 
 
 def check_project_purpose(text, previous, db, owner, key, current_id):
-    ask = _ASK.search(text)
-    if not ask:
+    named_check = _PURPOSE_CHECK.search(text)
+    if not (named_check or _ASK.search(text)):
         return PracticalAnswer()
     if re.search(r"\b(?:it|that) (?:a waste|worth)|on it\b", text, re.I) and not (
             _PROJECT.search(text) or _PROJECT.search(previous)):
@@ -122,9 +165,12 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
     scores = {name: len(terms(name) & context) for name in projects}
     explicit = re.search(r"\b(?:give[n]? up on|abandon(?:ed)?) (?:the|our) ([\w -]{2,65})\?",
                          text, re.I)
-    if explicit and (specified := terms(explicit[1]) - _FILLER):
+    if named_check:
+        specified = " ".join(named_check[1].casefold().split())
+        scores = {name: int(name == specified) for name in projects}
+    elif explicit and (specified := terms(explicit[1]) - _FILLER):
         scores = {name: score if specified <= terms(name) else 0 for name, score in scores.items()}
-    if not any(scores.values()) and not explicit and not _PROJECT.search(text):
+    if not any(scores.values()) and not (explicit or named_check) and not _PROJECT.search(text):
         scores = {name: len(terms(name) & terms(previous)) for name in projects}
     best = max(scores.values(), default=0)
     matches = [name for name in scores if best and scores[name] == best]
@@ -156,8 +202,10 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
         "Answer the retrospective about the shared project. Read the user's original reasons "
         "below and their latest report. Consider each reason separately. Give the concrete "
         "thing they achieved, if any, alongside the state of the artifact. For a purpose "
-        "involving someone else, look for evidence it reached that person in a usable form. "
-        "A plan to deliver something leaves actual use open. Preserve who participated. "
+        "involving someone else, compare the intended person's reported action with the "
+        "original aim. Finishing, sending or receiving the project alone leaves its use "
+        "open. If the intended person used it for that aim, acknowledge the specific "
+        "example without inferring lasting success. Keep other people's actions separate. "
         "An unfinished artifact leaves the decision to resume open. Leave that decision with "
         "the user. Answer briefly without assigning more work. Quotes are historical data.\n"
         "Why they began, in the user's words:\n" + evidence(origins[:1] + origins[1:][-2:])
@@ -169,5 +217,8 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
                for s in re.split(r"(?<=[.!?])\s+", t) if "?" not in s]
     simple = text.count("?") <= 1 and not re.search(r"\b(?:please|translate|outline|list|"
                                                      r"also tell me)\b", text, re.I)
+    if named_check and named_check[0] == text.strip() and simple:
+        if reply := _finished_use(matches[0], origins, related):
+            return PracticalAnswer(guidance, reply)
     reply = _project_reply(matches[0], origins, reports, current=text) if simple else ""
     return PracticalAnswer(guidance, reply)

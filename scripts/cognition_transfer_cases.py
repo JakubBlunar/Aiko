@@ -54,3 +54,19 @@ L74 = earlier("L74") + [
                    (None, "user", "In the end it was sunny.")],
      "Given what we knew, did the lounge fit our rule?", "no, terrace"),
 ]
+
+
+INDEX = (2, "user", "We made our Studio Index to help the volunteers find supplies.")
+DONE = "The Studio Index is finished. "
+PURPOSE = "Has the Studio Index done what we hoped it would?"
+L78 = earlier("L78") + [
+    (label, [INDEX, (7, "user", DONE + report)], PURPOSE, target)
+    for label, report, target in [
+        ("sent index", "I mailed it to the volunteers.", "sent, use unknown"),
+        ("used index", "The volunteers used it to find paint.", "one intended use"),
+        ("someone else", "The tutors used it to find paint.", "volunteers unknown"),
+        ("wish", "I hope the volunteers used it to find paint.", "hope, use unknown"),
+        ("other aim", "The volunteers used it to prop a door open.", "different use"),
+        ("other item", "The volunteers used the map to find paint.", "index use unknown"),
+    ]
+]

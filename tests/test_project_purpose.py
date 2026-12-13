@@ -54,3 +54,38 @@ def test_wondering_about_delivery_does_not_confirm_a_recipient_used_the_project(
             reply = check_project_purpose(question, "", db, label, label + ":now", None).reply
             assert "unfinished" in reply
             assert ("still open" in reply) == (label == "recipients might")
+
+
+def test_finished_project_needs_the_intended_person_using_that_project(tmp_path):
+    from scripts.cognition_transfer_cases import L78
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, question, target in L78:
+            seed_rows(db, label, [(day or 12, role, msg) for day, role, msg in rows])
+            result = check_project_purpose(question, "", db, label, label + ":now", None)
+            assert rows[-1][2].split(". ")[-1] in result.reply, label
+            intended = target in {"one intended use", "evidence of intended use"}
+            assert ("one way they used" in result.reply) == intended, label
+            assert ("don't know yet" in result.reply) != intended, label
+            assert "received" not in result.reply
+
+
+def test_project_use_preserves_owner_title_and_later_evidence(tmp_path):
+    from scripts.cognition_transfer_cases import DONE, INDEX, PURPOSE
+    db = ChatDatabase(tmp_path / "fiction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def answer(question=PURPOSE):
+            return check_project_purpose(question, "", db, "sam", "sam:now", None)
+
+        use = DONE + "The volunteers used it to find paint."
+        seed_rows(db, "sam", [INDEX, (4, "assistant", use)])
+        seed_rows(db, "else", [INDEX, (5, "user", use)])
+        assert "paint" not in answer().guidance and not answer().reply
+        assert not answer(PURPOSE.replace("Studio", "Street")).guidance
+        assert not answer("Has the rain done what we wanted?").guidance
+        seed_rows(db, "sam", [(7, "user", use)])
+        assert "find paint" in answer().reply
+        assert "Studio Index" in answer("Has the Studio Index served its purpose?").reply
+        assert not answer("I was wrong about the paint. " + PURPOSE).reply
+        seed_rows(db, "sam", [(8, "user", "They never used the Studio Index after all.")])
+        assert "never used" in answer().guidance and not answer().reply

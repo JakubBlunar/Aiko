@@ -410,6 +410,14 @@ in the current description. Otherwise she can choose a detail on this occasion.
 
 ## Revisiting a project's purpose
 
+A question about whether a named project did what the pair wanted can
+recover the user's reason for starting it. For one explicit aim and a
+single completion report, a pronoun immediately following the project
+name can refer back to the finished work. Aiko can quote what the intended
+person used it for. Sending something leaves arrival and use open. Someone
+else's success or use of a different item leaves the original aim open.
+Multiple reports and mixed purposes need the surrounding context.
+
 When the user asks whether a project served its purpose, the reply can draw
 on their original account of why they began and their reports of what
 happened. A named project in the preceding turn can resolve a short follow-up.
