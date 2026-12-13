@@ -220,3 +220,41 @@ def test_only_emptied_open_package_supplies_one_card_and_reusable_box(home):
     assert not world.get_item(parcel["id"]).state.get("gift_wrapping")
     assert not offers(world, "reuse_wrapping") and offers(world, "put_in_box")
     assert world.perform_home_action(receipt["token"], autonomous=True)["already_applied"]
+
+
+def test_history_is_specific_to_the_possession_and_favorites_are_deliberate(home):
+    from scripts.personal_space_replay import possession
+
+    world, db = home
+    possession(world, "used")
+    _, snap = composer(db, world, None, "", 3)
+    assert "home_keep_item" not in snap.candidates
+    used = world.find_item("Ash cushion")
+    other = world.find_item("Ash grey cushion")
+    assert not used.state.get("home_favorite")
+    assert not other.state.get("object_history")
+    world.put_down(used.id, location_id=world.get_location("desk").id)
+    receipt = perform(world, "keep_item", item=used)
+    world.perform_home_action(receipt["token"], autonomous=True)
+    with closing(WorldStore(world._db_path)) as reopened:
+        report = chat(reopened, used.name, InspectItemTool)
+        history = report["object_history"]
+        assert [h["action"] for h in history] == ["rest_with_item", "keep_item"]
+        assert history[0]["spot"] == world.get_location("window_seat").name
+        assert report["location_slug"] == "desk" and report["given_by"] == "user"
+        assert not any(h.get("reason") for h in history)
+        assert not chat(reopened, other.name, InspectItemTool).get("object_history")
+
+
+def test_object_history_is_bounded_and_unattributed_moves_stay_unattributed(home):
+    from app.core.world.object_history import LIMIT, context
+
+    world, _ = home
+    lamp = world.find_item("warm lamp")
+    for _ in range(LIMIT + 2):
+        row = next(r for r in offers(world, "set_atmosphere") if r["item_id"] == lamp.id)
+        world.perform_home_action(row["token"], relocate=True)
+    item = world.get_item(lamp.id)
+    assert len(item.state["object_history"]) == LIMIT
+    assert context(item, timephrase.utcnow()) == []
+    assert item.state["object_history"][-1]["actor"] == "unknown"

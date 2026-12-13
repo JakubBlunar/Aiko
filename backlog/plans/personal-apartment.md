@@ -47,3 +47,14 @@ once. The replay initially assumed every room could prepare another
 drink. It now also accepts an existing drink as an alternative.
 Checks include a competing use of the last sprig, shared cups, a
 specific drawing, unopened packaging, an occupied box and retry.
+
+### A possession's history
+
+Only one of two similarly named cushions was used. The first planner
+could still favor the wrong one. Moving the named idea and its exact
+action record together gave three favorite selections after use and
+three unrelated activities when only the other cushion had been used
+(503, 941, 1283). The tests also check origin, movement, restart,
+bounded history, unknown actor and idempotence. The combined replay
+checks for multiple household alternatives and quiet choices rather
+than requiring a drink to be sampled in every menu.

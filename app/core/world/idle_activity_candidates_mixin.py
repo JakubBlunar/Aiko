@@ -122,8 +122,8 @@ class ActivityCandidatesMixin:
                     continue  # Leave a change of mind to a deliberate choice.
                 if action["action"] == "discard_item" and action["item_id"] in purchases:
                     continue  # Let her deliberately part with a purchase.
-                if action["action"] in {"stretch_on_mat", "cancel_home_order"}:
-                    # No duplicate stretch weight or random reversal of a deliberate order.
+                if action["action"] in {"stretch_on_mat", "cancel_home_order", "keep_item"}:
+                    # No duplicate stretch weight, random favorites or order reversal.
                     continue
                 if action.get("parameters", {}).get("drawing_required"):
                     continue  # Creative output needs a real model draft, not a fabricated fallback.

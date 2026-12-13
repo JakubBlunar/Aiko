@@ -8,6 +8,7 @@ from typing import Any
 
 from app.core.infra import timephrase
 from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space
+from app.core.world import object_history
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -322,6 +323,10 @@ class HomeActionsMixin(SharedTableMixin):
                         "value=excluded.value,updated_at=excluded.updated_at",
                         (at.isoformat(), at.isoformat()),
                     )
+                object_history.record(
+                    action, changes, locations, at,
+                    actor="aiko" if autonomous or from_chat_tool else "unknown",
+                )
                 depleted = set()
                 for item in changes:
                     if item["id"] == details.get("transformation", {}).get("material_id") and (

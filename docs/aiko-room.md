@@ -788,6 +788,19 @@ storage. Actual writing and giving are separate from folding. In
 conversation, name the target or material to find the available
 actions.
 
+### A possession's history
+
+Inspecting a possession can show its last eight recorded household
+milestones, including the actor, time and place where applicable. These
+are a bounded history of this item. Direct edits and earlier actions
+without a record remain unknown. A historical spot can differ from
+the current one. The item retains its recorded giver separately.
+
+The planner can see up to three of Aiko's own recent actions with
+a candidate favorite. The random fallback no longer marks favorites.
+Aiko can still choose what she wants to keep. No action by itself
+establishes attachment or a motive.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

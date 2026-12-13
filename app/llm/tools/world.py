@@ -78,6 +78,7 @@ def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
         payload["consumable"] = True
     if item.state:
         payload["state"] = dict(item.state)
+        payload["state"].pop("object_history", None)  # Only detail inspection needs the record.
         if corner := payload["state"].pop("personal_corner", None):
             from app.core.world.home_corners import companion
 
@@ -485,7 +486,8 @@ class InspectItemTool:
             name="inspect_item",
             description=(
                 "Look at one item in Aiko's room in detail (name, "
-                "description, current state, quantity remaining). Call this "
+                "description, current state, quantity remaining and recorded past actions). "
+                "History can be incomplete. Past use doesn't establish why. Call this "
                 "when the user asks about a specific thing in your room "
                 "('what does that book say?', 'how many cookies are left?'), "
                 "or when you want to ground a reply in details the ambient "
@@ -554,6 +556,10 @@ class InspectItemTool:
         )
         out = _format_item(item, resolve=getattr(store, "get_item", None))
         out["item_id"] = item.id
+        from app.core.world.object_history import events
+
+        if history := events(item.state):
+            out["object_history"] = history
         out["location"] = loc.name if loc is not None else None
         if item.location_id is None:
             out["location"] = "carried"

@@ -8,7 +8,7 @@ from typing import Any
 from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
-from app.core.world import beat_detail
+from app.core.world import beat_detail, object_history
 from app.core.world import idle_creations, idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import SEATED_ACTIONS, box_menu, idle_home_choices
 from app.core.world.idle_activity_plan import (
@@ -269,6 +269,11 @@ class ActivityCompositionMixin:
         boxes = box_menu(families, intention, self._rng)
         personal = personal_space.menu(families, intention, self._rng)
         selected = personal + placements + boxes
+        keepsakes = families.get("keep_item", [])
+        named = [row for row in keepsakes if row["item"].casefold() in intention.casefold()]
+        if named:
+            selected.insert(0, max(named, key=lambda row: len(row["item"])))
+            del families["keep_item"]
         choices = [self._rng.choice(rows) for rows in families.values()]
         if len(choices) + len(selected) > _MENU_LIMIT:
             self._rng.shuffle(choices)
@@ -283,6 +288,8 @@ class ActivityCompositionMixin:
         menu = {}
         for number, row in enumerate(home_actions.values(), 1):
             label = row["action"]
+            if label == "keep_item":
+                label = "keep_as_favorite"
             if label == "set_atmosphere":
                 params = row["parameters"]
                 label = f"set_{params['fixture']}_{params['after']}".replace(" ", "_")
@@ -297,8 +304,12 @@ class ActivityCompositionMixin:
             context, sip_source = context.offer_rim(self._world_store, _utcnow())
         model_menu = [_menu_entry(choice, row) for choice, row in menu.items()]
         changes = room_arrangement.recent_moves(self._world_store, now, receipts=receipts)
+        possessions = {item.id: item for item in items}
         for entry in model_menu:
             row = menu[entry["choice"]]
+            if row["action"] == "keep_item" and row["item_id"] in possessions:
+                target = possessions[row["item_id"]]
+                entry["your_past_actions"] = object_history.context(target, now)
             if room_arrangement.reconsiders(row, changes):
                 entry["revisits_recent_move"] = True
             if (familiar and row["action"] in room_arrangement.PERSONAL
@@ -356,6 +367,7 @@ class ActivityCompositionMixin:
                 "there. Pick for_now to try it there and keep its old home, or usual_home "
                 "if that's where you want it put back from now on. You can leave it alone. "
             )
+        possession_line = ""
         intent_line = ""
         if intention:
             intent_line = (
@@ -369,6 +381,18 @@ class ActivityCompositionMixin:
                 intent_line += " ".join(
                     f"The {item} is already {value}." for item, value in current.items()
                 ) + " Check whether that idea still calls for a change. "
+            if named:
+                choice = next((e for e in model_menu if e["action"] == "keep_item"), None)
+                if choice and not current:
+                    past = ", ".join(choice.get("your_past_actions", ()))
+                    evidence = f"you {past}" if past else "no recorded action by you"
+                    possession_line = (
+                        f"Your idea: {intention}. Your record for {choice['item']}: {evidence}. "
+                        "If your idea depends on something you did before, check the exact "
+                        "object's record first. If unsupported, leave that part open and "
+                        "consider another option. The choice is yours. "
+                    )
+                    intent_line = ""
         hobby_line = ""
         hobby_provider = getattr(self, "_hobby_provider", None)
         if hobby_provider is not None:
@@ -420,7 +444,7 @@ class ActivityCompositionMixin:
                 "version": 1,
                 "optional_inspiration": bool(inspiration),
                 "cup_rim_offered": bool(sip_source),
-                "daily_intention": bool(intent_line),
+                "daily_intention": bool(intention),
                 "ongoing_interest": bool(hobby_line),
             },
         })
@@ -506,6 +530,7 @@ class ActivityCompositionMixin:
                'return only {"activity":"<exact choice>"} and any optional next_interest. '
                "The saved work supplies all the data. Never redraw it." if can_sketch else "")
             + idle_shop.prompt(shop, refs, intent_line + inspiration, shop_focus)
+            + possession_line
         )
         structured = {}
         if ((can_write or can_sketch or shop) and loc_by_slug
@@ -643,7 +668,7 @@ class ActivityCompositionMixin:
             # Only a freely chosen move with distinct, visible alternatives can
             # establish a habit. Repeating our own hint adds no new evidence.
             options = ()
-            if (action["action"] in room_arrangement.PERSONAL and not intent_line
+            if (action["action"] in room_arrangement.PERSONAL and not intention
                     and not inspiration and not hobby_line and not blob.get("inspired_by")
                     and blob.get("choice_reason") != "context"):
                 move = action["parameters"]["moves"][0]

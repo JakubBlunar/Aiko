@@ -128,7 +128,26 @@ def check_crafts(world, case, menu, receipt):
             assert state["home_vessel"]["drink"]["name"] == "mint tea"
 
 
+def possession(world, case):
+    cushions = [world.add_item(name=name, kind="toy", given_by="user",
+                                location_id=world.get_location("window_seat").id,
+                                state={"soft_furnishing": True})[0]
+                for name in ("Ash cushion", "Ash grey cushion")]
+    prior = cushions[0 if case == "used" else 1]
+    perform(world, "rest_with_item", item=prior, now=timephrase.utcnow() - timedelta(days=2))
+    return "mark the Ash cushion as a favorite if I rested with it before, otherwise stretch"
+
+
+def check_possession(world, case, menu, receipt):
+    pick, = [r for r in menu if r["action"] == "keep_item"]
+    assert pick["item"] == "Ash cushion"
+    assert bool(pick.get("your_past_actions")) == (case == "used")
+    if receipt.get("action") == "keep_item":
+        assert world.get_item(receipt["item_id"]).state["home_favorite"]
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["history"] = (possession, check_possession, ["used", "other"])
 SCENES["crafts"] = (crafts, check_crafts, ["mint", "no_mint", "press"])
 SCENES["corners"] = (corner, check_corner, ["group", "together", "apart"])
 SCENES["atmosphere"] = (ambience, check_air, ["dim", "already", "music"])
@@ -148,8 +167,8 @@ def trial(root, client, args, embeddings):
                     prompt.split("Available household actions (data): ")[1])
                 chosen = json.loads(client.responses[-1][0]).get("activity")
                 receipt = result.get("item_effect") or {}
-                assert len(menu) <= 24 and any(r["action"] in {"prepare_drink", "sip_drink"}
-                                               for r in menu)
+                assert len(menu) <= 24 and len({r["action"] for r in menu}) >= 3
+                assert "thinking|idle|stretching" in prompt
             with closing(WorldStore(path)) as world:
                 check(world, case, menu, receipt)
                 print(json.dumps(dict(case=case, group=group, seed=args.seed, model=args.model,
