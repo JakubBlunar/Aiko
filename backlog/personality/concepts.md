@@ -3112,6 +3112,17 @@ question. Check attribution in the actual reply as well as which cue was shown.
 
 ## L91. Untangle a choice made out of consideration
 
+**13 December, indirect constraints.** Free replies sometimes offered
+a snack before an imminent departure or promised a full reading despite
+insufficient time. With the duration check, the dance and reading both
+preserved the wish and acknowledged the shortfall. Longer and flexible
+windows allowed Aiko to stay. Explicit departures were respected, although
+one reply said “The bus waits” without evidence. The garden choice, both
+archived accounts and the ambiguous visit still worked. Normal turns via
+`cognition_transfer_cases L91` and `consideration_replay L91`, seeds 83
+and 97, 24 replies including ten checked ones. Observe subtler limits and
+natural phrasing in real use.
+
 **Implemented pilot. Ordinary-use review open.** Aiko wants to hear the last song. She offers to leave the show early
 after hearing that the user has had a long day. The user says, “Oh, I only
 suggested leaving because I thought you wanted to go. I'd love to hear the

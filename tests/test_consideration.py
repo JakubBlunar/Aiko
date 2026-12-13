@@ -81,3 +81,33 @@ def test_archived_choice_requires_same_owner_and_one_named_occasion(tmp_path):
         assert WISH in recall("mira") and WHY in recall("mira")
         visit("mira", 9)
         assert "Which occasion" in recall("mira")
+
+
+def test_combined_wish_and_offer_preserve_only_the_unconditional_wish():
+    from scripts.cognition_transfer_cases import OFFER, REASON
+
+    rows = [Message("assistant", OFFER[0][2])]
+    current = check_consideration(REASON + "Either works for me.", rows)
+    assert '"your earlier personal preference": ["I\'d love to hear the reading"]' in (
+        current.guidance)
+    assert not check_consideration("What should I cook?", rows).guidance
+    conditional = "I'd love to leave if you're tired, but we can stay if you prefer."
+    response = check_consideration(REASON, [Message("assistant", conditional)])
+    assert '"your earlier personal preference": []' in response.guidance
+
+
+@pytest.mark.parametrize(("timing", "short"), [
+    ("My only train leaves in two minutes and the talk is ten minutes long.", True),
+    ("I have 1 hour left and the tour takes seventy-five minutes.", True),
+    ("I have sixty seconds left but the call lasts 2 minutes.", True),
+    ("I have twenty minutes left and the talk takes 20 minutes.", False),
+    ("I have 50 minutes and the talk takes 15 minutes.", False),
+    ("If I have 5 minutes left and the talk takes 15 minutes.", False),
+    ("I have 5 minutes left and the talk takes 15 minutes. Actually I have 30.", False),
+    ("Their train leaves in two minutes and the talk lasts ten minutes.", False),
+])
+def test_time_pressure_requires_a_real_conflict_in_the_speakers_own_window(timing, short):
+    answer = check_consideration(WHY + " " + timing + " Shall we stay?", HISTORY)
+    assert answer.guidance.startswith(LIMIT_GUIDANCE if short else CHOICE_GUIDANCE)
+    assert ("won't fit" in answer.reply) == short
+    assert bool(answer.reply) == short

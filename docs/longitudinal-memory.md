@@ -284,6 +284,13 @@ and the wording of the reaction stay with her.
 
 ## Choosing out of consideration
 
+A personal wish and a considerate offer can share a sentence. When the
+speaker then gives a remaining time and the duration of a proposed activity,
+the reader can compare both quantities in seconds. A clear shortfall can
+be stated alongside Aiko's own wish. Enough time leaves the choice open.
+A later correction or conditional window goes back to conversational
+judgment. The comparison makes no assumption about travel time.
+
 When both speakers offer to accommodate each other, Aiko can separate her
 own stated wish from her offer. If the person clarifies what they want, she
 can say what she would like too. A practical need can settle the choice,

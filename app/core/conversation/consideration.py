@@ -6,6 +6,7 @@ from datetime import timedelta
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.spoken_count import COUNT, count_value
 from app.core.infra import timephrase
 
 
@@ -16,7 +17,7 @@ _EXPLANATION = re.compile(
     re.I,
 )
 _OFFER = re.compile(
-    r"(?:^|[.!]\s+)(?:we (?:can|could)|i(?:'m| am) happy to|let's)\b[^.!?\n]{0,100}"
+    r"(?:^|,\s+but\s+|[.!]\s+)(?:we (?:can|could)|i(?:'m| am) happy to|let's)\b[^.!?\n]{0,100}"
     r"\bif you(?:'re| are| want| would|'d| need| feel| prefer)\b|"
     r"\bi (?:only |just )?(?:suggested|offered) [^.!?\n]{1,60}for your sake\b", re.I,
 )
@@ -53,9 +54,36 @@ LIMIT_GUIDANCE = ("A considerate offer has met a real constraint. Acknowledge th
                   "the person just named and accept what that means for this choice. Keep the "
                   "answer brief. The earlier conditional offer is settled. Other wishes can "
                   "remain true without asking them to negotiate.")
-LIMIT_CONTRACT = ('Return {"quote":"their exact constraint","reply":"a short acceptance naming '
-                  'the constraint and the action it requires now"}. Leave it settled. Omit '
-                  'guesses about feelings, alternative arrangements and questions.')
+LIMIT_CONTRACT = ('Return {"quote":"their exact constraint","reply":"briefly acknowledge '
+                  'what they need to do"}. Accept their decision without pressure. No new '
+                  'actions for yourself, invented feelings, alternatives or questions.')
+
+
+_DURATION = rf"({COUNT}) (seconds?|minutes?|hours?)"
+_WINDOW = re.compile(
+    rf"(?:^|[.!] +)(?:my (?:only |last )?[\w-]+ (?:leaves|starts|departs) in "
+    rf"|I have ){_DURATION}(?: left)? (?:and|but) (?:the |our )?[\w -]{{1,40}} "
+    rf"(?:takes|lasts|is) {_DURATION}(?: long)?[.!] *"
+    r"(?:(?:shall|should|can|could) we (?:stay|go|leave|wait|fit it in)\?)?$", re.I)
+
+
+def _time_conflict(text, wishes):
+    """Compare only an explicit remaining window and the full activity duration."""
+    pair = _WINDOW.search(text.strip())
+    if not pair:
+        return ""
+
+    def seconds(n, unit):
+        scale = {"hour": 3600, "minute": 60, "second": 1}
+        return count_value(n) * scale[unit.lower().rstrip("s")]
+
+    if seconds(pair[1], pair[2]) >= seconds(pair[3], pair[4]):
+        return ""
+    conflict = (f"The full {pair[3]} {pair[4]} won't fit in the "
+                f"{pair[1]} {pair[2]} you have left.")
+    if wishes and terms(wishes[-1]) & terms(pair[0]):
+        return f"{wishes[-1].rstrip('.!')}, but {conflict[0].lower()}{conflict[1:]}"
+    return conflict
 
 
 def _exchange(history, end, explanation):
@@ -86,6 +114,10 @@ def _exchange(history, end, explanation):
     for row in rows:
         if row.role == "assistant" and len(row.content) <= 400:
             for sentence in re.split(r"(?<=[.!?])\s+", row.content):
+                # Keep the wish preceding a conditional offer in the same sentence.
+                offer_clause = _OFFER.search(sentence)
+                if offer_clause and offer_clause.group().startswith(","):
+                    sentence = sentence[:offer_clause.start()].strip()
                 if re.match(r"(?:actually,? )?(?:never mind|i (?:changed my mind|no longer|"
                             r"don't want))\b",
                             unquoted_text(sentence), re.I):
@@ -182,9 +214,15 @@ def check_consideration(text, history, *, db=None, owner="", key="", current_id=
                        "which you wanted in that exchange. Do not invent a private feeling.")
         if not wishes and body.count("?") == 1 and " and " not in body.split(".")[-1].lower():
             return PracticalAnswer(instruction + "\n" + sources, _OFFER_ONLY)
+    elif conflict := _time_conflict(body, wishes):
+        return PracticalAnswer(LIMIT_GUIDANCE + "\n" + conflict + "\n" + sources, conflict)
     elif _LIMIT.search(body):
         return PracticalAnswer(LIMIT_GUIDANCE + "\nTheir original words: "
                                + json.dumps(explanation, ensure_ascii=False))
+    elif len(re.findall(r"\b(?:minutes?|hours?|seconds?)\b", body, re.I)) >= 2:
+        instruction = ("Compare the time needed with the time available first. If it won't "
+                       "fit, respect their deadline even if you wish you could stay. "
+                       "If it fits, decide for yourself. Don't invent another arrangement.")
     elif _FLEXIBLE.search(body):
         instruction = ("They are fine with either option. Speak for yourself and make your own "
                        "choice if you want to. Leave their private leanings open.")

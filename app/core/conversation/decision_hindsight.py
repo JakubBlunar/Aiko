@@ -3,6 +3,7 @@ import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.spoken_count import COUNT as _COUNT, count_value as _count_value
 
 
 _THEN = re.compile(r"\b(?:were (?:we|you|i) (?:silly|wrong|right|reasonable|foolish) to|"
@@ -22,14 +23,6 @@ _META = {"were", "silly", "wrong", "right", "reasonable", "foolish", "decision",
          "chose", "choice", "information", "same", "again", "call", "with", "knew", "known",
          "turn", "turned", "outcome", "hindsight", "bad", "good", "given", "knowing", "make",
          "made", "move", "moving", "afternoon", "day", "should", "mistake", "then", "time", "had"}
-_SMALL = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen " \
-         "fifteen sixteen seventeen eighteen nineteen"
-_TENS = "twenty thirty forty fifty sixty seventy eighty ninety"
-_VALUES = {word: n for n, word in enumerate(_SMALL.split(), 1)}
-_VALUES.update({word: 10 * n for n, word in enumerate(_TENS.split(), 2)})
-_ONES = "|".join(_SMALL.split()[:9])
-_COUNT = (rf"(?:[1-9]\d{{0,8}}|{'|'.join(_SMALL.split())}|"
-          rf"(?:{'|'.join(_TENS.split())})(?:[ -](?:{_ONES}))?)")
 _ATTENDANCE = re.compile(rf"(?:we|i) expected ({_COUNT}) "
                          r"(guests|attendees|visitors|participants|people|students)"
                          r"(?: (?:at|for) (?:the|our) [\w-]+)?[.!]?", re.I)
@@ -39,12 +32,6 @@ _ALLOCATION = re.compile(rf"(?:we|i) (?:decided|chose|agreed) to "
                          r"places|copies)[.!]?", re.I)
 _EACH = re.compile(rf"each (guest|attendee|visitor|participant|person|student) "
                    rf"(?:needed|required) ({_COUNT}) ([a-z]+)[.!]?", re.I)
-
-
-def _count_value(raw):
-    if raw.isdecimal():
-        return int(raw)
-    return sum(_VALUES[word] for word in re.split("[ -]", raw.casefold()))
 
 
 def _headcount_choice(decision, before, text):
