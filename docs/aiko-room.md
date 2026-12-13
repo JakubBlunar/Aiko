@@ -731,6 +731,22 @@ while she narrated a biscuit that kept vanishing before it reached her.
 
 ---
 
+## Where things belong
+
+Aiko can try a spot for a toy, book, keepsake or closed container.
+`place_for_now` changes the current position. Only `choose_home` changes
+where the object should be returned. She can adopt a spot she's already
+trying. Neither choice has a timer. The desk, bed, beanbag, window seat
+and bookshelf are eligible when available in this scene. The transaction
+rechecks space including outstanding deliveries, current position, item
+state and previous home. An occupied drink, active tools, a display or
+a wrapped parcel cannot become a placement choice.
+
+The idle planner can consider one possession and up to four destinations
+alongside its ordinary activities. A named intention can help select
+options. The weighted draw cannot make these decisions. In conversation,
+pass the visible item name to `available_home_actions` to see its choices.
+
 ## Idle life puts things back
 
 - A reading activity can take a book to her chosen seat, then return it

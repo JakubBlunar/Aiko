@@ -67,6 +67,16 @@ made tea or drew. With no intention she made a drink twice. The separate
 executor replay matched the saved move and rejected a different destination.
 Tests cover full, moved and already completed targets and journal behavior.
 
+### 2. Trying a spot or making it home
+
+The first version selected temporary placement even for a lasting change
+on both seeds. After naming the two outcomes at the destination, seeds
+419, 829 and 1381 placed the cushion at the window temporarily in all
+three trial cases, changed its home in all three lasting cases and
+stretched in all three unrelated controls. Reopening checked current
+and home locations independently. Tests cover a subsequent desk tidy,
+chat choice at the current spot, full destinations and stale tokens.
+
 ## Original proposal
 
 1. **Make tidying report the actual change.** Share one eligibility check

@@ -85,3 +85,68 @@ def test_worker_cannot_claim_a_stale_or_repeated_tidy(home, race):
         result = worker.run()
     assert result["fired"] == 0 and not result.get("closed_intention")
     assert not load_journal(db.kv_get)
+
+
+def placement(world, item, spot, action="place_for_now", **kwargs):
+    choices = world.available_home_actions(include_placements=True, **kwargs)["actions"]
+    return next(row for row in choices if row["action"] == action and row["item_id"] == item.id
+                and row["parameters"]["spot"] == spot)
+
+
+@pytest.mark.parametrize("permanent", [False, True])
+def test_personal_placement_survives_restart_and_tidy(home, permanent):
+    world, db = home
+    cushion = add(world, "Linen cushion", "bed", "toy", state={"soft_furnishing": True})
+    worker, snap = composer(db, world, None, "", 7)
+    assert not {"home_place_for_now", "home_choose_home"}.intersection(snap.candidates)
+    verb = "choose_home" if permanent else "place_for_now"
+    action = placement(world, cushion, "window_seat", verb)
+    receipt = world.perform_home_action(action["token"], autonomous=True)
+    window = world.get_location("window_seat").id
+    expected = window if permanent else world.get_location("bed").id
+    assert receipt["moves"][0]["home_after"] == expected
+    assert world.get_state().location_id == window
+    with closing(WorldStore(world._db_path)) as reopened:
+        saved = reopened.get_item(cushion.id)
+        assert saved.location_id == window and saved.home_location_id == expected
+    world.put_down(cushion.id, location_id=world.get_location("desk").id)
+    worker.force_activity("tidy_desk")
+    assert worker.run()["key"] == "tidy_desk"
+    assert world.get_item(cushion.id).location_id == expected
+
+
+def test_choose_an_already_tried_spot_through_chat_and_reject_a_stale_move(home):
+    import json
+    from types import SimpleNamespace
+
+    from app.llm.tools.home_actions import AvailableHomeActionsTool
+
+    world, _ = home
+    pin = add(world, "Clover pin")
+    chat = AvailableHomeActionsTool(SimpleNamespace(_world_store=world))
+    old = placement(world, pin, "bed", "choose_home")
+    trial = placement(world, pin, "window_seat")
+    world.perform_home_action(trial["token"], relocate=True, from_chat_tool=True)
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(old["token"], autonomous=True)
+    choices = json.loads(chat.run({"item": "Clover pin"}))["actions"]
+    keep = next(a for a in choices if a["action"] == "choose_home"
+                and a["parameters"]["spot"] == "window_seat")
+    world.perform_home_action(keep["token"], from_chat_tool=True)
+    assert world.get_item(pin.id).home_location_id == world.get_location("window_seat").id
+
+
+def test_full_spot_stale_and_protected_items_stay_out_of_placement(home):
+    world, _ = home
+    prop = add(world, "Moon", state={"display": {"anchor_id": 88}})
+    pin = add(world, "Pin")
+    token = placement(world, pin, "window_seat", "choose_home")["token"]
+    for i in range(5):
+        add(world, f"Shell {i}", "window_seat")
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(token, autonomous=True)
+    for row in world.available_home_actions(include_placements=True)["actions"]:
+        if row["action"] in {"place_for_now", "choose_home"}:
+            item = world.get_item(row["item_id"])
+            assert item.id != prop.id and not item.state.get("home_essential")
+            assert item.kind not in {"vessel", "art_supply", "sketchbook"}

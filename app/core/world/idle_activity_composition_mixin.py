@@ -9,7 +9,7 @@ from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
 from app.core.world import beat_detail
-from app.core.world import idle_creations, idle_shop
+from app.core.world import idle_creations, idle_shop, room_arrangement
 from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
 from app.core.world.idle_activity_plan import (
     ActivityPlan, ItemEffect, EFFECT_ADVANCE_BOOK, EFFECT_POUR_TEA, EFFECT_WATER_PLANT,
@@ -43,6 +43,9 @@ def _utcnow():
 
 def _menu_entry(choice, row):
     """Show the editable content. Only the executor needs revision identity."""
+    if row["action"] in room_arrangement.PERSONAL:
+        return {"choice": choice, "action": row["action"], "item": row["item"],
+                "destination": row["parameters"]["destination"], "result": row["summary"]}
     entry = {"choice": choice, **{k: v for k, v in row.items() if k != "token"}}
     if row["action"] in {"new_sketch", "revise_sketch"}:
         entry["parameters"] = {"drawing_required": True}
@@ -244,7 +247,8 @@ class ActivityCompositionMixin:
         available = getattr(self._world_store, "available_home_actions", None)
         refs = idle_shop.preference_refs(context)
         shop_args = {"idle_shopping": True} if refs else {}
-        home = available(now=now, **shop_args) if callable(available) else {"actions": []}
+        home = (available(now=now, include_placements=True, **shop_args)
+                if callable(available) else {"actions": []})
         shop = idle_shop.options(home["actions"]) if refs else {}
         # Consider an open intention before choosing between competing interests.
         # It never filters the sources or supplies authority to buy.
@@ -252,12 +256,13 @@ class ActivityCompositionMixin:
         families: dict[str, list[dict[str, Any]]] = {}
         for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
+        placements = room_arrangement.placement_menu(families, intention, self._rng)
         choices = [self._rng.choice(rows) for rows in families.values()]
         if len(choices) > _MENU_LIMIT:
             self._rng.shuffle(choices)
         choices.extend(action for action in home["actions"]
                        if action["action"] == "prepare_drink" and action not in choices)
-        choices = choices[:_MENU_LIMIT]
+        choices = choices[:_MENU_LIMIT - len(placements)] + placements
         print_context = _include_print_alternative(choices, families.get("hang_print", []),
                                                    self._rng)
         home_actions = {action["token"]: action for action in choices}
@@ -266,6 +271,9 @@ class ActivityCompositionMixin:
         menu = {}
         for number, row in enumerate(home_actions.values(), 1):
             label = row["action"]
+            if label in room_arrangement.PERSONAL:
+                duration = "usual_home" if label == "choose_home" else "for_now"
+                label = "place_" + row["parameters"]["spot"] + "_" + duration
             if row.get("recipe"):
                 label += "_" + row["recipe"]
             menu[f"home_{label}_{number}"] = row
@@ -305,6 +313,12 @@ class ActivityCompositionMixin:
             )
             if "revise_sketch" in families:
                 home_context += "A revision replaces the whole page. Include all strokes to keep. "
+        if placements:
+            home_context += (
+                " Rearranging is optional. If moving something, decide how long you want it "
+                "there. Pick for_now to try it there and keep its old home, or usual_home "
+                "if that's where you want it put back from now on. You can leave it alone. "
+            )
         intent_line = ""
         if intention:
             intent_line = (

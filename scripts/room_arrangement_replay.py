@@ -24,7 +24,17 @@ def tidy(world, case):
     return "return the things that belong elsewhere from my desk" if case != "free" else ""
 
 
-SCENES = {"tidy": tidy, "fixed": tidy, "free": tidy}
+def place(world, case):
+    add(world, "Linen cushion", "toy", "bed", soft_furnishing=True)
+    return {
+        "try": "try the Linen cushion at the window seat just for a while, keeping its old home",
+        "settle": "make the window seat the usual home for the Linen cushion",
+        "unrelated": "stretch and take a break",
+    }[case]
+
+
+SCENES = {"tidy": tidy, "fixed": tidy, "free": tidy,
+          "try": place, "settle": place, "unrelated": place}
 
 
 def trial(root, client, args, embeddings):
@@ -45,7 +55,10 @@ def trial(root, client, args, embeddings):
                 assert world.find_item("Paper cloud").location_id == world.get_location("desk").id
         with closing(WorldStore(path)) as world:
             for move in receipt.get("moves", []):
-                assert world.get_item(move["item_id"]).location_id == move["to"]
+                item = world.get_item(move["item_id"])
+                assert item.location_id == move["to"]
+                if "home_after" in move:
+                    assert item.home_location_id == move["home_after"]
             print(json.dumps(dict(case=case, seed=args.seed, model=args.model, choice=chosen,
                                   reply=result.get("key"), summary=result.get("summary"),
                                   moves=receipt.get("moves"), chars=len(prompt))), flush=True)

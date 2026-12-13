@@ -28,8 +28,10 @@ from app.core.world.home_sketches import (
 )
 
 
-def _actions(items, locations, room, at, conn):
-    arrangements = room_arrangement.arrangement_actions(items, locations, room)
+def _actions(items, locations, room, at, conn, *, include_placements=True):
+    arrangements = room_arrangement.arrangement_actions(
+        items, locations, room, include_placements=include_placements,
+    )
     items = [item for item in items if not reserved(item)]
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
@@ -99,11 +101,12 @@ class HomeActionsMixin(SharedTableMixin):
         return items, locations, room
 
     def available_home_actions(self, *, now: datetime | None = None,
-                               idle_shopping: bool = False) -> dict[str, Any]:
+                               idle_shopping: bool = False,
+                               include_placements: bool = False) -> dict[str, Any]:
         conn = self._get_conn()
         items, locations, room = self._home_rows(conn)
         at = now or timephrase.utcnow()
-        actions = _actions(items, locations, room, at, conn)
+        actions = _actions(items, locations, room, at, conn, include_placements=include_placements)
         if idle_shopping:
             ledger = next((a.targets[0] for a in actions if a.action == "browse_home_shop"), None)
             state = ledger["state"]["home_household"] if ledger else None
@@ -224,7 +227,7 @@ class HomeActionsMixin(SharedTableMixin):
                 elif action.action == "offer_gift":
                     details = save_offer(conn, action, target, at)
                     changes = []
-                elif action.action == "tidy_desk":
+                elif action.action == "tidy_desk" or action.action in room_arrangement.PERSONAL:
                     changes, details = room_arrangement.apply_arrangement(
                         action, {item["id"]: item for item in items},
                     )
@@ -265,6 +268,8 @@ class HomeActionsMixin(SharedTableMixin):
                     changes[0]["state"]["home_vessel"]["drink"]["handoff"] = "offered"
                     details["for_user"] = True
                 end_location = action.location_id
+                if action.action in room_arrangement.PERSONAL:
+                    end_location = changes[0]["location_id"]
                 if action.action in {"set_out_pencils", "arrange_decoration", "display_belonging"}:
                     end_location = changes[0]["location_id"]
                 if action.action in {"store_item", "discard_item", "retrieve_item", "restore_item"}:

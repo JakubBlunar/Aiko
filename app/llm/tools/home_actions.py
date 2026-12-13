@@ -55,6 +55,8 @@ class AvailableHomeActionsTool:
                 "activity, brushing teeth/hair, washing your face, showering or "
                 "starting/ending a bath, opening a parcel, finding something in a box, "
                 "reading a card, arranging decorations, stretching on a mat or marking a passage. "
+                "Name an item to see placement choices. place_for_now keeps its old home. "
+                "choose_home changes where it belongs. "
                 "Use the returned live state to check what is possible. Each action names its "
                 "location and item. Bring a vessel with take_item/put_item if needed, "
                 "then refresh actions. Missing supplies/equipment never count as available."
@@ -69,7 +71,7 @@ class AvailableHomeActionsTool:
         store = getattr(self._session, "_world_store", None)
         if store is None:
             raise ToolError("The home is unavailable")
-        menu = store.available_home_actions()
+        menu = store.available_home_actions(include_placements=bool(arguments.get("item")))
         if query := arguments.get("item"):
             if not isinstance(query, str):
                 raise ToolError("item must be a visible item name")

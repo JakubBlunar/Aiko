@@ -32,10 +32,58 @@ def target(item):
     return {**_version(item), "home_location_id": item["home_location_id"]}
 
 
-def arrangement_actions(items, locations, room):
+PERSONAL = {"place_for_now", "choose_home"}
+SURFACES = {"window_seat", "bookshelf", "desk", "beanbag", "bed"}
+
+
+def placements(items, local, room, free):
+    """Offer the same destinations for a trial and for an explicit new home."""
+    for item in items:
+        source = item["location_id"]
+        spot = source or room.get("location_id")
+        home = item["home_location_id"]
+        if (spot not in local or home not in local or not movable(item)
+                or item["kind"] not in {"toy", "book", "keepsake", "container"}
+                or item["state"].get("creation_schema")):
+            continue
+        version = target(item)
+        for dest, loc in local.items():
+            if loc["slug"] not in SURFACES or (dest != source and free[dest] <= 0):
+                continue
+            for permanent in (False, True):
+                if (permanent and dest == home) or (not permanent and dest == source):
+                    continue
+                verb = "choose_home" if permanent else "place_for_now"
+                summary = (f"chose {loc['name']} as the usual place for {item['name']}"
+                           if permanent else f"put {item['name']} at {loc['name']} for a while")
+                yield HomeAction(verb, item["id"], spot, summary, (version,), parameters={
+                    "destination": loc["name"], "spot": loc["slug"],
+                    "moves": [{"item_id": item["id"], "from": source, "to": dest,
+                               "home_before": home, "home_after": dest if permanent else home}],
+                })
+
+
+def placement_menu(families, intention, rng):
+    """One possession and a few paired destinations, without weighting by product count."""
+    by_item = {}
+    for verb in sorted(PERSONAL):
+        for row in families.pop(verb, []):
+            by_item.setdefault(row["item_id"], []).append(row)
+    if not by_item:
+        return []
+    named = [rows for rows in by_item.values() if rows[0]["item"].casefold()
+             in intention.casefold()]
+    choices = rng.choice(named or list(by_item.values()))
+    spots = list(dict.fromkeys(row["parameters"]["spot"] for row in choices))
+    rng.shuffle(spots)
+    spots.sort(key=lambda spot: spot.replace("_", " ") not in intention.casefold())
+    return [row for row in choices if row["parameters"]["spot"] in spots[:4]]
+
+
+def arrangement_actions(items, locations, room, *, include_placements):
     local = {loc["id"]: loc for loc in locations if loc["scene_id"] == room.get("scene_id")}
     free = space_left(items, local)
-    actions = []
+    actions = list(placements(items, local, room, free)) if include_placements else []
     for desk in local.values():
         if desk["slug"] != "desk":
             continue
@@ -66,5 +114,7 @@ def apply_arrangement(action, items):
     for move in action.parameters["moves"]:
         item = deepcopy(items[move["item_id"]])
         item["location_id"] = move["to"]
+        if action.action == "choose_home":
+            item["home_location_id"] = move["to"]
         changes.append(item)
     return changes, {"moves": action.parameters["moves"]}
