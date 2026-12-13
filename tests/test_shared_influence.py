@@ -63,6 +63,18 @@ def test_volunteered_outcome_keeps_original_speaker_across_sessions(tmp_path):
         assert not check_influence(MIXED, [], db, "theirs", "theirs:here:noremember", None).guidance
 
 
+def test_mixed_result_without_explicit_uptake_still_needs_one_supported_proposal(tmp_path):
+    from scripts.proposal_cost_cases import IDEA, NEWS
+
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [(4, "assistant", IDEA)])
+        assert IDEA in check_influence(NEWS, [], db, "sam", "sam:here", None).guidance
+        assert not check_influence(NEWS, [], db, "other", "other:here", None).guidance
+        seed_rows(db, "sam", [(7, "user", IDEA)])
+        assert not check_influence(NEWS, [], db, "sam", "sam:here", None).guidance
+
+
 def test_purpose_clause_does_not_make_an_earlier_action_a_suggestion(tmp_path):
     db = ChatDatabase(tmp_path / "chat.db")
     news = "The room booking came through and we played the whole duet!"
@@ -121,6 +133,11 @@ def test_outcome_keeps_modality_and_preserves_the_speaker_of_nested_speech():
     assert own("The coats hid the switch, though.", "the switch") == (
         "I hadn't thought about the switch.")
     assert own("The coats hid the switch, though.", "the wiring").startswith("The coats hid")
+    assert acknowledge_endpoint("It blocked the door.", "wince", focus="the door") == (
+        "Oof, the door.")
+    assert "wiring" not in acknowledge_endpoint("It blocked the door.", "wince", focus="the wiring")
+    assert "hadn't" not in acknowledge_endpoint("It blocked the door.", "overlooked",
+                                                focus="the door")
     assert own("It blocked the switch. We might move it.", "the switch").startswith(
         "It blocked the switch. You might move it.")
 

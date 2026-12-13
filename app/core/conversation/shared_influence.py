@@ -179,14 +179,18 @@ def preceding_observation(update, reports, endpoint):
 
 def acknowledge_endpoint(endpoint, choice=None, *, own_offer=False, focus=None, previous=""):
     """The reader chooses a reaction; its account of events comes from the speaker."""
-    # Aiko can simply name an overlooked detail in her own suggestion. Keep
+    # Only a verified author can own an oversight. Anyone can wince. Keep
     # later actions, qualifications and explicit ongoing states in sentence form.
-    if (choice == "overlooked" and own_offer and not previous and isinstance(focus, str)
+    if (choice in ("overlooked", "wince") and not previous and isinstance(focus, str)
             and re.fullmatch(r"the (?:[\w'-]+ ){0,2}[\w'-]+", focus, re.I)
             and re.search(rf"\b{re.escape(focus)}\b", endpoint, re.I)
             and _DRAWBACK.search(endpoint) and not _POSSIBLE.search(endpoint)
             and not re.search(r"[.!?]\s|\b(?:now|still)\b", endpoint, re.I)):
-        return f"I hadn't thought about {focus[0].lower() + focus[1:]}."
+        detail = focus[0].lower() + focus[1:]
+        if choice == "overlooked" and own_offer:
+            return f"I hadn't thought about {detail}."
+        if choice == "wince":
+            return f"Oof, {detail}."
     endpoint = previous + endpoint
     # Revoice only an unambiguous initial subject. In quoted speech or a
     # more complex exchange, keep the original speaker attached to the words.
@@ -214,7 +218,8 @@ def acknowledge_endpoint(endpoint, choice=None, *, own_offer=False, focus=None, 
 def _outcome_guidance(text, history, db, owner, session_key, current_id):
     if "?" in text or len(text) > 650 or _OTHER_REQUEST.search(text) or not _PAST.search(text):
         return PracticalAnswer()
-    report = " ".join(reported_trial_sentences(text))
+    reports = reported_trial_sentences(text)
+    report = " ".join(reports)
     imagined = not report and _INVITED_SCENARIO.match(text.lstrip())
     if imagined:
         report = text
@@ -233,7 +238,12 @@ def _outcome_guidance(text, history, db, owner, session_key, current_id):
     now = timephrase.now()
     matches = [{"role": m.role, "content": m.content, "created_at": m.created_at}
                for m in history[-12:] if linked(m.role, m.content)]
-    if not matches and not imagined and _OUTCOME_CUE.search(report):
+    # A two-part result can carry its own contrast without an explicit
+    # "we tried your suggestion". Require a concrete obstruction and contrast.
+    mixed = (len(reports) >= 2
+             and re.search(r"\b(?:but|though|however)\b", report, re.I)
+             and re.search(r"\b(?:blocked|prevented|obstructed)\b", report, re.I))
+    if not matches and not imagined and (_OUTCOME_CUE.search(report) or mixed):
         rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=30), now)
         matches = [row for row in rows if linked(row["role"], row["content"])]
     # A shared topic across multiple proposals cannot establish which one was tried.

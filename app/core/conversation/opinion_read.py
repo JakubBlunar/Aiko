@@ -764,12 +764,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             elif endpoint:
                 latest += "\nWhere their account stops: " + json.dumps(endpoint)
                 contract = (
-                    'Choose what you want to notice. Return {"reaction":"overlooked|wince|'
-                    'relief|notice","focus":"a short noun phrase starting with the, or null",'
-                    '"include_previous":true or false}. For a drawback you missed, you can '
-                    'pick overlooked and copy the detail that surprised you. Use wince for '
-                    'a snag, relief for confirmed good news, or notice to acknowledge the '
-                    'update. Include the preceding observation if you want to mention both.')
+                    'What did the outcome cost or prevent? Return {"focus":"the affected '
+                    'thing, copied exactly including the article, or null",'
+                    '"reaction":"wince|relief|notice|overlooked","include_previous":false}. '
+                    'A setback can sting (wince) or be something I missed (overlooked). '
+                    'Use relief for good news and notice for neutral observations. '
+                    'Include the earlier observation only if both are important.')
+                if own_offer:
+                    latest += "\nThis was my suggestion. Did I miss something?"
             elif len(reports) == 1:
                 contract += " Stay with the effort or benefit actually reported. No silver lining."
             if not result_details:

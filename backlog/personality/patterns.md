@@ -738,6 +738,15 @@ conversation quality remain open for observation.
 
 ## K114. Own what happened after someone tried her suggestion
 
+**13 December, second overnight replay.** In `proposal_cost_cases CASES` at 71 and
+193, the original cross-session report had no explicit “we tried it”
+and missed every source. Each of six linked replays now retrieved
+the right earlier suggestion. None claimed another person's idea.
+The reader chose notice on all six, still echoing the report with
+“Ah”. The no-source control asked an already answered question once.
+Attribution improved. Natural wording and spontaneous ownership remain
+open.
+
 **Implemented pilot.** Aiko suggests larger type for a concert programme so the
 speaker's dad can read it. Later the speaker says, “Dad read every name.
 We did end up folding twice as many sheets, though.” Aiko might say,

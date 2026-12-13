@@ -1283,6 +1283,11 @@ She chooses her reaction and can include the preceding observation when both
 matter. Moving an obstruction establishes the move. A report that people can
 get through establishes restored access. This uses the same turn's opinion read.
 
+A two-part update contrasting an outcome with an obstruction can also
+check the recent proposal history. It still needs one unambiguous match.
+Aiko can react to a quoted detail without taking credit for another
+person's suggestion. A match alone does not establish cause.
+
 Tool descriptions live in schemas; the registry is rebuilt from enabled
 capabilities. A background workflow uses its own planner/skill inventory and
 returns through the task system. Long work, privacy-sensitive access and
