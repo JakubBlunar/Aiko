@@ -1236,6 +1236,15 @@ per eligible synthesis batch, including focused retries. This runs on
 the existing worker schedule. No new chat call or periodic worker is needed.
 The result is a candidate subject to the normal dependency checks.
 
+Run `python -m scripts.pattern_transfer_replay --seed 71` and repeat
+with 193 to compare fresh candidates against their children. Questions
+are withheld during synthesis. Both arms have a 224-character evidence
+allowance and 128 output tokens. A prompt gap above 48 tokens, missing
+comparison, false pattern, regression, second-person wording in a parent
+explanation or no net gain holds the pilot. Review explanations manually
+even after a clean score. This offline check cannot promote a candidate,
+change the depth cap or enable surfacing.
+
 #### Generalization review history
 
 The synthesis worker reviews one subject and target depth at a time. Each

@@ -3303,6 +3303,18 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**13 December, hold wider use.** `scripts.pattern_transfer_replay` on
+local Qwen 9B at seeds 71 and 193 generated four patterns and rejected
+four negative controls per seed. All 16 paired choices tied, including
+eight cases with no preference between the options. Maximum measured
+input gaps were 18 and 21 tokens. Second-person wording appeared in
+14/16 child explanations and 5/16 parent explanations. Manual reading
+also caught an unsupported resource-saving motive in the children arm
+and a proposed test of both doors with a single-use ticket in the
+parent arm. The second-person check was added after reading the answers
+and scored on those same outputs. Next test harder choices and accurate
+first-person reasoning. No effect on depth, promotion or live ranking.
+
 **13 December, competing explanations.** Local `scripts.pattern_comparison_replay`
 at 71 and 193 generated eight first-level patterns from eight eligible
 pairs (visible traces of making, control of credit, trial first, preserve
