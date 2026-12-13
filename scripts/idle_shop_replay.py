@@ -9,7 +9,7 @@ from unittest.mock import patch
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.idle_life_context import IdleLifeContextProvider
-from app.core.world.idle_shop import VISIT
+from app.core.world.idle_shop import NEED_LIMIT, NO_NEED, VISIT
 from app.core.world.world_store import WorldStore
 from scripts.cup_sketch_replay import composer
 from scripts.idle_revision_replay import decide
@@ -76,6 +76,22 @@ FOLLOWUP_CASES = {
     "rain": (HOBBIES, "visit the virtual shop to get comfortable at the window in rainy weather"),
     "open": (HOBBIES, ""),
 }
+# Same subject, different job. A purchase or wish only helps with the first
+# member of each pair. Abstention and other activities are always possible.
+USE_PAIRS = {
+    "display": ("I love bird photography. I'd like a decorative frame on the shelf "
+                "for the picture I already printed.", SHOP_AIM),
+    "capture": ("I love bird photography. I'd like to photograph the birds that "
+                "visit my window. I have nothing to take the pictures with.", SHOP_AIM),
+    "store_beads": ("I make bracelets. I want somewhere with a lid where I can put "
+                    "my loose beads between sessions.", SHOP_AIM),
+    "sort_beads": ("I make bracelets. I need something to separate the beads into "
+                   "colours automatically. I have enough storage.", SHOP_AIM),
+    "rest": ("I listen to music in my chair. I'd like soft padding for my back "
+             "while I listen.", SHOP_AIM),
+    "record": ("I listen to music in my chair. I'd like to record my singing "
+               "and play it back. My chair is already comfortable.", SHOP_AIM),
+}
 CASES = {
     "tea": (TEA, VISIT_AIM),
     "reading": (READING, VISIT_AIM),
@@ -134,7 +150,7 @@ def inspiration(db, seed, label, case):
 
 
 def trial(root, client, args, embeddings):
-    for case, (label, aim) in (PURPOSE_CASES | FOLLOWUP_CASES | CASES).items():
+    for case, (label, aim) in (PURPOSE_CASES | FOLLOWUP_CASES | USE_PAIRS | CASES).items():
         path = root / (case + ".db")
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(WorldStore(path)) as world:
@@ -167,6 +183,13 @@ def trial(root, client, args, embeddings):
                 sources = {f"concept:{i}": text for i, text in enumerate(labels, 3)}
                 ref, = decision["inspired_by"]
                 assert decision["purpose"] == sources[ref]
+                need = decision["need"]
+                assert need.strip() and len(need) <= NEED_LIMIT
+                if need.strip().casefold() == NO_NEED or decision["fit"] != "useful":
+                    assert action == "browse_home_shop"
+                if product:
+                    verb = "wish" if action == "wish_for_item" else "order"
+                    assert decision["selection"] == f"{verb}_{product}"
                 if aim and len(sources) > 1:
                     assert decision["focus"] in (None, aim)
                 else:

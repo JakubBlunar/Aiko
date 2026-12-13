@@ -1,45 +1,108 @@
-# Away life: continuity, choice and saved work
+# How Aiko spends time while you're away
 
-Implemented 2026-11-06. Restart required; ordinary-use behavior is pending.
+Aiko can pick up a book, work on a drawing, make tea, tend the garden or
+simply rest while the app is running and the conversation is quiet. You may
+notice a new page in her sketchbook long before she mentions it. You can
+open the book, ask about it or carry on with something else.
 
-## What the audit found
+For example, Aiko might save a sketch and pick out a phrase in its title
+that she likes. On another visit she could use it in a poem, print a copy
+of the drawing, or ignore it and stretch. If she does print it, the paper
+can dry while she's doing something else. Signing it or offering it to you
+takes a separate action. An offer leaves the decision to take it with you.
 
-Read-only live diagnostics showed an awake, quiet session at overnight idle depth,
-with the full 60-second LLM budget. Away activity, hobby, sleep lifecycle, room
-evolution and plant growth had run. This was not a general scheduler starvation
-problem. The garden worker had no runs in that snapshot, while Aiko was staying
-in an authored scene without its own garden.
+- [When an activity can start](#when-an-activity-can-start)
+- [How she chooses](#how-she-chooses)
+- [What survives and what you hear](#what-survives-and-what-you-hear)
+- [Writing and revision](#work-she-can-actually-make-and-revisit)
+- [Continuity and interruptions](#a-life-with-continuity-and-room-to-wander)
+- [Garden visits](#access-to-her-own-garden)
+- [Hobbies and research](#hobbies-and-research)
+- [Apartment choices](#apartment-choices)
 
-The eight-entry activity ring contained repeated desk tidying, drawing ideas,
-wandering about the user, a snack and an imagined outing. The current hobby was
-an old basil-vein research idea; a label alone did not establish useful progress.
+## When an activity can start
 
-Source tracing found several concrete limits:
+The [idle scheduler](idle-workers.md) shares time between activities,
+memory work and other workers. The away activity worker handles choices
+in the room. Sleep, plant growth, garden visits, hobby research and
+housekeeping have their own rules. Turning off `agent.away_activities_enabled`
+disables the room activity worker and its return cue. Other workers can
+still run.
 
-- Startup registered idle workers, then detector initialization overwrote eleven
-  worker handles with `None`. Scheduler ownership survived; diagnostics and
-  providers using those handles could not see their workers.
-- Free activity choice requested arbitrary verbs but admitted only three item
-  effects or generic thinking/rest. Unsupported actions were correctly rejected,
-  but there was no supported way to make an original piece of writing.
-- Wandering explicitly meant thinking about the user. Tidying was offered for a
-  clean desk, and a hobby intention could be satisfied by tidying that desk.
-- A single reading step could satisfy an intention to finish the whole book.
-- Open beats lost their completed-step receipts, ignored journal-write failure
-  and later called an interruption a resumption without executing further work.
-- A slow model choice could apply after a scene or item changed.
-- Garden visits were scoped to the current scene. Relaxation claimed tea or
-  reading without checking supplies; return poses could project sleep or reading.
-- Room maintenance independently consumed tea and advanced books, competing with
-  the explicit activity path.
-- Plant growth already covered all scenes, but mutated live mirror rows before
-  saving. A failed save could leave only the mirror advanced.
+| Default | What it controls |
+| --- | --- |
+| 30 seconds | Scheduler wake interval. A wake can pass without an activity or a model call. |
+| 20 seconds of quiet | Initial idle threshold. An active voice session or a turn in progress can keep the scheduler waiting. |
+| 20 minutes | Away worker scheduling interval. Readiness, demand and available compute affect when it runs. |
+| 30 minutes | Protection after deliberate placement, so an autonomous move won't immediately undo it. |
+| 90 minutes | Normal cooldown between away activities. A pending bath routine has its own timing. |
+| 4 hours away | Minimum gap for the ordinary conversation cue about a journal entry. She can do things much earlier. |
 
-## Implemented behavior
+These are bundled defaults. The interval, cooldown and return gap are
+`memory.away_activities_interval_seconds`, `memory.away_activities_cooldown_seconds`
+and `memory.away_activities_min_gap_hours`. Changing the return gap affects
+what can surface in chat, without speeding up her day.
+
+Sleep, a shared activity in conversation or a garden visit can hold up
+a new choice. An unfinished activity gets attention first. The worker
+checks the scene and available items again after planning, so a move or
+edit during a slow decision can invalidate the plan.
+
+## How she chooses
+
+1. **Look around.** The worker builds a menu from the current scene,
+   carried items and actions the household can actually perform. A book
+   needs text to read. A tidy desk doesn't need tidying. A ready household
+   follow-up can take precedence over a fresh choice.
+2. **Consider a direction.** On the first opportunity of a local day
+   she can get an intention from a room need, an interest, a hobby or an
+   ordinary activity. It can remain unfinished and expires with the day.
+   A separate, optional sample of context can bring in recent conversation,
+   memories, concepts and research. She can follow an unrelated idea.
+3. **Choose a step.** With a model available, the default chance of trying
+   the model planner is 50%. It can propose original work or choose a
+   household action. Otherwise a weighted draw picks from available
+   activities. The draw also covers failed or invalid model plans.
+   A deliberate choice to leave a draft alone ends the opportunity.
+4. **Check the result.** The room executes the chosen step. A receipt
+   records what actually changed. Wanting to give someone a drawing,
+   saving it and handing over a copy are different outcomes.
+
+The context sample has its own default 50% chance and a budget of up to
+900 tokens. It is independent of the planner choice. Both routes can
+consider recent activity. They look back at up to six completed steps
+in 24 hours, including Aiko's household actions during chat.
+The draw also considers the time of day, mood and open intention.
+A cup she made while talking can influence her next quiet afternoon.
+She can still make another one or keep sketching if she wants.
+
+## What survives and what you hear
+
+| Where to look | What it tells you |
+| --- | --- |
+| [World](aiko-room.md) | The actual state of the room, including books, drinks, parcels, drawing pages and saved writing. These have their own lifetimes. |
+| Activity journal | The last eight entries by default. It carries recent experiences, interruptions and optional ideas for later. Older work can still exist in the room. |
+| Settings → World → Idle life | A 72-hour view by default, with 14 days of diagnostic history. Expand a run to see options, the selection route, rejected plans and completed steps. |
+| Conversation | On a qualifying return the newest unseen journal entry can compete with other things Aiko might bring up. She can leave it unspoken. |
+
+An offer in the journal history doesn't prove Aiko said it aloud. If
+you're curious about a specific object, check the object or its saved
+revisions. To understand repeats, compare a few
+[decision histories](idle-workers.md#idle-life-behavioral-history).
+
+For example, if she sketched twice, open the second decision. Did
+`recent_steps` include the first sketch? What alternatives did
+`model_options` offer? Did she choose it herself or did the worker fall
+back to a weighted draw? A run of sketches alone can't establish a lasting
+preference. Review flags such as repeated reheating help you find sequences
+worth checking. They never force a change. Gaps in the recorded history
+leave that stretch of time unknown.
+
+## Activities in detail
 
 ### Work she can actually make and revisit
 
-The existing model-choice path can choose an original poem, short fictional
+Aiko can write an original poem, short fictional
 scene, character sketch, wordplay, riddle, song lyrics or rules for a small
 game. These are written works. A lyric does not imply a performance and
 a set of rules does not mean anyone played. Aiko supplies the actual text.
@@ -53,7 +116,7 @@ overwritten. Duplicate text, invalid output and failed saves earn no creation.
 The bounds are 40–1,400 characters, eight revisions per work and three saved
 writing steps per local day. Earlier works are retained.
 
-When writing or drawing is available, the Ollama planner builds its response
+When writing, drawing or shopping is available, the Ollama planner builds its response
 format from the current menu. Choosing an activity determines which fields
 can follow. Aiko can explore one part of an idea and leave the rest for
 later. Providers without optional schema fields keep the ordinary JSON
@@ -90,8 +153,8 @@ Questions about whether a named work still starts or ends the same way,
 or whether she changed how it starts or ends, use this same comparison.
 Requests to make a new edit stay outside the comparison.
 
-The journal records a canonical title/revision receipt, not the model's claim
-about what happened. Fiction stays in the work, outside autobiographical
+The journal records the title and revision from the save receipt.
+Fiction stays in the work, outside autobiographical
 memory. A pursuit note can record the act of saving a revision with its receipt.
 `inspect_item` opens the latest or an exact revision with bounded text paging;
 the World tab has a reader and revision selector. Ambient item lists omit the
@@ -99,8 +162,9 @@ full revision archive. Inspection marks text whose saved hash no longer matches.
 Writing does not add a subject-specific offer to the legacy idle-seed ring;
 future proactive offers must use the cue pool and its consumption tracking.
 
-This is a completed-text creation slice of IM4. It is not a general artifact
-job system, gift delivery, a drawing engine or unrestricted world authoring.
+[Sketchbooks](aiko-room.md#editable-sketchbooks) have a separate page and
+revision history. Offering a drawing as a gift uses a copy, so the original
+stays in her sketchbook.
 
 ### An optional writing exercise
 
@@ -114,25 +178,34 @@ a new scene can use the aim too. The user's requested ending takes priority.
 
 ### A life with continuity and room to wander
 
-Wandering is independent of the user. Tidying requires actual displaced items.
-Drawing ideas remain ideas, rather than a claim that a drawing exists. Awake
-rest uses an awake world activity; SleepStore/SleepLifecycleWorker still own
-actual sleep. Their scheduler admission policies and compute budgets are unchanged.
+She can wander or imagine an outing without leaving the simulated world.
+Resting keeps her awake. The sleep lifecycle manages actual sleep.
 
-Open beats retain completed-step receipts. Their elapsed window does not earn
-additional chapters, research or creative revisions. An interruption records a
-pause, not an invented return to work. Failed journal writes keep a recoverable
-beat rather than replaying the world action. Scene, item and mutation-guard
-checks are repeated after model choice. Movable reading material follows the
-chosen spot; watering and tea use their item's actual location.
+On her first activity or after at least three hours since the previous
+one, an eligible step has a 35% default chance to start a sequence of
+up to three related steps. A single activity can instead stay open
+(30% by default). Sequences, outings and household actions are excluded
+from that second draw.
+
+In turn-based chat, coming back while she's occupied can give Aiko a
+chance to react to the interruption. This takes precedence over a recap
+of completed activity and marks the open step as interrupted. Live
+presence skips this return cue.
+
+An open activity keeps receipts for completed steps. Waiting earns no
+additional chapters, research or creative revisions. After a pause, it
+takes a new action to make progress. If writing the journal fails, the
+worker keeps the activity for recovery without repeating the world action.
+Movable reading material follows her to the chosen spot. Watering and tea
+use the item's actual location.
 
 The garden worker closes a watering or harvesting intention when it completes
 that action on the original plant. New intentions record its item ID. An older
 intention can match by its wording when that identifies a single plant.
 Hobby intentions require a newly saved research finding. Finishing a book
-requires the actual final supplied passage. Completion phrasing avoids bare
-relative dates. Room maintenance refills an empty pot, replenishes low cookies
-and consolidates food; reading and drinking belong to explicit activities.
+requires the actual final supplied passage. Room maintenance can refill
+an empty pot, replenish low cookies and consolidate food. Reading and
+drinking require explicit activities.
 
 An interrupted reading session leaves an optional return for up to three days
 in the existing activity journal. The offer follows the same book, reading
@@ -146,46 +219,32 @@ After at least two hours of quiet absence, the garden worker can visit the known
 home garden while Aiko is staying in another scene. It still respects daylight,
 cooldown, sleep, deliberate placement and active shared conversation. An open
 away activity takes precedence. It creates no scenes and visits no arbitrary
-authored destination. After the visit she settles in her home scene; a later
-deliberate placement cancels automatic return as before.
+authored destination. After the visit she settles in her home scene.
+A later deliberate placement cancels automatic return.
 
 Outdoor relaxation no longer invents refreshments, books or weather findings.
 Plant promotion works on a detached proposal, so failed persistence leaves the
 live mirror unchanged. Passive growth remains independent of Aiko's location
 and may continue during sleep.
 
-## Verification and follow-up
+### Hobbies and research
 
-Focused regressions cover saved revisions/reopen, stale edits, output rejection,
-duplicate/quota limits, tool paging, journal recovery, receipt preservation,
-earned intentions, worker identity, cross-scene garden visits and sleep/placement
-vetoes. The related frontend tests cover reader rendering and version choices.
-The affected-test selector expands through shared session initialization; a
-representative world/idle/sleep/prompt/tool set is used instead of the full suite.
+A longer project can give Aiko a question she wants to explore. The
+[research workers](idle-workers.md#research-grounding) can look up a
+public question after the privacy check, or reuse a current answer.
+Private reflections and questions meant for you stay local. The project
+advances on a relevant saved finding with evidence from search excerpts.
+A failed search or time spent waiting earns no progress.
 
-Results: 943 affected tests and 319 subtests passed; the explicit linked/final
-integration set passed 452 tests and 24 subtests. Focused runs after the
-writing/persistence adjustments passed 115 tests, then 26 writing/seed tests
-verified the cue-accounting boundary. These sets overlap.
-Related frontend checks passed 13 tests, and `npm run lint` passed. All Python
-checks used the managed runner and disposable databases. No live model generation
-or ordinary-use naturalness is claimed from these results.
+A finding can give her something to share without waiting for a long
+absence. At a milestone, a [diary entry](diary-journal.md) can link to
+the saved finding separately from the short activity journal. A project
+can end after seven days without progress. A late finding is considered
+before closing it.
 
-After restart and several normal away periods, check:
-
-1. Worker handles agree with scheduler registration and day-intention diagnostics.
-2. Garden visits occur from an authored room without interrupting shared activity.
-3. Writing remains optional and varied; a claimed revision opens the exact saved text.
-4. Pauses remain pauses, book completion is earned, and awake rest never implies sleep.
-5. Sleep suppresses waking activities while permitted passive/synthesis work continues.
-
-The 2026-11-09 hobby follow-up adds a seven-day stall exit without awarding timer
-progress, omits stale standing updates, and rejects close rewrites of recent
-project subjects. A late saved finding is applied before stall retirement. See
-`idle-workers.md` for the behavior and limits; ordinary-use pacing still needs
-observation after restart.
-General draft/ready/failed artifacts and intentional gifts remain in IM4/H12.
 ## Apartment choices
+
+### Shopping at her desk
 
 When the sampled context contains an active, supported taste, pursuit,
 aspiration or value of Aiko's own, the planner can offer one optional
@@ -195,24 +254,36 @@ is still open, the visit starts with `focus`. Aiko can keep the intention
 in view or choose null to change direction. Both paths leave every
 admitted interest available. This choice neither completes an intention
 nor creates a new one. She selects one reference in `inspired_by`.
-Before wishing or ordering, the model repeats the selected concept label
-in `purpose`, then assesses `fit` and chooses from live options. The schema
-pairs each reference with its admitted text (up to 420 characters). Only
-a `useful` assessment allows a wish or order. She can still just browse.
-The parser checks both conditions even for unconstrained responses.
-This keeps the interpretation beside the decision without saving a new
-motive in the journal or ledger.
+Before wishing or ordering, she revisits the selected concept in
+`purpose` and names the missing action in `need` (up to 100 characters).
+She then judges `fit` and chooses from the available options. For example,
+keeping a drink cold and making ice call for different things. An insulated
+bottle helps with the first. She can leave the shop empty-handed for either.
+
+The planner checks that the purpose matches the selected source, the need
+is present and bounded, and the fit is `useful` before allowing a wish or
+order. An explicit `nothing` in the need field turns a conflicting product
+choice into a browse. These checks also apply to plain JSON. The need
+stays in the decision and never becomes a new motive in her journal or
+household ledger. The model still judges whether a product actually fits.
 
 Aiko considers what would help and whom it would help, including a possible
 gift project. She pictures using the unpacked item and checks whether
 the listed feature does the job she wants done. Preserving or displaying
 something presupposes it already exists. If the necessary function is
-missing, she can browse or move on without even adding a wish. She judges
-product fit herself. There is no extra model call, scheduled purchase or
-automatic conversion of wishes. The weighted fallback cannot shop, cancel
+missing, she can browse or move on without even adding a wish.
+The existing planner does this in one call. Visits are optional and
+wishes never become orders automatically. The weighted fallback cannot shop, cancel
 orders or discard shop purchases. It can still unpack a delivered parcel.
 [Household limits](aiko-room.md#virtual-shopping-storage-and-the-bin) apply
 again when the action runs.
+
+An idle visit is virtual and uses no money or external shop. Even a
+browse starts a 24-hour break. Any order starts a seven-day break from
+idle shopping. An outstanding parcel or three retained shop items also
+pause visits. A parcel takes 30 minutes to arrive and can wait unopened.
+
+### Returning to an idea
 
 The existing away planner can suggest a direction for later with `next_interest`.
 It can change medium, keep going, release an idea or leave the field empty.
@@ -249,6 +320,8 @@ interruptions don't count. This doesn't write a lasting preference. A failed
 execution can inform the next plan in the running worker without adding a
 retry loop. These hints use the existing planning call.
 
+### Movement, prints and household choices
+
 A movement break can happen anywhere or on an accessible
 [stretching mat](aiko-room.md#stretching-mat). The model sees the mat's
 current spot with its household action when offered. Both choices count
@@ -261,7 +334,10 @@ afternoon spent elsewhere can dry the paper. A signing entry in the idle
 journal or a pursuit note requires a successful visit to the rack.
 
 Both idle selectors offer ordinary household actions alongside reading, rest
-and other activities. A sealed parcel can wait. A box just opened or closed
+and other activities. She can prepare a [drink to share](aiko-room.md#household-drinks-and-shared-actions).
+Taking it, drinking it and leaving it untouched have different effects.
+She can also explore [boxes and seasonal decorations](aiko-room.md#boxes-gifts-and-christmas-decorations).
+A sealed parcel can wait. A box just opened or closed
 and a decoration just arranged receive a twelve-hour break from idle reversal.
 Conversation can still use the household actions immediately. Opening a box
 adds its observed contents to the completed activity summary.

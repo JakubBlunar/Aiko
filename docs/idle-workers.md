@@ -1,5 +1,9 @@
 # Idle workers
 
+See [How Aiko spends time while you're away](idle-life-quality-improvements.md)
+for the path from an opportunity to a choice, a change in her room and a
+possible mention in conversation.
+
 ## Idle-life behavioral history
 
 Idle-life diagnostics retain structured events for 14 days in SQLite, separately
@@ -294,8 +298,8 @@ are not left open merely to simulate a longer activity window.
 The legacy pot-only tea candidate is suppressed when a drink station is present
 in the current scene. Existing reading, writing, garden visits, quiet rest,
 conversation-owned room leases, and sleep admission retain their own contracts.
-Drawing now uses the same catalogue too: the model receives an authored fictional
-reference and relevant saved revision, and must return bounded actual strokes.
+Drawing uses the same catalogue. The planner can choose its own subject.
+It sees relevant saved revisions and must return bounded actual strokes.
 Successful execution saves a page/revision before it can reach the away journal.
 Fallback does not claim artwork without a draft. Other unsupported activities
 still need implemented executors and worker context before they can be described
@@ -1018,11 +1022,6 @@ demand ranking but pin budgets at their base sizes, or set
 conservative while letting compute scale.
 
 ## Known gaps
-
-The [2026-11-06 away-life pass](idle-life-quality-improvements.md) preserves registered worker
-handles through detector bootstrap, adds saved original writing and long-away access to the home
-garden, and separates room maintenance from reading/drinking. Its ordinary-use checklist remains
-open after restart; scheduler budgets and sleep policies are unchanged.
 
 - **Nothing has been read back off a log since the last two batches.**
   Every worker reports demand now, and the four mis-rated probes the

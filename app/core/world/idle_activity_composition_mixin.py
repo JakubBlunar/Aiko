@@ -511,10 +511,15 @@ class ActivityCompositionMixin:
                 if blob.get("focus") not in (None, shop_focus):
                     return self._reject_plan("unknown_shop_focus")
                 action = shop.get(selection) if isinstance(selection, str) else None
-                if action and selection != "browse" and (
-                    blob.get("purpose") != refs[basis[0]] or blob.get("fit") != "useful"
-                ):
-                    return self._reject_plan("missing_shop_use")
+                if action and selection != "browse":
+                    need = blob.get("need")
+                    if (blob.get("purpose") != refs[basis[0]] or blob.get("fit") != "useful"
+                            or not isinstance(need, str) or not need.strip()
+                            or len(need) > idle_shop.NEED_LIMIT):
+                        return self._reject_plan("missing_shop_use")
+                    # An explicit opt-out wins over a contradictory product selection.
+                    if need.strip().casefold() == idle_shop.NO_NEED:
+                        action = shop["browse"]
             else:
                 selector = choice or token
                 offered = menu if choice else home_actions

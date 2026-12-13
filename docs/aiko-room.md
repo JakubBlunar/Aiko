@@ -1,5 +1,8 @@
 # Aiko's room
 
+The [idle life guide](idle-life-quality-improvements.md) explains when
+Aiko can choose these activities herself and how to inspect a decision.
+
 ## Grounded idle activity
 
 The apartment and garden are simulated places with authoritative stored state;
@@ -266,7 +269,7 @@ coordinates. Revisions and direct household calls always use the original
 The book includes a fictional rooftop exercise. It remains available for
 inspection in the blank book. The idle menu leaves the subject open and shows
 relevant saved drawing data. Aiko can take inspiration from a detail she
-picked in an earlier [creative work](idle-life-quality-improvements.md#apartment-choices).
+picked in an earlier [creative work](idle-life-quality-improvements.md#returning-to-an-idea).
 She must supply a real draft to use the action. Drawing-capable turns allow
 1,200 output tokens, rising to at most 2,048 when dense saved strokes are
 visible and a complete page may need to be returned. The allowance depends on

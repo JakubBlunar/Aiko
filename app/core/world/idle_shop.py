@@ -7,6 +7,8 @@ from app.core.world.home_drinks import parse_at
 
 VISIT = frozenset({"browse_home_shop", "wish_for_item", "place_home_order"})
 MAX_KEPT = 3
+NEED_LIMIT = 100
+NO_NEED = "nothing"
 ORDER_GAP = timedelta(days=7)
 VISIT_GAP = timedelta(days=1)
 
@@ -102,7 +104,9 @@ def prompt(rows, refs, interests, shop_focus=""):
         + interests + "\nFor a visit choose home_shop. " + focus
         + "Start with your own interest from "
         + json.dumps(list(refs)) + ". Copy the chosen interpretation exactly into purpose. "
-        "What would you actually like to do, and for whom? Picture the item unpacked. "
+        "In need, name the specific missing action in a few words, before looking at "
+        f"products. Set it to '{NO_NEED}' if you're already set. Match the action, not the "
+        "topic. Picture the item unpacked. "
         "What changes through its listed use? If you'd still need something else to do the "
         "very job you wanted it for, choose no_match, even for a wish. Keeping something "
         "as it is or displaying it requires it to exist first. "
@@ -116,6 +120,7 @@ def prompt(rows, refs, interests, shop_focus=""):
         'For a visit return only {"activity":"home_shop",'
         + ('"focus":"<intention or null>",' if focus else "")
         + '"inspired_by":["<one ref>"],'
-        '"purpose":"<exact source label>","fit":"<enough|no_match|just_looking|useful>",'
+        '"purpose":"<exact source label>","need":"<missing action or nothing>",'
+        '"fit":"<enough|no_match|just_looking|useful>",'
         '"selection":"<browse or an offered wish_ or order_ key>"}.\n"'
     )

@@ -37,7 +37,8 @@ keep the investigation and implementation history in the backlog.
 - Understanding and initiative: [concept integration](concept-integration.md),
   [concept lifecycle](concept-lifecycle.md), [hypotheses](hypotheses.md),
   [belief interpretations](belief-interpretations.md), [cue pool](cue-pool.md),
-  [idle workers](idle-workers.md), [room](aiko-room.md).
+  [idle life](idle-life-quality-improvements.md), [idle workers](idle-workers.md),
+  [room](aiko-room.md).
 - Contributor rules and live debugging: [AGENTS.md](../AGENTS.md),
   [subsystem conventions](../rules/code-conventions.md),
   [MCP debug server](../rules/mcp-server.md), [logs](../rules/debugging.md).

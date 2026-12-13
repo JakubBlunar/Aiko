@@ -64,7 +64,8 @@ def choose(home, decision, case="tea", *, labels=TEA, structured=True, intention
 
 def visit(selection="order_thermos"):
     return {"activity": "home_shop", "selection": selection, "inspired_by": ["concept:3"],
-            "purpose": TEA, "fit": "just_looking" if selection == "browse" else "useful"}
+            "purpose": TEA, "need": "keep tea hot",
+            "fit": "just_looking" if selection == "browse" else "useful"}
 
 
 @pytest.mark.parametrize("selection", ["browse", "wish_thermos", "order_thermos"])
@@ -76,6 +77,11 @@ def test_choice_grounded_seated_and_optional(home, selection):
     branches = [b for b in schema["anyOf"] if "selection" in b["properties"]]
     branch = next(b for b in branches if b["properties"]["fit"]["enum"] == ["useful"])
     assert set(branch["properties"]["selection"]["enum"]) == set(shop(world))
+    for option in branches:
+        fields = list(option["properties"])
+        assert fields.index("purpose") < fields.index("need") < fields.index("fit")
+        assert "need" in option["required"]
+        assert option["properties"]["need"]["maxLength"] == idle_shop.NEED_LIMIT
     negative = next(b for b in branches if b is not branch)
     assert negative["properties"]["selection"]["enum"] == ["browse"]
     assert branch["properties"]["inspired_by"]["items"]["const"] == "concept:3"
@@ -199,6 +205,30 @@ def test_shop_use_must_match_the_selected_interest_even_without_constrained_deco
     assert not world.home_household_snapshot()["wishlist"]
 
 
+@pytest.mark.parametrize("selection", ["wish_thermos", "order_thermos"])
+@pytest.mark.parametrize("structured", [True, False])
+def test_an_explicit_no_need_overrides_a_conflicting_product(home, selection, structured):
+    world, _ = home
+    decision = {**visit(selection), "need": " Nothing "}
+    worker, plan, _, _ = choose(home, decision, structured=structured)
+    assert plan.home_action_token == shop(world)["browse"]["token"]
+    receipt = execute(worker, plan)
+    assert receipt["action"] == "browse_home_shop" and not receipt.get("product")
+    state = world.home_household_snapshot()
+    assert not state["orders"] and not state["wishlist"]
+    assert not shop(world, NOW + timedelta(hours=12))
+    assert "order_thermos" in shop(world, NOW + DAY)
+
+
+def test_an_invalid_need_cannot_authorize_spending_or_saving(home):
+    for selection in ("wish_thermos", "order_thermos"):
+        decision = visit(selection)
+        decision.pop("need")
+        assert choose(home, decision, structured=False)[1] is None
+        for need in (" ", None, 1, [], "a" * (idle_shop.NEED_LIMIT + 1)):
+            assert choose(home, {**decision, "need": need}, structured=False)[1] is None
+
+
 @pytest.mark.parametrize("structured", [True, False])
 def test_several_sources_cannot_swap_purposes_or_add_a_motive_to_a_receipt(home, structured):
     world, db = home
@@ -215,7 +245,8 @@ def test_several_sources_cannot_swap_purposes_or_add_a_motive_to_a_receipt(home,
         assert schema is None
     receipt = execute(worker, plan)
     assert receipt["product"] == "thermos"
-    assert TEA not in json.dumps([receipt, world.home_household_snapshot()])
+    ledger = json.dumps([receipt, world.home_household_snapshot()])
+    assert TEA not in ledger and valid["need"] not in ledger
 
 
 def test_shop_focus_is_optional_and_does_not_remove_other_interests(home):
@@ -228,7 +259,8 @@ def test_shop_focus_is_optional_and_does_not_remove_other_interests(home):
     options = [b["properties"] for b in schema["anyOf"] if "selection" in b["properties"]]
     assert all(p["focus"]["enum"] == [aim, None] for p in options)
     assert {p["purpose"]["const"] for p in options} == set(MULTIPLE)
-    read = {**visit("order_bookmarks"), "purpose": MULTIPLE[0], "focus": aim}
+    read = {**visit("order_bookmarks"), "purpose": MULTIPLE[0], "focus": aim,
+            "need": "mark pages"}
     _, plan, _, _ = choose(home, read, labels=MULTIPLE, intention=aim)
     assert plan.home_action_token == shop(world)["order_bookmarks"]["token"]
     fake = {**read, "focus": "an invented plan"}

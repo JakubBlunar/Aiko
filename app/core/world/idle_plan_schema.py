@@ -1,5 +1,5 @@
 """Constrain the shape of one idle choice, without prescribing its subject or medium."""
-from app.core.world import idle_creations
+from app.core.world import idle_creations, idle_shop
 
 
 def _object(fields, *required):
@@ -88,9 +88,10 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write, can
                     **focus,
                     "inspired_by": _array({"const": ref}, 1, 1),
                     "purpose": {"const": label},
+                    "need": {"type": "string", "minLength": 1, "maxLength": idle_shop.NEED_LIMIT},
                     "fit": {"enum": fit},
                     "selection": {"enum": options},
-                }, "activity", *focus, "inspired_by", "purpose", "fit", "selection"))
+                }, "activity", *focus, "inspired_by", "purpose", "need", "fit", "selection"))
     if can_leave:
         branches.append(_object({"activity": {"const": "leave_as_is"}}, "activity"))
     return {"anyOf": branches}

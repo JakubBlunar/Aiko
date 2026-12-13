@@ -272,6 +272,46 @@ and a separate executor step unpacked each order after its delivery time.
   That variant was dropped. Treat these numbers as small fictional
   comparisons. Actual relevance and frequency need ordinary observation.
 
+## Choosing for a missing action, 13 December
+
+On `1d40ac04`, the garden photography case ordered a frame on seed 419
+and a lidded mug on 1187. Both runs also ordered a mug to store beads.
+The simulated kitchen restricts drink vessels to drinks. The available
+storage tin can hold belongings. A trial that repeated the candidate's
+catalogue description after selection still produced two mismatches for
+the garden and was discarded.
+
+The planner now names the missing action before assessing fit. This
+uses the existing call. The purpose must still match a supported interest
+and the selected action must be available. The reserved answer `nothing`
+wins over a contradictory wish or order and only records a visit.
+The simulation checks the structure. Judging usefulness stays with Aiko.
+
+Local `baytout3/qwen3.5-uncensored:9b` replay used fictional interests and
+fresh rooms. Run `python -m scripts.idle_shop_replay --seed 419` and
+compare `PURPOSE_CASES`, `FOLLOWUP_CASES` and `USE_PAIRS` in the output.
+The six new cases pair displaying with capturing, storing with sorting,
+and sitting comfortably with recording music. Each trial checks the
+reopened wishlist and orders. A separate executor check unpacks every
+order after 31 simulated minutes. This tests offered choices and outcomes.
+It cannot estimate how often she will visit or what she will prefer
+during ordinary use.
+
+Seeds 419, 829, 1187 and 661 gave 128 decisions across 32 cases.
+Each case used one planner call.
+
+- All eight garden and bird photography requests browsed. All eight
+  decoration and existing-print cases ordered the frame.
+- Of 72 cases with a useful option, 68 choices fit, two took another
+  activity and two ordered a mug for beads (829, 661).
+- Of 40 cases with no suitable product or no reason to buy, 39 browsed.
+  Seed 829 wished for a thermos to make ice. There were no orders in
+  this group. All 16 open or user-only controls chose a different activity.
+- A variant asking for both the action and what it acts on raised the
+  bead mistakes to three and ordered a thermos for a timer. It was dropped.
+  Keep improvised uses and preserving versus producing under observation.
+  No product-specific rule or second model pass was added.
+
 ## What changed in replay
 
 - [Handoffs](../../scripts/shared_table_replay.py) reopened seven states. The
