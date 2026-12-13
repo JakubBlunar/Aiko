@@ -1189,6 +1189,22 @@ plate result, and the microphone recaps retained their own evidence.
 
 ## L54. Choose evidence by how much it can change a decision
 
+**13 December, observer and reply replay.** In `scripts.decision_observer_replay`
+the original observer saved no usable decision in ten fictional exchanges.
+With explicit paired next steps, the same worker retained the intended
+check in 24/24 cases (local Qwen 9B, two problems, six conditions, seeds
+71 and 193). There was one observer call and one reply per case. All eight
+open questions targeted the useful observation, including four with a
+competing question in either order. The four pending results waited and
+the four identical-step cases proceeded. The recall gate opened only for
+the four earlier-answer references. The replay then supplied the matching
+database row. It did not test vector ranking. The observer twice read a
+stopped symptom as yes to persistence. Binding the literal report to the
+same test corrected both saved results. Giving the reply both the question
+and the recorded answer fixed two wrong lamp explanations. All eight
+known or retrieved answers led to the intended branch. Two recall replies
+still asserted a cause too strongly, one omitting the proposed action.
+
 **13 December, overnight replay.** Two problems from L53, five choices each, one short local generation per arm (baytout3/qwen3.5-uncensored:9b, seed 71, 140-token cap, `scripts/decision_value_replay.py`). With only the candidate check, neither useful question was asked directly. Original guidance asked two unnecessary questions while waiting. Final guidance asked both useful checks and no others. Both pending results got a wait, both irrelevant alternatives a direct step and four available answers were used. Some plant explanations overreached beyond the report. Final guided calls took 0.24–0.66s, baseline 0.30–3.50s including cold start. Fixture observer, real decision and recall gates, supplied earlier answer after opening. This doesn't test open-ended retrieval or prove a latency gain.
 
 **Status: Partial.**
@@ -1198,8 +1214,9 @@ for one yes/no check. It uses a cited result first, proceeds when the next steps
 and uses the existing recall or question gates when the answer could change the next
 step. Isolated tests cover each branch, repeated questions and stale answer bindings.
 
-**Remaining:** Evaluate extraction and ordinary replies, then compare candidate checks at
-equal latency and conversation budgets. Broader question selection and causal evaluation remain open.
+**Remaining:** Test less structured exchanges and naturally proposed checks,
+differentiate multiple useful alternatives and measure latency. Check ordinary
+retrieval and whether Aiko keeps possible causes tentative after recall.
 
 **Source check:** [hypothesis_lane.py](../../app/core/concepts/hypothesis_lane.py),
 [conversation_situation.py](../../app/core/conversation/conversation_situation.py).

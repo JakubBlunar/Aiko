@@ -804,11 +804,20 @@ existing recall gate or one focused question. Recall uses its existing tool
 budget. Question guidance honors the question-balance gate and checks for the
 same wording in the eight most recent messages.
 
-These choices guide replies inside the existing situation block. The observer
-still interprets the evidence and proposes the steps within its existing call
-and output budget. Steps are compared by their normalized wording. Tests cover
-the selection and persistence contracts. Ordinary replies and semantic quality
-of the proposed checks remain to be measured.
+When Aiko has already proposed a test with explicit "if yes" and "if no"
+steps, the [decision reader](../app/core/conversation/decision_offer.py)
+can keep the original steps and their direction. It looks at up to four
+recent messages. With several proposals and no report, it can select the
+only one whose answers lead to different steps. An ambiguous choice, a
+correction or an existing causal comparison stays with the other readers.
+
+The same observer call judges relevance and whether the user supplied an
+answer, referred to an earlier one or is waiting. The user's question,
+Aiko's proposal and any later report retain separate source IDs. A report
+that the same symptom stopped under the same conditions can answer a
+persistence check in the negative. A pending check can wait. A result
+guides the next step while the cause remains open. These choices use the
+existing situation block and call budget. They add no automatic search.
 
 ### Persisted feature audit (15 Oct 2026)
 

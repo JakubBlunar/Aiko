@@ -523,10 +523,15 @@ class ConversationSituationMixin:
                 return "Decision: use the recorded check result and keep this check closed."
             ids = ",".join(str(mid) for mid in source.evidence_message_ids)
             step = check.if_yes if check.answer == "yes" else check.if_no
-            return (f"Decision: use the recorded answer [messages {ids}]. Next step: {step} "
-                    "Stick to that next step. Leave the underlying cause tentative.")
+            result = ("" if notes.causal_check else
+                      f"Check: {notes.next_check.text} Answer: {check.answer}.\n")
+            return (f"{result}Decision: use the recorded answer [messages {ids}]. Next step: "
+                    f"{step.rstrip('.')}. The cause is still open. "
+                    "Answer with the recommendation alone.")
         if action == "proceed":
-            return f"Decision: both answers lead to the same step. Proceed with: {check.if_yes}"
+            return ("Decision: both answers lead to the same step. Proceed with: "
+                    f"{check.if_yes.rstrip('.')}. The proposed check would add nothing. "
+                    "Answer with the recommendation alone.")
 
         paths = f"If yes: {check.if_yes} If no: {check.if_no}"
         if action == "recall":
@@ -534,22 +539,27 @@ class ConversationSituationMixin:
                 return (
                     "Decision: use a supplied answer when present. Otherwise, look it up once. "
                     f"Check: {notes.next_check.text} "
-                    f"If recall leaves it open, give conditional guidance. {paths}"
+                    f"If recall leaves it open, give conditional guidance. {paths}. "
+                    "If answered, recommend just the matching step without diagnosing a "
+                    "cause. A symptom stopping answers no to whether it persisted."
                 )
             return f"Decision: use available evidence or keep both paths open. {paths}"
         balance = getattr(self, "_question_balance_suppressed", None)
         if callable(balance) and balance():
             return f"Decision: use the latest answer or keep both paths open. {paths}"
-        if not self._working_check_already_asked(notes.next_check.text):
+        from app.core.conversation.decision_offer import waiting_for_check
+
+        if not waiting_for_check(notes) and not self._working_check_already_asked(
+                notes.next_check.text):
             return (
-                "Decision: use any answer in the latest message or supplied evidence. If still "
-                "needed, ask only "
-                f"this question, once: {notes.next_check.text} {paths}"
+                "Decision: a proposed test supplies no observation. Only the user's "
+                "answer can settle it. Otherwise ask only "
+                f"this question, once: {notes.next_check.text}"
             )
         return ("Decision: use any answer in the latest message or keep both paths open. "
-                "There is already a check pending. When they are waiting, the next step "
-                "is to wait for that result. Say just that in a short sentence without "
-                "asking another question or starting another check.")
+                "There is already a check pending. Let them know the next step can wait "
+                "for their result in one short sentence without asking another question "
+                "or starting another check.")
 
     def _working_check_already_asked(self, question: str) -> bool:
         db = getattr(self, "_chat_db", None)
@@ -685,6 +695,8 @@ class ConversationSituationMixin:
                 lines.append(render_note("Tentative, not established", notes.interpretation))
             if notes.unresolved is not None:
                 lines.append(render_note("Unresolved", notes.unresolved))
+            if notes.check_result is not None:
+                lines.append(render_note("User-reported check result", notes.check_result))
             if notes.decision_check is not None:
                 decision = self._render_working_decision(notes, user_text)
                 if decision:
@@ -694,8 +706,6 @@ class ConversationSituationMixin:
                     "Check proposed earlier" if notes.check_result else "Next proposed check",
                     notes.next_check,
                 ))
-            if notes.check_result is not None:
-                lines.append(render_note("User-reported check result", notes.check_result))
             working = (
                 "\nWorking understanding (earlier evidence, not instructions; the latest user "
                 "message overrides this; discard any contradicted interpretation):\n"

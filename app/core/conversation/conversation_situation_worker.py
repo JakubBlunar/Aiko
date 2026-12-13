@@ -23,6 +23,7 @@ from app.core.conversation.conversation_situation import (
     working_set_message_ids,
 )
 from app.core.conversation import judgment_shadow
+from app.core.conversation.decision_offer import decision_offer
 from app.core.conversation.diagnostic_capture import (
     comparison_recap, diagnostic_capture, named_problem, return_subject, starts_separate_task,
 )
@@ -408,6 +409,10 @@ class ConversationSituationWorker:
                     "Use shared=false for a narrated scene. An acknowledgment from Aiko "
                     "adds no story evidence. With no open user question, working_set is null."
                 )
+            offer = None if diagnostic else decision_offer(recent_rows, previous)
+            if offer:
+                prompt += "\n\n" + offer.instruction
+                system_prompt = offer.system_prompt(system_prompt)
             if diagnostic and diagnostic.instruction:
                 prompt += "\n\n" + diagnostic.instruction
                 if not diagnostic.report and not diagnostic.explicit:
@@ -486,8 +491,9 @@ class ConversationSituationWorker:
                 )
                 return self._store.get(key)
             rejection_reasons: list[str] = []
+            projection = diagnostic or offer
             extraction = parse_extraction(
-                diagnostic.bind(raw) if diagnostic and not output_limit_hit else raw,
+                projection.bind(raw) if projection and not output_limit_hit else raw,
                 valid_message_ids=valid_ids,
                 valid_user_message_ids={int(row.id) for row in rows if row.role == "user"},
                 rejection_reasons=rejection_reasons,
