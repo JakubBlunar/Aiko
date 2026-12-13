@@ -2196,6 +2196,16 @@ should remain attributable and a future plan requires actual agreement.
 
 ## L73. Notice when her part in a shared activity has changed
 
+**13 December, second overnight replay.** In `choice_chat_replay --dated-cases
+puzzle_roles_cases CASES` at 71, 193 and 347 (temperature 0.45), the
+initial model sometimes gave a five-letter answer for seven slots.
+A tighter reader briefly missed the time label on a prior clue. After
+stripping that label, all six hints left the answer open. Three switches
+to a new crossword asked for its missing clue and all three pauses gave
+the speaker room. Of nine invitations to solve, four got library, two
+passed, one got hiss and two got the less apt meow. This checks which
+turn is hers and the shape of the guess. It cannot certify a solution.
+
 **Pilot.** Ordinary chat can follow an invitation to solve, give a hint,
 edit, or read for a first impression. A requested comparison can recover
 earlier and later invitations. Everyday use remains to be evaluated.

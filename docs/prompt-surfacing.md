@@ -712,6 +712,12 @@ If the speaker asks for time, Aiko gives them the floor. An explicit invitation
 to guess can switch her role one turn after a hint. These invitations are local
 to the exchange.
 
+An explicit switch to a different puzzle can require a new clue. When a
+single crossword clue has a parenthesized length and the speaker asks
+for a guess, the opinion reader can use just that clue and check one
+word against the count. Aiko can pass. More constraints or a request
+for an explanation stay in the full conversation.
+
 When the speaker asks for her view on an idea, Aiko can try it on an imagined
 case. An immediate follow-up such as “Even if it’s sealed?” can change that
 case without repeating its name. The opinion reader checks the proposed change

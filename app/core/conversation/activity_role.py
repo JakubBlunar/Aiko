@@ -34,7 +34,7 @@ _PUZZLE_TURN = re.compile(
     r"(?:(?P<hint>(?:(?:(?:can|could) I (?:get|have) |(?:(?:can|could) you )?give me )?"
     r"(?:a (?:little )?)?(?:hint|nudge)(?: (?:for|on|about) (?:it|this|that)(?: one)?)?|"
     r"(?:walk|talk) me through (?:it|this)(?: one)?))|"
-    r"(?P<solve>what['’]s your guess|(?:give me )?your (?:best |first )?guess|"
+    r"(?P<solve>what['’]s your guess|(?:now )?(?:(?:give|tell) me )?your (?:best |first )?guess|"
     r"(?:tell me|what['’]s) the answer|(?:can you )?solve (?:it|this one))|"
     r"(?P<wait>let me think(?: (?:for )?a (?:second|minute|moment))?|give me a (?:moment|minute)"
     r"|let me (?:try|work it out)(?: myself)?))"
@@ -119,6 +119,36 @@ def _roles(text):
     return asks
 
 
+COUNTED_GUESS = (
+    "You are a first-time solver. The speaker wants your guess for a puzzle with an "
+    "explicit answer length. Focus on the newest clue, even if a different puzzle appeared "
+    "first. Choose one ordinary word that fits both the clue and the count. If you have no "
+    "fitting guess you may pass. Keep your reasoning to yourself."
+)
+
+
+def counted_clue(text):
+    clue = _CLUE_TEXT.search(text) or _UNQUOTED_CLUE.search(text)
+    if not clue or not clue["length"] or not 1 <= int(clue["length"]) <= 40:
+        return None
+    # The compact reader sees only the clue. Leave any extra constraints,
+    # other clues or discussion in the full conversation.
+    before, after = text[:clue.start()].strip(), text[clue.end():].lstrip(" .!?")
+    if not re.fullmatch(r"(?:(?:my|our|the|a|another) )?(?:new )?crossword", before, re.I):
+        return None
+    if after and not _PUZZLE_TURN.fullmatch(after):
+        return None
+    return clue[0], int(clue["length"])
+
+
+def puzzle_guess(data, length):
+    guess = data.get("guess") if isinstance(data, dict) else None
+    if (isinstance(guess, str) and guess.strip().isalpha() and len(guess.strip()) == length
+            and guess.strip().casefold() not in {"null", "none", "unknown"}):
+        return f"My guess is {guess.strip()}."
+    return f"I haven't got a {length}-letter guess yet."
+
+
 def _clue_hint(text):
     clue = _CLUE_TEXT.search(text)
     if clue:
@@ -150,6 +180,9 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
     roles = _roles(text)
     activity = _activity(text)
     source = text
+    if (activity == "puzzle" and not roles
+            and re.search(r"[.!?]\s+what['’]s your guess\?\s*$", text, re.I)):
+        roles = ["try"]
     turn = _PUZZLE_TURN.fullmatch(text)
     if turn:
         # A player can ask her to guess immediately after asking for a nudge.
@@ -157,8 +190,8 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
         if _activity(prior) == "puzzle":
             activity, source = "puzzle", prior
             if turn["wait"]:
-                return PracticalAnswer("They want to keep solving. Acknowledge briefly and let "
-                                       "them take their turn. Keep any clue or guess to yourself.")
+                return PracticalAnswer("Let them take their turn. Give a brief acknowledgment "
+                                       "in a few words and stop. No scene, plans or guess.")
             roles = ["hint" if turn["hint"] else "try"]
     if not (review or roles or _INTRO.search(text)):
         return PracticalAnswer()
@@ -194,7 +227,9 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
         hint = _clue_hint(source) if activity == "puzzle" else ""
         if activity == "puzzle" and not hint:
             intro, *rest = re.split(r"[.!?]\s+", source.strip(), maxsplit=1)
-            if _INTRO.fullmatch(intro) and (not rest or _PUZZLE_TURN.fullmatch(rest[0])):
+            fresh = re.fullmatch(r"(?:new|different|another) (?:crossword|puzzle|riddle|clue)",
+                                 intro, re.I)
+            if (fresh or _INTRO.fullmatch(intro)) and (not rest or _PUZZLE_TURN.fullmatch(rest[0])):
                 hint = "What's the clue?"
         return PracticalAnswer("Give one small usable hint toward the supplied problem. "
                                "Keep the solution for the user to find. A new puzzle needs "
@@ -204,10 +239,13 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
                                "one short reason. For a clue keep the answer out of the edit. "
                                "If the text is missing, ask to see it. Stop after that.")
     if roles == ["try"]:
+        if activity == "puzzle" and counted_clue(source):
+            return PracticalAnswer(COUNTED_GUESS)
         return PracticalAnswer(
             "You are a first-time solver. Output exactly one sentence: 'My guess is [one answer] "
-            "because [a detail from the clue].' Stop at that first guess. If there is no clue, "
-            "ask to see it." if activity == "puzzle" else
+            "because [a detail from the clue].' Use only the most recent puzzle. Check the "
+            "whole clue and the stated letter count. Stop at that first guess. If there is no "
+            "clue, ask to see it." if activity == "puzzle" else
             "Give your first reaction as a reader in one or two sentences. Name the image or "
             "line that gave you that impression. If the passage is missing, ask to read it.")
     if _INTRO.fullmatch(text.strip()):

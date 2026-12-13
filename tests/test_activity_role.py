@@ -63,6 +63,31 @@ def test_hint_followup_uses_the_given_riddle_without_solving_it(invitation):
     assert "crossing" not in hint.reply and "sponge" not in hint.reply.lower()
 
 
+def test_extra_constraints_stay_in_the_full_puzzle_conversation():
+    from app.core.conversation.activity_role import COUNTED_GUESS
+
+    clue = "My crossword clue is 'Where books sleep' (7)."
+    for extra in ("", " It starts with L.", " Another clue is 'A cat's warning' (4)."):
+        read = check_activity_role("Now tell me your guess.", clue + extra,
+                                   None, "sam", "here", None)
+        assert (read.guidance == COUNTED_GUESS) is (not extra)
+
+
+def test_counted_guess_uses_one_word_for_the_latest_clue():
+    from app.core.conversation.activity_role import COUNTED_GUESS
+    from tests.test_opinion_read import run_read
+
+    old = "My crossword clue is 'Where books sleep' (7)."
+    new = "[2 minutes ago] My crossword clue is 'A cat's warning' (4). Just a hint, please."
+    history = [{"role": "user", "content": line} for line in (old, new)]
+    for guess in ("hiss", "library", "hiss or meow", "[[hiss]]", None, "null"):
+        answer, prompt = run_read("Now tell me your guess.", {"guess": guess},
+                                  guidance=COUNTED_GUESS, history=history)
+        assert "cat's warning" in prompt and "books sleep" not in prompt
+        assert answer == ("My guess is hiss." if guess == "hiss" else
+                          "I haven't got a 4-letter guess yet.")
+
+
 def test_same_request_switches_roles_only_across_an_immediate_puzzle_exchange():
     from scripts.shared_life_replay import GRID, RIDDLE
 
@@ -70,6 +95,9 @@ def test_same_request_switches_roles_only_across_an_immediate_puzzle_exchange():
         return check_activity_role(text, previous, None, "sam", "here", None, older_users=older)
 
     assert "5 letters" in follow("Just a nudge.", GRID[0]).reply
+    assert "first-time solver" in follow("Now tell me your guess.", GRID[0]).guidance
+    assert follow("Different crossword. Give me a hint.", GRID[0]).reply == "What's the clue?"
+    assert not follow("Tell me your guess.", "We were choosing a film.", (GRID[0],)).guidance
     assert "hands" in follow("Just a nudge.", RIDDLE[0]).reply
     assert "first-time solver" in follow("Actually, what's your guess?", "Just a nudge.",
                                          (RIDDLE[0],)).guidance

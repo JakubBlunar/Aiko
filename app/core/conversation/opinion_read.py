@@ -40,7 +40,8 @@ from app.core.conversation.check_choice import (
 
 from app.core.conversation.shared_game import BOARD_OFFER, INVITATION_CONTRACT, invitation_reply
 from app.core.conversation.activity_role import (
-    TEACHING_GUIDANCE, asks_which_mark, taught_condition, taught_mark,
+    COUNTED_GUESS, TEACHING_GUIDANCE, asks_which_mark, counted_clue, puzzle_guess,
+    taught_condition, taught_mark,
 )
 from app.core.conversation.playful_reply import (
     CALLBACK_CONTRACT, CALLBACK_GUIDANCE, OFFER_CONTRACT, OFFER_GUIDANCE,
@@ -364,6 +365,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'the original worry"}. The option is still optional. Only its '
                          'availability changed. Keep the rest of the situation as given.'),
                      TEACHING_GUIDANCE: _TEACHING,
+                     COUNTED_GUESS: (
+                         'Return {"guess":"one common word or null"}. Use normal spelling. '
+                         'Choose the word most closely associated with the entire clue. Never '
+                         'shorten or misspell a word to fit.'),
                      ARTIST_QUESTION: (
                          'Return {"answer":null,"quote":null} unless a listener or record '
                          'explicitly credits this work. Otherwise answer is ONLY the artist '
@@ -978,6 +983,16 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if partner_terms:
             context_turns = [m for m in context_turns if isinstance(m["content"], str)
                              and partner_terms & terms(strip_history_age_prefix(m["content"]))]
+    if guidance == COUNTED_GUESS:
+        clues = (counted_clue(strip_history_age_prefix(s)) for s in reversed(sources[-3:])
+                 if isinstance(s, str))
+        current_clue = next(filter(None, clues), None)
+        if not current_clue:
+            return ""
+        # A previous request for a nudge has expired. Use the actual clue
+        # without the old instructions or any guesses from the first puzzle.
+        context_turns = []
+        latest = "Solve this crossword " + current_clue[0]
     if len(contract) + 2 > len(found):
         return ""
     prompt = [{**head, "content": before + after}, *context_turns,
@@ -1010,6 +1025,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if guidance == SEPARATE_NEWS:
             return feeling_line(choice, recent) or "Oh, I see."
         return update.respond(choice, recent)
+    if guidance == COUNTED_GUESS:
+        return puzzle_guess(result, current_clue[1])
     if endpoint:
         choices = result if isinstance(result, dict) else {}
         previous = (preceding_observation(update, reports, endpoint)
