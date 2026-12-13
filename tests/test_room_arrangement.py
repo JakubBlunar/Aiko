@@ -150,3 +150,66 @@ def test_full_spot_stale_and_protected_items_stay_out_of_placement(home):
             item = world.get_item(row["item_id"])
             assert item.id != prop.id and not item.state.get("home_essential")
             assert item.kind not in {"vessel", "art_supply", "sketchbook"}
+
+
+def box_choice(world, verb, box, child):
+    return next(row for row in world.available_home_actions(include_placements=True)["actions"]
+                if row["action"] == verb and row["parameters"]["child_id"] == child.id
+                and row["parameters"].get("box_id", row["item_id"]) == box.id)
+
+
+def test_open_box_only_bring_then_decide_and_preserve_original_home(home):
+    world, _ = home
+    tin = add(world, "Sky tin", "window_seat", "container", state={"box": {"open": True}})
+    other = add(world, "Sea tin", "window_seat", "container", state={"box": {"open": True}})
+    leaf = add(world, "Gold leaf pin")
+    plain = add(world, "Gold pin", "window_seat")
+    shelf = leaf.location_id
+    with pytest.raises(StopIteration):
+        box_choice(world, "put_in_box", tin, leaf)
+    bring = box_choice(world, "bring_to_box", tin, leaf)
+    result = world.perform_home_action(bring["token"], autonomous=True)
+    assert result["box_id"] == tin.id
+    assert world.get_item(leaf.id).location_id is None
+    assert world.get_state().location_id == tin.location_id
+    assert not world.get_item(tin.id).state["box"].get("last_seen")
+    with closing(WorldStore(world._db_path)) as reopened:
+        put = box_choice(reopened, "put_in_box", tin, leaf)
+        result = reopened.perform_home_action(put["token"], autonomous=True)
+        assert result["contents"] == [{"id": leaf.id, "name": leaf.name}]
+        assert reopened.get_item(plain.id) and reopened.get_item(leaf.id) is None
+        assert not reopened.get_item(other.id).state["box"].get("last_seen")
+        take = box_choice(reopened, "take_from_box", tin, leaf)
+        reopened.perform_home_action(take["token"], autonomous=True)
+        assert reopened.get_item(leaf.id).home_location_id == shelf
+
+
+def test_bring_checks_hands_and_rechecks_open_box(home):
+    world, _ = home
+    tin = add(world, "Sky tin", "window_seat", "container", state={"box": {"open": True}})
+    leaf = add(world, "Gold pin")
+    plan = box_choice(world, "bring_to_box", tin, leaf)
+    close, = rows(world, "close_box")
+    world.perform_home_action(close["token"], autonomous=True)
+    with pytest.raises(ValueError, match="stale"):
+        world.perform_home_action(plan["token"], autonomous=True)
+    opening, = rows(world, "open_box")
+    world.perform_home_action(opening["token"], autonomous=True)
+    for name in ("Blue", "Green"):
+        world.take_into_hands(add(world, name).id)
+    with pytest.raises(StopIteration):
+        box_choice(world, "bring_to_box", tin, leaf)
+
+
+def test_full_box_has_no_put_or_bring_and_gives_no_duplicate_receipt(home):
+    world, _ = home
+    tin = add(world, "Sky tin", "window_seat", "container", state={"box": {"open": True}})
+    waiting = add(world, "Waiting pin")
+    for n in range(8):
+        pin = add(world, f"Shell {n}", "window_seat")
+        put = box_choice(world, "put_in_box", tin, pin)
+        world.perform_home_action(put["token"], autonomous=True)
+    assert world.perform_home_action(put["token"], autonomous=True)["already_applied"]
+    with pytest.raises(StopIteration):
+        box_choice(world, "bring_to_box", tin, waiting)
+    assert not rows(world, "put_in_box") and len(rows(world, "take_from_box")) == 8

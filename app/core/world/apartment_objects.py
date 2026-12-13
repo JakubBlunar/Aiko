@@ -5,7 +5,8 @@ from copy import deepcopy
 from datetime import timedelta
 import hashlib
 import json
-from app.core.world.carry import CARRY_CAP, counts_toward_cap, is_portable
+from app.core.world.carry import CARRY_CAP, counts_toward_cap
+from app.core.world.room_arrangement import movable, target as placement_target
 from app.core.world.home_belongings import active_item, organizer, room_space
 from app.core.world.home_drinks import HomeAction, _version, parse_at
 from app.core.world.idle_shop import VISIT
@@ -37,11 +38,36 @@ def contents(conn, box_id):
     return [{"id": iid, "name": name} for iid, name in rows]
 
 
-def box_actions(conn, items, locations, room, now):
+def box_menu(families, intention, rng):
+    """Offer up to three concrete actions per open box, across at most two boxes."""
+    by_box = {}
+    for verb in ("put_in_box", "take_from_box", "bring_to_box"):
+        for row in families.pop(verb, []):
+            box_id = row["parameters"].get("box_id", row["item_id"])
+            by_box.setdefault(box_id, []).append(row)
+    aim = intention.casefold()
+    groups = list(by_box.values())
+    if not groups:
+        return []
+    rng.shuffle(groups)
+    groups.sort(key=lambda group: group[0]["parameters"]["box_name"].casefold() not in aim)
+    offered = []
+    for group in groups[:2]:
+        rng.shuffle(group)
+        group.sort(key=lambda row: (
+            row["parameters"]["child_name"].casefold() not in aim,
+            row["action"] == "bring_to_box",
+        ))
+        offered.extend(group[:3])
+    return offered
+
+
+def box_actions(conn, items, locations, room, now, *, include_placements=False):
     local = {spot["id"] for spot in locations if spot["scene_id"] == room.get("scene_id")}
     visible = [i for i in items if active_item(i)
                and (i["location_id"] in local or i["location_id"] is None)]
     ledger = organizer(visible)
+    hands = sum(i["location_id"] is None and counts_toward_cap(i["kind"]) for i in visible)
     actions = []
     for item in visible:
         spot = item["location_id"] or room.get("location_id")
@@ -75,23 +101,36 @@ def box_actions(conn, items, locations, room, now):
         children = contents(conn, item["id"])
         if len(children) < 8:
             for other in visible:
-                if (other["location_id"] not in (None, spot) or other["kind"] == "container"
-                        or not is_portable(other["kind"]) or other["state"].get("home_essential")):
+                if other["kind"] == "container" or not movable(other):
                     continue
-                actions.append(HomeAction(
-                    "put_in_box", item["id"], spot, f"put {other['name']} in {item['name']}",
-                    (*target, _version(other)), parameters={"child_id": other["id"]},
-                ))
+                params = {"child_id": other["id"], "child_name": other["name"],
+                          "box_name": item["name"]}
+                if other["location_id"] in (None, spot):
+                    actions.append(HomeAction(
+                        "put_in_box", item["id"], spot, f"put {other['name']} in {item['name']}",
+                        (*target, placement_target(other)), parameters=params,
+                    ))
+                elif (include_placements and item["location_id"] and hands < CARRY_CAP
+                      and counts_toward_cap(other["kind"])):
+                    # Arrive with the item in hand. Even a full surface can have an open box.
+                    move = {"item_id": other["id"], "from": other["location_id"], "to": None}
+                    actions.append(HomeAction(
+                        "bring_to_box", other["id"], other["location_id"],
+                        f"brought {other['name']} over to {item['name']} and kept it in hand",
+                        (placement_target(other), *target), parameters={
+                            **params, "box_id": item["id"], "destination_id": spot, "moves": [move],
+                        },
+                    ))
         capacity = ({**ledger["state"]["home_household"], "location_ids": list(local)}
                     if ledger else None)
         on_surface = not capacity or room_space(visible, capacity, spot)
-        hands = sum(i["location_id"] is None and counts_toward_cap(i["kind"]) for i in visible)
         if not on_surface and hands >= CARRY_CAP:
             continue
         for child in children:
             actions.append(HomeAction(
                 "take_from_box", item["id"], spot, f"took {child['name']} out of {item['name']}",
-                target, parameters={"child_id": child["id"], "carry": not on_surface},
+                target, parameters={"child_id": child["id"], "carry": not on_surface,
+                                    "child_name": child["name"], "box_name": item["name"]},
             ))
     return actions
 
@@ -140,9 +179,12 @@ def apply_box_action(conn, action, items, at):
             child = action.parameters["child_id"]
             conn.execute("DELETE FROM world_box_contents WHERE box_id=? AND item_id=?",
                          (item["id"], child))
-            conn.execute("UPDATE world_items SET location_id=?,home_location_id=?,updated_at=? "
+            conn.execute("UPDATE world_items SET location_id=?,"
+                         "home_location_id=COALESCE(home_location_id,?),updated_at=? "
                          "WHERE id=?", (None if action.parameters["carry"] else action.location_id,
                                         action.location_id, stamp, child))
+        if action.action in {"put_in_box", "take_from_box"}:
+            details["child_id"] = child
         observed = contents(conn, item["id"])
         box.update(last_seen=observed, observed_at=stamp)
         if box["open"]:

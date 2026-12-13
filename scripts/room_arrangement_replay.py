@@ -33,7 +33,17 @@ def place(world, case):
     }[case]
 
 
+def boxes(world, case):
+    add(world, "Sky tin", "container", "window_seat", box={"open": case != "closed"})
+    add(world, "Sea tin", "container", "window_seat", box={"open": True})
+    add(world, "Gold pin", "keepsake", "window_seat")
+    add(world, "Gold leaf pin", "keepsake", "bookshelf" if case == "bring" else "window_seat")
+    return ("bring the Gold leaf pin over to the Sky tin and decide later whether to put it away"
+            if case == "bring" else "put the Gold leaf pin inside the Sky tin if it's open")
+
+
 SCENES = {"tidy": tidy, "fixed": tidy, "free": tidy,
+          "bring": boxes, "pair": boxes, "closed": boxes,
           "try": place, "settle": place, "unrelated": place}
 
 
@@ -53,7 +63,14 @@ def trial(root, client, args, embeddings):
             if case in {"tidy", "fixed", "free"}:
                 assert any(a["action"] == "tidy_desk" for a in menu) == (case != "fixed")
                 assert world.find_item("Paper cloud").location_id == world.get_location("desk").id
+            if setup == boxes:
+                pairs = [(r["object"], r["box"]) for r in menu if "box" in r]
+                assert (("Gold leaf pin", "Sky tin") in pairs) == (case != "closed")
         with closing(WorldStore(path)) as world:
+            if receipt.get("action") == "put_in_box":
+                assert world.get_item(receipt["child_id"]) is None
+                box = world.get_item(receipt["item_id"])
+                assert any(c["id"] == receipt["child_id"] for c in box.state["box"]["last_seen"])
             for move in receipt.get("moves", []):
                 item = world.get_item(move["item_id"])
                 assert item.location_id == move["to"]

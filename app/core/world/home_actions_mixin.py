@@ -32,6 +32,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     arrangements = room_arrangement.arrangement_actions(
         items, locations, room, include_placements=include_placements,
     )
+    boxes = box_actions(conn, items, locations, room, at, include_placements=include_placements)
     items = [item for item in items if not reserved(item)]
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
@@ -49,7 +50,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
             + routine_actions(active, locations, room, at)
             + [a for a in lifecycle_actions(items, locations, room, at)
                if a.action != "discard_item" or a.item_id not in filled]
-            + box_actions(conn, items, locations, room, at)
+            + boxes
             + placement_actions(active, locations, room, at)
             + sketch_actions(items, locations, room, at)
             + print_actions(active, locations, room, at)
@@ -227,7 +228,8 @@ class HomeActionsMixin(SharedTableMixin):
                 elif action.action == "offer_gift":
                     details = save_offer(conn, action, target, at)
                     changes = []
-                elif action.action == "tidy_desk" or action.action in room_arrangement.PERSONAL:
+                elif (action.action in {"tidy_desk", "bring_to_box"}
+                      or action.action in room_arrangement.PERSONAL):
                     changes, details = room_arrangement.apply_arrangement(
                         action, {item["id"]: item for item in items},
                     )
@@ -270,6 +272,9 @@ class HomeActionsMixin(SharedTableMixin):
                 end_location = action.location_id
                 if action.action in room_arrangement.PERSONAL:
                     end_location = changes[0]["location_id"]
+                if action.action == "bring_to_box":
+                    end_location = action.parameters["destination_id"]
+                    details["box_id"] = action.parameters["box_id"]
                 if action.action in {"set_out_pencils", "arrange_decoration", "display_belonging"}:
                     end_location = changes[0]["location_id"]
                 if action.action in {"store_item", "discard_item", "retrieve_item", "restore_item"}:

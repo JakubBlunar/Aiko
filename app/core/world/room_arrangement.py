@@ -14,8 +14,8 @@ def movable(item):
             and not any(state.get(key) for key in (
                 "home_essential", "kit_piece", "display", "home_drawing_tools",
                 "home_sketchbook", "gift_wrapping"))
-            and not state.get("home_vessel", {}).get("drink")
-            and not state.get("box", {}).get("open"))
+            and not (state.get("home_vessel") or {}).get("drink")
+            and not (state.get("box") or {}).get("open"))
 
 
 def space_left(items, local):

@@ -10,7 +10,7 @@ from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
 from app.core.world import beat_detail
 from app.core.world import idle_creations, idle_shop, room_arrangement
-from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
+from app.core.world.apartment_objects import SEATED_ACTIONS, box_menu, idle_home_choices
 from app.core.world.idle_activity_plan import (
     ActivityPlan, ItemEffect, EFFECT_ADVANCE_BOOK, EFFECT_POUR_TEA, EFFECT_WATER_PLANT,
 )
@@ -43,6 +43,10 @@ def _utcnow():
 
 def _menu_entry(choice, row):
     """Show the editable content. Only the executor needs revision identity."""
+    if row["action"] in {"put_in_box", "take_from_box", "bring_to_box"}:
+        params = row["parameters"]
+        return {"choice": choice, "action": row["action"], "box": params["box_name"],
+                "object": params["child_name"], "result": row["summary"]}
     if row["action"] in room_arrangement.PERSONAL:
         return {"choice": choice, "action": row["action"], "item": row["item"],
                 "destination": row["parameters"]["destination"], "result": row["summary"]}
@@ -257,12 +261,13 @@ class ActivityCompositionMixin:
         for action in idle_home_choices(home["actions"], _utcnow()):
             families.setdefault(action["action"], []).append(action)
         placements = room_arrangement.placement_menu(families, intention, self._rng)
+        boxes = box_menu(families, intention, self._rng)
         choices = [self._rng.choice(rows) for rows in families.values()]
-        if len(choices) > _MENU_LIMIT:
+        if len(choices) + len(placements) + len(boxes) > _MENU_LIMIT:
             self._rng.shuffle(choices)
         choices.extend(action for action in home["actions"]
                        if action["action"] == "prepare_drink" and action not in choices)
-        choices = choices[:_MENU_LIMIT - len(placements)] + placements
+        choices = choices[:_MENU_LIMIT - len(placements) - len(boxes)] + placements + boxes
         print_context = _include_print_alternative(choices, families.get("hang_print", []),
                                                    self._rng)
         home_actions = {action["token"]: action for action in choices}
@@ -313,6 +318,11 @@ class ActivityCompositionMixin:
             )
             if "revise_sketch" in families:
                 home_context += "A revision replaces the whole page. Include all strokes to keep. "
+        if boxes:
+            home_context += (
+                " Check both the object and the open box. bring_to_box only brings the object "
+                "over. You can decide another time whether to put it inside or keep it out. "
+            )
         if placements:
             home_context += (
                 " Rearranging is optional. If moving something, decide how long you want it "

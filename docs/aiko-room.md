@@ -747,6 +747,15 @@ alongside its ordinary activities. A named intention can help select
 options. The weighted draw cannot make these decisions. In conversation,
 pass the visible item name to `available_home_actions` to see its choices.
 
+### Choosing a box
+
+The planner can consider up to two open boxes with up to three
+compatible choices apiece. Aiko can bring a distant item over and keep
+it in hand. Putting it inside takes a separate decision and a fresh check
+of the box and item. Taking it out preserves its usual home. Chat can
+request the same approach step by naming the item. Closed contents stay
+private until inspected through the existing box rules.
+
 ## Idle life puts things back
 
 - A reading activity can take a book to her chosen seat, then return it

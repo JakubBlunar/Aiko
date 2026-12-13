@@ -77,6 +77,15 @@ stretched in all three unrelated controls. Reopening checked current
 and home locations independently. Tests cover a subsequent desk tidy,
 chat choice at the current spot, full destinations and stale tokens.
 
+### 3. Choosing a box
+
+With seeds 419, 829 and 1381 she brought the right pin over and
+stopped with it in hand three times. With similar pins and tins she put
+Gold leaf pin in Sky tin twice and made juice once. With the lid closed
+she opened it twice and made juice once. No choice bypassed the lid.
+Tests also cover a full box, changed lid, hand capacity, reopening,
+private changes and retry.
+
 ## Original proposal
 
 1. **Make tidying report the actual change.** Share one eligibility check
