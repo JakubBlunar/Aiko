@@ -410,6 +410,10 @@ class ConversationSituationWorker:
                 )
             if diagnostic and diagnostic.instruction:
                 prompt += "\n\n" + diagnostic.instruction
+                if not diagnostic.report and not diagnostic.explicit:
+                    prompt += ("\nSet operation to replace for this proposal. For "
+                               "diagnostic_verdict choose the cause that predicts YES, "
+                               "even though no result has been reported yet.")
                 choices = json.dumps("|".join(diagnostic.options))
                 system_prompt = system_prompt.replace(
                     '  "operation":', f'  "diagnostic_verdict": {choices},\n  "operation":', 1,

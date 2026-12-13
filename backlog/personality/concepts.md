@@ -986,6 +986,8 @@ hypothetical and role-play statements do not become personal traits.
 
 ## L51. A bounded working model for the current problem
 
+**13 December, overnight replay.** With `scripts/diagnostic_return_replay.py --delayed --seed 83` (local baytout3/qwen3.5-uncensored:9b), the initial observer lost the press check and the ordinary situation aged out. After guiding the proposal and allowing a named, signed historical result, reopening and returning three days later gave the correct desk, press and desk recaps from messages 13, 7 and 13. The original observation 5 had been corrected. The first free next step reversed the finding despite correct recall. Supplying the leading explanation and the matching step instead of both branches led to inspecting the original plate, though the model introduced ink as another possibility. Laptop got its own question. Ten observer requests, seven foreground calls, three checked recaps, two additional generated probes. The first bare goal still had one invalid extraction. Seed 71 exposed capture failures before the fix and was not used for final scoring.
+
 **Status: Partial.**
 
 **Implemented / available:** Troubleshooting working-model fields and evidence freshness persist

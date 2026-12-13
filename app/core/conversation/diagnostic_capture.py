@@ -60,6 +60,11 @@ def starts_separate_task(notes, text):
     return len(subject) >= 2 and not subject.intersection(terms(evidence))
 
 
+# A named return can use a revision-checked historical result without reviving
+# social, world or unresolved situation context.
+RESULT_AGE_SECONDS = 7 * 86400
+
+
 def named_problem(store, state, text, *, max_age=21600):
     """Select a unique, current comparison without restoring old world or social state."""
     if not state or not state.parked_comparison or not RETURN_TO.match(text.strip()):
@@ -75,6 +80,8 @@ def named_problem(store, state, text, *, max_age=21600):
         pragmatic_frame=None, repair_target=None, parked_comparison=None, miss_count=0,
     )
     age = state_age_seconds(candidate)
+    if candidate.working_set.check_result:
+        max_age = max(max_age, RESULT_AGE_SECONDS)
     if age is None or age > max_age or not store.working_sources_current(candidate):
         return state
     if state.working_set and return_subject(state.working_set, text)[1]:

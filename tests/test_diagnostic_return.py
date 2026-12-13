@@ -59,6 +59,36 @@ def test_checked_diagnosis_after_two_observed_detour_turns(tmp_path, case):
         assert host.reviewed_comparison_reply(question) == ""
 
 
+def test_only_named_validated_result_can_outlast_the_situation(tmp_path):
+    from contextlib import closing
+    from datetime import timedelta
+
+    from app.core.infra import timephrase
+
+    path = tmp_path / "chat.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()):
+        host, report = seed(db, "present")
+    host._chat_db = db = ChatDatabase(path)
+    host._conversation_situation_store = ConversationSituationStore(db)
+    question = CASES["present"][1]
+    instant = timephrase.now()
+    with closing(db._get_conn()):
+        for days in (3, 9):
+            with timephrase.scoped_now(lambda days=days: instant + timedelta(days=days)):
+                host._conversation_situation_snapshot_cache = None
+                assert bool(host.reviewed_comparison_reply(question)) == (days == 3)
+                assert not host.reviewed_comparison_reply(CASES["other_device"][1])
+                assert not host._render_conversation_situation_block("Hi!")
+                next_step = question.split(".")[0] + ". What should I try next?"
+                context = host._render_conversation_situation_block(next_step)
+                assert (RESULT["yes"] in context) == (days == 3)
+                assert ("Inspect the input." in context) == (days == 3)
+        db.update_message_content(report, "I did not test it.")
+        host._conversation_situation_snapshot_cache = None
+        assert not host.reviewed_comparison_reply(question)
+
+
 def test_unprocessed_correction_withholds_old_verdict(tmp_path):
     db = ChatDatabase(tmp_path / "chat.db")
     host, _ = seed(db, "present")

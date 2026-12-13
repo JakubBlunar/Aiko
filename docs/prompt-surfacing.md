@@ -1257,6 +1257,12 @@ declarative replies suppress it. Each evidence-linked need gets one attempt;
 `respond_directly` remains valid. It is a conservative lexical pilot, not
 general semantic proof that the current prompt lacks an answer.
 
+A separate explicit return to a named troubleshooting problem can use a
+validated historical comparison for up to seven days, including one parked
+comparison. This does not refresh the world or reopen general recall. A
+request for a next step gets the reported result and the proposal tied to
+that outcome. An unreviewed correction still blocks reuse.
+
 Task state reaches the brain through separate active-work and result blocks.
 The report decision can surface now, park, or drop discretionary results;
 user-requested results have a distinct reporting floor. A reportable result

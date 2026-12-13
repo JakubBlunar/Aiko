@@ -1,6 +1,7 @@
 """Replay ordinary chat after a checked troubleshooting result and an unrelated detour."""
 import argparse
 from contextlib import closing
+from datetime import timedelta
 import json
 from pathlib import Path
 import re
@@ -189,19 +190,28 @@ def main():
                         help="inspect independent initial captures, including attribution controls")
     parser.add_argument("--ordinary", action="store_true",
                         help="generate every assistant reply and observe each completed turn")
+    parser.add_argument("--delayed", action="store_true",
+                        help="Return to two problems after three days, then try another device")
     scenario = parser.add_mutually_exclusive_group()
     scenario.add_argument("--two-problems", action="store_true",
                           help="switch between two tested problems after correcting the first")
     scenario.add_argument("--microphone", action="store_true",
                           help="score the proposed microphone test and its reported result")
     args = parser.parse_args()
+    if args.delayed:
+        args.two_problems = True
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch, prefix="diagnosis-") as tmp:
+        session.trust_env = False
         client = ReplayModel(session, args.model, args.seed)
         require_local_model(session, BASE, args.model)
 
+        requests_sent = 0
+
         def chat_post(url, *, json, **kwargs):
+            nonlocal requests_sent
+            requests_sent += 1
             return client._post_structured_chat(url, json={
                 **json, "options": {**json.get("options", {}), "seed": args.seed},
             }, **kwargs)
@@ -255,6 +265,14 @@ def main():
                     failures = []
                     result_sources = {}
                     for index, (message, expected) in enumerate(turns):
+                        if args.delayed and index == 7:
+                            moment += timedelta(days=3)
+                            reader = ChatDatabase(Path(tmp) / "ordinary.db")
+                            with closing(reader._get_conn()):
+                                saved = ConversationSituationStore(reader).get(host.session_key)
+                                if not (saved and saved.working_set and saved.parked_comparison):
+                                    failures.append(index + 1)
+                        before = requests_sent, len(client.responses)
                         result = runner.run(session_key=host.session_key, user_text=message)
                         if (args.two_problems and index == 3) or message == RESULT["yes"]:
                             row = db.get_message_row(result.outcome.user_message_id)
@@ -312,6 +330,10 @@ def main():
                                 failures.append(index + 1)
                         print(json.dumps({
                             "user": message, "reply": result.text,
+                            "requests": requests_sent - before[0],
+                            "structured": len(client.responses) - before[1],
+                            "sources": (notes.check_result.evidence_message_ids
+                                        if notes and notes.check_result else ()),
                             "goal": notes.question.text if notes else None,
                             "check": notes.next_check.text if notes and notes.next_check else None,
                             "answer": answer,
@@ -323,6 +345,16 @@ def main():
                             "comparison_assessed": result.telemetry.comparison_assessed,
                             "returned": "Check already performed" in result.telemetry.system_prompt,
                         }), flush=True)
+                    if args.delayed:
+                        for subject in ("press prints", "laptop microphone clicks"):
+                            question = f"Back to the {subject}. What should I try next?"
+                            before = requests_sent, len(client.responses)
+                            result = runner.run(session_key=host.session_key, user_text=question)
+                            print(json.dumps({"user": question, "reply": result.text,
+                                              "requests": requests_sent - before[0],
+                                              "structured": len(client.responses) - before[1],
+                                              "returned": "Check already performed" in
+                                              result.telemetry.system_prompt}), flush=True)
                     if failures:
                         raise SystemExit(f"Failed replay turns: {sorted(set(failures))}")
                 return

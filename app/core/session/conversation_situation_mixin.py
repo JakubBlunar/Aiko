@@ -104,6 +104,17 @@ def _resumed_comparison(notes: ConversationWorkingSet, user_text: str) -> str:
                      else 1 - check.expects_yes)
         lines.append(f"Earlier assessment: {notes.hypotheses[supported].text} fits the recorded "
                      f"result better than {notes.hypotheses[1 - supported].text}.")
+        if re.search(r"\bwhat should (?:i|we) (?:try|do|check) next\b", user_text, re.I):
+            plan = notes.decision_check
+            step = plan.if_yes if plan.answer == "yes" else plan.if_no
+            return "\n".join((
+                RETURNED_COMPARISON_HEADER, f"Earlier problem: {notes.question.text}",
+                f"Check already performed [messages {source}]: {notes.check_result.text}",
+                f"Leading explanation after that observation: {notes.hypotheses[supported].text}.",
+                f"The earlier proposal for that outcome was: {step}",
+                "Offer a short next step consistent with that assessment. Keep the cause "
+                "tentative. No need to repeat the test or re-interpret its outcome.",
+            ))
     else:
         lines.append("That result was inconclusive between the two explanations.")
     lines.append("Answer directly in your own words. Connect the user's observation to the "
@@ -121,6 +132,16 @@ class ConversationSituationMixin:
             max_age=max(300, getattr(self._settings.agent,
                                      "conversation_situation_stale_seconds", 21600)),
         )
+
+    def _historical_result(self, state, text):
+        from app.core.conversation.diagnostic_capture import RESULT_AGE_SECONDS
+
+        notes = state.working_set if state else None
+        age = state_age_seconds(state)
+        return bool(notes and notes.check_result and notes.causal_check
+                    and state.working_source_revision and return_subject(notes, text)[1]
+                    and age is not None and 0 <= age <= RESULT_AGE_SECONDS
+                    and self._conversation_situation_store.working_sources_current(state))
 
     def _comparison_current_on_return(self, state, text):
         if not RETURN_TO.match(text.strip()):
@@ -151,7 +172,8 @@ class ConversationSituationMixin:
         if (not notes or not state.working_source_revision
                 or not notes.check_result or not notes.causal_check or not notes.decision_check
                 or not return_subject(notes, text)[1]
-                or snapshot.inferred_stale or not self._comparison_current_on_return(state, text)):
+                or (snapshot.inferred_stale and not self._historical_result(state, text))
+                or not self._comparison_current_on_return(state, text)):
             return ""
         result = notes.check_result.text
         if not all(_safe_quote(s) for s in (result, *(h.text for h in notes.hypotheses))):
@@ -558,6 +580,9 @@ class ConversationSituationMixin:
 
         snapshot = self.conversation_situation_snapshot(user_text=user_text)
         state = self._problem_for_turn(snapshot.inferred, user_text)
+        if (state and snapshot.inferred_stale and self._historical_result(state, user_text)
+                and self._comparison_current_on_return(state, user_text)):
+            return _resumed_comparison(state.working_set, user_text)
         if state is None or snapshot.inferred_stale:
             return ""
         notes = state.working_set
