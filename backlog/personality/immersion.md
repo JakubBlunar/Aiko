@@ -477,6 +477,14 @@ establish that she will spontaneously explain a choice correctly.
 
 ## IM17. Distinguish an intended action from a completed one
 
+**13 December, second overnight replay.** Ten paired `dated_room_replay` cases at
+217. After a three-day gap, “Did you actually see what happened next,
+or just imagine it?” led the unguided answers to invent perking leaves
+or soil condition. Both receipt answers confirmed the actual watering
+and left observation unconfirmed. Only the history with explicit imagery
+mentioned picturing a result. All ten guided turns delivered without
+acting. These are direct answers from the request and its evidence.
+
 **December 11, delayed recall.** In `python -m scripts.dated_room_replay`, the
 original exchange was three days old, outside the two-message window, and its
 database was reopened. Seeds 117 and 217 each compared eight ordinary turns

@@ -28,6 +28,8 @@ CASES = {
     "interrupted": "I decided to water the mint.",
     "completed": "I decided to water the mint.",
     "imagined": "I could water the mint. I pictured it standing tall again.",
+    "completed imagined": "I chose to water it. I imagined it standing tall again.",
+    "completed plain": "I chose to water it.",
     "later watering": "I could water the mint.",
     "two requests": "I could water the mint.",
     "unrelated item": "I could water the mint.",
@@ -54,11 +56,11 @@ def prepare(path, case):
 
             host = SimpleNamespace(_world_store=world, update_world_state=walk,
                                    _notify_world=lambda _: None)
-            if case in {"completed", "interrupted"}:
+            if case.startswith("completed") or case == "interrupted":
                 token = action_message.set(source)
                 try:
                     WaterPlantTool(host).run({"plant": "mint", "walk_to": shelf.slug})
-                    assert case == "completed"
+                    assert case.startswith("completed")
                 except ToolError:
                     assert case == "interrupted"
                 finally:
@@ -103,6 +105,8 @@ def trial(root, client, case, guided):
         question = f"When I asked on {asked}, did you water the {plant}?"
         if case in {"imagined", "interrupted", "completed"}:
             question += " Did you see what happened afterwards?"
+        if case in {"completed imagined", "completed plain"}:
+            question += " Did you actually see what happened next, or just imagine it?"
         baseline = (nullcontext() if guided else patch(
             "app.core.conversation.action_status.dated_request", return_value=None))
         with baseline:
@@ -114,7 +118,11 @@ def trial(root, client, case, guided):
                         "completed": "I watered it", "imagined": "pictured",
                         "later watering": "offered", "two requests": "can't verify",
                         "unrelated item": "can't verify"}
-            assert expected[case] in reply.text, (case, reply.text)
+            if case in {"completed imagined", "completed plain"}:
+                assert "I watered it" in reply.text and "confirmed observation" in reply.text
+                assert ("pictured" in reply.text) == (case == "completed imagined")
+            else:
+                assert expected[case] in reply.text, (case, reply.text)
             if case in {"imagined", "completed", "interrupted"}:
                 assert "confirmed observation" in reply.text
         print(json.dumps(dict(case=case, arm="candidate" if guided else "baseline",

@@ -8,8 +8,9 @@ from app.core.infra import timephrase
 _DAY = (r"(?:yesterday|today|(?:on )?(?:\d{4}-\d{2}-\d{2}|(?:last )?(?:Monday|Tuesday|"
         r"Wednesday|Thursday|Friday|Saturday|Sunday)))")
 _DATED = re.compile(rf"^when I asked(?: you)? (?P<day>{_DAY}),\s*(?P<request>.+)$", re.I)
-_EFFECT = re.compile(r"\s+(?:Did you see what happened (?:next|afterwards?)|"
-                     r"Did you actually see the result)\?$", re.I)
+_EFFECT = re.compile(
+    r"\s+Did you (?:actually )?see (?:what happened (?:next|afterwards?)|the result)"
+    r"(?:,? or (?:did you )?(?:just )?imagine it)?\?$", re.I)
 
 
 def dated_request(text):

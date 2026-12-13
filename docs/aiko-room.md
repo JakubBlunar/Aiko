@@ -592,6 +592,10 @@ how far the action went. A later watering doesn't settle the earlier question.
 Asking about the aftermath also leaves any observed effect open. This narrow
 form uses the existing direct answer path and never waters the plant again.
 
+A question contrasting observation with imagination uses the same lookup.
+The question itself supplies neither. Aiko can mention picturing a result
+only when the adjacent recorded reply says she did.
+
 When a chat tool call fails, the next model pass receives `{"ok": false, "error": "..."}`.
 The error describes the outcome, including any completed movement, so Aiko can
 choose a corrected call if a tool round remains or explain what happened.
