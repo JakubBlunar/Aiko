@@ -2712,6 +2712,16 @@ connection between their makers. Keep that distinction open.
 
 ## L85. Loosen an opinion when its supporting example falls apart
 
+**13 December, cost follow-up.** The original advice case ranked a
+discounted item without final totals at both seeds. Guidance alone still
+misranked explicit totals. The normal chat path also dropped the currency
+signs. In `cognition_transfer_cases PRICES`, both seeds left unknown costs
+and mixed currencies open, followed totals in either order and tied prices,
+used the previous quote and respected the laptop fit constraint. Of 20
+replies, 18 were checked and two generated. The earlier L85 evidence
+controls held. This covers simple comparisons, leaving arbitrary deals,
+conversions and broader conversational wording open.
+
 **13 December, evidence versus choice.** In the walk replay, free entry
 at one time weakened the explanation about timing. Equal prices removed
 that distinction without proving the cause. The same contrast held for

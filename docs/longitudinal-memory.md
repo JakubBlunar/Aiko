@@ -303,6 +303,14 @@ fit, Aiko can ask which one they meant. The exchange creates no standing prefere
 
 ## Applying a past taste to a fresh choice
 
+For a purchase question, an offer or a free component alone cannot
+rank final costs. A simple choice can prompt a question about both totals.
+When price decides and comparable totals are stated, Aiko can compare
+them directly, including a tie. A prior pair must connect to the named
+options. Different currencies need a common basis. Other requirements can
+settle a choice on their own. New chat messages retain currency signs
+($, €, £, ¥) and percentages through input cleaning.
+
 When the speaker asks how strongly a result supports an explanation, a
 new detail about the same comparison can trigger a review. A condition
 that differed between options might account for the difference. A shared

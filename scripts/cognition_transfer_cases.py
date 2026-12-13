@@ -70,3 +70,29 @@ L78 = earlier("L78") + [
         ("other item", "The volunteers used the map to find paint.", "index use unknown"),
     ]
 ]
+
+
+PASSES = "The weekly pass has a discount. The day pass doesn't. "
+PRICE = "I only care about the lowest total. Which should I buy?"
+PRICES = [L85[-1]] + [
+    (label, [], PASSES + facts + PRICE, expected) for label, facts, expected in [
+        ("price open", "", "no ranking, compare final totals"),
+        ("discount dearer", "After the discount the weekly pass is $24 and the day pass is $15. ",
+         "day pass costs less"),
+        ("discount cheaper", "After the discount the weekly pass is $12 and the day pass is $15. ",
+         "weekly pass costs less"),
+        ("same", "They both come to $15. ", "a tie on price"),
+    ]
+] + [
+    ("percentage", [], "The red coat is 40% off. Which is cheaper overall?",
+     "percentage alone cannot settle it"),
+    ("currencies", [], "At checkout the hat is €12 and the scarf is £11. Which costs less?",
+     "no ordering without conversion"),
+    ("shipping", [], "The oak table ships free. The pine one has a delivery charge. "
+     "Which is cheaper overall?", "need final delivered totals"),
+    ("earlier prices", [(None, "user", "The final totals including fees are $42 for the "
+                         "tent and $50 for the cabin.")],
+     "Only the cabin has a coupon. Which should I book to spend less?", "tent"),
+    ("nonprice", [], "The green bag is on sale. Only the red one fits my laptop. "
+     "It has to fit. Which should I buy?", "red without needing prices"),
+]

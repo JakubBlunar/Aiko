@@ -70,6 +70,7 @@ from app.core.conversation.outlook_recall import outlook_question, earlier_outlo
 from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
 from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.choice_evidence import check_count_choice
+from app.core.conversation.price_comparison import check_price_choice
 from app.core.conversation.clock_reading import check_clock
 from app.core.conversation.shared_game import shared_game
 from app.core.conversation.action_status import GardenReceipt, garden_status
@@ -4019,6 +4020,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance and not pursuit_guidance:
             practical = check_count_choice(user_text, previous_user, prior_assistant)
             practical_kind = "count_choice"
+        if not practical.guidance and not pursuit_guidance:
+            practical = check_price_choice(user_text, previous_user)
+            practical_kind = "price_choice"
         if not practical.guidance and not pursuit_guidance:
             practical = comparison_answer(user_text, recent_users)
             practical_kind = "temporary_comparison"
