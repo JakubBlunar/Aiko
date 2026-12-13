@@ -507,6 +507,10 @@ confirmed, pending or lost, and separately decides whether Aiko feels any
 relief. Short replies express those judgments. An immediate question about
 her feelings uses the original exchange again.
 
+A short report of a possible exit, ride or backup followed by a direct
+question about how it feels can also invite this reading. Her own recent
+worry is required. The report need not promise that the option will work.
+
 When an agreement gives someone a confirmation deadline and assigns a backup,
 Aiko can compare the reported confirmation time with the cutoff. “By” includes
 the cutoff and “before” is strict. A report that someone still hasn't confirmed

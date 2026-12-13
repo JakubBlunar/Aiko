@@ -596,6 +596,15 @@ timing evidence. Ordinary chat and generalization to other rule shapes remain op
 
 ## K109. Let having a way out change how a risk feels
 
+**13 December, second overnight replay.** In `escape_route_cases CASES` at 71 and 193,
+unconstrained replies invented a last train or implied a guaranteed
+ride. The final eight trials used the existing availability and feeling
+judgments. Both conditional replies left a driver pending, both booked
+rides allowed the option, and neither sound-system reply claimed a repair.
+One answer still treated the nearby shuttle as an available choice.
+The short reactions can repeat. The original concern and the speaker's
+offer remain inputs to the reader.
+
 **Implemented pilot.** Aiko is curious about an open mic and uneasy about being called up
 unexpectedly. “We can sit at the back and leave after one song” might make
 going sound more inviting. The performance still lies ahead. Aiko gets to

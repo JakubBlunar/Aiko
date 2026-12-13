@@ -111,8 +111,18 @@ _DEPENDENCY = re.compile(
     r"confirm(?:s|ed|ation)?|fell through|cancelled|canceled|no longer|can['’]t|cannot)\b", re.I)
 
 
+_INDIRECT_OPTION = re.compile(
+    r"(?P<option>(?:there(?:['’]s| is| are)|we(?:['’]ve| have) (?:booked|got|arranged)|"
+    r"the) [^.!?;“”\"\n]{0,110}\b(?:shuttles?|buses|bus|trains?|ride|lift|way home|"
+    r"exit|refund|break|backup|alternative|escape route|return ticket)\b"
+    r"[^.!?;“”\"\n]{0,100}[.!])\s+"
+    r"(?:does that help|does that make you feel (?:any )?better|how does that feel)\?", re.I)
+
+
 def fallback_offer(text):
     """Identify the proposal sentence for routing and quote verification."""
+    if indirect := _INDIRECT_OPTION.fullmatch(text.strip()):
+        return indirect["option"]
     for sentence in re.split(r"(?<=[.!?;])\s+", re.sub(r'“[^”]*”|"[^"]*"', "", text)):
         offer = _WAY_OUT.match(sentence.strip())
         if offer and not re.search(r"\b(?:not|never|no|cannot|can['’]t|unable)\b", offer[0], re.I):
@@ -121,7 +131,8 @@ def fallback_offer(text):
 
 
 def qualified_fallback(report):
-    return bool(_DEPENDENCY.search(re.sub(r"\bwhat if\b", "", report, flags=re.I)))
+    return bool(_INDIRECT_OPTION.fullmatch(report.strip())
+                or _DEPENDENCY.search(re.sub(r"\bwhat if\b", "", report, flags=re.I)))
 
 
 def fallback_reaction(result, followup):
@@ -156,7 +167,8 @@ FALLBACK_GUIDANCE = (
     "that has come through. Decide whether it changes how willing you feel to try. "
     "A choice about staying can matter even before anyone uses it. Another person's problem "
     "may be untouched by the offer. Keep an offered fallback distinct from a decision, a "
-    "completed event or a guarantee. A brief personal reaction is enough."
+    "completed event or a guarantee. A nearby service alone leaves its route, booking and "
+    "suitability open. A brief personal reaction is enough."
 )
 
 

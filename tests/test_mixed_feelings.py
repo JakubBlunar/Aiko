@@ -115,6 +115,19 @@ def test_fallback_requires_her_concern_and_the_speakers_own_option():
     assert not mixed_outlook_guidance("We can never turn back.", [own])
 
 
+def test_indirect_option_needs_a_direct_feeling_check_and_a_prior_worry():
+    from app.core.conversation.story_stakes import FALLBACK_GUIDANCE, mixed_outlook_guidance
+    from scripts.escape_route_cases import CASES, CONCERN
+
+    prior = [SimpleNamespace(role="assistant", content=CONCERN)]
+    for _, _, text, _ in CASES:
+        assert mixed_outlook_guidance(text, prior) == FALLBACK_GUIDANCE
+        assert not mixed_outlook_guidance(text, [])
+    for text in ("The bus is late. What time is it?", "The exit is marked.",
+                 "The band starts at ten. Does that help?"):
+        assert mixed_outlook_guidance(text, prior) != FALLBACK_GUIDANCE
+
+
 def test_qualified_option_leaves_reaction_to_the_reader():
     from app.core.conversation.story_stakes import fallback_reaction, qualified_fallback
 
