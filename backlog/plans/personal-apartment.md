@@ -28,3 +28,12 @@ dim from bright and quiet piano three times each. With the lamp
 already dim she stretched twice and switched it off once. Conditional
 intentions can still be overridden. No unchanged setting was offered.
 Tests check each fixture, stale tokens, retry and persistence.
+
+### Personal corners
+
+Compare making a pairing, revisiting it intact and separating the
+objects before the next plan. Both trials paired Blue pebble with
+Thimble and both intact visits succeeded. In the split case one
+grouped Thimble with a blanket at the bed and one put Thimble on
+display. Neither visited a nonexistent pair. Tests cover separation
+during a plan, restart, letting go and a deliberate grouping on the desk.

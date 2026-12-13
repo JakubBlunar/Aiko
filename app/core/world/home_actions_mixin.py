@@ -37,7 +37,8 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     active = [item for item in items if active_item(item)]
     filled = {row[0] for row in conn.execute("SELECT DISTINCT box_id FROM world_box_contents")}
     local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
-    personal = personal_space.actions(active, local, at) if include_placements else []
+    places = {loc["id"]: loc["name"] for loc in locations if loc["id"] in local}
+    personal = personal_space.actions(active, places, at) if include_placements else []
     readings = []
     for book in active:
         loc = book["location_id"] or room.get("location_id")

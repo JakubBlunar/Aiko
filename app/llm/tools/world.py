@@ -78,6 +78,12 @@ def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
         payload["consumable"] = True
     if item.state:
         payload["state"] = dict(item.state)
+        if corner := payload["state"].pop("personal_corner", None):
+            from app.core.world.home_corners import companion
+
+            other = resolve(corner["other_id"]) if resolve else None
+            if other and companion(item.to_dict(), {other.id: other.to_dict()}):
+                payload["corner_with"] = other.name
         if resolve and item.state.get("display"):
             from app.core.world.apartment_placement import describe_display
 

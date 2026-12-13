@@ -221,6 +221,7 @@ def _child(args):
                     "placement_options",
                     "gallery",
                     "atmosphere",
+                    "corner",
                     "child_id",
                     "box_id",
                     "finished",

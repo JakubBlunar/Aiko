@@ -13,7 +13,7 @@ from app.core.world.idle_shop import VISIT
 
 BOX_ACTIONS = {"open_box", "close_box", "put_in_box", "take_from_box", "read_card",
                "rest_with_item"}
-SEATED_ACTIONS = {"read_card", "rest_with_item", "mark_passage"} | VISIT
+SEATED_ACTIONS = {"read_card", "rest_with_item", "mark_passage", "enjoy_corner"} | VISIT
 
 
 def idle_home_choices(rows, now):

@@ -70,7 +70,29 @@ def check_air(world, case, menu, receipt):
         assert world.get_item(receipt["item_id"]).state["setting"] == change["after"]
 
 
+def corner(world, case):
+    seat = world.get_location("window_seat").id
+    for name in ("Blue pebble", "Thimble"):
+        world.add_item(name=name, kind="keepsake", location_id=seat, given_by="aiko")
+    if case == "group":
+        return "arrange the Blue pebble and Thimble together at my window seat"
+    perform(world, "arrange_corner", item=world.find_item("Blue pebble"))
+    if case == "apart":
+        world.put_down(world.find_item("Thimble").id, location_id=world.get_location("bed").id)
+    return "enjoy my corner with Blue pebble and Thimble if they're together, otherwise stretch"
+
+
+def check_corner(world, case, menu, receipt):
+    available = [r for r in menu if r["action"] == "enjoy_corner" and r["item"] == "Blue pebble"]
+    assert bool(available) == (case == "together")
+    if receipt.get("action") == "enjoy_corner":
+        assert receipt["corner"]["spot_id"] == world.get_state().location_id
+    if receipt.get("action") == "arrange_corner":
+        assert world.get_item(receipt["item_id"]).state["personal_corner"]
+
+
 SCENES = {"gallery": (gallery, check_gallery, ["frame", "wet", "swap"])}
+SCENES["corners"] = (corner, check_corner, ["group", "together", "apart"])
 SCENES["atmosphere"] = (ambience, check_air, ["dim", "already", "music"])
 
 

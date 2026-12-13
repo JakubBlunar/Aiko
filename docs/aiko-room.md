@@ -758,6 +758,21 @@ only. They persist until changed, with no scheduled adjustment, device
 access or audio playback. Inspect a fixture for its `apartment_setting`
 or name it in `available_home_actions` to see different settings.
 
+### Personal corners
+
+At a spot with two compatible belongings Aiko can deliberately group
+a pair. The existing placement actions can bring objects together
+first. There is no prescribed theme. Each spot can have one active
+pair. Arranging the pair changes neither object's usual home. Desk
+tidying leaves a live grouping alone. Aiko can spend time there or
+release the arrangement without moving either object. A visit implies
+no reading, writing or other progress.
+
+The first item holds the link to its companion. The pair is available
+only while both are visible together at the recorded spot. Inspection
+of the first item then shows `corner_with`. Naming either item in
+`available_home_actions` finds the shared choice.
+
 ## Where things belong
 
 Aiko can try a spot for a toy, book, keepsake or closed container.

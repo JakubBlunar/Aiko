@@ -110,3 +110,40 @@ def test_light_token_expires_on_change_and_decor_cannot_impersonate_a_fixture(ho
     item = world.add_item(name="Fake lamp", kind="decor",
                           location_id=world.get_location("desk").id)[0]
     assert not any(r["item_id"] == item.id for r in offers(world, "set_atmosphere"))
+
+
+def test_corner_needs_the_same_items_together_after_restart(home):
+    from scripts.personal_space_replay import corner
+
+    world, db = home
+    corner(world, "together")
+    first = world.find_item("Blue pebble")
+    other = world.find_item("Thimble")
+    action, = offers(world, "enjoy_corner")
+    _, snap = composer(db, world, None, "", 3)
+    assert "home_arrange_corner" not in snap.candidates
+    with closing(WorldStore(world._db_path)) as reopened:
+        current = chat(reopened, first.name, InspectItemTool)
+        assert current["corner_with"] == other.name
+        reopened.put_down(other.id, location_id=world.get_location("bed").id)
+        assert not offers(reopened, "enjoy_corner")
+        assert "corner_with" not in chat(reopened, first.name, InspectItemTool)
+        with pytest.raises(ValueError, match="stale"):
+            reopened.perform_home_action(action["token"], autonomous=True)
+        perform(reopened, "release_corner")
+        assert "personal_corner" not in reopened.get_item(first.id).state
+
+
+def test_corner_can_keep_a_pair_on_the_desk_without_changing_their_homes(home):
+    world, _ = home
+    desk = world.get_location("desk")
+    shelf = world.get_location("bookshelf")
+    pin = world.add_item(name="Cloud pin", kind="keepsake", location_id=shelf.id)[0]
+    world.put_down(pin.id, location_id=desk.id)
+    row = next(r for r in offers(world, "arrange_corner")
+               if r["parameters"]["other_id"] == pin.id)
+    world.perform_home_action(row["token"], autonomous=True)
+    assert not offers(world, "tidy_desk")
+    assert world.get_item(pin.id).home_location_id == shelf.id
+    perform(world, "release_corner")
+    assert offers(world, "tidy_desk")

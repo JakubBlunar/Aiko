@@ -3,6 +3,7 @@ from collections import Counter
 from copy import deepcopy
 from datetime import timedelta
 
+from app.core.world import home_corners
 from app.core.world.carry import is_portable
 from app.core.world.home_belongings import active_item, occupies_space, organizer, pending_orders
 from app.core.world.home_drinks import HomeAction, _version, parse_at
@@ -175,6 +176,7 @@ def reconsiders(row, recent):
 def arrangement_actions(items, locations, room, *, include_placements):
     local = {loc["id"]: loc for loc in locations if loc["scene_id"] == room.get("scene_id")}
     free = space_left(items, local)
+    grouped = home_corners.grouped(items)
     actions = list(placements(items, local, room, free)) if include_placements else []
     for desk in local.values():
         if desk["slug"] != "desk":
@@ -183,6 +185,7 @@ def arrangement_actions(items, locations, room, *, include_placements):
         for item in items:
             home = item["home_location_id"]
             if (item["location_id"] != desk["id"] or home not in local
+                    or item["id"] in grouped
                     or home == desk["id"] or not movable(item)):
                 continue
             if occupies_space(item):
