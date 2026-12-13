@@ -557,6 +557,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     teaching_retry = False
     supplied_cases = False
     timed_mark = ""
+    has_exception = False
     if guidance == TEACHING_GUIDANCE:
         rule = taught_condition(latest)
         teaching_retry = not rule
@@ -566,11 +567,21 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             supplied_cases = asks_which_mark(latest, prior)
         if supplied_cases:
             contract = (
-                'Return {"quote":"exact words from the rule","case":"short verbatim name of '
-                'the qualifying candidate, or null","personal":null,"reply":"your answer"}. '
+                'Return {"quote":"exact words from the rule","case":"copy the exact '
+                'qualifying sentence as written or null","personal":null,"reply":"your answer"}. '
                 'Which candidate meets this condition? If their description only gives '
                 'irrelevant facts, set case to null and ask for the missing detail. No tags.'
             )
+            has_exception = bool(re.search(r"\b(?:except|unless|never|excluded|exempt)\b",
+                                           latest, re.I))
+            if has_exception:
+                contract = (
+                    'First eliminate disallowed cases. Apply the original rule strictly to '
+                    'the survivors. Return {"quote":"exact phrase from original rule",'
+                    '"exclusion":"verbatim exception from update","case":"exact name from '
+                    'update of a qualifying candidate or null if none","personal":null,'
+                    '"reply":"brief conclusion, saying neither if both fail"}.'
+                )
         elif teaching_retry:
             contract += " Use a DIFFERENT example that qualifies after their feedback."
         if rule:
@@ -937,7 +948,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # shape of a symbol is immaterial to which described item qualifies.
         context_turns = [{"role": "user", "content": "My criterion: " + rule}]
         observations = re.sub(r"\bwhich\b[^?!.]*\?\s*$", "", latest, flags=re.I).strip()
-        latest = observations + " Which meets my criterion?"
+        if has_exception:
+            # Their exception may name the mark rather than the condition.
+            # Keep that connection and the question, without earlier model guesses.
+            context_turns = [{"role": "user", "content": prior}]
+            latest += " Apply the exception even when the ordinary rule would give the mark."
+        else:
+            latest = observations + " Which meets my criterion?"
     if guidance == TEACHING_GUIDANCE and not teaching_retry:
         # On a new convention her own earlier suggestions are not evidence about
         # the speaker. On a retry she still needs to see which example they corrected.
@@ -1259,7 +1276,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             has_candidate = isinstance(case, str) and case.strip() and re.search(
                 r"(?<!\w)" + re.escape(case.strip()) + r"(?!\w)", observations, re.I)
             asks_for_detail = "case" in result and case is None and "?" in reply
-            if not (has_candidate or asks_for_detail):
+            exclusion = result.get("exclusion")
+            cited_exception = (isinstance(exclusion, str) and len(exclusion.strip()) >= 4
+                               and exclusion.strip() in observations)
+            supported = has_candidate
+            if has_exception:
+                supported = (cited_exception and "case" in result
+                             and (case is None or has_candidate))
+            if not (asks_for_detail or supported):
                 # Falling back to unconstrained chat can revive an invented candidate.
                 # The speaker's rule still has to pass the source check below.
                 reply = f'Which of them, if either, fits “{rule}”?'

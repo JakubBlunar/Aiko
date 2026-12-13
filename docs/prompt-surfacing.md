@@ -718,6 +718,10 @@ choose an imagined setting or simply acknowledge the convention. The reader
 keeps the speaker’s mark and condition together in the reply. When the next
 turn supplies candidates and asks which gets the mark, the reader compares
 the observations with the condition. It can ask for a missing fact.
+
+If the speaker gives an exception with the examples, the comparison
+retains the original mark and checks the quoted exception against the
+update. The exception can leave no qualifying example.
 Aiko can invent an object to try other rules on. If she draws on a
 personal detail about the speaker, the reader asks for their own words and
 checks the quotation. On a new rule her earlier guesses are left out of that

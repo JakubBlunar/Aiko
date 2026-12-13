@@ -538,6 +538,14 @@ preferences rather than relearning them from the new provider's defaults.
 
 ## K108. Let the user teach by trying a fresh example
 
+**13 December, second overnight replay.** The old reader kept the numerical condition
+but stripped the mark referenced by a new exception. In `threshold_cases
+CASES` at 71 and 193, both runs picked 49 over 50 and then excluded
+the 49-copy proof, leaving neither eligible. Both used the speaker's
+words for the exception. Both answered 100 on a new question, but 193
+invented a catalogue cutoff after the answer. Citation checks cannot
+prove every interpretation or prevent unrelated chat drift.
+
 **Implemented pilot.** The current-turn activity guidance and opinion reader
 cover a standalone convention and an immediate request to try again. Ordinary
 conversation remains the quality check. When someone enjoys teaching Aiko their own convention, she can

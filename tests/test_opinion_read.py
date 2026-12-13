@@ -561,6 +561,19 @@ def test_supplied_cases_need_evidence_from_both_turns():
         assert "DIFFERENT example" not in prompt
 
 
+def test_exclusion_requires_a_quote_from_the_update_as_well_as_the_rule():
+    from app.core.conversation.activity_role import TEACHING_GUIDANCE
+    from scripts.threshold_cases import RULE, CASES
+
+    latest = CASES[2][2]
+    data = {"quote": "fewer than 50 copies", "case": None, "reply": "Neither qualifies."}
+    for words, valid in (("proofs never get a dot", True), ("fewer than 50 copies", False)):
+        answer, _ = run_read(latest, {**data, "exclusion": words},
+                             guidance=TEACHING_GUIDANCE,
+                             history=[{"role": "user", "content": RULE}])
+        assert (answer == data["reply"]) == valid
+
+
 def test_imagined_item_keeps_the_teachers_timing():
     from app.core.conversation.activity_role import TEACHING_GUIDANCE
 
