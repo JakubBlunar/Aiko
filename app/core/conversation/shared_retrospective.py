@@ -18,8 +18,9 @@ _PERSONAL = re.compile(r"\b(?:meant|matter\w*|important|biggest|proud|highlight|
 _JOINT = re.compile(r"\b(?:together|you and i|we (?:picked|chose|made|wrote|worked))\b", re.I)
 _STOP = set(("about after again another back been before both could days doing down evening "
              "evenings finally first from going have just last more most much night only really "
-             "some still that them then there these they this those time today tonight want "
-             "week went were what when will with work worked working would your").split())
+             "some spend spends spent spending still that them then there these they this those "
+             "time today tonight want week went were what when will with work worked working "
+             "would your").split())
 
 
 def original_rows(db, owner, session_key, current_id, start, end):
@@ -61,7 +62,8 @@ def check_retrospective(text, db, owner, session_key, current_id):
         for row in [r for r in users if pattern.search(r["content"])][-3:]:
             chosen[row["message_id"]] = row
     for _, word in counts[:2]:
-        row = next(r for r in reversed(users) if word in r["content"].casefold())
+        row = next(r for r in reversed(users)
+                   if word in re.findall(r"[^\W\d_]{4,}", r["content"].casefold()))
         chosen[row["message_id"]] = row
     for row in users[-2:]:
         chosen[row["message_id"]] = row

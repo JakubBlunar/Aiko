@@ -24,3 +24,17 @@ def test_original_user_evidence_is_period_and_owner_scoped(tmp_path):
             assert "(none)" in check_retrospective(QUESTION, db, "owner", key, current).guidance
         other = check_retrospective("What stands out in my painting?", None, "", "", None)
         assert not other.guidance
+
+
+def test_repeated_framing_does_not_merge_different_activities(tmp_path):
+    from scripts.cognition_independence_cases import L67
+
+    db = ChatDatabase(tmp_path / "lookback.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for owner, rows, question, expected in L67:
+            owner = owner.replace(" ", "-")
+            seed_rows(db, owner, rows)
+            answer = check_retrospective(question, db, owner, owner + ":now", None)
+            assert expected in answer.reply
+            assert ("2 different days" if expected == "puppets" else "3 different days") in (
+                answer.reply)
