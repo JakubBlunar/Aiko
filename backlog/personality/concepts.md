@@ -1961,6 +1961,15 @@ for attribution and correction to the existing reader.
 
 ## L65. Judge what a missing clue can tell you
 
+**14 December, coverage by group.** In `cognition_transfer_cases L65`,
+16 checked replies across seeds 83 and 97 distinguished voluntary
+signatures, visitors, exempt staff or guides and automatic recording of
+everyone. Asking about visitors instead of guides changed the conclusion
+under the same rule. The gallery replay split the log, rule and question
+over three user turns. Extra records, interruptions and unrelated groups
+did not receive a checked verdict in regression tests. Broader phrasing
+still needs ordinary-use observation.
+
 **Ordinary-chat pilot.** “The guest book at my exhibition was blank when I closed up.
 Did nobody come?” If signing was optional, even a busy room could leave
 a blank book. Change one fact: the attendant recorded every visitor on

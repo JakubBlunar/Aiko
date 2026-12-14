@@ -230,3 +230,19 @@ L64 = contrasts("L64") + [
          "agreement on the same shipment"),
     ]
 ]
+
+
+L65 = contrasts("L65") + [
+    (label, [(None, "user", "The gallery log was blank."), (None, "user", rule)],
+     question, expected)
+    for label, rule, question, expected in [
+        ("excluded", "Every visitor signs in but guides don't.", "Could guides have been there?",
+         "guides could be present"),
+        ("included", "Everyone including guides was recorded automatically.",
+         "Could guides have been there?", "evidence against presence"),
+        ("covered subset", "Every visitor signs in but guides don't.", "Were visitors there?",
+         "evidence against visitors only"),
+        ("wider question", "Every visitor signs in but guides don't.", "Was anyone there?",
+         "guides still possible"),
+    ]
+]

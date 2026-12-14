@@ -53,6 +53,50 @@ _WITNESS = re.compile(r"([A-Z][\w'-]*) (?:says|said) (she|he|they) visited durin
                       r"(the break|staffed hours)")
 
 
+_EMPTY_LOG = re.compile(
+    r"(?:The [\w-]+ log (?:was|is) (?:blank|empty)|No entries in the [\w-]+ log)", re.I)
+_PRESENCE = re.compile(
+    r"(?:Was (?:anyone|anybody)|Were (?:any )?(?P<were>[\w-]+)|"
+    r"Could (?:any )?(?P<could>[\w-]+) have been) there\?", re.I)
+_EXCLUDED = re.compile(
+    r"Every (?:guest|visitor) signs in but ([\w-]+) don't", re.I)
+_INCLUDED = re.compile(
+    r"Everyone(?: including ([\w-]+))? was (?:logged|recorded) automatically(?: all day)?", re.I)
+
+
+def _presence(facts, question):
+    """Distinguish a record of visitors from a record of everyone present."""
+    if len(facts) != 1:
+        return ""
+    rule = facts[0]
+    group = (question["were"] or question["could"] or "anyone").lower()
+    broad = group in ("anyone", "anybody")
+    if included := _INCLUDED.fullmatch(rule):
+        if not broad and (included[1] or "").lower() != group:
+            return ""
+        return ("Everyone was recorded automatically. The empty log is strong evidence "
+                "that nobody was there during that period.")
+    if exclusion := _EXCLUDED.fullmatch(rule):
+        omitted = exclusion[1].lower()
+        if omitted in ("visitors", "guests"):
+            return ""
+        if omitted == group or broad:
+            return f"The log doesn't cover {omitted}. They could have been there."
+        if group in ("visitors", "guests"):
+            return ("Every visitor signs in. The empty log is evidence against visits, "
+                    f"but it doesn't rule out {omitted}.")
+        return ""
+    if not broad and group not in ("visitors", "guests"):
+        return ""
+    if re.fullmatch(r"Every (?:guest|visitor) was (?:logged|recorded) automatically all day",
+                    rule, re.I):
+        return ("The empty log is strong evidence that no visitors came. "
+                "It doesn't tell us whether anyone else was there.")
+    if re.fullmatch(r"(?:Guests|Visitors) could sign if they wanted", rule, re.I):
+        return "Signing was optional, so someone could have been there without leaving an entry."
+    return ""
+
+
 def _read_silence(parts, ask, prior):
     # Use a checked reply only for an intact reporting rule and a bare report
     # of silence. A change of subject, correction or qualified reply needs the writer.
@@ -181,12 +225,13 @@ def check_missing_clue(text, recent_users=()):
         if not parts and re.search(r"\btheir silence\b|\b(?:from|of) that\?$", ask, re.I):
             if NO_REPLY.search(prior):
                 return PracticalAnswer(_REPLY_GUIDE)
-    if not _INFER.search(ask):
+    presence = _PRESENCE.fullmatch(ask)
+    if not presence and not _INFER.search(ask):
         return PracticalAnswer()
     question = _QUESTION.fullmatch(ask)
     # Only borrow a previous observation for a bounded, related question.
     borrowed = False
-    if question:
+    if question or presence:
         for prior in islice(recent_users, 3):
             if any(_ABSENT.search(s) for s in parts):
                 break
@@ -198,9 +243,16 @@ def check_missing_clue(text, recent_users=()):
                for s in parts):
         return PracticalAnswer()
     guide = PracticalAnswer(_GUIDE)
+    facts = [s.rstrip(".") for s in parts]
+    if presence:
+        logs = [f for f in facts if _EMPTY_LOG.fullmatch(f)]
+        if len(logs) == 1:
+            facts.remove(logs[0])
+            if reply := _presence(facts, presence):
+                return PracticalAnswer(_GUIDE, reply)
+        return PracticalAnswer() if borrowed else guide
     if not question:
         return guide
-    facts = [s.rstrip(".") for s in parts]
     records = [m for f in facts if (m := _EMPTY.fullmatch(f))]
     if len(records) != 1:
         return guide

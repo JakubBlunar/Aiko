@@ -576,6 +576,12 @@ was optional, continuous or interrupted. A reported visit during a gap can
 coexist with an empty record. Broader questions about a missing trace can use
 ordinary reply guidance. See the [coverage check](../app/core/conversation/missing_clue.py).
 
+For a direct question about who was there, Aiko can also compare the
+group being asked about with an explicit sign-in rule. A visitor log
+can leave staff unaccounted for. A record explicitly covering everyone
+supports a stronger conclusion for the recorded period. A conflicting
+report or an additional qualification leaves the answer to ordinary chat.
+
 The same reader handles direct questions about an unanswered message. It
 can distinguish an invitation that asked for acceptances from one that
 asked for declines, and keep the actual headcount open in both cases.

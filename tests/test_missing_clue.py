@@ -208,3 +208,32 @@ def test_either_way_needs_an_attendance_reference():
         quiet, ['My invite said, "Let me know whether you can attend or not."']).reply
     assert "say yes or no" in check_missing_clue(
         quiet, ["I asked everyone to text me whether they were in."]).reply
+
+
+@pytest.mark.parametrize(("label", "words"), [
+    ("L65-complete", "anyone else"), ("L65-gap", "optional"),
+    ("L65a", "doesn't cover staff"), ("L65b", "strong evidence"),
+    ("excluded", "doesn't cover guides"), ("included", "strong evidence"),
+    ("covered subset", "against visits"), ("wider question", "guides"),
+])
+def test_presence_is_limited_to_the_population_covered(label, words):
+    from scripts.cognition_transfer_cases import L65
+
+    _, rows, ask, _ = next(case for case in L65 if case[0] == label)
+    prior = [row[2] for row in rows]
+    reply = check_missing_clue(ask, reversed(prior)).reply
+    assert words in reply
+    assert check_missing_clue(" ".join([*prior, ask])).reply == reply
+
+
+def test_a_gap_change_of_group_or_second_record_prevents_a_verdict():
+    empty = "The gallery log is empty."
+    rule = "Everyone including guides was logged automatically."
+    question = "Could guides have been there?"
+    for other in ("It was off at noon.", "The other log was blank.", "I saw Pia there.",
+                  "Actually that was last week."):
+        assert not check_missing_clue(question, [other, rule, empty]).reply
+    assert not check_missing_clue("Were dancers there?", [rule, empty]).guidance
+    assert not check_missing_clue(question, [rule, "The camera saved no clips."]).reply
+    assert not check_missing_clue(question, ["Every guest signs in but staff don't.", empty]).reply
+    assert not check_missing_clue("Were guides there at noon?", [rule, empty]).reply
