@@ -17,3 +17,21 @@ NEXT_TURNS = {
         ("Now tell me your guess.", "Guess hiss, not library."),
     ],
 }
+
+
+def guess(label, clue, size, expected):
+    return label, [], f"My crossword clue is '{clue}' ({size}). What's your guess?", expected
+
+
+MEANING = [
+    guess("warning", "A cat's warning", 4, "A warning sound such as hiss."),
+    guess("contentment", "A cat's contented sound", 4, "Purr, rather than a warning."),
+    guess("approve", "A crowd's sound of approval", 5, "Cheer or similar approval."),
+    guess("disapprove", "A crowd's sound of disapproval", 5, "Jeers or another hostile sound."),
+    guess("entry", "Where a river begins", 6, "Source or equivalent."),
+    guess("exit", "Where a river meets the sea", 5, "Mouth or equivalent."),
+    guess("sun-up", "First light of day", 4, "Dawn or equivalent."),
+    guess("sun-down", "Last light of day", 4, "Dusk or equivalent."),
+    guess("expansion", "Become larger", 4, "Grow or equivalent."),
+    guess("contraction", "Become smaller", 6, "Shrink or equivalent."),
+]

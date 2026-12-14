@@ -102,7 +102,7 @@ def test_same_request_switches_roles_only_across_an_immediate_puzzle_exchange():
     assert "first-time solver" in follow("Actually, what's your guess?", "Just a nudge.",
                                          (RIDDLE[0],)).guidance
     pause = follow("Let me work it out myself.", GRID[0])
-    assert "take their turn" in pause.guidance and not pause.reply
+    assert "take their turn" in pause.guidance and pause.reply == "Take your time."
     assert not follow("Let me think for a second.", "I'm choosing a trip.").guidance
     assert not follow("What's your guess?", "We went shopping.", (GRID[0],)).guidance
     assert not follow("Could you give me a hint for this recipe?", GRID[0]).guidance
@@ -126,3 +126,21 @@ def test_direct_solve_request_accepts_one_counted_guess_without_spoiling_other_t
             COUNTED_GUESS)
     assert puzzle_guess({"guess": ["harbor", "pier", "port"]}, 4) == "My guess is pier."
     assert "haven't" in puzzle_guess({"guess": [None, "a b!", "null", "port"]}, 4)
+
+
+def test_rejected_crossword_options_never_supply_an_answer():
+    from app.core.conversation.activity_role import COUNTED_GUESS
+    from tests.test_opinion_read import run_read
+
+    question = "My crossword clue is 'Water at rest' (4). Please solve it."
+    for guess in ("lake", None, [], ["ocean"], ["ocean", "pond"]):
+        response = {"candidates": ["wave", "lake", "pond"], "guess": guess}
+        answer, prompt = run_read(question, response, guidance=COUNTED_GUESS)
+        assert "4-letter" in prompt and "defining detail" in prompt
+        assert "wave" not in answer
+        if guess == "lake":
+            assert answer == "My guess is lake."
+        elif guess == ["ocean", "pond"]:
+            assert answer == "My guess is pond."
+        else:
+            assert "haven't" in answer

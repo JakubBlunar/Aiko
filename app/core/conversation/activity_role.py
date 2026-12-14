@@ -193,8 +193,7 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
         if _activity(prior) == "puzzle":
             activity, source = "puzzle", prior
             if turn["wait"]:
-                return PracticalAnswer("Let them take their turn. Give a brief acknowledgment "
-                                       "in a few words and stop. No scene, plans or guess.")
+                return PracticalAnswer("Let them take their turn.", "Take your time.")
             roles = ["hint" if turn["hint"] else "try"]
     if not (review or roles or _INTRO.search(text)):
         return PracticalAnswer()

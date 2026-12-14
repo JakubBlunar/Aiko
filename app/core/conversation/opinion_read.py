@@ -393,10 +393,11 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'availability changed. Keep the rest of the situation as given.'),
                      TEACHING_GUIDANCE: _TEACHING,
                      COUNTED_GUESS: (
-                         'Return {"guess":["best answer","optional second","optional third"]} '
-                         'or {"guess":null}. Solve this as a crossword setter. Match the main '
-                         'noun and all modifiers. Prefer a specific answer over a generic '
-                         'association. Only real dictionary words, spelled normally.'),
+                         'Return {"candidates":["word","word","word"],'
+                         '"guess":"single best word or null"}. Think of three distinct '
+                         'possibilities. Which specifically expresses the defining detail? '
+                         'Reject mere associations, opposites and wrong lengths. Use '
+                         'normal dictionary spelling. No explanation.'),
                      ARTIST_QUESTION: (
                          'Return {"answer":null,"quote":null} unless a listener or record '
                          'explicitly credits this work. Otherwise answer is ONLY the artist '
@@ -1053,7 +1054,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # A previous request for a nudge has expired. Use the actual clue
         # without the old instructions or any guesses from the first puzzle.
         context_turns = []
-        latest = "Solve this crossword " + current_clue[0]
+        latest = (f"Find a {current_clue[1]}-letter word for this crossword "
+                  + current_clue[0])
     if len(contract) + 2 > len(found):
         return ""
     prompt = [{**head, "content": before + after}, *context_turns,

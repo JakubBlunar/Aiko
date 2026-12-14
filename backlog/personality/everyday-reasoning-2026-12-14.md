@@ -90,3 +90,22 @@ The short responses for blocked joint aims and contributions have limited
 wording. Check for repetition and for unrelated refusals near a goal.
 The source check anchors the words, but cannot prove that the interpretation
 fits. Keep L70, L73 and L96 alongside the other ordinary-use checks.
+
+
+## L73 follow-up on clue meaning
+
+The single-clue reader compares candidates before selecting a guess.
+Length checks apply only to the selection. In a separate pause trial Aiko
+gave away the solution immediately after saying to take time. A direct
+request to wait during a puzzle now gets a short acknowledgment.
+
+Use `python -m scripts.choice_chat_replay --dated-cases puzzle_roles_cases MEANING`
+and repeat with `CASES`. With local Qwen 3.5 9B at temperature zero,
+seed 113 initially gave two good guesses, a generic animal sound for
+a warning, and three passes on the first six clues. The final runs at
+113 and 193 each gave eight fitting guesses in ten contrasts, including
+all four held-out clues on daylight and changes of size. Both passed
+on disapproval and the river mouth. Of the seven role turns per seed,
+the two hints left the answer open, the three solves fit, the missing
+clue prompted a question and the pause gave nothing away. Thirteen
+model requests per 17 turns. Keep ordinary use and missed solutions open.

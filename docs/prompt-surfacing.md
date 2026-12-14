@@ -823,10 +823,12 @@ to the exchange.
 
 An explicit switch to a different puzzle can require a new clue. When a
 single crossword clue has a parenthesized length and the speaker asks
-for a guess or the answer, the opinion reader can use just that clue.
-It checks up to three suggestions in order and shares only the first
-single word of the requested length. Aiko can pass. More constraints
-or a request for an explanation stay in the full conversation.
+for a guess or the answer, the opinion reader compares possible words
+against the defining detail of that clue. Only its selection can reach
+chat. The length check never promotes a discarded possibility. Aiko can
+pass. A clear request for a moment during the puzzle gets a short
+acknowledgment without a hint. Additional constraints or a request for
+an explanation stay in the full conversation.
 
 When the speaker asks for her view on an idea, Aiko can try it on an imagined
 case. An immediate follow-up such as “Even if it’s sealed?” can change that
