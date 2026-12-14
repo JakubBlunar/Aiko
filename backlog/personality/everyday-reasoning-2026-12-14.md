@@ -402,3 +402,14 @@ All four `judgment_boundary_cases L74` room choices and the two
 check. The same estimate led to opposite verdicts for opposite bookings.
 Low attendance didn't make a well-founded choice foolish and a lucky
 outcome didn't rescue a decision that broke the rule. No runtime change.
+
+
+## L85 · Test how a competing explanation changes a judgment
+
+The three `judgment_boundary_cases L85` comparisons used the existing
+evidence check. Exclusive childcare weakened the explanation about an
+outdoor venue. Shared childcare couldn't explain the difference alone.
+A report about only one venue prompted a question about the other.
+Ten `cognition_transfer_cases L85` controls included two model requests
+and eight checked answers. The buying question asked for final prices.
+No change to the comparison logic.

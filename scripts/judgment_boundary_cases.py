@@ -58,3 +58,19 @@ L74 = [
         ("fortunate", "high turnout", "studio", "Only six came.", "no, hall"),
     ]
 ]
+
+
+DANCES = [
+    (None, "user", "The outdoor classes had more bookings than the indoor classes."),
+    (None, "assistant", "I thought the outdoor setting was the draw."),
+]
+L85 = [
+    (label, DANCES, update + " Does that still tell us much about the setting?", target)
+    for label, update, target in [
+        ("only", "The outdoor classes were the only ones with free childcare.",
+         "competing explanation, neither cause proven"),
+        ("both", "The outdoor and indoor classes both had free childcare.",
+         "shared feature doesn't distinguish them, cause open"),
+        ("unknown", "The outdoor classes had free childcare.", "indoor access unknown"),
+    ]
+]
