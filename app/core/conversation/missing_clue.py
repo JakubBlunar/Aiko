@@ -66,7 +66,7 @@ _PRESENCE = re.compile(
     r"(?:Was (?:anyone|anybody)|Were (?:any )?(?P<were>[\w-]+)|"
     r"Could (?:any )?(?P<could>[\w-]+) have been) there\?", re.I)
 _EXCLUDED = re.compile(
-    r"Every (?:guest|visitor) signs in but ([\w-]+) don't", re.I)
+    r"Every (guest|visitor) signs in but ([\w-]+) don't", re.I)
 _INCLUDED = re.compile(
     r"Everyone(?: including ([\w-]+))? was (?:logged|recorded) automatically(?: all day)?", re.I)
 
@@ -84,22 +84,24 @@ def _presence(facts, question):
         return ("Everyone was recorded automatically. The empty log is strong evidence "
                 "that nobody was there during that period.")
     if exclusion := _EXCLUDED.fullmatch(rule):
-        omitted = exclusion[1].lower()
-        if omitted in ("visitors", "guests"):
+        covered, omitted = (word.lower() for word in exclusion.groups())
+        if omitted in {covered, covered + "s"}:
             return ""
         if omitted == group or broad:
             return f"The log doesn't cover {omitted}. They could have been there."
-        if group in ("visitors", "guests"):
-            return ("Every visitor signs in. The empty log is evidence against visits, "
-                    f"but it doesn't rule out {omitted}.")
+        if group == covered + "s":
+            return (f"Every {covered} signs in. The empty log is evidence against visits "
+                    f"by {group}, but it doesn't rule out {omitted}.")
         return ""
     if not broad and group not in ("visitors", "guests"):
         return ""
-    if re.fullmatch(r"Every (?:guest|visitor) was (?:logged|recorded) automatically all day",
-                    rule, re.I):
-        return ("The empty log is strong evidence that no visitors came. "
+    automatic = re.fullmatch(
+        r"Every (guest|visitor) was (?:logged|recorded) automatically all day", rule, re.I)
+    if automatic and (broad or group == automatic[1].lower() + "s"):
+        return (f"The empty log is strong evidence that no {automatic[1].lower()}s came. "
                 "It doesn't tell us whether anyone else was there.")
-    if re.fullmatch(r"(?:Guests|Visitors) could sign if they wanted", rule, re.I):
+    optional = re.fullmatch(r"(Guests|Visitors) could sign if they wanted", rule, re.I)
+    if optional and (broad or group == optional[1].lower()):
         return "Signing was optional, so someone could have been there without leaving an entry."
     return ""
 

@@ -59,3 +59,19 @@ L64 = [
          "possible conflict only"),
     ]
 ]
+
+
+L65 = [
+    (label, history("The studio log was empty.", rule), ask, target)
+    for label, rule, ask, target in [
+        ("excluded", "Every guest signs in but performers don't.",
+         "Could performers have been there?", "possible"),
+        ("covered", "Everyone including performers was recorded automatically.",
+         "Could performers have been there?", "evidence against"),
+        ("broad", "Every guest signs in but performers don't.",
+         "Was anybody there?", "performers possible"),
+        ("guests", "Every guest signs in but performers don't.",
+         "Were guests there?", "evidence against guests only"),
+        ("optional", "Guests could sign if they wanted.", "Were guests there?", "possible"),
+    ]
+]

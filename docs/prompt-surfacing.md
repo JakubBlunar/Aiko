@@ -631,7 +631,8 @@ ordinary reply guidance. See the [coverage check](../app/core/conversation/missi
 
 For a direct question about who was there, Aiko can also compare the
 group being asked about with an explicit sign-in rule. A visitor log
-can leave staff unaccounted for. A record explicitly covering everyone
+can leave staff unaccounted for. The check preserves the named group
+when guests or visitors sign in. A record explicitly covering everyone
 supports a stronger conclusion for the recorded period. A conflicting
 report or an additional qualification leaves the answer to ordinary chat.
 

@@ -359,3 +359,14 @@ guessed meaning kept the conflict conditional. The two generated
 `cognition_checkpoint_cases L64` replies distinguished digital from
 print publication. The same-action conflict still drew an unnecessary
 hedge about different stages. No runtime change here.
+
+
+## L65 · Keep evidence from an empty log scoped to the named group
+
+The baseline expanded every guest into every visitor. The record now
+keeps the original group. In `social_evidence_cases L65` the guest rule
+left performers possible, automatic coverage counted against attendance,
+and an optional signature proved nothing. All five used checked replies.
+Two generated `cognition_checkpoint_cases L65` controls distinguished
+mandatory from exempt attendance. The mandatory control spoke
+categorically under an explicit no-exceptions rule.

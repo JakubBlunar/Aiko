@@ -237,3 +237,17 @@ def test_a_gap_change_of_group_or_second_record_prevents_a_verdict():
     assert not check_missing_clue(question, [rule, "The camera saved no clips."]).reply
     assert not check_missing_clue(question, ["Every guest signs in but staff don't.", empty]).reply
     assert not check_missing_clue("Were guides there at noon?", [rule, empty]).reply
+
+
+def test_guest_log_does_not_establish_that_every_visitor_was_logged():
+    from scripts.social_evidence_cases import L65
+
+    for name, rows, ask, _ in L65:
+        if name != "guests":
+            continue
+        facts = [row[2] for row in reversed(rows)]
+        reply = check_missing_clue(ask, facts).reply
+        assert "guests" in reply and "performers" in reply and "visitor" not in reply
+        for rule in (facts[0], "Every guest was recorded automatically all day.",
+                     "Guests could sign if they wanted."):
+            assert not check_missing_clue("Were visitors there?", [rule, facts[1]]).reply
