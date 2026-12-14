@@ -3787,6 +3787,19 @@ the same distinction holds in the reply.
 
 ## L95. Notice her own part in a pattern
 
+**14 December, a less direct invitation.** Local Qwen 9B in
+`scripts.interaction_origin_replay --case recipe` ran all five histories
+at seed 71 and repeated requested and explicit at 193. After synthesis
+and lifecycle review, the two types of guide remained distinct. Only
+the four histories with a guide surfaced it for both the open canal
+invitation and the named activity. No guide appeared for a picnic game,
+lunch at home or a canal lock. In 42 short reply probes the model used
+generic shop types in place of a previously invented street bakery. Two
+open replies offered a list without immediately giving ideas. The reporter
+now shows exactly the worker's parsed proposals and flags recovered output
+(one partial response at 193). These are linked fictional notes and
+context probes. Ordinary extraction and response quality remain open.
+
 **13 December, second overnight replay.** In `interaction_origin_replay --case recipe`
 at seed 83, three picnic plans produced no personal guide from assent,
 missing context or a later decline. Repeated requests and an explicit

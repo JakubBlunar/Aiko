@@ -165,3 +165,30 @@ def test_scoped_request_preserves_who_does_the_second_step():
     result, = h.worker._capture_proposer(SPEC).propose(ctx, memories=rows)
     assert result.label == ('Mira asked “When we cook, please wash the fruit.” '
                             'and added “I cut it myself.”')
+
+
+def test_planning_invitation_needs_the_whole_topic_and_user_initiative():
+    h, rows = fixture(["Please use a short checklist for the pier.",
+                       "Please use a short checklist for the museum."])
+    for row in rows:
+        row.content = "When planning gallery visits, Aiko and Robin used a short checklist."
+    ctx = ProposerContext(lambda *_: [{"format": "a short checklist"}], user_name="Robin")
+    guide, = h.worker._capture_proposer(STYLE).propose(ctx, memories=rows)
+
+    def matches(text):
+        return "planning gallery visits" in current_contexts(text, scope=guide.applicability)
+
+    assert matches("Any ideas for our next gallery visit?")
+    assert matches("What should we plan for a visit to the gallery?")
+    for text in ("Any ideas for a visit?", "Any ideas for a gallery opening?",
+                 "Any ideas for the gallery or a visit to the pier?",
+                 "Any ideas for a cancelled gallery visit?", "I liked that gallery visit.",
+                 'Mira asked "Any ideas for a gallery visit?"', "Any ideas for last visit?"):
+        assert not matches(text)
+    from app.core.concepts.concept_applicability import scope_hint
+
+    assert "Optional format" in scope_hint(guide.applicability)
+    independent = dict(guide.applicability)
+    independent.pop("interaction_sources")
+    assert "Optional format" not in scope_hint(independent)
+    assert not current_contexts("Any ideas for a gallery visit?", scope=independent)

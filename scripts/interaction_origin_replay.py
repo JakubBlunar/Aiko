@@ -89,9 +89,22 @@ def trial(root, client, embedder, case, arm):
             agent_settings=agent, memory_settings=settings, kv_get=db.kv_get, kv_set=db.kv_set,
             user_id_provider=lambda: "replay", user_display_name_provider=lambda: "Robin",
         )
+
+        proposals, recovered = [], []
+
+        def observe_parse(raw):
+            rows = ConceptSynthesisWorker._parse(raw)
+            proposals.append(rows)
+            try:
+                json.loads(raw)
+                recovered.append(False)
+            except json.JSONDecodeError:
+                recovered.append(bool(rows))
+            return rows
+
         with (patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS", (SPEC,)),
               patch.object(worker, "_call_llm", wraps=worker._call_llm) as calls,
-              patch.object(worker, "_parse", wraps=worker._parse) as parsed):
+              patch.object(worker, "_parse", observe_parse)):
             stats = worker.run(force=True)
         if not calls.called or worker._synthesis_call_failed:
             raise RuntimeError(f"Synthesis skipped or failed: {stats}")
@@ -101,8 +114,7 @@ def trial(root, client, embedder, case, arm):
         result = {"case": case, "arm": arm, "seed": client.seed, "model": MODEL,
                   "stats": {key: value for key, value in stats.items() if value},
                   "dialogue": ["Original dialogue" in c.args[1] for c in calls.call_args_list],
-                  "proposed": [json.loads(c.args[0]).get("concepts")
-                               for c in parsed.call_args_list],
+                  "proposed": proposals, "recovered": recovered,
                   "stored": [[c.label, c.rationale, c.status] for c in concepts.all()]}
         host = ConceptReplay()
         host._chat_db, host._memory_store, host._concept_store = db, memories, concepts
@@ -112,9 +124,13 @@ def trial(root, client, embedder, case, arm):
               timephrase.scoped_now(lambda: NOW + timedelta(days=3))):
             host._rag_retriever = rag
             activity, _, _, invitation, direct = CASES[case]
-            for key, text in (("open", invitation), ("direct", direct),
-                              ("unrelated", "What makes a canal lock work?"),
-                              ("named", f"We're {activity}. {invitation}")):
+            checks = [("open", invitation), ("direct", direct),
+                      ("unrelated", "What makes a canal lock work?"),
+                      ("named", f"We're {activity}. {invitation}")]
+            if case == "recipe":
+                checks.extend([("meal", "Any ideas for lunch at home?"),
+                               ("outing", "Any ideas for a picnic game?")])
+            for key, text in checks:
                 region = host.build_relevant_context(user_text=text, recent_turns=[],
                                                      session_key="replay:later", budget_tokens=1500)
                 system = "You are Aiko. Answer Robin briefly and naturally.\n" + region.text

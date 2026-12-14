@@ -262,9 +262,35 @@ def sources_current(scope, store):
                         for ex in packet.exchanges.values()} and len(expected) == len(ids)
 
 
+def _planning_invitation(parts, text):
+    """Match the whole subject of a short invitation even if its nouns trade places."""
+    if parts[0] != "planning" or not 2 <= len(parts) <= 4:
+        return False
+    invitation = re.fullmatch(
+        r"(?:any (?:ideas|suggestions) for|what (?:could|should|shall) we "
+        r"(?:plan|bring|pack|make) for|can (?:you help (?:me|us) |we )plan) "
+        r"([\w '’-]{3,100})\?", text.strip(), re.I)
+    if not invitation or re.search(
+            r"\b(?:or|and|except|avoid|skip|cancel\w*|without|last|yesterday|past|instead)\b",
+            invitation[1], re.I):
+        return False
+    words = invitation[1].casefold().split()
+    for noun in parts[1:]:
+        forms = {noun}
+        if noun.endswith("s") and not noun.endswith(("ss", "is", "us")):
+            forms.add(noun[:-1])
+            if noun.endswith(("ches", "shes", "xes", "sses")):
+                forms.add(noun[:-2])
+        if not forms.intersection(words):
+            return False
+    return True
+
+
 def activity_mentioned(name, text):
     """Keep the full activity in order across small verb, article and plural changes."""
     parts = name.split()
+    if _planning_invitation(parts, text):
+        return True
     if len(parts) < 2 or not parts[0].endswith("ing") or len(parts[0]) < 6:
         return False
     stem = parts[0][:-3]

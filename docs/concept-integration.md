@@ -369,6 +369,12 @@ Small changes to the activity verb, article or plural can match when
 the full activity is still present in order. A match leaves Aiko free
 to choose a different response.
 
+A short planning invitation can also name all the activity's subject
+words in a different order. For example, "Any ideas for lunch at our next
+picnic?" can match planning picnic lunches. This check is limited to
+guides with linked exchanges. The prompt marks the format as optional
+and asks for generic places and hypothetical examples.
+
 The synthesis writer checks a proposed user boundary whose only premise is one
 memory linked to one user turn. If that turn stands alone and consists entirely
 of a recognized third-party quotation or a bare assent, it cannot establish the

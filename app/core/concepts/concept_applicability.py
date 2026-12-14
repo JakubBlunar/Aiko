@@ -392,6 +392,8 @@ def scope_hint(scope: Any) -> str:
         hint += "; before " + end
     if scope.get("occasion_example"):
         hint += ". " + scope["occasion_example"]
+    if scope.get("interaction_sources"):
+        hint += ". Optional format only. Keep examples hypothetical and places generic."
     return hint
 
 
