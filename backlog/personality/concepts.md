@@ -10,6 +10,10 @@ Canonical contracts: [integration](../../docs/concept-integration.md), [lifecycl
 kind registry, one lifecycle writer and ConceptView remain the owners; a bounded pilot is not
 complete reasoning coverage.
 
+The [14 December replay review](everyday-reasoning-2026-12-14.md) covers
+20 items from L58 through L97, including the eight with follow-up changes.
+The ordinary-use checks remain open.
+
 ## L4. Cluster co-activation signal
 
 **Status: Partial.**

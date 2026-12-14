@@ -1,0 +1,92 @@
+# Everyday reasoning replay, 14 December 2026
+
+The [concept backlog](concepts.md) keeps the ordinary-use checks open.
+This review compares small changes in what a fictional speaker told Aiko.
+It checks what reached the reply, including cases answered by existing
+code without model generation. It does not measure frequency in real chat,
+background learning or long-term retention in an installation.
+
+## How to repeat it
+
+Use the [choice replay](../../scripts/choice_chat_replay.py) and the
+[paired cases](../../scripts/cognition_checkpoint_cases.py) with local
+`baytout3/qwen3.5-uncensored:9b`, a short persona and disposable stores.
+For example, run the following from the repository root.
+
+```powershell
+.venv/Scripts/python.exe -m scripts.choice_chat_replay --dated-cases cognition_checkpoint_cases L62 --seed 113 --temperature 0.35
+```
+
+Substitute each item below and repeat with seed 139. The original cases
+use the indicated module and item in place of `cognition_checkpoint_cases L62`
+or the complete `--cognition` option in place of `--dated-cases ...`.
+Compare the spoken reply with the expected meaning. Repeating a checked
+answer with a second seed exercises routing, not independent reasoning.
+The counts include follow-up turns. A completed generation alone says
+nothing about correctness.
+
+Before changes, seed 113 covered 133 turns in existing suites and 49 in
+the checkpoint set. Some scenarios deliberately reuse earlier fixtures.
+The follow-up covered the 49 turns with both seeds. I repeated the affected
+cases after later edits. The table counts each checkpoint once per seed
+and excludes extra runs from the totals.
+
+| Item | Original selector | Original turns | Checkpoint turns per seed | Observed contrast |
+| --- | --- | ---: | ---: | --- |
+| **L58** | `--cognition L58` | 3 | 3 | Caught a 10 mm shortfall after adding support for abbreviated metres. An included allowance counted once. A different material still needed its own supply. |
+| **L60** | `--cognition L60` | 6 | 3 | Converted minutes to hourly rates. A total gave a tie, a duration per shift changed the winner, and an omitted duration prompted a question. |
+| L63 | `cognition_transfer_cases L63` | 9 | 2 | The same confirmation at 2:30 pm met a 14:30 deadline phrased as “by” and missed one phrased as “before”. |
+| **L66** | `cognition_transfer_cases L66` | 9 | 3 | A withdrawal alone still cannot add a participant. An immediate confirmation from the same person for that day restored Monday. A tentative offer remained conditional. |
+| **L91** | `cognition_transfer_cases L91` | 7 | 3 | A confirmed wait can be too short or just long enough with no margin. A hoped-for wait did not extend the available time. Aiko could still express her wish to hear the reading. |
+| L59 | `cognition_transfer_cases L59` | 9 | 3 | May’s promise to pass on the change and May’s own confirmation both left Eva’s last known information intact. Eva’s confirmation changed the answer. |
+| **L62** | `--cognition L62` | 4 | 2 | A flashback to packing no longer displaced the handoff. The actual return put the object back with the speaker. A promised return left it last with Lia. |
+| L64 | `cognition_transfer_cases L64` | 8 | 2 | Online publication and the arrival of printed copies could have different dates. Two dates for the same first upload conflicted. These phrasings used generated replies. |
+| L65 | `cognition_transfer_cases L65` | 8 | 2 | The blank register carried no evidence about exempt instructors. A complete register supported an inference against attendance. Both phrasings used generated replies. |
+| L74 | `cognition_transfer_cases L74` | 7 | 2 | Later rain did not change which forecast the earlier decision had to follow. |
+| L61 | `cognition_transfer_cases L61` | 6 | 2 | Mara asking to see the film again was encouraging. Eve asking instead did not establish Mara’s reaction. |
+| L69 | `cognition_transfer_cases L69` | 13 | 2 | Switching speakers changed who first proposed the timeline. The similarly named sequel stayed separate. |
+| L71 | `routine_continuity_cases L71` | 2 | 2 | The recordings could carry on the guessing game or serve a different purpose. Aiko used the speaker’s explanation. |
+| **L73** | `puzzle_roles_cases CASES` | 7 | 2 | A direct request to solve reached the same length check as a request for a guess. Both got “library”. The hint left it open. A different clue exposed a meaning error described below. |
+| L78 | `cognition_transfer_cases L78` | 10 | 3 | Finding a novel counted for the intended pupils. Use by teachers or an explicit denial did not establish that result for pupils. |
+| L70 | `perspective_replay L70` | 2 | 3 | Aiko used her own specific reason for monochrome prints. She chose wood outside that context and kept the speaker’s reason separate. Describing an unspecified print as vibrant is still an assumption. |
+| L77 | `eye_for_detail_cases L77` | 2 | 2 | The opening shot changed with the established interest in signs of use or in where the eye goes. |
+| **L80** | `--cognition L80` | 4 | 3 | Aiko could credit a completed test or simply acknowledge the update. The two seeds did both. She gave no credit for a plan or a negated action. A safe opening reaction can survive a speculative second sentence. Some replies remain generic. |
+| **L96** | `alternative_cases L96` | 14 | 2 | The rehearsal notes located tempo changes without claiming to reproduce the sound. Distinguishing a shared result from a need for every person to participate also improved the original cases. |
+| L97 | `retained_detail_cases CASES` | 3 | 3 | A retained detail survived rejecting the ending. An explicit choice adopted the alternative. An unclear choice invited clarification. |
+
+Bold items received code changes. The other twelve are regression evidence
+for the examples above. They retain their existing scope and review criteria.
+
+## What to keep watching
+
+Of 49 checkpoint turns per seed, 35 used existing checked replies.
+The remaining 14 called the local model once each across L64, L65, L70,
+L73, L80, L96 and L97. These examples do not establish that the same
+shortcuts apply to more complex accounts. No new worker or extra model
+pass was added.
+
+In the seven-turn L73 sequence, an explicit switch followed by a hint
+and a request to solve brought up the new clue. The original sometimes
+passed on a seven-letter answer. Both final runs guessed “library” for
+the first puzzle. Both still guessed “meow” for a cat’s warning. “Hiss”
+fits the meaning better. Length checks cannot rank plausible meanings.
+Keep testing changed clues and other valid answers without teaching a
+specific solution.
+
+The L96 checks include the eight additional turns in
+`--dated-cases alternative_cases L96_REVISIONS` at both seeds. Some overlap
+the original fourteen. Earlier replays asked people to hold up their work
+after they declined to be photographed, even suggesting a separate pose.
+With both seeds the final reply asked permission to keep the signs, even
+under a photography ban. A request for every face or every performer
+together led to acknowledging the conflict. The reading group could
+invite private notes. A revised request for written input got an optional
+way to contribute. Open suggestions still
+depend on what the model thinks is practical. For an unspecified souvenir
+one run asked what mattered and the other suggested a photo without
+establishing that pictures were allowed.
+
+The short responses for blocked joint aims and contributions have limited
+wording. Check for repetition and for unrelated refusals near a goal.
+The source check anchors the words, but cannot prove that the interpretation
+fits. Keep L70, L73 and L96 alongside the other ordinary-use checks.

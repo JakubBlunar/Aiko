@@ -403,8 +403,9 @@ when the activity starts on demand and the user can move their arrival.
 Additional conditions such as a transfer keep the whole question with the
 chat model. A related follow-up can use the immediately preceding user turn.
 For lengths, the check compares millimetres, centimetres, metres and inches
-exactly. A width limit applies to the intact item. If a larger tool would
-be necessary, its availability remains open unless the speaker says otherwise.
+exactly, including the abbreviations `mm`, `cm` and `m`. A width limit applies
+to the intact item. If the task requires a larger tool, Aiko leaves its
+availability open unless the speaker says otherwise.
 For a continuous piece, an explicitly additional allowance on that piece
 increases the minimum. An allowance already included in the length counts
 once. A separate material needs its own supply.
@@ -426,6 +427,17 @@ work. This comparison creates no plans or commitments.
 After an explicit withdrawal followed by a new aim, only the replacement
 can support the priority quote. Earlier constraints remain visible. A
 joint requirement prompts a check of whether everyone can participate.
+This includes a joint aim stated just before someone declines. A newer
+aim can replace it. If the reader marks the exact joint aim as blocked,
+the reply acknowledges the conflict. When the speaker instead wants
+everyone's contributions, a separate choice lets Aiko ask to keep the
+original work with permission, invite optional written input, or leave
+the question open. She can name the material from the cited words.
+That choice uses a single matching phrase from the speaker. If a ban
+applies to a way of preserving existing material, the reader can consider
+whether keeping the original is allowed. A revised request for written
+input can still invite a suggestion in Aiko's own words. The check depends
+on the reader recognizing what the goal requires.
 A request to locate something later calls for a lasting reference, while
 exact reproduction calls for checking what an approximation loses. If
 the reading cannot cite a source for an explicit refusal or ban, Aiko can
@@ -438,9 +450,9 @@ The speaker can give the two observations in separate sentences or on
 adjacent turns. If one count is for sketches and the other for posters,
 Aiko can give the known sketch count or average and ask for the missing
 one. A fresh pair of observations takes precedence over the earlier report.
-An hourly comparison requires elapsed hours. A total for a group and an
+An hourly comparison accepts minutes or hours. A total for a group and an
 explicit duration for each session give different denominators. Aiko can
-give the known rate when only one group's hours were reported.
+give the known rate when only one group's duration was reported.
 Several finishes can occur in one session. When both session counts are
 known, the reader checks whether the comparison holds for every possible
 distribution of finishes. Three pages in ten sessions mean at least one
@@ -472,6 +484,8 @@ one occasion. It can use up to three consecutive recent user messages
 with time cues, even when the time comes at the end of a sentence. It
 orders the events, carries the last known holder through a proposed
 handoff, and recognizes a return by the person who received the object.
+An earlier packing detail can arrive last. A promise to give something
+back leaves the last known holder in place until a return is reported.
 A return settles who has it without establishing where they put it.
 When multiple objects are named, it compares only events for the one
 asked about. Two matching objects can prompt a reference question.
@@ -639,7 +653,9 @@ a particular day leaves their availability alone.
 When the question gives a group size and two people have provided lists,
 another person's first tentative offer or confirmation can fill a place
 in that group. Aiko checks the count and who is included before giving
-a shared option. A preference or withdrawal cannot introduce a new member.
+a shared option. A preference or withdrawal alone cannot introduce a new member.
+A direct confirmation of the same day immediately after a first withdrawal
+can supply that person's availability in a counted group.
 
 An explicit preference belongs to one participant. Changing or withdrawing
 it leaves availability and outstanding conditions alone. If several choices
@@ -687,7 +703,9 @@ identify the occasion. A plan, someone else's preparation, or a later correction
 can withhold the offer. Aiko decides whether to credit the work, and the
 outcome's cause stays open unless the speaker supplies it.
 The existing reply reader can acknowledge the preparation using the speaker's
-own action or simply react. When the speaker gives a purpose for the work,
+own action or simply react. If she skips credit, a brief opening reaction
+can stand alone when the rest speculates about the effect.
+When the speaker gives a purpose for the work,
 credit can stop at the action itself. If the preceding account describes a
 plan or another person's work, Aiko can keep a warm reaction to the outcome
 and drop a speculative explanation. A direct report from beneficiaries supports
@@ -791,9 +809,10 @@ to the exchange.
 
 An explicit switch to a different puzzle can require a new clue. When a
 single crossword clue has a parenthesized length and the speaker asks
-for a guess, the opinion reader can use just that clue and check one
-word against the count. Aiko can pass. More constraints or a request
-for an explanation stay in the full conversation.
+for a guess or the answer, the opinion reader can use just that clue.
+It checks up to three suggestions in order and shares only the first
+single word of the requested length. Aiko can pass. More constraints
+or a request for an explanation stay in the full conversation.
 
 When the speaker asks for her view on an idea, Aiko can try it on an imagined
 case. An immediate follow-up such as “Even if it’s sealed?” can change that
