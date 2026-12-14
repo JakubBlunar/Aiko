@@ -393,9 +393,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'availability changed. Keep the rest of the situation as given.'),
                      TEACHING_GUIDANCE: _TEACHING,
                      COUNTED_GUESS: (
-                         'Return {"guess":"one common word or null"}. Use normal spelling. '
-                         'Choose the word most closely associated with the entire clue. Never '
-                         'shorten or misspell a word to fit.'),
+                         'Return {"guess":["best answer","optional second","optional third"]} '
+                         'or {"guess":null}. Solve this as a crossword setter. Match the main '
+                         'noun and all modifiers. Prefer a specific answer over a generic '
+                         'association. Only real dictionary words, spelled normally.'),
                      ARTIST_QUESTION: (
                          'Return {"answer":null,"quote":null} unless a listener or record '
                          'explicitly credits this work. Otherwise answer is ONLY the artist '

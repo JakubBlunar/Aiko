@@ -143,9 +143,11 @@ def counted_clue(text):
 
 def puzzle_guess(data, length):
     guess = data.get("guess") if isinstance(data, dict) else None
-    if (isinstance(guess, str) and guess.strip().isalpha() and len(guess.strip()) == length
-            and guess.strip().casefold() not in {"null", "none", "unknown"}):
-        return f"My guess is {guess.strip()}."
+    candidates = guess[:3] if isinstance(guess, list) else [guess]
+    for word in candidates:
+        if (isinstance(word, str) and word.strip().isalpha() and len(word.strip()) == length
+                and word.strip().casefold() not in {"null", "none", "unknown"}):
+            return f"My guess is {word.strip()}."
     return f"I haven't got a {length}-letter guess yet."
 
 
@@ -180,9 +182,10 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
     roles = _roles(text)
     activity = _activity(text)
     source = text
-    if (activity == "puzzle" and not roles
-            and re.search(r"[.!?]\s+what['’]s your guess\?\s*$", text, re.I)):
-        roles = ["try"]
+    if activity == "puzzle" and not roles:
+        request = _PUZZLE_TURN.fullmatch(re.split(r"[.!?]\s+", text)[-1])
+        if request and request["solve"]:
+            roles = ["try"]
     turn = _PUZZLE_TURN.fullmatch(text)
     if turn:
         # A player can ask her to guess immediately after asking for a nudge.

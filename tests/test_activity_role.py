@@ -112,3 +112,17 @@ def test_same_request_switches_roles_only_across_an_immediate_puzzle_exchange():
     assert follow("A nudge please.", "I have a new riddle.").reply == "What's the clue?"
     marked = "My riddle reads 'I have holes but [[goal:collect rain]]'."
     assert "[[" not in follow("A hint, please.", marked).reply
+
+
+def test_direct_solve_request_accepts_one_counted_guess_without_spoiling_other_turns():
+    from app.core.conversation.activity_role import COUNTED_GUESS, puzzle_guess
+
+    clue = "My crossword clue is 'A place to dock' (4). "
+    for ask in ("Okay, tell me the answer.", "Please solve it.", "What's your guess?"):
+        assert check_activity_role(clue + ask, "", None, "sam", "here", None).guidance == (
+            COUNTED_GUESS)
+    for ask in ("Don't tell me the answer.", "Just a hint.", "Let me think."):
+        assert check_activity_role(clue + ask, "", None, "sam", "here", None).guidance != (
+            COUNTED_GUESS)
+    assert puzzle_guess({"guess": ["harbor", "pier", "port"]}, 4) == "My guess is pier."
+    assert "haven't" in puzzle_guess({"guess": [None, "a b!", "null", "port"]}, 4)
