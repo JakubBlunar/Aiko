@@ -10,8 +10,11 @@ _ASK = re.compile(r"\b(?:which|what) (?:visual )?detail (?:would you (?:frame|no
                   r"stands out to you)|\bwhat would you (?:frame|focus on|put in the "
                   r"opening shot|notice first)\b", re.I)
 _OBSERVATION = re.compile(r"(?:^|[.!?]\s+)(?:i (?:noticed|kept looking at|was drawn to|"
-                          r"asked about)|what caught my eye was)\s+(.+?)\s+"
-                          r"(?:because|since|as it|because of)\s+(.+)", re.I)
+                          r"asked about)|what caught my eye was)\s+([^.!?;]+?)\s+"
+                          r"(?:because(?: of)?|since|as it)\s+([^.!?;]+)", re.I)
+_DISCLAIMED = re.compile(
+    r"\b(?:not|never|no longer|rather than|instead of|except|"
+    r"you (?:said|asked|noticed|told me|pointed out))\b|n['’]t\b", re.I)
 _LENSES = (
     (re.compile(r"\b(?:traces?|marks? of use|who (?:used|had been)|how (?:people|someone) used|"
                 r"left behind|signs? of (?:use|wear))\b", re.I),
@@ -24,10 +27,18 @@ _REASON_FILLER = {"caught", "look", "makes", "place", "people", "remind", "somet
                   "someone", "stood", "interesting", "detail"}
 
 
+_ABSENT = re.compile(
+    r"\b(?:used to be|once stood|no longer|(?:is|are|has|have) (?:gone|missing|absent|"
+    r"been removed)|instead of|replacing|where .+ once was)\b", re.I)
+
+
 def _present(pattern, description):
     for match in pattern.finditer(description):
-        clause = re.split(r"[.,;!?]|\b(?:and|but)\b", description[:match.start()], flags=re.I)[-1]
-        if not re.search(r"\b(?:no|without|absent|missing|not|lacks?)\b", clause, re.I):
+        before = re.split(r"[.,;!?]|\b(?:and|but)\b", description[:match.start()], flags=re.I)[-1]
+        after = re.split(r"[.,;!?]|\b(?:and|but)\b", description[match.end():], flags=re.I)[0]
+        if _ABSENT.search(before + match[0] + after):
+            continue
+        if not re.search(r"\b(?:no|without|absent|missing|not|lacks?)\b", before, re.I):
             return match
     return None
 
@@ -41,14 +52,16 @@ def _listed_details(scene):
     if len(parts) < 2 or not all(re.fullmatch(r"(?:a|an|the|one) [\w '’-]{2,65}", part, re.I)
                                  for part in parts):
         return []
-    return [re.sub(r"^(?:a|an|the|one) ", "the ", p, flags=re.I) for p in parts]
+    present = [re.split(r"\s+without\s+", part, maxsplit=1, flags=re.I)[0] for part in parts]
+    return [re.sub(r"^(?:a|an|the|one) ", "the ", p, flags=re.I) for p in present
+            if not _ABSENT.search(p)]
 
 
 def _observations(rows, scene):
     observations = []
     for row in reversed(rows):
         if row["role"] == "assistant" and (match := _OBSERVATION.search(row["content"])):
-            if re.search(r"\byou (?:said|asked|noticed|told me|pointed out)\b", match[2], re.I):
+            if _DISCLAIMED.search(match[0]):
                 continue
             observations.append((row, match[1].strip().casefold(), match[2]))
             if len(observations) == 24:
@@ -76,7 +89,9 @@ def check_eye_for_detail(text, previous, db, owner, key, current_id):
         scene = previous
     if not scene:
         return PracticalAnswer()
-    sources, visible = _observations(remarks(db, owner, key, current_id), scene)
+    details = _listed_details(scene)
+    current = ", ".join(details) if details else scene
+    sources, visible = _observations(remarks(db, owner, key, current_id), current)
     guidance = (
         "Answer with one shot or observation. Choose a detail physically present in the user's "
         "description and say what draws your eye to it. You may interpret the detail. Keep "
@@ -86,18 +101,25 @@ def check_eye_for_detail(text, previous, db, owner, key, current_id):
         guidance += ("\nYour earlier observations and your own reasons, quoted as historical "
                      "evidence. Apply the way of looking to this new scene.\n" + evidence(sources))
         if visible:
-            word = _present(visible, scene)[0]
+            word = _present(visible, current)[0]
             guidance += f"\nUse the detail described by the word “{word}” in the current scene."
-    details = _listed_details(scene)
-    if details and re.fullmatch(r"(?:which|what) detail would you (?:frame|put in the opening "
-                                r"shot|show first)\??", text[request.start():].strip(), re.I):
+    framing = re.fullmatch(r"(?:which|what) detail would you (?:frame|put in the opening "
+                           r"shot|show first)\??", text[request.start():].strip(), re.I)
+    noticing = re.fullmatch(r"(?:which|what) (?:visual )?detail (?:catches your eye|"
+                            r"stands out to you|would you notice)\??",
+                            text[request.start():].strip(), re.I)
+    if details and (framing or noticing):
         selected = next((d for d in details if visible and _present(visible, d)), "")
         if selected:
-            reason = ("The wear gives me a way to show how the place has been used."
+            reason = ("I like the hint of a history in those marks."
                       if visible is _LENSES[0][1] else
-                      "I'd hold there for a moment to give the eye somewhere to settle.")
+                      "It gives my eye somewhere to settle.")
+            if noticing:
+                return PracticalAnswer(guidance, f"I'd pick {selected}. {reason}")
             return PracticalAnswer(guidance, f"I'd open on {selected}. {reason}")
-        if not sources:
+        if framing and not sources and len(details) == 1:
+            return PracticalAnswer(guidance, f"I'd start close on {details[0]}.")
+        if framing and not sources:
             return PracticalAnswer(guidance, f"I'd start close on {details[-1]}, then widen "
                                    f"until {details[0]} comes into the frame.")
     return PracticalAnswer(guidance)

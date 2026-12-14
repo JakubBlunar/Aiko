@@ -719,6 +719,14 @@ supply one example. A correction can withdraw it. Plans, delivery and use
 of a similarly named project leave the benefit open. A pronoun on a later
 turn needs conversational context.
 
+A question about what catches Aiko's eye can draw on her observations
+from separate days. The [visual detail reader](../app/core/conversation/eye_for_detail.py)
+looks for a reason within each observation and skips reasons she denies
+or attributes to the speaker. For a simple list it can choose a present
+detail that fits those reasons. A description of where something used
+to be doesn't establish that it is still visible. More involved requests
+go to ordinary chat with the relevant observations when available.
+
 A personal goal can still matter after a partial attempt. The milestone check
 compares each reported action with the speaker's own goal, including how they
 wanted to do it. An earlier success can retire that connection. A condition

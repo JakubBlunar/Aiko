@@ -227,3 +227,27 @@ used checked replies and one general invitation used one generation per
 seed. The explicit comparison covers simple verb phrases, one companion
 and a limited set of inflections. Paraphrases can still invite a question.
 Keep everyday use open.
+
+
+## L77 · A reason of her own and a detail still present
+
+Run `--dated-cases scene_observation_cases L77`, then
+`eye_for_detail_cases EYE`, `eye_for_detail_cases L77` and
+`cognition_checkpoint_cases L77`. The baseline counted an unrelated
+sentence about an audience as a reason and described wear after a bench
+had gone. Asked what caught her eye, Aiko also supplied an imagined
+history of the bench as fact.
+
+In the final ten new and ten earlier visual cases per seed, the checked
+answers kept to the scene and the source tests excluded denied, borrowed
+and incidental explanations. The same pier could draw attention to a
+scratched post or a glowing lamp. These answers have limited phrasing.
+They establish neither a general visual preference nor everyday frequency.
+
+**Open follow-up on clarification.** The extra theatre-hours control
+used one generation per seed. “What time should I use?” didn't answer
+the request. Alongside L71's lost keys control, check whether ordinary
+questions reach the right reader before asking the speaker for a missing
+place or time. Compare an actual scheduling request with a question about
+an unknown opening time and distinguish missing evidence from an
+ambiguous request.
