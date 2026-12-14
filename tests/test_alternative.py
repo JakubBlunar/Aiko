@@ -5,7 +5,7 @@ import pytest
 
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_contract, alternative_guidance,
-    alternative_input, alternative_reply, focus_on_aim,
+    alternative_input, alternative_reply, contribution_source, focus_on_aim,
 )
 from app.core.conversation.opinion_read import read_opinion
 from scripts.alternative_cases import L96
@@ -85,8 +85,13 @@ def test_withdrawn_aim_cannot_supply_the_quote_but_does_not_relax_a_limit():
     context, question, sources, contract = alternative_input(history, old + new,
                                                               [earlier, old + new])
     assert sources == [new] and earlier in context[0]["content"]
-    assert "banner" not in question and "everyone can take part" in contract
-    assert "everyone can take part" not in alternative_contract([earlier, "I need written ideas."])
+    assert "banner" not in question and "blocked" in contract
+    assert "blocked" not in alternative_contract([earlier, "I need written ideas."])
+    joint = "I planned a show because I want all the artists together in person."
+    refusal = "Two people declined to participate. What else can I do?"
+    assert "blocked" in alternative_contract([joint, refusal])
+    changed = "I want written ideas. " + refusal
+    assert "blocked" not in alternative_contract([joint, changed])
     assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
     separate = "I want written ideas. Two people declined to meet. Any suggestions?"
     _, _, sources, contract = alternative_input(history, old + separate, [earlier, old + separate])
@@ -179,3 +184,50 @@ def test_only_the_adjacent_user_material_can_support_the_suggestion(quote, accep
     assert client.messages[-1]["content"].endswith(ALTERNATIVE_CONTRACT)
     assert client.messages[0]["content"] == "P"
     assert len(ALTERNATIVE_CONTRACT) + 2 <= len(ALTERNATIVE_GUIDANCE)
+
+
+def test_declined_activity_can_be_skipped_entirely_even_with_curly_apostrophes():
+    aim = "I want to save the drawings."
+    for refusal in ("They don’t want to be filmed.", "Two artists opted out."):
+        contract = alternative_contract([aim, refusal + " Any ideas?"])
+        assert "absent" in contract and "permission" in contract
+        assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+    ban = alternative_contract([aim, "Cameras are prohibited. Any ideas?"])
+    assert "original" in ban and "permission" in ban and '"loss"' in ban
+
+
+def test_blocked_joint_priority_cannot_turn_into_a_partial_substitute():
+    result = {"quote": "all six of us together", "blocked": True, "reply": "Just use five."}
+    assert "can't" in alternative_reply(result)
+    assert alternative_reply(dict(result, blocked=False, reply="All six can write.")) == (
+        "All six can write.")
+    assert alternative_reply(dict(result, quote="five performers")) == "Just use five."
+
+
+def test_collective_contributions_do_not_require_the_people_to_participate():
+    aim = "I'd like everyone's artwork on the cards."
+    refusal = "Two people don't want to be filmed."
+    contract = alternative_contract([aim, refusal])
+    assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+    draft = {"quote": "invented", "reply": "Have them hold the cards for a second."}
+    result = contribution_source(draft, contract, [aim, refusal])
+    assert result == {"quote": "everyone's artwork on the cards", "route": None}
+    assert contribution_source(draft, contract, [aim, aim, refusal]) is None
+    assert alternative_reply(dict(result, route="originals"), contract) == (
+        "Could you ask permission to keep the cards?")
+    assert "private note" in alternative_reply(dict(result, route="writing"), contract)
+    assert "not sure" in alternative_reply(result, contract)
+    assert "invented" not in alternative_reply(
+        dict(result, route="originals", item="the invented words"), contract)
+    assert alternative_contract([aim, "They all agreed."]) != contract
+    assert alternative_contract([aim, refusal + " Writing is prohibited."]) != contract
+
+
+def test_preserving_existing_contributions_under_a_ban_excludes_reproduction():
+    aim = "I want everyone's designs on the posters."
+    rule = "Copying is prohibited. Any ideas?"
+    contract = alternative_contract([aim, rule])
+    result = contribution_source({"route": "originals"}, contract, [aim, rule])
+    assert alternative_reply(result, contract) == "Could you ask permission to keep the posters?"
+    assert "not sure" in alternative_reply(dict(result, route="writing"), contract)
+    assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)

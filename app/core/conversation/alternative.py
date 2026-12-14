@@ -20,7 +20,7 @@ _AIM = re.compile(
     r"what matters(?: most)?|(?:I|we)['’]d (?:like|love)|so (?:that )?(?:I|we) can)\b", re.I,
 )
 _REFUSAL = re.compile(
-    r"\b(?:refus\w*|declined?|opted out|(?:don't|doesn't|do not|does not) "
+    r"\b(?:refus\w*|declined?|opted out|(?:don['’]t|doesn['’]t|do not|does not) "
     r"(?:want|agree|consent))\b", re.I,
 )
 _BAN = re.compile(
@@ -49,6 +49,35 @@ ALTERNATIVE_CONTRACT = (
     'Use the remaining option as described. Accept its cost. Never change the facts '
     'to make the rejected one work. Keep a working plan. If unclear, ask. No tags.'
 )
+
+
+_COLLECTIVE = re.compile(r"\b(?:everyone|everybody|each person|each participant)['’]s\b", re.I)
+_CONTRIBUTION_CONTRACT = (
+    'Return {"route":"originals, writing, or unsure"}. What do they want from each '
+    'person? For existing physical work, choose originals if they could ask to keep '
+    'the work alone with permission. For opinions or ideas, choose writing if '
+    'optional private input is possible. If neither would work, choose unsure. '
+    'Respect refusals. No tags.'
+)
+_ORIGINALS_CONTRACT = (
+    'Return {"route":"originals or unsure"}. If permission to keep the original '
+    'material itself would preserve the desired contributions without breaking '
+    'the rule, choose originals. If keeping it is banned or fails the aim, '
+    'choose unsure. No copies, devices or workarounds.'
+)
+_CONTRIBUTION_CHOICES = (_CONTRIBUTION_CONTRACT, _ORIGINALS_CONTRACT)
+
+
+def contribution_source(result, contract, sources):
+    """Use the unique collective aim for this bounded choice. Never accept generated prose."""
+    if contract not in _CONTRIBUTION_CHOICES or not isinstance(result, dict):
+        return result
+    aims = [re.split(r"[.!?\n]", match.string[match.start():], maxsplit=1)[0].strip()
+            for source in sources if isinstance(source, str)
+            for match in _COLLECTIVE.finditer(unquoted_text(source))]
+    if len(aims) != 1:
+        return None
+    return {"quote": aims[0], "route": result.get("route")}
 
 
 _MEANS = re.compile(
@@ -97,7 +126,8 @@ def alternative_input(context, latest, sources):
         # A retracted wish cannot validate an answer. Earlier limits still apply.
         latest = latest[revision.end():]
         contract = alternative_contract([*sources[:-1], latest])
-        if _REFUSAL.search(latest) and not _JOINT.search(latest) and not _BAN.search(latest):
+        if (contract == _CONTRIBUTION_CONTRACT and re.search(r"\bwritten\b", latest, re.I)
+                and _REFUSAL.search(latest)):
             contract = (
                 'Return {"quote":"exact wording of their new priority",'
                 '"reply":"one simple sentence offering an optional way to contribute '
@@ -113,25 +143,33 @@ def alternative_contract(sources):
     evidence = " ".join(unquoted_text(s) for s in sources if isinstance(s, str))
     current = unquoted_text(sources[-1]) if sources else ""
     if _REFUSAL.search(evidence):
-        if _JOINT.search(current):
+        # The aim and the refusal can arrive on separate turns. A replacement
+        # aim in the current turn takes precedence over the earlier one.
+        priority = current if _AIM.search(current) else evidence
+        if _JOINT.search(priority):
             return (
-                'Return {"quote":"exact wording of their latest priority alone",'
-                '"reply":"one short sentence saying whether everyone can take part '
-                'together and why"}. Treat a refusal as final. State the constraint '
-                'and stop. No workarounds, old priorities or tags.'
+                'Return {"quote":"exact words requiring the full group",'
+                '"blocked":true or false,"reply":"only if feasible, how can everyone '
+                'take part without the declined activity?"}. Mark blocked if the '
+                'exact aim requires anyone to do what they declined. A substitute '
+                'or partial group fails. No pressure or workarounds. No tags.'
             )
+        if _COLLECTIVE.search(priority) and not _BAN.search(evidence):
+            return _CONTRIBUTION_CONTRACT
         return (
             'Return {"quote":"exact wording of their latest priority alone",'
             '"loss":"say briefly what is impossible given who declined and why",'
-            '"reply":"suggest one way to keep EVERY contribution separate from the '
-            'people themselves, changing the format if needed",'
-            '"missing":"null if the suggestion keeps their priority, otherwise copy '
-            'exact words from quote for the missing part"}. Exclude the people '
-            'completely from the declined activity. Can you use what they made or '
-            'invite a voluntary contribution in another form? A subset cannot stand '
-            'for everyone together. No tags.'
+            '"reply":"one suggestion that works after those who declined have left",'
+            '"missing":"null if it keeps their priority, otherwise copy the missing '
+            'part from quote"}. Keep those who declined absent from every step. '
+            'Use work on its own with permission or invite optional contributions '
+            'in another form. No tags.'
         )
     if _BAN.search(evidence):
+        if (_COLLECTIVE.search(evidence) and not _JOINT.search(evidence)
+                and re.search(r"\b(?:in|on) the [\w-]+", evidence, re.I)
+                and not _LOCATE.search(evidence)):
+            return _ORIGINALS_CONTRACT
         if _LOCATE.search(evidence):
             return (
                 'Return {"quote":"exact words from their latest priority",'
@@ -153,10 +191,10 @@ def alternative_contract(sources):
         return (
             'Return {"quote":"copy exact words from their latest priority",'
             '"loss":"tell them in one sentence what cannot be saved and why",'
-            '"reply":"one practical idea using simple materials like pen and paper",'
+            '"reply":"one practical idea that needs no devices, with permission",'
             '"missing":"copy ONLY words from the quote that the suggestion fails to '
-            'deliver, or null"}. A reminder cannot reproduce an exact experience. '
-            'A ban covers all devices. Work with the materials they already have. No tags.'
+            'deliver, or null"}. First consider keeping original materials with '
+            'permission. Respect the ban across all devices. No tags.'
         )
     if _LIMIT.search(evidence) and any(
         _MEANS.match(strip_history_age_prefix(s)) for s in sources if isinstance(s, str)
@@ -165,6 +203,14 @@ def alternative_contract(sources):
             'Return {"quote":"copy the exact priority",'
             '"reply":"one simple idea to get that result through a different activity"}. '
             'Leave out the original activity completely. Use what is available. No tags.'
+        )
+    if _LIMIT.search(current) and re.match(r"(?:I|we) (?:wanted|planned|hoped) .+? but ",
+                                           current, re.I):
+        return (
+            'Return {"quote":"the original aim in their own words",'
+            '"reply":"a question about which part matters most if unclear, otherwise '
+            'one conditional suggestion"}. Respect the whole limit, even for a small '
+            'substitute. Do not invent a purpose, resources or permission. No tags.'
         )
     return ALTERNATIVE_CONTRACT
 
@@ -179,9 +225,22 @@ def ungrounded_limit(result, sources):
                 and any(isinstance(s, str) and quote.strip() in s for s in sources))
 
 
-def alternative_reply(result):
+def alternative_reply(result, contract=None):
     """A lost feature of the method need not be a loss of the stated aim."""
     quote, missing = result.get("quote"), result.get("missing")
+    if contract in _CONTRIBUTION_CHOICES:
+        # A proposed workaround can put a person back in the very activity
+        # they declined. Keep the model's choice separate from participation.
+        if result.get("route") == "originals":
+            item = re.search(r"\b(?:on|in) (the [\w-]+(?: [\w-]+){0,3})$", quote or "")
+            if item:
+                return f"Could you ask permission to keep {item[1]}?"
+            return "If there's original work to keep, could you ask permission to keep it?"
+        if contract == _CONTRIBUTION_CONTRACT and result.get("route") == "writing":
+            return "Could anyone who wants to contribute send you a private note instead?"
+        return "I'm not sure how to include everyone's contribution on those terms."
+    if result.get("blocked") is True and isinstance(quote, str) and _JOINT.search(quote):
+        return "Some people said no, so we can't do that with everyone. I'd leave it there."
     if isinstance(quote, str) and isinstance(missing, str):
         part = missing.strip(" .!?").casefold()
         if len(part) >= 3 and re.search(r"(?<!\w)" + re.escape(part) + r"(?!\w)", quote.casefold()):

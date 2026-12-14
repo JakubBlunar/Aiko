@@ -13,7 +13,7 @@ from app.core.conversation.shared_creation import JOINT_CONTRACT, JOINT_LINES, j
 from app.core.conversation.story_version import VERSION_CONTRACT, VERSION_GUIDE, continue_version
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
-    ungrounded_limit,
+    contribution_source, ungrounded_limit,
 )
 from app.core.conversation.curiosity_connection import (
     CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
@@ -1070,8 +1070,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         result = None
     if guidance == RECALLED_CREDIT:
         return recalled_credit_reply(result, accounts, request)
-    if guidance == ALTERNATIVE_GUIDANCE and ungrounded_limit(result, sources):
-        return "I don't have a suggestion I'm sure would respect that limit."
+    if guidance == ALTERNATIVE_GUIDANCE:
+        result = contribution_source(result, contract, sources)
+        if ungrounded_limit(result, sources):
+            return "I don't have a suggestion I'm sure would respect that limit."
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
     if guidance in (personal_association.GUIDANCE, personal_association.OBSERVATION):
@@ -1239,7 +1241,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         quote = sources[0]
         reply = continue_version(quote, strip_all_meta_tags(reply))
     if guidance == ALTERNATIVE_GUIDANCE:
-        reply = alternative_reply(result)
+        reply = alternative_reply(result, contract)
     if guidance == CHANGE_NEWS_GUIDANCE and update_news:
         reply = announcement_reaction(result, turns[:-1], report)
     if guidance == RESULT_NEWS_GUIDANCE:
