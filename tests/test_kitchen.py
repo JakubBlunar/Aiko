@@ -221,3 +221,58 @@ def test_surface_panel_records_user_without_moving_aiko_or_claiming_discovery(ho
                      if r["item_id"] == basil.id and r["spot"] == "clear")
         assert client.post(path + "/surface", json=clear).status_code == 200
         assert "display" not in home.get_item(basil.id).state
+
+
+def test_tidy_respects_exact_usual_spot_and_free_slots(home):
+    home.ensure_home_kitchen()
+    desk = home.get_location("desk").id
+    other = home.get_location("bookshelf").id
+    stones = [home.add_item(name=f"Stone {n}", kind="keepsake", location_id=other)[0]
+              for n in range(3)]
+    for obj in stones[:2]:
+        execute(home, options(home, "choose_home", obj, "table")[0])
+        home.update_item(obj.id, location_id=desk)
+    execute(home, options(home, "place_for_now", stones[2], "table")[0])
+    execute(home, options(home, "tidy_desk")[0])
+    placed = home.get_item(stones[0].id)
+    assert placed.state["display"] == placed.state["usual_surface"]
+    assert home.get_item(stones[1].id).location_id == desk
+    assert home.take_into_hands(placed.id)
+    assert home.restore_home(placed.id).state["display"]["surface"] == "table"
+    assert "display" not in home.restore_home(stones[1].id).state
+
+
+def test_potted_perennial_harvest_stays_on_surface(home):
+    home.ensure_home_kitchen()
+    plant = home.find_item("basil", kinds=("plant",))
+    home.update_item(plant.id, state={**plant.state, "stage": "mature"})
+    execute(home, options(home, "choose_home", plant, "windowsill")[0])
+    result = home.harvest_plant(plant.id)
+    assert result["plant"]["reset"]
+    assert options(home, "rinse_harvest")
+    after = home.get_item(plant.id)
+    assert after.state["stage"] == "growing"
+    assert after.state["display"]["surface"] == "windowsill"
+
+
+def test_inspection_keeps_exact_plant_reference_through_watering(home):
+    import json
+    from types import SimpleNamespace
+    from app.llm.tools.world import InspectItemTool, ToolError, WaterPlantTool
+
+    home.ensure_home_kitchen()
+    basil = home.find_item("basil", kinds=("plant",))
+    twin, _ = home.add_item(name=basil.name, kind="plant", given_by="Mira",
+                            location_id=basil.location_id, state=dict(basil.state))
+    execute(home, options(home, "place_for_now", twin, "windowsill")[0])
+    home.set_state(location_id=basil.location_id)
+    session = SimpleNamespace(_world_store=home, _notify_world=lambda _: None,
+                              update_world_state=home.set_state)
+    with pytest.raises(ToolError, match="Several"):
+        InspectItemTool(session).run({"item": basil.name})
+    info = json.loads(InspectItemTool(session).run({"item": f"#{twin.id}"}))
+    call = info["if_you_choose_to_water"]["arguments"]
+    assert call == {"plant": f"#{twin.id}", "walk_to": "kitchenette"}
+    assert json.loads(WaterPlantTool(session).run(call))["item_id"] == twin.id
+    assert home.get_item(twin.id).state["last_watered_by"] == "aiko"
+    assert home.get_item(basil.id) == basil

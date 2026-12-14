@@ -90,6 +90,11 @@ def trial(root, client, args, embeddings):
             assert "home_explore_kitchen_" not in prompt
             assert plan, client.responses[-1]
             print("Free choice:", plan.key, plan.summary)
+        home.update_item(pebble.id, location_id=home.get_location("desk").id)
+        tidy = next(row for row in home.available_home_actions()["actions"]
+                    if row["action"] == "tidy_desk")
+        print(home.perform_home_action(tidy["token"], autonomous=True)["summary"])
+        assert home.get_item(pebble.id).state["display"]["surface"] == "windowsill"
     finally:
         home.close()
         db._get_conn().close()

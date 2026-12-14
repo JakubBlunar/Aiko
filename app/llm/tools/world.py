@@ -553,6 +553,8 @@ class InspectItemTool:
         item = store.find_item(target)
         if item is None:
             raise _not_found("inspect_item", target, store)
+        if item.kind == "plant":
+            _plant(store, target)  # Require the same disambiguation as watering and harvest.
         loc = (
             store.get_location_by_id(item.location_id)
             if item.location_id is not None
@@ -571,7 +573,7 @@ class InspectItemTool:
             out["location_slug"] = loc.slug
         out["within_reach"] = _within_reach(store, item)
         if item.kind == "plant" and loc is not None and out["within_reach"] is False:
-            out["if_you_choose_to_water"] = _watering_call(loc, item)
+            out["if_you_choose_to_water"] = _watering_call(loc, item, target)
         from app.core.world.home_sketches import inspect_sketch, sketchbook_state
 
         if sketchbook_state(item) is not None:
@@ -793,8 +795,9 @@ def _plant(store, target):
     return match
 
 
-def _watering_call(loc: "Location", item: "Item") -> dict[str, Any]:
-    return {"name": "water_plant", "arguments": {"plant": item.slug, "walk_to": loc.slug}}
+def _watering_call(loc: "Location", item: "Item", target: str) -> dict[str, Any]:
+    ref = f"#{item.id}" if target.startswith("#") else item.slug
+    return {"name": "water_plant", "arguments": {"plant": ref, "walk_to": loc.slug}}
 
 
 class WaterPlantTool:
@@ -823,7 +826,7 @@ class WaterPlantTool:
                     "plant": {
                         "type": "string",
                         "description": (
-                            "Slug or short name of the plant, e.g. "
+                            "Exact #id for namesakes, or a plant slug or name, e.g. "
                             "'basil_seedling', 'lavender'. Fuzzy matched."
                         ),
                     },
@@ -864,7 +867,7 @@ class WaterPlantTool:
             if loc is None:
                 raise ToolError("water_plant: can't locate the plant within this scene.")
             if destination is None:
-                call = json.dumps(_watering_call(loc, item), ensure_ascii=False)
+                call = json.dumps(_watering_call(loc, item, target), ensure_ascii=False)
                 raise ToolError(
                     f"water_plant: {item.name} is at {loc.name} and wasn't watered. "
                     f"If you choose to walk over and water it, use {call}"
@@ -1067,7 +1070,7 @@ class HarvestPlantTool:
                     "plant": {
                         "type": "string",
                         "description": (
-                            "Slug or short name of the plant, e.g. "
+                            "Exact #id for namesakes, or a plant slug or name, e.g. "
                             "'tomato_seedling', 'lavender'."
                         ),
                     },

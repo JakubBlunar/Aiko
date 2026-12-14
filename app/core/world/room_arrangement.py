@@ -191,6 +191,8 @@ def arrangement_actions(items, locations, room, *, include_placements):
     if include_placements:
         actions.extend(furniture_surfaces.offerings(
             [item for item in items if active_item(item)], local, room))
+    slots = furniture_surfaces.free_slots(i for i in items if active_item(i))
+    fixtures = {i["id"]: i for i in items if furniture_surfaces.surfaces(i["state"])}
     for desk in local.values():
         if desk["slug"] != "desk":
             continue
@@ -201,13 +203,23 @@ def arrangement_actions(items, locations, room, *, include_placements):
                     or item["id"] in grouped
                     or home == desk["id"] or not movable(item)):
                 continue
-            if occupies_space(item):
+            move = {"item_id": item["id"], "from": desk["id"], "to": home}
+            destination = local[home]["name"]
+            usual = item["state"].get("usual_surface")
+            if pair := furniture_surfaces.on_surface({"display": usual}):
+                fixture = fixtures.get(pair[0])
+                if not fixture or fixture["location_id"] != home or slots[pair] <= 0:
+                    continue
+                slots[pair] -= 1
+                move["surface"] = usual
+                destination = furniture_surfaces.surfaces(fixture["state"])[pair[1]]["name"]
+            elif occupies_space(item):
                 if free[home] <= 0:
                     continue
                 free[home] -= 1
             targets.append(target(item))
-            moves.append({"item_id": item["id"], "from": desk["id"], "to": home})
-            clauses.append(f"{item['name']} to {local[home]['name']}")
+            moves.append(move)
+            clauses.append(f"{item['name']} to {destination}")
         if moves:
             actions.append(HomeAction(
                 "tidy_desk", moves[0]["item_id"], desk["id"],
@@ -222,7 +234,7 @@ def apply_arrangement(action, items):
     for move in action.parameters["moves"]:
         item = deepcopy(items[move["item_id"]])
         item["location_id"] = move["to"]
-        display = action.parameters.get("surface")
+        display = move.get("surface") or action.parameters.get("surface")
         if display:
             item["state"]["display"] = display
         elif furniture_surfaces.on_surface(item["state"]):

@@ -24,6 +24,17 @@ def on_surface(state):
     return None
 
 
+def free_slots(items):
+    """Count even reserved objects. Each fixture owns its own slots."""
+    slots = Counter()
+    for item in items:
+        for key, spec in surfaces(item["state"]).items():
+            slots[item["id"], key] += spec["capacity"]
+        if pair := on_surface(item["state"]):
+            slots[pair] -= 1
+    return slots
+
+
 def potted(item):
     return item["state"].get("potted") or item["slug"] == "lavender_pot"
 
@@ -32,7 +43,7 @@ def offerings(items, local, room):
     fixtures = [row for row in items if row["location_id"] in local and surfaces(row["state"])]
     if not fixtures:
         return
-    used = Counter(on_surface(i["state"]) for i in items)
+    free = free_slots(items)
     for item in items:
         state = item["state"]
         source = item["location_id"]
@@ -62,7 +73,7 @@ def offerings(items, local, room):
                 if (state.get("home_vessel") or {}).get("drink"):
                     continue
                 pair = fixture["id"], key
-                if current != pair and used[pair] >= spec["capacity"]:
+                if current != pair and free[pair] <= 0:
                     continue
                 display = {"anchor_id": fixture["id"], "relation": "on", "surface": key}
                 for permanent in (False, True):

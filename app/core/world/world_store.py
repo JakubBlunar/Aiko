@@ -1557,6 +1557,7 @@ class WorldStore(
         quantity: int | None = None,
         state: dict[str, Any] | None = None,
         expected_updated_at: str | None = None,
+        _restore_surface: bool = False,
     ) -> Item | None:
         with self._lock:
             item = self._items.get(int(item_id))
@@ -1601,6 +1602,15 @@ class WorldStore(
                 return None
             new_state.pop("display", None)
             new_state.pop("under_tree_on_delivery", None)
+            if _restore_surface:
+                from app.core.world.furniture_surfaces import free_slots, on_surface
+
+                usual = new_state.get("usual_surface")
+                if pair := on_surface({"display": usual}):
+                    fixture = self.get_item(pair[0])
+                    slots = free_slots({"id": i.id, "state": i.state} for i in self.list_items())
+                    if fixture and fixture.location_id == new_loc and slots[pair] > 0:
+                        new_state["display"] = usual
         if new_kind == "vessel":
             from app.core.world.home_drinks import new_vessel
 

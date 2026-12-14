@@ -167,6 +167,9 @@ class WorldCarryMixin:
             if getattr(item, "home_location_id", None) is None:
                 self._persist_home(item.id, int(home))
             return item
+        if item.state.get("usual_surface"):
+            with self._home_action_lock:
+                return self.update_item(int(item_id), location_id=int(home), _restore_surface=True)
         return self.update_item(int(item_id), location_id=int(home))
 
     def restore_strays_at(self, location_id: int) -> list[Any]:
