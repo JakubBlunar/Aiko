@@ -296,3 +296,13 @@ ninety minutes total gave the evening group 16/3 bowls per hour.
 Ninety minutes each gave 4/3 and reversed the comparison. A missing
 duration stayed open. All five new and three `cognition_checkpoint_cases L60`
 comparisons used checked replies.
+
+
+## L63 · Check a fallback at noon and on either side
+
+In `decision_boundary_cases L63` a noon confirmation met “by noon”
+and missed “before noon”. Reports a minute earlier or later selected
+opposite locations. Without a time Aiko asked if confirmation came by
+noon and kept both branches. All five plus the two earlier
+`cognition_checkpoint_cases L63` comparisons took the checked path.
+The existing contingency reader handled them without changes.

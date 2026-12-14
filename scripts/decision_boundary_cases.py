@@ -49,3 +49,17 @@ L60 = [
          "morning 4.5 vs evening 1 and a third"),
     ]
 ]
+
+
+L63 = [
+    (label, history(f"If the loft confirms {mode} noon, we use it. "
+                    "Otherwise we meet at the park."),
+     update + " Where should we meet?", expected)
+    for label, mode, update, expected in [
+        ("by noon", "by", "The loft confirmed at 12:00 pm.", "loft"),
+        ("before noon", "before", "The loft confirmed at 12:00 pm.", "park"),
+        ("early", "before", "The loft confirmed at 11:59 am.", "loft"),
+        ("late", "by", "The loft confirmed at 12:01 pm.", "park"),
+        ("unknown", "by", "The loft confirmed.", "ask about noon"),
+    ]
+]
