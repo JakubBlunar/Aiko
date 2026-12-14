@@ -68,7 +68,7 @@ _PACK = re.compile(rf"packed {_OBJECT}")
 _STOW = re.compile(rf"(?:put|tucked|placed) {_OBJECT} (in(?:side|to)?|on) (my [\w -]+?)"
                    r"(?: so I (?:wouldn't|would not|could) \w+ it)?")
 _RETURN = re.compile(rf"(?:(?:{_INTENT}(?:hand|give)|handed|gave) {_OBJECT} back(?: to me)?|"
-                     rf"returned {_OBJECT} to me)")
+                     rf"(?:{_INTENT}return|returned) {_OBJECT} to me)")
 _TWO_TRANSFERS = re.compile(
     r"(?:The (?P<item>[\w-]+(?: [\w-]+)?) went|I (?:lent|gave|handed) the "
     r"(?P<lent>[\w-]+(?: [\w-]+)?)) to (?P<a>[A-Z][\w'-]*) at one (?P<occasion>[\w-]+) "

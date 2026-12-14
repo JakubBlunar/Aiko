@@ -338,3 +338,13 @@ Another requester or a different work can be enjoyed separately. For
 two explicit reasons the short reaction reader used one request each.
 Both replies were safe but generic (“Oh, I see.”). The other four and
 two `cognition_checkpoint_cases L61` controls used checked replies.
+
+
+## L62 · Keep a promised return distinct from an actual handoff
+
+With “promised to return it” the baseline asserted present possession.
+The same timeline check now handles that wording and “promised to give
+it back”. It qualifies the last holder until an actual return, even if
+the earlier packing detail arrives last. All four `social_evidence_cases L62`
+and two `cognition_checkpoint_cases L62` turns used checked replies.
+The unit checks also permuted the reports and changed the returner.

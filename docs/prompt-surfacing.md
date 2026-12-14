@@ -502,8 +502,8 @@ one occasion. It can use up to three consecutive recent user messages
 with time cues, even when the time comes at the end of a sentence. It
 orders the events, carries the last known holder through a proposed
 handoff, and recognizes a return by the person who received the object.
-An earlier packing detail can arrive last. A promise to give something
-back leaves the last known holder in place until a return is reported.
+An earlier packing detail can arrive last. A promise to return something
+or give it back leaves the last known holder in place until a return is reported.
 A return settles who has it without establishing where they put it.
 When multiple objects are named, it compares only events for the one
 asked about. Two matching objects can prompt a reference question.

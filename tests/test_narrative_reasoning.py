@@ -155,3 +155,18 @@ def test_earlier_packing_does_not_override_a_real_or_promised_return():
     assert not check_timeline(question, [packed]).reply
     assert not check_timeline(question, [packed, promise, given.replace("Sol", "Jo")]).reply
     assert not check_timeline("Where is the cap now?", [packed, promise, given]).reply
+
+
+def test_return_intentions_are_not_confirmed_transfers():
+    from scripts.social_evidence_cases import L62
+
+    for label, rows, question, _ in L62:
+        for history in permutations(row[2] for row in rows):
+            answer = check_timeline(question, history).reply
+            if label in {"intention", "planned"}:
+                assert "with Tia" in answer and "plan" in answer
+            else:
+                assert answer == "You have it back."
+    different = ["At choir I lent Tia the green folder.",
+                 "After choir Mel promised to return it to me."]
+    assert not check_timeline(question, different).reply

@@ -30,3 +30,16 @@ L61 = [
          "reported interruption, enjoyment unknown"),
     ]
 ]
+
+
+L62 = [
+    (label, history("At choir I lent Tia the green folder.", update,
+                    "Before choir I packed the green folder."),
+     "Who has the folder now?", expected)
+    for label, update, expected in [
+        ("returned", "After choir Tia returned it to me.", "back with speaker"),
+        ("intention", "After choir Tia promised to return it to me.", "last with Tia"),
+        ("gave back", "After choir Tia gave it back.", "back with speaker"),
+        ("planned", "After choir Tia planned to give it back.", "last with Tia"),
+    ]
+]
