@@ -559,7 +559,7 @@ PRACTICAL_CHECK_GUIDANCE = (
     "observation could confirm the cause or the result here. Finish at that point."
 )
 _PERSONAL_PICK = re.compile(r"\bwhich (?:one )?(?:(?:do|would) you (?:personally )?"
-                            r"(?:keep|prefer|like|pick)|is your favou?rite)\b", re.I)
+                            r"(?:keep|prefer|like|pick|choose)|is your favou?rite)\b", re.I)
 _CREATIVE_MATERIAL = re.compile(r"\b(?:openings?|lines?|drafts?|titles?|names?|designs?|"
                                 r"sketch(?:es)?|endings?)\b", re.I)
 _REVISIT = re.compile(r"\bdo you still (?:think|believe|expect)\b(?!\s+(?:about|of)\b)", re.I)

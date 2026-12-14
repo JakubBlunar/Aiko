@@ -715,6 +715,13 @@ one of her own messages. The private comparison can leave out a standalone
 demand to agree. The saved exchange stays intact. A matching quote alone
 cannot establish that a test applies in a second setting.
 
+When asked for her own choice between two quoted works, Aiko can read
+both without a standalone A/B or ordinal vote. The ordinary fallback
+gets the same comparison. The stored message keeps the vote, and a
+reason, audience or editing request stays visible. The opinion reader
+compares the writing and checks its excerpt against the supplied works,
+allowing enclosing quotation marks. Neither choice is preferred by code.
+
 When direct recall is enabled, a standalone question about why Aiko changed
 her mind on a named subject can retrieve her own explicit change and reason
 from one message. The lookup uses the existing 180-day, 1,500-message owner

@@ -383,13 +383,24 @@ _ONLY_CONDITION = re.compile(r"(?<!not )\bonly (?:the|one)\b[^.!?]{1,65}?\b"
                              r"((?:had|was|were|got|offered|received)\s+[^.!?]{1,80})[.!?]", re.I)
 _OWN_REASON = re.compile(r"(?:^|[.!?]\s+)(I (?:also )?(?:personally )?prefer "
                          r"[^.!?;]{1,60} because I [^.!?;]{1,90})[.!]?$", re.I)
-_QUOTED_WORK = re.compile(r'“([^”\n]+)”|"([^"\n]+)"')
-_ORDINAL_VOTE = re.compile(r"\s*I (?:like|prefer) the (?:first|second)(?: one)?[.!]\s*"
-                           r"(?=Which\b)", re.I)
+_QUOTED_WORK = re.compile(r"""“([^”\n]+)”|"([^"\n]+)"|(?<!\w)'([^\n]+?)'(?!\w)|‘([^\n]+?)’(?!\w)""")
+_STANDALONE_VOTE = re.compile(
+    r"\s*I (?:like|prefer) (?:the (?:first|second)(?: one)?|[AB])[.!]\s*(?=Which\b)", re.I)
 _VOTE_ONLY = re.compile(r"(?:I (?:like|prefer) )?(?:the )?(?:draft |version )?"
                         r"(?:first|second|one|two|1|2)(?: one)?[.!]?", re.I)
 _BARE_PICK = re.compile(r"which (?:one )?(?:do|would) you (?:personally )?"
-                        r"(?:keep|pick|like|prefer)(?:,? and why)?\?", re.I)
+                        r"(?:keep|choose|pick|like|prefer)(?:,? and why)?\?", re.I)
+
+
+def without_standalone_vote(text):
+    """Keep the original alternatives and all reasons, including on chat fallback."""
+    works = list(_QUOTED_WORK.finditer(text))
+    if len(works) == 2:
+        end = works[-1].end()
+        vote = _STANDALONE_VOTE.match(text, end)
+        if vote and _BARE_PICK.fullmatch(text[vote.end():].strip()):
+            return text[:end] + " " + text[vote.end():]
+    return text
 
 
 def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=()):
@@ -643,12 +654,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return grounded_album_reply(guidance, None, ())
     works = list(_QUOTED_WORK.finditer(latest)) if guidance == IMPRESSION_GUIDANCE else []
     if len(works) == 2:
-        # Only hide a standalone ordinal vote in this reading. Reasons, goals and
-        # constraints still matter. The recorded exchange always keeps the original.
-        end = works[-1].end()
-        vote = _ORDINAL_VOTE.match(latest, end)
-        if vote and _BARE_PICK.fullmatch(latest[vote.end():].strip()):
-            latest = latest[:end] + " " + latest[vote.end():]
+        latest = without_standalone_vote(latest)
+        contract = ('Return {"contrast":"one difference in the effect of the two passages",'
+                    '"quote":"exact words from inside the passage you prefer, without its label",'
+                    '"reply":"name your pick by its words and say what you like about it in '
+                    'one sentence"}. Choose freely on the writing. No tags.')
     requested_pick = False
     if guidance == ARGUMENT_GUIDANCE:
         pick_request = re.search(
@@ -1417,7 +1427,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         else:
             sources = sources[-1:]
     elif len(works) == 2:
-        sources = [m[1] or m[2] for m in works]
+        sources = [next(group for group in m.groups() if group) for m in works]
+        # The returned excerpt can itself include a pair of enclosing quotation marks.
+        if isinstance(quote, str) and (wrapped := _QUOTED_WORK.fullmatch(quote.strip())):
+            quote = next(group for group in wrapped.groups() if group)
     if not isinstance(quote, str) or not 3 <= len(quote.strip()) <= 300 or not any(
         isinstance(s, str) and quote.strip() in s for s in sources
     ):

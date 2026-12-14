@@ -1527,6 +1527,9 @@ def test_chat_persists_the_original_vote_and_only_the_final_reply(tmp_path, quot
         expected = answer if quote == "the bell rang" else "Let me read them again."
         assert result.text == expected
         assert [m.content for m in db.get_messages("fiction")] == [question, expected]
+        for call in client.chat_stream.call_args_list:
+            prompt = call.args[0]
+            assert "I like the first." not in prompt[-1]["content"]
     surfaces = [call.kwargs["surface"] for call in client.chat_stream.call_args_list]
     assert surfaces == (["opinion_read"] if quote == "the bell rang"
                         else ["opinion_read", "turn_stream"])
@@ -1682,3 +1685,24 @@ def test_explicit_difference_in_cost_needs_both_options_in_the_original_result()
     assert not comparison_basis(half.replace("five", "zero") + ask, history)
     assert not comparison_basis(half + "Which should I choose?", history)
     assert not comparison_basis("Both kits were free. " + ask, "I love these kits.")
+
+
+def test_letter_votes_leave_the_same_private_choice_and_do_not_supply_evidence():
+    from app.core.conversation.clarification_reply import choice_guidance
+
+    pair = "Two openings. A is 'Nobody's home.' B is 'The porch is dark.' "
+    ask = "Which would you choose and why?"
+    result = {"quote": "Nobody's home", "reply": "I like how abrupt the first is."}
+    _, blind = run_read(pair + ask, result)
+    for vote in ("I prefer A. ", "I like B. "):
+        text = pair + vote + ask
+        assert choice_guidance(text) == IMPRESSION_GUIDANCE
+        assert run_read(text, result) == (result["reply"], blind)
+        assert not run_read(text, dict(result, quote=vote.strip()))[0]
+        for request in ("Which would you choose for a child?", "Which would you choose and edit?"):
+            assert vote in run_read(pair + vote + request, result)[1]
+    for quoted in ("'Nobody's home.'", '"Nobody\'s home."', "“Nobody's home.”"):
+        assert run_read(pair + ask, dict(result, quote=quoted))[0] == result["reply"]
+    assert not run_read(pair + ask, dict(result, quote="'Nobody lives here.'"))[0]
+    reason = "I prefer B because it's darker. "
+    assert reason in run_read(pair + reason + ask, result)[1]

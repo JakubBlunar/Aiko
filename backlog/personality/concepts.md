@@ -2686,6 +2686,16 @@ Aiko as a collector in the umbrella joke. Everyday use remains open.
 
 ## L83. Form a first impression from the thing itself
 
+**14 December, independent first read.** A failed excerpt check had
+restored the speaker's vote in fallback. Earlier readings also favored
+the first line in both clock orders. With a comparison of the two effects
+and consistent vote handling, all 26 turns used one generation each at
+seeds 83 and 97 (`cognition_transfer_cases L83`, `opinion_replay L83`).
+Changing the standalone vote kept the preference stable within each seed.
+Both clock orders favored “The hands fell still.” The interpretation can
+still embellish the wording, including one “overflowing” bowl. This is
+a small fictional comparison. Everyday judgment remains open.
+
 **Implemented pilot; ordinary-use check open.** The user shares two opening lines they wrote. “The ferry left at six.”
 “By six, the gulls had the pier to themselves.” They like the first and ask which
 Aiko would keep. Even if she has never discussed opening lines, she has something
