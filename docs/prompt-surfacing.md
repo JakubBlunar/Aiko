@@ -467,9 +467,10 @@ The speaker can give the two observations in separate sentences or on
 adjacent turns. If one count is for sketches and the other for posters,
 Aiko can give the known sketch count or average and ask for the missing
 one. A fresh pair of observations takes precedence over the earlier report.
-An hourly comparison accepts minutes or hours. A total for a group and an
-explicit duration for each session give different denominators. Aiko can
-give the known rate when only one group's duration was reported.
+An hourly comparison accepts minutes, hours or a duration combining both.
+A total for a group and an explicit duration for each session give
+different denominators. Aiko can give the known rate when only one
+group's duration was reported.
 Several finishes can occur in one session. When both session counts are
 known, the reader checks whether the comparison holds for every possible
 distribution of finishes. Three pages in ten sessions mean at least one

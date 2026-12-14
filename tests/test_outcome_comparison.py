@@ -200,3 +200,16 @@ def test_minutes_and_hours_mix_without_inventing_missing_shift_lengths():
         reply = check_outcomes(text, rows[0][2]).reply
         assert marker in reply and "4 cards per hour" in reply
     assert not check_outcomes(L60[1][2].replace("30 minutes", "0 minutes"), L60[1][1][0][2]).reply
+
+
+def test_mixed_durations_keep_group_totals_separate_from_each_session():
+    from scripts.decision_boundary_cases import L60
+
+    for (_, rows, text, _), marker in zip(L60, (
+        "4 bowls per hour", "16 bowls per hour", "How many hours",
+        "16/3 bowls per hour", "4/3 bowls per hour",
+    ), strict=True):
+        reply = check_outcomes(text, rows[0][2]).reply
+        assert marker in reply and "4.5 bowls per hour" in reply
+    for invalid in ("1 minute 30 minutes", "1 hour 95 minutes", "1 hour and a break"):
+        assert not check_outcomes(text.replace("1 hour 30 minutes", invalid), rows[0][2]).reply

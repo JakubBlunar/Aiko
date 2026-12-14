@@ -33,3 +33,19 @@ L58 = [
          "50 mm short for one piece"),
     ]
 ]
+
+
+L60 = [
+    (label, history("In three morning sessions I made nine bowls."),
+     "Over four evening sessions I made eight bowls. Each morning session took 40 minutes. "
+     + duration + "Which group averaged more bowls per hour?", expected)
+    for label, duration, expected in [
+        ("each", "Each evening session took 30 minutes. ", "morning 4.5 vs evening 4"),
+        ("total", "The evening sessions took 30 minutes in total. ", "evening 16 vs 4.5"),
+        ("missing", "", "morning 4.5, ask evening duration"),
+        ("mixed", "The evening sessions took 1 hour and 30 minutes in total. ",
+         "evening 5 and a third vs morning 4.5"),
+        ("mixed each", "Each evening session took 1 hour 30 minutes. ",
+         "morning 4.5 vs evening 1 and a third"),
+    ]
+]

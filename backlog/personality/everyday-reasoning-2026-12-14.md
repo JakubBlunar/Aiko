@@ -285,3 +285,14 @@ turns now use checked arithmetic. The total can be 50 mm short while
 the original continuous length still fits. Additional material, an
 included allowance and an extension remain distinct. The calculation
 assumes the reported stock is usable as given.
+
+
+## L60 · Compare mixed durations per session and across the whole group
+
+A baseline generation converted an hour and a half correctly but
+generalized the observed rate to personal efficiency. The duration
+reader now calculates in minutes. In `decision_boundary_cases L60`,
+ninety minutes total gave the evening group 16/3 bowls per hour.
+Ninety minutes each gave 4/3 and reversed the comparison. A missing
+duration stayed open. All five new and three `cognition_checkpoint_cases L60`
+comparisons used checked replies.
