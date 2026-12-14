@@ -1870,3 +1870,18 @@ def test_comparison_basis_distinguishes_shared_from_unreported_access():
         assert marker in comparison_basis(text, report)
         assert not comparison_basis(text, "The two plays had more reviews.")
         assert not comparison_basis(text.replace(". Does", ". They both did. Does"), report)
+
+
+def test_possible_benefit_stays_with_its_option():
+    from app.core.conversation.clarification_reply import ARGUMENT_GUIDANCE
+    from scripts.cognition_independence_cases import L84
+
+    _, rows, question, _ = L84[1]
+    history = [dict(role=role, content=line) for _, role, line in rows]
+    data = dict(basis="people can ask questions", quote="Kai could watch later",
+                pick="recording", reply="I'd pick the recording so Kai could watch later.")
+    reply, prompt = run_read(question, data, guidance=ARGUMENT_GUIDANCE, history=history)
+    assert "only the benefit of your pick" in prompt
+    assert reply == data["reply"]
+    assert not run_read(question, {**data, "basis": "free tickets"},
+                        guidance=ARGUMENT_GUIDANCE, history=history)[0]

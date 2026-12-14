@@ -719,9 +719,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 contract = (
                     'Return {"basis":"copy earlier reason verbatim from your last reply",'
                     '"quote":"copy new benefit verbatim from their message",'
-                    '"pick":"one option","reply":"I would choose ... so ... (one sentence)"}. '
-                    'Weigh the opportunity against your earlier reason. Each is possible '
-                    'only with its own option. No assumptions about anyone or future events.'
+                    '"pick":"choose one","reply":"name just that option and one benefit it '
+                    'could give in a short sentence"}. Imagine the other option is unavailable. '
+                    'Keep only the benefit of your pick. Leave actual use and outcomes open.'
                 )
         elif demand:
             latest = f'The alternative claim is "{demand}". What do you think?'
