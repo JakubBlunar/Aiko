@@ -101,7 +101,8 @@ from app.core.conversation.story_stakes import (
     purpose_contract, recall_anticipation, story_purpose,
 )
 from app.core.conversation.taste_development import (
-    REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, paired_passages,
+    REPLAY_CHOICE, TASTE_PICK_GUIDANCE, answer_states, grounded_taste_pick, named_options,
+    paired_passages, personal_pick,
 )
 from app.core.conversation.media_thread import (
     ARTIST_QUESTION, PROGRESS_QUESTION, album_history_sources, grounded_album_reply,
@@ -500,6 +501,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         contract = _VARIATION_CONTRACT
     endpoint = ""
     own_offer = False
+    names = None
     passages = paired_passages(latest) if guidance == TASTE_PICK_GUIDANCE else ()
     if guidance == TASTE_PICK_GUIDANCE and REPLAY_CHOICE.search(latest):
         contract = (
@@ -507,6 +509,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             'you would revisit and why, briefly"}. Stick to the detail you personally valued '
             'in the dated remark. Use only what it actually says about the work. Their '
             'enthusiasm can stand on its own. Leave the other option undescribed.'
+        )
+    elif guidance == TASTE_PICK_GUIDANCE and (names := named_options(latest)):
+        contract = (
+            f'Choose between {json.dumps(names.groups())}. '
+            'Return {"pick":1 or 2,"quality":"what draws you to it"}. Name one quality '
+            'of your pick in 1-3 words, a noun phrase without an article. Use your earlier '
+            'reason if it fits here. Omit the name of the option. No scene or tags.'
         )
     if passages:
         latest = re.sub(r"(^|(?<=[.!?])\s+)in one,\s+", r"\g<1>Option 1: ", latest, flags=re.I)
@@ -1241,6 +1250,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return "" if has_possible_credit(sources) else "You haven't mentioned who made it."
     if passages:
         return grounded_taste_pick(result, passages, after)
+    if names:
+        return personal_pick(result, names)
     quote, reply = result.get("quote"), result.get("reply")
     if guidance == PLAY and (not isinstance(quote, str) or task not in quote):
         return ""

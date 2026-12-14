@@ -380,3 +380,16 @@ Reversing the speakers reversed that attribution. A different feature
 or sequel stayed separate, and no matching suggestion left credit open.
 All five `judgment_boundary_cases L69` and two `cognition_checkpoint_cases L69`
 turns used the dated source check. This only ranks available remarks.
+
+
+## L70 · Keep a fresh taste choice grounded in the chosen option
+
+The correct earlier speaker was selected, but the reply invented dialogue
+in a silent film. Prompt changes still imagined whispers. For two simple
+named options, the reader now lets Aiko pick and name a quality. The
+five `judgment_boundary_cases L70` and three `cognition_checkpoint_cases L70`
+turns kept her scoped reasons for silent films and monochrome prints
+separate from Mira's. She chose quiet for stillness, ink for drying
+quickly and pears for texture. Two checked choices and six single-request
+choices per seed. The wording is constrained and can repeat. The quality
+is an opinion and its meaning still depends on the model.

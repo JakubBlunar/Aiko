@@ -166,3 +166,33 @@ def test_natural_question_keeps_credit_separate_from_a_reaction(tmp_path):
                 assert WIND in answer
                 assert ("mine" if name == "reed mine" else "yours") in answer
             assert (MOON in answer) == (name not in {"reed uncertain", "reed sequel"})
+
+
+def test_only_the_speakers_own_applicable_soundtrack_reason_is_selected(tmp_path):
+    from scripts.judgment_boundary_cases import L70
+
+    db = ChatDatabase(tmp_path / "sound.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for i, (label, rows, ask, _) in enumerate(L70[:3]):
+            owner = f"listener{i}"
+            seed_rows(db, owner, rows)
+            choice = check_taste(ask, "", db, owner, owner + ":current", None)
+            assert ("carries the beat" in choice.guidance) == (label == "specific")
+            assert ("room for voices" in choice.guidance) == (label != "specific")
+            assert bool(choice.reply) == (label == "specific")
+
+
+def test_simple_taste_pick_keeps_the_model_choice_and_rejects_bad_fields():
+    from app.core.conversation.taste_development import named_options, personal_pick
+
+    names = named_options("Which would you choose, plain or bright red?")
+    assert personal_pick({"pick": 2, "quality": "warmth"}, names) == (
+        "I'd choose bright red for the warmth.")
+    assert personal_pick({"pick": 1, "quality": "soft blue"}, named_options(
+        "Which would you choose, blue or pink?")) == "I'd go with the soft blue."
+    for quality in (None, "null", "none", "<tag>", "the people in the room", []):
+        assert personal_pick({"pick": 1, "quality": quality}, names) == "I'd choose plain."
+    for pick in (0, 3, True, "2", None):
+        assert not personal_pick({"pick": pick}, names)
+    assert not named_options("Which one, A or B or C?")
+    assert not named_options("Really? Which one, A or B?")

@@ -141,12 +141,42 @@ def grounded_taste_pick(result, passages, evidence_block):
     return pick
 
 
+_NAMED_OPTIONS = re.compile(r"[:,]\s*([\w '-]{1,55}?) or ([\w '-]{1,55}?)\?\s*$", re.I)
+
+
+def named_options(text):
+    """Two simple alternatives provided at the end of one question."""
+    options = _NAMED_OPTIONS.search(text)
+    if (options and text.count("?") == 1
+            and not re.search(r"\b(?:or|and|not|never|except|without)\b",
+                              " ".join(options.groups()), re.I)
+            and all(name.strip() and len(name.split()) <= 4 for name in options.groups())):
+        return options
+    return None
+
+
+def personal_pick(result, options):
+    """Let her name a quality without adding details to an undescribed work."""
+    pick = result.get("pick")
+    if type(pick) is not int or pick not in (1, 2):
+        return ""
+    choice = options[pick].strip()
+    quality = result.get("quality")
+    if (isinstance(quality, str) and quality not in {"null", "none", "unknown"}
+            and quality.casefold() != choice.casefold()
+            and re.fullmatch(r"[a-z]+(?:[ -][a-z]+){0,2}", quality)):
+        if quality.endswith(" " + choice.casefold()):
+            return f"I'd go with the {quality}."
+        return f"I'd choose {choice} for the {quality}."
+    return f"I'd choose {choice}."
+
+
 def _named_choice(text, latest):
     """Match an explicitly preferred feature for this scope to one of two offered names."""
     if not latest or text.count("?") != 1 or not _CHOICE.search(text):
         return ""
     reason = _SCOPED_REASON.fullmatch(latest["content"])
-    options = re.search(r"[:,]\s*([^?,:;]{1,55}?) or ([^?,:;]{1,55}?)\?\s*$", text, re.I)
+    options = named_options(text)
     if not reason or not options or re.search(r"\b(?:not|never|without|except)\b", text, re.I):
         return ""
     scope = terms(reason[2])

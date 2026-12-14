@@ -17,3 +17,26 @@ L69 = [
          "unknown"),
     ]
 ]
+
+
+L70 = [
+    (label, [(3, "assistant", "I prefer a quiet soundtrack because it leaves room for voices."),
+             (10, role, "I like a lively soundtrack for silent films because it carries "
+                        "the beat.")],
+     f"Which soundtrack would you choose for a new {kind} film, quiet or lively?", target)
+    for label, role, kind, target in [
+        ("specific", "assistant", "silent", "can draw on the beat"),
+        ("different", "assistant", "spoken", "don't generalize the silent preference"),
+        ("speaker", "user", "silent", "beat reason belongs to Mira"),
+    ]
+]
+
+
+L70 += [
+    ("new medium", [(7, "assistant", "I like ink because it dries quickly.")],
+     "Which medium would you choose for a new landscape, ink or pencil?",
+     "free choice, no invented scene"),
+    ("new menu", [(7, "assistant", "I like pears because of their soft texture.")],
+     "Which fruit would you choose for a new dessert, pears or apples?",
+     "can apply her own reason without assuming other ingredients"),
+]

@@ -1026,7 +1026,10 @@ view. When someone asks what changed her reading of a work, the taste path
 looks for a matching original exchange, including who said what. Competing
 exchanges can prompt clarification, and a final preference alone leaves the
 origin open. For a fresh choice, a later preference explicitly tied to a kind
-of work can give way to an earlier general reason outside that scope. When
+of work can give way to an earlier general reason outside that scope.
+For a fresh pick between two short named options the reader can return
+the choice and a quality Aiko likes about it. This keeps the explanation
+focused on her taste when little is known about the new work. When
 two passages are introduced as “in one” and “in the other,” the reader can
 choose between their actual words. A reason attributed to Aiko in that reply
 must come from her own selected remark. See the
