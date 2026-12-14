@@ -1756,3 +1756,31 @@ def test_agreement_demand_and_new_reason_have_different_evidence():
     assert not read(update, quote="without phones", basis="faster delivery")[0]
     changed = "I'd print it so people without phones still get a copy."
     assert read(update, quote="without phones", pick="print", reply=changed)[0] == changed
+
+
+def test_everyday_practical_questions_use_reports_before_the_question():
+    from app.core.conversation.group_options import COUNTED_GUIDE, check_group_options
+    from app.core.conversation.meaning_disagreement import DATE_COMPARISON, check_meanings
+    from app.core.conversation.missing_clue import ATTENDANCE_GUIDE, check_missing_clue
+    from scripts.cognition_transfer_cases import EVERYDAY
+
+    readers = {"L64": (check_meanings, DATE_COMPARISON),
+               "L65": (check_missing_clue, ATTENDANCE_GUIDE),
+               "L66": (check_group_options, COUNTED_GUIDE)}
+    for label, _, text, _ in EVERYDAY:
+        check, guide = readers[label.split()[0]]
+        result = check(text)
+        assert not result.reply and result.guidance == guide
+        report, question = text.rsplit(". ", 1)
+        first = text.split(". ", 1)[0]
+        evidence = dict(first=first, quote=report.split(". ")[-1] + ".", reply="A short answer.")
+        assert run_read(text, evidence, guidance=guide)[0] == evidence["reply"]
+        for wrong in ("unreported", question):
+            assert not run_read(text, dict(evidence, quote=wrong), guidance=guide)[0]
+        if guide == DATE_COMPARISON:
+            for wrong in ("unreported", evidence["quote"]):
+                assert not run_read(text, dict(evidence, first=wrong), guidance=guide)[0]
+
+    assert not check_group_options("We're free. Can I count on all three of us to cook?").guidance
+    assert not check_missing_clue("The sign-in sheet is blank. Was anyone there?").reply
+    assert not check_meanings("For me the event was fun. Can both dates make sense?").guidance

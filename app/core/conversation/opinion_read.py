@@ -21,8 +21,10 @@ from app.core.conversation.personal_milestone import (
     PREPARATION, QUIET_OUTCOME, REVISED_EFFECT, preparation_reply, quiet_outcome_reply,
 )
 from app.core.conversation.group_options import (
-    SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, feeling_line, read_group,
+    COUNTED_GUIDE, SEPARATE_NEWS, UPDATE_GUIDE, PlanUpdate, feeling_line, read_group,
 )
+from app.core.conversation.meaning_disagreement import DATE_COMPARISON
+from app.core.conversation.missing_clue import ATTENDANCE_GUIDE
 from app.core.conversation.association_view import CONTRACTS as ASSOCIATION_CONTRACTS
 from app.core.conversation.association_view import (
     SEPARATE_FEELING, UNKNOWN_FEELING, association_contract, reported_cause,
@@ -157,6 +159,24 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     DATE_COMPARISON: (
+                         'Return {"first":"copy first dated claim verbatim",'
+                         '"quote":"copy second dated claim verbatim","same_event":true or false,'
+                         '"reply":"one sentence comparing both stated dates"}. Compare just the '
+                         'named actions. If something happened earlier it cannot first happen '
+                         'later. Say the dates conflict when they name the same event. Only '
+                         'accept both for different stated actions. No invented stages.'),
+                     ATTENDANCE_GUIDE: (
+                         'Return {"quote":"copy the rule about who signs, including exceptions",'
+                         '"covered":true or false,"reply":"one sentence on attendance"}. '
+                         'If that group skips signing, their presence is unknown. If each arrival '
+                         'is logged, an empty sheet suggests none came. No guesses.'),
+                     COUNTED_GUIDE: (
+                         'Return {"quote":"copy the uncertain report verbatim, or the last '
+                         'report if all are available","pending":"name or null","reply":"who '
+                         'is free and who is still a maybe"}. Talk to the speaker about THEIR '
+                         'group. Treat availability as enough, but might is uncertain. Use '
+                         'only names and you. No tags.'),
                      PLAY: PLAY_CONTRACT,
                      IMPROV: IMPROV_CONTRACT,
                      DUET: DUET_CONTRACT,
@@ -497,6 +517,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                         'different actions. Return {"pick":1 or 2,"basis":"one exact I clause '
                         'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
+    if guidance in (DATE_COMPARISON, COUNTED_GUIDE, ATTENDANCE_GUIDE):
+        statements = re.split(r"(?<=[.!?])\s+|\n+", strip_history_age_prefix(latest))[:-1]
+        sources = [" ".join(statements)]
     if guidance == WEIGHING_GUIDANCE:
         sources = sources[:-1][-3:]
     elif guidance == PLAY:
@@ -1443,6 +1466,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         isinstance(s, str) and quote.strip() in s for s in sources
     ):
         return ""
+    if guidance == DATE_COMPARISON:
+        first = result.get("first")
+        if (not isinstance(first, str) or len(first.strip()) < 3
+                or first.strip() not in sources[0].partition(quote.strip())[0]):
+            return ""
     if guidance == SHARED_CREDIT and handoff_without_credit(quote):
         return "" if has_possible_credit(sources) else "You haven't mentioned who made it."
     return reply.strip()

@@ -12,6 +12,12 @@ _GUIDE = (
     "during that interval. Treat a person's account as a report and check whether it falls "
     "inside the gap or conflicts with the record. Ask how recording worked only if unknown."
 )
+ATTENDANCE_GUIDE = (
+    "Consider attendance for the group asked about. An exempt group could still be present. "
+    "If everyone in that group was recorded, an empty sheet is evidence against their presence. "
+    "Accept the stated coverage. Skip speculation about motives or failures. "
+    "Answer only for the period covered in one short sentence."
+)
 _REPLY_GUIDE = (
     "Assess the missing trace. Say what the missing reply actually tells the speaker. "
     "An agreed default takes effect only when its stated conditions are met. Silence alone "
@@ -46,6 +52,7 @@ _QUESTION = re.compile(
 _ABSENT = re.compile(r"\b(?:blank|empty|no (?:entries|clips|visits|recordings?|signatures)|"
                      r"didn't (?:record|hear|see)|never (?:rang|went off))\b", re.I)
 _INFER = re.compile(r"\b(?:did (?:nobody|anybody|anyone|no|any)|does (?:that|this) mean|"
+                    r"(?:what does|does) (?:that|this|it) tell (?:us|me)\b|"
                     r"can I (?:conclude|assume)|was (?:anyone|nobody))\b", re.I)
 _STAFF = r"(?:The attendant|I) (?:recorded|logged) every visitor (?:on entry|at the door)"
 _BREAK = r"(?:They|I|The attendant) took a [\w-]+(?: minute)? break(?: with the door open)?"
@@ -239,6 +246,10 @@ def check_missing_clue(text, recent_users=()):
             parts[:0] = re.split(r"(?<=[.!?])\s+|\n+", prior.strip().replace("’", "'"))
     if not any(_ABSENT.search(s) for s in parts):
         return PracticalAnswer()
+    if (not borrowed and any(re.search(r"\bsign[- ]in sheet\b", s, re.I) for s in parts)
+            and any(re.search(r"\b(?:sign(?:ed|s)?|log(?:ged|s)?)\b(?![- ]in sheet)",
+                              s, re.I) for s in parts)):
+        return PracticalAnswer(ATTENDANCE_GUIDE)
     if not any(re.search(rf"\b(?:{_LOG}|camera|sensor|bell|log|recorder|register)\b", s, re.I)
                for s in parts):
         return PracticalAnswer()

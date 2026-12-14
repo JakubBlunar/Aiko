@@ -545,6 +545,14 @@ A direct question about where to meet can use a two-location agreement
 phrased in the present tense. The answer follows the place selected by
 the agreement, without claiming anyone has already gone there.
 
+For less structured accounts in one message, the existing opinion
+reader can ask Aiko to cite the relevant words before answering a
+question about two dates, attendance from a sign-in sheet, or the
+availability of a counted group. Only the statements before the question
+can supply the quote. Comparing dates requires both excerpts in order.
+The model chooses the wording and conclusion. If a quote fails the check,
+ordinary generation can still answer the question.
+
 For questions about an apparent disagreement, Aiko can compare each
 speaker's stated milestone with their date or time. A missing definition
 can prompt a focused question. A speaker's guess about what someone else

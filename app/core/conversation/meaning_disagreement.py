@@ -6,14 +6,16 @@ from app.core.conversation.practical_answer import PracticalAnswer
 
 
 _CONFLICT = r"(?:are we contradicting each other|do (?:those|these|our|the) accounts conflict)"
+_BOTH = r"(?:can|could|do) both (?:dates|times|accounts) (?:make sense|fit|be right)"
 _ASK = re.compile(
     rf"\b{_CONFLICT}\b|"
+    rf"\b{_BOTH}\b|"
     r"\b(?:which of us|who(?:'s| is| was) (?:right|wrong)|(?:do|did|are) we "
     r"(?:actually |really )?(?:disagree|disagreeing|mean|talking past)|"
     r"are (?:we |they )?both right|is (?:one|either) of us wrong|"
     r"(?:is that|is this) (?:a |an? actual |a real )?contradiction)\b", re.I,
 )
-_ACCOUNT = re.compile(r"\b(?:I (?:said|called|told|meant|say|count)|"
+_ACCOUNT = re.compile(r"\b(?:for me|I (?:said|called|told|meant|say|count)|"
                       r"(?:we|both of us) (?:called|mean|meant|agree)|by .{1,28} I mean)\b", re.I)
 _OTHER = re.compile(r"\b(?!I\b|i\b|we\b|We\b)(?:[A-Z][\w'-]*|he|she|they) "
                     r"(?:(?:just|also|actually) )?"
@@ -32,8 +34,10 @@ _GUIDE = (
     "cannot pick the winner. When a speaker gave only a label or a date, leave their meaning "
     "open and ask what they meant. A guess about someone else's meaning stays tentative "
     "until their own account settles it. A later explanation can clarify an earlier date. "
-    "Compare the events, not just the wording. Answer the actual question in a sentence or two."
+    "Use only the two events stated. Never invent another stage to reconcile dates. "
+    "Answer in one or two short sentences."
 )
+DATE_COMPARISON = _GUIDE + " Compare the two dates in this message."
 _DAY = r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
 _HOUR = r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _TIME = rf"(?:{_DAY}|{_HOUR})"
@@ -175,6 +179,10 @@ def check_meanings(text, previous=""):
     if not _ASK.search(question):
         return PracticalAnswer()
     report = text[:-len(question)].strip()
+    if (_ACCOUNT.search(report) and _OTHER.search(report)
+            and len(re.findall(rf"\b{_TIME}\b", report)) >= 2
+            and re.fullmatch(_BOTH + r"\?", question, re.I)):
+        return PracticalAnswer(DATE_COMPARISON)
     bare = _BARE_ASK.fullmatch(question)
     history = (previous,) if isinstance(previous, str) else previous
     fallback = PracticalAnswer()

@@ -1865,6 +1865,13 @@ adds regression coverage.
 
 ## L64. Notice when two people mean different things by the same word
 
+**14 December, freer phrasing.** In `cognition_transfer_cases EVERYDAY`
+at seeds 83 and 97, both original replies invented extra milestones to
+fit two dates for putting a zine online. After asking for both accounts
+in order, both generated replies recognized the conflict and both
+online-versus-print controls stayed compatible. The explanation of the
+conflict was awkward at both seeds.
+
 **14 December, accounts in different word orders.** In
 `cognition_transfer_cases L64`, all 16 checked replies at seeds 83 and 97
 kept an export separate from a sale, sending separate from approval and
@@ -1961,6 +1968,13 @@ for attribution and correction to the existing reader.
 
 ## L65. Judge what a missing clue can tell you
 
+**14 December, freer phrasing.** In `cognition_transfer_cases EVERYDAY`
+at seeds 83 and 97, the sign-in sheet originally drew guesses about
+tutors' motives or missed entries. With a quoted rule, the exempt group
+stayed unrecorded and full coverage suggested no arrivals. One answer
+added “today” and another introduced an unnecessary condition about
+students. The quote check does not verify every part of the wording.
+
 **14 December, coverage by group.** In `cognition_transfer_cases L65`,
 16 checked replies across seeds 83 and 97 distinguished voluntary
 signatures, visitors, exempt staff or guides and automatic recording of
@@ -2036,6 +2050,13 @@ open; complete entries support an inference only for the covered period.
 Neither an unattended interval nor an outage establishes who visited then.
 
 ## L66. Find an option that works for the whole group
+
+**14 December, freer phrasing.** In `cognition_transfer_cases EVERYDAY`,
+Kit's “might” remained tentative at both seeds, but “Len's around” was
+read inconsistently. In `EXPLICIT` both runs distinguished Mia's maybe
+from a definite yes when the other people were explicitly available.
+These were generated replies at seeds 83 and 97. Keep indirect
+availability open for follow-up.
 
 **14 December, first report for a counted group.** The Sunday and
 Thursday cases now distinguish “might manage” from confirmation. A new

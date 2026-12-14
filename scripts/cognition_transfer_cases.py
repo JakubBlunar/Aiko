@@ -261,3 +261,38 @@ L66 = contrasts("L66") + [
          "Monday no longer possible"),
     ]
 ]
+
+
+EVERYDAY = [
+    ("L64 " + label, [], "For me the zine was out on Monday, when we put it online. "
+     "Bea says Wednesday because that's when " + detail + ". Can both dates make sense?", target)
+    for label, detail, target in [
+        ("other", "the print copies arrived", "online versus print, compatible"),
+        ("same", "we first put it online", "same publication, dates conflict"),
+    ]
+] + [
+    ("L65 " + label, [], "The sign-in sheet at the kiln room is blank. " + rule +
+     " Does that tell us anything about the tutors?", target)
+    for label, rule, target in [
+        ("exempt", "Students sign it, tutors skip it.", "tutors open"),
+        ("covered", "Every tutor was signed in on arrival, no exceptions.",
+         "evidence against tutor visits"),
+    ]
+] + [
+    ("L66 " + label, [], "I have Saturday free. Len's around Saturday too. "
+     "Kit " + detail + ". Can I count on all three of us for Saturday?", target)
+    for label, detail, target in [
+        ("tentative", "reckons Saturday might work", "conditional on Kit"),
+        ("confirmed", "gave me a definite yes for Saturday", "yes without assuming a booking"),
+    ]
+]
+
+
+EXPLICIT = [
+    ("clear " + label, [], "I'm free on Tuesday. Lin confirmed Tuesday. " + report +
+     " Can we count on the three of us for Tuesday?", expected)
+    for label, report, expected in [
+        ("open", "Mia might be available.", "Mia still uncertain"),
+        ("confirmed", "Mia said yes to Tuesday.", "three confirmed"),
+    ]
+]

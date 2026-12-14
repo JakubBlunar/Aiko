@@ -15,6 +15,12 @@ _GUIDE = (
     "choice. A change to that condition can change the plan without settling anyone's "
     "availability. Report other confirmed choices independently."
 )
+COUNTED_GUIDE = (
+    "Check the reported availability of each participant for the day in question. "
+    "Only count the people mentioned, including the speaker where applicable. A tentative "
+    "answer leaves the whole group unconfirmed. Name who still needs to confirm, if anyone. "
+    "Answer briefly without including yourself or claiming any arrangements were made."
+)
 UPDATE_GUIDE = (
     "A condition behind someone's offer has changed. You can react to that news alone, "
     "hope the plan works out, let it rest, or ask about the person if a question would help. "
@@ -448,8 +454,16 @@ def read_group(text, recent_users=()) -> PracticalAnswer | PlanUpdate:
     clauses = _clauses(text.replace("’", "'"))
     if not clauses:
         return PracticalAnswer()
-    request = (None, None) if update_only else _question(clauses.pop())
+    question = "" if update_only else clauses.pop()
+    request = (None, None) if update_only else _question(question)
     if request is None:
+        # Informal accounts can establish the question without supplying
+        # complete option lists. Keep the whole account for the ordinary reply.
+        if (re.fullmatch(r"(?:can|could) (?:I|we) count on " + _COUNT.pattern
+                         + r" (?:for|on) (?:" + "|".join(_WEEK) + r")\?", question, re.I)
+                and re.search(r"\b(?:might|maybe|sure|free|available|confirmed|yes)\b",
+                              " ".join(clauses), re.I)):
+            return PracticalAnswer(COUNTED_GUIDE)
         return PracticalAnswer()
     films, scope = request
     # Several people can be introduced in one turn and the rest in another.
