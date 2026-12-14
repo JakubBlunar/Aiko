@@ -275,29 +275,48 @@ def _meets_condition(target, report):
     if not offered:
         return False
     detail, actual = target[condition.start():], report[offered.start():]
+    actual = re.split(r",|\bwith\b", actual, maxsplit=1, flags=re.I)[0]
     required = _features(detail)
     return required <= _features(actual) if required else terms(detail) <= terms(actual)
 
 
-def check_milestone(text, db, owner, key, current_id):
-    # Keep archive reads off unrelated turns. A request for a practical action has priority.
-    if "?" in text or re.search(r"\b(?:if|suppose|imagined?|would have|almost|pretend|"
+def _uncertain(text):
+    return ("?" in text or re.search(r"\b(?:if|suppose|imagined?|would have|almost|pretend|"
                                  r"couldn['’]t|could not|failed|no answer|didn['’]t get through)\b",
-                                 text, re.I):
-        return PracticalAnswer()
-    for goal_verb, report in _PAIRS:
-        action = report.search(text)
-        if not action:
-            continue
+                                 text, re.I))
+
+
+def _attempts(text, report):
+    """Keep the task and condition together for both new and archived reports."""
+    for action in report.finditer(text):
         clause = re.split(r"[!?;]|\.(?!\d)", text[action.end():], maxsplit=2)
         event = clause[0]
         if re.search(r"\b(?:part of|some of|half of|except|only|but|until|instead of|"
-                     r"one (?:section|part|page) of)\b", event, re.I):
+                     r"not|never|and|one (?:section|part|page) of)\b", event, re.I):
             continue
         qualifier = event
-        if len(clause) > 1 and re.match(r"\s*(?:no time|no need|without|from memory|"
-                                        r"on my own|unscripted)\b", clause[1], re.I):
+        if len(clause) > 1 and _UNAIDED.match(clause[1].lstrip()):
             qualifier += " " + clause[1]
+        yield event, qualifier
+
+
+def _retired(text, report, required, portion, target):
+    if not required <= _subject(text) or _uncertain(text):
+        return False
+    if any(_DROP.search(line) and required <= _subject(line)
+           for line in re.split(r"[!?;]|\.(?!\d)", text)):
+        return True
+    return any(required <= _subject(event) and (portion or not _PORTION.search(event))
+               and _meets_condition(target, qualifier)
+               for event, qualifier in _attempts(text, report))
+
+
+def check_milestone(text, db, owner, key, current_id):
+    # Keep archive reads off unrelated turns. A request for a practical action has priority.
+    if _uncertain(text):
+        return PracticalAnswer()
+    for goal_verb, report in _PAIRS:
+        event, qualifier = next(_attempts(text, report), ("", ""))
         topics = _subject(event)
         if not topics:
             continue
@@ -317,9 +336,7 @@ def check_milestone(text, db, owner, key, current_id):
                 required = _subject(task)
                 portion = _PORTION.search(task)
                 if required and required <= topics and (portion or not _PORTION.search(event)):
-                    if any(required <= _subject(p) and (_DROP.search(p) or (
-                            report.search(p) and (portion or not _PORTION.search(p))
-                            and _meets_condition(target, p))) for p in later):
+                    if any(_retired(p, report, required, portion, target) for p in later):
                         return PracticalAnswer()
                     if not _meets_condition(target, qualifier):
                         return PracticalAnswer()

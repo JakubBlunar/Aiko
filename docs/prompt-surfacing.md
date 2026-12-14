@@ -711,6 +711,12 @@ For a direct format question about one source reading, the existing practical
 answer path can compute its 12-hour equivalent. If the source omits the event's time
 or leaves a necessary AM/PM distinction open, she can say which detail is missing.
 
+A personal goal can still matter after a partial attempt. The milestone check
+compares each reported action with the speaker's own goal, including how they
+wanted to do it. An earlier success can retire that connection. A condition
+attached to a different person's effort or another task in a separate sentence
+cannot complete it. Aiko can still acknowledge the occasion on its own.
+
 When someone downplays their part in a quiet outcome, the milestone path can
 bring a dated remark about their own earlier preparation into current-reply
 guidance. The current or immediately preceding update needs enough context to

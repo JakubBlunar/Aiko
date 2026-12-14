@@ -144,3 +144,20 @@ retained the original refusal and didn't suggest involving a partial group.
 Keep ordinary use open. The brief replies can repeat. The comparison is
 bounded to clear shared activities and cannot resolve every combination of
 goals, extra conditions, multiple refusals or ambiguous pronouns.
+
+
+## L76 · Attempts before a milestone
+
+The following three follow-ups use the same local model and disposable
+stores with seeds 113 and 193 at temperature zero. Repeated seeds check
+consistency and do not give independent samples.
+
+Run `--dated-cases milestone_progress_cases L76` and
+`--dated-cases cognition_transfer_cases L76`. The baseline missed the
+goal after a partial attempt or a condition belonging to a different
+performance. After scoping prior reports like current ones, all five
+new positives offered the earlier wish and all three repeats kept to the
+occasion. Eleven earlier controls retained the actor and scope. All 19
+per seed used one request each. The model chose to mention the wish
+every time it was available here. The replies repeat and complex clauses
+still depend on ordinary chat. Keep ordinary use open.

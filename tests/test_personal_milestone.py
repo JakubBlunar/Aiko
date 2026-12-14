@@ -166,3 +166,27 @@ def test_partial_report_keeps_the_scope_and_leaves_the_full_goal_open(tmp_path):
         seed_rows(db, "other", [(3, "user", "I want to read the first chapter of Stone.")])
         assert check_milestone("I read the first chapter of Stone.", db, "other",
                                "other:now", None).guidance
+
+
+def test_only_a_completed_matching_attempt_can_retire_a_goal(tmp_path):
+    from scripts.milestone_progress_cases import FULL, L76, PIECE
+
+    db = ChatDatabase(tmp_path / "attempts.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, text, target in L76:
+            seed_rows(db, label, rows)
+            answer = check_milestone(text, db, label, label + ":now", None)
+            assert bool(answer.guidance) == (target == "goal available"), label
+
+        seed_rows(db, "sam", [PIECE])
+
+        def check(text):
+            return check_milestone(text, db, "sam", "sam:now", None).guidance
+
+        for attempt in ("I played North Wind, not from memory.",
+                        "I played North Wind without help, with the score open.",
+                        "I played North Wind and my cousin played South Wind from memory."):
+            assert not check(attempt)
+        assert check(FULL)
+        seed_rows(db, "sam", [(8, "user", "I played South Wind with notes. " + FULL)])
+        assert not check(FULL)
