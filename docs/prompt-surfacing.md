@@ -477,6 +477,12 @@ three preceding user turns and the question. Correcting whom the speaker
 told leaves an independent acknowledgement intact. It qualifies predictions
 about where someone will go. Unclear relays, unconfirmed messages and other
 perspective questions remain with the existing viewpoint reader.
+
+When one person offers or promises to pass the change on, the last
+confirmed instruction still anchors the other person's expectation.
+A reply confirming the new day or place can establish receipt. The
+question must match the event, and confirmation by someone else leaves
+the named person's knowledge open.
 See the [timeline check](../app/core/conversation/narrative_reasoning.py).
 
 When a user reports a story's outcome, Aiko can relate it to an explicit

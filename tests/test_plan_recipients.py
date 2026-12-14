@@ -72,3 +72,25 @@ def test_place_and_viewpoint_do_not_transfer_between_questions():
     assert not check_recipients("Where would May go?", [VENUE]).reply
     assert not check_recipients("Which day is Bo expecting?", [VENUE]).reply
     assert not check_recipients("Where would Bo go?", [VENUE.replace("park", "park or lake")]).reply
+
+
+def test_plan_changes_require_receipt_by_the_person_being_asked_about():
+    from scripts.cognition_transfer_cases import L59
+
+    for name, rows, ask, target in L59:
+        result = check_recipients(ask, [message for _, _, message in reversed(rows)])
+        expected = target.split(",")[0].split()[0]
+        assert expected in result.reply, (name, result.reply)
+        assert "didn't" not in result.reply
+
+
+@pytest.mark.parametrize("report", [
+    "Nia thanked Sol for the update to Tuesday.", "Nia texted Eve back confirming Friday.",
+    "Nia might have confirmed Friday.", "Sol promised to tell Eve.",
+])
+def test_unmatched_relay_is_not_used_for_another_day_event_or_recipient(report):
+    from scripts.cognition_transfer_cases import CHANGE
+
+    ask = "Which day would Nia expect the workshop?"
+    assert not check_recipients(ask, [report, CHANGE]).reply
+    assert not check_recipients(ask.replace("workshop", "concert"), [CHANGE]).reply

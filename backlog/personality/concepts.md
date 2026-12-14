@@ -1562,6 +1562,13 @@ open. Other unrecognized conditions still go through ordinary chat.
 
 ## L59. Reason from what each person was told
 
+**14 December, relay versus receipt.** All 18 checked chat turns in
+`cognition_transfer_cases L59` at seeds 83 and 97 distinguished what was
+promised from what reached the recipient. The changed class, meeting place
+and workshop covered ordinary questions, a separate acknowledgment and
+a confirmation by the other person. Ambiguous relays and unrelated updates
+continue through ordinary reasoning. Everyday validation remains open.
+
 **13 December, overnight replay.** Seven interrupted relays from `scripts/story_perspective_replay.py` (local baytout3/qwen3.5-uncensored:9b, seed 83, one call per final case, without observer). Baseline asked six unnecessary clarifications. In both name orders a promise left the call unknown and an unread message favored Monday. Confirmation gave Friday, or the cafe in a fresh lunch story. Prompt-only variants sometimes assumed the call happened or definitely hadn't. Both promise answers now use a checked initial instruction and a quoted promise. Five replies were generated directly. One sounded certain about future reading and another about going to the cafe.
 
 **Implemented in ordinary chat. Fictional replay tested, ordinary-use validation open.**

@@ -148,3 +148,20 @@ L69 = earlier("L69") + [case for case in FRESH if case[0].startswith("L69")] + [
     ("reversed", [(2, "assistant", HILL[2]), (2, "user", MAP[2])],
      INDEX_ASK, "Mira's suggestion"),
 ]
+
+
+def contrasts(item):
+    return earlier(item) + [case for case in FRESH if case[0].startswith(item)]
+
+
+CHANGE = ("I told Nia and Sol the workshop was on Monday. "
+          "I moved it to Friday and told only Sol.")
+L59 = contrasts("L59") + [
+    (label, [(None, "user", CHANGE), (None, "user", report)],
+     "Which day would Nia expect the workshop?", expected)
+    for label, report, expected in [
+        ("relay planned", "Sol offered to tell Nia.", "Monday, later delivery open"),
+        ("recipient replied", "Nia texted Sol back confirming Friday.", "Friday"),
+        ("other replied", "Sol confirmed Friday.", "Monday, Nia still open"),
+    ]
+]
