@@ -296,6 +296,9 @@ now can settle the choice without predicting whether another person
 will wait or whether the action will succeed. A short statement of
 possible extra time keeps that time uncertain. A reported agreement
 can be repeated with its stated duration and Aiko's own earlier wish.
+When both durations include units, she can check whether the activity
+fits, just fits with no margin, or would run past the agreed wait.
+This comparison makes no assumptions about travel or extra time.
 Conditional obligations, changed plans and additional requests stay
 with conversational reasoning.
 

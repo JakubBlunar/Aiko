@@ -138,7 +138,10 @@ def _waiting_time(text, wishes):
     if activity and activity[2] and offer[3]:
         spare = _seconds(offer[3], offer[4]) - _seconds(activity[1], activity[2])
         if spare < 0:
-            return answer + " The whole thing won't fit in that time."
+            for unit, scale in (("hour", 3600), ("minute", 60), ("second", 1)):
+                if spare % scale == 0:
+                    gap = -spare // scale
+                    return answer + f" We'd be {gap} {unit}{'s' if gap != 1 else ''} short."
         if spare == 0:
             return answer + " That's just enough for the activity itself, with no time to spare."
         return answer + " The activity itself fits in that time."
