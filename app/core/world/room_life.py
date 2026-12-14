@@ -151,10 +151,18 @@ def menu(families, intention, rng):
     def match(row):
         return len(terms.intersection(re.findall(r"[a-z]{4,}", row["summary"].lower())))
 
+    seats = families.get("sit_down", []) + families.get("read_in_seat", [])
     for verb in sorted(VERBS):
         rows = families.pop(verb, [])
         if rows:
             rng.shuffle(rows)
             options.append(max(rows, key=match))
     rng.shuffle(options)
-    return sorted(options, key=match, reverse=True)[:3]
+    options.sort(key=match, reverse=True)
+    if options and options[0]["action"] in {"sit_down", "read_in_seat"}:
+        first = options[0]
+        other = [row for row in seats if row["action"] == first["action"] and row != first
+                 and (first["action"] == "sit_down" or row["item_id"] == first["item_id"])]
+        if other:
+            options.insert(1, rng.choice(other))
+    return options[:3]

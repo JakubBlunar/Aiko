@@ -189,7 +189,7 @@ class HomeActionsMixin(SharedTableMixin):
         placement_options: tuple[int, ...] = (),
         collection_name: str | None = None,
         for_user: bool = False, from_chat_tool: bool = False, sip_source: str = "",
-        user_surface: bool = False,
+        user_surface: bool = False, placement_purpose: str | None = None,
     ) -> dict[str, Any]:
         if user_surface and (autonomous or relocate or from_chat_tool or for_user):
             raise ValueError("A manual placement cannot act as Aiko")
@@ -384,7 +384,7 @@ class HomeActionsMixin(SharedTableMixin):
                     if discovery:
                         details["discovery"] = discovery
                 object_history.record(
-                    action, changes, locations, at,
+                    action, changes, locations, at, purpose=placement_purpose,
                     actor=("user" if user_surface else
                            "aiko" if autonomous or from_chat_tool else "unknown"),
                 )

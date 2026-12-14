@@ -216,3 +216,44 @@ def weather_context(provider, at):
     except Exception:
         return ""
     return ""
+
+
+def focus(items, locations, intention, at, rng):
+    """Offer one place as observed, without inventing a preference from a room default."""
+    import re
+    from app.core.world import home_atmosphere, object_history
+
+    terms = set(re.findall(r"[a-z]{4,}", intention.lower()))
+    areas = {i.location_id: i.state["home_area"] for i in items if i.state.get("home_area")}
+    allowed = {loc.id for loc in locations}
+    choices = []
+    for loc, area in areas.items():
+        if loc not in allowed:
+            continue
+        local = [i for i in items if i.location_id == loc]
+        labels = [area["label"]]
+        settings, recent, work = [], [], []
+        for item in local:
+            labels.append(item.name)
+            if value := home_atmosphere.setting(item.slug, item.state):
+                settings.append(f"{item.name}: {value}")
+            for paper in item.state.get("studio_papers", []):
+                if paper["place"] in {"board", "pinboard"}:
+                    labels.append(paper["title"])
+                    work.append(f"{paper['title']} (revision {paper['revision']}, "
+                                f"{paper['place']})")
+            if past := object_history.context(item, at):
+                recent.append(f"{item.name}: {past[-1]}")
+        match = len(terms.intersection(re.findall(r"[a-z]{4,}", " ".join(labels).lower())))
+        facts = [context(local, loc)[:220], *settings[:3]]
+        if work:
+            facts.append("Working copy: " + rng.choice(work))
+        if recent:
+            facts.append("Your earlier action: " + rng.choice(recent))
+        choices.append((match, " ".join(facts)))
+    if not choices:
+        return ""
+    rng.shuffle(choices)
+    return ("Optional surroundings: " + max(choices, key=lambda pair: pair[0])[1]
+            + " Consider what suits you, or let a detail give you another idea. "
+            "An earlier purpose need not still apply.")

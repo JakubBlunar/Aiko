@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 from app.core.world.home_collections import NAME_SCHEMA
+from app.core.world.object_history import PURPOSES
 from app.llm.tools.base import ToolError, ToolSchema
 
 
@@ -133,6 +134,7 @@ class PerformHomeActionTool:
                 "Boxes, cards, bookmarks and decorations use these same tokens. "
                 "Only name_collection needs a collection_name of your own. "
                 "Choose walk_to_action to go to its spot as part of the action. "
+                "For a placement you can optionally record your own placement_purpose. "
                 "For a drink you're making for the other person, set for_user=true on "
                 "prepare_drink. offer_drink or offer_gift leaves an existing item for "
                 "them to take. Only they can take it. Effects and receipt are saved together. "
@@ -145,6 +147,7 @@ class PerformHomeActionTool:
                 "walk_to_action": {"type": "boolean"},
                 "for_user": {"type": "boolean"},
                 "collection_name": NAME_SCHEMA,
+                "placement_purpose": {"type": "string", "enum": list(PURPOSES)},
                 "drawing": {"type": "object", "properties": {
                     "title": {"type": "string", "minLength": 2, "maxLength": 80},
                     "note": {"type": "string", "maxLength": 240},
@@ -174,6 +177,8 @@ class PerformHomeActionTool:
                 **({"collection_name": arguments["collection_name"]}
                    if "collection_name" in arguments else {}),
                 from_chat_tool=True,
+                **({"placement_purpose": arguments["placement_purpose"]}
+                   if "placement_purpose" in arguments else {}),
             )
         except ValueError as exc:
             raise ToolError(str(exc)) from exc

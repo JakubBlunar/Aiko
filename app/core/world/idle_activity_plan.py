@@ -81,6 +81,7 @@ class ActivityPlan:
     next_interest: str | dict = ""
     sip_source: str = ""
     placement_options: tuple[int, ...] = ()
+    placement_purpose: str | None = None
     collection_name: str | None = None
 
 

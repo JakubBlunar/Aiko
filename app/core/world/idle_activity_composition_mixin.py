@@ -287,6 +287,16 @@ class ActivityCompositionMixin:
         visits = rooms.menu(families, intention, self._rng)
         living = room_life.menu(families, intention, self._rng)
         selected = visits + living + kitchen_options + personal + placements + boxes
+        if visits or living:
+            # Keep space for unrelated choices, even with multiple open cupboards.
+            if len(selected) > _MENU_LIMIT - 6:
+                extras = personal + placements + boxes
+                self._rng.shuffle(extras)
+                extras.sort(key=lambda r: r["item"].casefold() not in intention.casefold())
+                selected = (visits + living + kitchen_options + extras)[:_MENU_LIMIT - 6]
+            focus = rooms.focus(items, locations, intention, now, self._rng)
+            if focus:
+                item_names += "\n" + focus
         keepsakes = families.get("keep_item", [])
         named = [row for row in keepsakes if row["item"].casefold() in intention.casefold()]
         if named:
@@ -359,6 +369,10 @@ class ActivityCompositionMixin:
         ) if model_menu else ""
         naming = {entry["choice"]: {entry["box"]: entry["members"]} for entry in model_menu
                   if entry["action"] == "name_collection"}
+        if any(row["action"] in object_history.ARRANGING for row in menu.values()):
+            home_context += ("If arranging something for a purpose you choose, optional "
+                             "placement_purpose can be one of "
+                             + ", ".join(object_history.PURPOSES) + ". Omit if unsure. ")
         if any(entry.get("revisits_recent_move") for entry in model_menu):
             home_context += (
                 "Flagged choices would undo a recent move or pack up something just set out. "
@@ -726,6 +740,10 @@ class ActivityCompositionMixin:
                 posture="sitting" if action["action"] in SEATED_ACTIONS else "standing",
                 summary=summary, aiko_location_id=action["location_id"],
                 home_action_token=action["token"], precomposed=True, placement_options=options,
+                placement_purpose=(blob.get("placement_purpose")
+                                   if action["action"] in object_history.ARRANGING and
+                                   blob.get("placement_purpose") in object_history.PURPOSES
+                                   else None),
                 collection_name=name,
                 home_action_drawing=drawing, sip_source=sip_source if drawing else "",
                 next_interest=next_interest,

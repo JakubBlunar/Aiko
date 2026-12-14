@@ -4,6 +4,8 @@ from datetime import timedelta
 from app.core.infra import timephrase
 
 LIMIT = 8
+PURPOSES = ("comfort", "easy reach", "display", "clear space", "keep together", "experiment")
+ARRANGING = {"place_for_now", "choose_home", "move_furniture"}
 TRACKED = {
     "place_for_now", "choose_home", "tidy_desk", "bring_to_box",
     "move_furniture", "sit_down", "read_in_seat",
@@ -15,7 +17,7 @@ TRACKED = {
 }
 
 
-def record(action, changes, locations, now, *, actor):
+def record(action, changes, locations, now, *, actor, purpose=None):
     """Only the physical target earns a milestone. A ledger is not a second favorite."""
     if action.action not in TRACKED:
         return
@@ -28,6 +30,8 @@ def record(action, changes, locations, now, *, actor):
         spot = action.parameters.get("destination") or names.get(item["location_id"])
         if spot and action.action != "store_item":
             event["spot"] = spot
+        if actor == "aiko" and action.action in ARRANGING and purpose in PURPOSES:
+            event["purpose"] = purpose
         if action.action == "set_atmosphere":
             event["setting"] = action.parameters["after"]
         if action.action == "frame_print":
@@ -57,13 +61,16 @@ def context(item, now):
                 "display_memento": "displayed it", "enjoy_corner": "spent time with it",
                 "place_for_now": "tried it", "choose_home": "chose its home",
                 "sip_drink": "drank from it"}.get(row["action"], row["action"].replace("_", " "))
-        lines.append(verb + where + " (" + age + ")")
+        purpose = row.get("purpose")
+        aim = " for " + purpose if purpose in PURPOSES else ""
+        lines.append(verb + where + aim + " (" + age + ")")
     return lines[-3:]
 
 
 USE = {
     "rest_with_item": "rested with it", "read_passage": "read from it",
     "sip_drink": "drank from it", "stretch_on_mat": "stretched on it",
+    "read_in_seat": "read from it", "sit_down": "sat in it",
     "new_sketch": "drew in it", "revise_sketch": "edited a sketch in it",
     "enjoy_corner": "spent time with it", "frame_print": "displayed a print in it",
 }
@@ -79,12 +86,14 @@ def comparison(item, now):
         at = timephrase.parse_iso(row["at"])
         if at > now:
             continue
-        if row["action"] in {"choose_home", "place_for_now"}:
+        if row["action"] in ARRANGING:
             decision = ""
             uses = []
             if row.get("actor") == "aiko" and row.get("spot"):
                 decision = ("tried it at " if row["action"] == "place_for_now" else
                             "chose a home at ") + row["spot"]
+                if row.get("purpose") in PURPOSES:
+                    decision += " for " + row["purpose"]
                 start = at
         elif (decision and at > start and row.get("actor") == "aiko"
               and now - at <= timedelta(days=14)

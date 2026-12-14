@@ -259,3 +259,24 @@ def test_hall_separates_outgoing_from_sealed_deliveries(flat):
         flat.perform_home_action(action["token"], autonomous=True)
     assert "Hidden finch" not in flat.render_block()
     assert "Blue raft" not in str(flat.available_home_actions())
+
+
+def test_only_first_person_placement_can_record_an_explicit_purpose(flat):
+    import random
+    from app.core.infra import timephrase
+    from app.core.world import rooms
+
+    flat.ensure_furnished_home()
+    pillow = flat.find_item("cat_pillow")
+    row = choices(flat, "place_for_now", pillow, spot="window_cushions")[0]
+    flat.perform_home_action(row["token"], autonomous=True, placement_purpose="comfort")
+    context = rooms.focus(flat.list_items(), flat.list_locations(), "window cushions",
+                          timephrase.utcnow(), random.Random(1))
+    assert "comfort" in context and "cat pillow" in context
+    row = choices(flat, "place_for_now", pillow, spot="pillow_side")[0]
+    flat.perform_home_action(row["token"], user_surface=True, placement_purpose="display")
+    event = flat.get_item(pillow.id).state["object_history"][-1]
+    assert event["actor"] == "user" and "purpose" not in event
+    row = choices(flat, "choose_home", pillow, spot="pillow_side")[0]
+    flat.perform_home_action(row["token"], autonomous=True)
+    assert "purpose" not in flat.get_item(pillow.id).state["object_history"][-1]

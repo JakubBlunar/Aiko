@@ -75,7 +75,13 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write, can
     offer(sketches, drawing=_DRAWING)
     names = [key for key, row in menu.items() if row.get("action") == "name_collection"]
     offer(names, collection_name=home_collections.NAME_SCHEMA)
-    offer([key for key in menu if key not in sketches and key not in names])
+    from app.core.world.object_history import ARRANGING, PURPOSES
+
+    placements = [key for key, row in menu.items() if row.get("action") in ARRANGING]
+    if placements:
+        offer(placements)
+        branches[-1]["properties"]["placement_purpose"] = {"enum": [*PURPOSES, None]}
+    offer([key for key in menu if key not in sketches + names + placements])
     if shop and preference_refs:
         # Revisit the chosen source before assessing fit. Any product choice
         # remains the model's, and even a good fit can be left on the shelf.
