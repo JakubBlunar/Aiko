@@ -190,3 +190,13 @@ def test_checked_comparison_streamed_and_saved(tmp_path, prior, question, expect
     assert expected in result.text
     assert "".join(tokens) == db.get_message_row(result.assistant_message_id).content == result.text
     model.chat_stream.assert_not_called()
+
+
+def test_minutes_and_hours_mix_without_inventing_missing_shift_lengths():
+    from scripts.cognition_checkpoint_cases import L60
+
+    for (_, rows, text, _), marker in zip(L60, ("tied", "higher for the short", "How many hours"),
+                                          strict=True):
+        reply = check_outcomes(text, rows[0][2]).reply
+        assert marker in reply and "4 cards per hour" in reply
+    assert not check_outcomes(L60[1][2].replace("30 minutes", "0 minutes"), L60[1][1][0][2]).reply

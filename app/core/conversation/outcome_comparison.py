@@ -312,19 +312,21 @@ def _hourly_comparison(pair, conditions):
     if len(data) != 2 or any(n is not None and not _count(n) for _, n in data.values()):
         return ""
     rates = {}
+    duration = rf"({_COUNT}) (hours?|minutes?)"
     for line in conditions:
-        total = re.fullmatch(rf"the (\w+) {pair['unit']} took ({_COUNT}) hours? in total", line)
-        each = re.fullmatch(rf"each (\w+) {_singular(pair['unit'])} took ({_COUNT}) hours?", line)
+        total = re.fullmatch(rf"the (\w+) {pair['unit']} took {duration} in total", line)
+        each = re.fullmatch(rf"each (\w+) {_singular(pair['unit'])} took {duration}", line)
         fact = total or each
         if not fact or fact[1] not in data or fact[1] in rates:
             return ""
         outputs, count = data[fact[1]]
         if each and count is None:
             return ""
-        hours = _count(fact[2]) * (_count(count) if each else 1)
-        if not hours:
+        elapsed = _count(fact[2]) * (_count(count) if each else 1)
+        if not elapsed:
             return ""
-        rates[fact[1]] = Fraction(_count(outputs), hours)
+        per_hour = 60 if fact[3].startswith("minute") else 1
+        rates[fact[1]] = Fraction(_count(outputs) * per_hour, elapsed)
     if not rates:
         return f"How many hours did you spend on each group of {pair['unit']}?"
     details = []
