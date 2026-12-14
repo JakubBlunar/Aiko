@@ -697,6 +697,13 @@ everyone gets a say” can establish her position when voting was one of the
 named options. An invitation to combine methods
 still leaves room for a compromise.
 
+For a follow-up asking her to choose again, a brief demand to agree on
+an established alternative is left out of both the private comparison and
+the fallback prompt. The question stays, and the stored message is unchanged.
+When the person offers a reason, the reader checks the earlier basis against
+Aiko's last reply and the new point against the words before the question.
+The two reasons can favor the same option. Aiko decides which matters more.
+
 An uneven comparison can weaken an explanation while leaving a separate
 personal reason intact. If asked about both, Aiko can retain her own
 previously stated reason. A direct update about one or both options can

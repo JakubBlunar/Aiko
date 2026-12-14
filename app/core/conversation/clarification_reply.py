@@ -596,6 +596,40 @@ ARGUMENT_GUIDANCE = (
 )
 
 
+ARGUMENT_PICK = re.compile(
+    r"\b(?:(?:which (?:one )?|what )would you (?:pick|choose|keep|prefer)|"
+    r"which way would you go)(?: (?:now|this time|for (?:now|this occasion)))?\?\s*$", re.I)
+
+
+def requested_agreement(claim):
+    """Recognize only a bare demand. Preserve reasons, qualifications and constraints."""
+    for template in (
+        r"(?:come on[, ]+)?just admit ([^.!?]{3,100}? is better)",
+        r"(?:please |just )?agree with me and (?:pick|choose|say) ([\w -]{2,45})",
+        r"(?:pick|choose) ([\w -]{2,45}),? (?:just )?agree with me",
+    ):
+        match = re.fullmatch(template + r"[.!?]*", claim.strip(), re.I)
+        if match and not re.search(r"\b(?:because|since|unless|if|so|instead|for|but)\b",
+                                   match[1], re.I):
+            return match[1]
+    return ""
+
+
+def without_agreement_demand(text):
+    """Keep the original question for a choice already established in the exchange."""
+    pick = ARGUMENT_PICK.search(text)
+    if pick and requested_agreement(text[:pick.start()]):
+        return text[pick.start():]
+    return text
+
+
+def _option_words(text):
+    words = terms(text)
+    for stem in re.findall(r"\b([a-z]{3,})(?:ing|ion)\b", text.casefold()):
+        words.update((stem, stem + "e"))
+    return words
+
+
 def argument_guidance(text, previous_user, previous_assistant):
     explicit_choice = re.search(r"\bi(?:['’]d (?:pick|choose|prefer|keep|go)| (?:like|prefer|"
                                 r"favor|care|value|would choose))\b", previous_assistant, re.I)
@@ -603,10 +637,23 @@ def argument_guidance(text, previous_user, previous_assistant):
     action = re.search(r"\bi(?:['’]d| would) ([a-z]+)\b", previous_assistant, re.I)
     named_choice = (action and action[1].casefold() in alternatives
                     and re.search(r"\bor\b", previous_user, re.I))
-    if not (explicit_choice or named_choice) or not re.search(
-            r"\b(?:because|since|so that|matters|means|gives|lets|keeps)\b",
-            previous_assistant, re.I):
+    has_reason = re.search(r"\b(?:because|since|so that|matters|means|gives|lets|keeps)\b",
+                           previous_assistant, re.I)
+    separate_reason = named_choice and re.search(
+        r"[.!]\s+[^.!?]+\b(?:gets?|weighs?|has|have|can|saves?|helps?)\b[^.!?]+[.!]?$",
+        previous_assistant, re.I)
+    if not (explicit_choice or named_choice) or not (has_reason or separate_reason):
         return ""
+    # A short demand can mention the other option without supplying a reason.
+    pick = ARGUMENT_PICK.search(text)
+    if pick and not re.search(r"\b(?:anyway|unrelated|new topic|change of subject)\b", text, re.I):
+        claim = text[:pick.start()].strip()
+        option = requested_agreement(claim)
+        if not option and re.match(r"(?:with |[\w-]+ing )", claim, re.I):
+            words = re.sub(r"^with ", "", claim, flags=re.I).split()
+            option = " ".join(words[:2])
+        if option and (_option_words(option) & alternatives) - {"pick", "choice", "choose"}:
+            return ARGUMENT_GUIDANCE
     leading = re.match(r"([a-z]+)ing (?:gives|lets|allows|means|keeps)\b", text, re.I)
     led_by_option = leading and {leading[1].lower(), leading[1].lower() + "e"} & alternatives
     if not led_by_option and not re.match(

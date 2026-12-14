@@ -2721,6 +2721,16 @@ works. Reasons for the user's preference remain available to Aiko.
 
 ## L84. Let a good argument change what she values in a choice
 
+**14 December, pressure and reasons.** Across both seeds (83, 97),
+the eight bare demands left Aiko with her original choice. She preferred
+printing for access without phones and email when printouts would miss
+updates. Rotation gave the silent film fan a turn. In the jazz pair she
+switched once and kept the vote with an exception once. One reply invented
+how often the fan wanted to listen, and an access benefit became a claim
+that some people lacked phones. The evidence check verifies excerpts only.
+All 18 turns used one generation each in `cognition_transfer_cases L84`
+and `perspective_replay L84`. Keep ordinary-use review open.
+
 **Implemented pilot; ordinary-use check open.** Two friends agree on what happens
 at their book club. A quick show of
 hands picks the next book, and the regulars usually win. Aiko likes voting

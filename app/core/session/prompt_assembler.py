@@ -82,9 +82,9 @@ from app.core.conversation.lookup_request import (
 )
 from app.core.conversation.clarification_reply import (
     ANSWER_ONLY_GUIDANCE, CLARIFICATION_GUIDANCE, COPY_ANSWER_GUIDANCE, CURRENT_REPLY_GUIDANCE,
-    IMPRESSION_GUIDANCE, REFERENCE_FOLLOWUP, REFERENCE_QUESTION,
+    ARGUMENT_GUIDANCE, IMPRESSION_GUIDANCE, REFERENCE_FOLLOWUP, REFERENCE_QUESTION,
     answer_only_requested, answered_copy_question, argument_guidance, choice_guidance,
-    weighing_context,
+    weighing_context, without_agreement_demand,
     is_clarification_question,
     ordinary_reply_guidance, revised_choice,
 )
@@ -4363,6 +4363,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     user_text, history_msgs, relevant_context_block)):
             current_reply_guidance = personal_association.OBSERVATION
             system_parts[reply_guidance_slot] = current_reply_guidance
+        if current_reply_guidance == ARGUMENT_GUIDANCE and cleaned_user == user_text:
+            cleaned_user = without_agreement_demand(cleaned_user)
+            user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
         if current_reply_guidance == IMPRESSION_GUIDANCE and cleaned_user == user_text:
             # Give a fallback generation the same material as the private reading.
             cleaned_user = without_standalone_vote(cleaned_user)

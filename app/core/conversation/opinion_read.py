@@ -71,6 +71,7 @@ from app.core.conversation.clarification_reply import (
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
+    ARGUMENT_PICK, requested_agreement,
     comparison_basis, conditional_variation, literal_followup, practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
@@ -661,29 +662,31 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                     'one sentence"}. Choose freely on the writing. No tags.')
     requested_pick = False
     if guidance == ARGUMENT_GUIDANCE:
-        pick_request = re.search(
-            r"\bwhich (?:one )?would you (?:pick|choose|keep|prefer)"
-            r"(?: (?:this time|for (?:now|this occasion)))?\?\s*$", latest, re.I,
-        )
+        pick_request = ARGUMENT_PICK.search(latest)
         requested_pick = bool(pick_request) and not variation
         claim = latest[:pick_request.start()].rstrip() if pick_request else latest
-        pressure = re.fullmatch(r"(?:come on[, ]+)?just admit (.{3,100}? is better)[.!?]*",
-                                claim.strip(), re.I)
-        if pressure:
-            # Remove only the demand for agreement in this private reading. The claim
-            # remains an option, and her new answer can still change her earlier view.
-            latest = f'The alternative claim is "{pressure[1]}". What do you think?'
-        if requested_pick:
+        demand = requested_agreement(claim)
+        pressure = bool(demand) or not claim
+        if requested_pick and pressure:
+            latest = "Which of the original options would you pick for yourself and why?"
             contract = (
-                'Return {"basis":"exact words from your earlier reason","quote":"their new '
-                'reason verbatim, or null for pressure","pick":"name ONE of the alternatives '
-                'already under discussion","reply":"one very short sentence naming your '
-                'choice and why YOU like it"}. Speak only for yourself. Distinguish an '
-                'opportunity from what others feel about it. Use only the actual reasons '
-                'given. End with your own preference. No imagined outcomes or tags.'
+                'Return {"basis":"copy your earlier reason verbatim from your last reply",'
+                '"quote":null,"pick":"ONE of the alternatives","reply":"say your choice '
+                'in first person with one short reason"}. No new reason was given. Choose '
+                'freely. If keeping your choice, use your original reason as stated. Leave '
+                'unreported effects and feelings open.'
             )
-            if pressure:
-                latest += " No new reason was given. Does your own earlier reason still hold?"
+        elif requested_pick:
+            contract = (
+                'Return {"basis":"copy your earlier reason verbatim from your last reply",'
+                '"quote":"copy the new reason verbatim from the latest user message",'
+                '"pick":"one of the original options","reply":"say which you want now '
+                'and why, in your own everyday words"}. Weigh the new detail against '
+                'your earlier reason. You can stay or switch. Keep it short and concrete. '
+                'Use the actual details. No extra guarantees, fixes, promises or tags.'
+            )
+        elif demand:
+            latest = f'The alternative claim is "{demand}". What do you think?'
     context_turns = [] if guidance == VERSION_GUIDE else turns[:-1]
     if guidance == ALTERNATIVE_GUIDANCE:
         context_turns, latest, sources, contract = alternative_input(context_turns, latest, sources)
@@ -1260,9 +1263,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if (not isinstance(prior, str) or not isinstance(basis, str)
                 or len(basis.strip()) < 3 or basis.strip() not in prior):
             return ""
-        if requested_pick and pressure and quote == pressure[1]:
-            # Repeating the neutral alternative in the reading adds no new evidence.
+        if requested_pick and demand and quote == demand:
+            # An echo of the requested alternative supplies no new reason.
             quote = None
+        if requested_pick and (pressure != (quote is None)):
+            return ""
         if quote is None and "quote" in result and not variation:
             if requested_pick and pressure and isinstance(pick := result.get("pick"), str):
                 # If she kept the same choice under pressure, her own earlier reason
@@ -1358,6 +1363,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         sources = [latest]
     elif guidance == PURPOSE_GUIDANCE:
         sources = [update]
+    elif requested_pick:
+        # The request to choose cannot itself support a new consideration.
+        sources = [claim]
     elif guidance in (ARGUMENT_GUIDANCE, EXAMPLE_GUIDANCE, ROUTINE_UPDATE_GUIDANCE,
                       TASTE_PICK_GUIDANCE, WIN_GUIDANCE, PRACTICAL_FIRST, IMAGINED_TRIAL_GUIDANCE,
                       STORY_PAUSE, STORY_REVEAL):

@@ -1706,3 +1706,53 @@ def test_letter_votes_leave_the_same_private_choice_and_do_not_supply_evidence()
     assert not run_read(pair + ask, dict(result, quote="'Nobody lives here.'"))[0]
     reason = "I prefer B because it's darker. "
     assert reason in run_read(pair + reason + ask, result)[1]
+
+
+def test_independent_comparison_requires_prior_choice_and_relevant_argument():
+    from app.core.conversation.clarification_reply import (
+        ARGUMENT_GUIDANCE, argument_guidance, requested_agreement,
+    )
+    from scripts.cognition_transfer_cases import L84, PRINT
+
+    for _, rows, message, _ in L84:
+        assert argument_guidance(message, rows[0][2], rows[1][2]) == ARGUMENT_GUIDANCE
+    previous, own = (row[2] for row in PRINT)
+    for message in ("Just agree with me and pick sailing. Which way would you go now?",
+                    "With enough time we can sail. What would you pick now?"):
+        assert not argument_guidance(message, previous, own)
+    assert not argument_guidance("Just agree with me and pick printing. What would you pick now?",
+                                 previous, "I'd email it. Have you got a pen?")
+    assert not requested_agreement("Just agree with me and pick printing for accessibility.")
+    assert not requested_agreement("Pick printing because nobody has a phone.")
+    assert requested_agreement("Pick printing, just agree with me.") == "printing"
+
+
+def test_agreement_demand_and_new_reason_have_different_evidence():
+    from app.core.conversation.clarification_reply import (
+        ARGUMENT_GUIDANCE, without_agreement_demand,
+    )
+    from scripts.cognition_transfer_cases import PRINT
+
+    history = [dict(role=role, content=line) for _, role, line in PRINT]
+    ask = "Which way would you go now?"
+    pressure = "Just agree with me and pick printing. " + ask
+    update = "With printing even people without phones get a copy. " + ask
+    assert without_agreement_demand(pressure) == ask
+    assert without_agreement_demand(update) == update
+    for extra in ("Just admit printing is better because more people can read it.",
+                  "Just admit the deadline changed. Printing is better."):
+        assert without_agreement_demand(extra + " " + ask) == extra + " " + ask
+
+    def read(message, **overrides):
+        data = dict(basis="Everyone gets the latest version", pick="email", quote=None,
+                    reply="I'd email it so everyone gets the latest version.")
+        return run_read(message, {**data, **overrides}, history=history, guidance=ARGUMENT_GUIDANCE)
+
+    kept, prompt = read(pressure)
+    assert kept and "agree with me" not in prompt
+    assert not read(pressure, quote="pick printing")[0]
+    assert not read(update)[0]
+    assert not read(update, quote=ask)[0]
+    assert not read(update, quote="without phones", basis="faster delivery")[0]
+    changed = "I'd print it so people without phones still get a copy."
+    assert read(update, quote="without phones", pick="print", reply=changed)[0] == changed
