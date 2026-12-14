@@ -248,7 +248,7 @@ def apply_arrangement(action, items):
         changes.append(item)
     if action.parameters.get("use_pot"):
         changes[0]["state"]["potted"] = True
-        fixture = deepcopy(items[action.parameters["surface"]["anchor_id"]])
+        fixture = deepcopy(items[action.parameters["pot_source"]])
         fixture["state"]["home_kitchen"]["pots"] -= 1
         changes.append(fixture)
     return changes, {"moves": action.parameters["moves"]}

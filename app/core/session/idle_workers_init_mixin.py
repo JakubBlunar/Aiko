@@ -437,6 +437,8 @@ class IdleWorkersInitMixin:
                 mem = self._memory_settings
                 self._away_activity_worker = IdleAwayActivityWorker(
                     world_store=self._world_store,
+                    weather_provider=lambda: (self.weather_snapshot() if getattr(
+                        self._settings.agent, "weather_sync_enabled", False) else None),
                     kv_get=self._chat_db.kv_get,
                     kv_set=self._chat_db.kv_set,
                     user_display_name_provider=(

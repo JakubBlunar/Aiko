@@ -7,7 +7,7 @@ from app.core.world.home_drinks import HomeAction, _version
 from app.core.world.room_evolution import available_book_step
 
 VERBS = studio.VERBS | {
-    "feature_book",
+    "feature_book", "pause_by_window",
     "sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed",
 }
 
@@ -32,6 +32,9 @@ def offers(items, local, places, at):
     for item in visible:
         state = item["state"]
         spot = item["location_id"]
+        if item["slug"] == "window_ledge" and state.get("home_area"):
+            yield offer(item, "pause_by_window", "settled on the cushions beside the window",
+                        last_observed=state.get("sat_at"))
         if item["slug"] == "nightstand" and state.get("home_area"):
             if state.get("made"):
                 yield offer(item, "turn_down_bed", "turned down the duvet for later")
@@ -69,7 +72,7 @@ def apply(action, items, at):
         return studio.apply(action, target, at)
     if action.action == "feature_book":
         state["display"]["face_out"] = True
-    elif action.action == "sit_down":
+    elif action.action in {"sit_down", "pause_by_window"}:
         state["sat_at"] = stamp
     elif action.action == "read_in_seat":
         chair = deepcopy(items[params["seat_id"]])

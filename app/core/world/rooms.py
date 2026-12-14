@@ -24,6 +24,11 @@ def area(label, description, *pieces):
 SMALL = "book toy keepsake decor vessel"
 SEAT_SPOTS = ["beanbag", "window_seat", "bed", "desk", "bookshelf"]
 ROOMS = {
+    "window_seat": area("Window seat", "cushions, a writing ledge and an indoor herb rail",
+                        fixture("window_ledge", "window ledge", home_surfaces={
+                            "herb_rail": surface("window herb rail", 3, "plant"),
+                            "ledge": surface("writing ledge", 3, SMALL + " sketchbook"),
+                            "window_cushions": surface("window cushions", 2, "toy decor")})),
     "bookshelf": area("Library", "bookends, a keepsake cubby and a rotating display shelf",
                       fixture("library_shelves", "library shelves", home_surfaces={
                           "book_row": surface("row between the bookends", 8, "book"),
@@ -154,3 +159,24 @@ def menu(families, intention, rng):
     named = [row for row in pool if row["parameters"]["area"].replace("_", " ")
              in intention.casefold()]
     return [rng.choice(named or pool)]
+
+
+def weather_context(provider, at):
+    """Only a recent, enabled report. Do not copy a location or infer a view."""
+    if not provider:
+        return ""
+    try:
+        from app.core.world.home_drinks import parse_at
+        from datetime import timedelta
+
+        report = provider() or {}
+        fetched = parse_at(report.get("fetched_at"))
+        if fetched and timedelta() <= at - fetched < timedelta(hours=2):
+            condition = report.get("condition")
+            if isinstance(condition, str) and condition.isascii() and len(condition) <= 42:
+                if condition.replace("_", " ").replace("-", " ").replace(" ", "").isalpha():
+                    return ("Recent weather report near your companion: " + condition
+                            + ". This is context, not a sighting from your window.")
+    except Exception:
+        return ""
+    return ""

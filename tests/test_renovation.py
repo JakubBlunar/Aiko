@@ -161,3 +161,22 @@ def test_shelves_respect_shared_box_and_actual_books(flat):
     assert not choices(flat, "feature_book", book)
     assert flat.get_item(book.id).state["usual_surface"]["surface"] == "book_row"
     assert flat.get_item(box.id) == box
+
+
+def test_window_has_independent_plant_space_and_no_imagined_weather(flat):
+    from app.core.infra import timephrase
+    from app.core.world.rooms import weather_context
+
+    flat.ensure_furnished_home()
+    herb = flat.find_item("basil", kinds=("plant",))
+    act(flat, "place_for_now", herb, spot="herb_rail")
+    assert flat.find_item("kitchen_sink").state["home_kitchen"]["pots"] == 1
+    act(flat, "place_for_now", herb, spot="windowsill")
+    assert flat.find_item("kitchen_sink").state["home_kitchen"]["pots"] == 1
+    assert "rain" not in act(flat, "pause_by_window")["summary"]
+    at = timephrase.utcnow()
+    assert not weather_context(None, at)
+    assert not weather_context(lambda: {"condition": "rain", "fetched_at": "2000-01-01"}, at)
+    weather = weather_context(lambda: {"condition": "rain", "fetched_at": at.isoformat(),
+                                       "location": "Private town"}, at)
+    assert "rain" in weather and "Private" not in weather

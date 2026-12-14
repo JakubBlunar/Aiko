@@ -223,6 +223,10 @@ class ActivityCompositionMixin:
             item_names += "\nArranged in your room: " + "; ".join(displays[:6])
         if layout := kitchen.context(items):
             item_names += "\n" + layout
+        if any(i.state.get("home_area") for i in items):
+            sky = rooms.weather_context(getattr(self, "_weather_provider", None), _utcnow())
+            if sky:
+                item_names += "\n" + sky
         supported_items = {}
         station = any("home_drink_station" in row.state for row in items)
         for item in items:

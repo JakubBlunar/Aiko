@@ -15,7 +15,7 @@ from app.core.world.idle_shop import VISIT
 BOX_ACTIONS = {"open_box", "close_box", "put_in_box", "take_from_box", "read_card",
                "rest_with_item"}
 SEATED_ACTIONS = {"read_card", "rest_with_item", "mark_passage", "enjoy_corner"} | VISIT | {
-    "sit_at_table", "sit_down", "read_in_seat",
+    "sit_at_table", "sit_down", "read_in_seat", "pause_by_window",
 }
 
 

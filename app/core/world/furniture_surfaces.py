@@ -44,6 +44,8 @@ def offerings(items, local, room):
     if not fixtures:
         return
     free = free_slots(items)
+    supply = next((i for i in fixtures if (i["state"].get("home_kitchen") or {}).get("pots")),
+                  None)
     for item in items:
         state = item["state"]
         source = item["location_id"]
@@ -67,7 +69,7 @@ def offerings(items, local, room):
         for fixture in fixtures:
             dest = fixture["location_id"]
             pot = plant and not potted(item)
-            if pot and not (fixture["state"].get("home_kitchen") or {}).get("pots"):
+            if pot and not supply:
                 continue
             for key, spec in surfaces(fixture["state"]).items():
                 allowed = spec.get("accepts", ("toy", "book", "keepsake", "decor",
@@ -89,13 +91,17 @@ def offerings(items, local, room):
                     label = spec["name"]
                     summary = (f"chose the {label} as the usual place for {item['name']}"
                                if permanent else f"put {item['name']} on the {label} for a while")
+                    targets = (_version(item), _version(fixture))
                     if pot:
                         summary = "potted and " + summary
+                        if fixture is not supply:
+                            targets += (_version(supply),)
                     yield HomeAction(
                         "choose_home" if permanent else "place_for_now", item["id"], start,
-                        summary, (_version(item), _version(fixture)), parameters={
+                        summary, targets, parameters={
                             "destination": label, "spot": key, "surface": display,
                             "use_pot": bool(pot),
+                            **({"pot_source": supply["id"]} if pot else {}),
                             "moves": [{"item_id": item["id"], "from": source, "to": dest,
                                        "home_before": home,
                                        "home_after": dest if permanent else home}],

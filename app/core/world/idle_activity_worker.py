@@ -242,6 +242,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         kv_get: Callable[[str], str | None],
         kv_set: Callable[[str, str], None],
         user_display_name_provider: Callable[[], str],
+        weather_provider: Callable[[], dict | None] | None = None,
         enabled_provider: Callable[[], bool] | None = None,
         notify: Callable[[dict[str, Any]], None] | None = None,
         ollama: "ChatClient | None" = None,
@@ -274,6 +275,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         self._kv_set = kv_set
         self._user_display_name_provider = user_display_name_provider
         self._enabled_provider = enabled_provider
+        self._weather_provider = weather_provider
         self._notify = notify
         self._ollama = ollama
         self._model = model
