@@ -244,10 +244,22 @@ and incidental explanations. The same pier could draw attention to a
 scratched post or a glowing lamp. These answers have limited phrasing.
 They establish neither a general visual preference nor everyday frequency.
 
-**Open follow-up on clarification.** The extra theatre-hours control
-used one generation per seed. “What time should I use?” didn't answer
-the request. Alongside L71's lost keys control, check whether ordinary
-questions reach the right reader before asking the speaker for a missing
-place or time. Compare an actual scheduling request with a question about
-an unknown opening time and distinguish missing evidence from an
-ambiguous request.
+## Clarification follow-up
+
+For the overnight checks below, run the choice replay with
+`--dated-cases MODULE SET` at seeds 113 and 193, temperature zero,
+local `baytout3/qwen3.5-uncensored:9b` and an isolated fictional store
+per history. Counts are per seed. The two seeds check repeatability.
+Ordinary use remains open throughout.
+
+`clarification_evidence_cases CASES` reproduced “Which place do you mean?”
+for lost keys and “What time should I use?” for theatre hours. Both used
+ordinary reply guidance. A general prompt change still guessed a time.
+The final version keeps the stable guidance intact and uses the existing
+evidence reader for bounded event questions. The earlier keys and theatre
+controls now say “I can't tell from what I remember.” A correction replaced
+the earlier concert time. An unrelated venue supplied no hours. A draft
+needed its missing time, two venues needed a reference, and one booking
+gave Tuesday. All 15 turns used one generation each. The harness checked
+the stored reply against displayed text. This doesn't test live searches,
+and complex or implicit references still depend on conversational judgment.

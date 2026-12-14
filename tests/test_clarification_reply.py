@@ -41,3 +41,32 @@ def test_control_and_question_must_be_about_the_original_comparison():
     assert not comparison_basis(ask, "Maybe " + prior)
     assert not comparison_basis(ask, "Both signs got more attention.")
     assert not comparison_basis(ask, prior + " Actually, I remembered it backwards.")
+
+
+def test_requested_fact_is_not_a_missing_task_parameter():
+    from app.core.conversation.clarification_reply import (
+        HELP_GOAL_GUIDANCE, LOOKUP_GUIDANCE, SHARED_CHECK_GUIDANCE,
+    )
+
+    for text in ("Did we misplace our tickets?", "Did I send the invitations?",
+                 "Where did we put the spare towels?", "When will the ferry depart?",
+                 "What time does my class start?"):
+        assert ordinary_reply_guidance(text) == SHARED_CHECK_GUIDANCE
+    for text in ("When should the rehearsal start?", "When does that one start?",
+                 "Draft an invitation including the exact meeting time.",
+                 "Where did we put it?", "Did we leave our bags? Can you check?",
+                 "When does the water start boiling?", "Did we lose our chance, or can we try?"):
+        assert ordinary_reply_guidance(text) != SHARED_CHECK_GUIDANCE
+    assert ordinary_reply_guidance("Can you help me with my project?") == HELP_GOAL_GUIDANCE
+    assert ordinary_reply_guidance("Look up when the museum opens.") == LOOKUP_GUIDANCE
+
+
+def test_time_or_place_about_an_earlier_selection_can_require_a_reference():
+    from app.core.conversation.clarification_reply import REPORT_GUIDANCE
+
+    previous = "I picked a course."
+    for text in ("Which day did I book that one for?", "Where did we buy this one?"):
+        assert ordinary_reply_guidance(text, previous) == REPORT_GUIDANCE
+    for text in ("When should we book that one?", "What would you change about this one?",
+                 "Where did we buy this one? And how much was it?"):
+        assert ordinary_reply_guidance(text, previous) != REPORT_GUIDANCE

@@ -1268,6 +1268,14 @@ It discards text and action tags after the directive before display and
 persistence. The model decides when clarification is necessary. A clear
 request or an answer supplied by the conversation should proceed directly.
 
+A clear question about an earlier action, location or event time can
+use the same evidence check as a question about a shared experience.
+It can quote a matching report or leave the answer unknown. A time
+needed to carry out an instruction is still a valid clarification.
+For a question about where or when the speaker chose “that one”, the
+report reader can ask which item they mean if multiple items fit.
+Explicit lookup requests retain their own path.
+
 Clarification guidance also covers the premise of a question. Asking about
 an object can imply Aiko helped make it. For direct “what” or “which”
 questions about something “you and I” did or “we” did “together”, the

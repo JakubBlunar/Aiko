@@ -116,6 +116,16 @@ _CHECK_SHARED = re.compile(
 )
 
 
+# They want to know whether a reported event occurred or when it happens.
+# The requested fact isn't a parameter for a new task. Leave ambiguous
+# pronouns, multiple questions and requests to look something up to chat.
+_EVENT_FACT = re.compile(
+    r"(?:(?:where )?did (?:i|we) (?:lose|misplace|leave|find|forget|pack|bring|put|"
+    r"return|send|take|collect|move|drop off|pick up) (?:our|my|the) [\w '’-]{1,70}|"
+    r"(?:when|what time) (?:does|did|will) (?:the|my|our) [\w '’-]{1,50} "
+    r"(?:open|close|start|end|begin|finish|arrive|leave|depart))\?", re.I)
+
+
 def _shared_past_guidance(report):
     """Distinguish finding a referent from checking whether an event happened."""
     lead = _RECALL_LEAD.match(report)
@@ -126,7 +136,8 @@ def _shared_past_guidance(report):
         return ""
     if _IDENTIFY_SHARED.match(question):
         return SHARED_PAST_GUIDANCE
-    if _CHECK_SHARED.match(question) or _PARTNER.fullmatch(question):
+    if (_CHECK_SHARED.match(question) or _PARTNER.fullmatch(question)
+            or _EVENT_FACT.fullmatch(question)):
         return SHARED_CHECK_GUIDANCE
     return ""
 
@@ -607,6 +618,10 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return CHANGE_NEWS_GUIDANCE
     from app.core.conversation.earned_familiarity import greeting
 
+    if previous_user and re.fullmatch(
+            r"(?:(?:which|what) (?:day|date|time)|when|where) did (?:i|we) "
+            r"[\w '’-]+\b(?:that|this) one(?: for)?\?", report.strip(), re.I):
+        return REPORT_GUIDANCE
     return _shared_past_guidance(report) or greeting(report) or CURRENT_REPLY_GUIDANCE
 
 
