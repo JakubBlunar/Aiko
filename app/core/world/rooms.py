@@ -24,6 +24,12 @@ def area(label, description, *pieces):
 SMALL = "book toy keepsake decor vessel"
 SEAT_SPOTS = ["beanbag", "window_seat", "bed", "desk", "bookshelf"]
 ROOMS = {
+    "bookshelf": area("Library", "bookends, a keepsake cubby and a rotating display shelf",
+                      fixture("library_shelves", "library shelves", home_surfaces={
+                          "book_row": surface("row between the bookends", 8, "book"),
+                          "keepsake_cubby": surface("keepsake cubby", 4, "keepsake toy"),
+                          "showcase": surface("display shelf", 3, "book keepsake decor toy")}),
+                      fixture("library_drawer", "library archive drawer", "container")),
     "desk": area("Studio", "a drawing board, a pinboard, a portfolio and a wastebasket",
                  fixture("studio_board", "drawing board", studio_papers=[], home_surfaces={
                      "drawing_board": surface("drawing board", 2, "sketchbook book keepsake"),
@@ -117,6 +123,10 @@ def context(items, location_id):
     if not area:
         return ""
     facts = [area["description"]]
+    if area["slug"] == "bookshelf" and any(
+        i.slug == "shared_keepsake_box" and i.given_by == "household" for i in local
+    ):
+        facts.append("Our keepsake box has its own nook here")
     if kitchen.pending(area):
         facts.append("This area has changed. Exploring is optional")
     for item in local:

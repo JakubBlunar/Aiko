@@ -144,3 +144,20 @@ def test_studio_copies_keep_exact_version_and_never_erase_original(flat):
     act(flat, "clear_copy")
     assert not flat.get_item(board.id).state["studio_papers"]
     assert len(flat.get_item(row["item_id"]).state["home_sketchbook"]["pages"][0]["revisions"]) == 2
+
+
+def test_shelves_respect_shared_box_and_actual_books(flat):
+    flat.ensure_furnished_home(renovation=True)
+    box = flat.find_item("shared_keepsake_box")
+    assert not choices(flat, "place_for_now", box)
+    assert not choices(flat, "choose_home", box)
+    book = flat.find_item("scifi_paperback")
+    assert not choices(flat, "feature_book", book)
+    act(flat, "choose_home", book, spot="book_row")
+    act(flat, "feature_book", book)
+    assert flat.get_item(book.id).state["display"]["face_out"]
+    assert "own nook" in flat.render_block()
+    act(flat, "place_for_now", book, spot="showcase")
+    assert not choices(flat, "feature_book", book)
+    assert flat.get_item(book.id).state["usual_surface"]["surface"] == "book_row"
+    assert flat.get_item(box.id) == box

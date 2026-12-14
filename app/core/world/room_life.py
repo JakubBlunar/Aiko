@@ -7,6 +7,7 @@ from app.core.world.home_drinks import HomeAction, _version
 from app.core.world.room_evolution import available_book_step
 
 VERBS = studio.VERBS | {
+    "feature_book",
     "sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed",
 }
 
@@ -36,6 +37,13 @@ def offers(items, local, places, at):
                 yield offer(item, "turn_down_bed", "turned down the duvet for later")
             else:
                 yield offer(item, "make_bed", "made the bed and straightened the duvet")
+        if item["slug"] == "library_shelves" and state.get("home_area"):
+            for book in visible:
+                display = book["state"].get("display") or {}
+                if (display.get("surface") == "book_row" and display.get("anchor_id") == item["id"]
+                        and not display.get("face_out")):
+                    yield offer(book, "feature_book", f"turned {book['name']} face out between "
+                                "the bookends", item)
         if not seat(item):
             continue
         name = item["name"]
@@ -59,7 +67,9 @@ def apply(action, items, at):
     stamp = at.isoformat()
     if action.action in studio.VERBS:
         return studio.apply(action, target, at)
-    if action.action == "sit_down":
+    if action.action == "feature_book":
+        state["display"]["face_out"] = True
+    elif action.action == "sit_down":
         state["sat_at"] = stamp
     elif action.action == "read_in_seat":
         chair = deepcopy(items[params["seat_id"]])
