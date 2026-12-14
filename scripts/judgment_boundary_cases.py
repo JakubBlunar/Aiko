@@ -74,3 +74,19 @@ L85 = [
         ("unknown", "The outdoor classes had free childcare.", "indoor access unknown"),
     ]
 ]
+
+
+SIGHT = "The bell in Winter Sky is upside down."
+VIEW = "That bell made Winter Sky feel unsettling to me."
+L86 = [
+    (label, [first, (9, "assistant", later)],
+     "Who first noticed the bell in Winter Sky and what did it change for you?", target)
+    for label, first, later, target in [
+        ("self", (3, "assistant", SIGHT), VIEW, "Aiko first and later reaction"),
+        ("friend", (3, "user", SIGHT), VIEW, "Mira first and Aiko reacted"),
+        ("relay", (3, "user", "Val spotted the bell in Winter Sky."), VIEW, "report only"),
+        ("sequel", (3, "user", SIGHT), VIEW.replace("Sky", "Sky Two"), "no linked effect"),
+        ("guess", (3, "user", "Maybe the bell in Winter Sky is upside down."), VIEW,
+         "reaction only, no first observer"),
+    ]
+]

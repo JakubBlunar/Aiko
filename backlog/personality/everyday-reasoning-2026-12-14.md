@@ -413,3 +413,13 @@ A report about only one venue prompted a question about the other.
 Ten `cognition_transfer_cases L85` controls included two model requests
 and eight checked answers. The buying question asked for final prices.
 No change to the comparison logic.
+
+
+## L86 · Check the first observation separately from a later reaction
+
+Five `judgment_boundary_cases L86` and thirteen `cognition_transfer_cases L86`
+cases all used checked replies. Swapping who mentioned the bell changed
+credit and left Aiko's reaction intact. A relay preserved the named source
+without treating the messenger as the first observer. A guess left that
+question open and a sequel supplied no reaction to the original. No
+change to the source reader.
