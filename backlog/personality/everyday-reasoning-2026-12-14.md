@@ -327,3 +327,14 @@ Saturday and Cal's receipt alone doesn't. Correcting whom the speaker
 told preserved Uma's independent confirmation. These five and three
 `cognition_checkpoint_cases L59` controls used checked replies.
 Expectations remain qualified.
+
+
+## L61 · Match a repeat request to the person and work that mattered
+
+The baseline inferred enjoyment even when a page was missing. A free
+reply with guidance still invented motives. In `social_evidence_cases L61`
+the encouraging interpretation now needs the same person and work.
+Another requester or a different work can be enjoyed separately. For
+two explicit reasons the short reaction reader used one request each.
+Both replies were safe but generic (“Oh, I see.”). The other four and
+two `cognition_checkpoint_cases L61` controls used checked replies.

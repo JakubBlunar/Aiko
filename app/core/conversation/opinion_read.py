@@ -96,7 +96,7 @@ from app.core.conversation.shared_item import (
 )
 from app.core.conversation.story_stakes import (
     FALLBACK_GUIDANCE, MISSED_GUIDANCE, MIXED_OUTLOOK, PRACTICAL_FIRST, PURPOSE_GUIDANCE,
-    WIN_GUIDANCE,
+    REPEAT_REASON, WIN_GUIDANCE,
     anticipated_pleasure, expressed_outlook, fallback_offer, fallback_reaction, qualified_fallback,
     purpose_contract, recall_anticipation, story_purpose,
 )
@@ -200,6 +200,9 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      SETTLED_GUIDANCE: (
                          'Return {"quote":"copy a few exact words from their last message",'
                          '"reply":"respond to their new interest in one sentence"}.'),
+                     REPEAT_REASON: (
+                         'Return {"reply":"your short reaction in 2-5 words"}. Just register '
+                         'their explanation. No judgments, causes or tags.'),
                      SEPARATE_NEWS: (
                          'Return {"reply":"your immediate feeling in a few words"}. React '
                          'to the news alone as a friend. No advice, predictions or tags.'),
@@ -767,7 +770,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             {"number": i, "speaker": role, "words": words}
             for i, (role, words) in enumerate(accounts, 1)
         ], "current turn": latest}, ensure_ascii=False)
-    if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
+    if guidance in (UPDATE_GUIDE, SEPARATE_NEWS, REPEAT_REASON):
         recent = [strip_history_age_prefix(m["content"]) for m in context_turns
                   if m["role"] == "assistant" and isinstance(m["content"], str)][-3:]
         context_turns = []
@@ -1085,11 +1088,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance in (personal_association.GUIDANCE, personal_association.OBSERVATION):
         return personal_association.association_reply(
             result, accounts, unsolicited=guidance == personal_association.OBSERVATION)
-    if guidance in (UPDATE_GUIDE, SEPARATE_NEWS):
+    if guidance in (UPDATE_GUIDE, SEPARATE_NEWS, REPEAT_REASON):
         choice = result if isinstance(result, dict) else {}
         if isinstance(choice.get("reply"), str):
             choice["reply"] = strip_all_meta_tags(choice["reply"])
-        if guidance == SEPARATE_NEWS:
+        if guidance != UPDATE_GUIDE:
             return feeling_line(choice, recent) or "Oh, I see."
         return update.respond(choice, recent)
     if guidance == COUNTED_GUESS:

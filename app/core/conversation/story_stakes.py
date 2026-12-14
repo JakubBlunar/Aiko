@@ -368,19 +368,26 @@ def story_purpose(ending, sources) -> str | None:
     return None
 
 
+REPEAT_REASON = (
+    "They gave the reason for the repeat request. Take that explanation as it stands. "
+    "React briefly to that detail alone. Leave any opinion about the work open. "
+    "No invented motives, pronouns or follow-up questions.")
+
+
 _PERSON = r"(?:[Mm]y [\w-]+|[A-Z][a-z]+)"
 _APPROVAL = re.compile(
     rf"I (?:really )?(?:wanted ({_PERSON}) to|hoped ({_PERSON}) would) "
-    r"(?:enjoy|like|love) (?:my|our|the) [\w -]{1,60}[.!]?")
+    r"(?:enjoy|like|love) (?:my|our|the) (?P<work>[\w -]{1,60})[.!]?")
 _REPEAT = re.compile(
     rf"({_PERSON}) asked (?:me to (play|sing|read|show|perform|tell) it (again|twice|once more)"
     r"|for (seconds|(?:another|a second) (?:helping|serving|slice|portion|piece))"
-    r"|to (see|hear|watch|read|try) it again)[.!]*")
+    r"|to (see|hear|watch|read|try) (?P<object>it|the [\w -]{1,60}) again)[.!]*")
 
 
 def _repeat_request(ending, setup):
     """Only connect a voluntary repeat to the named person's hoped-for reaction."""
-    request = _REPEAT.fullmatch(ending)
+    event, _, reason = ending.partition(" because ")
+    request = _REPEAT.fullmatch(event)
     aim = _APPROVAL.fullmatch(setup)
     if not request or not aim or re.search(r"\b(?:if|unless|but|instead|and|or)\b", setup):
         return PracticalAnswer()
@@ -388,14 +395,17 @@ def _repeat_request(ending, setup):
     if any(w in {"He", "She", "They", "It", "Someone"} for w in (request[1], target)):
         return PracticalAnswer()
     person = re.sub(r"^[Mm]y ", "your ", request[1])
+    if reason:
+        return PracticalAnswer(REPEAT_REASON)
     subject = person[0].upper() + person[1:]
     if request[4]:
         reaction = request[4][0].upper() + request[4][1:] + "!"
     elif request[5]:
-        reaction = f"{subject} asked to {request[5]} it again!"
+        reaction = f"{subject} asked to {request[5]} {request['object']} again!"
     else:
         reaction = f"{subject} wanted you to {request[2]} it {request[3]}!"
-    if request[1].casefold() == target.casefold():
+    same_work = request["object"] in (None, "it", "the " + aim["work"])
+    if same_work and request[1].casefold() == target.casefold():
         reply = f"{reaction} That's an encouraging sign, given what you were hoping for."
     elif request[4]:
         reply = f"{reaction} I love that {person} asked for more."

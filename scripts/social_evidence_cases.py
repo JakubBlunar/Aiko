@@ -15,3 +15,18 @@ L59 = [
          "Saturday"),
     ]
 ]
+
+
+L61 = [
+    (label, history("I hoped Noel would enjoy my short story."), request, target)
+    for label, request, target in [
+        ("Noel", "Noel asked me to read it once more!", "encouraging, enjoyment unknown"),
+        ("Pia", "Pia asked me to read it once more!", "Pia's request only"),
+        ("named", "Noel asked to read the short story again!", "encouraging, enjoyment open"),
+        ("other work", "Noel asked to read the poem again!", "no verdict on story"),
+        ("reason", "Noel asked to read it again because a page was missing.",
+         "missing page, no verdict on enjoyment"),
+        ("interruption", "Noel asked me to read it again because the call dropped.",
+         "reported interruption, enjoyment unknown"),
+    ]
+]

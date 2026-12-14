@@ -112,3 +112,17 @@ def test_repetition_is_not_always_approval():
                     "Mina asked to see it again because the screen went dark.",
                     "She asked to see it again!", "What if Mina asked to see it again?"):
         assert not check_stakes(message, [hope]).reply
+
+
+def test_repeat_request_needs_the_same_work_and_a_reason_carries_its_own_meaning():
+    from scripts.social_evidence_cases import L61
+
+    for label, rows, message, _ in L61:
+        answer = check_stakes(message, [rows[0][2]])
+        if label in ("reason", "interruption"):
+            assert "reason for the repeat" in answer.guidance
+            assert not answer.reply
+        else:
+            assert ("encouraging sign" in answer.reply) == (label in {"Noel", "named"})
+            if label == "other work":
+                assert "the poem" in answer.reply and "story" not in answer.reply
