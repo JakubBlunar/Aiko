@@ -1,0 +1,77 @@
+"""Named, capacity-limited surfaces on fixtures within an existing room."""
+from collections import Counter
+
+from app.core.world.home_drinks import HomeAction, _version
+from app.core.world.shared_table import reserved
+
+
+def surfaces(state):
+    kitchen = state.get("home_kitchen") or {}
+    data = state.get("home_surfaces") or (
+        kitchen.get("surfaces", {}) if isinstance(kitchen, dict) else {})
+    if not isinstance(data, dict):
+        return {}
+    return {key: spec for key, spec in data.items()
+            if isinstance(spec, dict) and isinstance(spec.get("name"), str)
+            and type(spec.get("capacity")) is int and spec["capacity"] > 0}
+
+
+def on_surface(state):
+    display = state.get("display")
+    if isinstance(display, dict) and isinstance(display.get("surface"), str):
+        if type(display.get("anchor_id")) is int:
+            return display["anchor_id"], display["surface"]
+    return None
+
+
+def offerings(items, local, room):
+    fixtures = [row for row in items if row["location_id"] in local and surfaces(row["state"])]
+    if not fixtures:
+        return
+    used = Counter(on_surface(i["state"]) for i in items)
+    for item in items:
+        state = item["state"]
+        source = item["location_id"]
+        home = item["home_location_id"]
+        start = source or room.get("location_id")
+        if (start not in local or reserved(item) or item["quantity"] <= 0
+                or state.get("home_essential") or state.get("gallery")
+                or surfaces(state) or (state.get("home_vessel") or {}).get("drink")
+                or state.get("kit_piece") or state.get("gift_wrapping")
+                or state.get("soft_furnishing") or state.get("creation_schema")
+                or state.get("display") and not on_surface(state)):
+            continue
+        if item["kind"] not in {"toy", "book", "keepsake", "decor", "vessel"}:
+            continue
+        current = on_surface(state)
+        usual = state.get("usual_surface")
+        for fixture in fixtures:
+            dest = fixture["location_id"]
+            for key, spec in surfaces(fixture["state"]).items():
+                pair = fixture["id"], key
+                if current != pair and used[pair] >= spec["capacity"]:
+                    continue
+                display = {"anchor_id": fixture["id"], "relation": "on", "surface": key}
+                for permanent in (False, True):
+                    if (permanent and usual == display) or (not permanent and current == pair):
+                        continue
+                    label = spec["name"]
+                    summary = (f"chose the {label} as the usual place for {item['name']}"
+                               if permanent else f"put {item['name']} on the {label} for a while")
+                    yield HomeAction(
+                        "choose_home" if permanent else "place_for_now", item["id"], start,
+                        summary, (_version(item), _version(fixture)), parameters={
+                            "destination": label, "spot": key, "surface": display,
+                            "moves": [{"item_id": item["id"], "from": source, "to": dest,
+                                       "home_before": home,
+                                       "home_after": dest if permanent else home}],
+                        },
+                    )
+            if current and current[0] == fixture["id"]:
+                yield HomeAction(
+                    "clear_surface", item["id"], start,
+                    f"moved {item['name']} off the {current[1]}",
+                    (_version(item), _version(fixture)), parameters={
+                        "moves": [{"item_id": item["id"], "from": source, "to": source}],
+                    },
+                )

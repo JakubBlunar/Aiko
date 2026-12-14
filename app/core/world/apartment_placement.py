@@ -20,6 +20,11 @@ def describe_display(item, resolve):
     anchor = resolve(anchor_id) if type(anchor_id) is int else None
     if anchor is None or item.location_id is None or anchor.location_id != item.location_id:
         return ""
+    if "surface" in display:
+        from app.core.world.furniture_surfaces import surfaces
+
+        spot = surfaces(anchor.state).get(display["surface"])
+        return "on the " + spot["name"] if spot else ""
     return f"{display['relation']} the {anchor.name}"
 
 

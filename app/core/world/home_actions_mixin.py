@@ -256,7 +256,7 @@ class HomeActionsMixin(SharedTableMixin):
                 elif action.action == "offer_gift":
                     details = save_offer(conn, action, target, at)
                     changes = []
-                elif (action.action in {"tidy_desk", "bring_to_box"}
+                elif (action.action in {"tidy_desk", "bring_to_box", "clear_surface"}
                       or action.action in room_arrangement.PERSONAL):
                     changes, details = room_arrangement.apply_arrangement(
                         action, {item["id"]: item for item in items},

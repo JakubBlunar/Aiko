@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import timedelta
 
 from app.core.world import home_corners
+from app.core.world import furniture_surfaces
 from app.core.world.carry import is_portable
 from app.core.world.home_belongings import active_item, occupies_space, organizer, pending_orders
 from app.core.world.home_drinks import HomeAction, _version, parse_at
@@ -178,6 +179,9 @@ def arrangement_actions(items, locations, room, *, include_placements):
     free = space_left(items, local)
     grouped = home_corners.grouped(items)
     actions = list(placements(items, local, room, free)) if include_placements else []
+    if include_placements:
+        actions.extend(furniture_surfaces.offerings(
+            [item for item in items if active_item(item)], local, room))
     for desk in local.values():
         if desk["slug"] != "desk":
             continue
@@ -209,7 +213,16 @@ def apply_arrangement(action, items):
     for move in action.parameters["moves"]:
         item = deepcopy(items[move["item_id"]])
         item["location_id"] = move["to"]
+        display = action.parameters.get("surface")
+        if display:
+            item["state"]["display"] = display
+        elif furniture_surfaces.on_surface(item["state"]):
+            item["state"].pop("display")
         if action.action == "choose_home":
+            if display:
+                item["state"]["usual_surface"] = display
+            else:
+                item["state"].pop("usual_surface", None)
             item["home_location_id"] = move["to"]
         changes.append(item)
     return changes, {"moves": action.parameters["moves"]}

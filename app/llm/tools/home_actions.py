@@ -65,6 +65,8 @@ class AvailableHomeActionsTool:
                 "Name a frame, card or keepsake to see gallery actions, or a possession for "
                 "placement choices. place_for_now keeps its old home. "
                 "choose_home changes where it belongs. "
+                "Name an item to see free surfaces, including the kitchen windowsill above "
+                "the sink, counter and table. clear_surface leaves it in the room. "
                 "Use the returned live state to check what is possible. Each action names its "
                 "location and item. Bring a vessel with take_item/put_item if needed, "
                 "then refresh actions. Missing supplies/equipment never count as available."

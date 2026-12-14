@@ -18,6 +18,14 @@ def trial(root, client, args, embeddings):
         assert not home.ensure_home_kitchen(renovation=True)
         assert all(asdict(home.get_item(key)) == value for key, value in prior.items())
         print("Preserved", len(prior), "possessions. No plants moved.")
+        pebble, _ = home.add_item(name="Moon pebble", kind="keepsake",
+                                  location_id=home.get_location("desk").id)
+        for verb, spot in (("place_for_now", "table"), ("choose_home", "windowsill")):
+            row = next(r for r in home.available_home_actions(include_placements=True)["actions"]
+                       if r["item_id"] == pebble.id and r["action"] == verb
+                       and r["parameters"]["spot"] == spot)
+            print(home.perform_home_action(row["token"], relocate=True)["summary"])
+        assert home.get_item(pebble.id).state["usual_surface"]["surface"] == "windowsill"
     finally:
         home.close()
         db._get_conn().close()

@@ -24,7 +24,7 @@ def record(action, changes, locations, now, *, actor):
             continue
         state = item["state"]
         event = {"action": action.action, "at": now.isoformat(), "actor": actor}
-        spot = names.get(item["location_id"])
+        spot = action.parameters.get("destination") or names.get(item["location_id"])
         if spot and action.action != "store_item":
             event["spot"] = spot
         if action.action == "set_atmosphere":

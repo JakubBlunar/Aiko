@@ -39,3 +39,41 @@ def test_kitchen_upgrade_preserves_belongings_and_is_repeatable(home):
     home.reset_home_life()
     assert not home.find_item("kitchen sink").state["home_kitchen"]["renovation"]
     assert len([i for i in home.list_items() if i.state.get("kitchen_fixture")]) == 2
+
+
+def options(world, verb, item=None, spot=None):
+    rows = world.available_home_actions(include_placements=True)["actions"]
+    return [r for r in rows if r["action"] == verb and (not item or item.id == r["item_id"])
+            and (not spot or r["parameters"].get("spot") == spot)]
+
+
+def execute(world, row):
+    return world.perform_home_action(row["token"], relocate=True, from_chat_tool=True)
+
+
+def test_separate_capacity_and_surface_history(home):
+    from app.core.world.apartment_placement import describe_display
+
+    home.ensure_home_kitchen()
+    desk = home.get_location("desk")
+    objects = [home.add_item(name=f"Pebble {i}", kind="keepsake", location_id=desk.id)[0]
+               for i in range(4)]
+    stale = options(home, "choose_home", objects[-1], "windowsill")[0]
+    for obj in objects[:3]:
+        execute(home, options(home, "place_for_now", obj, "windowsill")[0])
+        placed = home.get_item(obj.id)
+        assert placed.home_location_id == desk.id
+        assert "above the sink" in describe_display(placed, home.get_item)
+    assert not options(home, "choose_home", objects[-1], "windowsill")
+    with pytest.raises(ValueError, match="stale"):
+        execute(home, stale)
+    obj = objects[0]
+    execute(home, options(home, "choose_home", obj, "windowsill")[0])
+    execute(home, options(home, "place_for_now", obj, "table")[0])
+    placed = home.get_item(obj.id)
+    assert placed.state["usual_surface"]["surface"] == "windowsill"
+    assert "table" in describe_display(placed, home.get_item)
+    assert options(home, "choose_home", objects[-1], "windowsill")
+    execute(home, options(home, "clear_surface", obj)[0])
+    assert not describe_display(home.get_item(obj.id), home.get_item)
+    assert options(home, "place_for_now", obj, "desk")
