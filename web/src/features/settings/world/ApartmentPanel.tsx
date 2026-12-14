@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../../api";
 import type { WorldSnapshot } from "../../../types";
-import { KitchenPanel } from "./KitchenPanel";
+import { ApartmentRooms } from "./ApartmentRooms";
 
 type View = Awaited<ReturnType<typeof api.apartment>>;
 const field = "rounded border border-white/15 bg-ink-950 px-2 py-1 text-ink-100";
@@ -43,10 +43,12 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
   const [items, setItems] = useState([emptyItem()]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [placement, setPlacement] = useState(false);
   const request = useRef({ body: "", key: "" });
   const initialized = useRef(false);
   const apartmentId = world.scenes?.find(s => s.origin === "builtin")?.id;
   const spots = world.locations.filter(l => l.scene_id === apartmentId);
+  const destination = spot || spots.find(l => l.slug === "entrance")?.id || spots[0]?.id;
   useEffect(() => {
     let active = true;
     api.apartment().then(next => {
@@ -58,14 +60,19 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
     return () => { active = false; };
   }, [world.items, world.state.scene_id]);
 
-  async function save(task: () => Promise<unknown>, feedback: string) {
+  async function save(task: () => Promise<unknown>, feedback: string, nearRooms = false) {
     setBusy(true);
+    setPlacement(nearRooms);
+    setMessage("");
     try { await task(); setView(await api.apartment()); setMessage(feedback); }
-    catch (error) { setMessage(String(error)); }
+    catch (error) {
+      setMessage(String(error));
+      try { setView(await api.apartment()); } catch { /* Keep the original error. */ }
+    }
     finally { setBusy(false); }
   }
   function prepare() {
-    const body = { name, tag, location_id: Number(spot || spots[0]?.id), deliver_on: date,
+    const body = { name, tag, location_id: Number(destination), deliver_on: date,
       together, under_tree: tree, contents: items };
     const serialized = JSON.stringify(body);
     if (request.current.body !== serialized) {
@@ -80,8 +87,9 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
     setItems(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
   }
   return <section className="space-y-5 text-xs text-ink-100/80" aria-label="Apartment">
-    <KitchenPanel world={world} choices={view?.surface_choices ?? []} busy={busy}
-      onPlace={token => void save(() => api.arrangeSurface(token), "Kitchen updated.")} />
+    <ApartmentRooms world={world} choices={view?.surface_choices ?? []} busy={busy}
+      onPlace={token => void save(() => api.arrangeSurface(token), "Placement updated.", true)} />
+    {placement && message && <p role="status">{message}</p>}
     {view && <DrawingLoans loans={view.loans ?? []} busy={busy} canOffer={view.can_offer_personal_set}
       onAction={(action, id, version) =>
         void save(() => api.changeDrawingLoan(action, id, version), "Loan updated.")} />}
@@ -92,7 +100,7 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
         onChange={e => setName(e.target.value)} /></label>
       <label>Visible tag <input className={field} maxLength={300} value={tag}
         onChange={e => setTag(e.target.value)} /></label>
-      <label>Place at <select className={field} value={spot || spots[0]?.id || ""}
+      <label>Place at <select className={field} value={destination || ""}
         onChange={e => setSpot(e.target.value)}>{spots.map(l =>
           <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
       <label>Delivery date (empty for now) <input className={field} type="date" value={date}

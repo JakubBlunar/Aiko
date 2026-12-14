@@ -1102,7 +1102,7 @@ export const api = {
     }>(`/api/world/scenes/${id}/travel`, { method: "POST" }),
   homeHousehold: () => jsonFetch<HomeHouseholdSnapshot>("/api/world/home"),
   apartment: () => jsonFetch<{
-    surface_choices: { item_id: number; spot: string; needs_pot: boolean; token: string }[];
+    surface_choices: { item_id: number; fixture_id?: number; spot: string; needs_pot: boolean; token: string }[];
     can_offer_personal_set: boolean;
     loans: { id: number; name: string; owner: "aiko" | "user"; holder: "aiko" | "user";
       proposed_by: "aiko" | "user" | null; version: number;
