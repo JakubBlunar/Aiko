@@ -42,7 +42,7 @@ in [Idle workers](idle-workers.md#research-grounding).
 
 ## Boxes, gifts and Christmas decorations
 
-In **Settings → World → Gifts and seasons**, choose a package name and an
+In **Settings → World → Apartment**, choose a package name and an
 optional visible tag. Add up to eight keepsakes, toys, cards or soft furnishings.
 Choose an apartment spot and an optional local delivery date. Leaving the date
 empty delivers the parcel immediately. Preparing a future parcel keeps even
@@ -73,6 +73,61 @@ delivery spot if the tree is unavailable. At the end of the season the room
 retires the kit, keeps personal objects at their surfaces and saves the layout
 for the next season. Startup and household maintenance reconcile the calendar.
 
+## Furnishing the apartment together
+
+Open **Settings → World → Apartment** to browse the rooms. Choose an
+item under a fixture to see valid placements, or take it off a surface
+to leave it in that room. The number beside each surface shows occupied
+places and capacity. These are temporary moves by you. They leave Aiko
+where she was and keep her choice of a usual spot intact. A move needs
+a fresh option from the server and can fail if the object or room changed.
+When she's away from home, you can still look around.
+
+| Area | Things Aiko can choose to do |
+|---|---|
+| Reading corner | Sit in the beanbag or armchair, read a real passage, set a cup on the side table, stack books, use the blanket rail or adjust the lamp. |
+| Bedroom | Make the bed or turn down the duvet, adjust the bedside lamp and use the nightstand, drawer or wardrobe. |
+| Studio | Set out supplies and references. Leave a working copy on the board, pin it, file it or put it in the wastebasket. |
+| Library | Put books between the bookends, turn one face out, rotate the display shelf or use the keepsake cubby. The shared note box keeps its separate protected identity. |
+| Window seat | Pause on the cushions, use the writing ledge or put a plant on the herb rail. The first pot comes from the same supply as the kitchen. |
+| Bathroom and vanity | Use the cabinet, tray or vanity drawer, bring the hairbrush to the mirror, or roll and unroll the mat. |
+| Potting station | Label an individual plant, store seeds, hang harvested herbs or carry the basket and its contents between garden and kitchen. Herbs need twelve simulated hours on the hooks before collection as dried herbs. |
+| Garden bench | Sit outside or use the outdoor table independently of plant care. |
+| Entrance hall | Check the mirror, hang a coat, put shoes or keys away, or inspect the outgoing shelf. The gift form suggests the hall when present. Its sealed parcels still follow the normal opening rules. |
+
+Studio copies identify the source, revision and digest. An older copy can
+stay up after another revision. Two copies fit on the board, four on the
+pinboard, eight in the portfolio and three in the basket. Recovering a
+discarded copy or clearing a copy leaves the original intact.
+
+### What changes over time
+
+The built-in apartment gains the fixtures in place on startup. The
+original `beanbag` location ID and slug stay valid as the reading corner.
+The movable seats can move among the corner, bedroom, studio, library
+and window seat. A gifted armchair can serve as the existing chair.
+The location alone doesn't tell Aiko which seat she used. An explicit
+world reset starts with a furnished home.
+
+In an existing home each new area has its own discovery record. Aiko
+can explore it, arrive through `move_to` or use a household action
+there. Looking at the panel doesn't spend the discovery. The action
+result or idle journal records what she noticed. She can keep it to
+herself. Fresh homes don't tell her a renovation just occurred.
+
+In chat, name an item or fixture in `available_home_actions` to see its
+current choices. The existing idle planner samples actions by family
+and can consider one area's contents, settings and recent history
+alongside unrelated activities. A recent enabled weather report can
+supply a condition without location data. It doesn't establish a sighting.
+There is no extra worker or model round trip for the rooms.
+
+Aiko can try a temporary placement, choose a usual home or rearrange
+a seat. She can optionally record a reason such as comfort or easy
+reach with that action. An earlier purpose is context she can reconsider.
+The installer doesn't manufacture a taste from a default, a gift or
+your placement. Each installation keeps its own choices.
+
 ## Kitchen and windowsill
 
 The built-in kitchen keeps the original `kitchenette` ID and slug so
@@ -86,7 +141,7 @@ recorded on the sink. Idle discoveries enter the ordinary activity
 journal and chat discoveries travel with the tool result. Neither
 reading the layout nor moving something in Settings counts as her visit.
 
-In **Settings → World → Apartment**, select an eligible item to put
+In **Settings → World → Apartment → Kitchen**, select an eligible item to put
 it on the windowsill above the sink (three places), counter (three) or
 table (two). Taking it off leaves it in the kitchen. The panel records
 your action without moving Aiko or changing an object's usual home.
@@ -427,7 +482,7 @@ Household setup adds one rollable padded mat at the mirror corner of the
 built-in apartment, including in an existing room. Setup never moves it back
 or replaces it after removal. A full room reset provisions it again.
 
-The ordinary `stretching` activity works anywhere. When the mat is set down
+The ordinary `stretching` activity works anywhere. When the mat is unrolled
 in the current scene and accessible, `available_home_actions` also offers
 `stretch_on_mat`. Aiko can choose it during a conversation or an idle break.
 The action takes her to the mat during idle time. In chat she can move there
@@ -439,16 +494,16 @@ standing nearby does not count as stretching.
 
 ## Bathroom routines
 
-An additive, one-time migration creates one compact bathroom location in the
-existing apartment and a household fixture kit: sink/mirror, toothbrush,
-hairbrush, small bath, towel, and toothpaste/soap. It preserves existing
-locations, including the mirror corner. Deleted fixtures do not respawn at
-every restart; an explicit World reset restores the household kits.
+A household fixture kit keeps the sink, mirror, bath, towel and stock
+in the bathroom. Startup repairs a misplaced managed kit in place when
+its recorded home is the bathroom. The individual brushes, soap dish
+and toothpaste tube are portable accessories. An explicit World reset
+restores the household kits.
 
 The same home-action catalogue exposes brushing teeth, brushing hair, washing
 the face, taking a short shower, starting a bath, finishing it, and draining it
-early. Fixtures and
-supplies must exist in the current scene, and execution requires the bathroom.
+early. The routine needs the right fixtures, supplies and accessories
+at hand. Hair brushing at the vanity shares the bathroom cooldown.
 Toothpaste and soap are consumed by their respective routines; bounded household
 restocking replenishes low stock at most once per 24 hours. Brushing teeth is
 eligible at most once per eight hours, face/hair routines per four hours, and
@@ -502,11 +557,10 @@ world_state      (id=1 singleton, scene_id, location_id, posture, activity,
 ```
 
 - `location_id IS NULL` on a `world_items` row means **Aiko is holding
-  that item**. Only pocketable kinds can land there: `food`, `book`,
-  `toy`, `keepsake`, `seed`, `vessel`, `art_supply`, `sketchbook`.
-  Not gadgets, furniture, decor, plants, or
-  `other`. Cap is **2**, excluding seeds (they live in inventory until
-  planted). Constants: `PORTABLE_KINDS` / `CARRY_CAP` in
+  that item**. Pocketable kinds include `food`, `book`, `toy`, `keepsake`,
+  `seed`, `vessel`, `art_supply`, `sketchbook`, `container` and `accessory`.
+  Fitted furniture stays put even when its kind is a container. The cap
+  is **2**, excluding seeds. See `PORTABLE_KINDS` and `CARRY_CAP` in
   [`app/core/world/carry.py`](../app/core/world/carry.py).
 - `home_location_id` is the spot the item returns to after an idle beat
   or `put_item`. Seeded on add (current location, else the rich-room
@@ -531,9 +585,10 @@ The World overview offers reading only through an unread supplied passage. Choos
 ## Default seed (rich room)
 
 `WorldStore.seed_default()` runs once on first boot if the world is
-empty. It populates seven locations — `bed`, `desk`, `bookshelf`,
-`kitchenette`, `window_seat`, `beanbag`, `mirror_corner` — and ten
-items, anchored at the desk:
+empty. The original seven indoor spots are `bed`, `desk`, `bookshelf`,
+`kitchenette`, `window_seat`, `beanbag` and `mirror_corner`. Garden and
+household setup complete the apartment with the garden, garden bench,
+bathroom and entrance hall. These ten items form the original indoor set.
 
 | Item | Where | Kind | Notes |
 |---|---|---|---|
@@ -637,6 +692,8 @@ documented under [Garden](#garden-living-plants-outside-the-apartment):
 
 | Tool | What it does |
 |---|---|
+| [Renovation tests](../tests/test_renovation.py) | In-place upgrades, discovery, movable seating, furniture, working copies, care, herbs, gifts and placement history. |
+| [Renovation replay](../scripts/renovation_replay.py) | Disposable old and new apartments with an actual idle planner, household execution and journal checks. |
 | `look_around` | Returns Aiko's current scene + spot, posture, activity, items here, items carried, other spots in this scene, and other scenes she can travel to. |
 | `move_to` | Walk to a different spot in the *current* scene. Fuzzy slug/name match. |
 | `go_to_scene` | Travel by saved slug or scene name. A unique spelling variant can omit apostrophes, spaces or separators. Ambiguous fragments leave Aiko where she is. Items stay put and carried items come along. |
