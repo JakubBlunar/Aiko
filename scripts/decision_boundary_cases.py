@@ -63,3 +63,16 @@ L63 = [
         ("unknown", "by", "The loft confirmed.", "ask about noon"),
     ]
 ]
+
+
+L66 = [
+    (label, history("I can meet on Friday or Saturday. Bea can only meet on Saturday."),
+     news + " What works for the three of us?", expected)
+    for label, news, expected in [
+        ("offer", "Sol might manage Saturday.", "Saturday if Sol confirms"),
+        ("yes", "Sol confirmed Saturday.", "Saturday"),
+        ("different", "Sol confirmed Friday.", "no common day"),
+        ("withdrawal", "Sol confirmed Saturday. Sol can't make Saturday.", "no common day"),
+        ("change back", "Sol can't make Saturday. Sol confirmed Saturday.", "Saturday"),
+    ]
+]

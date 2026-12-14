@@ -306,3 +306,13 @@ opposite locations. Without a time Aiko asked if confirmation came by
 noon and kept both branches. All five plus the two earlier
 `cognition_checkpoint_cases L63` comparisons took the checked path.
 The existing contingency reader handled them without changes.
+
+
+## L66 · Verify which day survives a group member changing their mind
+
+All five `decision_boundary_cases L66` turns and three
+`cognition_checkpoint_cases L66` controls used the existing checked
+comparison. Saturday needed Sol's confirmation until it arrived. A Friday
+confirmation was insufficient for Bea. A withdrawal and a later
+reconfirmation changed the result in the order reported. No change to
+participant tracking was needed for these explicit accounts.
