@@ -9,7 +9,7 @@ from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play
 from app.core.conversation.improv import (
     CONTRACT as IMPROV_CONTRACT, DUET, DUET_CONTRACT, IMPROV, LEAVE, LEAVE_CONTRACT, improv_line,
 )
-from app.core.conversation.shared_creation import JOINT_CONTRACT, JOINT_LINES, joint_lines
+from app.core.conversation import shared_creation
 from app.core.conversation.story_version import VERSION_CONTRACT, VERSION_GUIDE, continue_version
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
@@ -185,7 +185,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      DUET: DUET_CONTRACT,
                      LEAVE: LEAVE_CONTRACT,
                      VERSION_GUIDE: VERSION_CONTRACT,
-                     JOINT_LINES: JOINT_CONTRACT,
+                     shared_creation.JOINT_LINES: shared_creation.JOINT_CONTRACT,
                      MILESTONE: MILESTONE_CONTRACT,
                      OCCASION: OCCASION_CONTRACT,
                      ALTERNATIVE_GUIDANCE: ALTERNATIVE_CONTRACT,
@@ -450,6 +450,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == shared_creation.JOINT_LINES and found:
+        latest, after = shared_creation.joint_input(latest, after)
     if guidance == SEPARATE_FEELING:
         latest = without_feeling_question(strip_history_age_prefix(latest))
         report_quote = reported_cause(latest, after)
@@ -1127,8 +1129,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     if guidance in (MILESTONE, OCCASION):
         return activity_reply(result, strip_history_age_prefix(latest), goal=guidance == MILESTONE)
-    if guidance == JOINT_LINES:
-        return joint_lines(result)
+    if guidance == shared_creation.JOINT_LINES:
+        return shared_creation.joint_lines(result)
     if (guidance == REVISION_GUIDANCE and condition and result.get("weight") == "weaker"
             and isinstance(cite := result.get("quote"), str)
             and condition[1].strip().casefold() in cite.casefold()

@@ -121,6 +121,7 @@ def test_period_qualification_requires_one_creative_task():
 
 
 def test_two_writers_can_combine_adjacent_ideas_without_mixing_stories(tmp_path):
+    from app.core.conversation.shared_creation import JOINT_LINES, joint_input
     from scripts.cognition_transfer_cases import MARSH, SCENE, TRACE
 
     db = ChatDatabase(tmp_path / "brief.db")
@@ -130,6 +131,11 @@ def test_two_writers_can_combine_adjacent_ideas_without_mixing_stories(tmp_path)
 
         seed_rows(db, "sam", [MARSH, TRACE])
         assert all(r[2] in read("sam").guidance for r in (MARSH, TRACE))
+        sources = read("sam").guidance.removeprefix(JOINT_LINES)
+        request, rest = joint_input(SCENE, sources + "\nKeep this in the system.")
+        assert request == SCENE + sources
+        assert rest == "\nKeep this in the system."
+        assert joint_input(SCENE, "\nSomething else.") == (SCENE, "\nSomething else.")
         assert not read("sam").reply
         assert not read("sam", SCENE.replace("both our ideas", "a rhyme")).guidance
         assert "two ideas" in read("other").reply
@@ -156,5 +162,6 @@ def test_two_lines_keep_the_model_images_without_allowing_extra_directions():
     opening = "The gate stood alone."
     closing_line = "Fresh oil shone on its hinges."
     assert joint_lines(dict(first=opening, second=closing_line)) == opening + "\n" + closing_line
-    for extra in (None, {}, "", " ", opening, "more\ntext", "[[remember:fiction]]"):
+    for extra in (None, {}, "", " ", opening, "contrasting line", "more\ntext",
+                  "[[remember:fiction]]"):
         assert not joint_lines(dict(first=opening, second=extra))

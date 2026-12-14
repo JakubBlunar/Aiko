@@ -1,4 +1,5 @@
 """Offer a fresh contribution to an explicitly named collaborative story."""
+import json
 import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
@@ -113,18 +114,35 @@ JOINT_LINES = (
     "Keep the writers and reader offstage. No preamble, explanation or commentary."
 )
 JOINT_CONTRACT = (
-    'Return {"place":"exact setting requested","object":"a distinctive fixture there",'
-    '"first":"one short line naming the place and showing the mood",'
-    '"second":"one short line starting with that fixture, showing physical proof of the '
-    'other wish"}. Make the requested action unmistakable, including its timing. '
-    'Keep both wishes visible. No commentary or tags.'
+    'Write two lines of fiction in the requested setting. Use the dated wishes '
+    'as the brief. Show one wish per line. For an action, name what was done to an '
+    'object and when. For a coming event, show its approach. No explanations or tags. '
+    'Return {"place":"setting","contrast":"what must be visible despite the mood?",'
+    '"first":"opening line","second":"contrasting line"}.'
 )
+
+
+def joint_input(latest, after):
+    """Move just the dated pair next to the request inside the existing turn budget."""
+    first, sep, rest = after.lstrip("\n").partition("\n")
+    second, end, tail = rest.partition("\n")
+    try:
+        for raw, role in ((first, "user"), (second, "assistant")):
+            row = json.loads(raw)
+            if (not isinstance(row, dict) or set(row) != {"sent", "speaker", "quote"}
+                    or row["speaker"] != role or not isinstance(row["quote"], str)):
+                return latest, after
+    except ValueError:
+        return latest, after
+    return latest + "\n" + first + sep + second, end + tail
 
 
 def joint_lines(result):
     lines = [result.get(key) for key in ("first", "second")]
-    if all(isinstance(s, str) and 1 <= len(s.strip()) <= 280 and not re.search(
-            r"[\r\n<>]|\[\[|\]\]", s) for s in lines) and lines[0].strip() != lines[1].strip():
+    if all(isinstance(s, str) and 1 <= len(s.strip()) <= 280
+           and s.strip().casefold() not in ("opening line", "contrasting line")
+           and not re.search(r"[\r\n<>]|\[\[|\]\]", s)
+           for s in lines) and lines[0].strip() != lines[1].strip():
         return "\n".join(s.strip() for s in lines)
     return ""
 
