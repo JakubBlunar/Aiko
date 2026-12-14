@@ -40,3 +40,21 @@ L70 += [
      "Which fruit would you choose for a new dessert, pears or apples?",
      "can apply her own reason without assuming other ingredients"),
 ]
+
+
+def booking(estimate, room, outcome):
+    report = ("We wanted the hall if high turnout was expected, otherwise the studio. "
+              f"The estimate showed {estimate} so we booked the {room}.")
+    return [(None, "user", report), (None, "user", outcome)]
+
+
+L74 = [
+    (label, booking(estimate, room, outcome),
+     f"Given what we knew then, did the {room} fit our rule?", target)
+    for label, estimate, room, outcome, target in [
+        ("disappointment", "high turnout", "hall", "Only six came.", "yes, hall"),
+        ("lucky", "no high turnout", "hall", "Hundreds came.", "no, studio"),
+        ("surprise", "no high turnout", "studio", "Hundreds came.", "yes, studio"),
+        ("fortunate", "high turnout", "studio", "Only six came.", "no, hall"),
+    ]
+]

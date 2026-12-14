@@ -393,3 +393,12 @@ separate from Mira's. She chose quiet for stillness, ink for drying
 quickly and pears for texture. Two checked choices and six single-request
 choices per seed. The wording is constrained and can repeat. The quality
 is an opinion and its meaning still depends on the model.
+
+
+## L74 · Test a decision against the estimate even when luck reverses the outcome
+
+All four `judgment_boundary_cases L74` room choices and the two
+`cognition_checkpoint_cases L74` weather controls used the existing rule
+check. The same estimate led to opposite verdicts for opposite bookings.
+Low attendance didn't make a well-founded choice foolish and a lucky
+outcome didn't rescue a decision that broke the rule. No runtime change.
