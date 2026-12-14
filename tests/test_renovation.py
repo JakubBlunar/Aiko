@@ -234,3 +234,28 @@ def test_garden_is_a_real_destination_and_drying_takes_time(flat):
         act(flat, "carry_basket")
         assert flat.get_item(leaves.id).location_id == flat.get_location("kitchenette").id
         assert flat.get_item(leaves.id).state["dried_at"]
+
+
+def test_hall_separates_outgoing_from_sealed_deliveries(flat):
+    flat.ensure_furnished_home(renovation=True)
+    hall = flat.get_location("entrance")
+    assert hall.locked
+    keys = flat.find_item("apartment keys")
+    act(flat, "place_for_now", keys, spot="key_bowl")
+    assert not choices(flat, "place_for_now", keys, spot="coat_hooks")
+    assert not choices(flat, "check_outgoing")
+    book = flat.find_item("scifi_paperback")
+    act(flat, "place_for_now", book, spot="outgoing")
+    assert book.name in act(flat, "check_outgoing")["summary"]
+    request = {"request_key": "hall-parcel", "name": "Indigo parcel",
+               "location_id": hall.id, "together": True,
+               "contents": [{"kind": "card", "name": "Hidden finch", "text": "Blue raft"}]}
+    package = flat.prepare_package(request)
+    assert package["delivered"]
+    parcel = flat.get_item(package["id"])
+    assert parcel.location_id == hall.id
+    action = choices(flat, "open_box", parcel)[0]
+    with pytest.raises(ValueError):
+        flat.perform_home_action(action["token"], autonomous=True)
+    assert "Hidden finch" not in flat.render_block()
+    assert "Blue raft" not in str(flat.available_home_actions())

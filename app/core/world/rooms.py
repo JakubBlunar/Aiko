@@ -28,6 +28,16 @@ def area(label, description, *pieces):
 SMALL = "book toy keepsake decor vessel"
 SEAT_SPOTS = ["beanbag", "window_seat", "bed", "desk", "bookshelf"]
 ROOMS = {
+    "entrance": area("Entrance hall", "a delivery console, coat hooks, shoe rack and key bowl",
+                     fixture("hall_console", "hall console", home_surfaces={
+                         "hall_console": surface("hall console", 3, SMALL + " accessory"),
+                         "outgoing": surface("outgoing shelf", 3, "book toy sketchbook accessory"),
+                         "key_bowl": surface("key bowl", 2, "keepsake accessory"),
+                         "coat_hooks": surface("coat hooks", 2, "accessory"),
+                         "shoe_rack": surface("shoe rack", 2, "accessory")}),
+                     fixture("hall_mirror", "hall mirror"),
+                     accessory("coat", "walking coat"), accessory("shoes", "walking shoes"),
+                     accessory("keys", "apartment keys")),
     "garden": area("Potting station", "a potting bench with soil, seed storage and drying hooks",
                    fixture("potting_station", "potting bench", home_surfaces={
                        "potting_bench": surface("potting bench", 3, "plant"),
@@ -84,7 +94,7 @@ ROOMS = {
                     fixture("reading_armchair", "reading armchair", seat=True,
                             furniture_spots=SEAT_SPOTS)),
 }
-NEW_SPOTS = {"garden_bench": "the garden bench"}
+NEW_SPOTS = {"garden_bench": "the garden bench", "entrance": "the entrance hall"}
 
 
 def install(conn, *, renovation):

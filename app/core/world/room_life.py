@@ -8,7 +8,7 @@ from app.core.world.home_drinks import HomeAction, _version, parse_at
 from app.core.world.room_evolution import available_book_step
 
 VERBS = studio.VERBS | {
-    "carry_basket", "label_plant", "collect_dried",
+    "carry_basket", "label_plant", "collect_dried", "check_outgoing", "check_mirror",
     "feature_book", "pause_by_window", "roll_mat", "unroll_mat",
     "sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed",
 }
@@ -34,6 +34,16 @@ def offers(items, local, places, at):
     for item in visible:
         state = item["state"]
         spot = item["location_id"]
+        if item["slug"] == "hall_console" and state.get("home_area"):
+            waiting = [i for i in visible if i["location_id"] == spot and
+                       (i["state"].get("display") or {}).get("surface") == "outgoing"]
+            if waiting:
+                names = ", ".join(i["name"] for i in waiting)
+                yield offer(item, "check_outgoing", f"checked the outgoing shelf with {names}",
+                            *waiting, last_observed=state.get("checked_at"))
+        if item["slug"] == "hall_mirror" and state.get("home_fixture"):
+            yield offer(item, "check_mirror", "paused at the mirror in the hall",
+                        last_observed=state.get("checked_at"))
         if item["slug"] == "harvest_basket" and state.get("home_fixture"):
             others = [i for i in visible if
                       (i["state"].get("display") or {}).get("anchor_id") == item["id"]]
@@ -102,7 +112,9 @@ def apply(action, items, at):
             row["location_id"] = params["destination_id"]
         state["moved_at"] = stamp
         return [target, *contents], {"contents_moved": params["contents"]}
-    if action.action == "label_plant":
+    if action.action in {"check_outgoing", "check_mirror"}:
+        state["checked_at"] = stamp
+    elif action.action == "label_plant":
         state["garden_marker"] = params["marker"]
     elif action.action == "collect_dried":
         state.pop("display")

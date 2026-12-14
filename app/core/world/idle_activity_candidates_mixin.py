@@ -186,14 +186,16 @@ class ActivityCandidatesMixin:
 
         # H22 — light outing. Only offered when its own daylight + cooldown
         # + daily-cap gates pass (or it's MCP-forced), so it stays rare. No
-        # location move — she's back home by the time the beat is journalled.
+        # A furnished entrance can be her return spot. No physical item goes on an outing.
         outing_forced = (
             self._forced_activity_key == "outing" and self._outings_enabled()
         )
         if outing_forced or self._outing_eligible(now):
+            hall = next((i.location_id for i in items
+                         if i.slug == "hall_console" and i.state.get("home_area")), None)
             candidates["outing"] = ActivityPlan(
-                key="outing",
-                posture="sitting",
+                key="outing", aiko_location_id=hall,
+                posture="standing" if hall else "sitting",
                 activity="idle",
                 summary=self._rng.choice(OUTING_BEATS),
             )
