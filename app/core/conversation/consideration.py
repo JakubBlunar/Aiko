@@ -105,6 +105,11 @@ _WAIT_OFFER = re.compile(
     rf"(?: (?:for )?{_DURATION})?[.!]", re.I)
 
 
+def _seconds(n, unit):
+    scale = {"hour": 3600, "minute": 60, "second": 1}
+    return count_value(n) * scale[unit.lower().rstrip("s")]
+
+
 def _waiting_time(text, wishes):
     """Distinguish a reported commitment from a possibility in a simple exchange."""
     parts = re.split(r"(?<=[.!?])\s+", text.strip().replace("’", "'"))
@@ -115,16 +120,29 @@ def _waiting_time(text, wishes):
         parts.pop(0)
     if not parts or not (offer := _WAIT_OFFER.fullmatch(parts[0])):
         return ""
-    if len(parts) > 2 or (len(parts) == 2 and not re.fullmatch(
-            rf"(?:the|our) [\w -]{{1,40}} (?:takes|lasts) {COUNT}(?: (?:minutes?|hours?|"
-            r"seconds?))?[.!]", parts[1], re.I)):
+    activity = None
+    if len(parts) == 2:
+        activity = re.fullmatch(
+            rf"(?:the|our) [\w -]{{1,40}} (?:takes|lasts) ({COUNT})(?: (minutes?|hours?|"
+            r"seconds?))?[.!]", parts[1], re.I)
+        if not activity:
+            return ""
+    elif len(parts) > 2:
         return ""
     wish = (wishes[-1].rstrip(".!") + ". " if wishes and
             terms(wishes[-1]) & terms(parts[-1]) else "")
     if offer["hope"] or offer["maybe"]:
         return wish + "I wouldn't count on extra time until they've agreed to wait."
     duration = f" {offer[3]} {offer[4]}" if offer[3] else ""
-    return wish + f"They said they'd wait{duration}."
+    answer = wish + f"They said they'd wait{duration}."
+    if activity and activity[2] and offer[3]:
+        spare = _seconds(offer[3], offer[4]) - _seconds(activity[1], activity[2])
+        if spare < 0:
+            return answer + " The whole thing won't fit in that time."
+        if spare == 0:
+            return answer + " That's just enough for the activity itself, with no time to spare."
+        return answer + " The activity itself fits in that time."
+    return answer
 
 
 def _time_conflict(text, wishes):
@@ -133,11 +151,7 @@ def _time_conflict(text, wishes):
     if not pair:
         return ""
 
-    def seconds(n, unit):
-        scale = {"hour": 3600, "minute": 60, "second": 1}
-        return count_value(n) * scale[unit.lower().rstrip("s")]
-
-    if seconds(pair[1], pair[2]) >= seconds(pair[3], pair[4]):
+    if _seconds(pair[1], pair[2]) >= _seconds(pair[3], pair[4]):
         return ""
     conflict = (f"The full {pair[3]} {pair[4]} won't fit in the "
                 f"{pair[1]} {pair[2]} you have left.")

@@ -145,3 +145,17 @@ def test_immediate_priority_does_not_decide_somebody_elses_availability():
 ])
 def test_urgent_acknowledgment_yields_to_conditions_changes_and_new_requests(detail):
     assert not check_consideration(WHY + " " + detail, HISTORY).reply
+
+
+def test_only_compare_a_confirmed_wait_with_an_explicit_duration():
+    from scripts.cognition_checkpoint_cases import L91
+
+    for (_, rows, text, _), marker in zip(
+            L91, ("won't fit", "no time to spare", "wouldn't count"), strict=True):
+        result = check_consideration(text, [Message(*rows[0][1:])])
+        assert marker in result.reply and "love to hear" in result.reply
+    _, rows, text, _ = L91[0]
+    history = [Message(*rows[0][1:])]
+    assert "itself fits" in check_consideration(text.replace("ten minutes", "1 hour"),
+                                               history).reply
+    assert "fit" not in check_consideration(text.replace("15 minutes", "15"), history).reply
