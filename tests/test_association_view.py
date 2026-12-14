@@ -52,6 +52,13 @@ def test_immediate_update_is_scoped_and_never_tells_her_which_image_to_like():
     assert not immediate_view("Anyway, I checked the pattern.", previous)
     assert not immediate_view("I checked the bus times.", previous)
     assert not immediate_view("Actually, the pattern was printed.", "I loved the pattern.")
+    ask = " Does it still remind you of reeds?"
+    assert immediate_view("Maybe the pattern was printed." + ask, previous) == POSSIBLE
+    assert immediate_view("I checked. The pattern was printed." + ask, previous) == CORRECTED
+    assert not immediate_view("I checked the bus times." + ask, previous)
+    assert not immediate_view("Maybe the pattern was printed. Is it?" + ask, previous)
+    assert not immediate_view("Maybe the pattern was printed. Does it still remind you of "
+                              "ice?", previous)
     assert all(len(k) >= len(v) + 2 for k, v in CONTRACTS.items())
 
 

@@ -60,12 +60,12 @@ CONTRACTS = {
     POSSIBLE: (
         'Return {"cause":null,"reply":"one casual sentence"}. Neither explanation is '
         'established. Acknowledge the possibility and say what it still evokes for you '
-        'if it does. No ranking, tags or follow-up.'
+        'if it does. Use only stated details. No extra observations or tags.'
     ),
     CORRECTED: (
         'Return {"reply":"one or two casual sentences"}. Accept the reported cause. '
         'Separate the guess you got wrong from the image you liked. Decide whether the '
-        'image still appeals to you. No tags, other claims or questions.'
+        'image still appeals to you. Use only stated details. No extra observations or tags.'
     ),
     SEPARATE_FEELING: (
         'Return {"cause":"copy the reported cause from their words","image":"the earlier '
@@ -152,6 +152,13 @@ def immediate_view(text, previous):
     if not previous or not _IMAGE.search(previous) or not _GUESS.search(previous):
         return ""
     update = unquoted_text(text)
+    # A direct invitation to revisit the image may follow the report. The
+    # question itself cannot supply the shared topic or confirm the cause.
+    follow = re.search(
+        r"(?<=[.!])\s+(?:does|do) (?:it|that|they|those) still (?:remind you of|"
+        r"make you think of|bring to mind) ([\w '’-]{1,60})\?\s*$", update, re.I)
+    if follow and _topic(follow[1]) & _topic(previous):
+        update = update[:follow.start()]
     if ("?" in update or _SWITCH.search(update) or not _REPORT.search(update)
             or not _topic(previous).intersection(_topic(update))):
         return ""
