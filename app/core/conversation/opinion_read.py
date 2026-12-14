@@ -730,6 +730,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             latest = f'The alternative claim is "{demand}". What do you think?'
     context_turns = [] if guidance == VERSION_GUIDE else turns[:-1]
     if guidance == ALTERNATIVE_GUIDANCE:
+        limit_sources = sources[-2:]
         context_turns, latest, sources, contract = alternative_input(context_turns, latest, sources)
     if guidance == UNANSWERED_CHOICE_GUIDANCE:
         # Preserve the order and provenance of the conversation. Mark the current
@@ -1245,7 +1246,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         quote = sources[0]
         reply = continue_version(quote, strip_all_meta_tags(reply))
     if guidance == ALTERNATIVE_GUIDANCE:
-        reply = alternative_reply(result, contract)
+        reply = alternative_reply(result, contract, sources=limit_sources)
     if guidance == CHANGE_NEWS_GUIDANCE and update_news:
         reply = announcement_reaction(result, turns[:-1], report)
     if guidance == RESULT_NEWS_GUIDANCE:

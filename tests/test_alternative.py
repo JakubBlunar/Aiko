@@ -231,3 +231,52 @@ def test_preserving_existing_contributions_under_a_ban_excludes_reproduction():
     assert alternative_reply(result, contract) == "Could you ask permission to keep the posters?"
     assert "not sure" in alternative_reply(dict(result, route="writing"), contract)
     assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+
+
+@pytest.mark.parametrize("refusal,relation,expected", [
+    ("declined to narrate", "independent", "still draw together"),
+    ("declined to draw", "conflict", "can't"),
+    ("declined to draw", "independent", "can't"),
+    ("declined to narrate", "unsure", "Which part"),
+    ("said no", "conflict", "Which part"),
+    ("opted out", "independent", "Which part"),
+    ("declined to narrate or draw", "independent", "can't"),
+    ("declined to draw or narrate", "independent", "can't"),
+    ("declined to read or narrate", "independent", "Which part"),
+    ("said no to photos", "independent", "still draw together"),
+])
+def test_joint_aim_distinguishes_an_unnamed_limit(refusal, relation, expected):
+    goal = "I want everyone to draw together."
+    update = f"Ari {refusal}. Any suggestions?"
+    contract = alternative_contract([goal, update])
+    assert len(contract) + 2 <= len(ALTERNATIVE_GUIDANCE)
+    draft = {"quote": "invented purpose", "relation": relation,
+             "reply": "Invented solution"}
+    result = contribution_source(draft, contract, [goal, update])
+    assert result["quote"] == goal.rstrip(".")
+    answer = alternative_reply(result, contract, sources=[goal, update])
+    assert expected in answer and "Invented" not in answer
+
+
+def test_a_bare_no_leaves_the_activity_open_but_no_one_is_not_a_refusal():
+    goal = "I want everyone to play together."
+    assert "blocked" in alternative_contract([goal, "Two said no. Any ideas?"])
+    assert "blocked" not in alternative_contract([goal, "Kai said no one was late. Any ideas?"])
+
+
+def test_revised_aim_retains_the_original_limit_but_ignores_assistant_suggestions():
+    messages = [
+        {"role": "system", "content": ALTERNATIVE_GUIDANCE},
+        {"role": "user", "content": "I wanted a concert. Mae declined to perform."},
+        {"role": "assistant", "content": "What if she declined to listen?"},
+        {"role": "user", "content": "Actually, the concert doesn't matter anymore. "
+         "I want everyone to listen together. What could I do instead?"},
+    ]
+    client = Client({"relation": "independent"}, "stop")
+    answer = read_opinion(client, messages, ALTERNATIVE_GUIDANCE, model="fixture",
+                          options={}, stop_event=Event())
+    assert "still listen together" in answer
+    prompt = client.messages[-1]["content"]
+    assert "B: perform" in prompt
+    assert "declined to listen" not in prompt
+    assert "A: listen" in prompt

@@ -432,9 +432,15 @@ work. This comparison creates no plans or commitments.
 After an explicit withdrawal followed by a new aim, only the replacement
 can support the priority quote. Earlier constraints remain visible. A
 joint requirement prompts a check of whether everyone can participate.
-This includes a joint aim stated just before someone declines. A newer
-aim can replace it. If the reader marks the exact joint aim as blocked,
-the reply acknowledges the conflict. When the speaker instead wants
+This includes a joint aim stated just before someone declines. For a
+direct request to do an activity together and a single named refusal,
+the reader can compare the two actions in isolation. It considers
+whether one requires the other, including when phrased differently.
+A matching refusal rules out the full group. If the activities can be
+separated, Aiko can keep the requested activity conditional on willingness.
+An unspecified refusal calls for clarification. Only the user's words
+can supply the activity in this comparison. More complex joint goals
+still use the broader comparison. When the speaker instead wants
 everyone's contributions, a separate choice lets Aiko ask to keep the
 original work with permission, invite optional written input, or leave
 the question open. She can name the material from the cited words.

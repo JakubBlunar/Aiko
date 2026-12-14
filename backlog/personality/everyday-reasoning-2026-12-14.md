@@ -109,3 +109,38 @@ on disapproval and the river mouth. Of the seven role turns per seed,
 the two hints left the answer open, the three solves fit, the missing
 clue prompted a question and the pause gave nothing away. Thirteen
 model requests per 17 turns. Keep ordinary use and missed solutions open.
+
+
+## L96 follow-up on the scope of a refusal
+
+Use `python -m scripts.choice_chat_replay --dated-cases alternative_cases L96_SCOPE`
+and repeat with `L96_TRANSFER`, `L96_PARAPHRASE`, `L96_LIMITS` and
+`L96_REVISIONS`. Local Qwen 3.5 9B, temperature zero, seeds 113 and 193.
+The baseline at 113 blocked singing after a refusal to film and running
+after a refusal to give interviews. It invented a partial group for an
+unspecified refusal. Asking for an unconstrained workaround in an
+intermediate trial even suggested photographing people who declined.
+
+The narrower comparison considers the requested activity and refused
+step independently of the abandoned proposal. Aiko can distinguish a
+necessary step, an independent activity and an unclear relationship.
+The model's classification alone sometimes missed identical acts.
+A direct match now overrides an inconsistent classification. A short
+refusal of either of two activities can match the goal in either position.
+The comparison never contributes its own suggested workaround to chat.
+
+The two runs each kept singing, running or painting open when people
+declined a separate activity, and ruled out the full group when people
+declined that activity itself. Seeing the film was necessary for watching
+it together. Reviewing it was optional. The revised listening goal kept
+the earlier refusal to perform. A bare no led to clarification.
+After a refusal to serve or cook, the first attempt asked an unnecessary
+question. The final replies recognized the conflict with cooking together.
+All fourteen targeted contrasts per seed reached the intended distinction
+with one request each. Eight earlier revision controls per seed also ran,
+including both full-group photographs and a performance. The controls
+retained the original refusal and didn't suggest involving a partial group.
+
+Keep ordinary use open. The brief replies can repeat. The comparison is
+bounded to clear shared activities and cannot resolve every combination of
+goals, extra conditions, multiple refusals or ambiguous pronouns.

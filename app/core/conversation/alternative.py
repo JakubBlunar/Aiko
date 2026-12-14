@@ -20,7 +20,8 @@ _AIM = re.compile(
     r"what matters(?: most)?|(?:I|we)['’]d (?:like|love)|so (?:that )?(?:I|we) can)\b", re.I,
 )
 _REFUSAL = re.compile(
-    r"\b(?:refus\w*|declined?|opted out|(?:don['’]t|doesn['’]t|do not|does not) "
+    r"\b(?:said no(?=\s+to\b|\s*[.!?,;]|\s*$)|"
+    r"refus\w*|declined?|opted out|(?:don['’]t|doesn['’]t|do not|does not) "
     r"(?:want|agree|consent))\b", re.I,
 )
 _BAN = re.compile(
@@ -51,6 +52,14 @@ ALTERNATIVE_CONTRACT = (
 )
 
 
+_JOINT_CONTRACT = (
+    'Compare the meanings of A and B in ordinary English. The same person, event '
+    'and objects are meant. Does A mean the person also does B? '
+    'Return {"relation":"conflict" if A entails B, "independent" if B is optional, '
+    '"unsure" otherwise}. Synonyms count as the same action and are blocked. '
+    'Different roles at one event are independent. Compare what this person does.'
+)
+
 _COLLECTIVE = re.compile(r"\b(?:everyone|everybody|each person|each participant)['’]s\b", re.I)
 _CONTRIBUTION_CONTRACT = (
     'Return {"route":"originals, writing, or unsure"}. What do they want from each '
@@ -69,7 +78,11 @@ _CONTRIBUTION_CHOICES = (_CONTRIBUTION_CONTRACT, _ORIGINALS_CONTRACT)
 
 
 def contribution_source(result, contract, sources):
-    """Use the unique collective aim for this bounded choice. Never accept generated prose."""
+    """Use only the speaker's own goal as evidence for a bounded comparison."""
+    if contract == _JOINT_CONTRACT:
+        label = result.get("relation") if isinstance(result, dict) else None
+        blocked = label == "conflict" if label in ("conflict", "independent") else None
+        return {"quote": _joint_goal(sources) or None, "blocked": blocked}
     if contract not in _CONTRIBUTION_CHOICES or not isinstance(result, dict):
         return result
     aims = [re.split(r"[.!?\n]", match.string[match.start():], maxsplit=1)[0].strip()
@@ -105,6 +118,64 @@ def focus_on_aim(text: str) -> str:
     return text
 
 
+def _refused_step(sources):
+    """Isolate one named refusal. A bare no leaves its scope unresolved."""
+    parts = [s for s in sources if isinstance(s, str)]
+    if parts and _SHIFT.search(unquoted_text(parts[-1])):
+        parts = parts[-1:]
+    limits = [m for s in parts for m in _REFUSAL.finditer(unquoted_text(s))]
+    if len(limits) != 1:
+        return ""
+    match = limits[0]
+    tail = re.split(r"[.!?,;\n]|\s+(?:but|although|yet)\b",
+                    match.string[match.end():], maxsplit=1, flags=re.I)[0].strip()
+    # A short disjunction can explicitly rule out the requested activity in
+    # either position. Never promote just one unrelated half of the refusal.
+    pair = re.fullmatch(r"to (\w+) or (?:to )?(\w+)", tail, re.I)
+    if pair:
+        action = _group_action(_joint_goal(parts))
+        for verb in pair.groups():
+            if action.casefold().startswith(verb.casefold() + " together"):
+                return "to " + verb
+    if not tail or len(tail) > 90 or re.search(r"\b(?:and|or)\b", tail, re.I):
+        return ""
+    return tail
+
+
+def _joint_goal(sources):
+    for text in reversed(sources):
+        if not isinstance(text, str):
+            continue
+        raw = unquoted_text(strip_history_age_prefix(text))
+        goal = focus_on_aim(raw).split("\nPriority: ")[-1]
+        aims = [part.strip() for part in re.split(r"[.!?\n]", goal)
+                if _JOINT.search(part) and not _REFUSAL.search(part)]
+        if aims or _AIM.search(raw):
+            return aims[0] if len(aims) == 1 and len(aims[0]) <= 150 else ""
+    return ""
+
+
+def _joint_input(latest, contract, sources):
+    if contract == _JOINT_CONTRACT:
+        step = _refused_step(sources)
+        goal = _joint_goal(sources)
+        if goal and step:
+            action = _group_action(goal) or goal
+            action = re.sub(r"\s+together$", "", action, flags=re.I)
+            return "A: " + action + "\nB: " + step.removeprefix("to ")
+    return latest
+
+
+def _group_action(goal):
+    joint = _JOINT.search(goal)
+    if joint:
+        phrase = re.search(r"\bto ([\w -]{1,60}?\btogether\b[\w -]{0,50})$",
+                           goal[joint.start():], re.I)
+        if phrase:
+            return phrase[1]
+    return ""
+
+
 def alternative_input(context, latest, sources):
     """Keep the original turns intact for chat and citation checks."""
     latest = strip_history_age_prefix(latest)
@@ -135,8 +206,14 @@ def alternative_input(context, latest, sources):
                 'the new goal too, say why. No pressure, new commitments, disclosure '
                 'of identities or assumptions about consent. No tags.'
             )
-        return context, "Revised priority: " + latest, [latest], contract
-    return context, focus_on_aim(latest), sources, alternative_contract(sources)
+        prompt = _joint_input("Revised priority: " + latest, contract, [*sources[:-1], latest])
+        if contract == _JOINT_CONTRACT:
+            context = []
+        return context, prompt, [latest], contract
+    contract = alternative_contract(sources)
+    if contract == _JOINT_CONTRACT:
+        context = []
+    return context, _joint_input(focus_on_aim(latest), contract, sources), sources, contract
 
 
 def alternative_contract(sources):
@@ -147,6 +224,9 @@ def alternative_contract(sources):
         # aim in the current turn takes precedence over the earlier one.
         priority = current if _AIM.search(current) else evidence
         if _JOINT.search(priority):
+            if (not _refused_step(sources) or
+                    (_group_action(_joint_goal(sources)) and not _BAN.search(evidence))):
+                return _JOINT_CONTRACT
             return (
                 'Return {"quote":"exact words requiring the full group",'
                 '"blocked":true or false,"reply":"only if feasible, how can everyone '
@@ -225,7 +305,7 @@ def ungrounded_limit(result, sources):
                 and any(isinstance(s, str) and quote.strip() in s for s in sources))
 
 
-def alternative_reply(result, contract=None):
+def alternative_reply(result, contract=None, *, sources=()):
     """A lost feature of the method need not be a loss of the stated aim."""
     quote, missing = result.get("quote"), result.get("missing")
     if contract in _CONTRIBUTION_CHOICES:
@@ -239,6 +319,19 @@ def alternative_reply(result, contract=None):
         if contract == _CONTRIBUTION_CONTRACT and result.get("route") == "writing":
             return "Could anyone who wants to contribute send you a private note instead?"
         return "I'm not sure how to include everyone's contribution on those terms."
+    if contract == _JOINT_CONTRACT:
+        step = _refused_step(sources)
+        if not step:
+            return "Which part did they say no to?"
+        if not (isinstance(quote, str) and _JOINT.search(quote)):
+            return "Which part needs everyone together?"
+        action = _group_action(quote)
+        if action and re.match(re.escape(step) + r"(?:\s+together\b|$)", "to " + action, re.I):
+            return f"If they've said no, you can't {action} as a full group."
+        if result.get("blocked") is False and action:
+            return f"You could still {action} if everyone's up for it."
+        if result.get("blocked") is not True:
+            return "Which part did they say no to?"
     if result.get("blocked") is True and isinstance(quote, str) and _JOINT.search(quote):
         return "Some people said no, so we can't do that with everyone. I'd leave it there."
     if isinstance(quote, str) and isinstance(missing, str):
