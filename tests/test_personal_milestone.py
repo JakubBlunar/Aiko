@@ -143,3 +143,22 @@ def test_unclaimed_preparation_can_keep_just_the_reaction():
     response = {"mention_preparation": False, "reply": "Nice! You saved the day."}
     assert preparation_reply(response, "", news) == "Nice!"
     assert preparation_reply(response, "", news + " No compliments please.") == "I hear you."
+
+
+def test_partial_report_keeps_the_scope_and_leaves_the_full_goal_open(tmp_path):
+    from app.core.conversation.personal_milestone import activity_reply
+    from scripts.cognition_independence_cases import SCORE
+
+    db = ChatDatabase(tmp_path / "scope.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "sam", [SCORE])
+        for portion in ("opening", "second movement", "final bars"):
+            part = f"I played the {portion} of Blue Hour from memory!"
+            assert not check_milestone(part, db, "sam", "sam:now", None).guidance
+            assert portion in activity_reply({"emphasize_condition": True}, part, goal=False)
+        seed_rows(db, "sam", [(7, "user", part)])
+        full = "I played Blue Hour from memory!"
+        assert check_milestone(full, db, "sam", "sam:now", None).guidance
+        seed_rows(db, "other", [(3, "user", "I want to read the first chapter of Stone.")])
+        assert check_milestone("I read the first chapter of Stone.", db, "other",
+                               "other:now", None).guidance

@@ -194,6 +194,12 @@ OCCASION = (
     "A part can be worth noticing on its own. Leave earlier goals, ability, feelings, "
     "witnesses and consequences open. Any other news stands separately."
 )
+_PORTION = re.compile(
+    r"\b(?:opening|ending|intro(?:duction)?|first|last|middle|final|chapter|verse|"
+    r"movement|chorus|passage|excerpt|segment|stretch|leg|section|page|scene|bar|"
+    r"paragraph|portion|mile|lap|length|minute)s?\b[^.!?;]{0,28}\bof\b", re.I)
+
+
 OCCASION_CONTRACT = (
     'Return {"emphasize_condition":true or false,"reaction":"a short warm phrase '
     'in your own words"}. Choose whether to highlight how it was done. Give just your '
@@ -226,6 +232,7 @@ def activity_reply(reading, text, *, goal):
     subject = "You" if personal else "Your " + actor[3:]
     claim = subject + " " + match["action"] + "!"
     if (personal and not match["news"] and reading.get("emphasize_condition") is True
+            and not _PORTION.search(match["action"])
             and not re.search(r"\b(?:part|some|half|only|section|page)\b", match["action"], re.I)):
         condition = match["condition"]
         claim = condition[0].upper() + condition[1:] + "!"
@@ -294,8 +301,10 @@ def check_milestone(text, db, owner, key, current_id):
                 task = re.split(r"\b(?:without|from memory|on my own|by myself)\b", target,
                                 maxsplit=1, flags=re.I)[0]
                 required = _subject(task)
-                if required and required <= topics:
-                    if any(required <= _subject(p) and (_DROP.search(p) or report.search(p))
+                portion = _PORTION.search(task)
+                if required and required <= topics and (portion or not _PORTION.search(event)):
+                    if any(required <= _subject(p) and (_DROP.search(p) or (
+                            report.search(p) and (portion or not _PORTION.search(p))))
                            for p in later):
                         return PracticalAnswer()
                     condition = _UNAIDED.search(target)
