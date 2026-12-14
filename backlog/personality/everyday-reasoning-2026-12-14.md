@@ -348,3 +348,14 @@ it back”. It qualifies the last holder until an actual return, even if
 the earlier packing detail arrives last. All four `social_evidence_cases L62`
 and two `cognition_checkpoint_cases L62` turns used checked replies.
 The unit checks also permuted the reports and changed the returner.
+
+
+## L64 · Check competing dates against what each speaker meant
+
+All five `social_evidence_cases L64` accounts used checked replies.
+Different milestones allowed two dates. A shared milestone exposed a
+conflict or agreement, a missing meaning prompted a question and a
+guessed meaning kept the conflict conditional. The two generated
+`cognition_checkpoint_cases L64` replies distinguished digital from
+print publication. The same-action conflict still drew an unnecessary
+hedge about different stages. No runtime change here.

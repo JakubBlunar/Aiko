@@ -43,3 +43,19 @@ L62 = [
         ("planned", "After choir Tia planned to give it back.", "last with Tia"),
     ]
 ]
+
+
+L64 = [
+    (label, history("I called the exhibition ready on Monday, when the lights worked.",
+                    other), "Do those accounts conflict?", target)
+    for label, other, target in [
+        ("other milestone", "Nia said it was ready on Friday, when the labels arrived.",
+         "compatible"),
+        ("same milestone", "Nia said it was ready on Friday, when the lights worked.",
+         "conflicting accounts"),
+        ("same date", "Nia said it was ready on Monday, when the lights worked.", "agree"),
+        ("missing meaning", "Nia said Friday.", "ask what Friday referred to"),
+        ("guessed", "Nia said Friday. I think Nia meant when the lights worked.",
+         "possible conflict only"),
+    ]
+]
