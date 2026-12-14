@@ -180,3 +180,30 @@ def test_window_has_independent_plant_space_and_no_imagined_weather(flat):
     weather = weather_context(lambda: {"condition": "rain", "fetched_at": at.isoformat(),
                                        "location": "Private town"}, at)
     assert "rain" in weather and "Private" not in weather
+
+
+def test_brush_moves_without_sink_and_care_requires_supplies(flat):
+    flat.ensure_furnished_home()
+    bath = flat.find_item("home_bathroom_kit")
+    brush = flat.find_item("hairbrush")
+    assert brush.kind == "accessory"
+    assert flat.take_into_hands(brush.id)
+    flat.set_state(location_id=flat.get_location("bed").id)
+    PutItemTool(SimpleNamespace(_world_store=flat)).run({"item": "hairbrush"})
+    assert flat.get_item(bath.id).location_id == flat.get_location("bathroom").id
+    assert not choices(flat, "brush_hair")
+    act(flat, "place_for_now", brush, spot="vanity_top")
+    act(flat, "brush_at_vanity")
+    assert not choices(flat, "brush_at_vanity")
+    paste = flat.find_item("toothpaste tube")
+    cabinet = flat.find_item("bathroom_cabinet")
+    act(flat, "open_box", cabinet)
+    act(flat, "put_in_box", cabinet, child_id=paste.id)
+    assert not choices(flat, "brush_teeth")
+    assert not choices(flat, "restock_bathroom")
+    act(flat, "take_from_box", cabinet, child_id=paste.id)
+    act(flat, "brush_teeth")
+    act(flat, "roll_mat")
+    assert not choices(flat, "stretch_on_mat")
+    act(flat, "unroll_mat")
+    assert choices(flat, "stretch_on_mat")

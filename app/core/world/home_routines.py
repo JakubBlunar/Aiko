@@ -11,7 +11,7 @@ from app.core.world.home_drinks import HomeAction, _version, parse_at
 
 ROUTINE_ACTIONS = frozenset({
     "brush_teeth", "wash_face", "brush_hair", "start_bath", "finish_bath", "drain_bath",
-    "restock_bathroom", "take_shower", "stretch_on_mat",
+    "restock_bathroom", "take_shower", "stretch_on_mat", "brush_at_vanity",
 })
 
 
@@ -65,12 +65,21 @@ def routine_actions(items, locations, room, now: datetime) -> list[HomeAction]:
                                       (_version(target),)))
 
         mat = item["state"].get("home_stretch_mat")
-        if isinstance(mat, dict) and mat.get("schema") == 1:
+        if isinstance(mat, dict) and mat.get("schema") == 1 and not mat.get("rolled"):
             offer("stretch_on_mat", "took a break to stretch on my mat")
         state = bathroom_state(item)
         if state is None:
             continue
         equipment, supplies = state["equipment"], state["supplies"]
+        separate = any(i["slug"] == "sink_tray" and i["state"].get("home_area")
+                       and i["location_id"] == item["location_id"] for i in items)
+        tools = {i["state"]["care_item"]: i for i in items if i["quantity"] > 0
+                 and i["state"].get("care_item") and i["given_by"] == "household"}
+        if separate:
+            nearby = {key for key, tool in tools.items()
+                      if tool["location_id"] in (None, item["location_id"])}
+            equipment = set(equipment) - ({"hairbrush", "toothbrush"} - nearby)
+            supplies = {key: count if key in nearby else 0 for key, count in supplies.items()}
         last_brushed = parse_at(state.get("last_brushed_teeth_at"))
         if ("toothbrush" in equipment and "sink" in equipment
                 and supplies.get("toothpaste", 0) > 0
@@ -84,6 +93,18 @@ def routine_actions(items, locations, room, now: datetime) -> list[HomeAction]:
         if ({"hairbrush", "mirror"}.issubset(equipment)
                 and (hair is None or (now - hair).total_seconds() >= 14400)):
             offer("brush_hair", "brushed my hair by the bathroom mirror")
+        if separate and "hairbrush" in tools and (
+                hair is None or (now - hair).total_seconds() >= 14400):
+            brush = tools["hairbrush"]
+            for table in items:
+                if (table["slug"] == "vanity" and table["state"].get("home_area")
+                        and table["location_id"] in local
+                        and brush["location_id"] in (None, table["location_id"])):
+                    actions.append(HomeAction(
+                        "brush_at_vanity", table["id"], table["location_id"],
+                        "brushed my hair at the vanity mirror",
+                        (_version(table), _version(brush), _version(item)),
+                        parameters={"kit": item["id"]}))
         showered = parse_at(state.get("last_showered_at"))
         if ({"shower", "towel"}.issubset(equipment) and supplies.get("soap", 0) > 0
                 and state["bath"].get("phase") == "empty"
@@ -101,7 +122,7 @@ def routine_actions(items, locations, room, now: datetime) -> list[HomeAction]:
                 offer("finish_bath", "ended my bath, drained the tub and hung the towel to dry")
             offer("drain_bath", "ended the bath early and drained the tub")
         stocked = parse_at(state.get("last_restock_at"))
-        if (any(supplies.get(key, 0) <= 1 for key in ("toothpaste", "soap"))
+        if (any(state["supplies"].get(key, 0) <= 1 for key in ("toothpaste", "soap"))
                 and (stocked is None or (now - stocked).total_seconds() >= 86400)):
             offer("restock_bathroom", "replenished the household bathroom supplies")
     return actions
@@ -113,6 +134,10 @@ def apply_routine_action(action: HomeAction, items, now: datetime) -> list[dict[
     if action.action == "stretch_on_mat":
         item["state"]["home_stretch_mat"]["last_stretched_at"] = stamp
         return [item]
+    if action.action == "brush_at_vanity":
+        kit = deepcopy(items[action.parameters["kit"]])
+        kit["state"]["home_bathroom"]["last_brushed_hair_at"] = stamp
+        return [item, kit]
     state = item["state"]["home_bathroom"]
     if action.action == "brush_teeth":
         state["supplies"]["toothpaste"] -= 1

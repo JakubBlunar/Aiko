@@ -2261,6 +2261,7 @@ export type WorldKind =
   | "vessel"
   | "art_supply"
   | "sketchbook"
+  | "accessory"
   | "container"
   | "other";
 
@@ -2277,6 +2278,7 @@ export const WORLD_KINDS: readonly WorldKind[] = [
   "vessel",
   "art_supply",
   "sketchbook",
+  "accessory",
   "container",
   "other",
 ];
@@ -2290,6 +2292,7 @@ export const WORLD_PORTABLE_KINDS: readonly WorldKind[] = [
   "vessel",
   "art_supply",
   "sketchbook",
+  "accessory",
   "container",
 ];
 

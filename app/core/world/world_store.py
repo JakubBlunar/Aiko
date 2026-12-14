@@ -80,6 +80,7 @@ VALID_KINDS = (
     "seed",      # seed packets in inventory waiting to be planted
     "vessel",    # reusable mugs and glasses; contents live in state
     "art_supply", # portable drawing materials
+    "accessory",  # individual brushes, personal supplies and everyday objects
     "sketchbook", # original editable drawing pages
     "container", # portable box with a separate interior
     "other",

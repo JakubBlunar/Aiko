@@ -9,6 +9,7 @@ from __future__ import annotations
 
 PORTABLE_KINDS: frozenset[str] = frozenset(
     {"food", "book", "toy", "keepsake", "seed", "vessel", "art_supply", "sketchbook", "container"}
+    | {"accessory"}
 )
 CARRY_CAP = 2
 

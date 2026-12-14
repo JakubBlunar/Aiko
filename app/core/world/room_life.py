@@ -7,7 +7,7 @@ from app.core.world.home_drinks import HomeAction, _version
 from app.core.world.room_evolution import available_book_step
 
 VERBS = studio.VERBS | {
-    "feature_book", "pause_by_window",
+    "feature_book", "pause_by_window", "roll_mat", "unroll_mat",
     "sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed",
 }
 
@@ -32,6 +32,12 @@ def offers(items, local, places, at):
     for item in visible:
         state = item["state"]
         spot = item["location_id"]
+        if mat := state.get("home_stretch_mat"):
+            if local[spot] == "mirror_corner":
+                if mat.get("rolled"):
+                    yield offer(item, "unroll_mat", "unrolled the mat beside the mirror")
+                else:
+                    yield offer(item, "roll_mat", "rolled up the mat and put it on its rack")
         if item["slug"] == "window_ledge" and state.get("home_area"):
             yield offer(item, "pause_by_window", "settled on the cushions beside the window",
                         last_observed=state.get("sat_at"))
@@ -70,7 +76,9 @@ def apply(action, items, at):
     stamp = at.isoformat()
     if action.action in studio.VERBS:
         return studio.apply(action, target, at)
-    if action.action == "feature_book":
+    if action.action in {"roll_mat", "unroll_mat"}:
+        state["home_stretch_mat"]["rolled"] = action.action == "roll_mat"
+    elif action.action == "feature_book":
         state["display"]["face_out"] = True
     elif action.action in {"sit_down", "pause_by_window"}:
         state["sat_at"] = stamp

@@ -17,6 +17,10 @@ def fixture(slug, name, kind="furniture", **state):
     return slug, name, kind, {"home_essential": True, "home_fixture": True, **state}
 
 
+def accessory(key, name):
+    return "care_" + key, name, "accessory", {"care_item": key}
+
+
 def area(label, description, *pieces):
     return label, description, pieces
 
@@ -24,6 +28,16 @@ def area(label, description, *pieces):
 SMALL = "book toy keepsake decor vessel"
 SEAT_SPOTS = ["beanbag", "window_seat", "bed", "desk", "bookshelf"]
 ROOMS = {
+    "bathroom": area("Bathroom", "a cabinet, individual brushes and a toiletries tray",
+                     fixture("sink_tray", "toiletries tray", home_surfaces={
+                         "tray": surface("toiletries tray", 4, "accessory")}),
+                     fixture("bathroom_cabinet", "bathroom cabinet", "container"),
+                     accessory("hairbrush", "hairbrush"), accessory("toothbrush", "toothbrush"),
+                     accessory("soap", "soap dish"), accessory("toothpaste", "toothpaste tube")),
+    "mirror_corner": area("Vanity", "a vanity table and a rack for the rolled mat",
+                          fixture("vanity", "vanity table", home_surfaces={
+                              "vanity_top": surface("vanity top", 4, SMALL + " accessory")}),
+                          fixture("vanity_drawer", "vanity drawer", "container")),
     "window_seat": area("Window seat", "cushions, a writing ledge and an indoor herb rail",
                         fixture("window_ledge", "window ledge", home_surfaces={
                             "herb_rail": surface("window herb rail", 3, "plant"),
