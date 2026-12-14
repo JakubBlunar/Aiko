@@ -1344,6 +1344,25 @@ small; do not claim human-level cognition from selected successful dialogues.
 
 ## L56. Recall an analogy across different topics
 
+**14 December, outcome comparison.** Still offline. In
+`scripts.feasible_transfer_replay --seed 151` with local
+`baytout3/qwen3.5-uncensored:9b`, I reviewed the 13 paired decisions and
+their answers (seven craft and music cases plus six glaze and slides
+controls). The earlier selector matched 4/13. Comparing the result needed
+before selecting an action matched 6/13 before preflight. It selected the
+matching sample or editable copy in all five usable cases. Independently
+reviewed, literal prerequisites vetoed seven false transfers, giving 13/13
+after preflight. The selector still saw all eligible receipts, without
+the expected IDs or resource annotations.
+
+The same current constraints reached every reply arm. Both unknown cases
+prompted a question, and the analogy arm no longer suggested a hidden test
+or editing a locked original. Earlier unguarded replies attempted both. A separate seed 193 check before the last wording change also had
+13/13 after preflight but gave muddled questions. Some private comparisons
+still echoed instructions or proposed unavailable actions. Selection accuracy
+depends heavily on manual facts. Check automatic evidence extraction and
+benefit over plain context before considering a live path.
+
 **13 December, overnight replay.** **Offline only.** `scripts/feasible_transfer_replay.py` compares dye on fabric and foil on leather with a matched spare or no permission to touch the original (local baytout3/qwen3.5-uncensored:9b, seed 71, 8 selections and 20 generated answers per run). The selector preferred a digital copy over the matching wood offcut and even suggested a hidden test in a forbidden case. Suppressing that analogy alone still produced unsupported verification methods. With reviewed material constraints also reaching the answer, all four blocked answers left verification open and all six allowed answers used the spare. The automatic analogy was withheld in all four guarded cases. Only the reviewed source arm actually supplied the wood trial. This supports checking feasibility at reply time, not deploying the selector.
 
 **Status: Isolated replay.** A useful connection can be temporary. Suppose the user

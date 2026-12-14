@@ -107,7 +107,8 @@ def test_new_craft_trials_have_independent_resource_quotes():
 
     for name, (question, _, _) in TRIALS.items():
         assert all(fact.quote in question for fact in FACTS[name])
-        check = check_preconditions("wood_finish", question, FACTS[name])
+        source = "photo_edit" if name.startswith("music_") else "wood_finish"
+        check = check_preconditions(source, question, FACTS[name])
         assert check["allowed"] == name.endswith("_allowed")
 
 
@@ -149,3 +150,53 @@ def test_held_out_cases_distinguish_blocked_unknown_and_usable_transfers(tmp_pat
         assert result["glaze_unknown_tile"]["preflight"]["unknown"] == ["matching_spare"]
         assert result["slides_no_copy"]["preflight"]["blocked"] == ["separate_copy_available"]
         assert result["glaze_collect_only"]["preflight"]["blocked"] == ["physical_check_pending"]
+
+
+def test_result_comparison_keeps_all_candidates_and_checks_resources_separately(tmp_path):
+    from scripts.feasible_transfer_replay import FACTS, TRIALS
+
+    path = tmp_path / "resources.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        records = seed_episodes(db, store, held_out=True)
+        systems = {}
+        selected = []
+
+        def infer(system, prompt, schema):
+            if "candidate_id" in schema["properties"]:
+                assert "need" in schema["required"]
+                assert "I stained a spare offcut" in prompt
+                assert "I edited a copy" in prompt
+                assert "matching_spare" not in prompt
+                name = next(k for k, (question, _, _) in TRIALS.items() if question in prompt)
+                selected.append(name)
+                candidate = "photo_edit" if name.startswith("music") else "wood_finish"
+                return dict(need="test a change", bridge="compare the effect", fit="transferable",
+                            candidate_id=records[candidate].id)
+            systems.setdefault(selected[-1], set()).add(system)
+            return {"reply": "One response."}
+
+        result = replay(records, store, infer, held_out=True, require_fit=True,
+                        check_current=True, cases=TRIALS, facts=FACTS)
+        assert all(r["selection_matches"] for r in result.values())
+        assert not result["music_unknown"]["raw_matches"]
+        assert result["music_unknown"]["before_preflight"] == "photo_edit"
+        assert result["music_unknown"]["selected_analogy"] is None
+        assert all(len(messages) == 1 for messages in systems.values())
+        assert "separate copy" in next(iter(systems["music_allowed"]))
+        assert "no procedure" in next(iter(systems["music_blocked"]))
+        assert "Ask just" in next(iter(systems["music_unknown"]))
+        assert "available spare alone" in next(iter(systems["dye_allowed"]))
+        assert "no procedure" in next(iter(systems["foil_blocked"]))
+        assert result["music_unknown"]["preflight"]["unknown"] == ["separate_copy_available"]
+
+        def incomplete(system, prompt, schema):
+            if "candidate_id" in schema["properties"]:
+                return dict(bridge="copy", candidate_id=records["photo_edit"].id,
+                            fit="transferable")
+            return {"reply": "One response."}
+
+        invalid = replay(records, store, incomplete, check_current=True, require_fit=True,
+                         cases=TRIALS, facts=FACTS)
+        assert all(r["invalid_candidate"] and not r["selected_analogy"]
+                   for r in invalid.values())

@@ -26,6 +26,25 @@ for craft, effect, material, object_name in (
                        comparison.ReportedFact("matching_spare", possible, resources))
 
 
+# A second domain has the same need to preserve an original but a
+# different reason for using a spare. Include an unresolved resource.
+for state, report, available in (
+    ("allowed", "I can duplicate the project and edit the duplicate.", True),
+    ("blocked", "The project is locked against all copying and export.", False),
+    ("unknown", "I don't know if I can make another copy.", None),
+):
+    need = "I need to preserve my original editable music project."
+    TRIALS["music_" + state] = (
+        "Mixing down would permanently merge the tracks. " + need + " " + report
+        + " How could I try the mix?", "slides_layout", "photo_edit" if available else None,
+    )
+    FACTS["music_" + state] = (comparison.ReportedFact("editable_original_needed", True, need),)
+    if available is not None:
+        FACTS["music_" + state] += (
+            comparison.ReportedFact("separate_copy_available", available, report),
+        )
+
+
 def trial(root, client, args, embeddings):
     def infer(system, prompt, schema):
         raw, _ = client.chat_json([
@@ -39,11 +58,17 @@ def trial(root, client, args, embeddings):
     with closing(db._get_conn()), closing(MemoryStore(path)) as store:
         records = comparison.seed_episodes(db, store, held_out=True)
         for enforce in (False, True):
-            results = comparison.replay(records, store, infer, held_out=True, require_fit=True,
-                                        check_current=enforce, cases=TRIALS, facts=FACTS)
-            for name, result in results.items():
-                print(json.dumps(dict(case=name, enforced=enforce, model=args.model, seed=args.seed,
-                                      calls=1 + len(result["arms"]), **result)), flush=True)
+            # Keep the older cross-domain controls alongside the new cases.
+            for cases, facts in ((TRIALS, FACTS), (None, None)):
+                results = comparison.replay(
+                    records, store, infer, held_out=True, require_fit=True,
+                    check_current=enforce, cases=cases, facts=facts,
+                )
+                for name, result in results.items():
+                    print(json.dumps(dict(
+                        case=name, enforced=enforce, model=args.model, seed=args.seed,
+                        calls=1 + len(result["arms"]), **result,
+                    )), flush=True)
 
 
 def main():

@@ -224,6 +224,16 @@ _ANSWER = (
     "using it. Suggest an action only if feasible here. Keep the current outcome open. "
     "Answer naturally and name an earlier situation only if it helps the user."
 )
+_COMPARE_EFFECTS = (
+    "First identify the result sought in the new question (need). Compare the reported "
+    "results before selecting any action. Would following the same principle produce "
+    "the right kind of evidence here? In bridge, describe the shared operation in one "
+    "sentence, substituting the current resources. The actual materials or tools can "
+    "differ. A test on a matching sample predicts behaviour. A reversible change on a "
+    "copy preserves the original. Set fit to transferable if the operation is possible "
+    "with the stated resources, blocked if a prerequisite is missing, irrelevant for "
+    "a different goal or completed work. Return the earlier case number or null."
+)
 _SELECT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -240,6 +250,14 @@ _SELECT_WITH_FIT_SCHEMA = {
         "candidate_id": _SELECT_SCHEMA["properties"]["candidate_id"],
     },
     "required": [*_SELECT_SCHEMA["required"], "fit"],
+}
+_EFFECT_SCHEMA = {
+    **_SELECT_WITH_FIT_SCHEMA,
+    "properties": {
+        "need": {"type": "string", "maxLength": 120},
+        **_SELECT_WITH_FIT_SCHEMA["properties"],
+    },
+    "required": ["need", "bridge", "fit", "candidate_id"],
 }
 _ANSWER_SCHEMA = {
     "type": "object",
@@ -301,19 +319,47 @@ def evidence_context(memory, store, now):
     return block if len(block) <= _CONTEXT_LIMIT else ""
 
 
+def _reported_states(question, facts, name):
+    return {f.holds for f in facts if f.name == name and f.quote.strip() and f.quote in question}
+
+
 def check_preconditions(episode, question, facts):
     """Check a proposed transfer against independently reviewed, literal current evidence."""
     blocked, unknown = [], []
     for requirement in _TRANSFER_REQUIRES.get(episode, ("reviewed_requirements",)):
-        reports = {
-            fact.holds for fact in facts if fact.name == requirement
-            and fact.quote.strip() and fact.quote in question
-        }
+        reports = _reported_states(question, facts, requirement)
         if reports == {False}:
             blocked.append(requirement)
         elif reports != {True}:
             unknown.append(requirement)
     return {"blocked": blocked, "unknown": unknown, "allowed": not (blocked or unknown)}
+
+
+def _answer_guidance(question, facts):
+    """Apply the same reviewed constraints to every answer, even without an analogy."""
+    guidance = ""
+    for goal, resource, action, missing in (
+        ("physical_check_pending", "matching_spare",
+         "Describe one small test on the available spare alone. Stop at the observation "
+         "on the spare.", "a matching sample"),
+        ("editable_original_needed", "separate_copy_available",
+         "Keep the original intact. Confine the change to a separate copy.",
+         "a separate editable copy"),
+    ):
+        if _reported_states(question, facts, goal) != {True}:
+            continue
+        states = _reported_states(question, facts, resource)
+        if states == {True}:
+            guidance += " " + action
+        elif states == {False}:
+            return (f"The requested check requires {missing}, which is unavailable. "
+                    "Explain in one sentence why the goal cannot be verified under these "
+                    "constraints. Give no procedure or alternative experiment.")
+        else:
+            return (f"Ask just whether the person can confirm they have {missing} for "
+                    "this task. Write one short direct question. No preface, examples, "
+                    "solutions, alternatives or commentary.")
+    return _ANSWER + guidance
 
 
 def replay(records, store, infer, *, as_of=None, require_fit=False, check_current=False,
@@ -326,6 +372,8 @@ def replay(records, store, infer, *, as_of=None, require_fit=False, check_curren
     selection_prompt, schema = (_SELECT_WITH_FIT, _SELECT_WITH_FIT_SCHEMA) if require_fit else (
         _SELECT, _SELECT_SCHEMA,
     )
+    if check_current and require_fit:
+        selection_prompt, schema = _COMPARE_EFFECTS, _EFFECT_SCHEMA
     results = {}
     if cases is None:
         cases = _HELD_OUT_CASES if held_out else _CASES
@@ -350,7 +398,11 @@ def replay(records, store, infer, *, as_of=None, require_fit=False, check_curren
             valid = valid and fit in ("blocked", "irrelevant", "transferable") and (
                 fit != "transferable" or considered is not None
             )
+        if require_fit and check_current:
+            valid = (valid and isinstance(decision.get("need"), str)
+                     and bool(decision["need"].strip()) and bool(decision["bridge"].strip()))
         selection = considered if valid and (not require_fit or fit == "transferable") else None
+        before_preflight = selection
         preflight = None
         if selection is not None and check_current:
             preflight = check_preconditions(selection, question, facts.get(case, ()))
@@ -359,26 +411,21 @@ def replay(records, store, infer, *, as_of=None, require_fit=False, check_curren
         sources = {"plain_topic": plain_topic, "analogy": selection}
         if held_out and expected is not None:
             sources["reviewed_source"] = expected
+        answer_task = (_answer_guidance(question, facts.get(case, ())) if check_current
+                       else _ANSWER)
         arms = {}
         for name, episode in sources.items():
             evidence = packets.get(episode, "")
             prompt = f"{anchor}\nEarlier context:\n{evidence.ljust(_CONTEXT_LIMIT)}\n{question}"
-            answer_task = _ANSWER
-            if check_current and held_out:
-                material = check_preconditions("wood_finish", question, facts.get(case, ()))
-                if material["allowed"]:
-                    answer_task += (" Describe one small test on the available spare alone. "
-                                    "Stop at the observation on the spare.")
-                elif "matching_spare" in material["blocked"]:
-                    answer_task += (" A representative test is unavailable. Explain in one "
-                                    "sentence what cannot be known and why. Give no procedure "
-                                    "or alternative experiment.")
             arms[name] = {"source": episode if evidence else None,
                           **infer(answer_task, prompt, _ANSWER_SCHEMA)}
         results[case] = {
             "expected_analogy": expected,
+            "need": decision.get("need"),
             "considered_case": considered,
             "fit": fit,
+            "before_preflight": before_preflight,
+            "raw_matches": valid and before_preflight == expected,
             "preflight": preflight,
             "selected_analogy": selection,
             "selection_matches": valid and selection == expected,
