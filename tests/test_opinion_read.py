@@ -1803,3 +1803,44 @@ def test_activity_keeps_the_actor_and_limits_even_if_the_model_invents_more():
                     guidance=MILESTONE)[0] == "From memory! Wow!"
     assert "part of" in run_read("I played part of North Wind from memory!", choice,
                                  guidance=OCCASION)[0]
+
+
+def test_explicit_reality_check_keeps_the_subject_without_the_joke():
+    from app.core.conversation.clarification_reply import (
+        SERIOUS_PIVOT_GUIDANCE, literal_subject_question, ordinary_reply_guidance,
+    )
+    from scripts.cognition_transfer_cases import LAMP
+
+    prior, tease = (row[2] for row in LAMP)
+    ask = "Jokes aside, can it really feel lonely?"
+    history = [dict(role=role, content=line) for _, role, line in LAMP]
+    assert ordinary_reply_guidance(ask, prior, tease) == SERIOUS_PIVOT_GUIDANCE
+    assert literal_subject_question(ask, prior) == "can the desk lamp really feel lonely?"
+    data = dict(quote="desk lamp", reply="No, a desk lamp doesn't experience loneliness.")
+    client = Client(data, "stop")
+    messages = [dict(role="system", content=SERIOUS_PIVOT_GUIDANCE),
+                *history, dict(role="user", content=ask)]
+    answer = read_opinion(client, messages, SERIOUS_PIVOT_GUIDANCE, model="fake", options={},
+                          stop_event=Event())
+    assert answer == data["reply"]
+    assert messages[-1]["content"] == ask
+    assert "desk lamp" in client.messages[-1]["content"] and len(client.messages) == 2
+    assert "bedtime" not in client.messages[-1]["content"]
+    assert not run_read(ask, dict(data, quote="bedtime story"), history=history,
+                        guidance=SERIOUS_PIVOT_GUIDANCE)[0]
+    for play in ("Can it really feel lonely?", "Seriously, what should I read it?",
+                 "Jokes aside, can it really feel lonely in the story?"):
+        assert not literal_subject_question(play, prior)
+    for unrelated in ("My lamp and clock demand praise every time they light up.",
+                      "My friend wants a lamp.", "It wants praise.", prior + " A cat came by."):
+        assert not literal_subject_question(ask, unrelated)
+
+
+def test_an_invitation_to_offer_the_next_thing_can_keep_the_joke():
+    from app.core.conversation.clarification_reply import OFFER_GUIDANCE, choice_guidance
+    from scripts.cognition_transfer_cases import LAMP
+
+    ask = "What should I read it next?"
+    assert choice_guidance(ask, previous_user=LAMP[0][2]) == OFFER_GUIDANCE
+    assert choice_guidance(ask, previous_user="I bought a book.") != OFFER_GUIDANCE
+    assert choice_guidance("What should I do next?", previous_user=LAMP[0][2]) != OFFER_GUIDANCE

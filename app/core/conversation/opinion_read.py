@@ -76,7 +76,8 @@ from app.core.conversation.clarification_reply import (
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     ARGUMENT_PICK, requested_agreement,
-    comparison_basis, conditional_variation, literal_followup, practical_check_request,
+    comparison_basis, conditional_variation, literal_prompt, playful_offer_contract,
+    practical_check_request,
 )
 from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, ROUTINE_UPDATE_GUIDANCE, SHORTCUT_VIEW, cites_ritual_status,
@@ -1016,12 +1017,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # Their new arrangement answers the last conversational turn. Repeating
         # the original proposal here repeatedly lent its schedule to the replacement.
         context_turns = [m for m in turns[-2:-1] if m["role"] == "assistant"]
-    if guidance == SERIOUS_PIVOT_GUIDANCE and (literal := literal_followup(
-            strip_history_age_prefix(latest))):
-        context_turns = []
-        latest = literal
-        contract = ('Return {"quote":"copy the reported fact","reply":"answer the question '
-                    'in one sentence using that fact"}. Explain the reason when asked why.')
+    if guidance == OFFER_GUIDANCE:
+        contract = playful_offer_contract(strip_history_age_prefix(latest)) or contract
+    if guidance == SERIOUS_PIVOT_GUIDANCE:
+        previous = sources[-2] if len(sources) > 1 and isinstance(sources[-2], str) else ""
+        if literal := literal_prompt(strip_history_age_prefix(latest),
+                                     strip_history_age_prefix(previous)):
+            context_turns = []
+            latest, contract = literal
+            sources = [latest]
     if guidance == SHARED_CHECK_GUIDANCE:
         # Aiko's earlier suggestions cannot establish what the speaker did.
         context_turns = [m for m in reversed(context_turns) if m["role"] == "user"]

@@ -2722,6 +2722,17 @@ with `python -m scripts.companion_contribution_replay --section shortcut --basel
 
 ## L82. Follow the logic of a joke for one more turn
 
+**14 December, a literal question about the same subject.** The
+`cognition_transfer_cases L82` and `joke_return_replay L82` cases ran at
+seeds 83 and 97 on local Qwen 9B. In earlier attempts the model attributed
+loneliness to a lamp or invented a built-in timer. In the final 26 turns
+(one generation each), Aiko offered bedtime titles when invited, dropped
+the invented feelings for the lamp, kettle and toaster, and allowed for
+a dog enjoying praise. The lamp could illuminate a desk. Its timer and
+the fan's remote stayed unknown. The sealed letter and unplugged kettle
+still got literal explanations. The short answers can sound repetitive
+and the password joke can run long. Everyday use remains open.
+
 **Implemented pilot. Ordinary-use check open.** The user says, “The printer has elected to observe a minute of silence
 for every page.” Aiko might reply, “A touching service. At twelve pages, I'd have
 brought a folding chair.” She picks up the invented rule and finds a consequence

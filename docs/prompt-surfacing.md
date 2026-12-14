@@ -711,6 +711,16 @@ turn back to a practical question gets its own reading so the joke can end.
 If the speaker explicitly ends the joke and supplies both a real-world fact
 and a question about it, the reader can answer from that turn alone.
 
+After an invented rule about a single subject, an explicit switch back to
+reality can still refer to that subject by pronoun. For a short question
+such as "Jokes aside, can it really ...?" the reader carries the subject
+from the preceding user message into the question and leaves the fictional
+rule and Aiko's banter out of the model input. The same read distinguishes
+feelings, ordinary functions and features that depend on the particular
+item. Multiple subjects or a question explicitly inside the story keep
+the ordinary conversational context. Asking what to read, sing, play or
+tell it next can invite a playful title instead.
+
 A question that pairs a recollection of Aiko's own action with a hypothetical
 can also use the opinion reader. Its private response separates the remembered
 action from the invented consequence. It checks the speaker of earlier dialogue

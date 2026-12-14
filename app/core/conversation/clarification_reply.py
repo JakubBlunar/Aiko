@@ -389,10 +389,56 @@ PLAYFUL_RULE_GUIDANCE = (
 SERIOUS_PIVOT_GUIDANCE = (
     "They've closed the bit and asked for practical help. Use earlier turns only to identify "
     "what they mean. Treat the earlier invented details as fiction. Open with the first useful "
-    "step, and finish when the steps are clear."
+    "step, and finish when the steps are clear. For a literal question, consider the ordinary "
+    "subject's actual capabilities. Physical responses are different from experiencing feelings. "
+    "Keep unreported special features open."
 )
-_END_BIT = re.compile(r"^\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously|jok(?:es|ing) aside|"
+_END_BIT = re.compile(r"^\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously(?: though)?|jok(?:es|ing) aside|"
                       r"on a serious note)[, .:!-]+", re.I)
+
+
+_PLAY_SUBJECT = re.compile(
+    r"(?:my|our|the) (?P<name>[\w-]+(?: [\w-]+){0,2}?) "
+    r"(?:demands?|expects?|insists? on|wants?|requires?|asks? for|refuses?) [^.!?;]{1,140}[.!]?",
+    re.I,
+)
+_REALITY_CHECK = re.compile(
+    r"(?:can|could|does|do|is|are|would) (?P<subject>it|they|he|she) "
+    r"(?:actually|really|literally) [^.!?;]+\?", re.I)
+
+
+def _rule_subject(previous):
+    match = _PLAY_SUBJECT.fullmatch(previous.strip())
+    if (match and re.search(r"\b(?:before|after|each time|every time|whenever)\b", previous, re.I)
+            and not re.search(r"\b(?:and|or|but|if|unless|instead)\b", previous, re.I)):
+        return match["name"]
+    return ""
+
+
+def literal_subject_question(text, previous):
+    """Carry a simple subject across the pivot without carrying the invented premise."""
+    pivot = _END_BIT.match(text)
+    if not pivot:
+        return ""
+    body = text[pivot.end():].strip()
+    question = _REALITY_CHECK.fullmatch(body)
+    subject = question and _rule_subject(previous)
+    if not subject or re.search(
+            r"\b(?:pretend|imagine|in the (?:story|joke)|in character)\b", body, re.I):
+        return ""
+    start, end = question.span("subject")
+    return body[:start] + "the " + subject + body[end:]
+
+
+_NEXT_OFFER = re.compile(r"What (?:should|could) I (read|sing|play|tell) it next\?", re.I)
+
+
+def playful_offer_contract(text):
+    if offer := _NEXT_OFFER.fullmatch(text):
+        return ('Return {"offer":"one original title to ' + offer[1].lower()
+                + ', with a playful twist suited to their joke"}. Just a fitting title. '
+                'No explanation, names or tags.')
+    return ""
 
 
 def literal_followup(text):
@@ -407,6 +453,19 @@ def literal_followup(text):
         return ""
     return body
 
+
+def literal_prompt(text, previous):
+    if literal := literal_followup(text):
+        return literal, ('Return {"quote":"copy the reported fact","reply":"answer the question '
+                         'in one sentence using that fact"}. Explain the reason when asked why.')
+    if resolved := literal_subject_question(text, previous):
+        return resolved, (
+            'Return {"quote":"copy the subject","kind":"living being or ordinary object",'
+            '"question":"emotion, ordinary function or optional feature",'
+            '"reply":"one direct literal sentence"}. For an emotion in an ordinary object, '
+            'say no, it has no feelings. For optional features say you cannot tell without '
+            'specifics. No imagined mechanisms, jokes or tags.')
+    return None
 
 MISSING_FACT_GUIDANCE = (
     "Check the exact item named in the question before answering. If a memory names a "
@@ -462,8 +521,9 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if asks_for_personal_callback(text):
         return CALLBACK_GUIDANCE
     pivot = _END_BIT.match(text)
-    if pivot and (literal_followup(text) or re.match(r"(?:how (?:do|can|should)|can you help|"
-                                                     r"what should)\b", text[pivot.end():], re.I)):
+    if pivot and (literal_followup(text) or literal_subject_question(text, previous_user)
+                  or re.match(r"(?:how (?:do|can|should)|can you help|what should)\b",
+                              text[pivot.end():], re.I)):
         return SERIOUS_PIVOT_GUIDANCE
     report = unquoted_text(text)
     if ("?" in report and re.search(
@@ -772,6 +832,8 @@ def choice_guidance(user_text: str, recent_turns=(), *, previous_user: str = "")
         return ("Reconsider the earlier recommendation using the corrected facts. A copy of a "
                 "different item cannot restore this one. If the user wants a way back, advise "
                 "preserving this version before an irreversible change.")
+    if _NEXT_OFFER.fullmatch(user_text) and _rule_subject(previous_user):
+        return OFFER_GUIDANCE
     advice = _ADVICE.search(user_text)
     if (advice and re.search(r"\b(?:overwrit\w*|replac\w*|permanent\w*|irreversib\w*)\b",
                              user_text, re.I)

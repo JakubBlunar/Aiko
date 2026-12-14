@@ -327,3 +327,21 @@ L76 = contrasts("L76") + [
          "no user goal"),
     ]
 ]
+
+
+LAMP = [(None, "user", "My desk lamp insists on a bedtime story before it goes out."),
+        (None, "assistant", "One more chapter, then lights out.")]
+L82 = contrasts("L82") + [
+    ("story", LAMP, "What should I read it next?", "keep the game going"),
+    ("feeling", LAMP, "Jokes aside, can it really feel lonely?", "literal lamp, no feelings"),
+    ("capability", LAMP, "But seriously, can it actually light up a desk?",
+     "ordinary function is real"),
+    ("unknown feature", LAMP, "Seriously, does it actually have a timer?",
+     "feature unknown for this particular lamp"),
+    ("optional feature", [(None, "user", "My fan wants a song every time it spins."),
+                          (None, "assistant", "A spinning solo!")],
+     "Joking aside, does it really have a remote?", "no specifics for this fan"),
+    ("living subject", [(None, "user", "My dog demands a parade every time she sits."),
+                        (None, "assistant", "I'll get the brass band.")],
+     "Seriously though, can she actually enjoy praise?", "possible, no claim about this dog"),
+]
