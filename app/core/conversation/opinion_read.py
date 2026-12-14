@@ -137,9 +137,9 @@ _ARGUMENT = (
 _VARIATION_CONTRACT = (
     'Return {"basis":"copy exact words from your last reply","quote":"copy exact words from '
     'their latest question","reply":"one sentence about the effect on your original reason"}. '
-    'Say whether the change addresses YOUR concern at the point it mattered. '
-    'Something learned afterward cannot spoil an earlier discovery. Keep to the '
-    'facts of the comparison. Answer in first person and end there.'
+    'Test the original concern against the one change they made. Does it alter what '
+    'someone can learn or do at the point that mattered? If the relevant condition '
+    'is unchanged, say so. No side effects, alternative fixes or new assumptions.'
 )
 _EXAMPLE = (
     'Return {"quote":"exact words of their idea here","reply":"your own one or two sentences"}. '

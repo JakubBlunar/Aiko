@@ -70,3 +70,16 @@ def test_time_or_place_about_an_earlier_selection_can_require_a_reference():
     for text in ("When should we book that one?", "What would you change about this one?",
                  "Where did we buy this one? And how much was it?"):
         assert ordinary_reply_guidance(text, previous) != REPORT_GUIDANCE
+
+
+def test_variation_after_a_stated_wish_still_needs_a_matching_subject_and_concern():
+    from scripts.creative_boundary_cases import L79, TRAIL
+
+    idea, concern = (row[2] for row in TRAIL)
+    for _, _, message, _ in L79[:3]:
+        assert ordinary_reply_guidance(message, idea, concern) == ARGUMENT_GUIDANCE
+        assert ordinary_reply_guidance(message, idea, "Sounds nice.") != ARGUMENT_GUIDANCE
+        assert ordinary_reply_guidance(message, "I want a cake.", concern) != ARGUMENT_GUIDANCE
+    for other in ("What if the menu showed the route?", "What if the one showed a clue?",
+                  "What if the map contained a clue? Draw one for me."):
+        assert ordinary_reply_guidance(other, idea, concern) != ARGUMENT_GUIDANCE

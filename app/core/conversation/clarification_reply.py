@@ -331,11 +331,12 @@ _SUGGESTION = re.compile(
     r"it could|(?P<detail>an?\b[^.!?]{1,80}\b(?:you|we|that|with|without)))\b", re.I)
 # An immediate counterproposal can refer to the object solely as "it".
 # Limit this shortcut to a single condition about its state or treatment.
+_CONTENT_CHANGE = r"uses?|used|shows?|showed|contains?|contained|includes?|included"
 _VARIATION = re.compile(
     r"\s*(?:even if|what if|suppose)\s+(?:it|they)(?:(?:['’](?:s|re)|\s+(?:is|was|were|are))"
     r"\s+(?:[a-z]+(?:ed|en)|kept|left|put|set|on|inside|behind|under)\b|"
     r"\s+(?:stays?|stayed|remains?|remained|comes? (?:before|after)|came (?:before|after)|"
-    r"uses?|used)\b)"
+    rf"{_CONTENT_CHANGE})\b)"
     r"[^.!?;\n]*[?!.]*\s*", re.I)
 EXAMPLE_GUIDANCE = (
     "Consider the idea at the scope the speaker gave it. If a particular imagined situation "
@@ -351,8 +352,10 @@ def conditional_variation(text, *, earlier=None):
         return True
     named = re.match(r"\s*(?:even if|what if|suppose)\s+(the ([\w-]+(?: [\w-]+)?)) "
                      r"(?=(?:was|were|is|stays?|stayed|remains?|remained|comes?|came|"
-                     r"uses?|used)\b)", text, re.I)
-    if not named or (earlier is not None and not terms(named[2]) <= terms(earlier)):
+                     rf"{_CONTENT_CHANGE})\b)",
+                     text, re.I)
+    if not named or not terms(named[2]) or (
+            earlier is not None and not terms(named[2]) <= terms(earlier)):
         return False
     return bool(_VARIATION.fullmatch(text[:named.start(1)] + "it" + text[named.end(1):]))
 
@@ -566,7 +569,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return OFFER_GUIDANCE
     if story := story_guidance(text, previous_user):
         return story
-    if (previous_assistant and _IDEA.search(previous_user)
+    if (previous_assistant and (_IDEA.search(previous_user) or re.match(
+            r"\s*I (?:want|would like|hope)\b", previous_user, re.I))
             and re.match(r"\s*(?:even if|what if|suppose)\s+the\b", text, re.I)
             and conditional_variation(text, earlier=previous_user)
             and re.search(r"\b(?:worry|concern|risk|afraid|careful)\b", previous_assistant, re.I)):

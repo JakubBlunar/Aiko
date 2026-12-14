@@ -423,3 +423,16 @@ credit and left Aiko's reaction intact. A relay preserved the named source
 without treating the messenger as the first observer. A guess left that
 question open and a sequel supplied no reaction to the original. No
 change to the source reader.
+
+
+## L79 · Revisit the reason behind a concern when a proposal changes
+
+The first replay treated a colour change as hiding a solution.
+The existing reader can now revisit the same object after a stated
+wish and weigh changes to content or presentation. In
+`creative_boundary_cases L79`, only delayed access and removing the
+route addressed the concern. In `cognition_independence_cases L79`,
+moving a timeline to the end mattered and changing typeface didn't.
+Those five comparisons used one request each. The two open invitations
+took two requests each and were more agreeable than exploratory. They
+kept the imagined example and the speaker's own enjoyment separate.
