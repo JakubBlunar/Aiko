@@ -2,11 +2,13 @@
 from copy import deepcopy
 import re
 
-from app.core.world import rooms
+from app.core.world import rooms, studio
 from app.core.world.home_drinks import HomeAction, _version
 from app.core.world.room_evolution import available_book_step
 
-VERBS = {"sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed"}
+VERBS = studio.VERBS | {
+    "sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed",
+}
 
 
 def seat(item):
@@ -24,6 +26,7 @@ def offers(items, local, places, at):
     anchors = {i["location_id"] for i in visible if i["state"].get("home_area")}
     if not anchors:
         return
+    yield from studio.offers(visible)
     books = [i for i in visible if i["kind"] == "book" and available_book_step(i["state"])]
     for item in visible:
         state = item["state"]
@@ -54,6 +57,8 @@ def apply(action, items, at):
     state = target["state"]
     params = action.parameters
     stamp = at.isoformat()
+    if action.action in studio.VERBS:
+        return studio.apply(action, target, at)
     if action.action == "sit_down":
         state["sat_at"] = stamp
     elif action.action == "read_in_seat":

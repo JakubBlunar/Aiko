@@ -137,7 +137,13 @@ def sketch_actions(items, locations, room, now: datetime) -> list[HomeAction]:
                                       "saved a new drawing in my sketchbook", targets,
                                       parameters={"drawing_required": True}))
         if "eraser" in tools["state"]["home_drawing_tools"]:
-            for page in book["pages"][-3:]:
+            active = {paper.get("page") for fixture in items
+                      if fixture["location_id"] == spot and fixture["slug"] == "studio_board"
+                      for paper in fixture["state"].get("studio_papers", [])
+                      if paper.get("source") == item["id"] and paper.get("place") == "board"}
+            for page in book["pages"]:
+                if page["id"] not in active and page not in book["pages"][-3:]:
+                    continue
                 revisions = page.get("revisions", [])
                 if revisions and len(revisions) < 4:
                     actions.append(HomeAction(

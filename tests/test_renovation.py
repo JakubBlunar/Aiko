@@ -122,3 +122,25 @@ def test_reading_corner_seats_support_real_passages_moves_and_stale_books(flat):
     act(flat, "turn_down_bed")
     act(flat, "set_atmosphere", flat.find_item("bedside_lamp"), after="dim")
     act(flat, "place_for_now", flat.find_item("plush_blanket"), spot="blanket_rail")
+
+
+def test_studio_copies_keep_exact_version_and_never_erase_original(flat):
+    flat.ensure_furnished_home()
+    assert not choices(flat, "pin_draft")
+    row = choices(flat, "new_sketch")[0]
+    draft = {"title": "Stone bridge", "strokes": [{"points": [[1, 2], [9, 3]]}]}
+    flat.perform_home_action(row["token"], drawing=draft, autonomous=True)
+    act(flat, "leave_draft")
+    rev = choices(flat, "revise_sketch")[0]
+    flat.perform_home_action(rev["token"], drawing={**draft, "title": "Bridge in rain"},
+                             autonomous=True)
+    act(flat, "discard_draft")
+    act(flat, "recover_draft")
+    board = flat.find_item("studio_board")
+    paper = board.state["studio_papers"][0]
+    assert paper["revision"] == 1 and paper["title"] == "Stone bridge"
+    act(flat, "pin_draft", paper=paper)
+    act(flat, "file_draft")
+    act(flat, "clear_copy")
+    assert not flat.get_item(board.id).state["studio_papers"]
+    assert len(flat.get_item(row["item_id"]).state["home_sketchbook"]["pages"][0]["revisions"]) == 2

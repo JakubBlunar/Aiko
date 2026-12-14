@@ -24,6 +24,12 @@ def area(label, description, *pieces):
 SMALL = "book toy keepsake decor vessel"
 SEAT_SPOTS = ["beanbag", "window_seat", "bed", "desk", "bookshelf"]
 ROOMS = {
+    "desk": area("Studio", "a drawing board, a pinboard, a portfolio and a wastebasket",
+                 fixture("studio_board", "drawing board", studio_papers=[], home_surfaces={
+                     "drawing_board": surface("drawing board", 2, "sketchbook book keepsake"),
+                     "pencil_holder": surface("pencil holder", 2, "art_supply"),
+                     "references": surface("reference stand", 2, "book keepsake toy decor")}),
+                 fixture("supplies_drawer", "studio supplies drawer", "container")),
     "bed": area("Bedroom", "a bedside table, a reading lamp and a wardrobe",
                 fixture("nightstand", "bedside table", home_surfaces={
                     "nightstand": surface("bedside table", 3, SMALL),
