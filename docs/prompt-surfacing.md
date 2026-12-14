@@ -761,6 +761,12 @@ If the speaker describes a replacement, the opinion reader can respond to the up
 in their latest words. A linked later correction also retires the older concern
 from this lookup.
 
+For a direct question about what the change would cost, a named routine
+can distinguish two activities shared with the same person. The comparison
+keeps the action and its object together. Continuing one part of a shared
+activity can leave the rest open. A change to another routine with that
+person needn't retire the original account.
+
 An everyday report that gives something an invented rule per item can invite a
 short playful reply. The reader can add one consequence and give the speaker the
 floor. A stated monetary toll can retain its exact amount and unit. An explicit

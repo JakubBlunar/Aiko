@@ -210,3 +210,20 @@ checked replies per seed. The unrelated keys control used one generation
 and asked about a place, an unhelpful response outside this path. Wording
 still repeats, and these checks cover explicit links between activities.
 Keep everyday use open.
+
+
+## L81 · What stays when the same person is involved
+
+Run `--dated-cases shortcut_value_cases L81`, then repeat with
+`cognition_transfer_cases` and `routine_continuity_cases`. Writing poems
+or reading menus previously counted as preserving a chance to read poems
+together. Both now leave it open. The proposal can distinguish two
+routines with one companion. A correction about the other routine left
+the original account available. Keeping a chance to pack together left
+conversation during packing open.
+
+Thirteen new comparisons and twelve prior cases per seed held. Twenty-four
+used checked replies and one general invitation used one generation per
+seed. The explicit comparison covers simple verb phrases, one companion
+and a limited set of inflections. Paraphrases can still invite a question.
+Keep everyday use open.

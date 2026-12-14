@@ -121,31 +121,69 @@ _FAVORITE = re.compile(
 _COMPANION = re.compile(r"\bwith ([A-Z][a-z]+)\b")
 
 
-def _possible_loss(effect, rows):
+def _value_actions(value):
+    """Keep the activity with its object, separate from the companion and schedule."""
+    before, _, after = _COMPANION.split(value, maxsplit=1)
+    actions = [before.strip()]
+    if extra := re.match(r"\s+(?:while|when) we (.+)", after, re.I):
+        actions.append(extra[1].strip())
+    return actions
+
+
+def _does_action(action, text):
+    # Compare contiguous phrases. A shared noun, or the verb with a different
+    # object, cannot establish that the valued part will continue.
+    verb, _, rest = action.casefold().partition(" ")
+    if not verb:
+        return False
+    variants = {verb}
+    if verb.endswith("ing") and len(verb) > 4:
+        base = verb[:-3]
+        variants.update((base, base + "e"))
+        if len(base) >= 3 and base[-1] == base[-2]:
+            variants.add(base[:-1])
+    tail = " " + rest if rest and rest not in {"it", "it up"} else ""
+    return any(re.search(rf"\b{re.escape(form + tail)}\b", text, re.I) for form in variants)
+
+
+def _possible_loss(saving, effect, rows):
     """Compare the proposed change with the user's own account of what mattered."""
     candidates = {}
-    changed = set()
+    changed = []
+    named = set()
+    proposal = _activity_words(saving + " " + effect)
     for row in reversed(rows):
         if row["role"] != "user":
             continue
         content = row["content"].strip()
         if _CHANGED.search(content):
-            changed.update(_activity_words(content))
+            changed.append((content, _activity_words(content)))
             continue
         source = _FAVORITE.fullmatch(content)
         if not source or len(people := _COMPANION.findall(source["value"])) != 1:
             continue
-        if changed & _activity_words(content):
-            continue
         name = people[0]
         activity = source["activity"]
+        routine = _activity_words(activity)
+        actions = _value_actions(source["value"])
+        if routine and routine <= proposal:
+            named.add(content)
         if not (re.search(rf"\b{re.escape(name)}\b", effect) or
                 re.search(rf"\b{re.escape(activity)}\b", effect, re.I)):
             continue
-        candidates[content] = (name, activity, source["value"])
+        if any((routine and routine <= words) or
+               (name in _COMPANION.findall(update) and
+                any(_does_action(action, update) or
+                    _does_action(action.partition(" ")[0] + " with " + name, update)
+                    for action in actions))
+               for update, words in changed):
+            continue
+        candidates[content] = (name, activity, actions)
+    if named:
+        candidates = {key: value for key, value in candidates.items() if key in named}
     if len(candidates) != 1:
         return "Which part of the old routine would you miss?"
-    quote, (name, activity, value) = candidates.popitem()
+    quote, (name, activity, actions) = candidates.popitem()
     context = f'You said, “{quote}”'
     if re.search(r"\b(?:if|unless|but|maybe|except|might|could|sometimes|not|without|"
                  r"alone|instead|no longer|rather than|different)\b|n['’]t\b", effect, re.I):
@@ -159,10 +197,14 @@ def _possible_loss(effect, rows):
     preserved = re.fullmatch(
         rf"(?:{partner} and I would|I(?:'d|’d| would)) still (.+)", effect)
     if preserved and re.search(rf"(?:^{partner} and I\b|\bwith {partner}\b)", effect):
-        shared = _activity_words(value) & _activity_words(preserved[1])
-        shared -= terms(name) | {"there", "together", "before", "after", "every", "while"}
-        if shared:
+        if (re.search(r"\b(?:stop|quit|avoid|miss|skip|give up|and|or)\b", preserved[1], re.I)
+                or any(person != name for person in _COMPANION.findall(preserved[1]))):
+            return f"{context} Would that part still fit?"
+        if all(_does_action(action, preserved[1]) for action in actions):
             return f"{context} Your plan still leaves room for that time with {name}."
+        if len(actions) > 1 and _does_action(actions[1], preserved[1]):
+            return (f"{context} Your plan still leaves room for some of that time with {name}. "
+                    "Would the rest still fit?")
     return f"{context} Would that part still fit?"
 
 
@@ -171,7 +213,8 @@ def check_shortcut(text, previous, db, owner, key, current_id):
     if (text and (loss := _LOSS.fullmatch(text.strip())) and _SAVING.search(loss["saving"])
             and re.search(r"\b(?:I|we|my|our)\b", loss["effect"], re.I)):
         rows = remarks(db, owner, key, current_id)
-        return PracticalAnswer(SHORTCUT_GUIDANCE, _possible_loss(loss["effect"], rows))
+        return PracticalAnswer(SHORTCUT_GUIDANCE,
+                               _possible_loss(loss["saving"], loss["effect"], rows))
     invites_view = text.count("?") == 1 and re.search(
         r"[.!]\s*(?:what do you think|what['’]s your take|any thoughts)\?\s*$", text, re.I)
     if "?" in text and not (invites_view or re.search(r"\bshould (?:i|we)\b", text, re.I)):

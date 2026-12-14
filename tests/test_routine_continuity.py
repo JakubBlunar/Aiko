@@ -186,3 +186,21 @@ def test_weekday_is_not_enough_to_join_different_routines(tmp_path):
             else:
                 assert target in {"clarify", "no matching account"}
                 assert answer.reply.startswith("Which")
+
+
+def test_shortcut_preserves_the_activity_and_its_object_not_just_a_word(tmp_path):
+    from scripts.shortcut_value_cases import CAFE, CLUB, L81
+
+    db = ChatDatabase(tmp_path / "meaning.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, text, target in L81:
+            seed_rows(db, label, rows)
+            reply = check_shortcut(text, "", db, label, label + ":now", None).reply
+            if target == "no link":
+                assert "Dana" not in reply, label
+                assert reply.endswith("?")
+                continue
+            assert (CAFE if label == "second setting" else CLUB)[2] in reply, label
+            assert ("still leaves room" in reply) == (target == "preserved"), label
+            assert ("lose that occasion" in reply) == (target == "loss"), label
+            assert reply.endswith("?") == (target == "ask"), label
