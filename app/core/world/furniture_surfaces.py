@@ -74,6 +74,12 @@ def offerings(items, local, room):
             for key, spec in surfaces(fixture["state"]).items():
                 allowed = spec.get("accepts", ("toy", "book", "keepsake", "decor",
                                                "vessel", "plant"))
+                if key in {"drying_hooks", "harvest_basket"} and not state.get("from_plant"):
+                    continue
+                if key == "drying_hooks" and (state.get("dried_at") or state.get("species")
+                        not in {"basil_leaves", "mint_leaves", "rosemary_sprigs",
+                                "lavender_sprigs"}):
+                    continue
                 if key == "blanket_rail" and item["slug"] != "plush_blanket":
                     continue
                 if item["kind"] not in allowed:
@@ -86,6 +92,8 @@ def offerings(items, local, room):
                     continue
                 display = {"anchor_id": fixture["id"], "relation": "on", "surface": key}
                 for permanent in (False, True):
+                    if permanent and key in {"drying_hooks", "harvest_basket"}:
+                        continue
                     if (permanent and usual == display) or (not permanent and current == pair):
                         continue
                     label = spec["name"]

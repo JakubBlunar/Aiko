@@ -65,6 +65,8 @@ class AvailableHomeActionsTool:
                 "Name a frame, card or keepsake to see gallery actions, or a possession for "
                 "placement choices. place_for_now keeps its old home. "
                 "choose_home changes where it belongs. "
+                "Name harvested herbs for drying hooks or a basket, the basket to carry it "
+                "between garden and kitchen, or a plant for a marker. "
                 "Name the drawing board to leave a working copy out, pin it, file it or "
                 "recover a discarded draft. Originals stay saved. "
                 "Name a book to read an available passage on a real seat. Name a chair or "

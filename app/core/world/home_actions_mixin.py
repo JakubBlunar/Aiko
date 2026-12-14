@@ -289,7 +289,7 @@ class HomeActionsMixin(SharedTableMixin):
                 elif (action.action in {"tidy_desk", "bring_to_box", "clear_surface"}
                       or action.action in room_arrangement.PERSONAL):
                     changes, details = room_arrangement.apply_arrangement(
-                        action, {item["id"]: item for item in items},
+                        action, {item["id"]: item for item in items}, at=at,
                     )
                     if (autonomous and not from_chat_tool and placement_options
                             and action.action in room_arrangement.PERSONAL):
@@ -336,7 +336,8 @@ class HomeActionsMixin(SharedTableMixin):
                         sink["state"]["home_kitchen"]["counter_used_at"] = at.isoformat()
                         changes.append(sink)
                 end_location = action.location_id
-                if action.action in {"fill_watering_can", "read_in_seat", "move_furniture"}:
+                if action.action in {"fill_watering_can", "read_in_seat", "move_furniture",
+                                     "carry_basket"}:
                     end_location = changes[0]["location_id"]
                 if action.action in room_arrangement.PERSONAL:
                     end_location = changes[0]["location_id"]

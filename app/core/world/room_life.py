@@ -1,12 +1,14 @@
 """Room activities use the same state-bound household tokens as chat and idle life."""
 from copy import deepcopy
+from datetime import timedelta
 import re
 
 from app.core.world import rooms, studio
-from app.core.world.home_drinks import HomeAction, _version
+from app.core.world.home_drinks import HomeAction, _version, parse_at
 from app.core.world.room_evolution import available_book_step
 
 VERBS = studio.VERBS | {
+    "carry_basket", "label_plant", "collect_dried",
     "feature_book", "pause_by_window", "roll_mat", "unroll_mat",
     "sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed",
 }
@@ -32,6 +34,24 @@ def offers(items, local, places, at):
     for item in visible:
         state = item["state"]
         spot = item["location_id"]
+        if item["slug"] == "harvest_basket" and state.get("home_fixture"):
+            others = [i for i in visible if
+                      (i["state"].get("display") or {}).get("anchor_id") == item["id"]]
+            for dest, slug in local.items():
+                if dest != spot and slug in {"garden", "kitchenette"}:
+                    text = ", ".join(i["name"] for i in others) or "nothing"
+                    yield offer(item, "carry_basket",
+                                f"carried the harvest basket with {text} to {places[dest]}",
+                                *others, contents=[i["id"] for i in others],
+                                destination_id=dest, last_arranged=state.get("moved_at"))
+        if item["kind"] == "plant" and state.get("species") and not state.get("garden_marker"):
+            marker = f"{state['species']} #{item['id']}"
+            yield offer(item, "label_plant", f"marked the plant as {marker}", marker=marker)
+        if (state.get("display") or {}).get("surface") == "drying_hooks":
+            hung = parse_at(state.get("hung_at"))
+            if hung and at - hung >= timedelta(hours=12):
+                yield offer(item, "collect_dried",
+                            f"took {item['name']} off the hooks after drying")
         if mat := state.get("home_stretch_mat"):
             if local[spot] == "mirror_corner":
                 if mat.get("rolled"):
@@ -76,7 +96,18 @@ def apply(action, items, at):
     stamp = at.isoformat()
     if action.action in studio.VERBS:
         return studio.apply(action, target, at)
-    if action.action in {"roll_mat", "unroll_mat"}:
+    if action.action == "carry_basket":
+        contents = [deepcopy(items[key]) for key in params["contents"]]
+        for row in [target, *contents]:
+            row["location_id"] = params["destination_id"]
+        state["moved_at"] = stamp
+        return [target, *contents], {"contents_moved": params["contents"]}
+    if action.action == "label_plant":
+        state["garden_marker"] = params["marker"]
+    elif action.action == "collect_dried":
+        state.pop("display")
+        state["dried_at"] = stamp
+    elif action.action in {"roll_mat", "unroll_mat"}:
         state["home_stretch_mat"]["rolled"] = action.action == "roll_mat"
     elif action.action == "feature_book":
         state["display"]["face_out"] = True

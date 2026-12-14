@@ -112,7 +112,7 @@ _STAGE_MIN_AGE_HOURS: dict[str, float] = {
 _DRY_TOLERANCE_HOURS = 96.0  # four days without water = stage promotion stalls
 
 
-_OUTDOOR_SLUGS: frozenset[str] = frozenset({"garden"})
+_OUTDOOR_SLUGS: frozenset[str] = frozenset({"garden", "garden_bench"})
 
 
 # Per-species facts driving plant_seed defaults + harvest payout.
@@ -1180,7 +1180,9 @@ class WorldStore(
         lid = int(location_id)
         with self._lock:
             loc = self._locations.get(lid)
-            if loc is None or loc.locked:
+            if loc is None or loc.locked or any(
+                i.location_id == lid and i.state.get("home_fixture") for i in self._items.values()
+            ):
                 return False
             scene_id = loc.scene_id
         self.relocate_from_deleted_location(lid, scene_id=scene_id)
@@ -1454,6 +1456,9 @@ class WorldStore(
                 if not active_item(item):
                     continue
                 if item.location_id != location_id:
+                    continue
+                if clean_state.get("from_plant") and (
+                        item.state.get("display") or item.state.get("dried_at")):
                     continue
                 if (item.given_by or None) != (given_by or None):
                     continue

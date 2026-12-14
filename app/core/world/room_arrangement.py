@@ -229,7 +229,7 @@ def arrangement_actions(items, locations, room, *, include_placements):
     return actions
 
 
-def apply_arrangement(action, items):
+def apply_arrangement(action, items, *, at=None):
     changes = []
     for move in action.parameters["moves"]:
         item = deepcopy(items[move["item_id"]])
@@ -237,6 +237,8 @@ def apply_arrangement(action, items):
         display = move.get("surface") or action.parameters.get("surface")
         if display:
             item["state"]["display"] = display
+            if display.get("surface") == "drying_hooks" and at:
+                item["state"]["hung_at"] = at.isoformat()
         elif furniture_surfaces.on_surface(item["state"]):
             item["state"].pop("display")
         if action.action == "choose_home":

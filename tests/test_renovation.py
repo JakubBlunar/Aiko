@@ -207,3 +207,30 @@ def test_brush_moves_without_sink_and_care_requires_supplies(flat):
     assert not choices(flat, "stretch_on_mat")
     act(flat, "unroll_mat")
     assert choices(flat, "stretch_on_mat")
+
+
+def test_garden_is_a_real_destination_and_drying_takes_time(flat):
+    from datetime import timedelta
+    from app.core.infra import timephrase
+
+    flat.ensure_furnished_home()
+    bench = flat.find_item("garden_seat")
+    act(flat, "sit_down", bench)
+    assert "outside" in flat.render_block()
+    assert not choices(flat, "move_furniture", bench)
+    herb = flat.find_item("basil", kinds=("plant",))
+    act(flat, "label_plant", herb)
+    assert str(herb.id) in flat.get_item(herb.id).state["garden_marker"]
+    leaves = flat.add_item(name="Fresh mint", kind="food", consumable=True,
+                           location_id=flat.get_location("garden").id,
+                           state={"from_plant": "mint", "species": "mint_leaves"})[0]
+    act(flat, "place_for_now", leaves, spot="drying_hooks")
+    assert not choices(flat, "collect_dried")
+    future = timephrase.utcnow() + timedelta(hours=13)
+    with timephrase.scoped_now(lambda: future):
+        act(flat, "collect_dried", leaves)
+        assert not choices(flat, "place_for_now", leaves, spot="drying_hooks")
+        act(flat, "place_for_now", leaves, spot="harvest_basket")
+        act(flat, "carry_basket")
+        assert flat.get_item(leaves.id).location_id == flat.get_location("kitchenette").id
+        assert flat.get_item(leaves.id).state["dried_at"]
