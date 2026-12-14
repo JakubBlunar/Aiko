@@ -2037,6 +2037,14 @@ Neither an unattended interval nor an outage establishes who visited then.
 
 ## L66. Find an option that works for the whole group
 
+**14 December, first report for a counted group.** The Sunday and
+Thursday cases now distinguish “might manage” from confirmation. A new
+Monday rehearsal tested a first report, a day that cannot work for
+everyone, later confirmation and withdrawal. All 28 checked replies in
+`cognition_transfer_cases L66` and `plan_change_cases CASES` at seeds 83
+and 97 kept the proper group and certainty. A group size alone can't
+supply someone's availability. Open-ended rosters still need observation.
+
 **13 December, second overnight replay.** The earlier replay asked for clarification
 on a tentative day and misread a preference. In `plan_change_cases
 CASES` all five updated direct answers at 71 and 193 distinguished a

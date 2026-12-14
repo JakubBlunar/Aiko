@@ -246,3 +246,18 @@ L65 = contrasts("L65") + [
          "guides still possible"),
     ]
 ]
+
+
+REHEARSAL = [(None, "user", "I can meet on Monday or Wednesday. Jo can only meet on Monday.")]
+L66 = contrasts("L66") + [
+    (label, REHEARSAL, report + " What works for the three of us?", expected)
+    for label, report, expected in [
+        ("open", "Uma might manage Monday.", "Monday depends on Uma"),
+        ("certain", "Uma confirmed Monday.", "Monday confirmed"),
+        ("wrong day", "Uma might manage Wednesday.", "no common day"),
+        ("later yes", "Uma might manage Monday. Uma just confirmed Monday.",
+         "Monday confirmed"),
+        ("later no", "Uma might manage Monday. Uma can't make Monday.",
+         "Monday no longer possible"),
+    ]
+]

@@ -619,6 +619,11 @@ A named participant who might be free on a weekday leaves that day
 tentative. Being free after all confirms it. Saying they would prefer
 a particular day leaves their availability alone.
 
+When the question gives a group size and two people have provided lists,
+another person's first tentative offer or confirmation can fill a place
+in that group. Aiko checks the count and who is included before giving
+a shared option. A preference or withdrawal cannot introduce a new member.
+
 An explicit preference belongs to one participant. Changing or withdrawing
 it leaves availability and outstanding conditions alone. If several choices
 work, Aiko can name the relevant preferences, including conflicting ones.

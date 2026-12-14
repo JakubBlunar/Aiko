@@ -50,6 +50,7 @@ _PREFERENCE = re.compile(
     r"(?P<option>.+?)|"
     r" (?:has|have) no preference)(?: now| instead| after all)?"
 )
+_COUNT = re.compile(r"(?:all |the )?(two|three|four|five|six) of (us|them)", re.I)
 _ASK = re.compile(
     r"(?:we all overlap with someone, so )?which (nights?|days?|films?|movies?) "
     r"(?:works? for (?:just )?([^?.!]+)|should (?:we|I) (?:book|pick|choose))\?", re.I,
@@ -130,7 +131,7 @@ def _options(raw, films):
     return words
 
 
-def _record(statement, people, labels, films):
+def _record(statement, people, labels, films, *, counted):
     if preference := _PREFERENCE.fullmatch(statement):
         person = people.get(preference["who"].casefold())
         if person is None or (not films and preference["activity"] == "watch"):
@@ -180,7 +181,13 @@ def _record(statement, people, labels, films):
     items = _options(raw, films)
     if not items or (condition and len(items) != 1):
         return False
-    if (change and key not in people) or (key in people and not (change or exclusive or condition)):
+    if change and key not in people:
+        # A first report can fill a place in a counted group. The final
+        # comparison checks the headcount and whether it includes the speaker.
+        # A withdrawal or revision still needs a known participant.
+        if not counted or verb not in ("might do", "might watch", "confirmed"):
+            return False
+    if key in people and not (change or exclusive or condition):
         return False
     person = people.setdefault(key, Choices("you" if key == "i" else who))
     options = {i.casefold() for i in items}
@@ -257,7 +264,7 @@ def _compare(people, labels, scope, films):
     group = list(people.values())
     if scope and re.search(r"\bus\b", scope, re.I) and "i" not in people:
         return "I have the others' options. What works for you?"
-    count = re.fullmatch(r"(?:all |the )?(two|three|four|five|six) of (us|them)", scope or "", re.I)
+    count = _COUNT.fullmatch(scope or "")
     if count:
         size = ("two", "three", "four", "five", "six").index(count[1].lower()) + 2
         if size != len(group) or (count[2].lower() == "us") != ("i" in people):
@@ -308,6 +315,13 @@ def _compare(people, labels, scope, films):
 
 
 def _normalize(statement):
+    offer = re.fullmatch(
+        rf"({_NAME}) (might manage|just confirmed) (\w+)( but isn't sure)?", statement)
+    if offer and offer[3].lower() in _DAYS:
+        if offer[2] == "might manage":
+            return f"{offer[1]} might do {offer[3]}"
+        if not offer[4]:
+            return f"{offer[1]} confirmed {offer[3]}"
     if free := re.fullmatch(
             rf"({_NAME}) (might be|is|am) free (?:on )?(\w+)(?: after all)?", statement):
         who, status, day = free.groups()
@@ -333,6 +347,10 @@ def _clauses(text):
 
 
 def _question(question):
+    if question.lower().startswith("what works for ") and question.endswith("?"):
+        scope = question[len("what works for "):-1]
+        if _COUNT.fullmatch(scope):
+            return False, scope
     if ask := _ASK.fullmatch(question):
         return ask[1].lower().startswith(("film", "movie")), ask[2]
     if re.fullmatch(r"When can we all (?:meet|rehearse)\?", question, re.I):
@@ -466,9 +484,10 @@ def read_group(text, recent_users=()) -> PracticalAnswer | PlanUpdate:
             return PracticalAnswer("" if update_only else _GUIDE)
     if not update_only and sum(bool(_LIST.fullmatch(c)) for c in clauses) < 2:
         return PracticalAnswer()
+    counted = bool(_COUNT.fullmatch(scope or ""))
     people, labels = {}, {}
     for statement in (clauses[:-1] if update_only else clauses):
-        if not _record(statement, people, labels, films):
+        if not _record(statement, people, labels, films, counted=counted):
             return PracticalAnswer() if borrowed or update_only else PracticalAnswer(_GUIDE)
     if update_only:
         affected = _apply_report(clauses[-1], people)

@@ -351,3 +351,36 @@ def test_checked_reply_streams_and_persists(tmp_path):
     assert turn.telemetry.practical_reply_kind == "group_options"
     assert "".join(tokens) == db.get_message_row(turn.assistant_message_id).content == turn.text
     model.chat_stream.assert_not_called()
+
+
+def test_counted_group_can_include_a_first_tentative_or_confirmed_offer():
+    from scripts.cognition_transfer_cases import L66
+
+    for label, rows, ask, _ in L66:
+        reply = check_group_options(ask, [row[2] for row in reversed(rows)]).reply
+        if label in ("L66-maybe", "L66a", "open"):
+            person = {"L66-maybe": "Eli", "L66a": "Ray", "open": "Uma"}[label]
+            assert "no confirmed day" in reply and f"confirmation from {person}" in reply
+        elif label in ("wrong day", "later no"):
+            assert "no confirmed day" in reply and "could work" not in reply
+        else:
+            assert " works for you" in reply and "confirmation" not in reply
+        assert "Aiko" not in reply
+
+
+def test_new_report_respects_group_size_and_existing_participants():
+    offers = "I can do Tuesday. Jan can only do Tuesday."
+    ask = "What works for the three of us?"
+    for update in ("Max can't do Monday.", "Max prefers Tuesday.", "Max might switch to Tuesday.",
+                   "Max just confirmed Tuesday but isn't sure.", "They might manage Tuesday.",
+                   "Max confirmed Tuesday. Ava confirmed Tuesday.", "Max might manage Tuesday if "
+                   "he's free.", "Max confirmed Tuesday after lunch."):
+        assert not check_group_options(f"{update} {ask}", [offers]).reply
+    assert not check_group_options("Max confirmed Tuesday. When can we all meet?", [offers]).reply
+    assert not check_group_options("Max confirmed Tuesday. What works for the two of us?",
+                                   [offers]).reply
+    assert "confirmation from Jan" in check_group_options(
+        "Jan might manage Tuesday. What works for the two of us?", [offers]).reply
+    films = "I can watch Moss. Jan can watch Moss. Max might watch Moss."
+    assert "Moss could work" in check_group_options(
+        films + " Which film works for the three of us?").reply
