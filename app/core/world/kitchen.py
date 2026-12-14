@@ -61,7 +61,25 @@ CARE = {"fill_watering_can", "water_pot", "rinse_harvest", "wipe_counter"}
 
 PAUSES = {"look_out_window": "looked out of the kitchen window above the sink",
           "sit_at_table": "sat for a while at the kitchen table"}
-VERBS = CARE | PAUSES.keys()
+VERBS = CARE | PAUSES.keys() | {"explore_kitchen"}
+DISCOVERY = "noticed the renovated kitchen with a wide windowsill above the sink"
+
+
+def pending(state):
+    return state.get("renovation") and not state.get("noticed_at")
+
+
+def notice(items, changes, spot, at):
+    """Use the post-action fixture if this visit also used a pot or counter."""
+    fixture = sink_in(changes, {spot})
+    sink = fixture or sink_in(items, {spot})
+    if not sink or not pending(sink["state"]["home_kitchen"]):
+        return None
+    if not fixture:
+        sink = deepcopy(sink)
+        changes.append(sink)
+    sink["state"]["home_kitchen"]["noticed_at"] = at.isoformat()
+    return DISCOVERY
 
 
 def sink_in(items, local):
@@ -76,6 +94,9 @@ def actions(items, local, room, at):
     spot = sink["location_id"]
     state = sink["state"]["home_kitchen"]
     fixture = _version(sink)
+    if pending(state):
+        yield HomeAction("explore_kitchen", sink["id"], spot,
+                         "took a look around the changed kitchen", (fixture,))
     for verb, summary in PAUSES.items():
         yield HomeAction(verb, sink["id"], spot, summary, (fixture,),
                          parameters={"last_observed": state.get(verb)})
@@ -134,7 +155,7 @@ def apply(action, items, at):
 
 def menu(families, intention, rng):
     """Offer one break and one useful task at most, regardless of inventory size."""
-    options = []
+    options = families.pop("explore_kitchen", [])[:1]
     for verbs in (PAUSES, CARE):
         pool = [row for verb in sorted(verbs) for row in families.pop(verb, [])]
         if pool:
@@ -158,5 +179,7 @@ def context(items):
                     and on_surface(i.state) == (sink.id, key)]
         spots.append(f"{spec['name']}: " + (", ".join(contents) or "clear"))
     pots = sink.state["home_kitchen"]["pots"]
-    return ("Kitchen layout. " + "; ".join(spots)
+    info = sink.state["home_kitchen"]
+    change = ("The kitchen has changed. Exploring is optional. " if pending(info) else "")
+    return (change + "Kitchen layout. " + "; ".join(spots)
             + f". Empty herb pots: {pots}. Use only offered actions to change it.")

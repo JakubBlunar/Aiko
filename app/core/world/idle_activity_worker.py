@@ -449,6 +449,12 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
                 names = ", ".join(row["name"] for row in beat_effect["contents"])
                 beat = replace(beat, summary=f"{beat.summary} and saw {names}", precomposed=True)
                 chain[index] = beat
+            if beat_effect and beat_effect.get("discovery"):
+                from dataclasses import replace
+
+                beat = replace(beat, summary=beat.summary + " and " + beat_effect["discovery"],
+                               precomposed=True)
+                chain[index] = beat
             emit("step_completed", {"key": beat.key, "activity": beat.activity,
                                     "receipt": beat_effect, "summary": beat.summary})
             if beat_effect:

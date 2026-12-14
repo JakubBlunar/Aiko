@@ -348,6 +348,10 @@ class HomeActionsMixin(SharedTableMixin):
                         "value=excluded.value,updated_at=excluded.updated_at",
                         (at.isoformat(), at.isoformat()),
                     )
+                if autonomous or from_chat_tool:
+                    discovery = kitchen.notice(items, changes, end_location, at)
+                    if discovery:
+                        details["discovery"] = discovery
                 object_history.record(
                     action, changes, locations, at,
                     actor="aiko" if autonomous or from_chat_tool else "unknown",
@@ -429,6 +433,29 @@ class HomeActionsMixin(SharedTableMixin):
                 raise
             self._reload_mirror()
         return {**receipt, "already_applied": False}
+
+    def notice_kitchen_on_arrival(self, location_id):
+        """A deliberate visit via move_to. Viewing settings and rendering prompts never count."""
+        with self._home_action_lock:
+            conn = self._get_conn()
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                items, locations, room = self._home_rows(conn)
+                if room.get("location_id") != location_id or not any(
+                    loc["id"] == location_id and loc["scene_id"] == room.get("scene_id")
+                    for loc in locations
+                ):
+                    return None
+                changes = []
+                at = timephrase.utcnow()
+                discovery = kitchen.notice(items, changes, location_id, at)
+                if not discovery:
+                    return None
+                sink = changes[0]
+                conn.execute("UPDATE world_items SET state_json=?,updated_at=? WHERE id=?",
+                             (json.dumps(sink["state"]), at.isoformat(), sink["id"]))
+            self._reload_mirror()
+            return discovery
 
     def ensure_home_kitchen(self, *, renovation=False):
         from app.core.world.kitchen import install

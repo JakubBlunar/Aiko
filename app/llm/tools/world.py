@@ -330,10 +330,12 @@ class MoveToTool:
         snap = self._session.update_world_state(location_id=loc.id)
         if snap is None:
             raise ToolError("move_to: state update failed")
-        return json.dumps(
-            {"moved_to": loc.name, "slug": loc.slug, "state": snap},
-            ensure_ascii=False,
-        )
+        result = {"moved_to": loc.name, "slug": loc.slug, "state": snap}
+        if loc.slug == "kitchenette" and hasattr(store, "notice_kitchen_on_arrival"):
+            if discovery := store.notice_kitchen_on_arrival(loc.id):
+                result["discovery"] = discovery
+                self._session._notify_world({"snapshot": store.snapshot()})
+        return json.dumps(result, ensure_ascii=False)
 
 
 # ── go_to_scene ─────────────────────────────────────────────────────────

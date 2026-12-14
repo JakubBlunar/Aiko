@@ -4,7 +4,8 @@ import random
 from unittest.mock import patch
 
 from app.core.infra import timephrase
-from app.core.world.idle_activity_worker import IdleAwayActivityWorker
+from app.core.world.idle_activity_worker import IdleAwayActivityWorker, load_journal
+from app.core.world.idle_activity_plan import ActivityPlan
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.world_store import WorldStore
@@ -23,6 +24,32 @@ def trial(root, client, args, embeddings):
         assert not home.ensure_home_kitchen(renovation=True)
         assert all(asdict(home.get_item(key)) == value for key, value in prior.items())
         print("Preserved", len(prior), "possessions. No plants moved.")
+        worker = IdleAwayActivityWorker(
+            world_store=home, kv_get=db.kv_get, kv_set=db.kv_set,
+            user_display_name_provider=lambda: "Mira", rng=random.Random(args.seed),
+            cooldown_seconds=0, in_progress_ratio=0,
+        )
+        worker._ollama, worker._model = client, args.model
+        snap = worker._build_candidates("Mira", timephrase.utcnow())
+        with patch.object(client, "chat_json", wraps=client.chat_json) as call:
+            plan = worker._compose_plan_llm("Mira", snap.locations, snap.items)
+            assert "home_explore_kitchen_" in call.call_args.args[0][-1]["content"]
+            assert plan, client.responses[-1]
+            print("No intention:", plan.key, plan.summary)
+        assert not home.find_item("kitchen sink").state["home_kitchen"].get("noticed_at")
+        explore = next(row for row in home.available_home_actions()["actions"]
+                       if row["action"] == "explore_kitchen")
+        visit = ActivityPlan(key="home_explore_kitchen", activity="explore_kitchen",
+                             summary=explore["summary"], posture="standing",
+                             aiko_location_id=explore["location_id"], precomposed=True,
+                             home_action_token=explore["token"])
+        worker._ollama = None
+        with patch.object(worker, "_choose_plan", return_value=visit):
+            result = worker.run()
+        assert result["fired"] and "renovated" in result["summary"], result
+        assert "renovated" in str(load_journal(db.kv_get))
+        print("Controlled first visit:", result["summary"])
+        assert home.find_item("kitchen sink").state["home_kitchen"]["noticed_at"]
         pebble, _ = home.add_item(name="Moon pebble", kind="keepsake",
                                   location_id=home.get_location("desk").id)
         for verb, spot in (("place_for_now", "table"), ("choose_home", "windowsill")):
@@ -60,6 +87,7 @@ def trial(root, client, args, embeddings):
             prompt = call.call_args.args[0][-1]["content"]
             assert "windowsill above the sink" in prompt and "home_look_out_window_" in prompt
             assert "stretching" in prompt
+            assert "home_explore_kitchen_" not in prompt
             assert plan, client.responses[-1]
             print("Free choice:", plan.key, plan.summary)
     finally:
