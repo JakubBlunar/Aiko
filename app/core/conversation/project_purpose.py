@@ -22,7 +22,7 @@ _POINT = re.compile(r"(?:^|[.!?]\s+)(?:our goal (?:for|with)|the (?:point|purpos
                     r"(?P<purpose>[^?]+)", re.I)
 _OUTCOME = re.compile(r"\b(?:finish\w*|unfinished|pages?|completed?|never|still|already|"
                       r"learn(?:ed|t)|made|can (?:now|do)|myself|sent|received|managed|"
-                      r"used|posted|mailed|shipped|together|ended up|delivered)\b", re.I)
+                      r"used?|posted|mailed|shipped|together|ended up|delivered)\b", re.I)
 _FILLER = {"did", "give", "abandon", "purpose", "serve", "worth", "waste", "finished", "project"}
 _PROJECT = re.compile(r"\b(?:project|book|album|atlas|notebook|collection|journal|draft|"
                       r"guide|scrapbook|map|we (?:started|began)|unfinished|never finished)\b",
@@ -37,16 +37,48 @@ _HELP_AIM = re.compile(
     r"(?:let|help) ((?:my|our|the) [\w-]+) (?:to )?([a-z]+) ([\w '’-]{1,90})", re.I)
 
 
+def _intended_use(detail, group, item, verb):
+    return re.fullmatch(
+        rf"(?:actually,? )?{re.escape(group)} (?:already )?used {item} "
+        rf"to {re.escape(verb)} [\w '’-]+[.!]?", detail, re.I) and not re.search(
+            r"\b(?:if|unless|but|not|never|instead|except|or|and|whether)\b", detail, re.I)
+
+
+def _later_use(rows, title, group, verb):
+    """Read explicit updates newest first. Only the same group and item can settle use."""
+    subject = rf"(?:actually,? )?{re.escape(group)} "
+    item = rf"(?:our|the) {title}"
+    for row in reversed(rows):
+        line = row["content"].strip()
+        if re.fullmatch(subject + rf"(?:never used|did(?: not|n['’]t) use) {item}[.!]?",
+                        line, re.I):
+            return "withdrawn", line
+        if not re.fullmatch(
+                r"(?:actually,? )?(?:our|my|the) [\w-]+ (?:already used|used|never used|"
+                r"did(?: not|n['’]t) use|plans? to use) (?:our|the) [\w '’-]+[.!]?",
+                line, re.I):
+            # In particular, a new pronoun or a correction in a longer account
+            # needs the surrounding exchange. Do not revive the older claim.
+            return "unclear", ""
+        if re.search(r"\b(?:if|unless|but|instead|except|or|and|whether)\b", line, re.I):
+            return "unclear", ""
+        if _intended_use(line, group, item, verb):
+            return "confirmed", line
+        if re.match(subject + rf"(?:never used|did(?: not|n['’]t) use) {item}\b", line, re.I):
+            return "unclear", ""
+    return "open", ""
+
+
 def _finished_use(name, origins, related):
     """Keep the original aim, completion and one person's use separately attributable."""
-    if len(origins) != 1 or len(related) != 1:
+    if len(origins) != 1 or not related:
         return ""
     origin = _ORIGIN.search(origins[0]["content"]) or _POINT.search(origins[0]["content"])
     aim = _HELP_AIM.fullmatch(origin["purpose"].strip(".! "))
     if not aim or re.search(r"\b(?:and|or|not|unless|if|but)\b", aim[0], re.I):
         return ""
     # Only resolve a pronoun immediately after the user names the finished project.
-    # A second object, a later update or a compound aim needs contextual judgment.
+    # Later reports must identify it independently.
     title = re.escape(name)
     result = re.fullmatch(
         rf"(?:our|the) {title} (is|are) (?:finished|complete|done)[.!]"
@@ -59,10 +91,14 @@ def _finished_use(name, origins, related):
     name = origin["name"]
     detail = result[2] or ""
     reference = "it" if result[1].casefold() == "is" else "them"
-    use = re.fullmatch(
-        rf"{re.escape(group)} (?:already )?used (?:{reference}|(?:our|the) {title}) "
-        rf"to {re.escape(verb)} [\w '’-]+[.!]?", detail, re.I)
-    if use and not re.search(r"\b(?:if|unless|but|not|never|instead|except|or)\b", detail, re.I):
+    status, update = _later_use(related[1:], title, group, verb)
+    if status == "unclear":
+        return ""
+    if status == "withdrawn":
+        return f"We wanted to help {goal}. You later said, “{update}”"
+    item = rf"(?:{reference}|(?:our|the) {title})"
+    if status == "confirmed" or _intended_use(detail, group, item, verb):
+        detail = update or detail
         return (f"We wanted to help {goal}. You said, “{detail}” "
                 f"So we know one way they used the {name}.")
     if detail and not re.fullmatch(

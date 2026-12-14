@@ -89,3 +89,31 @@ def test_project_use_preserves_owner_title_and_later_evidence(tmp_path):
         assert not answer("I was wrong about the paint. " + PURPOSE).reply
         seed_rows(db, "sam", [(8, "user", "They never used the Studio Index after all.")])
         assert "never used" in answer().guidance and not answer().reply
+
+
+def test_finished_project_tracks_later_attributed_use_and_corrections(tmp_path):
+    from scripts.cognition_transfer_cases import INDEX, PURPOSE
+    from scripts.project_update_cases import L78, SENT, USE
+
+    db = ChatDatabase(tmp_path / "updates.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, question, target in L78:
+            seed_rows(db, label, rows)
+            answer = check_project_purpose(question, "", db, label, label + ":now", None)
+            assert answer.reply, label
+            assert ("one way they used" in answer.reply) == (target == "one intended use")
+            if target == "use withdrawn":
+                assert "didn't use" in answer.reply and "paint" not in answer.reply
+            if target == "use open":
+                assert "don't know yet" in answer.reply
+
+        def check(owner, *updates):
+            seed_rows(db, owner, [INDEX, SENT, *updates])
+            return check_project_purpose(PURPOSE, "", db, owner, owner + ":now", None)
+
+        assert not check("ambiguous", (7, "user", "The volunteers used it to find paint.")).reply
+        assert "paint" not in check("assistant", (9, "assistant", USE[2])).reply
+        assert "paint" in check("different", USE, (11, "user",
+                                "The volunteers didn't use the Street Index.")).reply
+        assert "one way they used" not in check("conditional", (9, "user",
+            "The volunteers used the Studio Index to find paint if they needed it.")).reply

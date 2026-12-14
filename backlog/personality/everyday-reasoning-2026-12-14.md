@@ -161,3 +161,17 @@ occasion. Eleven earlier controls retained the actor and scope. All 19
 per seed used one request each. The model chose to mention the wish
 every time it was available here. The replies repeat and complex clauses
 still depend on ordinary chat. Keep ordinary use open.
+
+
+## L78 · News after delivery
+
+Run `--dated-cases project_update_cases L78`, then repeat with
+`cognition_transfer_cases`, `cognition_checkpoint_cases` and
+`project_purpose_cases`. In the baseline, the answer credited volunteers
+with a different group's use or a similarly named index's use and missed
+a withdrawal. The seven new checks now distinguish a use report, a
+withdrawal and a later confirmation from four open outcomes. Fifteen
+prior controls also held per seed. All 22 took the checked reply path
+without generation. They test how evidence reaches that answer. They
+cannot establish how a free reply will handle an ambiguous correction or
+whether a particular use really satisfied a broad purpose.

@@ -711,6 +711,14 @@ For a direct format question about one source reading, the existing practical
 answer path can compute its 12-hour equivalent. If the source omits the event's time
 or leaves a necessary AM/PM distinction open, she can say which detail is missing.
 
+When the speaker asks whether a named project served its purpose, the
+[project check](../app/core/conversation/project_purpose.py) can compare a
+single original aim with a completion report and subsequent updates.
+A later explicit account of the intended group using that project can
+supply one example. A correction can withdraw it. Plans, delivery and use
+of a similarly named project leave the benefit open. A pronoun on a later
+turn needs conversational context.
+
 A personal goal can still matter after a partial attempt. The milestone check
 compares each reported action with the speaker's own goal, including how they
 wanted to do it. An earlier success can retire that connection. A condition
