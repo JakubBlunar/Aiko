@@ -192,3 +192,21 @@ an explicit request to skip praise and an unrelated activity before the
 event. The choices remain optional. Wording repeated across near-identical
 situations, particularly “That sounds lovely.” Keep varied ordinary
 conversations open for review.
+
+
+## L71 · Two routines on the same day
+
+These follow-ups use the local Qwen 9B model above, temperature zero,
+seeds 113 and 193, and a fresh fictional store for each comparison.
+Repeat with `--dated-cases routine_identity_cases L71`,
+`routine_continuity_cases ROUTINE`, `routine_continuity_cases L71`
+and `cognition_checkpoint_cases L71`.
+
+The baseline answered about walks when asked about calls. It also
+followed an incidental mention of work shifts. After the change all ten
+new comparisons kept the requested routine separate or asked for clarity.
+The nine earlier routine checks retained what changed. All nineteen used
+checked replies per seed. The unrelated keys control used one generation
+and asked about a place, an unhelpful response outside this path. Wording
+still repeats, and these checks cover explicit links between activities.
+Keep everyday use open.

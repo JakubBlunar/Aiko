@@ -744,6 +744,13 @@ account is from an older conversation. A direct report from beneficiaries suppor
 acknowledging their feedback. A correction about how things happened can
 stand on its own. Neither path adds a witness or an imagined consequence.
 
+When a question names a shared routine and weekday, the routine reader
+checks both before looking for a change. It can ask which routine the
+speaker means if two activities share the day. An explicit replacement
+can lead to a later account of what survived, even when that account
+mentions only the new activity. The reason for the change alone doesn't
+identify its replacement.
+
 When someone considers changing a routine to save time, effort or money, the
 routine path can offer their own earlier account of what they valued about the
 activity. It checks the named activity and any explicit weekdays. Aiko can ask

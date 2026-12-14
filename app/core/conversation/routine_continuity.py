@@ -18,7 +18,7 @@ _BRIDGE = re.compile(r"\b(?:instead|became|used to|switched|replaced|stopped|"
 _MEANING = re.compile(r"\b(?:miss|meant|about|purpose|why|matter\w*|only|just|still|"
                       r"rather|actually|guess|different|instead)\b", re.I)
 _GENERIC = {"lose", "lost", "routine", "ritual", "tradition", "habit", "because", "each", "used",
-            "instead", "stopped", "call", "weekly", "really", "every", "exchange", "started"}
+            "instead", "stopped", "weekly", "really", "every", "exchange", "started"}
 
 _CONSIDERING = re.compile(r"\b(?:(?:i|we) (?:could|might|am considering|"
                           r"are considering)|(?:i['’]m|we['’]re) (?:considering|thinking of|"
@@ -296,6 +296,21 @@ def _change_view(text, previous, db, owner, key, current_id):
     return PracticalAnswer(RITUAL_VIEW_GUIDANCE + "\n" + evidence(valued[-4:]))
 
 
+_REPLACEMENT = re.compile(
+    r"\b(?:now we|we now|switched to|became|replaced [^.!?;]{1,60}? with|"
+    r"these days we)\s+([^.!?;]+)|\bwe ([^.!?;]{2,70}?) instead\b", re.I)
+_DAY_ACTIVITY = re.compile(
+    r"\bour ((?:mon|tues|wednes|thurs|fri|satur|sun)day) ([\w-]+)\b", re.I)
+
+
+def _replacement_words(content):
+    """Only carry forward the replacement, not incidental words about why things changed."""
+    words = set()
+    for match in _REPLACEMENT.finditer(content):
+        words.update(terms(match[1] or match[2]))
+    return words - _GENERIC - {"call", "trade", "send", "share", "swap", "start"}
+
+
 def check_routine(text, previous, db, owner, key, current_id):
     match = _QUESTION.search(text)
     if not match or not _ROUTINE.search(match["name"]):
@@ -305,13 +320,23 @@ def check_routine(text, previous, db, owner, key, current_id):
     if not anchors:
         anchors = terms(previous)
     rows = remarks(db, owner, key, current_id)
-    named = [r for r in rows if anchors & terms(r["content"])]
+    day_only = len(anchors) == 1 and _DAY.fullmatch(next(iter(anchors)))
+    # Require the requested activity as well as its day. The day by itself
+    # can refer to several routines, even within a single conversation.
+    named = [r for r in rows if anchors and anchors <= terms(r["content"])]
+    if day_only:
+        activities = {activity.casefold() for row in named
+                      for day, activity in _DAY_ACTIVITY.findall(row["content"])
+                      if day.casefold() in anchors and _ROUTINE.fullmatch(activity)}
+        if len(activities) > 1:
+            reply = "Which of our routines do you mean?"
+            return PracticalAnswer(reply, reply)
     transitions = [r for r in named if _BRIDGE.search(r["content"])]
     # A replacement can later be discussed by its own name. Only extend the search
     # from a dated remark actually connecting the named routine to a change.
     bridges = {}
     for row in transitions[-3:]:
-        words = terms(row["content"]) - anchors - _GENERIC
+        words = _replacement_words(row["content"]) - anchors
         for word in words:
             bridges.setdefault(word, row["created_at"])
     selected = {r["message_id"]: r for r in [*named[:2], *transitions[-2:], *named[-3:]]}
@@ -320,7 +345,7 @@ def check_routine(text, previous, db, owner, key, current_id):
         content = row["content"]
         linked = any(row["created_at"] >= bridges[w] for w in terms(content) & bridges.keys())
         neighbor = (i and rows[i - 1]["message_id"] in selected and near(rows[i - 1], row)
-                    and rows[i - 1]["role"] != row["role"])
+                    and rows[i - 1]["role"] != row["role"] and not _DAY.search(content))
         if (linked or neighbor) and _MEANING.search(content):
             relevant.append(row)
     selected.update((r["message_id"], r) for r in relevant[-4:])

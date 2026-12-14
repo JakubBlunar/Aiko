@@ -161,3 +161,28 @@ def test_loss_requires_the_right_owner_and_an_unchanged_account(tmp_path):
         assert "still leaves room" not in answer("I'd still go walking without Mae.")
         seed_rows(db, "sam", [(8, "user", "I no longer walk with Mae.")])
         assert "Mae" not in answer(stop)
+
+
+def test_weekday_is_not_enough_to_join_different_routines(tmp_path):
+    from scripts.routine_identity_cases import GAME, L71
+
+    db = ChatDatabase(tmp_path / "routines.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, question, target in L71:
+            seed_rows(db, label, rows)
+            answer = check_routine(question, "", db, label, label + ":now", None)
+            assert "Sunday walks" not in answer.guidance
+            assert "garden" not in answer.guidance and "old shifts" not in answer.guidance
+            if target == GAME:
+                assert "photos" in answer.reply and "guess" in answer.reply
+            elif target == "misses voices":
+                assert "voices" in answer.reply
+            elif target == "guessing stopped":
+                assert "stopped guessing" in answer.reply
+            elif target == "calls have no reported change":
+                assert "don't have a later account" in answer.reply
+            elif target == "songs remain":
+                assert "guess the songs" in answer.reply
+            else:
+                assert target in {"clarify", "no matching account"}
+                assert answer.reply.startswith("Which")
