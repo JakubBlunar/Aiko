@@ -1344,6 +1344,56 @@ small; do not claim human-level cognition from selected successful dialogues.
 
 ## L56. Recall an analogy across different topics
 
+**14 December, independent comparison.** Replay only. Run
+`python -m scripts.independent_transfer_replay --seed 151` and repeat
+with 193 on local `baytout3/qwen3.5-uncensored:9b` (temperature 0, 280
+output tokens per call). One combined judgment sometimes used "I edited
+a copy" from an earlier photo edit as evidence that copying a locked
+project was possible. Even a separate review could invent access once
+it saw a promising method.
+
+The new replay asks about the present request first. Aiko identifies
+a numbered statement about the means, distinguishes explicit limits
+from uncertainty, and checks whether the work is finished. Only a
+usable finding triggers another call to compare the remaining goal
+against the results of four source-checked reports. She can decline
+all four. No reviewed prerequisites, case labels or expected answers
+enter either decision. The comparison uses the previous automatic
+selector before its manual checks. Invalid readings count as misses.
+The plain reply uses the topical report. For selected analogies, a
+third reply keeps the new guidance but swaps the topical report back
+in, to separate the value of the memory from the wording of the prompt.
+
+Both seeds repeated the same decisions. The old selector matched 12/32
+(one invalid). The new selector matched 32/32 with 11 transfers and
+21 abstentions. That includes 13/13 on the original questions (previously
+6/13), 8/8 on additional development cases, 7/7 on a first separate
+set and 4/4 on further checks after choosing the selector. Zooming out
+transferred from a spreadsheet to a knitting chart. A corrupted backup,
+an unaffordable trial, a different dough and a prohibition on copying
+all stopped the analogy. Only 11 questions needed the second selection
+call. The reason for the decision matched 30/32. A deleted confirmation and a
+switch to naming a stall both read as uncertain. The seeds are repeats,
+not independent histories.
+
+The plain reply sometimes recommended exporting a locked file or using
+the only batch for a test. With the new guidance, many positive cases
+were already as good using the topical report. For example, both arms
+suggested baking the extra scoop. The analogical reply zoomed out on
+the knitting chart while the same guidance with topical context led
+to panning. This small hand-built pool does not establish a general
+advantage for retrieval.
+
+The final combined reply prompts ran at seed 193 (75 replies across
+32 questions). They kept the original item untouched and asked about
+the source of an unidentified tile, but a remnant of silk became a
+"roll of glue" and some blocked replies sounded mechanical. An earlier
+variant guessed an unavailable test even after withholding the analogy.
+Keep L56 offline. Next, vary the order and relevance of the reported
+means and include more than one resource in the same question. Check
+which specific object the follow-up refers to and whether the advice
+improves on the same guidance without a retrieved example.
+
 **14 December, outcome comparison.** Still offline. In
 `scripts.feasible_transfer_replay --seed 151` with local
 `baytout3/qwen3.5-uncensored:9b`, I reviewed the 13 paired decisions and
