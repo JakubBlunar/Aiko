@@ -112,8 +112,66 @@ def _activity_words(text):
     return terms(_DAY.sub("", text)) - _INCIDENTAL
 
 
+_LOSS = re.compile(
+    r"(?P<saving>[^.!?]{1,120})[.!] (?P<effect>[^.!?]{1,120})[.!] "
+    r"What would I (?:lose|give up) by (?:switching|changing|doing that)\?", re.I)
+_FAVORITE = re.compile(
+    r"(?:The best part of|My favou?rite (?:part|thing) about) "
+    r"(?P<activity>[\w '’-]{2,70}) is (?P<value>[\w '’-]{2,120})[.!]?")
+_COMPANION = re.compile(r"\bwith ([A-Z][a-z]+)\b")
+
+
+def _possible_loss(effect, rows):
+    """Compare the proposed change with the user's own account of what mattered."""
+    candidates = {}
+    changed = set()
+    for row in reversed(rows):
+        if row["role"] != "user":
+            continue
+        content = row["content"].strip()
+        if _CHANGED.search(content):
+            changed.update(_activity_words(content))
+            continue
+        source = _FAVORITE.fullmatch(content)
+        if not source or len(people := _COMPANION.findall(source["value"])) != 1:
+            continue
+        if changed & _activity_words(content):
+            continue
+        name = people[0]
+        activity = source["activity"]
+        if not (re.search(rf"\b{re.escape(name)}\b", effect) or
+                re.search(rf"\b{re.escape(activity)}\b", effect, re.I)):
+            continue
+        candidates[content] = (name, activity, source["value"])
+    if len(candidates) != 1:
+        return "Which part of the old routine would you miss?"
+    quote, (name, activity, value) = candidates.popitem()
+    context = f'You said, “{quote}”'
+    if re.search(r"\b(?:if|unless|but|maybe|except|might|could|sometimes|not|without|"
+                 r"alone|instead|no longer|rather than|different)\b|n['’]t\b", effect, re.I):
+        return f"{context} Would that part still fit?"
+    partner = re.escape(name)
+    if re.fullmatch(rf"I only (?:see|meet) {partner} (?:at|during|on) [\w -]+", effect):
+        return f"{context} If the switch means missing that time with {name}, that's the cost."
+    if re.fullmatch(rf"I(?:'d|’d| would) stop (?:visiting|going to) {re.escape(activity)}",
+                    effect, re.I):
+        return f"{context} You'd lose that occasion with {name}."
+    preserved = re.fullmatch(
+        rf"(?:{partner} and I would|I(?:'d|’d| would)) still (.+)", effect)
+    if preserved and re.search(rf"(?:^{partner} and I\b|\bwith {partner}\b)", effect):
+        shared = _activity_words(value) & _activity_words(preserved[1])
+        shared -= terms(name) | {"there", "together", "before", "after", "every", "while"}
+        if shared:
+            return f"{context} Your plan still leaves room for that time with {name}."
+    return f"{context} Would that part still fit?"
+
+
 def check_shortcut(text, previous, db, owner, key, current_id):
     """Offer a remembered benefit only when the proposed shortcut touches its activity."""
+    if (text and (loss := _LOSS.fullmatch(text.strip())) and _SAVING.search(loss["saving"])
+            and re.search(r"\b(?:I|we|my|our)\b", loss["effect"], re.I)):
+        rows = remarks(db, owner, key, current_id)
+        return PracticalAnswer(SHORTCUT_GUIDANCE, _possible_loss(loss["effect"], rows))
     invites_view = text.count("?") == 1 and re.search(
         r"[.!]\s*(?:what do you think|what['’]s your take|any thoughts)\?\s*$", text, re.I)
     if "?" in text and not (invites_view or re.search(r"\bshould (?:i|we)\b", text, re.I)):

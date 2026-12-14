@@ -125,3 +125,39 @@ def test_shortcut_view_can_choose_whether_to_raise_the_named_value(tmp_path):
                 assert "talk" not in shortcut_view_reply({"focus": "saving"}, result.guidance)
             else:
                 assert "saves you time" in result.reply
+
+
+def test_explicit_cost_question_follows_the_original_person_and_activity(tmp_path):
+    from scripts.cognition_transfer_cases import L81
+    db = ChatDatabase(tmp_path / "loss.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, message, _ in L81:
+            seed_rows(db, label, [(day or 12, role, content) for day, role, content in rows])
+            reply = check_shortcut(message, "", db, label, label + ":now", None).reply
+            if label == "another person":
+                assert "Mae" not in reply
+                continue
+            assert rows[0][2] in reply
+            stays = label in {"L81-kept", "L81-kept-recent", "L81b", "walk stays"}
+            assert ("still leaves room" in reply) == stays
+            if label == "different activity":
+                assert "Would that part still fit?" in reply
+
+
+def test_loss_requires_the_right_owner_and_an_unchanged_account(tmp_path):
+    from scripts.cognition_transfer_cases import WALK
+    db = ChatDatabase(tmp_path / "loss.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def answer(change):
+            return check_shortcut("It saves time. " + change + " What would I lose by switching?",
+                                  "", db, "sam", "sam:now", None).reply
+
+        stop = "I'd stop visiting the library."
+        seed_rows(db, "else", [WALK])
+        seed_rows(db, "sam", [(5, "assistant", WALK[2])])
+        assert "Mae" not in answer(stop)
+        seed_rows(db, "sam", [WALK])
+        assert "Mae" in answer(stop)
+        assert "still leaves room" not in answer("I'd still go walking without Mae.")
+        seed_rows(db, "sam", [(8, "user", "I no longer walk with Mae.")])
+        assert "Mae" not in answer(stop)

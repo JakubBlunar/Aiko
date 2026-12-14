@@ -2619,6 +2619,15 @@ in ordinary use before closing this pilot.
 
 ## L81. Figure out what a shortcut would cost
 
+**14 December, changing a routine.** The bakery replay had replaced
+Ava with Aiko and invented losses. The new comparison used the original
+account in pottery, bakery and library cases, including a change that
+preserves the routine. Switching people or mentioning only another
+activity did not establish continuity. `cognition_transfer_cases L81`
+and `routine_continuity_cases L81` gave 22 checked and two generated
+replies at seeds 83 and 97. This covers explicit statements of value
+with one named companion. Broader wording and everyday use remain open.
+
 **Implemented pilot. Ordinary-use check open.** “I could get my Saturday
 groceries delivered. That would save an hour.”
 Earlier the user mentioned that walking home from the shop with their brother is

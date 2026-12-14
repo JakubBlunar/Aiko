@@ -174,3 +174,15 @@ L61 = contrasts("L61") + [
     for person, expected in [("June", "encouraging sign for June"),
                              ("Rosa", "Rosa asked, June's feelings unknown")]
 ]
+
+
+WALK = (6, "user", "My favourite thing about the library is walking home with Mae.")
+L81 = contrasts("L81") + [
+    (label, [WALK], "Ebooks would save me time. " + update + " What would I give up by switching?",
+     expected) for label, update, expected in [
+        ("walk stays", "I'd still go walking home with Mae.", "Mae, time preserved"),
+        ("visits end", "I'd stop visiting the library.", "lose the occasion with Mae"),
+        ("another person", "I'd still go walking home with Lee.", "unrelated, don't mix people"),
+        ("different activity", "I'd still send Mae letters.", "walking together open"),
+    ]
+]

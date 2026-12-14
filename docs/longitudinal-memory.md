@@ -349,6 +349,13 @@ her taste changed can use the same evidence.
 
 ## A shared routine after a change
 
+An explicit question about what a switch would cost can recover a
+favorite part of a routine from the speaker's own words. The reader
+checks the person and the activity against the proposed change. Keeping
+that time together leaves room for the benefit. Losing an occasion need
+not mean losing the relationship. Ambiguous changes can invite a question.
+An open invitation for Aiko's opinion still lets her choose what to mention.
+
 A direct question about losing or keeping a named routine can retrieve the
 earlier exchange and the speakers' later accounts. A remark describing a
 change can lead to the new activity by name. The reply can distinguish a
