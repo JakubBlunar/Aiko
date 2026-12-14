@@ -301,6 +301,9 @@ can be repeated with its stated duration and Aiko's own earlier wish.
 When both durations include units, she can check whether the activity
 fits, just fits with no margin, or would run past the agreed wait.
 This comparison makes no assumptions about travel or extra time.
+If the activity has a duration and the agreement to wait has none, the
+reply can ask whether the wait covers that duration. A tentative offer
+stays tentative.
 Conditional obligations, changed plans and additional requests stay
 with conversational reasoning.
 

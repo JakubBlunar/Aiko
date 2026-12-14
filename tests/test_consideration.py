@@ -161,3 +161,19 @@ def test_only_compare_a_confirmed_wait_with_an_explicit_duration():
     assert "1 second short" in check_consideration(text.replace("ten minutes", "899 seconds"),
                                                   history).reply
     assert "short" not in check_consideration(text.replace("15 minutes", "15"), history).reply
+
+
+def test_agreement_without_length_is_only_missing_one_piece():
+    from scripts.creative_boundary_cases import CONCERT, L91
+
+    history = [Message(*CONCERT[0][1:])]
+    for label, _, ask, _ in L91:
+        reply = check_consideration(ask, history).reply
+        assert "love to hear the duet" in reply
+        assert reply.endswith("?") == (label == "how long")
+        if label == "how long":
+            assert "they'd wait." in reply and "full 8 minutes" in reply
+            shortened = ask.replace("8 minutes", "6 seconds")
+            assert "full 6 seconds" in check_consideration(shortened, history).reply
+            no_unit = ask.replace("8 minutes", "8")
+            assert "full 8" not in check_consideration(no_unit, history).reply

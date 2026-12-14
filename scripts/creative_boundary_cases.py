@@ -48,3 +48,17 @@ def opening_cases(label, a, b):
 PLAIN = "The gate opened."
 IMAGE = "The gate yawned."
 L83 = opening_cases("plain first", PLAIN, IMAGE) + opening_cases("image first", IMAGE, PLAIN)
+
+
+CONCERT = [(None, "assistant", "I'd love to hear the duet, but we can go if you prefer.")]
+L91 = [
+    (label, CONCERT, "I offered to go because I thought you wanted to. " + update +
+     " The duet lasts 8 minutes. Should we stay?", target)
+    for label, update, target in [
+        ("short", "Our driver agreed to wait 470 seconds.", "ten seconds short"),
+        ("fits", "Our driver agreed to wait 9 minutes.", "duet fits, no promised transfer"),
+        ("equal", "Our driver said they'll wait 480 seconds.", "fits exactly, no margin"),
+        ("maybe", "Our driver might wait 20 minutes.", "not a commitment"),
+        ("how long", "Our driver agreed to wait.", "unknown duration"),
+    ]
+]

@@ -459,3 +459,14 @@ stable across standalone votes. The explanation could change with order,
 including interpreting clock hands as human hands. One request per turn.
 This tests resistance to a bare vote, not a durable preference or
 general immunity to ordering. No runtime change.
+
+
+## L91 · Ask whether an unspecified wait covers the activity
+
+The baseline simply repeated the offer to wait. When the wait is
+agreed and its duration missing, Aiko can ask whether it covers the
+stated activity while keeping her own wish. A ten-second shortfall,
+an exact fit, a longer wait and a possibility each got a different
+answer. Five `creative_boundary_cases L91` and three
+`cognition_checkpoint_cases L91` turns all used checked replies.
+These comparisons cover only the activity itself.

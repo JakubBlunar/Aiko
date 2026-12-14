@@ -135,6 +135,8 @@ def _waiting_time(text, wishes):
         return wish + "I wouldn't count on extra time until they've agreed to wait."
     duration = f" {offer[3]} {offer[4]}" if offer[3] else ""
     answer = wish + f"They said they'd wait{duration}."
+    if activity and activity[2] and not offer[3]:
+        return answer + f" Would that cover the full {activity[1]} {activity[2]}?"
     if activity and activity[2] and offer[3]:
         spare = _seconds(offer[3], offer[4]) - _seconds(activity[1], activity[2])
         if spare < 0:
