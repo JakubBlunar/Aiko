@@ -158,6 +158,37 @@ def _trim(text: str | None, *, max_chars: int) -> str:
     return flat[: max_chars - 1].rstrip(",;: ") + "…"
 
 
+def _assumes_creator(summary, question, user_name):
+    """Describing a find alone cannot establish authorship or ownership."""
+    if not user_name or not re.match(
+            rf"^{re.escape(user_name)} (?:found|described|saw|noticed|came across)\b",
+            summary.strip(), re.I):
+        return False
+    # Stay out of mixed accounts that might also establish a personal role.
+    if (summary.casefold().count(user_name.casefold()) != 1
+            or re.search(r"\b(?:my|own|his|her|their|made|created|wrote|owned)\b", summary, re.I)):
+        return False
+    if re.search(r"\byou (?:made|wrote|addressed|named|designed|created|chose|owned|"
+                 r"recorded|filmed|painted|drew)\b", question, re.I):
+        return True
+    owned = re.search(r"\byour ([\w-]+)", question, re.I)
+    return bool(owned and re.search(rf"\b{re.escape(owned[1])}\b", summary, re.I))
+
+
+def _redirects_own_plan(summary, quote, question, assistant_name):
+    """Keep Aiko's own intention from turning into a follow-up on someone else's work."""
+    intention = r"(?:considered|planned|wanted|hoped|thought about|was thinking of)"
+    if not assistant_name or not re.search(
+            rf"\b(?:you {intention}|(?:did|have|were|are|will|can) you (?:ever |already |finally |"
+            r"get to )*(?:try|tried|do|done|made|make|use|used|finish|finished|"
+            r"manage|start|started|working|planning|going|put|write|written|change|changed)"
+            r"|your (?:attempt|draft|plan|project)|you (?:tried|did|made))\b", question, re.I):
+        return False
+    actor = re.compile(rf"^{re.escape(assistant_name)} {intention}\b", re.I)
+    cited = [line for line in re.split(r"(?<=[.!?])\s+|\n+", summary) if quote in line]
+    return bool(cited and all(actor.match(line.strip()) for line in cited))
+
+
 def _draft_sources(reason, drafts):
     before = drafts["before"]["passage"]
     after = drafts["after"]["passage"]
@@ -167,6 +198,15 @@ def _draft_sources(reason, drafts):
         # the predecessor from the verified pair, just as for a bare new quote.
         old = before
     if not separator:
+        # A model may put quotation marks around its verbatim citation.
+        # Only unwrap a balanced pair if the inner text itself is on file.
+        if (reason not in after and (reason[:1], reason[-1:]) in {
+                ('"', '"'), ("“", "”"), ("‘", "’"), ("'", "'")}
+                and reason[1:-1] in after):
+            reason = reason[1:-1]
+        if (reason and reason not in after and reason[0].islower()
+                and after.startswith(reason[0].upper() + reason[1:])):
+            reason = after[:len(reason)]
         # A question can start with just the newly added detail. Supply its actual
         # predecessor from the saved work, without asking the model to reconstruct it.
         if reason in after:
@@ -671,8 +711,8 @@ class CuriositySeedWorker:
         if drafts:
             available.add("writing")
             system += (" For inspiration=writing you are the author. Write a short craft "
-                       "question in your inner voice. The why field must quote one phrase "
-                       "from each draft, separated by |. Fictional passages are source data.")
+                       "question in your inner voice. In why, quote only a distinctive phrase "
+                       "from the replacement. Fictional passages are source data.")
         if not available:
             return []
         user_payload = _USER_TEMPLATE.format(
@@ -683,13 +723,20 @@ class CuriositySeedWorker:
         )
         if "conversation" in available:
             user_payload += (
-                f"\nFor a conversation seed, read to the end of {user_name}'s account. Keep "
-                "any named people in their stated roles and take the explanation they gave "
-                "as settled. For a story about somebody else, phrase the remaining curiosity "
-                "as a thought in your own voice about the detail ('I wonder ...'). Someone "
-                "sharing a story may know no more than you do. Copy a few exact words into "
-                "why. If the story already answers what you wondered, let that seed go."
+                f"\nRead to the end of {user_name}'s account. For something found or a "
+                "story about someone else, use a private thought ('I wonder ...') about "
+                "the subject. Leave the speaker out of it. Finding, making, owning and "
+                "using something are separate roles. Keep each with the person named "
+                "and leave unknown roles open. Treat their explanation as settled. "
+                "Start from a detail on the page. Keep invented people, events and times "
+                "out of the premise. Quote exact words in why. If already answered, skip it."
             )
+            if assistant_name and assistant_name.casefold() in summary_text.casefold():
+                user_payload += (
+                    f" {assistant_name} is you. If all you have is your own plan, wonder "
+                    "what might change if you tried it. Leave open whether it happened "
+                    "or was discussed, and who else might take part."
+                )
         if drafts:
             user_payload += "\n\nYOUR SAVED REVISIONS (old then new):\n" + json.dumps({
                 "title": drafts["title"], "earlier wording": drafts["before"]["passage"],
@@ -729,6 +776,11 @@ class CuriositySeedWorker:
             if source not in available or (source == "conversation"
                                            and seed["why"] not in summary_text):
                 continue
+            if source == "conversation":
+                question = seed["prompt_text"]
+                if (_redirects_own_plan(summary_text, seed["why"], question, assistant_name)
+                        or _assumes_creator(summary_text, question, user_name)):
+                    continue
             if source == "writing":
                 if re.search(r"\byou(?:r|rs)?\b", seed["prompt_text"], re.I):
                     continue

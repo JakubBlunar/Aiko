@@ -402,6 +402,12 @@ class WritingSeedTests(_Fixture):
         assert proof["before"]["quote"] == SOUND
         assert proof["after"]["quote"] == "second cup"
         assert _draft_sources("Empty Station | second cup", drafts) == proof
+        assert _draft_sources('"second cup"', drafts) == proof
+        assert _draft_sources("“second cup”", drafts) == proof
+        assert _draft_sources(CUP[:-1].lower(), drafts)["after"]["quote"] == CUP[:-1]
+        assert not _draft_sources(CUP.replace("cup", "Cup"), drafts)
+        assert not _draft_sources('"second spoon"', drafts)
+        assert not _draft_sources('"second cup', drafts)
         assert not _draft_sources("Some Other Station | second cup", drafts)
         assert not _draft_sources("Empty Station | footsteps echoed", drafts)
         assert not _draft_sources("Empty Station | abandoned umbrella", drafts)
@@ -478,3 +484,35 @@ class MotivationTests(_Fixture):
                 data["seeds"][0].update(change)
                 result = self._build(payload=json.dumps(data), motivate=False).run()
                 self.assertEqual(result["wrote"], 0)
+
+
+def test_own_plans_do_not_turn_into_questions_about_the_other_person():
+    from app.core.proactive.curiosity_seed_worker import _redirects_own_plan
+
+    quote = "trying a slower ending"
+    question = "Did you try a slower ending?"
+    summary = f"Robin described the tune. Ada considered {quote}."
+    assert _redirects_own_plan(summary, quote, question, "Ada")
+    assert not _redirects_own_plan(summary, quote, "Would slower feel sadder?", "Ada")
+    for ask in ("What's your take?", "Did you think a slower ending would fit?"):
+        assert not _redirects_own_plan(summary, quote, ask, "Ada")
+    assert _redirects_own_plan(summary, quote, "Did you ever get to try it?", "Ada")
+    assert _redirects_own_plan(summary, quote, "That ending you considered using?", "Ada")
+    both = summary + f" Robin also considered {quote}."
+    assert not _redirects_own_plan(both, quote, question, "Ada")
+    assert not _redirects_own_plan(summary, quote, question, "Robin")
+    assert not _redirects_own_plan(summary, "described the tune", question, "Ada")
+
+
+def test_an_observer_can_have_an_opinion_without_being_the_creator():
+    from app.core.proactive.curiosity_seed_worker import _assumes_creator
+
+    account = "Mira described three programs. The cover names an orchestra."
+    for ask in ("When you designed the cover, why blue?", "Which of your programs had a date?",
+                "You named the orchestra. Did it play?"):
+        assert _assumes_creator(account, ask, "Mira")
+        assert not _assumes_creator("Mira designed three programs.", ask, "Mira")
+        assert not _assumes_creator(account + " Mira designed them.", ask, "Mira")
+        assert not _assumes_creator(account, ask, "Sam")
+    assert not _assumes_creator(account, "What's your view of the cover?", "Mira")
+    assert not _assumes_creator(account, "Did you design it?", "Mira")
