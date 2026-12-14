@@ -359,3 +359,20 @@ L82 = contrasts("L82") + [
                         (None, "assistant", "I'll get the brass band.")],
      "Seriously though, can she actually enjoy praise?", "possible, no claim about this dog"),
 ]
+
+
+AUDITIONS = [
+    (None, "user", "The morning auditions had more applicants than the evening auditions."),
+    (None, "assistant", "I thought the early start was the draw."),
+]
+L85 += [
+    (label, AUDITIONS, detail + " Does that still tell us much about the start time?", expected)
+    for label, detail, expected in [
+        ("access differs", "The morning auditions were the only ones with free transport.",
+         "another explanation, neither cause established"),
+        ("access shared", "The morning and evening auditions both had free transport.",
+         "shared feature cannot explain the difference alone, no proof of cause"),
+        ("access unknown", "The morning auditions had free transport.",
+         "evening access unknown, no exclusive benefit established"),
+    ]
+]

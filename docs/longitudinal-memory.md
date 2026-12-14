@@ -334,6 +334,12 @@ The reader checks explicit common conditions and a free versus paid pair
 against the earlier report. Advice about which to buy remains a separate
 decision.
 
+For a simple "A had more or fewer X than B" report and a direct
+evidence question, a checked reply can distinguish an exclusive feature,
+one shared by both options and a feature reported on only one side. The
+last can prompt a question about the other side. Broader comparisons
+remain with the model.
+
 A question naming both a work and a detail can ask who mentioned it and
 how it changed Aiko's reading. The taste reader looks for the earliest
 matching remark in the available 180 days and a distinct assistant reaction

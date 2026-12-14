@@ -628,7 +628,7 @@ _COMPARATIVE_ASK = re.compile(r"\bwhich\b[^?!.]*\b(?:more|less|better|worse)\b[^
 _EVIDENCE_ASK = re.compile(
     r"\b(?:how (?:good|strong|convincing|reliable) is (?:that |this |the )?evidence|"
     r"how (?:much|well) does (?:that|this) (?:tell us|support|show)|"
-    r"does (?:that|this) (?:really )?(?:show|prove|support))\b[^?!.]*\?", re.I)
+    r"does (?:that|this) (?:really |still )?(?:show|prove|support|tell us))\b[^?!.]*\?", re.I)
 _COMPARISON_CONDITION = re.compile(
     r"^(?:only the|both(?: the)?|the) ([\w -]{2,45}?) (?:had|got|offered|received|"
     r"was|were|cost) [^.!?]{1,65}[.!]\s+", re.I)
@@ -641,11 +641,11 @@ IMPRESSION_GUIDANCE = (
     "the whole reply can be 'Can I read them both?' One pick tells you about this piece."
 )
 REVISION_GUIDANCE = (
-    "Test your earlier explanation against the latest detail. A busier stall that alone "
-    "gave a discount leaves you unsure whether the product or the discount drew people. "
-    "Both stalls giving the same discount leaves the original comparison intact. One "
-    "person's favorite tells you about that person. Give the observed result and how sure "
-    "you are about its cause. Leave unreported audience motives open."
+    "Keep the reported difference. Test your earlier explanation against the latest detail. "
+    "A difference between the options can offer a rival explanation without proving either "
+    "cause. A shared feature cannot explain the gap by itself. A feature reported on one side "
+    "may also be present on the other. Decide how much the result tells you, without assuming "
+    "the opposite conclusion or guessing what others felt."
 )
 ARGUMENT_GUIDANCE = (
     "Weigh the other person's reason against the value behind your own last choice. A reason "
@@ -972,6 +972,8 @@ def comparison_basis(text, prior):
             r"\b(?:twice|more|less|fewer|larger|smaller|higher|lower|better|worse)\b", prior, re.I):
         return ""
     facts = text[:ask.start()].strip()
+    if answer := _paired_condition(facts, prior):
+        return answer
     shared = re.fullmatch(r"both (?:the )?([\w -]{2,45}?) (?:were free|cost nothing|"
                           r"(?:had|got|received|cost) the same [\w -]{1,40})\.", facts, re.I)
     if shared and terms(shared[1]) and terms(shared[1]) <= terms(prior):
@@ -987,3 +989,32 @@ def comparison_basis(text, prior):
             return ("Price varied too. I'd compare them at the same price before "
                     "putting the difference down to anything else.")
     return ""
+
+
+def _paired_condition(facts, prior):
+    """Distinguish a reported difference from a report about just one option."""
+    pair = re.fullmatch(r"the ([\w -]{2,45}?) had (?:more|fewer|less) ([\w -]{2,45}) "
+                        r"than the ([\w -]{2,45})[.!]?", prior.strip(), re.I)
+    if not pair or re.search(r"\b(?:not|maybe|if|unless|but|or|might)\b", facts, re.I):
+        return ""
+    left, right = pair[1].casefold(), pair[3].casefold()
+    if left == right or not terms(left) or not terms(right):
+        return ""
+    detail = re.fullmatch(r"the ([\w -]{2,45}?) ((?:was|were) the only (?:one|ones) with|"
+                          r"both had|had) ([\w -]{2,45})[.!]", facts, re.I)
+    if not detail or re.search(r"\b(?:also|too|more|less|than|and|same|only|both)\b",
+                               detail[3], re.I) or terms(detail[3]) & terms(pair[2]):
+        return ""
+    subject, relation = detail[1].casefold(), detail[2].casefold()
+    if relation == "both had":
+        if terms(subject) != terms(left + " " + right) or " and " not in subject:
+            return ""
+        return ("That's true of both, so it can't explain the gap on its own. "
+                "I'd still keep the cause open.")
+    if subject not in (left, right):
+        return ""
+    if relation == "had":
+        return (f"Did the {right if subject == left else left} have that too? "
+                "I'd want to know before drawing a conclusion.")
+    return ("I'm less sure of my first explanation. That could have made a difference "
+            "too, and this comparison can't separate the two.")

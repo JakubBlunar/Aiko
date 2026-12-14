@@ -2862,6 +2862,17 @@ connection between their makers. Keep that distinction open.
 
 ## L85. Loosen an opinion when its supporting example falls apart
 
+**14 December, one-sided reports.** On local Qwen 9B at seeds 83
+and 97, the first audition trials invented causes or converted applicant
+counts into attendance. The narrower comparison reader kept free
+transport separate from start time. It weakened the explanation when
+transport differed, left the cause open when shared, and asked about the
+evening when only the morning was described. The three pairs used
+checked replies. Across `cognition_transfer_cases L85` and
+`reasoning_evidence_replay L85`, 16 of 26 replies used no generation
+and ten used one call each. Earlier posters, tea, walks and buying
+controls held. Broader wording and everyday use remain open.
+
 **13 December, cost follow-up.** The original advice case ranked a
 discounted item without final totals at both seeds. Guidance alone still
 misranked explicit totals. The normal chat path also dropped the currency

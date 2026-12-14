@@ -1846,3 +1846,27 @@ def test_an_invitation_to_offer_the_next_thing_can_keep_the_joke():
     assert choice_guidance(ask, previous_user=LAMP[0][2]) == OFFER_GUIDANCE
     assert choice_guidance(ask, previous_user="I bought a book.") != OFFER_GUIDANCE
     assert choice_guidance("What should I do next?", previous_user=LAMP[0][2]) != OFFER_GUIDANCE
+
+
+def test_comparison_strength_can_be_asked_indirectly_without_assuming_a_difference():
+    from app.core.conversation.clarification_reply import REVISION_GUIDANCE, choice_guidance
+    from scripts.cognition_transfer_cases import AUDITIONS
+
+    pair = [row[2] for row in AUDITIONS]
+    detail = "The morning auditions had free transport."
+    question = detail + " Does that still tell us much about the start time?"
+    assert choice_guidance(question, pair) == REVISION_GUIDANCE
+    assert choice_guidance(question, ["We talked about cooking."]) != REVISION_GUIDANCE
+    assert choice_guidance(detail + " Where is the bus?", pair) != REVISION_GUIDANCE
+
+
+def test_comparison_basis_distinguishes_shared_from_unreported_access():
+    from app.core.conversation.clarification_reply import comparison_basis
+    from scripts.cognition_transfer_cases import AUDITIONS, L85
+
+    report = AUDITIONS[0][2]
+    expected = ("less sure", "both", "have that too")
+    for (_, _, text, _), marker in zip(L85[-3:], expected, strict=True):
+        assert marker in comparison_basis(text, report)
+        assert not comparison_basis(text, "The two plays had more reviews.")
+        assert not comparison_basis(text.replace(". Does", ". They both did. Does"), report)

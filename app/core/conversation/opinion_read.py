@@ -648,7 +648,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if found and guidance == REVISION_GUIDANCE:
         prior = next((m["content"] for m in reversed(turns[:-1])
                       if m["role"] == "user" and isinstance(m["content"], str)), "")
-        if basis := comparison_basis(strip_history_age_prefix(latest).strip(), prior):
+        if basis := comparison_basis(strip_history_age_prefix(latest).strip(),
+                                     strip_history_age_prefix(prior)):
             return basis
     condition = _ONLY_CONDITION.search(latest.partition("?")[0])
     if condition and guidance == REVISION_GUIDANCE:
