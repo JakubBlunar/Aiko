@@ -34,6 +34,15 @@ SEED_HOME_SLUGS: dict[str, str] = {
 }
 
 
+def fixed_fixture(item) -> bool:
+    state = getattr(item, "state", None) or {}
+    return bool(state.get("kitchen_fixture") or state.get("home_fixture")
+                or state.get("home_bathroom") or state.get("home_drink_station")
+                or state.get("home_household") or state.get("home_print_rack")
+                or state.get("home_frame")
+                or getattr(item, "slug", "") in {"home_window", "home_curtains"})
+
+
 def is_portable(kind: str) -> bool:
     return (kind or "").strip().lower() in PORTABLE_KINDS
 

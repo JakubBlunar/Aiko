@@ -17,8 +17,20 @@ class HomeBathroomMixin:
             try:
                 if conn.execute("SELECT 1 FROM kv_meta WHERE key=?",
                                 (BATHROOM_SEED_KEY,)).fetchone():
-                    conn.rollback()
-                    return False
+                    # An older put_item could resolve a loose accessory to its entire kit.
+                    # Repair the managed row only, respecting an intentionally removed kit.
+                    repaired = conn.execute(
+                        "UPDATE world_items SET location_id=home_location_id,updated_at=? "
+                        "WHERE slug='home_bathroom_kit' AND given_by='household' "
+                        "AND location_id IS NOT home_location_id AND home_location_id IN "
+                        "(SELECT l.id FROM world_locations l JOIN world_scenes s "
+                        "ON s.id=l.scene_id WHERE l.slug='bathroom' AND s.origin='builtin')",
+                        (timephrase.utcnow().isoformat(),),
+                    ).rowcount
+                    conn.commit()
+                    if repaired:
+                        self._reload_mirror()
+                    return bool(repaired)
                 scene = conn.execute(
                     "SELECT id FROM world_scenes WHERE origin='builtin' LIMIT 1",
                 ).fetchone()

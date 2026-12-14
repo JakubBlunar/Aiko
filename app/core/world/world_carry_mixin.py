@@ -13,6 +13,7 @@ from app.core.world.carry import (
     CARRY_CAP,
     SEED_HOME_SLUGS,
     counts_toward_cap,
+    fixed_fixture,
     is_portable,
 )
 
@@ -114,7 +115,7 @@ class WorldCarryMixin:
         the new take can succeed.
         """
         item = self.get_item(int(item_id))
-        if item is None or item.state.get("kitchen_fixture") or not is_portable(item.kind):
+        if item is None or fixed_fixture(item) or not is_portable(item.kind):
             return None
         if item.location_id is None:
             return item
@@ -133,7 +134,7 @@ class WorldCarryMixin:
     ) -> Any | None:
         """Put a held (or any) item down at ``location_id``, current spot, or home."""
         item = self.get_item(int(item_id))
-        if item is None:
+        if item is None or fixed_fixture(item):
             return None
         dest = location_id
         if dest is None:

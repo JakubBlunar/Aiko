@@ -124,6 +124,8 @@ class PutItemTool:
         item = store.find_item(target)
         if item is None:
             raise _not_found("put_item", target, store)
+        if item.location_id is not None or not is_portable(item.kind):
+            raise ToolError(f"put_item: you aren't holding {item.name}. Nothing moved.")
         dest_id = None
         loc_q = (arguments.get("location") or "").strip()
         if loc_q:

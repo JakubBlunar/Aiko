@@ -229,6 +229,8 @@ def pick_beat(
     if not posture_norm:
         return None
 
+    from app.core.world.carry import fixed_fixture
+
     # 1 + 2: window + no-repeat ring.
     for item in items:
         if len(pool) >= int(max_window):
@@ -236,7 +238,7 @@ def pick_beat(
         slug = (getattr(item, "slug", "") or "").strip()
         if not slug:
             continue
-        if slug in recent_set:
+        if slug in recent_set or fixed_fixture(item):
             continue
         pool.append(item)
 

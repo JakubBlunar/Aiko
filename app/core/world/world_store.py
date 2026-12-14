@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any
 from app.core.infra import timephrase
 from app.core.world.scene import BUILTIN_LOCATION_SLUGS, ORIGIN_BUILTIN
-from app.core.world.carry import CARRY_CAP
+from app.core.world.carry import CARRY_CAP, fixed_fixture
 from app.core.world.world_carry_mixin import WorldCarryMixin
 from app.core.world.world_scenes_mixin import WorldScenesMixin
 from app.core.world.home_actions_mixin import HomeActionsMixin
@@ -1567,6 +1567,9 @@ class WorldStore(
             raise ProtectedKeepsakeBox()
         if item.state.get("kitchen_fixture"):
             return None
+        if fixed_fixture(item) and (kind is not None or (
+                location_id is not ... and location_id != item.location_id)):
+            return None
         new_name = item.name if name is None else (str(name).strip() or item.name)
         new_desc = item.description if description is None else str(description).strip()
         new_kind = item.kind
@@ -1682,7 +1685,7 @@ class WorldStore(
             item = self._items.get(int(item_id))
         if item is None:
             return None, 0
-        if item.kind == "container":
+        if item.kind == "container" or fixed_fixture(item):
             return item, 0
         if is_keepsake_box(item):
             raise ProtectedKeepsakeBox()
@@ -1761,6 +1764,8 @@ class WorldStore(
         for item in items:
             if not item.consumable or item.kind != "food":
                 continue
+            if item.state.get("from_plant") or item.state.get("harvested_at"):
+                continue  # Keep a harvest at the chosen spot, with its own preparation state.
             groups.setdefault(item.slug, []).append(item)
 
         merged: list[dict[str, Any]] = []
