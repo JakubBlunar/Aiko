@@ -2464,6 +2464,33 @@ you choose if you knew how the day would turn out?” Score the answers separate
 
 ## L75. Make something new out of two different perspectives
 
+**14 December, a clue inside a shared brief.** Local
+`baytout3/qwen3.5-uncensored:9b`, normal-turn
+`scripts.choice_chat_replay --dated-cases` with
+`cognition_independence_cases L75` and `cognition_transfer_cases L75`
+at temperature 0.35. Initially a ticket stood in for care at a station,
+and a party that had never happened stood in for one just over. Bringing
+one short requested clue forward verbatim helped separate mood from
+change in the two-line request.
+
+At seeds 151 and 173 the station showed cleaning both times. All eight
+hall replies conveyed the approach or aftermath in the intended
+direction across both speaker orders, though one brought the writers
+onstage and some stretched "just over" into hours. Both greenhouse
+repairs brought the heat back. The dock still sometimes got a vague
+trace of presence or an onstage hand. Polished surfaces in the library
+and kitchen were weak evidence of a repair. Keep these open. All 32
+scenes used one call and two lines. All six missing-source controls
+asked for the missing wish without generating a scene.
+
+A fresh seed 211 added 16 more one-call, two-line scenes and three
+correct missing-source questions. The greenhouse thawed, both pond
+orders kept the storm approaching, and the hall signalled the start
+or end. The dock still brought a hand onstage. The station went beyond
+fresh tape to predict that trains would soon return. This is a fictional
+writing test. Timing precision and respecting all constraints at once
+remain variable.
+
 **14 December, combining two wishes.** At seeds 83 and 97 the
 `cognition_transfer_cases L75` replay gave 16 generated two-line scenes
 (one call each) and six checked requests for missing ideas. The first

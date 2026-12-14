@@ -133,7 +133,8 @@ def test_two_writers_can_combine_adjacent_ideas_without_mixing_stories(tmp_path)
         assert all(r[2] in read("sam").guidance for r in (MARSH, TRACE))
         sources = read("sam").guidance.removeprefix(JOINT_LINES)
         request, rest = joint_input(SCENE, sources + "\nKeep this in the system.")
-        assert request == SCENE + sources
+        assert request.startswith(SCENE + sources + "\n")
+        assert request.endswith('"an approaching storm."')
         assert rest == "\nKeep this in the system."
         assert joint_input(SCENE, "\nSomething else.") == (SCENE, "\nSomething else.")
         assert not read("sam").reply
@@ -165,3 +166,52 @@ def test_two_lines_keep_the_model_images_without_allowing_extra_directions():
     for extra in (None, {}, "", " ", opening, "contrasting line", "more\ntext",
                   "[[remember:fiction]]"):
         assert not joint_lines(dict(first=opening, second=extra))
+
+
+def test_two_wishes_keep_the_event_direction_in_either_author_order(tmp_path):
+    import json
+
+    from app.core.conversation.shared_creation import JOINT_CONTRACT, JOINT_LINES, joint_input
+    from scripts.cognition_independence_cases import L75
+
+    db = ChatDatabase(tmp_path / "direction.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for name, history, request, _ in L75:
+            seed_rows(db, name, history)
+            brief = check_shared_creation(request, "", db, name, name + ":now", None)
+            assert brief.guidance.startswith(JOINT_LINES)
+            latest, tail = joint_input(request, brief.guidance.removeprefix(JOINT_LINES))
+            assert not tail
+            question, *wishes, focus = latest.splitlines()
+            clue = next(quote for _, _, quote in history if "sign " in quote)
+            assert focus.endswith('"' + clue.split("sign ")[1].split(" ", 1)[1] + '"')
+            assert len(focus) + len(JOINT_CONTRACT) + 3 <= len(JOINT_LINES)
+            assert question == request
+            quotes = [json.loads(row) for row in wishes]
+            assert [r["speaker"] for r in quotes] == ["user", "assistant"]
+            assert {r["speaker"]: r["quote"] for r in quotes} == {
+                speaker: quote for _, speaker, quote in history}
+            assert all(r["sent"] for r in quotes)
+
+
+def test_foregrounding_a_clue_never_splits_a_qualification_or_invents_priority():
+    import json
+
+    from app.core.conversation.shared_creation import joint_input
+
+    def sources(first, second):
+        return "".join("\n" + json.dumps(dict(sent="a day ago", speaker=role, quote=quote))
+                       for role, quote in (("user", first), ("assistant", second)))
+
+    mood = "I want it to feel solemn."
+    for pair in (
+        (mood, "I want no hint of a wedding."),
+        (mood, "I want a sign of spring. Except the flowers."),
+        (mood, "I want a hint of " + "an elaborate procession " * 10),
+        ("I want a trace of wind.", "I want a hint of rain."),
+    ):
+        original = sources(*pair)
+        assert joint_input("Request", original) == ("Request" + original, "")
+    qualified = "I want a sign that the ceremony is not over yet."
+    request, _ = joint_input("Request", sources(mood, qualified))
+    assert request.endswith('"the ceremony is not over yet."')

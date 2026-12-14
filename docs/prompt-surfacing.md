@@ -267,10 +267,13 @@ can recover one dated wish from each writer. An explicit project name
 can anchor a direct creative reply in that exchange. Another title, a
 separate session or an intervening message cannot supply that link.
 When a contribution is missing Aiko can ask for it. For two lines the
-opinion reader places the two dated wishes beside the request in its private
-read. It keeps the rest of the system context separate, asks for physical
-evidence of an action or approaching event and checks for two distinct lines.
-The story details and their fit to the brief are still model decisions.
+opinion reader places both dated wishes beside the request. When exactly
+one writer asks for a short sign, trace or hint, it can repeat the quoted
+detail as the focus for the second line. It keeps the original wording
+including the timing. A longer detail stays in the source without being
+cut to fit. This uses the existing turn budget and leaves the rest of
+the system context separate. Only two distinct lines pass the format
+check. The story details and their fit to the brief are model decisions.
 
 For an indoor meeting in a closed setting, a separately stated route in
 the same named work can supply a way in. Either writer can establish it.

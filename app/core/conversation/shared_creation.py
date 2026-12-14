@@ -106,6 +106,15 @@ _RESPONSE_WISH = re.compile(
     re.I)
 
 
+# Only foreground an explicit positive request for a clue. Broader
+# wishes (including "no hint of ...") must keep their whole wording.
+_SIGN = re.compile(
+    r"^I(?:['’]d (?:like|love)| want| imagine| picture) (?:a |some )?"
+    r"(?:(?:tiny|small|subtle|little|faint) )?(?:hint|trace|sign) (?:of|that) "
+    r"([^.!?\n]+[.!]?)$", re.I,
+)
+
+
 JOINT_LINES = (
     "Write only the two requested lines of fiction. The following two dated wishes are "
     "the brief. Give each wish its own concrete image in the requested setting. Make any "
@@ -114,11 +123,10 @@ JOINT_LINES = (
     "Keep the writers and reader offstage. No preamble, explanation or commentary."
 )
 JOINT_CONTRACT = (
-    'Write two lines of fiction in the requested setting. Use the dated wishes '
-    'as the brief. Show one wish per line. For an action, name what was done to an '
-    'object and when. For a coming event, show its approach. No explanations or tags. '
-    'Return {"place":"setting","contrast":"what must be visible despite the mood?",'
-    '"first":"opening line","second":"contrasting line"}.'
+    'Write two lines of fiction. Show both wishes. First evoke the mood in that '
+    'place. Then show exactly what changed or is about to happen. For work, name '
+    'what was done and what now works. Return {"first":"opening line","second":'
+    '"contrasting line"}. Keep writers offstage.'
 )
 
 
@@ -126,15 +134,25 @@ def joint_input(latest, after):
     """Move just the dated pair next to the request inside the existing turn budget."""
     first, sep, rest = after.lstrip("\n").partition("\n")
     second, end, tail = rest.partition("\n")
+    clues = []
     try:
         for raw, role in ((first, "user"), (second, "assistant")):
             row = json.loads(raw)
             if (not isinstance(row, dict) or set(row) != {"sent", "speaker", "quote"}
                     or row["speaker"] != role or not isinstance(row["quote"], str)):
                 return latest, after
+            quote = row["quote"].strip()
+            if cue := _SIGN.fullmatch(quote):
+                clues.append(cue[1].strip())
     except ValueError:
         return latest, after
-    return latest + "\n" + first + sep + second, end + tail
+    request = latest + "\n" + first + sep + second
+    if len(clues) == 1 and clues[0]:
+        focus = "\nThe SECOND line must clearly depict " + json.dumps(
+            clues[0], ensure_ascii=False)
+        if len(focus) + len(JOINT_CONTRACT) + 2 <= len(JOINT_LINES):
+            request += focus
+    return request, end + tail
 
 
 def joint_lines(result):

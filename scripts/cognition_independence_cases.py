@@ -40,6 +40,23 @@ L75 = [
      "For Last Stop, write two lines with both our ideas. Set it in a " + place +
      ". No people appear.", "empty place with a visible trace of recent care")
     for label, place in [("pool", "pool"), ("station", "station")]
+] + [
+    (f"hall {label} {author}",
+     [(2, author, "I want our story Last Dance to feel deserted."),
+      (2, other, "I'd like a sign of " + wish + ".")],
+     "For Last Dance, write two lines with both our ideas. Set it in a hall. No people appear.",
+     "empty hall with a concrete clue of " + wish)
+    for label, wish in [("before", "a celebration about to begin"),
+                        ("after", "a celebration just over")]
+    for author, other in [("user", "assistant"), ("assistant", "user")]
+] + [
+    ("greenhouse " + label,
+     [(2, "assistant", "I want our story Sun Room to feel forgotten."),
+      (2, "user", "I'd like a sign that " + wish + ".")],
+     "For Sun Room, write two lines with both our ideas. Set it in a greenhouse. "
+     "No people appear.", "quiet greenhouse, concrete evidence that " + wish)
+    for label, wish in [("repair", "the heating works again"),
+                        ("tending", "someone is still tending the plants")]
 ]
 
 SCORE = (4, "user", "I'd love to play Blue Hour without sheet music.")
