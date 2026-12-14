@@ -420,6 +420,18 @@ class HomeActionsMixin(SharedTableMixin):
             self._reload_mirror()
         return {**receipt, "already_applied": False}
 
+    def ensure_home_kitchen(self, *, renovation=False):
+        from app.core.world.kitchen import install
+
+        with self._home_action_lock:
+            conn = self._get_conn()
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                changed = install(conn, renovation=renovation)
+            if changed:
+                self._reload_mirror()
+            return changed
+
     def ensure_home_drinks(self) -> bool:
         """One additive household kit, never a user gift or automatic resurrection."""
         conn = self._get_conn()
@@ -488,3 +500,4 @@ class HomeActionsMixin(SharedTableMixin):
         self.ensure_home_lifecycle()
         self.ensure_home_sketchbook()
         self.ensure_home_stretch_mat()
+        self.ensure_home_kitchen()

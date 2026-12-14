@@ -114,7 +114,7 @@ class WorldCarryMixin:
         the new take can succeed.
         """
         item = self.get_item(int(item_id))
-        if item is None or not is_portable(item.kind):
+        if item is None or item.state.get("kitchen_fixture") or not is_portable(item.kind):
             return None
         if item.location_id is None:
             return item

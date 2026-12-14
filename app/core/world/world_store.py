@@ -1562,6 +1562,8 @@ class WorldStore(
             return None
         if is_keepsake_box(item):
             raise ProtectedKeepsakeBox()
+        if item.state.get("kitchen_fixture"):
+            return None
         new_name = item.name if name is None else (str(name).strip() or item.name)
         new_desc = item.description if description is None else str(description).strip()
         new_kind = item.kind
@@ -1712,6 +1714,8 @@ class WorldStore(
                 return False
             if is_keepsake_box(item):
                 raise ProtectedKeepsakeBox()
+            if item.state.get("kitchen_fixture"):
+                return False
         conn = self._get_conn()
         deleted = conn.execute(f"DELETE FROM world_items WHERE id=? AND {FREE_TO_REPURPOSE} "
                                "AND id IN (SELECT id FROM world_exposed_items) AND NOT EXISTS "

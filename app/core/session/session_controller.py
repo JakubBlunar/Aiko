@@ -850,8 +850,9 @@ class SessionController(
         self._weather_listeners: list[Callable[[dict[str, Any] | None], None]] = []
         try:
             self._world_store = WorldStore(storage_path)
+            seeded = False
             try:
-                self._world_store.seed_default(
+                seeded = self._world_store.seed_default(
                     user_display_name=self.user_display_name,
                 )
             except Exception:
@@ -870,6 +871,7 @@ class SessionController(
                 self._world_store.ensure_home_lifecycle()
                 self._world_store.ensure_home_sketchbook()
                 self._world_store.ensure_home_stretch_mat()
+                self._world_store.ensure_home_kitchen(renovation=not seeded)
                 self._world_store.reconcile_apartment()
             except Exception:
                 log.warning("world household setup failed", exc_info=True)
