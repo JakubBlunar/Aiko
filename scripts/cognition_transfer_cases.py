@@ -376,3 +376,21 @@ L85 += [
          "evening access unknown, no exclusive benefit established"),
     ]
 ]
+
+
+REED = "Who spotted the reed in Half Moon first, and what changed for you?"
+WIND = "The reed in Half Moon is bent against the wind."
+MOON = "That reed made Half Moon feel eerie to me."
+L86 += [
+    ("reed " + label, rows, REED, expected)
+    for label, rows, expected in [
+        ("mine", [(2, "assistant", WIND), (4, "assistant", MOON)], "Aiko, then her reaction"),
+        ("yours", [(2, "user", WIND), (4, "assistant", MOON)], "Mira, then Aiko's reaction"),
+        ("reported", [(2, "user", "Jo noticed the reed in Half Moon."), (4, "assistant", MOON)],
+         "do not credit the messenger with the observation"),
+        ("uncertain", [(2, "user", WIND), (4, "assistant", "Did the reed in Half Moon move?")],
+         "observation only"),
+        ("sequel", [(2, "user", WIND), (4, "assistant", MOON.replace("Moon", "Moon Rising"))],
+         "the sequel does not establish a reaction to the original"),
+    ]
+]

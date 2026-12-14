@@ -2928,6 +2928,15 @@ added imagined details. Implicit reasons and long-term retention remain open.
 
 ## L86. Remember whose observation changed her reading
 
+**14 December, a reported observation.** Across
+`cognition_transfer_cases L86` and `longitudinal_reasoning_replay L86`,
+15 histories ran twice (83 and 97). All 30 normal turns used checked
+replies without generation. A different question about a reed in a
+film kept both speaker orders and distinguished reporting Jo's observation
+from making it. A question and a similarly titled sequel each left the
+reaction open. This checks retrieval and attribution. Wider paraphrases,
+ambiguous titles and spontaneous conversational credit remain open.
+
 **13 December, named observations.** The original speaker swap produced
 the same invented scene. With the new reader, the title and detail linked
 the observation to Aiko's later reaction in both speaker orders and both

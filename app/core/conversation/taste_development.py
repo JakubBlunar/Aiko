@@ -200,9 +200,10 @@ _SHIFT = re.compile(r"\b(?:on rereading|when i reread|i (?:finally |just )?notic
 
 
 _NAMED_DETAIL = re.compile(
-    r"who (?:first )?(?:noticed|pointed out) (?:the |that )?([\w '-]{3,48}?) "
-    r"(?:in|of|from) ([\w '-]{3,70}?),? and (?:what did (?:it|that) change for you|"
-    r"how did (?:it|that) change your (?:view|reading|mind))\?", re.I,
+    r"who (?:first )?(?:noticed|pointed out|spotted|mentioned) (?:the |that )?([\w '-]{3,48}?) "
+    r"(?:in|of|from) ([\w '-]{3,70}?)(?: first)?,? and (?:what changed for you|"
+    r"what did (?:it|that) change for you|how did (?:it|that) change your "
+    r"(?:view|reading|mind))\?", re.I,
 )
 
 
@@ -215,7 +216,7 @@ def _named_reading(match, db, owner, key, current_id):
     response = re.compile(
         r"^(?:that|this|the) " + re.escape(detail) +
         r" (?:makes?|made|changes?|changed|helped|lets?|gave)\b", re.I)
-    first = reaction = None
+    first = report = reaction = None
     for row in remarks(db, owner, key, current_id):
         line = row["content"].strip()
         if not (title.search(line) and topic.search(line)):
@@ -227,6 +228,13 @@ def _named_reading(match, db, owner, key, current_id):
                 r"[“”\"]|\b(?:if|maybe|suppose|said|told|asked|quoted|might|would|"
                 r"never|not|didn['’]t|pointed out|suggested)\b", line, re.I)):
             continue
+        if (re.search(r"\b(?:noticed|spotted|mentioned)\b", line, re.I)
+                and not re.match(r"^I (?:first )?(?:noticed|spotted|mentioned)\b", line, re.I)):
+            # Relaying another person's observation isn't discovering it.
+            if first is None and report is None and re.match(
+                    r"^[A-Z][\w'-]+ (?:noticed|spotted|mentioned) ", line):
+                report = row
+            continue
         if response.match(line):
             if row["role"] == "assistant":
                 reaction = line
@@ -235,7 +243,10 @@ def _named_reading(match, db, owner, key, current_id):
         if first is None:
             first = row
 
-    if first:
+    if report:
+        speaker = "You" if report["role"] == "user" else "I"
+        answer = f'{speaker} said, “{report["content"]}” I can\'t tell who noticed it first.'
+    elif first:
         speaker = "yours" if first["role"] == "user" else "mine"
         answer = f'The earliest mention I found was {speaker}. “{first["content"]}”'
     else:
@@ -244,7 +255,7 @@ def _named_reading(match, db, owner, key, current_id):
             answer += " I can't trace what changed for me either."
     if reaction:
         answer += f' My reaction was, “{reaction}”'
-    elif first:
+    elif first or report:
         answer += " I can't trace what it changed for me."
     return PracticalAnswer(answer, answer)
 

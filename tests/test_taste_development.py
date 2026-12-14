@@ -146,3 +146,23 @@ def test_named_reading_traces_speakers_and_effect_separately(tmp_path):
         assert TAKE[2] not in read("only", [OBS])
         assert OBS[2] not in read("after", [TAKE, (8, "user", OBS[2])])
         assert OBS[2] not in check_taste(LIGHT, "", db, "user", "other:now", None).reply
+
+
+def test_natural_question_keeps_credit_separate_from_a_reaction(tmp_path):
+    from scripts.cognition_transfer_cases import L86, MOON, REED, WIND
+
+    db = ChatDatabase(tmp_path / "source.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for i, (name, rows, _, _) in enumerate(L86):
+            if not name.startswith("reed "):
+                continue
+            owner = f"reader{i}"
+            seed_rows(db, owner, rows)
+            answer = check_taste(REED, "", db, owner, owner + ":now", None).reply
+            if name == "reed reported":
+                assert "can't tell" in answer and "yours" not in answer
+                assert "You said" in answer and "Jo noticed" in answer
+            else:
+                assert WIND in answer
+                assert ("mine" if name == "reed mine" else "yours") in answer
+            assert (MOON in answer) == (name not in {"reed uncertain", "reed sequel"})

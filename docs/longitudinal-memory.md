@@ -347,6 +347,11 @@ that names both again. They can come from different sessions. Aiko quotes
 what she found and leaves missing credit or a missing reaction open. The
 first recorded mention only establishes who brought it up in those messages.
 
+A question can also put "first" after the title or ask "what changed
+for you?" A short report that somebody else spotted a detail can be
+quoted as a report, keeping priority open. Aiko's own response still
+needs separate evidence from the same work.
+
 When asked which alternative she prefers, Aiko can retrieve her own relevant
 remarks from remembered dialogue over the preceding 180 days. The current
 reply receives the earlier reason and recent qualifications, including an
