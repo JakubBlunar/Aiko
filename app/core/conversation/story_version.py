@@ -20,9 +20,9 @@ VERSION_GUIDE = (
     "images. The authors are outside the fiction. No preamble or other version."
 )
 VERSION_CONTRACT = (
-    'Return {"reply":"two sentences of fiction"}. Open in motion with the image. '
-    'Let one small sensory change affect the surroundings. Keep the setting intact. '
-    'Stay outside the scene. No new people, recap or ending.'
+    'Return {"reply":"two sentences of fiction"}. Let the supplied image move first '
+    'and the setting respond. Only things in the brief can act. Keep both writers and '
+    'readers offstage. No audience, names or personal pronouns unless supplied.'
 )
 
 

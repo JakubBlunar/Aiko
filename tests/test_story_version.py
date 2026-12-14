@@ -46,3 +46,26 @@ def test_unrelated_or_assistant_decision_does_not_accept_a_proposal(tmp_path):
                               (8, "user", "Use that ending.")])
         answer = check_shared_creation(RESUME, "", db, "sam", "sam:new", None)
         assert answer.reply.endswith("?")
+
+
+def test_harbor_scene_uses_only_the_accepted_detail_and_keeps_supplied_characters(tmp_path):
+    from scripts.creative_boundary_cases import L97
+
+    db = ChatDatabase(tmp_path / "drafts.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for i, (case, rows, request, _) in enumerate(L97):
+            owner = f"author{i}"
+            seed_rows(db, owner, rows)
+            answer = check_shared_creation(request, "", db, owner, owner + ":now", None)
+            assert "silver bird" not in answer.guidance
+            if case in {"drop", "open"}:
+                assert answer.reply.endswith("?")
+            elif case == "recover":
+                assert "dropped" in answer.reply and "floats away" in answer.reply
+            else:
+                assert not answer.reply
+                assert ("floats away" in answer.guidance) == (case == "use")
+                assert ("Jo rings" in answer.guidance) == (case == "named character")
+                assert ("I ring" in answer.guidance) == (case == "narrator")
+                if case == "keep":
+                    assert "golden awning" in answer.guidance and "quay" in answer.guidance

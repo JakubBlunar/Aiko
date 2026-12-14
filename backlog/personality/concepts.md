@@ -10,8 +10,10 @@ Canonical contracts: [integration](../../docs/concept-integration.md), [lifecycl
 kind registry, one lifecycle writer and ConceptView remain the owners; a bounded pilot is not
 complete reasoning coverage.
 
-The [14 December replay review](everyday-reasoning-2026-12-14.md) covers
-20 items from L58 through L97, including the eight with follow-up changes.
+The [14 December replay review](everyday-reasoning-2026-12-14.md) starts
+with 20 items from L58 through L97. Its [overnight follow-up](everyday-reasoning-2026-12-14.md#clarification-follow-up)
+checks when a question helps and revisits 20 reasoning pilots, including
+L54. Some overlap with the original review.
 A [second review of 25 items](independent-reasoning-2026-12-14.md) follows
 Aiko's reasoning across fresh conversations, worker decisions and later recall.
 The ordinary-use checks remain open.

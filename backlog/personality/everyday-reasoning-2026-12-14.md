@@ -470,3 +470,38 @@ an exact fit, a longer wait and a possibility each got a different
 answer. Five `creative_boundary_cases L91` and three
 `cognition_checkpoint_cases L91` turns all used checked replies.
 These comparisons cover only the activity itself.
+
+
+## L97 · Keep the writers outside an accepted story scene unless invited
+
+The first Harbor replay introduced observers and once added a third
+sentence. Asking for the image to move and the setting to respond kept
+the writers outside the final scenes. The retained awning stayed with the
+market on the quay. A decision to adopt the pitch let the market float
+away. A requested narrator and a named character both survived. In seven
+`creative_boundary_cases L97`, three `cognition_checkpoint_cases L97` and
+seven `story_version_cases L97` turns, ten generated a scene with one
+request each and seven used a checked reply. The tower stayed on the
+cliff in the thunder variant, though the model still gave it boots. A
+scene can introduce a new image and is not guaranteed to match every
+detail or sentence limit.
+
+## Overnight review totals
+
+The final runs for these 21 items covered 115 new cases and 88 earlier
+controls at each seed, or 406 turns across the two seeds. Of those,
+246 used checked answers and 160 called the local model. Four open
+invitations on L79 used a second request, bringing the model total to
+164. These counts exclude exploratory runs. They describe routes and
+coverage, not a model accuracy score.
+
+The 15 clarification cases and six L54 cases were also repeated after
+the last code change. Both seeds preserved the distinction between
+unknown evidence, missing instructions and unclear references.
+The combined focused run passed 531 tests. The affected-test runs for
+shared conversation code used focused selections. Standalone replay
+cases also needed direct runs because the selector follows imports.
+
+For ordinary use, watch for repeated neutral acknowledgments, excessive
+agreement on open invitations, unnecessarily hedged conflicts, and extra
+details in fiction. Leave the ordinary-use gates open.

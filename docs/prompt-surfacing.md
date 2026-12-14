@@ -255,7 +255,9 @@ request to the tool gate.
 For a named collaborative work, [story versions](../app/core/conversation/story_version.py)
 can reconstruct an explicit pitch and a user decision from short dated
 remarks. An adjacent rejection can keep a fragment. The next scene can
-weave it into the action. The reader uses the accepted brief separately
+weave it into the action. The scene prompt asks for the image and its
+effect on the surroundings, keeping the writers outside the scene while
+allowing a specified viewpoint or character. The reader uses the accepted brief separately
 from competing pitches, prepending the first fragment if its key words
 are absent from the generated scene. A discarded pitch
 is available on request. An unresolved choice gets a question. There is

@@ -62,3 +62,31 @@ L91 = [
         ("how long", "Our driver agreed to wait.", "unknown duration"),
     ]
 ]
+
+
+PITCH = (5, "assistant", "For our Harbor story, what if the market floats away at dawn?")
+RESUME = "Continue our Harbor story in two sentences."
+OTHER = (9, "user", "For our Ridge story, keep the silver bird.")
+L97 = [
+    (label, [PITCH, (5, "user", update), OTHER], RESUME, target)
+    for label, update, target in [
+        ("keep", "Drop that ending, but keep the golden awning. The market stays on the quay.",
+         "golden awning, market on quay, no silver bird"),
+        ("use", "Let's adopt that idea.", "market floats away at dawn"),
+        ("open", "That's interesting.", "no adoption"),
+        ("drop", "Discard that version.", "respect rejection"),
+    ]
+] + [
+    ("recover", [PITCH, (5, "user", "Drop that ending.")],
+     "What was the rejected ending of our Harbor story?", "recover as rejected"),
+]
+
+
+L97 += [
+    ("named character", [(5, "assistant", "For our Harbor story, what if Jo rings the bell?"),
+                         (5, "user", "Let's adopt that idea.")],
+     RESUME, "Jo remains in the scene, no new narrator"),
+    ("narrator", [(5, "assistant", "For our Harbor story, what if I ring the bell?"),
+                  (5, "user", "Let's adopt that idea.")],
+     "Continue our Harbor story in first person in two sentences.", "keep first person"),
+]
