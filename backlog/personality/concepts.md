@@ -3600,6 +3600,25 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**14 December, shared appeal.** Local `baytout3/qwen3.5-uncensored:9b`,
+seeds 151 and 193, fictional sources. In `scripts.preference_learning_replay`
+the market and kitchen initially produced a domestic restriction. Both
+final runs kept traces of recent human activity without restricting the
+setting. They skipped a temporary choice, an unchanged pass and a detour.
+The two-call synthesis pass stored the original reasons. The later change
+of evidence left the old candidate without viable support.
+
+In `scripts.self_pattern_replay --worker` all eight preference probes
+chose the intended new example with the candidate alone and with the
+source tastes alone. Both runs retained the patina on brass. None of six
+negative pairs became a preference, including the same pause liked for
+rest versus suspense. An earlier review combined two unrelated qualities
+in a list. A check for separate clauses drawn from disjoint reasons now
+rejects that case. Wording can still drift (departure is narrower than
+presence), and the probe does not show added benefit over the originals.
+Value and method controls sometimes abstained and one method led to a
+different choice. Keep real use and these other pattern types open.
+
 **14 December, temporary choices in learning.** In
 `scripts.preference_learning_replay` the local 9B worker initially used a
 "just this once" kitchen choice alongside a market painting to store a

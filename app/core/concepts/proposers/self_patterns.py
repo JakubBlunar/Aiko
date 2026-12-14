@@ -27,8 +27,11 @@ class PatternProposer:
 
 PREFERENCE = PatternProposer(
     "preference_pattern", "taste",
-    "What quality draws you to otherwise different things? Compare the details you "
-    "enjoyed. A shared topic, frequency or the other person's enthusiasm is insufficient.",
+    "Which precise feature draws you to each choice? Imagine swapping the setting, "
+    "object or medium while keeping that feature. Leave out restrictions that come "
+    "from just one example. Keep a specific material or condition when it matters "
+    "in each. Write 'I like' followed by the shared quality itself, without a list "
+    "of examples. If only the object or action repeats and its appeal changes, omit it.",
 )
 VALUE = PatternProposer(
     "value_pattern", "value",
@@ -95,6 +98,20 @@ Return JSON {"concepts":[{"index":1,"comparison":"common rule or difference in 1
 "relation":"different","supports":[]}]} with one verdict per group.
 Use relation "same" only when every observation supports the entire criterion,
 otherwise "different" or "unclear". List the supporting observation IDs in supports."""
+
+
+_PREFERENCE_CHECK = """Check proposed common ground for groups marked preference.
+Read these as quoted observations of your own taste. What exactly appeals to
+you in every one? Abstract away the individual examples. One quality can
+appear in very different forms. If a weather vane and a flag both appeal
+because they make the wind visible, write "I like visible signs of wind".
+Compare the appeal, not the subjects. Omit a group for different reasons,
+an umbrella category or a list of separate attractions. Preserve specifics
+only where they hold throughout. Test against the least similar observation.
+Return JSON {"concepts":[{"index":1,"preference":"I like ...","relation":"same",
+"supports":[1,2],"unsupported":[]}]} with the actual group and observation IDs.
+Start preference with I like. Use one short phrase without examples or
+explanations. List any remaining unsupported restrictions in unsupported."""
 
 
 _METHOD_CHECK = """Check proposed common ground for groups marked method.
@@ -257,6 +274,43 @@ def _keep_criterion(proposal, label, observations):
     return True
 
 
+def _appeal_views(observations):
+    """Compare explicit reasons on their own when the subjects differ.
+
+    Leave a shared subject, qualification or incomplete pair intact. The
+    original concepts still supply provenance and the stored rationale.
+    """
+    reasons = {}
+    subjects = []
+    for cid, source in observations.items():
+        match = re.fullmatch(
+            r"I (?:like|love|enjoy|prefer) ([\w '’-]+?) "
+            r"(?:for (?=(?:the|its|their) )|because(?: of)? )"
+            r"([^.!?;]{5,})[.!]?", source, re.I)
+        if not match or re.search(
+                r"\b(?:never|no|not|only|except|unless|when|if|but|without|during|while|or)\b",
+                source, re.I):
+            return observations
+        subjects.append(set(re.findall(r"\b\w{3,}\b", match[1].casefold())) - {"the", "its"})
+        reasons[cid] = match[2]
+    return observations if not subjects or set.intersection(*subjects) else reasons
+
+
+def _separate_appeals(label, observations):
+    """Reject lists stitched from different reasons, even after paraphrase."""
+    parts = re.split(r"\band\b|[,;]", label.casefold())
+    if len(parts) < 2:
+        return False
+
+    def terms(text):
+        return set(re.findall(r"\b\w{4,}\b", text.casefold())) - {"like", "their", "that"}
+
+    sources = [terms(reason) for reason in observations.values()]
+    matches = [{i for i, words in enumerate(sources) if terms(part) & words}
+               for part in parts]
+    return any(a and b and a.isdisjoint(b) for a, b in combinations(matches, 2))
+
+
 def review_patterns(ctx, proposals, offered, existing):
     """One bounded comparison for the batch, without the proposing rationale."""
     known = {row.id: row.label for row in existing}
@@ -280,10 +334,32 @@ def review_patterns(ctx, proposals, offered, existing):
                 methods.add(i)
                 checks[i]["observations"] = _action_views(checks[i]["observations"])
                 checks[i]["type"] = "method"
+            elif specialized == PREFERENCE:
+                views = _appeal_views(checks[i]["observations"])
+                checks[i]["type"] = "preference"
+                if proposal.reinforces_id is not None or views == checks[i]["observations"]:
+                    checks[i]["claim"] = label
+                else:
+                    # Recover the preference without the first label's setting.
+                    checks[i]["observations"] = views
             else:
                 checks[i]["claim"] = label
     if checks:
-        system = _CHECK if len(methods) < len(checks) else ""
+        system = _CHECK if any("claim" in group for group in checks.values()) else ""
+        preferences = [group for group in checks.values() if group.get("type") == "preference"]
+        if any("claim" in group for group in preferences):
+            system += (
+                "\nFor a preference, test the exact claim against the least similar "
+                "observation. Compare the appeal, not just the subject. If the reasons "
+                "differ, mark different even if the claim accurately lists both. A "
+                "qualifier that excludes one observation fails even when a shorter "
+                "description fits. List unsupported restrictions in unsupported, or []."
+            )
+        if any("claim" not in group for group in preferences):
+            system += "\n" + _PREFERENCE_CHECK
+            if any("claim" in group for group in preferences):
+                system += ("\nOnly derive a preference for groups without a claim. "
+                           "Test a supplied claim as written.")
         if methods:
             system += "\n" + _METHOD_CHECK
         system += (_CONTRAST + f"\nThe observations are {ctx.assistant_name}'s own. "
@@ -296,6 +372,8 @@ def review_patterns(ctx, proposals, offered, existing):
             votes = [r for r in rows if isinstance(r, dict)
                      and str(r.get("index", default)) == str(i)]
             if len(votes) != 1 or votes[0].get("relation") != "same":
+                continue
+            if check.get("type") == "preference" and votes[0].get("unsupported", []) != []:
                 continue
             support = votes[0].get("supports")
             # JSON object keys in the observations are strings. Models echo
@@ -310,6 +388,14 @@ def review_patterns(ctx, proposals, offered, existing):
             if i in methods and not _apply_method(proposal, votes[0], observations, offered):
                 continue
             label = known.get(proposal.reinforces_id) or proposal.label
+            if check.get("type") == "preference" and "claim" not in check:
+                label = votes[0].get("preference")
+                if (not isinstance(label, str) or not 3 <= len(label.split()) <= 18
+                        or len(label) > 160 or re.search(r"[\r\n<>\[\]()/]|\bor\b", label, re.I)
+                        or _separate_appeals(label, observations)):
+                    continue
+                label = label.strip()
+                observations = {cid: offered[cid].label for cid in observations}
             name = re.compile(r"(?<!\w)" + re.escape(ctx.user_name) + r"(?!\w)", re.I)
             if (not label.strip().startswith("I ") or (
                 ctx.user_name and name.search(label)

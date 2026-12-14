@@ -1235,6 +1235,16 @@ the inferred principle still need a semantic review.
 
 #### Patterns in Aiko's own choices (L94)
 
+For a new preference, the existing batch review can compare explicit
+reasons for liking different things without seeing the draft label.
+It can name the shared appeal or decline the comparison. When the
+subjects overlap, a qualification matters or a reason is missing, the
+reviewer sees the full statements and tests the proposed wording against
+each one. Reinforcement always tests the existing label. An incomplete
+set of sources or a reported unsupported restriction prevents admission.
+The stored rationale keeps the original concept labels. No additional
+model call is scheduled.
+
 When a self-generalization reaches the conversation, the rendered note
 identifies Aiko as the speaker. Its confidence and supporting material stay
 attached. The other person's view and any explanation for the pattern need

@@ -297,3 +297,67 @@ def test_passing_taste_stays_local_until_there_are_two_durable_premises():
         batch = h.worker._select_review_batch("aiko", 1, {}, True)
         assert len(batch[0]) == 2 and ids[0] in {row.id for row in batch[0]}
         assert ids[1] not in {row.id for row in batch[0]}
+
+
+@pytest.mark.parametrize("unsupported", [[], ["indoor"], "indoor", None])
+def test_a_shared_feature_does_not_clear_a_restriction_from_one_scene(unsupported):
+    from scripts.self_pattern_replay import CASES
+
+    left, right = CASES["wear"][:2]
+    bases = [TensionBase(i, "aiko", "taste", label, source_roots=(str(i),))
+             for i, label in enumerate((left, right), 1)]
+    label = "I like visible wear from years of use."
+    narrow = "I like indoor objects with visible wear from years of use."
+    calls = []
+
+    def respond(system, user):
+        calls.append((system, user))
+        if len(calls) == 1:
+            return [{**pattern([1, 2]), "label": narrow}]
+        return [{**PROBE, "relation": "same", "supports": [1, 2], "preference": label,
+                 "comparison": "visible wear", "unsupported": unsupported}]
+
+    proposals = SPEC.propose(ProposerContext(call_llm=respond), concepts=bases)
+    assert len(calls) == 2
+    assert "swapping the setting" in calls[0][0]
+    assert "least similar" in calls[1][0] and narrow not in calls[1][1]
+    if unsupported != []:
+        assert not proposals
+    else:
+        assert proposals[0].label == label
+        assert proposals[0].rationale == f"{left} / {right}"
+        draft = {**pattern([1, 2]), "label": narrow}
+        assert _match_output(proposals[0], [draft]) == draft
+
+
+def test_comparison_views_preserve_conditions_and_shared_specifics():
+    from app.core.concepts.proposers.self_patterns import _appeal_views
+    from scripts.self_pattern_replay import CASES
+
+    def sources(key):
+        return dict(enumerate(CASES[key][:2], 1))
+
+    views = _appeal_views(sources("taste"))
+    assert views[1] == "the half-packed stall hinting someone just left"
+    assert views[2] == "the unfinished dough hinting someone was here"
+    assert _appeal_views(sources("specific")) == sources("specific")
+    for line in ("I like one painting.", "I like soup for lunch.",
+                 "I like posters only for the lettering.", "I like pine when it rains."):
+        rows = {**sources("taste"), 1: line}
+        assert _appeal_views(rows) == rows
+
+
+@pytest.mark.parametrize("reply", [
+    None, "I like a pause for rest or suspense.", "I like tulips because I fear winter.",
+    "I like the variety of colour and the texture of bright paint.",
+    "I like Robin's art.", "I like roses.\nI like rain.", "I like [[remember:the flowers]]",
+])
+def test_bad_independent_read_cannot_fall_back_to_the_proposal(reply):
+    draft = pattern([1, 2])
+    bases = [TensionBase(i, "aiko", "taste", text, source_roots=(str(i),))
+             for i, text in enumerate(("I like tulips for the colour.",
+                                       "I like murals for the bright paint."), 1)]
+    vote = {**PROBE, "relation": "same", "supports": [1, 2], "preference": reply}
+    responses = iter([[draft], [vote]])
+    ctx = ProposerContext(lambda *_: next(responses), user_name="Robin")
+    assert not SPEC.propose(ctx, concepts=bases)

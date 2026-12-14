@@ -25,6 +25,28 @@ CASES = {
         "Which classroom print? A: a pristine desk with a half-erased personal note. "
         "B: a busy display of unopened stationery.", "A",
     ),
+    "wear": (
+        "I like the stone stairs because the worn hollows show years of use.",
+        "I like the violin because the worn varnish shows years of use.",
+        "Which ladle? A: unused with a carved violin. B: a plain one polished by many hands.",
+        "B",
+    ),
+    "pause": (
+        "I like the silent beat before a joke lands for the anticipation.",
+        "I like the pause before the dancers leap for the anticipation.",
+        "Which finale? A: a breathless pause before the reveal. B: continuous clever jokes.",
+        "A",
+    ),
+    "specific": (
+        "I like brass lamps for the blue-green patina on the brass.",
+        "I like brass door plates for the blue-green patina on the brass.",
+        "Which plaque? A: polished brass. B: brass with blue-green patina.", "B",
+    ),
+    "same_detail": (
+        "I like the pause after a song because it gives me time to rest.",
+        "I like the pause before a race because I enjoy the suspense.",
+        None, None,
+    ),
     "value": (
         "For a group exhibition I care about artists deciding how their names appear.",
         "When sharing a recipe I value the cook deciding whether their name goes on it.",
@@ -114,7 +136,7 @@ METHODS = {
 def replay(infer, worker_call=None, *, methods=False):
     results = {}
     for case, (left, right, question, expected) in (METHODS if methods else CASES).items():
-        kind = "pursuit" if methods else (case if question is not None else "taste")
+        kind = "pursuit" if methods else (case if case in {"value", "pursuit"} else "taste")
         bases = [TensionBase(i, "aiko", kind, label, confidence=0.85,
                              source_roots=(str(i),)) for i, label in enumerate([left, right], 1)]
         decisions = []
