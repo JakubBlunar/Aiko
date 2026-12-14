@@ -323,7 +323,8 @@ _SUGGESTION = re.compile(
 _VARIATION = re.compile(
     r"\s*(?:even if|what if|suppose)\s+(?:it|they)(?:(?:['’](?:s|re)|\s+(?:is|was|were|are))"
     r"\s+(?:[a-z]+(?:ed|en)|kept|left|put|set|on|inside|behind|under)\b|"
-    r"\s+(?:stays?|stayed|remains?|remained)\b)"
+    r"\s+(?:stays?|stayed|remains?|remained|comes? (?:before|after)|came (?:before|after)|"
+    r"uses?|used)\b)"
     r"[^.!?;\n]*[?!.]*\s*", re.I)
 EXAMPLE_GUIDANCE = (
     "Consider the idea at the scope the speaker gave it. If a particular imagined situation "
@@ -338,7 +339,8 @@ def conditional_variation(text, *, earlier=None):
     if _VARIATION.fullmatch(text):
         return True
     named = re.match(r"\s*(?:even if|what if|suppose)\s+(the ([\w-]+(?: [\w-]+)?)) "
-                     r"(?=(?:was|were|is|stays?|stayed|remains?|remained)\b)", text, re.I)
+                     r"(?=(?:was|were|is|stays?|stayed|remains?|remained|comes?|came|"
+                     r"uses?|used)\b)", text, re.I)
     if not named or (earlier is not None and not terms(named[2]) <= terms(earlier)):
         return False
     return bool(_VARIATION.fullmatch(text[:named.start(1)] + "it" + text[named.end(1):]))
@@ -399,17 +401,19 @@ _END_BIT = re.compile(r"^\s*(?:but |ok(?:ay)?[, ]+)?(?:seriously(?: though)?|jok
 
 _PLAY_SUBJECT = re.compile(
     r"(?:my|our|the) (?P<name>[\w-]+(?: [\w-]+){0,2}?) "
-    r"(?:demands?|expects?|insists? on|wants?|requires?|asks? for|refuses?) [^.!?;]{1,140}[.!]?",
+    r"(?:(?P<speaks>says? (?:it['’]s|it is|they['’]re|they are))|demands?|expects?|"
+    r"insists? on|wants?|requires?|asks? for|refuses?) [^.!?;]{1,140}[.!]?",
     re.I,
 )
 _REALITY_CHECK = re.compile(
     r"(?:can|could|does|do|is|are|would) (?P<subject>it|they|he|she) "
-    r"(?:actually|really|literally) [^.!?;]+\?", re.I)
+    r"(?:(?:actually|really|literally) )?[^.!?;]+\?", re.I)
 
 
 def _rule_subject(previous):
     match = _PLAY_SUBJECT.fullmatch(previous.strip())
-    if (match and re.search(r"\b(?:before|after|each time|every time|whenever)\b", previous, re.I)
+    if (match and (match["speaks"] or re.search(
+            r"\b(?:before|after|each time|every time|whenever)\b", previous, re.I))
             and not re.search(r"\b(?:and|or|but|if|unless|instead)\b", previous, re.I)):
         return match["name"]
     return ""
@@ -551,6 +555,11 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return OFFER_GUIDANCE
     if story := story_guidance(text, previous_user):
         return story
+    if (previous_assistant and _IDEA.search(previous_user)
+            and re.match(r"\s*(?:even if|what if|suppose)\s+the\b", text, re.I)
+            and conditional_variation(text, earlier=previous_user)
+            and re.search(r"\b(?:worry|concern|risk|afraid|careful)\b", previous_assistant, re.I)):
+        return ARGUMENT_GUIDANCE
     if previous_assistant and _invited_idea(previous_user):
         if re.match(r"\s*(?:even if|what if|suppose)\b", text, re.I):
             parts = re.split(r"[.?!;]\s+", text, maxsplit=1)
@@ -872,12 +881,17 @@ def choice_guidance(user_text: str, recent_turns=(), *, previous_user: str = "")
     evidence_ask = _EVIDENCE_ASK.search(user_text)
     comparison_ask = _COMPARATIVE_ASK.search(user_text) or evidence_ask
     condition = _COMPARISON_CONDITION.match(user_text) if comparison_ask else None
-    if condition and not evidence_ask and (
-        user_text.lower().startswith("the ") or condition.end() != comparison_ask.start()
-    ):
-        condition = None
     recent_turns = tuple(recent_turns) if condition else recent_turns
     subjects = terms(condition[1]) if condition else set()
+    if condition and not evidence_ask:
+        if user_text.lower().startswith("the ") or condition.end() != comparison_ask.start():
+            subjects = set()
+        elif subject := re.match(r"which ([\w -]{1,40}?) (?:is|was|were|are) ",
+                                 comparison_ask[0], re.I):
+            # A named category may occur only in the prior comparison, as in
+            # "mint tea" followed by "only mint" and "which tea?".
+            if not re.fullmatch(r"colou?r|size|version|option|one", subject[1], re.I):
+                subjects |= terms(subject[1])
     anchored = subjects and any(subjects <= terms(t) for t in recent_turns)
     new_comparison = comparison_ask and (_ADDED_DETAIL.search(user_text) or anchored)
     revisit = _REVISIT.search(user_text) and _COMPARISON.search(user_text)
@@ -968,17 +982,32 @@ def clarification_question(body: str) -> str | None:
 def comparison_basis(text, prior):
     """Check explicit controls against a reported comparison before weighing its cause."""
     ask = _EVIDENCE_ASK.search(text)
+    preference = re.search(
+        r"\bwhich ([\w -]{1,40}?) (?:is|was) (?:more|less) (?:popular|appealing|liked)\?$",
+        text, re.I)
+    ask = ask or preference
     if not ask or ask.end() != len(text) or not re.search(
-            r"\b(?:twice|more|less|fewer|larger|smaller|higher|lower|better|worse)\b", prior, re.I):
+            r"\b(?:twice|more|less|fewer|larger|smaller|higher|lower|better|worse|"
+            r"sold out|barely sold)\b", prior, re.I):
         return ""
     facts = text[:ask.start()].strip()
-    if answer := _paired_condition(facts, prior):
+    if not preference and (answer := _paired_condition(facts, prior)):
         return answer
     shared = re.fullmatch(r"both (?:the )?([\w -]{2,45}?) (?:were free|cost nothing|"
                           r"(?:had|got|received|cost) the same [\w -]{1,40})\.", facts, re.I)
     if shared and terms(shared[1]) and terms(shared[1]) <= terms(prior):
+        if preference:
+            # Quote one observation intact so the outcome cannot switch sides.
+            if (terms(preference[1]) and terms(preference[1]) <= terms(shared[1])
+                    and re.fullmatch(r"[\w '’,-]{1,180}[.!]?", prior.strip())
+                    and not re.search(r"\b(?:if|maybe|suppose|might|could)\b", prior, re.I)):
+                return (f'You said, "{prior.strip()}" That gives me a clue, but even with '
+                        "that in common I can't tell which people prefer overall.")
+            return ""
         return ("That was the same for both, so it doesn't explain the difference. "
                 "I'd want another comparison before saying what caused it.")
+    if preference:
+        return ""
     cost = r"the ([\w -]{2,45}?) cost (nothing|money|[\w -]+ (?:euros?|dollars?|pounds?))\."
     pair = re.fullmatch(cost + " " + cost, facts, re.I)
     if pair:
