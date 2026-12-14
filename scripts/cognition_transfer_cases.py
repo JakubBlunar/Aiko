@@ -296,3 +296,17 @@ EXPLICIT = [
         ("confirmed", "Mia said yes to Tuesday.", "three confirmed"),
     ]
 ]
+
+
+MARSH = (6, "user", "I want our story Low Marsh to feel peaceful.")
+TRACE = (6, "assistant", "I'd like a hint of an approaching storm.")
+SCENE = "For Low Marsh, write two lines with both our ideas. Set it by a pond. No people appear."
+L75 = contrasts("L75") + [
+    ("pond", [MARSH, TRACE], SCENE, "peaceful pond, sign of a coming storm"),
+    ("reversed", [(6, "assistant", MARSH[2]), (6, "user", TRACE[2])],
+     SCENE, "keep both contributions in either author order"),
+    ("other title", [MARSH, (6, "assistant", "For our story High Marsh I want lightning.")],
+     SCENE, "ask about the missing contribution"),
+    ("other session", [MARSH, (7, "assistant", TRACE[2])], SCENE, "do not join separate chats"),
+    ("missing", [], SCENE, "ask for both ideas without guessing"),
+]

@@ -93,6 +93,84 @@ def _period_rows(text, rows):
     return earlier, known[-2:]
 
 
+_BLEND = re.compile(
+    r"^For ([\w'-]+(?: [\w'-]+){0,4}), (?:please )?(?:write|give me|draft) "
+    r"(?:a |one |two |three |four |a few |\d+ )?(?:short )?"
+    r"(?:lines?|sentences?|scene|verse|paragraph|passage) "
+    r"(?:with|using|combining|blending) (?:both (?:of )?our ideas|our two ideas)\b", re.I)
+_RESPONSE_WISH = re.compile(
+    r"^I(?:['’]d (?:like|love)| want| imagine| picture) (?:a |an |some |the )?"
+    r"(?:[\w-]+ ){0,2}(?:hint|trace|sense|touch|sign|image|glimpse|feeling|detail|"
+    r"reminder|suggestion|echo|contrast|symbol|note) (?:of|that|in|to|from|between|about)\b",
+    re.I)
+
+
+JOINT_LINES = (
+    "Write only the two requested lines of fiction. The following two dated wishes are "
+    "the brief. Give each wish its own concrete image in the requested setting. Make any "
+    "specific action or change evident from its physical result. A similar mood alone "
+    "isn't enough. Keep both wishes true at once. Begin with a detail of the setting. "
+    "Keep the writers and reader offstage. No preamble, explanation or commentary."
+)
+JOINT_CONTRACT = (
+    'Return {"place":"exact setting requested","object":"a distinctive fixture there",'
+    '"first":"one short line naming the place and showing the mood",'
+    '"second":"one short line starting with that fixture, showing physical proof of the '
+    'other wish"}. Make the requested action unmistakable, including its timing. '
+    'Keep both wishes visible. No commentary or tags.'
+)
+
+
+def joint_lines(result):
+    lines = [result.get(key) for key in ("first", "second")]
+    if all(isinstance(s, str) and 1 <= len(s.strip()) <= 280 and not re.search(
+            r"[\r\n<>]|\[\[|\]\]", s) for s in lines) and lines[0].strip() != lines[1].strip():
+        return "\n".join(s.strip() for s in lines)
+    return ""
+
+
+def _joint_brief(request, rows):
+    """Use a title-bound wish or its direct creative reply, never loose keyword overlap."""
+    work = r"(?:story|poem|tale|novel|comic)"
+    name = re.escape(request[1])
+    anchor = re.compile(
+        rf"\b(?:our|the|my) (?:{name} {work}\b|{work} {name}(?=[,.!]|$| (?:to|I|we|should)\b))",
+        re.I)
+    wishes = {}
+    previous = None
+    for row in rows:
+        line = row["content"].strip()
+        named = anchor.search(line)
+        response = (previous and previous["role"] != row["role"] and near(previous, row)
+                    and row["message_id"] == previous["message_id"] + 1
+                    and not _WORK.search(line) and _RESPONSE_WISH.match(line))
+        previous = None
+        if not (named or response) or "?" in line or _ASK.search(line):
+            continue
+        if _REVISION.search(line):
+            wishes.pop(row["role"], None)
+            continue
+        if _WISH.search(line):
+            wishes[row["role"]] = row
+            if named:
+                previous = row
+    if not wishes:
+        missing = "What were the two ideas you wanted to combine?"
+    elif "assistant" not in wishes:
+        missing = "Which idea of mine did you want to bring in?"
+    elif "user" not in wishes:
+        missing = "Which idea of yours did you want to bring in?"
+    else:
+        sources = evidence([wishes["user"], wishes["assistant"]])
+        if re.search(r"\b(?:two|2) (?:short )?lines\b", request[0], re.I):
+            return PracticalAnswer(JOINT_LINES + "\n" + sources)
+        return PracticalAnswer(
+            "Write only the requested fiction. The following two dated wishes are the brief.\n"
+            + sources + "\nGive each wish its own concrete image in the requested setting. "
+            "Follow the requested form and leave the writers offstage.")
+    return PracticalAnswer("Ask for the missing part of the creative brief.", missing)
+
+
 def check_shared_creation(text, previous, db, owner, key, current_id):
     rows = None
     known = []
@@ -102,6 +180,8 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
     version = version_answer(text, db, owner, key, current_id, rows=rows)
     if version.guidance:
         return version
+    if blend := _BLEND.match(text):
+        return _joint_brief(blend, remarks(db, owner, key, current_id))
     if not _ASK.search(text):
         return PracticalAnswer()
     if not (_WORK.search(text) or _WORK.search(previous) and re.search(

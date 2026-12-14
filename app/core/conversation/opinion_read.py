@@ -9,6 +9,7 @@ from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play
 from app.core.conversation.improv import (
     CONTRACT as IMPROV_CONTRACT, DUET, DUET_CONTRACT, IMPROV, LEAVE, LEAVE_CONTRACT, improv_line,
 )
+from app.core.conversation.shared_creation import JOINT_CONTRACT, JOINT_LINES, joint_lines
 from app.core.conversation.story_version import VERSION_CONTRACT, VERSION_GUIDE, continue_version
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
@@ -182,6 +183,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      DUET: DUET_CONTRACT,
                      LEAVE: LEAVE_CONTRACT,
                      VERSION_GUIDE: VERSION_CONTRACT,
+                     JOINT_LINES: JOINT_CONTRACT,
                      ALTERNATIVE_GUIDANCE: ALTERNATIVE_CONTRACT,
                      WEIGHING_GUIDANCE: (
                          'Return {"quote":"exact earlier words about feasibility","reply":"1-2 '
@@ -1105,6 +1107,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return clarification_question("[[clarify:reference]]")
     if not isinstance(result, dict):
         return ""
+    if guidance == JOINT_LINES:
+        return joint_lines(result)
     if (guidance == REVISION_GUIDANCE and condition and result.get("weight") == "weaker"
             and isinstance(cite := result.get("quote"), str)
             and condition[1].strip().casefold() in cite.casefold()

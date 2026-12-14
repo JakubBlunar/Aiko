@@ -261,6 +261,15 @@ are absent from the generated scene. A discarded pitch
 is available on request. An unresolved choice gets a question. There is
 no independent version store.
 
+For a request to combine both writers' ideas in a named piece, the
+[shared creation reader](../app/core/conversation/shared_creation.py)
+can recover one dated wish from each writer. An explicit project name
+can anchor a direct creative reply in that exchange. Another title, a
+separate session or an intervening message cannot supply that link.
+When a contribution is missing Aiko can ask for it. For two lines the
+opinion reader invites two original images and checks the line structure.
+The story details and their fit to the brief are still model decisions.
+
 For an indoor meeting in a closed setting, a separately stated route in
 the same named work can supply a way in. Either writer can establish it.
 A proposal leaves access open. Closing one named passage can leave a

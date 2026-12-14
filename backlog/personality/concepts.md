@@ -2439,6 +2439,16 @@ you choose if you knew how the day would turn out?” Score the answers separate
 
 ## L75. Make something new out of two different perspectives
 
+**14 December, combining two wishes.** At seeds 83 and 97 the
+`cognition_transfer_cases L75` replay gave 16 generated two-line scenes
+(one call each) and six checked requests for missing ideas. The first
+attempt had invented ideas even without a source. The pond kept its
+stillness and hints of storm in both author orders. The kitchen and
+library now suggested recent work, although some images showed upkeep
+or an attempted repair rather than a completed one. The garden's token
+of care could be as ambiguous as a forgotten cup. Keep this open for
+the difference between a trace of a presence and a specific action.
+
 **13 December, overnight replay.** Seven ACCESS cases in `scripts/access_route_cases.py` (local baytout3/qwen3.5-uncensored:9b, seed 83). The baseline missed every separate entrance and the reversed brief. Final replay used the service tube in both author orders and when the cargo tube was blocked. The archive used a side window. A proposal, a source edited into a proposal and another title all left access open. Four generated scenes (one request each) and three checked questions (zero). An intermediate version cast the writers as pilots, corrected by foregrounding the named cast. Broader story constraints still need review.
 
 **Pilot.** An invitation to continue a named story can recover the user's

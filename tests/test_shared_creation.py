@@ -118,3 +118,43 @@ def test_period_qualification_requires_one_creative_task():
     assert not period_scene(ASK + " Was it reasonable?")
     assert not period_scene(ASK.replace("story", "story or our forest tale"))
     assert not period_scene("What would you add to our station story?")
+
+
+def test_two_writers_can_combine_adjacent_ideas_without_mixing_stories(tmp_path):
+    from scripts.cognition_transfer_cases import MARSH, SCENE, TRACE
+
+    db = ChatDatabase(tmp_path / "brief.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def read(owner, text=SCENE):
+            return check_shared_creation(text, "", db, owner, owner + ":now", None)
+
+        seed_rows(db, "sam", [MARSH, TRACE])
+        assert all(r[2] in read("sam").guidance for r in (MARSH, TRACE))
+        assert not read("sam").reply
+        assert not read("sam", SCENE.replace("both our ideas", "a rhyme")).guidance
+        assert "two ideas" in read("other").reply
+        seed_rows(db, "other", [MARSH, (6, "assistant", "I want a hint for the crossword.")])
+        assert "mine" in read("other").reply
+        assert "two ideas" in read("other", SCENE.replace("Low Marsh", "Low")).reply
+        for owner, rows in (
+            ("other_title", [(6, "assistant", "For our High Marsh story I want a rainbow.")]),
+            ("gap", [(6, "user", "I also have another project."), TRACE]),
+            ("late", [(7, "assistant", TRACE[2])]),
+            ("question", [(6, "assistant", TRACE[2].replace(".", "?"))]),
+            ("mundane", [(6, "assistant", "I'd like a cup of tea.")]),
+        ):
+            seed_rows(db, owner, [MARSH, *rows])
+            assert "mine" in read(owner).reply
+        seed_rows(db, "sam", [(7, "assistant", "I changed my mind about our Low Marsh story.")])
+        assert "mine" in read("sam").reply
+
+
+def test_two_lines_keep_the_model_images_without_allowing_extra_directions():
+    from app.core.conversation.shared_creation import JOINT_CONTRACT, JOINT_LINES, joint_lines
+
+    assert len(JOINT_CONTRACT) + 2 <= len(JOINT_LINES)
+    opening = "The gate stood alone."
+    closing_line = "Fresh oil shone on its hinges."
+    assert joint_lines(dict(first=opening, second=closing_line)) == opening + "\n" + closing_line
+    for extra in (None, {}, "", " ", opening, "more\ntext", "[[remember:fiction]]"):
+        assert not joint_lines(dict(first=opening, second=extra))
