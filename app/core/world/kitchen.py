@@ -59,6 +59,11 @@ def install(conn, *, renovation):
 CARE = {"fill_watering_can", "water_pot", "rinse_harvest", "wipe_counter"}
 
 
+PAUSES = {"look_out_window": "looked out of the kitchen window above the sink",
+          "sit_at_table": "sat for a while at the kitchen table"}
+VERBS = CARE | PAUSES.keys()
+
+
 def sink_in(items, local):
     return next((i for i in items if i["location_id"] in local
                  and i["slug"] == "kitchen_sink" and i["state"].get("home_kitchen")), None)
@@ -71,6 +76,9 @@ def actions(items, local, room, at):
     spot = sink["location_id"]
     state = sink["state"]["home_kitchen"]
     fixture = _version(sink)
+    for verb, summary in PAUSES.items():
+        yield HomeAction(verb, sink["id"], spot, summary, (fixture,),
+                         parameters={"last_observed": state.get(verb)})
     if state.get("counter_used_at"):
         yield HomeAction("wipe_counter", sink["id"], spot,
                          "wiped down the kitchen counter", (fixture,))
@@ -107,7 +115,9 @@ def actions(items, local, room, at):
 def apply(action, items, at):
     item = deepcopy(items[action.item_id])
     data = item["state"]
-    if action.action == "fill_watering_can":
+    if action.action in PAUSES:
+        data["home_kitchen"][action.action] = at.isoformat()
+    elif action.action == "fill_watering_can":
         item["location_id"] = action.parameters["destination_id"]
         data["can_full"] = True
     elif action.action == "water_pot":
@@ -120,3 +130,33 @@ def apply(action, items, at):
     elif action.action == "rinse_harvest":
         data["rinsed_harvest"] = data["harvested_at"]
     return [item]
+
+
+def menu(families, intention, rng):
+    """Offer one break and one useful task at most, regardless of inventory size."""
+    options = []
+    for verbs in (PAUSES, CARE):
+        pool = [row for verb in sorted(verbs) for row in families.pop(verb, [])]
+        if pool:
+            words = set(intention.casefold().split())
+            focused = [row for row in pool if any(word in words for word in
+                       row["summary"].casefold().split() if len(word) >= 5)]
+            options.append(rng.choice(focused or pool))
+    return options
+
+
+def context(items):
+    from app.core.world.furniture_surfaces import on_surface, surfaces
+
+    sink = next((i for i in items if i.slug == "kitchen_sink" and i.state.get("home_kitchen")),
+                None)
+    if not sink:
+        return ""
+    spots = []
+    for key, spec in surfaces(sink.state).items():
+        contents = [i.name for i in items if i.location_id == sink.location_id
+                    and on_surface(i.state) == (sink.id, key)]
+        spots.append(f"{spec['name']}: " + (", ".join(contents) or "clear"))
+    pots = sink.state["home_kitchen"]["pots"]
+    return ("Kitchen layout. " + "; ".join(spots)
+            + f". Empty herb pots: {pots}. Use only offered actions to change it.")

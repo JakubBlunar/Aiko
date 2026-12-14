@@ -139,3 +139,18 @@ def test_sink_counter_can_and_cupboard(home):
                        if row["parameters"]["child_id"] == stone.id))
     assert not options(home, "place_for_now", stone)
     assert options(home, "take_from_box", cupboard)
+
+
+def test_kitchen_breaks_have_no_invented_view_or_repeat_pressure(home):
+    from app.core.infra import timephrase
+    from app.core.world.apartment_objects import idle_home_choices
+
+    home.ensure_home_kitchen()
+    assert "Kitchen layout" not in home.render_block()
+    assert "Kitchen layout" in home.render_block(user_text="How's the kitchen?")
+    result = execute(home, options(home, "look_out_window")[0])
+    assert result["summary"] == "looked out of the kitchen window above the sink"
+    assert not list(idle_home_choices(options(home, "look_out_window"), timephrase.utcnow()))
+    execute(home, options(home, "sit_at_table")[0])
+    assert home.get_state().posture == "sitting"
+    assert "kitchen table: clear" in home.render_block()

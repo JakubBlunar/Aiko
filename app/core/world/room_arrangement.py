@@ -114,6 +114,11 @@ def placement_menu(families, intention, rng, receipts, now):
         return [], None
     named = [rows for rows in by_item.values() if rows[0]["item"].casefold()
              in intention.casefold()]
+    if not named and intention:
+        words = set(intention.casefold().split())
+        named = [rows for rows in by_item.values()
+                 if any(word in words for word in rows[0]["item"].casefold().split()
+                        if len(word) >= 4)]
     choices = rng.choice(named or list(by_item.values()))
     spots = list(dict.fromkeys(row["parameters"]["spot"] for row in choices))
     rng.shuffle(spots)

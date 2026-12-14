@@ -17,7 +17,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.core.world import beat_detail, room_arrangement
+from app.core.world import beat_detail, kitchen, room_arrangement
 from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
 from app.core.world.room_evolution import available_book_step
 from app.core.world.idle_activity_plan import (
@@ -118,6 +118,8 @@ class ActivityCandidatesMixin:
             purchases = {item.id for item in items if item.state.get("home_origin")}
             recent = room_arrangement.recent_moves(self._world_store, now)
             for action in idle_home_choices(offered["actions"], now):
+                if action["action"] in kitchen.VERBS:
+                    continue  # Let the model choose a visit without extra random weight.
                 if action.get("parameters", {}).get("collection_name"):
                     continue  # Leave named boxes and their membership to deliberate choices.
                 if room_arrangement.reconsiders(action, recent):

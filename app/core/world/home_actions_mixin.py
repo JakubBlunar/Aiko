@@ -243,7 +243,7 @@ class HomeActionsMixin(SharedTableMixin):
                     state["last_read_at"] = at.isoformat()
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
-                elif action.action in kitchen.CARE:
+                elif action.action in kitchen.VERBS:
                     changes = kitchen.apply(action, {i["id"]: i for i in items}, at)
                 elif action.action in home_crafts.VERBS:
                     changes, additions, details = home_crafts.apply(

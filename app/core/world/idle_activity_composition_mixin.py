@@ -8,7 +8,7 @@ from typing import Any
 from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
-from app.core.world import beat_detail, home_collections, object_history
+from app.core.world import beat_detail, home_collections, object_history, kitchen
 from app.core.world import idle_creations, idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import SEATED_ACTIONS, box_menu, idle_home_choices
 from app.core.world.idle_activity_plan import (
@@ -217,6 +217,8 @@ class ActivityCompositionMixin:
                     if (relation := describe_display(item, by_id.get))]
         if displays:
             item_names += "\nArranged in your room: " + "; ".join(displays[:6])
+        if layout := kitchen.context(items):
+            item_names += "\n" + layout
         supported_items = {}
         station = any("home_drink_station" in row.state for row in items)
         for item in items:
@@ -273,7 +275,8 @@ class ActivityCompositionMixin:
         )
         boxes = box_menu(families, intention, self._rng)
         personal = personal_space.menu(families, intention, self._rng)
-        selected = personal + placements + boxes
+        kitchen_options = kitchen.menu(families, intention, self._rng)
+        selected = kitchen_options + personal + placements + boxes
         keepsakes = families.get("keep_item", [])
         named = [row for row in keepsakes if row["item"].casefold() in intention.casefold()]
         if named:
@@ -284,7 +287,7 @@ class ActivityCompositionMixin:
             self._rng.shuffle(choices)
         choices.extend(action for action in home["actions"]
                        if action["action"] == "prepare_drink" and action not in choices)
-        choices = choices[:_MENU_LIMIT - len(selected)] + selected
+        choices = choices[:max(0, _MENU_LIMIT - len(selected))] + selected[:_MENU_LIMIT]
         print_context = _include_print_alternative(choices, families.get("hang_print", []),
                                                    self._rng)
         home_actions = {action["token"]: action for action in choices}

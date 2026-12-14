@@ -1,5 +1,10 @@
 """Replay a renovation in a disposable, already inhabited apartment."""
 from dataclasses import asdict
+import random
+from unittest.mock import patch
+
+from app.core.infra import timephrase
+from app.core.world.idle_activity_worker import IdleAwayActivityWorker
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.world.world_store import WorldStore
@@ -42,6 +47,21 @@ def trial(root, client, args, embeddings):
                                            from_chat_tool=True)["summary"])
         assert home.get_item(twin.id).state["days_dry"] == 0
         assert home.get_item(basil.id) == basil
+        worker = IdleAwayActivityWorker(
+            world_store=home, kv_get=db.kv_get, kv_set=db.kv_set,
+            user_display_name_provider=lambda: "Mira", rng=random.Random(args.seed),
+            cooldown_seconds=0, in_progress_ratio=0,
+        )
+        worker._ollama, worker._model = client, args.model
+        snap = worker._build_candidates("Mira", timephrase.utcnow())
+        with patch.object(client, "chat_json", wraps=client.chat_json) as call:
+            plan = worker._compose_plan_llm("Mira", snap.locations, snap.items,
+                                            intention="A quiet moment by the window")
+            prompt = call.call_args.args[0][-1]["content"]
+            assert "windowsill above the sink" in prompt and "home_look_out_window_" in prompt
+            assert "stretching" in prompt
+            assert plan, client.responses[-1]
+            print("Free choice:", plan.key, plan.summary)
     finally:
         home.close()
         db._get_conn().close()
