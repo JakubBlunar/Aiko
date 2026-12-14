@@ -263,3 +263,14 @@ needed its missing time, two venues needed a reference, and one booking
 gave Tuesday. All 15 turns used one generation each. The harness checked
 the stored reply against displayed text. This doesn't test live searches,
 and complex or implicit references still depend on conversational judgment.
+
+
+## L54 · Check when a count can change a recommendation
+
+In `decision_boundary_cases L54` the two ranges on one side of the
+cutoff and a corrected count led to the right choices with one generation
+each. A crossing range and a count in different units prompted only the
+cutoff question. When the count was unavailable the reply kept both
+branches. These three checked replies used no generation. All six held
+without changing the choice reader. Generated recommendations sometimes
+repeated the choice.
