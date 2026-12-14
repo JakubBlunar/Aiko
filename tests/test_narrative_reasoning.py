@@ -141,3 +141,17 @@ def test_ambiguous_return_cannot_resolve_a_named_items_holder():
                "At rehearsal I handed Jo the ruler.")
     reply = check_timeline("Who has the ruler now?", history).reply
     assert reply == "You handed the ruler to Jo. Which item came back?"
+
+
+def test_earlier_packing_does_not_override_a_real_or_promised_return():
+    given = "At practice I lent Sol the red cap."
+    packed = "Before practice I packed the red cap."
+    promise = "After practice Sol promised to give it back."
+    question = "Who has the cap now?"
+    for history in permutations([given, packed, promise]):
+        assert "with Sol" in check_timeline(question, history).reply
+    history = [packed, "After practice Sol gave it back.", given]
+    assert check_timeline(question, history).reply == "You have it back."
+    assert not check_timeline(question, [packed]).reply
+    assert not check_timeline(question, [packed, promise, given.replace("Sol", "Jo")]).reply
+    assert not check_timeline("Where is the cap now?", [packed, promise, given]).reply

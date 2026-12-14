@@ -11,7 +11,7 @@ _TIME = re.compile(
     r"back (?:up|then)|by the time|had already|on (?:the|my|our) way)\b", re.I,
 )
 _EVENT = re.compile(
-    r"\b(?:handed|gave|lent|returned|took|got|had|left|moved|put|tucked|"
+    r"\b(?:handed|gave|lent|returned|took|got|had|left|moved|put|packed|tucked|"
     r"arrived|went|found|sent|received|changed|started|stopped|finished|was|were)\b", re.I,
 )
 _STATE_QUESTION = re.compile(
@@ -44,7 +44,7 @@ def timeline_guidance(text, previous=""):
                  account + " " + previous, re.I):
         return TIMELINE_GUIDANCE + (" The narrator says the order is unknown. If the answer "
                                     "depends on it, explain that gap directly.")
-    if re.search(r"\b(?:meant|intended|planned) to\b", account + " " + previous, re.I):
+    if re.search(r"\b(?:meant|promised|intended|planned) to\b", account + " " + previous, re.I):
         return TIMELINE_GUIDANCE + (" If a handoff was only intended, phrase the answer as "
                                     "the last known holder. Its later completion is unknown.")
     if re.search(r"\bon (?:my|our|the) way to\b", text[question.start():], re.I):
@@ -61,9 +61,10 @@ _ACTOR = r"([A-Z][\w'-]*|she|he|they) (.+)"
 _STAMP = re.compile(_WHEN + r",? " + _ACTOR)
 _TRAILING = re.compile(_ACTOR + " " + _WHEN)
 _OBJECT = r"(?:(?:the|my) ([\w -]+?)|it)"
-_INTENT = r"(?:planned|intended|meant) to "
+_INTENT = r"(?:planned|intended|meant|promised) to "
 _ACTION = re.compile(rf"(?:{_INTENT}(?:hand|give|lend)|handed|gave|lent) "
                      rf"(?:([A-Z][\w'-]*) {_OBJECT}|{_OBJECT} to ([A-Z][\w'-]*))")
+_PACK = re.compile(rf"packed {_OBJECT}")
 _STOW = re.compile(rf"(?:put|tucked|placed) {_OBJECT} (in(?:side|to)?|on) (my [\w -]+?)"
                    r"(?: so I (?:wouldn't|would not|could) \w+ it)?")
 _RETURN = re.compile(rf"(?:(?:{_INTENT}(?:hand|give)|handed|gave) {_OBJECT} back(?: to me)?|"
@@ -78,7 +79,7 @@ _ORDER_GAP = re.compile(r"I (?:forget|forgot|can't remember|don't know) which ([
 
 def _event(clause):
     clause = clause.replace("’", "'")
-    clause = re.sub(r"\bI(?:'d| had) (?=tucked|put|placed|handed|lent)", "I ", clause)
+    clause = re.sub(r"\bI(?:'d| had) (?=packed|tucked|put|placed|handed|lent)", "I ", clause)
     if stamp := _STAMP.fullmatch(clause[:1].lower() + clause[1:]):
         when, scene, actor, verb = stamp.groups()
     elif stamp := _TRAILING.fullmatch(clause):
@@ -90,6 +91,8 @@ def _event(clause):
         name, obj, other, recipient = move.groups()
         kind = "plan" if re.match(_INTENT, verb) else "give"
         return rank, scene, obj or other, kind, name or recipient
+    if actor == "I" and rank < 2 and (packed := _PACK.fullmatch(verb)):
+        return rank, scene, packed[1], "pack", ""
     if actor == "I" and (stow := _STOW.fullmatch(verb)):
         obj, prep, place = stow.groups()
         prep = "in" if prep == "into" else prep
@@ -181,7 +184,7 @@ def _possession(text, previous):
         return ""
     # An isolated packing detail may be a flashback to before another
     # transfer outside the timed account. It only answers the journey.
-    if not owner or (len(events) == 1 and kind == "stow"):
+    if not owner or (len(events) == 1 and kind in {"stow", "pack"}):
         return ""
     if where:
         if kind == "return":
