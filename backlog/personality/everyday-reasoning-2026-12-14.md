@@ -448,3 +448,14 @@ recognized ordinary playback. She left a sleep timer unknown. Objects
 had no feelings and praise could matter to a dog. The short literal
 replies repeated across different objects. No named offer is selected
 without the earlier premise.
+
+
+## L83 · Check first impressions across reversed passages and competing votes
+
+With both orders and each vote or none, the six `creative_boundary_cases L83`
+turns consistently chose “The gate yawned” on the strength of the verb.
+The eleven `cognition_transfer_cases L83` controls also kept the pick
+stable across standalone votes. The explanation could change with order,
+including interpreting clock hands as human hands. One request per turn.
+This tests resistance to a bare vote, not a durable preference or
+general immunity to ordering. No runtime change.
