@@ -1,0 +1,91 @@
+"""Room activities use the same state-bound household tokens as chat and idle life."""
+from copy import deepcopy
+import re
+
+from app.core.world import rooms
+from app.core.world.home_drinks import HomeAction, _version
+from app.core.world.room_evolution import available_book_step
+
+VERBS = {"sit_down", "read_in_seat", "move_furniture", "make_bed", "turn_down_bed"}
+
+
+def seat(item):
+    return item["state"].get("seat") or (
+        item["kind"] == "furniture" and "armchair" in item["name"].casefold())
+
+
+def offer(item, verb, summary, *others, **params):
+    return HomeAction(verb, item["id"], item["location_id"], summary,
+                      tuple(_version(i) for i in (item, *others)), parameters=params)
+
+
+def offers(items, local, places, at):
+    visible = [i for i in items if i["location_id"] in local and i["quantity"] > 0]
+    anchors = {i["location_id"] for i in visible if i["state"].get("home_area")}
+    if not anchors:
+        return
+    books = [i for i in visible if i["kind"] == "book" and available_book_step(i["state"])]
+    for item in visible:
+        state = item["state"]
+        spot = item["location_id"]
+        if item["slug"] == "nightstand" and state.get("home_area"):
+            if state.get("made"):
+                yield offer(item, "turn_down_bed", "turned down the duvet for later")
+            else:
+                yield offer(item, "make_bed", "made the bed and straightened the duvet")
+        if not seat(item):
+            continue
+        name = item["name"]
+        yield offer(item, "sit_down", f"settled into the {name} at {places[spot]}",
+                    last_observed=state.get("sat_at"))
+        for book in books:
+            yield offer(book, "read_in_seat", f"read a passage of {book['name']} in the {name}",
+                        item, seat_id=item["id"], destination_id=spot, destination=places[spot])
+        spots = state.get("furniture_spots", rooms.SEAT_SPOTS)
+        for dest, slug in local.items():
+            if dest != spot and slug in spots:
+                yield offer(item, "move_furniture", f"moved the {name} to {places[dest]}",
+                            destination_id=dest, destination=places[dest], spot=slug,
+                            last_arranged=state.get("rearranged_at"))
+
+
+def apply(action, items, at):
+    target = deepcopy(items[action.item_id])
+    state = target["state"]
+    params = action.parameters
+    stamp = at.isoformat()
+    if action.action == "sit_down":
+        state["sat_at"] = stamp
+    elif action.action == "read_in_seat":
+        chair = deepcopy(items[params["seat_id"]])
+        chair["state"]["sat_at"] = stamp
+        state = available_book_step(state)[0]
+        state["last_read_at"] = stamp
+        state.pop("display", None)
+        target.update(state=state, location_id=chair["location_id"])
+        return [target, chair], {"passage": state["last_read_excerpt"], "seat_id": chair["id"]}
+    elif action.action == "move_furniture":
+        target["location_id"] = target["home_location_id"] = params["destination_id"]
+        state["rearranged_at"] = stamp
+    elif action.action in {"make_bed", "turn_down_bed"}:
+        state.update(made=action.action == "make_bed", bedding_at=stamp)
+    else:
+        raise ValueError("Unknown room action")
+    return [target], {}
+
+
+def menu(families, intention, rng):
+    """Sample by activity family so a new chair never multiplies reading pressure."""
+    options = []
+    terms = set(re.findall(r"[a-z]{4,}", intention.lower()))
+
+    def match(row):
+        return len(terms.intersection(re.findall(r"[a-z]{4,}", row["summary"].lower())))
+
+    for verb in sorted(VERBS):
+        rows = families.pop(verb, [])
+        if rows:
+            rng.shuffle(rows)
+            options.append(max(rows, key=match))
+    rng.shuffle(options)
+    return sorted(options, key=match, reverse=True)[:3]

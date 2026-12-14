@@ -34,6 +34,7 @@ ROOMS = {
     "beanbag": area("Reading corner", "a side table, reading light and space for books",
                     fixture("reading_table", "reading side table", home_surfaces={
                         "side_table": surface("reading side table", 3, SMALL),
+                        "blanket_rail": surface("blanket rail", 1, "decor"),
                         "next_reads": surface("next reads stack", 4, "book")}),
                     fixture("reading_lamp", "reading lamp", "gadget"),
                     fixture("reading_beanbag", "beanbag", seat=True, furniture_spots=SEAT_SPOTS),

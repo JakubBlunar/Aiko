@@ -9,6 +9,7 @@ from typing import Any
 from app.core.infra import timephrase
 from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space, rooms
 from app.core.world import home_collections, object_history, kitchen, furniture_surfaces
+from app.core.world import room_life
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -44,6 +45,8 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     if include_placements:
         personal.extend(home_crafts.offers(active, places, filled, at, occupants))
         personal.extend(note_actions(conn, active, places))
+        slugs = {loc["id"]: loc["slug"] for loc in locations if loc["id"] in local}
+        personal.extend(room_life.offers(active, slugs, places, at))
     readings = []
     for book in active:
         loc = book["location_id"] or room.get("location_id")
@@ -263,6 +266,8 @@ class HomeActionsMixin(SharedTableMixin):
                     state["last_read_at"] = at.isoformat()
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
+                elif action.action in room_life.VERBS:
+                    changes, details = room_life.apply(action, {i["id"]: i for i in items}, at)
                 elif action.action == "explore_room":
                     changes = []  # Only an actual Aiko visit below records discovery.
                 elif action.action in kitchen.VERBS:
@@ -331,7 +336,7 @@ class HomeActionsMixin(SharedTableMixin):
                         sink["state"]["home_kitchen"]["counter_used_at"] = at.isoformat()
                         changes.append(sink)
                 end_location = action.location_id
-                if action.action == "fill_watering_can":
+                if action.action in {"fill_watering_can", "read_in_seat", "move_furniture"}:
                     end_location = changes[0]["location_id"]
                 if action.action in room_arrangement.PERSONAL:
                     end_location = changes[0]["location_id"]
@@ -342,7 +347,8 @@ class HomeActionsMixin(SharedTableMixin):
                     end_location = changes[0]["location_id"]
                 if action.action in {"store_item", "discard_item", "retrieve_item", "restore_item"}:
                     end_location = changes[0]["location_id"]
-                activity = {"read_passage": "reading", "stretch_on_mat": "stretching"}.get(
+                activity = {"read_passage": "reading", "read_in_seat": "reading",
+                            "stretch_on_mat": "stretching"}.get(
                     action.action, action.action,
                 )
                 if not user_surface and (

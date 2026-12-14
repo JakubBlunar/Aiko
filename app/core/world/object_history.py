@@ -6,6 +6,7 @@ from app.core.infra import timephrase
 LIMIT = 8
 TRACKED = {
     "place_for_now", "choose_home", "tidy_desk", "bring_to_box",
+    "move_furniture", "sit_down", "read_in_seat",
     "rest_with_item", "display_memento", "frame_print", "clear_display",
     "keep_item", "retrieve_item", "store_item", "set_out_pencils", "read_passage",
     "prepare_drink", "sip_drink", "add_mint", "make_bookmark", "press_sprig",

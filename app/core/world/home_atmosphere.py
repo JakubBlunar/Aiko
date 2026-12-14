@@ -7,6 +7,8 @@ from app.core.world.home_drinks import HomeAction, _version
 # First value is how the apartment starts. Bind to known fixtures, never a name match.
 CONTROLS = {
     "warm_lamp": ("lamp", ("bright", "dim", "off")),
+    "reading_lamp": ("reading lamp", ("off", "dim", "bright")),
+    "bedside_lamp": ("bedside lamp", ("off", "dim", "bright")),
     "fairy_lights": ("fairy lights", ("on", "off")),
     "home_curtains": ("curtains", ("open", "closed")),
     "home_window": ("window", ("closed", "ajar", "open")),

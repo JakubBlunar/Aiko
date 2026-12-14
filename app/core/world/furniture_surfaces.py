@@ -72,6 +72,8 @@ def offerings(items, local, room):
             for key, spec in surfaces(fixture["state"]).items():
                 allowed = spec.get("accepts", ("toy", "book", "keepsake", "decor",
                                                "vessel", "plant"))
+                if key == "blanket_rail" and item["slug"] != "plush_blanket":
+                    continue
                 if item["kind"] not in allowed:
                     continue
                 if (state.get("home_vessel") or {}).get("drink") and key not in {

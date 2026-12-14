@@ -97,3 +97,28 @@ def test_rooms_additive_with_independent_discovery(flat):
     flat.reset_home_life()
     assert not choices(flat, "explore_room")
     assert flat.find_item("reading_armchair")
+
+
+def test_reading_corner_seats_support_real_passages_moves_and_stale_books(flat):
+    flat.ensure_furnished_home()
+    desk = flat.get_location("desk").id
+    book = flat.add_item(name="The Lantern", kind="book", location_id=desk,
+                         state={"chapters": ["A fox appeared.", "Two bells rang."]})[0]
+    assert not choices(flat, "read_in_seat", flat.find_item("scifi_paperback"))
+    bag = flat.find_item("reading_beanbag")
+    chair = flat.find_item("reading_armchair")
+    first = choices(flat, "read_in_seat", book, seat_id=bag.id)[0]
+    assert act(flat, "read_in_seat", book, seat_id=chair.id)["passage"] == "A fox appeared."
+    assert flat.get_state().posture == "sitting"
+    with pytest.raises(ValueError):
+        flat.perform_home_action(first["token"], autonomous=True)
+    act(flat, "move_furniture", bag, spot="window_seat")
+    assert act(flat, "read_in_seat", book, seat_id=bag.id)["passage"] == "Two bells rang."
+    assert flat.get_state().location_id == flat.get_location("window_seat").id
+    assert flat.get_item(book.id).location_id == flat.get_state().location_id
+    assert flat.get_item(chair.id).location_id == flat.get_location("beanbag").id
+    act(flat, "make_bed")
+    assert not choices(flat, "make_bed")
+    act(flat, "turn_down_bed")
+    act(flat, "set_atmosphere", flat.find_item("bedside_lamp"), after="dim")
+    act(flat, "place_for_now", flat.find_item("plush_blanket"), spot="blanket_rail")

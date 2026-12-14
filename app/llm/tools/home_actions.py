@@ -65,6 +65,8 @@ class AvailableHomeActionsTool:
                 "Name a frame, card or keepsake to see gallery actions, or a possession for "
                 "placement choices. place_for_now keeps its old home. "
                 "choose_home changes where it belongs. "
+                "Name a book to read an available passage on a real seat. Name a chair or "
+                "beanbag to sit or rearrange it. Name the bedside table to make the bed. "
                 "Name a possession for free surfaces or a fixture for its actions. You can "
                 "explore changes without having to say anything. Try the kitchen windowsill above "
                 "the sink, counter and table. clear_surface leaves it in the room. "
@@ -97,6 +99,7 @@ class AvailableHomeActionsTool:
             menu["actions"] = [
                 row for row in menu["actions"] if item and (
                     row["item_id"] in ids
+                    or row.get("parameters", {}).get("seat_id") == item.id
                     or row.get("parameters", {}).get("other_id") == item.id
                     or row.get("parameters", {}).get("material_id") == item.id)
             ]
