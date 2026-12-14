@@ -42,12 +42,15 @@ _PREPARATION = re.compile(r"\b(?:in (?:case|advance)|ahead of|beforehand|so (?:t
                           r"because|to (?:avoid|prevent|"
                           r"help|make sure))\b", re.I)
 # A previous intention or somebody else's work cannot support personal credit.
-_DID_WORK = re.compile(r"^i(?:['’]ve| have| had)? (?:already )?(?:put (?!off\b)|set up|"
+_DID_WORK = re.compile(r"^i(?:['’]ve| have| had)? (?:already )?(?P<work>put (?!off\b)|set up|"
                        r"made|wrote|left|sent|bought|brought|built|laid|packed|checked|"
                        r"prepared|arranged|booked|labelled|labeled|marked|printed|"
                        r"tested|installed|cleared|cleaned|organised|organized|moved)\b", re.I)
+# Timing alone is weak evidence. Only offer clear setup actions without a stated purpose.
+_SETUP = {"prepared", "arranged", "set up", "checked", "tested", "installed", "packed"}
+_BEFORE_EVENT = re.compile(r"\bbefore (?:the|our|my|their) [\w -]+$", re.I)
 _REVISION = re.compile(r"\b(?:actually|turns out|instead|never|didn['’]t|did not|but|"
-                       r"except|although|ended up|after all)\b", re.I)
+                       r"correction|was wrong|except|although|ended up|after all)\b", re.I)
 _BACKGROUND = {"barely", "hardly", "almost", "anything", "nothing", "everyone", "everybody",
                "people", "tonight", "yesterday", "today", "much", "evening", "work", "found",
                "room", "went", "smoothly", "community", "last", "night"}
@@ -65,8 +68,8 @@ REVISED_EFFECT = (
     "discovery is enough. Stick to the people and actions in their latest message."
 )
 QUIET_OUTCOME = (
-    "The earlier account describes a purpose, but does not establish that the speaker "
-    "carried out that preparation. React to how the occasion went. Leave who helped "
+    "There isn't a clear account of the speaker doing the preparation for this occasion. "
+    "React to how the occasion went. Leave who helped "
     "and whether the preparation was needed open."
 )
 _SOURCE_LABEL = "Their words from the earlier conversation: "
@@ -130,6 +133,33 @@ def preparation_reply(reading, context, news, *, revision=False):
     return quiet_outcome_reply(reading)
 
 
+def _preparation_in(source, subjects):
+    """Use one account for the actor, work and occasion. Never join separate actions."""
+    if not subjects & terms(source):
+        return None
+    if _REVISION.search(source):
+        return PracticalAnswer(QUIET_OUTCOME)
+    for line in reversed(re.split(r"[.!?;]\s+|\n+", source.strip())):
+        line = line.strip().rstrip(".!")
+        if not subjects & terms(line):
+            continue
+        purpose = _PREPARATION.search(line)
+        if not purpose and not _BEFORE_EVENT.search(line):
+            continue
+        # The goal can identify the occasion, but is not evidence of its effect.
+        action = line[:purpose.start()].rstrip(" ,") if purpose else line
+        completed = _DID_WORK.match(action)
+        if (not completed or (not purpose and completed["work"].casefold() not in _SETUP)
+                or re.search(r"\b(?:and|while|then|if|unless|not|almost|said|told)\b|"
+                             r'[,?:"“”]', action, re.I)):
+            return PracticalAnswer(QUIET_OUTCOME)
+        return PracticalAnswer(
+            PREPARATION + "\n" + _SOURCE_LABEL + json.dumps(action, ensure_ascii=False))
+    if _PREPARATION.search(source) or _BEFORE_EVENT.search(source.rstrip(".!")):
+        return PracticalAnswer(QUIET_OUTCOME)
+    return None
+
+
 def check_preparation(text, previous_user, db, owner, key, current_id):
     """Offer original context when someone discounts their work after a quiet outcome."""
     if "?" in text:
@@ -143,28 +173,17 @@ def check_preparation(text, previous_user, db, owner, key, current_id):
     subjects = terms(_DOWNPLAY.sub("", text)) - _BACKGROUND
     if not subjects and re.search(r"\b(?:back from|finished|wrapped up)\b", previous_user, re.I):
         subjects = terms(previous_user) - _BACKGROUND - {"finished", "wrapped"}
-    if (subjects & terms(previous_user) and _PREPARATION.search(previous_user)
-            and not _DID_WORK.match(previous_user)):
-        return PracticalAnswer(QUIET_OUTCOME)
+    if not subjects:
+        return PracticalAnswer()
+    recent = _preparation_in(previous_user, subjects)
+    if recent and recent.guidance == QUIET_OUTCOME:
+        return recent
     # Across sessions a generic quiet outcome is not enough to identify the occasion.
     # The ordinary chat history remains available even without a named archival match.
-    if subjects:
-        for row in reversed(remarks(db, owner, key, current_id)):
-            if row["role"] != "user" or not subjects & terms(row["content"]):
-                continue
-            source = row["content"].strip()
-            if _REVISION.search(source):
-                break
-            purpose = _PREPARATION.search(source)
-            if purpose and _DID_WORK.match(source):
-                # Quote the action on its own. Its intended effect is especially easy
-                # to misread as an observed result when placed beside a later update.
-                action = source[:purpose.start()].rstrip(" ,")
-                return PracticalAnswer(
-                    PREPARATION + "\n" + _SOURCE_LABEL + json.dumps(
-                        action, ensure_ascii=False))
-            if purpose:
-                break
+    for row in reversed(remarks(db, owner, key, current_id)):
+        if row["role"] == "user":
+            if offer := _preparation_in(row["content"], subjects):
+                return offer
     return PracticalAnswer()
 
 

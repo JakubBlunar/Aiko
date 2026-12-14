@@ -40,10 +40,12 @@ def test_preparation_is_optional_attributed_scoped_and_current(tmp_path):
             return check_preparation(text, previous, db, "sam", key, None)
 
         seed_rows(db, "someone", [(2, "user", SIGN_WORK)])
-        seed_rows(db, "sam", [(3, "assistant", SIGN_WORK), (4, "user", PLAN)])
+        seed_rows(db, "sam", [(3, "assistant", SIGN_WORK)])
         assert not read().guidance
+        seed_rows(db, "sam", [(4, "user", PLAN)])
+        assert read().guidance == QUIET_OUTCOME
         seed_rows(db, "sam", [(5, "user", OTHER)])
-        assert not read().guidance
+        assert read().guidance == QUIET_OUTCOME
         seed_rows(db, "sam", [(6, "user", SIGN_WORK)])
         action = SIGN_WORK.split(" so people")[0]
         assert action in read().guidance and "so people" not in read().guidance and not read().reply
@@ -55,7 +57,7 @@ def test_preparation_is_optional_attributed_scoped_and_current(tmp_path):
         assert not read(SUPPER.replace("supper", "concert")).guidance
         assert not read(key="sam:private:noremember").guidance
         seed_rows(db, "sam", [(7, "user", "Actually my neighbour did the community supper sign.")])
-        assert not read().guidance
+        assert read().guidance == QUIET_OUTCOME
         assert not read("How do I pack the signs away?").guidance
         assert "replace any earlier guess" in read("Turns out everyone used the kitchen.",
                                                    SUPPER).guidance
@@ -190,3 +192,32 @@ def test_only_a_completed_matching_attempt_can_retire_a_goal(tmp_path):
         assert check(FULL)
         seed_rows(db, "sam", [(8, "user", "I played South Wind with notes. " + FULL)])
         assert not check(FULL)
+
+
+def test_preparation_does_not_borrow_another_sentences_actor_or_occasion(tmp_path):
+    from app.core.conversation.personal_milestone import PREPARATION
+    from scripts.preparation_scope_cases import L80, WALK, WORK
+
+    db = ChatDatabase(tmp_path / "occasion.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, text, target in L80:
+            seed_rows(db, label, rows)
+            answer = check_preparation(text, "", db, label, label + ":now", None)
+            if target == "no user credit":
+                assert answer.guidance == QUIET_OUTCOME, label
+            else:
+                assert answer.guidance.startswith(PREPARATION), label
+                assert "I tested the lantern before the night walk" in answer.guidance
+                assert "lunch" not in answer.guidance and "follow the path" not in answer.guidance
+
+        seed_rows(db, "sam", [(4, "user", WORK)])
+        for latest in ("I packed lunch and Jo tested the lantern before the night walk.",
+                       "I left the house before the night walk.",
+                       "I was wrong about the night walk.",
+                       "I meant to test the lantern before the night walk."):
+            assert check_preparation(WALK, latest, db, "sam", "sam:now",
+                                     None).guidance == QUIET_OUTCOME
+        seed_rows(db, "sam", [(9, "user", "I was wrong about the night walk."),
+                              (11, "user", WORK)])
+        assert check_preparation(WALK, "", db, "sam", "sam:now",
+                                 None).guidance.startswith(PREPARATION)

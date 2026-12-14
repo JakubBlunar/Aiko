@@ -175,3 +175,20 @@ prior controls also held per seed. All 22 took the checked reply path
 without generation. They test how evidence reaches that answer. They
 cannot establish how a free reply will handle an ambiguous correction or
 whether a particular use really satisfied a broad purpose.
+
+
+## L80 · Who did the preparation
+
+Run `--dated-cases preparation_scope_cases L80`, the same module's
+`EXTRA`, `--dated-cases cognition_checkpoint_cases L80` and
+`--cognition L80`. The baseline credited a plan and repeated a withdrawn
+claim. Splitting the work from unrelated sentences and checking corrections
+kept both out. A shorter reaction request also reduced invented scenes in
+drafts. The reply check still matters for unsupported effects.
+
+All 18 cases per seed used one request each. The five positive reports
+received credit in these runs. The other replies left credit out, including
+an explicit request to skip praise and an unrelated activity before the
+event. The choices remain optional. Wording repeated across near-identical
+situations, particularly “That sounds lovely.” Keep varied ordinary
+conversations open for review.

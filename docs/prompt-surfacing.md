@@ -734,10 +734,13 @@ outcome's cause stays open unless the speaker supplies it.
 The existing reply reader can acknowledge the preparation using the speaker's
 own action or simply react. If she skips credit, a brief opening reaction
 can stand alone when the rest speculates about the effect.
-When the speaker gives a purpose for the work,
-credit can stop at the action itself. If the preceding account describes a
-plan or another person's work, Aiko can keep a warm reaction to the outcome
-and drop a speculative explanation. A direct report from beneficiaries supports
+The reader looks for the speaker's action and the occasion in the same
+sentence. It can pick that sentence out of an account with several actors.
+An explicit purpose can help identify the event, and credit stops at the
+action itself. For a plain time reference, only clear setup actions such as
+testing or packing qualify. When the evidence points to a plan, another
+person or a correction, a short reaction can stand alone even when the
+account is from an older conversation. A direct report from beneficiaries supports
 acknowledging their feedback. A correction about how things happened can
 stand on its own. Neither path adds a witness or an imagined consequence.
 

@@ -345,9 +345,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'Choose whether to share your earlier hope or just acknowledge the '
                          'news. No guesses about what happened or what comes next.'),
                      PREPARATION: (
-                         'Return {"mention_preparation":true or false,"reply":"a short feeling"}. '
-                         'They played down their contribution. Decide whether to appreciate the '
-                         'specific earlier action or simply share the moment. No tags.'),
+                         'Return {"mention_preparation":true or false,"reply":"a spoken '
+                         'reaction in 2-5 words"}. Decide whether to appreciate the earlier '
+                         'action. The reply field is just your feeling about the news. '
+                         'Leave the action to the separate flag. No scene, cause or tags.'),
                      QUIET_OUTCOME: (
                          'Return {"reply":"a short spoken reaction like That sounds lovely or '
                          'What a relief or That sounds rough"}. Match the news in your own voice. '
