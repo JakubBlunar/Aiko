@@ -1477,6 +1477,10 @@ check the recent proposal history. It still needs one unambiguous match.
 Aiko can react to a quoted detail without taking credit for another
 person's suggestion. A match alone does not establish cause.
 
+When both speakers suggested the same feature for the same project, Aiko
+can identify and quote the earliest suggestion she found in the available
+history. This leaves authorship and adoption open.
+
 Tool descriptions live in schemas; the registry is rebuilt from enabled
 capabilities. A background workflow uses its own planner/skill inventory and
 returns through the task system. Long work, privacy-sensitive access and

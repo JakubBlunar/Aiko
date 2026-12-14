@@ -248,3 +248,21 @@ def test_feature_reference_needs_an_adjacent_exchange_in_one_session(tmp_path):
         seed_rows(db, "else", [HILL, MAP])
         result = check_influence(INDEX_ASK, [], db, "sam", "sam:current", None)
         assert "can't trace" in result.reply
+
+
+def test_first_matching_proposal_when_both_speakers_suggested_it(tmp_path):
+    from scripts.judgment_boundary_cases import L69
+
+    db = ChatDatabase(tmp_path / "credit.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for i, (name, rows, ask, _) in enumerate(L69):
+            owner = f"author{i}"
+            seed_rows(db, owner, rows)
+            reply = check_influence(ask, [], db, owner, owner + ":current", None).reply
+            if name in {"mine", "yours"}:
+                assert "both suggested" in reply
+                assert f"earliest suggestion I found was {name}" in reply
+            elif name == "neither":
+                assert "can't trace" in reply
+            else:
+                assert reply.startswith("I said") and "Two" not in reply

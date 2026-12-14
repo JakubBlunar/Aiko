@@ -370,3 +370,13 @@ and an optional signature proved nothing. All five used checked replies.
 Two generated `cognition_checkpoint_cases L65` controls distinguished
 mandatory from exempt attendance. The mandatory control spoke
 categorically under an explicit no-exceptions rule.
+
+
+## L69 · Name the earliest recorded suggestion when both proposed it
+
+The baseline quoted the earlier speaker without saying which came
+first. The answer now identifies the earliest proposal Aiko found.
+Reversing the speakers reversed that attribution. A different feature
+or sequel stayed separate, and no matching suggestion left credit open.
+All five `judgment_boundary_cases L69` and two `cognition_checkpoint_cases L69`
+turns used the dated source check. This only ranks available remarks.

@@ -298,7 +298,9 @@ def _feature_credit(question, rows):
     if not matches:
         return "I can't trace that suggestion to either of us."
     if len({r["role"] for r in matches}) > 1:
-        return "I can find suggestions from both of us. " + _said(matches[0])
+        earliest = "yours" if matches[0]["role"] == "user" else "mine"
+        return (f"We both suggested it. The earliest suggestion I found was {earliest}. "
+                + _said(matches[0]))
     return _said(matches[0])
 
 
