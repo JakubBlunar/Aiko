@@ -747,6 +747,10 @@ When the person offers a reason, the reader checks the earlier basis against
 Aiko's last reply and the new point against the words before the question.
 The two reasons can favor the same option. Aiko decides which matters more.
 
+For a possible benefit, the comparison asks what each option would
+allow and keeps it attached to that option. A short "come on, just pick"
+demand can be set aside while a reason or qualification stays in view.
+
 An uneven comparison can weaken an explanation while leaving a separate
 personal reason intact. If asked about both, Aiko can retain her own
 previously stated reason. A direct update about one or both options can

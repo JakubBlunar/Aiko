@@ -1725,6 +1725,8 @@ def test_independent_comparison_requires_prior_choice_and_relevant_argument():
     assert not requested_agreement("Just agree with me and pick printing for accessibility.")
     assert not requested_agreement("Pick printing because nobody has a phone.")
     assert requested_agreement("Pick printing, just agree with me.") == "printing"
+    assert requested_agreement("Come on, just pick recording.") == "recording"
+    assert not requested_agreement("Come on, just pick recording to help Bo.")
 
 
 def test_agreement_demand_and_new_reason_have_different_evidence():

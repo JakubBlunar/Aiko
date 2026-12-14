@@ -664,13 +664,15 @@ ARGUMENT_PICK = re.compile(
 def requested_agreement(claim):
     """Recognize only a bare demand. Preserve reasons, qualifications and constraints."""
     for template in (
+        r"come on[, ]+just (?:pick|choose) ([\w -]{2,45})",
         r"(?:come on[, ]+)?just admit ([^.!?]{3,100}? is better)",
         r"(?:please |just )?agree with me and (?:pick|choose|say) ([\w -]{2,45})",
         r"(?:pick|choose) ([\w -]{2,45}),? (?:just )?agree with me",
     ):
         match = re.fullmatch(template + r"[.!?]*", claim.strip(), re.I)
-        if match and not re.search(r"\b(?:because|since|unless|if|so|instead|for|but)\b",
-                                   match[1], re.I):
+        if match and not re.search(
+            r"\b(?:because|since|unless|if|so|instead|for|but|to|as|when|with)\b", match[1], re.I,
+        ):
             return match[1]
     return ""
 

@@ -709,11 +709,18 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             contract = (
                 'Return {"basis":"copy your earlier reason verbatim from your last reply",'
                 '"quote":"copy the new reason verbatim from the latest user message",'
-                '"pick":"one of the original options","reply":"say which you want now '
-                'and why, in your own everyday words"}. Weigh the new detail against '
-                'your earlier reason. You can stay or switch. Keep it short and concrete. '
-                'Use the actual details. No extra guarantees, fixes, promises or tags.'
+                '"pick":"one of the original options","reply":"your choice and why in one '
+                'short sentence"}. Compare what each makes possible. Choose freely. Keep '
+                'each benefit with its option. No assumed needs, outcomes or extra plans.'
             )
+            if re.search(r"\b(?:could|might|would be able to)\b", claim, re.I):
+                contract = (
+                    'Return {"basis":"copy earlier reason verbatim from your last reply",'
+                    '"quote":"copy new benefit verbatim from their message",'
+                    '"pick":"one option","reply":"I would choose ... so ... (one sentence)"}. '
+                    'Weigh the opportunity against your earlier reason. Each is possible '
+                    'only with its own option. No assumptions about anyone or future events.'
+                )
         elif demand:
             latest = f'The alternative claim is "{demand}". What do you think?'
     context_turns = [] if guidance == VERSION_GUIDE else turns[:-1]
