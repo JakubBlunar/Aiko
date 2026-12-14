@@ -181,6 +181,8 @@ export function WorldItemRow({
                 {item.kind.replace(/_/g, " ")}
               </span>
               {item.consumable ? <span>consumable</span> : null}
+              {typeof (item.state.display as { surface?: string })?.surface === "string" &&
+                <span>On the kitchen {(item.state.display as { surface: string }).surface}</span>}
               {item.kind === "plant" &&
               typeof item.state?.stage === "string" ? (
                 <span
@@ -203,7 +205,7 @@ export function WorldItemRow({
               ) : null}
             </div>
           </div>
-          {!keepsakeBox && <div className="flex shrink-0 flex-col gap-1">
+          {!keepsakeBox && !item.state.kitchen_fixture && <div className="flex shrink-0 flex-col gap-1">
             {item.consumable && item.quantity > 0 ? (
               <button
                 type="button"

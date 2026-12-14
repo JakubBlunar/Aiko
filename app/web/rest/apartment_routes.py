@@ -12,8 +12,19 @@ def register(app, session):
     def apartment():
         world = store()
         return {"season": world.apartment_settings(), "packages": world.authored_packages(),
+                "surface_choices": world.surface_choices(),
                 "boxes": world.rearrangeable_boxes(), "loans": world.drawing_loans("user"),
                 "can_offer_personal_set": world.can_offer_personal_pencils()}
+
+    @app.post("/api/world/apartment/surface")
+    def arrange_surface(payload: dict):
+        world = store()
+        try:
+            result = world.perform_home_action(payload.get("token"), user_surface=True)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        session._notify_world({"snapshot": world.snapshot()})
+        return result
 
     @app.post("/api/world/apartment/loans")
     def drawing_loan(payload: dict):

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../../api";
 import type { WorldSnapshot } from "../../../types";
+import { KitchenPanel } from "./KitchenPanel";
 
 type View = Awaited<ReturnType<typeof api.apartment>>;
 const field = "rounded border border-white/15 bg-ink-950 px-2 py-1 text-ink-100";
@@ -55,7 +56,7 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
       }
     }).catch(error => { if (active) setMessage(String(error)); });
     return () => { active = false; };
-  }, [world.items]);
+  }, [world.items, world.state.scene_id]);
 
   async function save(task: () => Promise<unknown>, feedback: string) {
     setBusy(true);
@@ -79,6 +80,8 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
     setItems(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
   }
   return <section className="space-y-5 text-xs text-ink-100/80" aria-label="Apartment">
+    <KitchenPanel world={world} choices={view?.surface_choices ?? []} busy={busy}
+      onPlace={token => void save(() => api.arrangeSurface(token), "Kitchen updated.")} />
     {view && <DrawingLoans loans={view.loans ?? []} busy={busy} canOffer={view.can_offer_personal_set}
       onAction={(action, id, version) =>
         void save(() => api.changeDrawingLoan(action, id, version), "Loan updated.")} />}
@@ -152,7 +155,8 @@ export function ApartmentPanel({ world }: { world: WorldSnapshot }) {
           onChange={e => setSeason({ ...season, [key]: e.target.value })} /></label>)}
       <button className={button} disabled={busy || !view}>Save season</button>
     </form>
-    {world.items.filter(i => i.state.kit_piece || i.state.display).map(i => {
+    {world.items.filter(i => i.state.kit_piece || (i.state.display &&
+      !(i.state.display as { surface?: string }).surface)).map(i => {
       const display = i.state.display as { relation: string; anchor_id: number } | undefined;
       const anchor = display && world.items.find(a => a.id === display.anchor_id);
       return <p key={i.id}>{i.name} · {anchor && display ? `${display.relation} ${anchor.name}` :

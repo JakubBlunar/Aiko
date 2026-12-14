@@ -91,3 +91,10 @@ def offerings(items, local, room):
                         "moves": [{"item_id": item["id"], "from": source, "to": source}],
                     },
                 )
+
+
+def user_move(action):
+    """The companion can set down an object, never choose Aiko's preferences or take her hand."""
+    return (action.action in {"place_for_now", "clear_surface"}
+            and action.parameters.get("moves", [{}])[0].get("from") is not None
+            and (action.action == "clear_surface" or action.parameters.get("surface")))

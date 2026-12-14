@@ -185,3 +185,39 @@ def test_existing_kitchen_action_discovers_change_once(home):
     home.seed_default(force=True)
     home.reset_home_life()
     assert not options(home, "explore_kitchen")
+
+
+def test_surface_panel_records_user_without_moving_aiko_or_claiming_discovery(home):
+    from types import SimpleNamespace
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.web.rest.apartment_routes import register
+
+    home.ensure_home_kitchen(renovation=True)
+    basil = home.find_item("basil", kinds=("plant",))
+    before = asdict(home.get_state())
+    app = FastAPI()
+    updates = []
+    register(app, SimpleNamespace(world_store=home, _notify_world=updates.append))
+    path = "/api/world/apartment"
+    with TestClient(app) as client:
+        rows = client.get(path).json()["surface_choices"]
+        move = next(r for r in rows if r["item_id"] == basil.id and r["spot"] == "windowsill")
+        assert move["needs_pot"]
+        for verb in ("choose_home", "explore_kitchen", "prepare_drink"):
+            other = options(home, verb)[0]
+            assert client.post(path + "/surface", json=other).status_code == 409
+        result = client.post(path + "/surface", json=move).json()
+        assert result["actor"] == "user"
+        assert client.post(path + "/surface", json=move).json()["already_applied"]
+        assert updates and asdict(home.get_state()) == before
+        with pytest.raises(ValueError):
+            execute(home, move)
+        placed = home.get_item(basil.id)
+        assert placed.state["object_history"][-1]["actor"] == "user"
+        assert "usual_surface" not in placed.state
+        assert options(home, "explore_kitchen")
+        clear = next(r for r in client.get(path).json()["surface_choices"]
+                     if r["item_id"] == basil.id and r["spot"] == "clear")
+        assert client.post(path + "/surface", json=clear).status_code == 200
+        assert "display" not in home.get_item(basil.id).state

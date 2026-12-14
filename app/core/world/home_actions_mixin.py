@@ -8,7 +8,7 @@ from typing import Any
 
 from app.core.infra import timephrase
 from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space
-from app.core.world import home_collections, object_history, kitchen
+from app.core.world import home_collections, object_history, kitchen, furniture_surfaces
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -167,6 +167,16 @@ class HomeActionsMixin(SharedTableMixin):
             ),
         }
 
+    def surface_choices(self):
+        items, locations, room = self._home_rows(self._get_conn())
+        local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
+        return [{"token": row.token, "item_id": row.item_id,
+                 "spot": row.parameters.get("spot", "clear"),
+                 "needs_pot": row.parameters.get("use_pot", False)}
+                for row in furniture_surfaces.offerings(
+                    [item for item in items if active_item(item)], local, room)
+                if furniture_surfaces.user_move(row)]
+
     def perform_home_action(
         self, token: str, *, now: datetime | None = None,
         autonomous: bool = False, admit: Callable[[], bool] | None = None,
@@ -174,7 +184,10 @@ class HomeActionsMixin(SharedTableMixin):
         placement_options: tuple[int, ...] = (),
         collection_name: str | None = None,
         for_user: bool = False, from_chat_tool: bool = False, sip_source: str = "",
+        user_surface: bool = False,
     ) -> dict[str, Any]:
+        if user_surface and (autonomous or relocate or from_chat_tool or for_user):
+            raise ValueError("A manual placement cannot act as Aiko")
         if not isinstance(token, str) or len(token) != 64:
             raise ValueError("Choose an exact token from available_home_actions")
         at = now or timephrase.utcnow()
@@ -194,7 +207,9 @@ class HomeActionsMixin(SharedTableMixin):
                         field = "hung_by" if prior["action"] == "hang_print" else "signed_by"
                         if prior.get("print", {}).get(field) != "aiko":
                             raise ValueError("That action was already taken without your receipt")
-                    if prior.get("actor") == "user" or bool(prior.get("for_user")) != for_user:
+                    if (user_surface != (prior.get("via") == "surface_panel")
+                            or (prior.get("actor") == "user" and not user_surface)
+                            or bool(prior.get("for_user")) != for_user):
                         raise ValueError("This token already belongs to a different action")
                     if (parsed_drawing is not None
                             and prior.get("drawing_sha256") != drawing_hash(parsed_drawing)):
@@ -212,13 +227,16 @@ class HomeActionsMixin(SharedTableMixin):
                 ) if candidate.token == token), None)
                 if action is None:
                     raise ValueError("Home action is stale or unavailable; inspect actions again")
+                if user_surface and not furniture_surfaces.user_move(action):
+                    raise ValueError("Choose a temporary placement on the surface panel")
                 if (action.action == "name_collection") != (collection_name is not None):
                     raise ValueError("Supply collection_name only when naming a collection")
                 if autonomous and action.parameters.get("together"):
                     raise ValueError("This parcel is set aside to open together")
                 if admit is not None and not admit():
                     raise ValueError("Autonomous home action is blocked by the current situation")
-                if not (autonomous or relocate) and room.get("location_id") != action.location_id:
+                if (not (autonomous or relocate or user_surface)
+                        and room.get("location_id") != action.location_id):
                     raise ValueError("Move to the action's location first")
                 target = next(item for item in items if item["id"] == action.item_id)
                 if for_user and (action.action != "prepare_drink" or target["location_id"] is None):
@@ -323,7 +341,9 @@ class HomeActionsMixin(SharedTableMixin):
                 activity = {"read_passage": "reading", "stretch_on_mat": "stretching"}.get(
                     action.action, action.action,
                 )
-                if autonomous or relocate or end_location != action.location_id:
+                if not user_surface and (
+                    autonomous or relocate or end_location != action.location_id
+                ):
                     posture = "sitting" if action.action in SEATED_ACTIONS else "standing"
                     conn.execute(
                         "UPDATE world_state SET location_id=?,posture=?,activity=?,"
@@ -332,7 +352,7 @@ class HomeActionsMixin(SharedTableMixin):
                          "lying" if action.action == "start_bath" else posture,
                          activity, at.isoformat()),
                     )
-                if not autonomous:
+                if not autonomous and not user_surface:
                     posture = room.get("posture", "standing")
                     if action.action in SEATED_ACTIONS:
                         posture = "sitting"
@@ -354,7 +374,8 @@ class HomeActionsMixin(SharedTableMixin):
                         details["discovery"] = discovery
                 object_history.record(
                     action, changes, locations, at,
-                    actor="aiko" if autonomous or from_chat_tool else "unknown",
+                    actor=("user" if user_surface else
+                           "aiko" if autonomous or from_chat_tool else "unknown"),
                 )
                 depleted = set()
                 for item in changes:
@@ -403,7 +424,9 @@ class HomeActionsMixin(SharedTableMixin):
                 }
                 if collection_name:
                     receipt["summary"] += f' "{collection_name}"'
-                if from_chat_tool and not autonomous:
+                if user_surface:
+                    receipt.update(actor="user", via="surface_panel")
+                elif from_chat_tool and not autonomous:
                     receipt.update(actor="aiko", via="chat")
                 save_receipts(conn, RECEIPTS_KEY, receipts + [receipt], at)
                 trace_store = getattr(self, "idle_life_store", None)
@@ -426,7 +449,8 @@ class HomeActionsMixin(SharedTableMixin):
                             or "unknown"),
                     }, conn=conn, event_key="home:" + token,
                         run_id=run.run_id if run else "",
-                        actor=run.actor if run else "autonomous" if autonomous else "conversation")
+                        actor=("user" if user_surface else run.actor if run else
+                               "autonomous" if autonomous else "conversation"))
                 conn.commit()
             except BaseException:
                 conn.rollback()

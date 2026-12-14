@@ -73,6 +73,43 @@ delivery spot if the tree is unavailable. At the end of the season the room
 retires the kit, keeps personal objects at their surfaces and saves the layout
 for the next season. Startup and household maintenance reconcile the calendar.
 
+## Kitchen and windowsill
+
+The built-in kitchen keeps the original `kitchenette` ID and slug so
+existing locations, drink supplies, harvests and room links survive.
+Startup adds a sink and fitted cupboard in place. Custom room labels,
+objects and plant positions are preserved. Fresh homes and resets start
+with the finished kitchen. An existing apartment gets one opportunity
+to discover the renovation. Aiko can explore it, deliberately walk in,
+or notice it while doing a household action there. The first visit is
+recorded on the sink. Idle discoveries enter the ordinary activity
+journal and chat discoveries travel with the tool result. Neither
+reading the layout nor moving something in Settings counts as her visit.
+
+In **Settings → World → Apartment**, select an eligible item to put
+it on the windowsill above the sink (three places), counter (three) or
+table (two). Taking it off leaves it in the kitchen. The panel records
+your action without moving Aiko or changing an object's usual home.
+Aiko can independently use `place_for_now`, `choose_home` and
+`clear_surface`. Current and usual surfaces each reference a fixture
+and a named spot. Capacity is rechecked when the action runs. Closed
+cupboard contents use the same visibility rules as other boxes.
+
+The first move of an eligible unpotted herb uses one of two empty pots.
+A potted plant can go back to the garden or to the window seat. Its ID,
+growth stage and care history travel with it. When plants share a name,
+use the exact `#id` from inspection for watering or harvest. The normal
+watering and growth loop remains available. Aiko can also fill the can
+at the sink and use it on a kitchen plant after twelve hours without
+water. Washing empty cups uses the existing drink station. Rinsing
+harvested food or preparing a drink leaves the counter used until wiped.
+
+Looking out the window and sitting at the table are optional quiet
+activities. Neither creates weather, scenery or feelings. The planner
+can offer one kitchen break and one care task alongside other choices,
+plus exploration until she notices the change. The existing worker
+handles these choices without a new timer or model call.
+
 ## Household drinks and shared actions
 
 Open **On the table** in chat to take an available cup, open its lid, sip
@@ -101,7 +138,7 @@ small simulated step, rather than a real-time brewing process. A posture change
 alone does not make or consume anything.
 
 On the next application start, an additive migration supplies a household drink
-station, ceramic mug, and drinking glass in the apartment's kitchenette. These
+station, ceramic mug, and drinking glass in the apartment's kitchen. These
 are household provisions, not gifts attributed to the user. Existing belongings
 are retained. The migration runs once; deleting a provision does not cause it
 to respawn on every restart. An explicit World reset restores the kit too.
@@ -125,7 +162,7 @@ Supported actions:
 
 `vessel` is a portable item kind, subject to the existing two-item carry limit.
 Use `take_item`/`put_item` to bring a mug to the window or return it to the
-kitchenette. Preparation, washing, emptying, and reheating require both the
+kitchen. Preparation, washing, emptying, and reheating require both the
 vessel and Aiko at the station. Sipping uses the vessel's current spot, or her
 current spot when carried. Other scenes cannot supply missing equipment.
 
@@ -1069,7 +1106,7 @@ See [H5 in `shipped/immersion.md`](../backlog/personality/shipped/immersion.md#h
 
 ---
 
-## Garden (living plants outside the apartment)
+## Garden and potted plants
 
 Aiko has a small outdoor garden plot — a sibling location to the
 apartment's seven indoor spots, with `slug="garden"`. Plants grow over
