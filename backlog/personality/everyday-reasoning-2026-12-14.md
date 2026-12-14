@@ -316,3 +316,14 @@ comparison. Saturday needed Sol's confirmation until it arrived. A Friday
 confirmation was insufficient for Bea. A withdrawal and a later
 reconfirmation changed the result in the order reported. No change to
 participant tracking was needed for these explicit accounts.
+
+
+## L59 · Distinguish sending a changed plan from receiving it
+
+The baseline asked which item was meant even with the event and person
+named. In `social_evidence_cases L59`, a promise or sent message now
+leaves Wednesday as Uma's last known instruction. Her receipt supports
+Saturday and Cal's receipt alone doesn't. Correcting whom the speaker
+told preserved Uma's independent confirmation. These five and three
+`cognition_checkpoint_cases L59` controls used checked replies.
+Expectations remain qualified.

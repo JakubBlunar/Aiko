@@ -94,3 +94,16 @@ def test_unmatched_relay_is_not_used_for_another_day_event_or_recipient(report):
     ask = "Which day would Nia expect the workshop?"
     assert not check_recipients(ask, [report, CHANGE]).reply
     assert not check_recipients(ask.replace("workshop", "concert"), [CHANGE]).reply
+
+
+def test_sending_a_named_update_does_not_establish_receipt():
+    from scripts.social_evidence_cases import L59, MOVING
+
+    for _, rows, ask, target in L59:
+        result = check_recipients(ask, [message for _, _, message in reversed(rows)])
+        assert target.split()[0] in result.reply
+    for report in ("Cal sent Uma a message about Sunday.", "Cal sent Lou a text about Saturday.",
+                   "Uma received an invitation.",
+                   "Uma might have received the text about Saturday.",
+                   "Cal received the message about Friday."):
+        assert not check_recipients(ask, [report, MOVING]).reply

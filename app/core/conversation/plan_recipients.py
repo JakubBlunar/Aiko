@@ -18,8 +18,11 @@ _REPLACE = re.compile(
 )
 _INTENT = re.compile(
     rf"({_NAME}) (?:promised|was going|planned|offered) to tell ({_NAME})\.")
+_SENT = re.compile(
+    rf"({_NAME}) sent ({_NAME}) (?:a|the) (?:message|text|email) about ({_VALUE})\.")
 _ACK = re.compile(
     rf"(?P<who>{_NAME}) (?:confirmed(?: (?:she|he|they) received the update to)?|"
+    rf"received (?:a|the) (?:message|text|email) about|"
     rf"acknowledged|thanked (?P<sender>{_NAME}) for the update to|"
     rf"texted (?P<contact>{_NAME}) back confirming) (?P<value>{_VALUE})\.")
 _ASK = re.compile(
@@ -64,6 +67,11 @@ def check_recipients(text, recent):
         if intent := _INTENT.fullmatch(update):
             # A promised relay changes neither person's last known information.
             if set(intent.groups()) != people:
+                return empty
+            continue
+        if sent := _SENT.fullmatch(update):
+            # Sending alone gives no receipt. A prior acknowledgement still counts.
+            if {sent[1], sent[2]} != people or sent[3] != new:
                 return empty
             continue
         replacement = _REPLACE.fullmatch(update)
