@@ -361,6 +361,7 @@ def test_whole_range_decides_without_requesting_an_exact_count(case, pick):
     prior, choice, _ = COUNTS[case]
     decision = check_count_choice(choice, prior)
     assert f"selects '{pick}'" in decision.guidance
+    assert "one short sentence" in decision.guidance
     assert not decision.reply  # Aiko still words the recommendation.
 
 

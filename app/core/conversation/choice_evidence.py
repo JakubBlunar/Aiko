@@ -107,7 +107,8 @@ def check_count_choice(choice, previous, prior_assistant=""):
     pick = rule["yes"] if meets else rule["no"]
     return PracticalAnswer(
         f"For the entire reported count ({source}), their rule '{rule['cutoff']}' "
-        f"selects '{pick}'. Recommend that option in one sentence. No question.")
+        f"selects '{pick}'. Answer in one short sentence with the number range and "
+        "your recommendation. Nothing about the options beyond the rule.")
 
 
 _READING = re.compile(r"(?<![\w:])(?:[01]?\d|2[0-3]):[0-5]\d(?![\w:])")
