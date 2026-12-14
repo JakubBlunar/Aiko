@@ -19,7 +19,7 @@ _CLOCK = re.compile(
     r"(?<=at )(\d{1,2})\b(?![.:]\d|\s*(?:minutes?|hours?|cm|mm)\b))", re.I,
 )
 _RESOURCE = re.compile(
-    r"(?<![\w.])(\d+(?:\.\d+)?)\s*(mm|cm|metres?|meters?|inch(?:es)?|litres?|liters?|"
+    r"(?<![\w.])(\d+(?:\.\d+)?)\s*(mm|cm|m|metres?|meters?|inch(?:es)?|litres?|liters?|"
     r"sheets?|pages?|slots?|ports?)\b", re.I,
 )
 _FOLLOW_UP = re.compile(
@@ -143,13 +143,13 @@ def _schedule_reply(statements, question):
 
 
 _MM = {"mm": 1, "cm": 10, "inch": Decimal("25.4"), "inches": Decimal("25.4"),
-       "meter": 1000, "meters": 1000, "metre": 1000, "metres": 1000}
+       "m": 1000, "meter": 1000, "meters": 1000, "metre": 1000, "metres": 1000}
 
 
 def _size_reply(statements):
     # One-piece length and maximum intake width are capacities. Joining a
     # second piece or cutting the original would change the requested outcome.
-    amount = r"(\d{1,9}(?:\.\d{1,9})?)\s*(mm|cm|inch(?:es)?|meters?|metres?)"
+    amount = r"(\d{1,9}(?:\.\d{1,9})?)\s*(mm|cm|m|inch(?:es)?|meters?|metres?)"
     material = re.fullmatch(
         rf"I (?:have|can use) {amount} of ([\w -]+)\. I need (?:one|a) (?:unbroken|continuous) "
         rf"(?:length|piece|strip) of {amount}"

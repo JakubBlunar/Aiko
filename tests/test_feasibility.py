@@ -74,3 +74,12 @@ def test_allowance_scope(extra, verdict):
     reply = check_feasibility("I have 1 metre of cloth. I need one continuous length of 99 cm. "
                               + extra + " Will it fit?").reply
     assert verdict in reply if verdict else not reply
+
+
+def test_metric_symbol_preserves_allowance_and_stock_identity():
+    from scripts.cognition_checkpoint_cases import L58
+
+    for (_, _, text, _), expected in zip(
+            L58, ("10 mm short", "covers the required 95 cm", "how much of that"), strict=True):
+        assert expected in check_feasibility(text).reply
+    assert not check_feasibility(L58[0][2].replace("1 m ", "1 min ")).reply
