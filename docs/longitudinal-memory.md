@@ -252,7 +252,9 @@ wording, missing retrieval candidates and unavailable sources can limit recall.
 A question about what mattered or stood out across a week or month can draw on
 dated user messages across that owner's remembered conversations. The lookup
 counts separate chat dates mentioning a word and includes excerpts about shared
-activities and personal significance. These counts describe conversations.
+activities and personal significance. Repeated framing such as "I spent the
+evening" carries little information. The cited activity word must occur as
+a complete word in the excerpt. Counts describe conversations.
 Only the speaker can establish how much an experience meant to them. The scan
 uses up to 1,500 recent messages in the requested window, or the last 30 days
 for an unspecified recent period. The answer is assembled on request.
@@ -450,9 +452,11 @@ For a short account of doing something without assistance, notes or a
 pause, the existing reply reader can choose between the action and its
 qualifying detail. Aiko can mention a matching personal goal or leave it
 implicit. The report supplies the facts and who acted. Another person's
-action stays with them and a partial performance keeps its limit. A
-separate opening or closing time can stand on its own. More complex
-updates keep the ordinary conversation path.
+action stays with them and a partial performance keeps its limit. An
+opening or movement can be a goal of its own. Performing just that portion
+or using notes leaves a goal of performing the whole piece from memory
+open for a later report. A separate opening or closing time can stand
+on its own. More complex updates keep the ordinary conversation path.
 
 ## Choosing a visual detail
 

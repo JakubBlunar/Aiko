@@ -114,7 +114,11 @@ poem or scene with a length constraint. A requested ending or explanation
 takes priority. The exercise is optional and only comes from verified work.
 
 The draft comparison for curiosity ignores whitespace changes when
-finding a changed passage. Its citations keep the original saved wording.
+finding a changed passage. The worker can cite a distinctive excerpt of the
+new wording and recover the earlier passage from the verified pair. A
+balanced pair of quotation marks around an exact excerpt or a lowercase
+initial at the start of the passage can be resolved to the saved words.
+Both citations retain the revision references and original spelling.
 
 For a named writing, an explicit first or last sentence request compares
 that sentence across saved revisions, even within a longer paragraph.

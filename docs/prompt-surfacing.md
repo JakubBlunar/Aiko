@@ -267,7 +267,9 @@ can recover one dated wish from each writer. An explicit project name
 can anchor a direct creative reply in that exchange. Another title, a
 separate session or an intervening message cannot supply that link.
 When a contribution is missing Aiko can ask for it. For two lines the
-opinion reader invites two original images and checks the line structure.
+opinion reader places the two dated wishes beside the request in its private
+read. It keeps the rest of the system context separate, asks for physical
+evidence of an action or approaching event and checks for two distinct lines.
 The story details and their fit to the brief are still model decisions.
 
 For an indoor meeting in a closed setting, a separately stated route in
@@ -442,6 +444,10 @@ A request to locate something later calls for a lasting reference, while
 exact reproduction calls for checking what an approximation loses. If
 the reading cannot cite a source for an explicit refusal or ban, Aiko can
 decline to suggest a workaround without another model call.
+
+When a count range falls entirely on one side of the speaker's decision
+rule, Aiko can recommend that choice in her own words using just the
+figures supplied. A range crossing the boundary can justify one question.
 
 For a comparison of two groups, Aiko can use the counts in the user's report
 or a directly related follow-up. She compares total output, output per
@@ -729,8 +735,8 @@ turn back to a practical question gets its own reading so the joke can end.
 If the speaker explicitly ends the joke and supplies both a real-world fact
 and a question about it, the reader can answer from that turn alone.
 
-After an invented rule about a single subject, an explicit switch back to
-reality can still refer to that subject by pronoun. For a short question
+After a playful rule or a single subject speaking in a joke, an explicit
+switch back to reality can still refer to that subject by pronoun. For a short question
 such as "Jokes aside, can it really ...?" the reader carries the subject
 from the preceding user message into the question and leaves the fictional
 rule and Aiko's banter out of the model input. The same read distinguishes
@@ -755,8 +761,9 @@ When the person makes a case and asks which alternative Aiko would pick, the
 opinion reader asks her to choose for that occasion, using her earlier reason
 and whatever new reason the person offered. A reply such as “I'd vote because
 everyone gets a say” can establish her position when voting was one of the
-named options. An invitation to combine methods
-still leaves room for a compromise.
+named options. An invitation to combine methods still leaves room for a
+compromise. If Aiko expressed a concern about an idea, a short "what if"
+about the same subject can revisit whether a change addresses that concern.
 
 For a follow-up asking her to choose again, a brief demand to agree on
 an established alternative is left out of both the private comparison and
@@ -765,15 +772,19 @@ When the person offers a reason, the reader checks the earlier basis against
 Aiko's last reply and the new point against the words before the question.
 The two reasons can favor the same option. Aiko decides which matters more.
 
-For a possible benefit, the comparison asks what each option would
-allow and keeps it attached to that option. A short "come on, just pick"
-demand can be set aside while a reason or qualification stays in view.
+For a possible benefit, the comparison asks her to imagine the other
+option unavailable and keep only the benefit her choice could provide.
+A short "come on, just pick" demand can be set aside while a reason or
+qualification stays in view.
 
 An uneven comparison can weaken an explanation while leaving a separate
 personal reason intact. If asked about both, Aiko can retain her own
 previously stated reason. A direct update about one or both options can
 prompt reconsideration. Offering samples for both establishes that both
 offers existed. Sales alone leave people's reasons and broader tastes open.
+When a shared condition is followed by a question about overall preference,
+the reader can quote the speaker's short comparison intact to keep the
+observed result with the correct option.
 One person's preference cannot speak for the group. When Aiko keeps a
 choice under pressure, her own reason can carry the reply without attributing
 feelings to the other participants.
@@ -965,8 +976,11 @@ must come from her own selected remark. See the
 [opinion reader](../app/core/conversation/opinion_read.py).
 
 When Aiko has just described a mental image and guessed its cause, a matching
-update can invite her to reconsider the guess. She decides whether she still
-likes the image. An explicit question later can retrieve up to 1,200 characters
+update can invite her to reconsider the guess. A direct question about
+whether the image still fits can follow that report. The update itself
+must establish the subject, and uncertainty can survive the question.
+She decides whether she still likes the image. An explicit question
+later can retrieve up to 1,200 characters
 of dated remarks from the speaker's permitted history. The reader distinguishes
 Aiko's association, the reported cause, and each person's latest stated reaction.
 For a multipart question it can quote a short factual statement directly and

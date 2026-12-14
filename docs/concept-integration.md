@@ -356,11 +356,14 @@ on one occasion from a request initiated by the speaker. Recognized bare
 responses alone cannot establish a personal preference. Direct reported
 preferences keep their existing source checks. For a small first-time
 batch of notes about one activity, the model can select a literal format.
-The worker checks it against both the notes and the speaker's words. It
-needs a stated preference or at least two requests with preceding context
-that did not already offer the same wording. A repeated request is stored
-as request history. The narrow path can abstain on paraphrases, missing
-context and qualifications. Other batches retain the normal proposer.
+The worker checks it against both the notes and the speaker's words.
+If the selection omits a leading article, the worker can recover it from
+the request and check the full phrase against the note. Other missing
+modifiers still prevent a match. It needs a stated preference or at least
+two requests where the preceding turn did not already offer the same
+wording. A repeated request is stored as request history. The narrow
+path can abstain on paraphrases, missing context and qualifications.
+Other batches retain the normal proposer.
 
 For these new scoped guides the ledger also holds hashes of cited
 exchanges. The scope check revalidates the linked messages, including

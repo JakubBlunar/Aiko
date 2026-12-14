@@ -103,8 +103,12 @@ concrete implication, rather than a generic similarity.
 
 For new conversation-inspired seeds the worker copies a short phrase from the
 supplied rolling summary into the existing connection field. Admission checks
-the phrase against that summary. The worker can use a difference across
-examples or a choice whose basis is still open. The phrase identifies the
+the phrase against that summary. A short report of a find can also rule
+out a question that assigns authorship or ownership to the observer.
+If the cited passage only names Aiko as the one considering a plan, a
+direct follow-up treating it as the other person's task can be dropped.
+The worker can use a difference across examples or a choice whose basis
+is still open. The phrase identifies the
 source detail. The proposed explanation remains a guess. The chat handling
 asks Aiko to leave the question unspoken when the user answers it or moves on.
 The stance gate also recognizes explicit answer-format requests after a

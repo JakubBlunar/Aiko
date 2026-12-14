@@ -12,6 +12,8 @@ complete reasoning coverage.
 
 The [14 December replay review](everyday-reasoning-2026-12-14.md) covers
 20 items from L58 through L97, including the eight with follow-up changes.
+A [second review of 25 items](independent-reasoning-2026-12-14.md) follows
+Aiko's reasoning across fresh conversations, worker decisions and later recall.
 The ordinary-use checks remain open.
 
 ## L4. Cluster co-activation signal
