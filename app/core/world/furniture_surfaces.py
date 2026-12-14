@@ -24,6 +24,10 @@ def on_surface(state):
     return None
 
 
+def potted(item):
+    return item["state"].get("potted") or item["slug"] == "lavender_pot"
+
+
 def offerings(items, local, room):
     fixtures = [row for row in items if row["location_id"] in local and surfaces(row["state"])]
     if not fixtures:
@@ -36,18 +40,27 @@ def offerings(items, local, room):
         start = source or room.get("location_id")
         if (start not in local or reserved(item) or item["quantity"] <= 0
                 or state.get("home_essential") or state.get("gallery")
-                or surfaces(state) or (state.get("home_vessel") or {}).get("drink")
+                or surfaces(state)
                 or state.get("kit_piece") or state.get("gift_wrapping")
                 or state.get("soft_furnishing") or state.get("creation_schema")
                 or state.get("display") and not on_surface(state)):
             continue
-        if item["kind"] not in {"toy", "book", "keepsake", "decor", "vessel"}:
+        plant = item["kind"] == "plant"
+        if plant and not potted(item) and state.get("species") not in {
+                "basil", "mint", "rosemary", "lavender", "spring_onion"}:
+            continue
+        if not plant and item["kind"] not in {"toy", "book", "keepsake", "decor", "vessel"}:
             continue
         current = on_surface(state)
         usual = state.get("usual_surface")
         for fixture in fixtures:
             dest = fixture["location_id"]
+            pot = plant and not potted(item)
+            if pot and not (fixture["state"].get("home_kitchen") or {}).get("pots"):
+                continue
             for key, spec in surfaces(fixture["state"]).items():
+                if (state.get("home_vessel") or {}).get("drink"):
+                    continue
                 pair = fixture["id"], key
                 if current != pair and used[pair] >= spec["capacity"]:
                     continue
@@ -58,10 +71,13 @@ def offerings(items, local, room):
                     label = spec["name"]
                     summary = (f"chose the {label} as the usual place for {item['name']}"
                                if permanent else f"put {item['name']} on the {label} for a while")
+                    if pot:
+                        summary = "potted and " + summary
                     yield HomeAction(
                         "choose_home" if permanent else "place_for_now", item["id"], start,
                         summary, (_version(item), _version(fixture)), parameters={
                             "destination": label, "spot": key, "surface": display,
+                            "use_pot": bool(pot),
                             "moves": [{"item_id": item["id"], "from": source, "to": dest,
                                        "home_before": home,
                                        "home_after": dest if permanent else home}],

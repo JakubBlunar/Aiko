@@ -77,3 +77,32 @@ def test_separate_capacity_and_surface_history(home):
     execute(home, options(home, "clear_surface", obj)[0])
     assert not describe_display(home.get_item(obj.id), home.get_item)
     assert options(home, "place_for_now", obj, "desk")
+
+
+def test_pot_exact_plant_with_preserved_care_and_finite_supply(home):
+    from app.llm.tools.world import ToolError, _plant
+
+    home.ensure_home_kitchen()
+    basil = home.find_item("basil", kinds=("plant",))
+    twin, _ = home.add_item(name=basil.name, kind="plant", location_id=basil.location_id,
+                            given_by="Mira", state={**basil.state, "days_dry": 2})
+    extra, _ = home.add_item(name="rosemary", kind="plant", location_id=basil.location_id,
+                             state={"species": "rosemary"})
+    with pytest.raises(ToolError, match="Several"):
+        _plant(home, basil.name)
+    assert _plant(home, f"#{twin.id}").id == twin.id
+    row = options(home, "place_for_now", twin, "windowsill")[0]
+    execute(home, row)
+    assert execute(home, row)["already_applied"]
+    placed = home.get_item(twin.id)
+    assert placed.state["potted"] and placed.home_location_id == twin.location_id
+    assert placed.state["days_dry"] == 2
+    assert home.get_item(basil.id) == basil
+    assert home.find_item("kitchen sink").state["home_kitchen"]["pots"] == 1
+    execute(home, options(home, "choose_home", twin, "windowsill")[0])
+    execute(home, options(home, "place_for_now", twin, "garden")[0])
+    assert home.get_item(twin.id).location_id == basil.location_id
+    execute(home, options(home, "place_for_now", basil, "counter")[0])
+    assert not options(home, "place_for_now", extra)
+    assert options(home, "place_for_now", twin, "windowsill")
+    assert not options(home, "place_for_now", home.find_item("tomato", kinds=("plant",)))

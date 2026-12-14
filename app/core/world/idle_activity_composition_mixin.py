@@ -233,7 +233,10 @@ class ActivityCompositionMixin:
                 verb = "making_tea"
             else:
                 verb = "watering_plants"
-            supported_items.setdefault(verb, []).append(item.name)
+            label = item.name
+            if verb == "watering_plants" and sum(i.name == label for i in items) > 1:
+                label += f" #{item.id}"
+            supported_items.setdefault(verb, []).append(label)
         paused = self._paused_book(items, _utcnow())
         if paused is not None:
             item_names += f"\nYou recently set {paused.name} aside mid-read. Returning is optional."
@@ -815,16 +818,12 @@ class ActivityCompositionMixin:
         name = str(raw_name or "").strip().lower()
         if not name:
             return None
-        match = next(
-            (
-                i
-                for i in items
-                if (getattr(i, "name", "") or "").strip().lower() == name
-            ),
-            None,
-        )
-        if match is None:
+        matches = [i for i in items
+                   if (getattr(i, "name", "") or "").strip().lower() == name
+                   or (i.kind == "plant" and f"{i.name} #{i.id}".lower() == name)]
+        if len(matches) != 1:
             return None
+        match = matches[0]
         return self._effect_for_item(match)
 
     @staticmethod

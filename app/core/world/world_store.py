@@ -1280,6 +1280,8 @@ class WorldStore(
         if kinds:
             wanted = {k.strip().lower() for k in kinds}
             items = [i for i in items if i.kind in wanted]
+        if re.fullmatch(r"#[0-9]{1,18}", raw):
+            return [i for i in items if i.id == int(raw[1:])]
         try:
             here = self.get_state().location_id
         except Exception:
@@ -2237,7 +2239,9 @@ class WorldStore(
                 return False
         # If the garden already contains a plant, treat the seed as done.
         garden_items = self.list_items(location_id=loc.id)
-        if any(i.kind == "plant" for i in garden_items):
+        if any(i.kind == "plant" for i in garden_items) or any(
+            i.kind == "plant" and i.state.get("potted") for i in self.list_items()
+        ):
             return False
         now = _now_iso()
         for seed in _GARDEN_SEED_ITEMS:

@@ -45,13 +45,17 @@ def placements(items, local, room, free):
         source = item["location_id"]
         spot = source or room.get("location_id")
         home = item["home_location_id"]
-        if (spot not in local or home not in local or not movable(item)
+        plant = item["kind"] == "plant" and furniture_surfaces.potted(item)
+        if plant and (reserved(item) or not active_item(item) or spot not in local):
+            continue
+        if not plant and (spot not in local or home not in local or not movable(item)
                 or item["kind"] not in {"toy", "book", "keepsake", "container"}
                 or item["state"].get("creation_schema")):
             continue
         version = target(item)
         for dest, loc in local.items():
-            if loc["slug"] not in SURFACES or (dest != source and free[dest] <= 0):
+            allowed = {"garden", "window_seat"} if plant else SURFACES
+            if loc["slug"] not in allowed or (dest != source and free[dest] <= 0):
                 continue
             for permanent in (False, True):
                 if (permanent and dest == home) or (not permanent and dest == source):
@@ -225,4 +229,9 @@ def apply_arrangement(action, items):
                 item["state"].pop("usual_surface", None)
             item["home_location_id"] = move["to"]
         changes.append(item)
+    if action.parameters.get("use_pot"):
+        changes[0]["state"]["potted"] = True
+        fixture = deepcopy(items[action.parameters["surface"]["anchor_id"]])
+        fixture["state"]["home_kitchen"]["pots"] -= 1
+        changes.append(fixture)
     return changes, {"moves": action.parameters["moves"]}

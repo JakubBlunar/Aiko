@@ -86,9 +86,13 @@ class AvailableHomeActionsTool:
             if not isinstance(query, str):
                 raise ToolError("item must be a visible item name")
             item = store.find_item(query)
+            ids = {item.id} if item else set()
+            plants = store.rank_items(query, kinds=("plant",))
+            if plants:
+                ids.update(i.id for i in plants if i.name == plants[0].name)
             menu["actions"] = [
                 row for row in menu["actions"] if item and (
-                    row["item_id"] == item.id
+                    row["item_id"] in ids
                     or row.get("parameters", {}).get("other_id") == item.id
                     or row.get("parameters", {}).get("material_id") == item.id)
             ]

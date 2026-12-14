@@ -66,6 +66,8 @@ def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
         "kind": item.kind,
         "description": item.description,
     }
+    if item.kind == "plant":
+        payload["plant_ref"] = f"#{item.id}"
     from app.core.world.home_atmosphere import setting
 
     if current := setting(item.slug, item.state or {}):
@@ -771,6 +773,24 @@ def _within_reach(store: "WorldStore", item: "Item") -> bool | None:
     return here == item.location_id if here is not None else None
 
 
+def _plant(store, target):
+    try:
+        matches = store.rank_items(target, kinds=("plant",))
+    except RuntimeError as exc:
+        raise ToolError("Could not verify your location. No plant changed.") from exc
+    match = matches[0] if matches else None
+    if match is not None and not target.startswith("#"):
+        same = [i for i in matches if i.name.casefold() == match.name.casefold()]
+        if len(same) > 1:
+            refs = []
+            for item in same:
+                loc = store.get_location_by_id(item.location_id)
+                refs.append(f"#{item.id} at {loc.name if loc else 'unknown'}")
+            raise ToolError("Several plants match. Use an exact plant reference: "
+                            + ", ".join(refs))
+    return match
+
+
 def _watering_call(loc: "Location", item: "Item") -> dict[str, Any]:
     return {"name": "water_plant", "arguments": {"plant": item.slug, "walk_to": loc.slug}}
 
@@ -817,7 +837,7 @@ class WaterPlantTool:
         target = (arguments.get("plant") or "").strip()
         if not target:
             raise ToolError("water_plant: 'plant' is required")
-        item = store.find_item(target, kinds=("plant",))
+        item = _plant(store, target)
         if item is None:
             raise _not_found(
                 "water_plant", target, store, noun="plant", kinds=("plant",)
@@ -867,7 +887,7 @@ class WaterPlantTool:
             checkpoint(store, item, target, "arrived", arrived=arrived)
         try:
             if moved_to is not None:
-                current = store.find_item(item.slug, kinds=("plant",))
+                current = store.get_item(item.id)
                 if (current is None or current.id != item.id or current.location_id != loc.id
                         or not _within_reach(store, current)):
                     relocated = (current is not None and current.id == item.id
@@ -1061,7 +1081,7 @@ class HarvestPlantTool:
         target = (arguments.get("plant") or "").strip()
         if not target:
             raise ToolError("harvest_plant: 'plant' is required")
-        item = store.find_item(target, kinds=("plant",))
+        item = _plant(store, target)
         if item is None:
             raise _not_found(
                 "harvest_plant", target, store, noun="plant", kinds=("plant",)

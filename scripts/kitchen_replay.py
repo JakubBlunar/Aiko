@@ -26,6 +26,16 @@ def trial(root, client, args, embeddings):
                        and r["parameters"]["spot"] == spot)
             print(home.perform_home_action(row["token"], relocate=True)["summary"])
         assert home.get_item(pebble.id).state["usual_surface"]["surface"] == "windowsill"
+        basil = home.find_item("basil", kinds=("plant",))
+        twin, _ = home.add_item(name=basil.name, kind="plant", location_id=basil.location_id,
+                                given_by="Mira", state=dict(basil.state))
+        move = next(r for r in home.available_home_actions(include_placements=True)["actions"]
+                    if r["item_id"] == twin.id and r["action"] == "place_for_now"
+                    and r["parameters"]["spot"] == "windowsill")
+        print(home.perform_home_action(move["token"], relocate=True)["summary"])
+        assert home.get_item(twin.id).state["stage"] == basil.state["stage"]
+        assert home.get_item(basil.id) == basil
+        print("Original undisturbed, twin still", basil.state["stage"])
     finally:
         home.close()
         db._get_conn().close()
