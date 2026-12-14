@@ -491,6 +491,12 @@ of responses covers shared food and getting selected for a programme or
 set list. These can acknowledge two stakes or a released promise. Other
 related endings use current-reply guidance.
 
+A short request for a repeat can be encouraging when it comes from the
+person the storyteller hoped to please. If another person asks, the
+reply can enjoy that request on its own. The check uses a direct hope
+in the same message or preceding user turn. It leaves questions, quoted
+hopes, ambiguous pronouns and requests with reasons to ordinary chat.
+
 A reason expressed as “so I could” or “in order to” can also explain why
 an update matters. When a recent reason and the update share a subject,
 the [story stakes check](../app/core/conversation/story_stakes.py) can

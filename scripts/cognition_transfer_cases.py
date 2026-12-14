@@ -165,3 +165,12 @@ L59 = contrasts("L59") + [
         ("other replied", "Sol confirmed Friday.", "Monday, Nia still open"),
     ]
 ]
+
+
+ENJOY = [(None, "user", "I hoped June would enjoy our short film."),
+         (None, "assistant", "How did it go?")]
+L61 = contrasts("L61") + [
+    (person, ENJOY, person + " asked to see it again!", expected)
+    for person, expected in [("June", "encouraging sign for June"),
+                             ("Rosa", "Rosa asked, June's feelings unknown")]
+]

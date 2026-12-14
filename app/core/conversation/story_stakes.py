@@ -368,14 +368,57 @@ def story_purpose(ending, sources) -> str | None:
     return None
 
 
+_PERSON = r"(?:[Mm]y [\w-]+|[A-Z][a-z]+)"
+_APPROVAL = re.compile(
+    rf"I (?:really )?(?:wanted ({_PERSON}) to|hoped ({_PERSON}) would) "
+    r"(?:enjoy|like|love) (?:my|our|the) [\w -]{1,60}[.!]?")
+_REPEAT = re.compile(
+    rf"({_PERSON}) asked (?:me to (play|sing|read|show|perform|tell) it (again|twice|once more)"
+    r"|for (seconds|(?:another|a second) (?:helping|serving|slice|portion|piece))"
+    r"|to (see|hear|watch|read|try) it again)[.!]*")
+
+
+def _repeat_request(ending, setup):
+    """Only connect a voluntary repeat to the named person's hoped-for reaction."""
+    request = _REPEAT.fullmatch(ending)
+    aim = _APPROVAL.fullmatch(setup)
+    if not request or not aim or re.search(r"\b(?:if|unless|but|instead|and|or)\b", setup):
+        return PracticalAnswer()
+    target = aim[1] or aim[2]
+    if any(w in {"He", "She", "They", "It", "Someone"} for w in (request[1], target)):
+        return PracticalAnswer()
+    person = re.sub(r"^[Mm]y ", "your ", request[1])
+    subject = person[0].upper() + person[1:]
+    if request[4]:
+        reaction = request[4][0].upper() + request[4][1:] + "!"
+    elif request[5]:
+        reaction = f"{subject} asked to {request[5]} it again!"
+    else:
+        reaction = f"{subject} wanted you to {request[2]} it {request[3]}!"
+    if request[1].casefold() == target.casefold():
+        reply = f"{reaction} That's an encouraging sign, given what you were hoping for."
+    elif request[4]:
+        reply = f"{reaction} I love that {person} asked for more."
+    else:
+        reply = f"{reaction} I love that."
+    return PracticalAnswer(STAKE_GUIDANCE, reply)
+
+
 def check_stakes(text, recent_users=()):
-    if not text or "?" in text or not (_OUTCOME.search(text) or _PROGRESS.search(text)):
+    if not text or "?" in text or not (
+            " asked " in text or _OUTCOME.search(text) or _PROGRESS.search(text)):
         return PracticalAnswer()
     if re.search(r"(?:^|[.!]\s+)(?:please|write|tell me|explain|translate|summarize|"
                  r"help|imagine|what if)\b", text, re.I):
         return PracticalAnswer()
     sentences = re.split(r"(?<=[.!])\s+|\n+", text.strip())
     ending = sentences[-1]
+    if " asked " in ending and len(sentences) <= 2:
+        recent_users = tuple(islice(recent_users, 5))
+        setup = sentences[0] if len(sentences) == 2 else next(iter(recent_users), "")
+        response = _repeat_request(ending, setup.strip())
+        if response.guidance:
+            return response
     outcome = _OUTCOME.search(ending)
     if not outcome and not _PROGRESS.search(ending):
         return PracticalAnswer()

@@ -1692,6 +1692,14 @@ hours, the shift labels alone did not establish a rate.
 
 ## L61. Hear why this part of the story mattered
 
+**14 December, repeat requests.** Guidance alone still credited the
+niece for a neighbor's request and sometimes asserted enjoyment.
+In `cognition_transfer_cases L61` twelve checked replies across seeds 83
+and 97 linked the hope only for the matching niece, brother or named
+viewer. Changing the requester left the intended person's reaction
+open. These short responses use bounded wording. Longer stories and
+ordinary conversational variety remain to be evaluated.
+
 **Ordinary-chat pilot.** “I finally tried making Dad's soup myself. I really wanted him to
 like it.” A few turns later comes the payoff. “Dad went back for seconds and
 finished the pot.” Aiko could say, “Sounds like you got your answer about

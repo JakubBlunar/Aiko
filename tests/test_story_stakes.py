@@ -88,3 +88,27 @@ def test_celebration_requires_the_speakers_current_pick_and_a_reported_win():
     assert not check_stakes(result, ['Mika said “' + root + '”']).guidance
     for news in ("The trio won!", "What if the duet won?", "The duet might have won."):
         assert not check_stakes(news, [root]).guidance
+
+
+def test_repeat_connects_only_to_the_hoped_for_person():
+    from scripts.cognition_transfer_cases import L61
+
+    for name, rows, message, _ in L61:
+        setup = rows[0][2]
+        response = check_stakes(message, iter([setup])).reply
+        same = name in {"L61-met", "L61a", "June"}
+        assert response and ("encouraging sign" in response) == same
+        assert response == check_stakes(setup + " " + message).reply
+        if not same:
+            assert not any(word in response for word in ("niece", "brother", "June"))
+
+
+def test_repetition_is_not_always_approval():
+    hope = "I hoped Mina would enjoy my short film."
+    request = "Mina asked to see it again!"
+    assert not check_stakes(request, ["I changed my mind.", hope]).reply
+    assert not check_stakes(request, ['Jo said "' + hope + '"']).reply
+    for message in ("Mina asked for a second opinion.", "Mina asked me to fix it twice.",
+                    "Mina asked to see it again because the screen went dark.",
+                    "She asked to see it again!", "What if Mina asked to see it again?"):
+        assert not check_stakes(message, [hope]).reply
