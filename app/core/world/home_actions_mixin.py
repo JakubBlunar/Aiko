@@ -8,7 +8,7 @@ from typing import Any
 
 from app.core.infra import timephrase
 from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space
-from app.core.world import home_collections, object_history
+from app.core.world import home_collections, object_history, kitchen
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
 )
@@ -55,6 +55,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
                                        f"read a passage of {book['name']}", (version,)))
     return (readings + drink_actions(active, locations, room, at)
             + routine_actions(active, locations, room, at)
+            + list(kitchen.actions(active, local, room, at))
             + [a for a in lifecycle_actions(items, locations, room, at)
                if a.action != "discard_item" or a.item_id not in filled]
             + boxes
@@ -242,6 +243,8 @@ class HomeActionsMixin(SharedTableMixin):
                     state["last_read_at"] = at.isoformat()
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
+                elif action.action in kitchen.CARE:
+                    changes = kitchen.apply(action, {i["id"]: i for i in items}, at)
                 elif action.action in home_crafts.VERBS:
                     changes, additions, details = home_crafts.apply(
                         action, {i["id"]: i for i in items}, at,
@@ -300,7 +303,14 @@ class HomeActionsMixin(SharedTableMixin):
                 if for_user:
                     changes[0]["state"]["home_vessel"]["drink"]["handoff"] = "offered"
                     details["for_user"] = True
+                if action.action in {"prepare_drink", "rinse_harvest"}:
+                    sink = kitchen.sink_in(items, {action.location_id})
+                    if sink:
+                        sink["state"]["home_kitchen"]["counter_used_at"] = at.isoformat()
+                        changes.append(sink)
                 end_location = action.location_id
+                if action.action == "fill_watering_can":
+                    end_location = changes[0]["location_id"]
                 if action.action in room_arrangement.PERSONAL:
                     end_location = changes[0]["location_id"]
                 if action.action == "bring_to_box":

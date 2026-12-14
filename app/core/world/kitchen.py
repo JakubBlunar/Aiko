@@ -1,7 +1,10 @@
 """Add the kitchen in place. The existing location is still the drink and harvest hub."""
+from copy import deepcopy
+from datetime import timedelta
 import json
 
 from app.core.infra import timephrase
+from app.core.world.home_drinks import HomeAction, _version, parse_at
 
 DESCRIPTION = ("A kitchen with a wide windowsill above the sink, a work counter, "
                "a cupboard and a small table with a stool.")
@@ -51,3 +54,69 @@ def install(conn, *, renovation):
             (slug, name, description, kind, spot, spot, json.dumps(state), at, at),
         )
     return True
+
+
+CARE = {"fill_watering_can", "water_pot", "rinse_harvest", "wipe_counter"}
+
+
+def sink_in(items, local):
+    return next((i for i in items if i["location_id"] in local
+                 and i["slug"] == "kitchen_sink" and i["state"].get("home_kitchen")), None)
+
+
+def actions(items, local, room, at):
+    sink = sink_in(items, local)
+    if not sink:
+        return
+    spot = sink["location_id"]
+    state = sink["state"]["home_kitchen"]
+    fixture = _version(sink)
+    if state.get("counter_used_at"):
+        yield HomeAction("wipe_counter", sink["id"], spot,
+                         "wiped down the kitchen counter", (fixture,))
+    for item in items:
+        where = item["location_id"] or room.get("location_id")
+        if where not in local:
+            continue
+        data = item["state"]
+        if (item["kind"] == "food" and data.get("from_plant")
+                and item["location_id"] in (None, spot)
+                and data.get("rinsed_harvest") != data.get("harvested_at")):
+            yield HomeAction("rinse_harvest", item["id"], spot,
+                             f"rinsed {item['name']} at the kitchen sink",
+                             (_version(item), fixture))
+        if item["slug"] != "watering_can" or item["kind"] != "gadget":
+            continue
+        if not data.get("can_full"):
+            yield HomeAction("fill_watering_can", item["id"], where,
+                             "filled the watering can and left it by the kitchen sink",
+                             (_version(item), fixture), parameters={"destination_id": spot})
+        elif where == spot:
+            for plant in items:
+                if plant["location_id"] != spot or plant["kind"] != "plant":
+                    continue
+                last = parse_at(plant["state"].get("last_watered_at"))
+                if last and at - last < timedelta(hours=12):
+                    continue
+                yield HomeAction("water_pot", plant["id"], spot,
+                                 f"watered {plant['name']} with the full can",
+                                 (_version(plant), _version(item), fixture),
+                                 parameters={"can_id": item["id"]})
+
+
+def apply(action, items, at):
+    item = deepcopy(items[action.item_id])
+    data = item["state"]
+    if action.action == "fill_watering_can":
+        item["location_id"] = action.parameters["destination_id"]
+        data["can_full"] = True
+    elif action.action == "water_pot":
+        can = deepcopy(items[action.parameters["can_id"]])
+        can["state"]["can_full"] = False
+        data.update(last_watered_at=at.isoformat(), days_dry=0, last_watered_by="aiko")
+        return [item, can]
+    elif action.action == "wipe_counter":
+        data["home_kitchen"].pop("counter_used_at")
+    elif action.action == "rinse_harvest":
+        data["rinsed_harvest"] = data["harvested_at"]
+    return [item]

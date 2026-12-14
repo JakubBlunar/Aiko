@@ -106,3 +106,36 @@ def test_pot_exact_plant_with_preserved_care_and_finite_supply(home):
     assert not options(home, "place_for_now", extra)
     assert options(home, "place_for_now", twin, "windowsill")
     assert not options(home, "place_for_now", home.find_item("tomato", kinds=("plant",)))
+
+
+def test_sink_counter_can_and_cupboard(home):
+    home.ensure_home_kitchen()
+    spot = home.get_location("kitchenette").id
+    assert not options(home, "wipe_counter")
+    assert not options(home, "water_pot")
+    basil = home.find_item("basil", kinds=("plant",))
+    home.update_item(basil.id, state={**basil.state, "last_watered_at": None})
+    execute(home, options(home, "place_for_now", basil, "windowsill")[0])
+    execute(home, options(home, "fill_watering_can")[0])
+    assert home.get_state().location_id == spot
+    assert not options(home, "fill_watering_can")
+    execute(home, options(home, "water_pot", basil)[0])
+    assert home.get_item(basil.id).state["last_watered_by"] == "aiko"
+    assert not home.find_item("watering can").state["can_full"]
+    execute(home, options(home, "fill_watering_can")[0])
+    assert not options(home, "water_pot")
+    leaves, _ = home.add_item(name="Leaves", kind="food", consumable=True, location_id=spot,
+                              state={"from_plant": "basil", "harvested_at": "batch1"})
+    execute(home, options(home, "rinse_harvest", leaves)[0])
+    assert not options(home, "rinse_harvest", leaves)
+    execute(home, options(home, "wipe_counter")[0])
+    assert not options(home, "wipe_counter")
+    execute(home, options(home, "prepare_drink")[0])
+    assert options(home, "wipe_counter")
+    cupboard = home.find_item("kitchen cupboard")
+    execute(home, options(home, "open_box", cupboard)[0])
+    stone = home.add_item(name="Stone", kind="keepsake", location_id=spot)[0]
+    execute(home, next(row for row in options(home, "put_in_box", cupboard)
+                       if row["parameters"]["child_id"] == stone.id))
+    assert not options(home, "place_for_now", stone)
+    assert options(home, "take_from_box", cupboard)
