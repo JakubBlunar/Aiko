@@ -61,3 +61,39 @@ def test_harvest_stacks_keep_individual_locations(flat):
                       state={"from_plant": "herb"}, location_id=flat.get_location(slug).id)
     flat.consolidate_consumables()
     assert len([i for i in flat.list_items() if i.name == "test herb"]) == 2
+
+
+def choices(flat, verb, item=None, **params):
+    rows = flat.available_home_actions(include_placements=True)["actions"]
+    return [row for row in rows if row["action"] == verb and (not item or row["item_id"] == item.id)
+            and all(row.get("parameters", {}).get(k) == v for k, v in params.items())]
+
+
+def act(flat, verb, item=None, **params):
+    rows = choices(flat, verb, item, **params)
+    assert rows, (verb, item, params)
+    return flat.perform_home_action(rows[0]["token"], relocate=True, from_chat_tool=True)
+
+
+def test_rooms_additive_with_independent_discovery(flat):
+    chair, _ = flat.add_item(name="Floral armchair", kind="furniture", given_by="user",
+                             location_id=flat.get_location("beanbag").id)
+    assert flat.ensure_furnished_home(renovation=True)
+    assert not flat.ensure_furnished_home(renovation=True)
+    assert flat.get_item(chair.id) == chair
+    assert flat.find_item("reading_beanbag")
+    assert len([i for i in flat.list_items() if "armchair" in i.name]) == 1
+    assert choices(flat, "explore_room", area="bed")
+    result = act(flat, "explore_room", area="beanbag")
+    assert "side table" in result["discovery"]
+    assert not choices(flat, "explore_room", area="beanbag")
+    assert choices(flat, "explore_room", area="bed")
+    drawer = flat.find_item("bedside_drawer")
+    assert not flat.take_into_hands(drawer.id)
+    assert not flat.remove_item(drawer.id)
+    assert "bedside" in act(flat, "open_box", drawer)["discovery"]
+    assert "discovery" not in act(flat, "close_box", drawer)
+    flat.seed_default(force=True)
+    flat.reset_home_life()
+    assert not choices(flat, "explore_room")
+    assert flat.find_item("reading_armchair")

@@ -60,7 +60,7 @@ def offerings(items, local, room):
         if plant and not potted(item) and state.get("species") not in {
                 "basil", "mint", "rosemary", "lavender", "spring_onion"}:
             continue
-        if not plant and item["kind"] not in {"toy", "book", "keepsake", "decor", "vessel"}:
+        if state.get("home_drawing_tools") and state.get("loan"):
             continue
         current = on_surface(state)
         usual = state.get("usual_surface")
@@ -70,7 +70,12 @@ def offerings(items, local, room):
             if pot and not (fixture["state"].get("home_kitchen") or {}).get("pots"):
                 continue
             for key, spec in surfaces(fixture["state"]).items():
-                if (state.get("home_vessel") or {}).get("drink"):
+                allowed = spec.get("accepts", ("toy", "book", "keepsake", "decor",
+                                               "vessel", "plant"))
+                if item["kind"] not in allowed:
+                    continue
+                if (state.get("home_vessel") or {}).get("drink") and key not in {
+                        "nightstand", "side_table", "ledge", "outdoor_table", "table", "counter"}:
                     continue
                 pair = fixture["id"], key
                 if current != pair and free[pair] <= 0:

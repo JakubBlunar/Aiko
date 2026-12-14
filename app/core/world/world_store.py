@@ -1565,7 +1565,7 @@ class WorldStore(
             return None
         if is_keepsake_box(item):
             raise ProtectedKeepsakeBox()
-        if item.state.get("kitchen_fixture"):
+        if item.state.get("kitchen_fixture") or item.state.get("home_fixture"):
             return None
         if fixed_fixture(item) and (kind is not None or (
                 location_id is not ... and location_id != item.location_id)):
@@ -1729,7 +1729,7 @@ class WorldStore(
                 return False
             if is_keepsake_box(item):
                 raise ProtectedKeepsakeBox()
-            if item.state.get("kitchen_fixture"):
+            if item.state.get("kitchen_fixture") or item.state.get("home_fixture"):
                 return False
         conn = self._get_conn()
         deleted = conn.execute(f"DELETE FROM world_items WHERE id=? AND {FREE_TO_REPURPOSE} "
@@ -1966,6 +1966,11 @@ class WorldStore(
                     _render_item_label(i) for i in here[:max_nearby]
                 )
                 lines.append(f"Nearby at {loc.name}: {rendered}.")
+        if at_home and loc:
+            from app.core.world import rooms
+
+            if layout := rooms.context(items, loc.id):
+                lines.append(layout)
         if at_home and loc and (loc.slug == "kitchenette" or any(
             word in user_text.casefold() for word in ("kitchen", "windowsill", "sink")
         )):

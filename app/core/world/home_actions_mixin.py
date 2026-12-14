@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from app.core.infra import timephrase
-from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space
+from app.core.world import home_crafts, idle_shop, room_arrangement, personal_space, rooms
 from app.core.world import home_collections, object_history, kitchen, furniture_surfaces
 from app.core.world.apartment_objects import (
     BOX_ACTIONS, SEATED_ACTIONS, apply_box_action, box_actions,
@@ -56,6 +56,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     return (readings + drink_actions(active, locations, room, at)
             + routine_actions(active, locations, room, at)
             + list(kitchen.actions(active, local, room, at))
+            + list(rooms.offers(active, local, at))
             + [a for a in lifecycle_actions(items, locations, room, at)
                if a.action != "discard_item" or a.item_id not in filled]
             + boxes
@@ -172,6 +173,7 @@ class HomeActionsMixin(SharedTableMixin):
         local = {loc["id"] for loc in locations if loc["scene_id"] == room.get("scene_id")}
         return [{"token": row.token, "item_id": row.item_id,
                  "spot": row.parameters.get("spot", "clear"),
+                 "fixture_id": row.targets[1]["id"],
                  "needs_pot": row.parameters.get("use_pot", False)}
                 for row in furniture_surfaces.offerings(
                     [item for item in items if active_item(item)], local, room)
@@ -261,6 +263,8 @@ class HomeActionsMixin(SharedTableMixin):
                     state["last_read_at"] = at.isoformat()
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
+                elif action.action == "explore_room":
+                    changes = []  # Only an actual Aiko visit below records discovery.
                 elif action.action in kitchen.VERBS:
                     changes = kitchen.apply(action, {i["id"]: i for i in items}, at)
                 elif action.action in home_crafts.VERBS:
@@ -369,7 +373,7 @@ class HomeActionsMixin(SharedTableMixin):
                         (at.isoformat(), at.isoformat()),
                     )
                 if autonomous or from_chat_tool:
-                    discovery = kitchen.notice(items, changes, end_location, at)
+                    discovery = rooms.notice(items, changes, end_location, at)
                     if discovery:
                         details["discovery"] = discovery
                 object_history.record(
@@ -459,6 +463,9 @@ class HomeActionsMixin(SharedTableMixin):
         return {**receipt, "already_applied": False}
 
     def notice_kitchen_on_arrival(self, location_id):
+        return self.notice_room_on_arrival(location_id)
+
+    def notice_room_on_arrival(self, location_id):
         """A deliberate visit via move_to. Viewing settings and rendering prompts never count."""
         with self._home_action_lock:
             conn = self._get_conn()
@@ -472,7 +479,7 @@ class HomeActionsMixin(SharedTableMixin):
                     return None
                 changes = []
                 at = timephrase.utcnow()
-                discovery = kitchen.notice(items, changes, location_id, at)
+                discovery = rooms.notice(items, changes, location_id, at)
                 if not discovery:
                     return None
                 sink = changes[0]
@@ -480,6 +487,16 @@ class HomeActionsMixin(SharedTableMixin):
                              (json.dumps(sink["state"]), at.isoformat(), sink["id"]))
             self._reload_mirror()
             return discovery
+
+    def ensure_furnished_home(self, *, renovation=False):
+        with self._home_action_lock:
+            conn = self._get_conn()
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                changed = rooms.install(conn, renovation=renovation)
+            if changed:
+                self._reload_mirror()
+            return changed
 
     def ensure_home_kitchen(self, *, renovation=False):
         from app.core.world.kitchen import install
@@ -562,3 +579,4 @@ class HomeActionsMixin(SharedTableMixin):
         self.ensure_home_sketchbook()
         self.ensure_home_stretch_mat()
         self.ensure_home_kitchen()
+        self.ensure_furnished_home()

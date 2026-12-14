@@ -1,0 +1,139 @@
+"""Apartment fixtures installed in place, with one first visit per area."""
+from copy import deepcopy
+import json
+
+from app.core.infra import timephrase
+from app.core.world import kitchen
+from app.core.world.home_drinks import HomeAction, _version
+
+
+def surface(name, capacity, kinds):
+    return {"name": name, "capacity": capacity, "accepts": kinds.split()}
+
+
+def fixture(slug, name, kind="furniture", **state):
+    if kind == "container":
+        state["box"] = {"open": False}
+    return slug, name, kind, {"home_essential": True, "home_fixture": True, **state}
+
+
+def area(label, description, *pieces):
+    return label, description, pieces
+
+
+SMALL = "book toy keepsake decor vessel"
+SEAT_SPOTS = ["beanbag", "window_seat", "bed", "desk", "bookshelf"]
+ROOMS = {
+    "bed": area("Bedroom", "a bedside table, a reading lamp and a wardrobe",
+                fixture("nightstand", "bedside table", home_surfaces={
+                    "nightstand": surface("bedside table", 3, SMALL),
+                    "pillow_side": surface("pillow side of the bed", 2, "toy keepsake")}),
+                fixture("bedside_drawer", "bedside drawer", "container"),
+                fixture("wardrobe", "wardrobe", "container"),
+                fixture("bedside_lamp", "bedside reading lamp", "gadget")),
+    "beanbag": area("Reading corner", "a side table, reading light and space for books",
+                    fixture("reading_table", "reading side table", home_surfaces={
+                        "side_table": surface("reading side table", 3, SMALL),
+                        "next_reads": surface("next reads stack", 4, "book")}),
+                    fixture("reading_lamp", "reading lamp", "gadget"),
+                    fixture("reading_beanbag", "beanbag", seat=True, furniture_spots=SEAT_SPOTS),
+                    fixture("reading_armchair", "reading armchair", seat=True,
+                            furniture_spots=SEAT_SPOTS)),
+}
+NEW_SPOTS = {}
+
+
+def install(conn, *, renovation):
+    scene = conn.execute("SELECT id FROM world_scenes WHERE origin='builtin'").fetchone()
+    if not scene:
+        return False
+    locations = dict(conn.execute("SELECT slug,id FROM world_locations WHERE scene_id=?", scene))
+    at = timephrase.utcnow().isoformat()
+    before = conn.total_changes
+    for slug, name in NEW_SPOTS.items():
+        if slug not in locations:
+            row = conn.execute(
+                "INSERT INTO world_locations(slug,name,description,position,scene_id,locked) "
+                "VALUES (?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM world_locations),?,1)",
+                (slug, name, ROOMS[slug][1], scene[0]))
+            locations[slug] = row.lastrowid
+    for slug, (label, description, pieces) in ROOMS.items():
+        if slug not in locations:
+            continue
+        loc = locations[slug]
+        # The anchor records installation even if a loose accessory is later put away.
+        if conn.execute(
+            "SELECT 1 FROM world_items WHERE home_location_id=? AND given_by='household' "
+            "AND json_extract(state_json,'$.home_area.slug')=?", (loc, slug)
+        ).fetchone():
+            continue
+        for index, (key, name, kind, spec) in enumerate(pieces):
+            if key == "reading_armchair" and conn.execute(
+                "SELECT 1 FROM world_items WHERE location_id=? AND kind='furniture' "
+                "AND (slug LIKE '%armchair%' OR lower(name) LIKE '%armchair%')", (loc,)
+            ).fetchone():
+                continue
+            state = deepcopy(spec)
+            if index == 0:
+                state["home_area"] = {"slug": slug, "label": label, "description": description,
+                                      "installed_at": at, "renovation": renovation}
+            conn.execute(
+                "INSERT INTO world_items (slug,name,description,kind,consumable,quantity,"
+                "location_id,home_location_id,state_json,given_by,created_at,updated_at) "
+                "VALUES (?,?,?,?,0,1,?,?,?,'household',?,?)",
+                (key, name, description if index == 0 else name, kind, loc, loc,
+                 json.dumps(state), at, at),
+            )
+    return conn.total_changes != before
+
+
+def notice(items, changes, spot, at):
+    discovery = kitchen.notice(items, changes, spot, at)
+    if discovery:
+        return discovery
+    for anchor in items:
+        area = anchor["state"].get("home_area")
+        if anchor["location_id"] != spot or not area or not kitchen.pending(area):
+            continue
+        changed = next((i for i in changes if i["id"] == anchor["id"]), None)
+        if not changed:
+            changed = deepcopy(anchor)
+            changes.append(changed)
+        changed["state"]["home_area"]["noticed_at"] = at.isoformat()
+        return "noticed " + area["description"]
+    return None
+
+
+def context(items, location_id):
+    local = [i for i in items if i.location_id == location_id]
+    area = next((i.state["home_area"] for i in local if i.state.get("home_area")), None)
+    if not area:
+        return ""
+    facts = [area["description"]]
+    if kitchen.pending(area):
+        facts.append("This area has changed. Exploring is optional")
+    for item in local:
+        for key, spec in item.state.get("home_surfaces", {}).items():
+            names = [other.name for other in local
+                     if (other.state.get("display") or {}).get("surface") == key]
+            if names:
+                facts.append(spec["name"] + " holds " + ", ".join(names))
+    return area["label"] + " — " + ". ".join(facts) + "."
+
+
+def offers(items, local, at):
+    for item in items:
+        area = item["state"].get("home_area")
+        if item["location_id"] in local and area and kitchen.pending(area):
+            yield HomeAction("explore_room", item["id"], item["location_id"],
+                             "looked around the " + area["label"].lower(), (_version(item),),
+                             parameters={"area": area["slug"], "change": area["description"]})
+
+
+def menu(families, intention, rng):
+    pool = families.pop("explore_room", [])
+    if not pool:
+        return []
+    named = [row for row in pool if row["parameters"]["area"].replace("_", " ")
+             in intention.casefold()]
+    return [rng.choice(named or pool)]

@@ -8,7 +8,7 @@ from typing import Any
 from app.core.infra import timephrase
 from app.core.world.idle_life_trace import emit
 from app.core.world.idle_life_context import IdleLifeContext
-from app.core.world import beat_detail, home_collections, object_history, kitchen
+from app.core.world import beat_detail, home_collections, object_history, kitchen, rooms
 from app.core.world import idle_creations, idle_shop, room_arrangement, personal_space
 from app.core.world.apartment_objects import SEATED_ACTIONS, box_menu, idle_home_choices
 from app.core.world.idle_activity_plan import (
@@ -276,7 +276,8 @@ class ActivityCompositionMixin:
         boxes = box_menu(families, intention, self._rng)
         personal = personal_space.menu(families, intention, self._rng)
         kitchen_options = kitchen.menu(families, intention, self._rng)
-        selected = kitchen_options + personal + placements + boxes
+        visits = rooms.menu(families, intention, self._rng)
+        selected = visits + kitchen_options + personal + placements + boxes
         keepsakes = families.get("keep_item", [])
         named = [row for row in keepsakes if row["item"].casefold() in intention.casefold()]
         if named:

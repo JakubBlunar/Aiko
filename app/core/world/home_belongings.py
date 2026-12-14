@@ -68,6 +68,8 @@ def protected_item(item: dict[str, Any]) -> bool:
 
 
 def occupies_space(item: dict[str, Any]) -> bool:
+    if item["state"].get("home_fixture"):
+        return False
     return item["kind"] in {
         "book", "toy", "keepsake", "decor", "vessel", "art_supply", "sketchbook", "other",
         "container",

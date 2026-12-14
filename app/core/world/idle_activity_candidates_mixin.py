@@ -118,7 +118,7 @@ class ActivityCandidatesMixin:
             purchases = {item.id for item in items if item.state.get("home_origin")}
             recent = room_arrangement.recent_moves(self._world_store, now)
             for action in idle_home_choices(offered["actions"], now):
-                if action["action"] in kitchen.VERBS:
+                if action["action"] in kitchen.VERBS or action["action"] == "explore_room":
                     continue  # Let the model choose a visit without extra random weight.
                 if action.get("parameters", {}).get("collection_name"):
                     continue  # Leave named boxes and their membership to deliberate choices.

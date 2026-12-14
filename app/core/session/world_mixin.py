@@ -1500,6 +1500,7 @@ class WorldMixin:
         else:
             store.ensure_home_drinks()
             store.ensure_home_kitchen()
+            store.ensure_furnished_home()
         snap = store.snapshot()
         self._notify_world({"snapshot": snap})
         return snap

@@ -872,6 +872,7 @@ class SessionController(
                 self._world_store.ensure_home_sketchbook()
                 self._world_store.ensure_home_stretch_mat()
                 self._world_store.ensure_home_kitchen(renovation=not seeded)
+                self._world_store.ensure_furnished_home(renovation=not seeded)
                 self._world_store.reconcile_apartment()
             except Exception:
                 log.warning("world household setup failed", exc_info=True)
