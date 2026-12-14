@@ -5,7 +5,9 @@ from itertools import islice
 from app.core.conversation.practical_answer import PracticalAnswer
 
 
+_CONFLICT = r"(?:are we contradicting each other|do (?:those|these|our|the) accounts conflict)"
 _ASK = re.compile(
+    rf"\b{_CONFLICT}\b|"
     r"\b(?:which of us|who(?:'s| is| was) (?:right|wrong)|(?:do|did|are) we "
     r"(?:actually |really )?(?:disagree|disagreeing|mean|talking past)|"
     r"are (?:we |they )?both right|is (?:one|either) of us wrong|"
@@ -17,7 +19,8 @@ _OTHER = re.compile(r"\b(?!I\b|i\b|we\b|We\b)(?:[A-Z][\w'-]*|he|she|they) "
                     r"(?:(?:just|also|actually) )?"
                     r"(?:says?|said|calls?|called|means?|meant|counts?)\b"
                     r"|\b(?:we both|both of us) (?:mean|meant|count)\b")
-_BARE_ASK = re.compile(r"(?:which of us (?:has (?:the|that) (?:date|time) wrong|is (?:right|wrong))"
+_BARE_ASK = re.compile(rf"(?:{_CONFLICT}|which of us (?:has (?:the|that)"
+                       r" (?:date|time) wrong|is (?:right|wrong))"
                        r"|who(?:'s| is| was) (?:right|wrong)|(?:do|did) we (?:actually |really )?"
                        r"disagree|are we (?:actually |really )?(?:disagreeing|talking past "
                        r"each other|both right)"
@@ -48,16 +51,23 @@ _SAME = {"the same thing i did", "the same thing as me", "the same as me", "what
 # chat context and must never be discarded to produce a short verdict.
 _REPORT = re.compile(
     rf"I (?:called|said|told {_NAME}) (?P<topic>[\w -]+?) (?:was )?(?P<label>[\w-]+) "
-    rf"(?:at|on) (?P<first>{_TIME})(?:(?:, when |\. That's when )(?P<why>{_CRITERION}))?\. "
+    rf"(?:(?:at|on) (?P<first>{_TIME})(?:(?:,? when |\. That's when )(?P<why>{_CRITERION}))?"
+    rf"|when (?P<before>{_CRITERION}) (?:on|at) (?P<first_end>{_TIME}))\. "
     rf"(?P<speaker>{_NAME}) (?:says|(?:just )?said|called) "
-    rf"(?:(?:it|(?P=topic)) (?:was )?(?P=label) (?:at|on) )?(?P<second>{_TIME})"
-    rf"(?:, when (?P<other>{_CRITERION}))?\.(?: We both mean (?P<shared>{_CRITERION})\.)?"
+    rf"(?:(?:it|(?P=topic)) (?:was )?(?P=label) "
+    rf"(?:(?:at|on) (?P<second>{_TIME})|when (?P<before_other>{_CRITERION}) "
+    rf"(?:on|at) (?P<second_end>{_TIME}))|(?P<bare>{_TIME}))"
+    rf"(?:,? when (?P<other>{_CRITERION}))?\.(?: We both mean (?P<shared>{_CRITERION})\.)?"
 )
 
 
 def _definitions(match, tail):
     """Keep each explanation with its speaker, regardless of telling order."""
-    why, other, shared = match["why"], match["other"], match["shared"]
+    if match["before_other"] and match["other"]:
+        return None
+    why = match["why"] or match["before"]
+    other = match["other"] or match["before_other"]
+    shared = match["shared"]
     guess = None
     if not tail:
         return why, other, shared, guess
@@ -91,13 +101,25 @@ def _same_event(first, second):
     return first.casefold().removesuffix(" too") == second.casefold().removesuffix(" too")
 
 
+def _repeated_action(first, second):
+    # A reported "I" can be ambiguous. Only link an explicit same-object
+    # reference with the same actor and action, never a shared noun alone.
+    echo = re.fullmatch(r"(I [a-z]+) (?:that|the) (?:very )?same ([\w-]+)", second)
+    return bool(echo and first in (echo[1] + " it", echo[1] + " the " + echo[2]))
+
+
 def _compare(report):
     report = " ".join(report.split())
     match = _REPORT.match(report)
     if not match or re.search(r"\b(?:never|not|maybe|might|except|unless|probably)\b|n't\b",
                               report, re.I):
         return ""
-    a, b, name = match["first"], match["second"], match["speaker"]
+    a = match["first"] or match["first_end"]
+    b = match["second"] or match["second_end"] or match["bare"]
+    name = match["speaker"]
+    if any(re.search(rf"\b(?:on|at) {_TIME}\b", detail or "")
+           for detail in (match["before"], match["before_other"])):
+        return ""
     days = bool(re.fullmatch(_DAY, a))
     if days != bool(re.fullmatch(_DAY, b)):
         return ""
@@ -117,6 +139,11 @@ def _compare(report):
                 f"{reading} by {b}. Has {name} said what they were counting?")
     if why and other and other.casefold() in _SAME:
         shared = why
+    if why and other and not shared and _repeated_action(why, other):
+        if a == b:
+            return f"You and {name} give the same answer, {a}, for that step."
+        return (f"You said {a} for “{why}”. {name} said {b} for “{other}”. If that's the same "
+                "action, those accounts conflict. I'd need another source to tell which is right.")
     same = why and other and _same_event(why, other)
     if same and not shared and _PERSONAL.search(why):
         return ""

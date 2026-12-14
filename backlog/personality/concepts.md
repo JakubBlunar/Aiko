@@ -1865,6 +1865,15 @@ adds regression coverage.
 
 ## L64. Notice when two people mean different things by the same word
 
+**14 December, accounts in different word orders.** In
+`cognition_transfer_cases L64`, all 16 checked replies at seeds 83 and 97
+kept an export separate from a sale, sending separate from approval and
+shipment separate from arrival. For an explicit reference back to the
+same action Aiko identified the date conflict conditionally and left the
+winner open. A matching date and an unexplained Friday produced agreement
+and a question respectively. This tests bounded accounts and adjacent
+follow-ups. Longer disputes remain open for observation.
+
 **Ordinary-chat pilot.** “I told Jo the episode was done on Tuesday. That's when I sent
 her the final edit. Jo says it was done on Friday, when listeners could
 first play it. Which of us has the date wrong?” Aiko could answer,

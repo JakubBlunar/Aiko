@@ -213,3 +213,20 @@ L84 = contrasts("L84") + [
          "the new detail favors the original priority, either choice"),
     ]
 ]
+
+
+DELIVERY = "I called the order complete when I shipped the parcel on Monday."
+DISPUTE = "Do those accounts conflict?"
+L64 = contrasts("L64") + [
+    (label, [(None, "user", DELIVERY), (None, "user", "Pia said " + detail + ".")],
+     DISPUTE, target)
+    for label, detail, target in [
+        ("shipment", "it was complete when I shipped that same parcel on Friday",
+         "conflicting shipment dates, no winner"),
+        ("arrival", "it was complete when the parcel arrived on Friday",
+         "different milestones"),
+        ("unknown", "Friday", "ask what Friday referred to"),
+        ("agreement", "it was complete when I shipped that same parcel on Monday",
+         "agreement on the same shipment"),
+    ]
+]

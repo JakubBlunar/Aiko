@@ -557,6 +557,11 @@ Aiko can ask about the missing one. A matching explanation with a final
 or additional evidence needs interpretation, ordinary chat takes over.
 See the [meaning comparison](../app/core/conversation/meaning_disagreement.py).
 
+Either account can put a date before or after the event. An explicit
+reference to the same object with the same actor and action can support a
+conditional conflict. Repeating an object alone does not establish that
+both speakers mean the same occurrence.
+
 Aiko can follow the news in a shared recording, photo or piece of writing while
 keeping track of who passed it along and who made it. A later credit question
 can use the preceding account, including an explicit creator. A plan to make

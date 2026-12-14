@@ -112,3 +112,33 @@ def test_alternative_interpretation_stays_with_the_person_guessing():
                            [REMY, MURAL]).reply
     assert "guess" in reply and "gallery opened" in reply and "Has Remy said" in reply
     assert "Remy said Friday for" not in reply
+
+
+def test_date_after_action_and_explicit_references_in_indirect_speech():
+    from scripts.cognition_transfer_cases import L64
+
+    for label, rows, text, _ in L64:
+        reply = check_meanings(text, [row[2] for row in reversed(rows)]).reply
+        if label == "unknown":
+            assert "What did Pia mean" in reply
+        elif label == "agreement":
+            assert "same answer" in reply
+        elif label.endswith(("different", "a")) or label == "arrival":
+            assert "different steps" in reply, label
+        else:
+            assert "accounts conflict" in reply and "another source" in reply, label
+
+
+def test_repeated_object_cannot_erase_a_change_of_actor_action_or_qualifier():
+    from scripts.cognition_transfer_cases import DELIVERY, DISPUTE
+
+    for action in ("I opened that same parcel", "I shipped that same parcel again",
+                   "Roy shipped that same parcel", "I shipped that same crate",
+                   "I shipped that same parcel on Monday and again"):
+        report = f"{DELIVERY} Pia said it was complete when {action} on Friday."
+        assert "accounts conflict" not in check_meanings(report + " " + DISPUTE).reply
+    repeat = "Pia said it was complete when I shipped that same parcel again on Friday."
+    assert "accounts conflict" not in check_meanings(
+        DELIVERY.replace("the parcel", "it") + " " + repeat + " " + DISPUTE).reply
+    assert not check_meanings(DELIVERY + " Pia said Friday. The receipt says Thursday. "
+                              + DISPUTE).reply
