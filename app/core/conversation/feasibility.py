@@ -146,6 +146,22 @@ _MM = {"mm": 1, "cm": 10, "inch": Decimal("25.4"), "inches": Decimal("25.4"),
        "m": 1000, "meter": 1000, "meters": 1000, "metre": 1000, "metres": 1000}
 
 
+def _separate_lengths(have, unit, need, main_unit, extra, extra_unit):
+    """Only the main length has to be continuous. Compare the total independently."""
+    if min(map(Decimal, (have, need, extra))) <= 0:
+        return ""
+    available = Decimal(have) * _MM[unit.lower()]
+    main = Decimal(need) * _MM[main_unit.lower()]
+    total = main + Decimal(extra) * _MM[extra_unit.lower()]
+    gap = total - available
+    summary = (f"You need {total.normalize():f} mm in total, including one continuous "
+               f"piece of {need} {main_unit}.")
+    if gap > 0:
+        return f"You're {gap.normalize():f} mm short overall. {summary}"
+    fit = "fit exactly" if not gap else "fit"
+    return f"Both lengths {fit} in the {have} {unit}. {summary}"
+
+
 def _size_reply(statements):
     # One-piece length and maximum intake width are capacities. Joining a
     # second piece or cutting the original would change the requested outcome.
@@ -175,7 +191,7 @@ def _size_reply(statements):
             return ""
         if second_stock:
             if stock.casefold() == second_stock.casefold():
-                return ""
+                return _separate_lengths(have, unit, need, other_unit, separate, separate_unit)
             extra_requirement = (f" You also need {separate} {separate_unit} of {second_stock}. "
                                  "You haven't said how much of that you have.")
         target = f"one continuous piece of at least {need} {other_unit}"

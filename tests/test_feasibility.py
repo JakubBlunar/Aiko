@@ -83,3 +83,21 @@ def test_metric_symbol_preserves_allowance_and_stock_identity():
             L58, ("10 mm short", "covers the required 95 cm", "how much of that"), strict=True):
         assert expected in check_feasibility(text).reply
     assert not check_feasibility(L58[0][2].replace("1 m ", "1 min ")).reply
+
+
+def test_extra_length_of_the_same_material_is_not_one_longer_piece():
+    from scripts.decision_boundary_cases import L58
+
+    for (_, _, text, _), marker in zip(L58, (
+            "50 mm short overall", "Both lengths fit exactly", "how much of that you have",
+            "covers the required 185 cm", "one continuous piece of at least 2050 mm",
+    ), strict=True):
+        reply = check_feasibility(text).reply
+        assert marker in reply
+        if "in total" in reply:
+            assert "one continuous piece of 185 cm" in reply
+
+    extra = L58[0][2]
+    assert not check_feasibility(extra.replace("20 cm", "0 cm")).reply
+    assert "Both lengths fit in" in check_feasibility(extra.replace("20 cm", "2 inches")).reply
+    assert "250 mm short overall" in check_feasibility(extra.replace("185", "205")).reply

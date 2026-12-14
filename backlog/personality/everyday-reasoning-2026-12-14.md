@@ -274,3 +274,14 @@ cutoff question. When the count was unavailable the reply kept both
 branches. These three checked replies used no generation. All six held
 without changing the choice reader. Generated recommendations sometimes
 repeated the choice.
+
+
+## L58 · Separate total stock from the length that must stay continuous
+
+The baseline called 205 cm an exact fit in 2 m and then contradicted
+itself. It also suggested joining two pieces that could stay separate.
+All five `decision_boundary_cases L58` and three `cognition_checkpoint_cases L58`
+turns now use checked arithmetic. The total can be 50 mm short while
+the original continuous length still fits. Additional material, an
+included allowance and an extension remain distinct. The calculation
+assumes the reported stock is usable as given.

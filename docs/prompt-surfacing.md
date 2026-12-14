@@ -413,7 +413,9 @@ to the intact item. If the task requires a larger tool, Aiko leaves its
 availability open unless the speaker says otherwise.
 For a continuous piece, an explicitly additional allowance on that piece
 increases the minimum. An allowance already included in the length counts
-once. A separate material needs its own supply.
+once. For an extra length from the same material, compare the total stock
+while preserving the continuous minimum for the original piece. A separate
+material needs its own supply.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
