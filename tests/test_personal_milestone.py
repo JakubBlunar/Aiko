@@ -136,3 +136,10 @@ def test_goal_evidence_is_scoped_to_the_achievement_and_the_person(tmp_path):
         assert not check("I almost played North Wind from memory!")
         assert not occasion_guidance("I played North Wind from memory. No compliments please.")
         assert not occasion_guidance("What did I play from memory?")
+
+
+def test_unclaimed_preparation_can_keep_just_the_reaction():
+    news = "The event went smoothly. I hardly did anything."
+    response = {"mention_preparation": False, "reply": "Nice! You saved the day."}
+    assert preparation_reply(response, "", news) == "Nice!"
+    assert preparation_reply(response, "", news + " No compliments please.") == "I hear you."

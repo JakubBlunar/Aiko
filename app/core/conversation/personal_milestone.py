@@ -127,7 +127,7 @@ def preparation_reply(reading, context, news, *, revision=False):
         if isinstance(praise, str) and _APPRECIATION.fullmatch(praise.strip()):
             reaction = praise.strip().rstrip(".!") + "!"
         return address.rstrip(".!?") + ". " + (reaction or "That counts, too.")
-    return reaction or "Ah, I see."
+    return quiet_outcome_reply(reading)
 
 
 def check_preparation(text, previous_user, db, owner, key, current_id):
