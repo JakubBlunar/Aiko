@@ -432,6 +432,14 @@ goal from remembered dialogue. The pilot checks the action, its subject and
 expressed conditions such as doing it without notes. It handles the connection
 in the current reply and leaves the practical news in focus.
 
+For a short account of doing something without assistance, notes or a
+pause, the existing reply reader can choose between the action and its
+qualifying detail. Aiko can mention a matching personal goal or leave it
+implicit. The report supplies the facts and who acted. Another person's
+action stays with them and a partial performance keeps its limit. A
+separate opening or closing time can stand on its own. More complex
+updates keep the ordinary conversation path.
+
 ## Choosing a visual detail
 
 When asked what she would frame, Aiko can recover distinct observations of

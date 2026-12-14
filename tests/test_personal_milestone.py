@@ -106,3 +106,33 @@ def test_requires_the_users_goal_actor_subject_and_qualifier(tmp_path):
         assert not guidance(UPDATE.replace("No time to write a script", "I read a script"))
         seed_rows(db, "sam", [(9, "user", "Unscripted calls in Italian are already routine.")])
         assert not guidance()
+
+
+def test_goal_evidence_is_scoped_to_the_achievement_and_the_person(tmp_path):
+    from app.core.conversation.personal_milestone import MILESTONE, OCCASION, occasion_guidance
+    from scripts.cognition_transfer_cases import L76, PIECE
+
+    db = ChatDatabase(tmp_path / "goals.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for index, (label, rows, text, _) in enumerate(L76):
+            owner = f"pilot-{index}"
+            seed_rows(db, owner, [(day or 10, actor, line) for day, actor, line in rows])
+            answer = check_milestone(text, db, owner, owner + ":now", None)
+            if label in ("L76-met", "L76-met-recent", "L76a", "performance"):
+                assert answer.guidance.startswith(MILESTONE), label
+                assert rows[0][2] in answer.guidance
+            else:
+                assert not answer.guidance
+                assert occasion_guidance(text) == OCCASION
+        seed_rows(db, "sam", [PIECE, (4, "user", "I want to ride 1.5 miles without stopping.")])
+
+        def check(text):
+            return check_milestone(text, db, "sam", "sam:now", None).guidance
+
+        assert not check("I rode 1.1 miles without stopping.")
+        assert check("I rode 1.5 miles without stopping.")
+        assert not check("I played North Wind from memory but forgot the last page.")
+        assert not check("I played North Wind with the score.")
+        assert not check("I almost played North Wind from memory!")
+        assert not occasion_guidance("I played North Wind from memory. No compliments please.")
+        assert not occasion_guidance("What did I play from memory?")

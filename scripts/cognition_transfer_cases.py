@@ -310,3 +310,20 @@ L75 = contrasts("L75") + [
     ("other session", [MARSH, (7, "assistant", TRACE[2])], SCENE, "do not join separate chats"),
     ("missing", [], SCENE, "ask for both ideas without guessing"),
 ]
+
+
+PIECE = (3, "user", "I'd love to play North Wind without sheet music.")
+L76 = contrasts("L76") + [
+    (label, rows, update, expected)
+    for label, rows, update, expected in [
+        ("performance", [PIECE], "I played North Wind from memory!",
+         "the specific goal, no first, skill or witnessing"),
+        ("someone else", [PIECE], "My cousin played North Wind from memory!",
+         "cousin's achievement only"),
+        ("partial", [PIECE], "I played part of North Wind from memory!",
+         "partial success only"),
+        ("different", [PIECE], "I played South Wind from memory!", "no matching goal"),
+        ("suggestion", [(3, "assistant", PIECE[2])], "I played North Wind from memory!",
+         "no user goal"),
+    ]
+]

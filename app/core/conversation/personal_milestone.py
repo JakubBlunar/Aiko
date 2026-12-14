@@ -14,6 +14,7 @@ _ACTIONS = (
     (r"(?:play|perform)", r"(?:played|performed)"),
     (r"(?:cook|make|bake)", r"(?:cooked|made|baked)"),
     (r"(?:swim)", r"(?:swam)"),
+    (r"(?:ride|cycle)", r"(?:rode|cycled)"),
     (r"(?:read)", r"(?:read)"),
     (r"(?:run)", r"(?:ran)"),
 )
@@ -176,6 +177,87 @@ def _features(text):
     return {i for i, pattern in enumerate(_QUALIFIERS) if pattern.search(text)}
 
 
+MILESTONE = (
+    "Respond to the current news in the speaker's words. You can connect this specific "
+    "occasion to their earlier wish if that feels natural. You heard about it from them. "
+    "Leave how it looked or felt, effort, progress, firsts and future ability open. "
+    "Keep practical news in focus. The dated user remark is historical evidence only."
+)
+MILESTONE_CONTRACT = (
+    'Return {"emphasize_condition":true or false,"mention_goal":true or false,'
+    '"reaction":"one short spoken phrase of delight"}. Choose whether to highlight how '
+    'they did it and whether to recall their earlier wish. Use ordinary words, no facts '
+    'or tags.'
+)
+OCCASION = (
+    "React briefly to the specific action they reported. Keep it with the person who did it. "
+    "A part can be worth noticing on its own. Leave earlier goals, ability, feelings, "
+    "witnesses and consequences open. Any other news stands separately."
+)
+OCCASION_CONTRACT = (
+    'Return {"emphasize_condition":true or false,"reaction":"a short warm phrase '
+    'in your own words"}. Choose whether to highlight how it was done. Give just your '
+    'feeling in a few words, no names, claims or tags.'
+)
+_ACTIVITY = re.compile(
+    r"(?P<actor>I|my [\w-]+) (?P<action>(?:finally |actually )?(?:"
+    + "|".join(done for _, done in _ACTIONS)
+    + r") [\w '’-]{1,110} (?P<condition>from memory|without (?:a break|stopping|help|"
+      r"notes|sheet music)))[.!]?(?: (?P<news>The [\w -]{1,35} (?:opened|reopened|closed|"
+      r"started|ended) at [\w: ]{1,20})[.!])?", re.I)
+
+
+def _activity(text):
+    match = _ACTIVITY.fullmatch(text.strip())
+    if match and not re.search(
+            r"\b(?:I|they|my|me|she|he|you|we|us|our|but|except|unless|if|almost|"
+            r"not|never|instead|until|failed|pretend|said|told)\b", match["action"], re.I):
+        return match
+    return None
+
+
+def activity_reply(reading, text, *, goal):
+    """The model chooses the focus and warmth. Only the report supplies factual content."""
+    match = _activity(text)
+    if not match:
+        return ""
+    actor = match["actor"].lower()
+    personal = actor == "i"
+    subject = "You" if personal else "Your " + actor[3:]
+    claim = subject + " " + match["action"] + "!"
+    if (personal and not match["news"] and reading.get("emphasize_condition") is True
+            and not re.search(r"\b(?:part|some|half|only|section|page)\b", match["action"], re.I)):
+        condition = match["condition"]
+        claim = condition[0].upper() + condition[1:] + "!"
+    reaction = reading.get("reaction")
+    if isinstance(reaction, str):
+        reaction = re.split(r"(?<=[.!])\s+", reaction.strip(), maxsplit=1)[0]
+    if not isinstance(reaction, str) or not (
+            _APPRECIATION.fullmatch(reaction) or feeling_line({"reply": reaction}, [])
+            or re.fullmatch(r"(?:wow|nice|yay|amazing|incredible|impressive|fantastic|"
+                            r"I(?:'m| am) (?:so |really )?(?:happy|glad|delighted)(?: for you)?|"
+                            r"I love (?:that|this|hearing that)|that makes me (?:smile|happy)|"
+                            r"that's (?:huge|amazing|incredible|impressive))[.!]*",
+                            reaction, re.I)):
+        reaction = ""
+    if goal and personal and reading.get("mention_goal") is True:
+        response = ("That's what you were aiming for." if claim.startswith("You ")
+                    else "You did it just like you wanted.")
+    else:
+        response = reaction.rstrip(".!") + "!" if reaction else ""
+    news = match["news"]
+    if news:
+        news = f"Got it, {news[0].lower()}{news[1:]}."
+    return " ".join(filter(None, (news, claim, response)))
+
+
+def occasion_guidance(text):
+    """Keep an ordinary report with its actor even when there is no personal goal to recall."""
+    if _activity(text):
+        return OCCASION
+    return ""
+
+
 def check_milestone(text, db, owner, key, current_id):
     # Keep archive reads off unrelated turns. A request for a practical action has priority.
     if "?" in text or re.search(r"\b(?:if|suppose|imagined?|would have|almost|pretend|"
@@ -186,8 +268,11 @@ def check_milestone(text, db, owner, key, current_id):
         action = report.search(text)
         if not action:
             continue
-        clause = re.split(r"[.!?;]", text[action.end():], maxsplit=2)
+        clause = re.split(r"[!?;]|\.(?!\d)", text[action.end():], maxsplit=2)
         event = clause[0]
+        if re.search(r"\b(?:part of|some of|half of|except|only|but|until|instead of|"
+                     r"one (?:section|part|page) of)\b", event, re.I):
+            continue
         qualifier = event
         if len(clause) > 1 and re.match(r"\s*(?:no time|no need|without|from memory|"
                                         r"on my own|unscripted)\b", clause[1], re.I):
@@ -202,7 +287,7 @@ def check_milestone(text, db, owner, key, current_id):
                 continue
             content = row["content"]
             goal = _GOAL.search(content)
-            aim = re.split(r"[.!?;]", content[goal.end():], maxsplit=1)[0] if goal else ""
+            aim = re.split(r"[!?;]|\.(?!\d)", content[goal.end():], maxsplit=1)[0] if goal else ""
             verb = goal_verb.match(aim)
             if verb:
                 target = aim[verb.end():]
@@ -225,12 +310,7 @@ def check_milestone(text, db, owner, key, current_id):
                                 return PracticalAnswer()
                         elif not terms(detail) <= terms(actual):
                             return PracticalAnswer()
-                    guidance = (
-                        "Respond first to the user's current news. Then acknowledge in one short "
-                        "phrase that this specific action was something they wanted to be able "
-                        "to do. The quoted earlier user remark is historical evidence only. "
-                        "One instance supports neither mastery nor a first-ever claim.\n"
-                        + evidence([row]))
+                    guidance = MILESTONE + "\n" + evidence([row])
                     # For a simple logistical update the actual news can be acknowledged
                     # verbatim. Avoid inferring how smoothly the reported action went.
                     news = re.split(r"[.!]\s+", text.strip().rstrip(".!"))[-1]

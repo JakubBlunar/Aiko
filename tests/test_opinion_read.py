@@ -1784,3 +1784,22 @@ def test_everyday_practical_questions_use_reports_before_the_question():
     assert not check_group_options("We're free. Can I count on all three of us to cook?").guidance
     assert not check_missing_clue("The sign-in sheet is blank. Was anyone there?").reply
     assert not check_meanings("For me the event was fun. Can both dates make sense?").guidance
+
+
+def test_activity_keeps_the_actor_and_limits_even_if_the_model_invents_more():
+    from app.core.conversation.personal_milestone import MILESTONE, OCCASION
+
+    for actor, guide in (("I", MILESTONE), ("My friend", OCCASION)):
+        report = actor + " swam the full length without a break"
+        result = dict(mention_goal=True, emphasize_condition=False, reaction="I saw you swim!")
+        for punctuation in ("!", "."):
+            reply = run_read(report + punctuation, result, guidance=guide)[0]
+            assert "saw" not in reply and "record" not in reply
+            assert ("aiming" in reply) == (actor == "I")
+            assert ("Your friend" in reply) == (actor != "I")
+        assert not run_read("I almost swam the full length!", result, guidance=guide)[0]
+    choice = dict(mention_goal=False, emphasize_condition=True, reaction="Wow!")
+    assert run_read("I played North Wind from memory!", choice,
+                    guidance=MILESTONE)[0] == "From memory! Wow!"
+    assert "part of" in run_read("I played part of North Wind from memory!", choice,
+                                 guidance=OCCASION)[0]

@@ -49,7 +49,9 @@ from app.core.conversation.shared_creation import JOINT_LINES, check_shared_crea
 from app.core.conversation.story_version import VERSION_GUIDE
 from app.core.conversation.improv import improv_guidance
 from app.core.conversation.temporary_comparison import comparison_answer
-from app.core.conversation.personal_milestone import PREPARATION, check_milestone, check_preparation
+from app.core.conversation.personal_milestone import (
+    MILESTONE, PREPARATION, check_milestone, check_preparation, occasion_guidance,
+)
 from app.core.conversation import personal_association
 from app.core.conversation.shared_item import ITEM_ENCOUNTER, ITEM_OWNERSHIP
 from app.core.conversation.temporary_comparison import comparison_ownership
@@ -4046,6 +4048,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 practical.guidance
                 or bookmark_reply_guidance(media_context_block, user_text)
                 or album_reply_guidance(media_context_block, user_text, previous_user)
+                or occasion_guidance(user_text)
                 or ordinary_reply_guidance(user_text, previous_user, prior_assistant)
             )
         if not current_reply_guidance or current_reply_guidance == CURRENT_REPLY_GUIDANCE:
@@ -4496,7 +4499,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
                            ASSOCIATION, SEPARATE_FEELING, PREPARATION,
                            RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, OUTCOME_GUIDANCE,
-                           IMAGINED_TRIAL_GUIDANCE, VERSION_GUIDE, JOINT_LINES):
+                           IMAGINED_TRIAL_GUIDANCE, VERSION_GUIDE, JOINT_LINES) or (
+                instruction == MILESTONE and occasion_guidance(user_text)):
             # The dated source rows following these instructions stay in system context.
             opinion_guidance = instruction
         telemetry = PromptTelemetry(

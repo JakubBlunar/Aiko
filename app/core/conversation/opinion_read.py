@@ -19,6 +19,7 @@ from app.core.conversation.curiosity_connection import (
     CLUE_CONTRACT, CLUE_GUIDANCE, clue_input, clue_reply,
 )
 from app.core.conversation.personal_milestone import (
+    MILESTONE, MILESTONE_CONTRACT, OCCASION, OCCASION_CONTRACT, activity_reply,
     PREPARATION, QUIET_OUTCOME, REVISED_EFFECT, preparation_reply, quiet_outcome_reply,
 )
 from app.core.conversation.group_options import (
@@ -184,6 +185,8 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      LEAVE: LEAVE_CONTRACT,
                      VERSION_GUIDE: VERSION_CONTRACT,
                      JOINT_LINES: JOINT_CONTRACT,
+                     MILESTONE: MILESTONE_CONTRACT,
+                     OCCASION: OCCASION_CONTRACT,
                      ALTERNATIVE_GUIDANCE: ALTERNATIVE_CONTRACT,
                      WEIGHING_GUIDANCE: (
                          'Return {"quote":"exact earlier words about feasibility","reply":"1-2 '
@@ -1107,6 +1110,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return clarification_question("[[clarify:reference]]")
     if not isinstance(result, dict):
         return ""
+    if guidance in (MILESTONE, OCCASION):
+        return activity_reply(result, strip_history_age_prefix(latest), goal=guidance == MILESTONE)
     if guidance == JOINT_LINES:
         return joint_lines(result)
     if (guidance == REVISION_GUIDANCE and condition and result.get("weight") == "weaker"

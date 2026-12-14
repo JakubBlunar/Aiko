@@ -2505,6 +2505,16 @@ for the distinct problem of exploring alternatives.
 
 ## L76. Notice a milestone hidden in an ordinary update
 
+**14 December, achievement and nearby news.** In
+`cognition_transfer_cases L76`, all 22 turns across seeds 83 and 97
+used one generation each. Earlier free responses gave a bridge reopening
+causal credit and included the speaker in a friend's swim. With bounded
+wording the reader connected the personal ride, swim and performance to
+the speaker's goal, kept other people's achievements separate, preserved
+a partial performance, and skipped the goal for another piece and an
+assistant-only wish. The short replies can echo the original news.
+Broader conversational variety remains open for observation.
+
 **Pilot.** A first-person report can connect to a matching goal the user
 expressed in an earlier conversation. Everyday use remains to be evaluated.
 
