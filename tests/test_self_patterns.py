@@ -283,3 +283,17 @@ def test_abstracting_a_choice_cannot_assign_the_work_to_the_other_person():
     responses = iter([[draft], [vote]])
     ctx = ProposerContext(lambda *_: next(responses), user_name="Finn")
     assert not SPEC.propose(ctx, concepts=bases)
+
+
+def test_passing_taste_stays_local_until_there_are_two_durable_premises():
+    h = harness(lambda *_: {"concepts": []})
+    ids = [_add_active(h.store, subject="aiko", kind="taste", label=label) for label in (
+        "I love pauses in a comedy routine.", "I like silence for this concert only.",
+    )]
+    with patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS", [SPEC]):
+        assert h.worker.run(force=True)["llm_calls"] == 0
+        assert h.store.get(ids[1]).status == "active"
+        _add_active(h.store, subject="aiko", kind="value", label="I value room to think.")
+        batch = h.worker._select_review_batch("aiko", 1, {}, True)
+        assert len(batch[0]) == 2 and ids[0] in {row.id for row in batch[0]}
+        assert ids[1] not in {row.id for row in batch[0]}

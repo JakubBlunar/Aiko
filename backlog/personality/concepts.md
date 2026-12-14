@@ -3563,6 +3563,20 @@ participation remain worth watching.
 
 ## L94. Discover what two surprising choices have in common
 
+**14 December, temporary choices in learning.** In
+`scripts.preference_learning_replay` the local 9B worker initially used a
+"just this once" kitchen choice alongside a market painting to store a
+broader preference. With the new evidence check, seeds 71 and 193 each
+skipped that pair, admitted a candidate for traces of recent human
+activity once both tastes were durable, and spent no calls on an
+unchanged pass or a later one-off exception. When one supporting taste
+went dormant and a different reason replaced it, both reviews rejected
+the proposed connection and the old candidate lost viable support.
+One label was awkward ("incomplete completion"). These five stages per
+seed use seeded taste records and status changes. They test actual
+meta synthesis and storage, leaving spontaneous taste formation,
+retirement and ordinary conversation open.
+
 **13 December, voluntary exceptions.** `scripts.preference_exception_replay`
 used the self-pattern renderer and a temporary concept store with local
 Qwen 9B at seeds 71, 193 and 137. Three runs each acknowledged the quiet

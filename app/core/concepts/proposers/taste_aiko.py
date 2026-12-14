@@ -34,11 +34,28 @@ from app.core.concepts.proposers.base import (
 )
 
 
+_LIMIT = (r"(?:(?:just|only) this (?:once|time|evening|morning|afternoon|weekend)|"
+          r"(?:just|only) for this (?:evening|morning|afternoon|weekend|occasion|trip)|"
+          r"for (?:this|that) [\w-]+ only|as a one[- ]off)")
+
+
+def passing_taste(text):
+    """Recognize an explicit limit on a single choice. Leave mixed accounts intact."""
+    claim = text.strip().rstrip(".!")
+    if re.search(r"[.!?;]|\b(?:but|usually|normally|generally|always|every|whenever|"
+                 r"no longer|not just|not only)\b", claim, re.I):
+        return False
+    return bool(re.match(_LIMIT + r"[, ]+\w+ ", claim, re.I)
+                or re.search(r"[, ]+" + _LIMIT + r"$", claim, re.I))
+
+
 def incidental_topic(cluster, ctx):
     """A single conjecture or factual report is not an independent taste source."""
     if cluster.size != 1 or cluster.digest:
         return False
     content = cluster.representative.strip()
+    if passing_taste(content):
+        return True
     # Keep mixed observations for the model. A correction can coexist with
     # a personal association, including one expressed without a taste verb.
     if re.search(r"\b(?:enjoy\w*|lik(?:e|es|ed)|lov\w*|prefer\w*|remind\w*|smil\w*|"
@@ -81,6 +98,9 @@ def _system(user_name: str, assistant_name: str) -> str:
         "A correction about how something was made needn't undo what it evokes. "
         "A guess, report or mention alone shows neither person's enjoyment. "
         "Keep unverified explanations out of the taste and its rationale.\n"
+        "- Distinguish a passing wish from a recurring pleasure. A special occasion alone "
+        "cannot establish, confirm or overturn a usual preference. Compare what she enjoys "
+        "across occasions, keeping any recurring condition.\n"
         "- Prefer topics that LAND well even if they come up rarely, over "
         "topics merely discussed often. The rate is the signal, not the "
         "frequency -- and read each rate against the 'typical' figure beside "

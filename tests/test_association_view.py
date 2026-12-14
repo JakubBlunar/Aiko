@@ -16,6 +16,13 @@ from scripts.association_turn_replay import NOW, cases
 
 @pytest.mark.parametrize("line,incidental", [
     ("Sol assumed the speckles were painted.", True),
+    ("Just this once, Sol prefers an abstract cover.", True),
+    ("Sol likes ink for this workshop only.", True),
+    ("Just for this evening I prefer something loud.", True),
+    ("Sol prefers to read aloud as a one-off.", True),
+    ("Sol enjoys ink, but just this once she chose chalk.", False),
+    ("Sol prefers to read aloud whenever she can.", False),
+    ("Sol enjoys chalk not just this once.", False),
     ("Robin checked the label. The pattern was printed.", True),
     ("Sol mentioned the paper with Robin.", True),
     ("Sol enjoys shapes that remind her of handwriting.", False),

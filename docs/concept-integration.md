@@ -1236,6 +1236,14 @@ different priority. A one-time choice need not overturn the usual pattern.
 A newer explicit change of taste can supersede it in conversation. The
 renderer doesn't edit the stored concept or require a particular choice.
 
+When learning a taste, a singleton report explicitly limited to one
+occasion can be set aside before proposing or reinforcing a taste. Mixed
+accounts, clusters with additional material and recurring conditions
+remain available for judgment. The same check keeps an explicitly
+one-off taste label out of the first self-generalization review, including
+mixed batches. Its record stays intact. A change to a supporting taste
+still goes through the normal dependency check.
+
 For a named recurring pursuit, each new independent activity receipt
 binds the unprompted planner choice, original completion time and run to
 the executor result. The [reader](../app/core/concepts/choice_observations.py)

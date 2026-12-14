@@ -90,6 +90,13 @@ class GeneralizationReviewMixin:
             return None
         if (depth > 1) != (concept.evidence_model == "meta"):
             return None
+        if depth == 1 and subject == "aiko" and concept.kind == "taste":
+            from app.core.concepts.proposers.taste_aiko import passing_taste
+
+            # An exception remains available in conversation. It cannot supply a
+            # second enduring preference or displace one in the review batch.
+            if passing_taste(concept.label):
+                return None
         level = generalization_target_depth(self._concept_store, concept, memo=snapshot.depths)
         if level != depth:
             return None
