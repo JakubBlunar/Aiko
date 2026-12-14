@@ -75,6 +75,21 @@ def act(flat, verb, item=None, **params):
     return flat.perform_home_action(rows[0]["token"], relocate=True, from_chat_tool=True)
 
 
+def test_reading_corner_keeps_custom_labels_and_existing_seat_elsewhere(flat):
+    corner = flat.get_location("beanbag")
+    with flat._get_conn() as conn:
+        conn.execute("UPDATE world_locations SET name='Book fort', description='A blue rug' "
+                     "WHERE id=?", (corner.id,))
+    desk = flat.get_location("desk").id
+    chair, _ = flat.add_item(name="My armchair", kind="furniture", location_id=desk)
+    assert flat.ensure_furnished_home()
+    assert flat.get_location("beanbag").name == "Book fort"
+    assert flat.get_location("beanbag").description == "A blue rug"
+    assert flat.find_location("reading corner").id == corner.id
+    assert [i.id for i in flat.list_items() if "armchair" in i.name] == [chair.id]
+    assert choices(flat, "sit_down", chair)
+
+
 def test_rooms_additive_with_independent_discovery(flat):
     chair, _ = flat.add_item(name="Floral armchair", kind="furniture", given_by="user",
                              location_id=flat.get_location("beanbag").id)
@@ -117,6 +132,13 @@ def test_reading_corner_seats_support_real_passages_moves_and_stale_books(flat):
     assert flat.get_state().location_id == flat.get_location("window_seat").id
     assert flat.get_item(book.id).location_id == flat.get_state().location_id
     assert flat.get_item(chair.id).location_id == flat.get_location("beanbag").id
+    corner = flat.find_location("reading corner")
+    assert corner.id == flat.get_location("beanbag").id
+    flat.set_state(location_id=corner.id)
+    assert "reading armchair" in flat.render_block()
+    assert "beanbag" not in flat.render_block()
+    assert flat.find_location("the studio").id == desk
+    assert flat.find_location("library").id == flat.get_location("bookshelf").id
     act(flat, "make_bed")
     assert not choices(flat, "make_bed")
     act(flat, "turn_down_bed")

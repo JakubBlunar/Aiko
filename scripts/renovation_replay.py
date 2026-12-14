@@ -1,4 +1,4 @@
-"""An existing flat, a finished home and a missing seat in disposable worker replays."""
+"""Replay a retrofit, a finished home, a relocated seat and a studio in temporary stores."""
 import random
 from unittest.mock import patch
 
@@ -20,13 +20,16 @@ def trial(root, client, args, embeddings):
         db, world = ChatDatabase(path), WorldStore(path)
         try:
             world.seed_default(user_display_name="Mira")
-            world.reset_home_life()
             if case == "changed":
-                with world._get_conn() as conn:
-                    conn.execute("DELETE FROM world_items WHERE "
-                                 "json_extract(state_json,'$.home_fixture')=1 OR "
-                                 "json_extract(state_json,'$.care_item') IS NOT NULL")
-                world.ensure_furnished_home(renovation=True)
+                world.ensure_home_drinks()
+                world.ensure_home_bathroom()
+                world.ensure_home_lifecycle()
+                world.ensure_home_sketchbook()
+                world.ensure_home_stretch_mat()
+                world.ensure_home_kitchen()
+                assert world.ensure_furnished_home(renovation=True)
+            else:
+                world.reset_home_life()
             world.ensure_keepsake_box()
             assert not world.ensure_furnished_home(renovation=True)
             shelf = world.get_location("bookshelf").id

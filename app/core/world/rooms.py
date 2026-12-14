@@ -104,6 +104,18 @@ def install(conn, *, renovation):
     locations = dict(conn.execute("SELECT slug,id FROM world_locations WHERE scene_id=?", scene))
     at = timephrase.utcnow().isoformat()
     before = conn.total_changes
+    # A location lasts even if its namesake seat moves. Preserve personal descriptions.
+    if loc := locations.get("beanbag"):
+        conn.execute(
+            "UPDATE world_locations SET name='the reading corner' "
+            "WHERE id=? AND name='the beanbag'", (loc,))
+        conn.execute(
+            "UPDATE world_locations SET description='a reading corner with a side table' "
+            "WHERE id=? AND description='a squashy beanbag wrapped in fairy lights'", (loc,))
+        conn.execute(
+            "UPDATE world_items SET description='warm twinkling fairy lights' "
+            "WHERE home_location_id=? AND slug='fairy_lights' AND given_by IS NULL "
+            "AND description='warm twinkling lights wrapped around the beanbag'", (loc,))
     for slug, name in NEW_SPOTS.items():
         if slug not in locations:
             row = conn.execute(
@@ -123,8 +135,9 @@ def install(conn, *, renovation):
             continue
         for index, (key, name, kind, spec) in enumerate(pieces):
             if key == "reading_armchair" and conn.execute(
-                "SELECT 1 FROM world_items WHERE location_id=? AND kind='furniture' "
-                "AND (slug LIKE '%armchair%' OR lower(name) LIKE '%armchair%')", (loc,)
+                "SELECT 1 FROM world_exposed_items i JOIN world_locations l ON l.id=i.location_id "
+                "WHERE l.scene_id=? AND i.kind='furniture' AND lower(i.name) LIKE '%armchair%'",
+                scene,
             ).fetchone():
                 continue
             state = deepcopy(spec)
@@ -164,6 +177,12 @@ def context(items, location_id):
     if not area:
         return ""
     facts = [area["description"]]
+    seats = [i.name for i in local if i.state.get("seat") or (
+        i.kind == "furniture" and "armchair" in i.name.casefold())]
+    if seats:
+        facts.append("Seating here: " + ", ".join(seats))
+    elif area["slug"] == "beanbag":
+        facts.append("No seats here")
     if area["slug"] == "bookshelf" and any(
         i.slug == "shared_keepsake_box" and i.given_by == "household" for i in local
     ):
@@ -173,7 +192,8 @@ def context(items, location_id):
     for item in local:
         for key, spec in item.state.get("home_surfaces", {}).items():
             names = [other.name for other in local
-                     if (other.state.get("display") or {}).get("surface") == key]
+                     if (other.state.get("display") or {}).get("surface") == key
+                     and other.state["display"].get("anchor_id") == item.id]
             if names:
                 facts.append(spec["name"] + " holds " + ", ".join(names))
     return area["label"] + " — " + ". ".join(facts) + "."

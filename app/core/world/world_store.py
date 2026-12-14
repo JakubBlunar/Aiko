@@ -1074,6 +1074,14 @@ class WorldStore(
         for loc in locs:
             if loc.name.lower() == target:
                 return loc
+        # Room labels in the apartment panel can differ from legacy location slugs.
+        label = target.replace("_", " ").removeprefix("the ")
+        for item in self.list_items():
+            area = item.state.get("home_area")
+            if isinstance(area, dict) and str(area.get("label")).casefold() == label:
+                for loc in locs:
+                    if loc.id == item.location_id:
+                        return loc
         for loc in locs:
             if target in loc.slug or target in loc.name.lower():
                 return loc

@@ -87,7 +87,7 @@ class SleepSpotPhraseTests(unittest.TestCase):
     def test_known_slugs(self) -> None:
         self.assertEqual(sr.sleep_spot_phrase("bed"), "in bed")
         self.assertEqual(
-            sr.sleep_spot_phrase("beanbag"), "curled up on the beanbag"
+            sr.sleep_spot_phrase("beanbag"), "in the reading corner"
         )
         self.assertEqual(sr.sleep_spot_phrase("BED"), "in bed")
 
@@ -98,6 +98,7 @@ class SleepSpotPhraseTests(unittest.TestCase):
 
     def test_none_falls_back(self) -> None:
         self.assertEqual(sr.sleep_spot_phrase(None), sr._DEFAULT_SPOT_PHRASE)
+        self.assertNotIn("beanbag", sr.sleep_spot_phrase(None))
 
 
 # ── Pure module: render_sleep_line ─────────────────────────────────────

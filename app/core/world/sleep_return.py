@@ -86,7 +86,7 @@ def os_idle_allows_sleep_return(os_idle: str) -> bool:
 # falls through to the cozy default so a custom room never breaks the cue.
 _SPOT_PHRASES: dict[str, str] = {
     "bed": "in bed",
-    "beanbag": "curled up on the beanbag",
+    "beanbag": "in the reading corner",
     "window_seat": "in the window seat",
     "window seat": "in the window seat",
     "desk": "at the desk",
@@ -94,14 +94,13 @@ _SPOT_PHRASES: dict[str, str] = {
     "sofa": "on the couch",
 }
 
-_DEFAULT_SPOT_PHRASE = "curled up on the beanbag"
+_DEFAULT_SPOT_PHRASE = "all curled up"
 
 
 def sleep_spot_phrase(location_slug: str | None) -> str:
     """Phrase for where she fell asleep, given her current room location.
 
-    Falls back to the cozy beanbag phrasing for unknown / missing slugs so
-    the cue always reads naturally.
+    A missing location does not establish which seat she used.
     """
     if not location_slug:
         return _DEFAULT_SPOT_PHRASE
