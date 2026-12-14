@@ -156,7 +156,11 @@ def test_partial_report_keeps_the_scope_and_leaves_the_full_goal_open(tmp_path):
             part = f"I played the {portion} of Blue Hour from memory!"
             assert not check_milestone(part, db, "sam", "sam:now", None).guidance
             assert portion in activity_reply({"emphasize_condition": True}, part, goal=False)
-        seed_rows(db, "sam", [(7, "user", part)])
+        assisted = "I played Blue Hour with the score open!"
+        assert not check_milestone(assisted, db, "sam", "sam:now", None).guidance
+        assert "played Blue Hour with the score open" in activity_reply(
+            {"emphasize_condition": True}, assisted, goal=False)
+        seed_rows(db, "sam", [(7, "user", part), (8, "user", assisted)])
         full = "I played Blue Hour from memory!"
         assert check_milestone(full, db, "sam", "sam:now", None).guidance
         seed_rows(db, "other", [(3, "user", "I want to read the first chapter of Stone.")])

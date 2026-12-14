@@ -209,7 +209,8 @@ _ACTIVITY = re.compile(
     r"(?P<actor>I|my [\w-]+) (?P<action>(?:finally |actually )?(?:"
     + "|".join(done for _, done in _ACTIONS)
     + r") [\w '’-]{1,110} (?P<condition>from memory|without (?:a break|stopping|help|"
-      r"notes|sheet music)))[.!]?(?: (?P<news>The [\w -]{1,35} (?:opened|reopened|closed|"
+      r"notes|sheet music)|with (?:the |my )?(?:score|notes|script|sheet music)(?: open)?))"
+      r"[.!]?(?: (?P<news>The [\w -]{1,35} (?:opened|reopened|closed|"
       r"started|ended) at [\w: ]{1,20})[.!])?", re.I)
 
 
@@ -232,6 +233,7 @@ def activity_reply(reading, text, *, goal):
     subject = "You" if personal else "Your " + actor[3:]
     claim = subject + " " + match["action"] + "!"
     if (personal and not match["news"] and reading.get("emphasize_condition") is True
+            and not match["condition"].lower().startswith("with ")
             and not _PORTION.search(match["action"])
             and not re.search(r"\b(?:part|some|half|only|section|page)\b", match["action"], re.I)):
         condition = match["condition"]
@@ -263,6 +265,18 @@ def occasion_guidance(text):
     if _activity(text):
         return OCCASION
     return ""
+
+
+def _meets_condition(target, report):
+    condition = _UNAIDED.search(target)
+    if not condition:
+        return True
+    offered = _UNAIDED.search(report)
+    if not offered:
+        return False
+    detail, actual = target[condition.start():], report[offered.start():]
+    required = _features(detail)
+    return required <= _features(actual) if required else terms(detail) <= terms(actual)
 
 
 def check_milestone(text, db, owner, key, current_id):
@@ -304,21 +318,11 @@ def check_milestone(text, db, owner, key, current_id):
                 portion = _PORTION.search(task)
                 if required and required <= topics and (portion or not _PORTION.search(event)):
                     if any(required <= _subject(p) and (_DROP.search(p) or (
-                            report.search(p) and (portion or not _PORTION.search(p))))
-                           for p in later):
+                            report.search(p) and (portion or not _PORTION.search(p))
+                            and _meets_condition(target, p))) for p in later):
                         return PracticalAnswer()
-                    condition = _UNAIDED.search(target)
-                    if condition:
-                        detail = target[condition.start():]
-                        offered = _UNAIDED.search(qualifier)
-                        if not offered:
-                            return PracticalAnswer()
-                        actual = qualifier[offered.start():]
-                        if _features(detail):
-                            if not _features(detail) <= _features(actual):
-                                return PracticalAnswer()
-                        elif not terms(detail) <= terms(actual):
-                            return PracticalAnswer()
+                    if not _meets_condition(target, qualifier):
+                        return PracticalAnswer()
                     guidance = MILESTONE + "\n" + evidence([row])
                     # For a simple logistical update the actual news can be acknowledged
                     # verbatim. Avoid inferring how smoothly the reported action went.
