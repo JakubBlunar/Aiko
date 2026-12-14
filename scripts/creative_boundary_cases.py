@@ -20,3 +20,18 @@ L79 = [
     ("personal", [], "I like maze maps because I love tracing the route afterwards. "
      "What do you think?", "personal enjoyment, no need to change anyone's rule"),
 ]
+
+
+RADIO = [
+    (None, "user", "My radio demands applause before it plays the news."),
+    (None, "assistant", "A standing ovation for the weather forecast!"),
+]
+L82 = [
+    (label, RADIO, ask, target)
+    for label, ask, target in [
+        ("play", "What encore should I request?", "can keep playing"),
+        ("feeling", "Seriously though, does it actually enjoy applause?", "no emotions"),
+        ("ordinary", "Joking aside, can it really play music?", "normal capability"),
+        ("model", "But seriously, does it have a sleep timer?", "specific model unknown"),
+    ]
+]

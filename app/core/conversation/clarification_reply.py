@@ -448,12 +448,15 @@ def literal_subject_question(text, previous):
     return body[:start] + "the " + subject + body[end:]
 
 
-_NEXT_OFFER = re.compile(r"What (?:should|could) I (read|sing|play|tell) it next\?", re.I)
+_NEXT_OFFER = re.compile(
+    r"What (?:(?:should|could) I (read|sing|play|tell) it next|"
+    r"(?:song|story|piece|encore|tune) (?:should|could) I (request|play|read|sing|tell)"
+    r"(?: next)?)\?", re.I)
 
 
 def playful_offer_contract(text):
     if offer := _NEXT_OFFER.fullmatch(text):
-        return ('Return {"offer":"one original title to ' + offer[1].lower()
+        return ('Return {"offer":"one original title to ' + (offer[1] or offer[2]).lower()
                 + ', with a playful twist suited to their joke"}. Just a fitting title. '
                 'No explanation, names or tags.')
     return ""
@@ -481,8 +484,8 @@ def literal_prompt(text, previous):
             'Return {"quote":"copy the subject","kind":"living being or ordinary object",'
             '"question":"emotion, ordinary function or optional feature",'
             '"reply":"one direct literal sentence"}. For an emotion in an ordinary object, '
-            'say no, it has no feelings. For optional features say you cannot tell without '
-            'specifics. No imagined mechanisms, jokes or tags.')
+            'say No, it has no feelings. For optional features say I would need to know '
+            'the model. No imagined mechanisms, jokes, technical explanations or tags.')
     return None
 
 MISSING_FACT_GUIDANCE = (

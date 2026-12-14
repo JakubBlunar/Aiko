@@ -83,3 +83,16 @@ def test_variation_after_a_stated_wish_still_needs_a_matching_subject_and_concer
     for other in ("What if the menu showed the route?", "What if the one showed a clue?",
                   "What if the map contained a clue? Draw one for me."):
         assert ordinary_reply_guidance(other, idea, concern) != ARGUMENT_GUIDANCE
+
+
+def test_a_named_playful_request_needs_the_previous_premise():
+    from app.core.conversation.clarification_reply import OFFER_GUIDANCE, playful_offer_contract
+    from scripts.creative_boundary_cases import RADIO
+
+    previous = RADIO[0][2]
+    for ask in ("What encore should I request?", "What song could I sing next?"):
+        assert choice_guidance(ask, previous_user=previous) == OFFER_GUIDANCE
+        assert "original title" in playful_offer_contract(ask)
+        assert choice_guidance(ask, previous_user="I'm at a concert.") != OFFER_GUIDANCE
+    for ask in ("What help should I request?", "Seriously, what song should I sing?"):
+        assert choice_guidance(ask, previous_user=previous) != OFFER_GUIDANCE

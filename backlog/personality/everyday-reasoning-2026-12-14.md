@@ -436,3 +436,15 @@ moving a timeline to the end mattered and changing typeface didn't.
 Those five comparisons used one request each. The two open invitations
 took two requests each and were more agreeable than exploratory. They
 kept the imagined example and the speaker's own enjoyment separate.
+
+
+## L82 · Keep a playful performance request distinct from a literal question
+
+An encore request produced third-person narration. A looser reality
+prompt then invented reactions to applause. The final four
+`creative_boundary_cases L82` and ten `cognition_transfer_cases L82` turns
+used one generation each. Aiko offered a title in the radio joke and
+recognized ordinary playback. She left a sleep timer unknown. Objects
+had no feelings and praise could matter to a dog. The short literal
+replies repeated across different objects. No named offer is selected
+without the earlier premise.

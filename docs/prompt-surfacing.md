@@ -798,7 +798,8 @@ rule and Aiko's banter out of the model input. The same read distinguishes
 feelings, ordinary functions and features that depend on the particular
 item. Multiple subjects or a question explicitly inside the story keep
 the ordinary conversational context. Asking what to read, sing, play or
-tell it next can invite a playful title instead.
+tell it next, or requesting a specific kind of performance within that
+premise, can invite a playful title.
 
 A question that pairs a recollection of Aiko's own action with a hypothetical
 can also use the opinion reader. Its private response separates the remembered
