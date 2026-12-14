@@ -192,3 +192,21 @@ def test_planning_invitation_needs_the_whole_topic_and_user_initiative():
     independent.pop("interaction_sources")
     assert "Optional format" not in scope_hint(independent)
     assert not current_contexts("Any ideas for a gallery visit?", scope=independent)
+
+
+def test_missing_article_can_be_restored_only_from_the_request_and_note():
+    from app.core.concepts.interaction_origin import StyleChoice
+
+    def choice(earlier):
+        return StyleChoice({i: ("planning walks", "When planning walks,",
+                                "We used an illustrated map.", "an illustrated map for the pier.",
+                                False, [earlier]) for i in (1, 2)})
+
+    def read(phrase, earlier="What about the pier?"):
+        return choice(earlier).resolve([{"format": phrase}], "Sam")
+
+    line, = read("illustrated map")
+    assert line["label"] == "Sam has asked for an illustrated map when planning walks."
+    assert not read("map")
+    assert not read("illustrated")
+    assert not read("illustrated map", "Shall I use the illustrated map?")

@@ -223,15 +223,22 @@ class StyleChoice:
             return []
         contexts = []
         preference = False
+        # The reader sometimes returns a bare noun phrase. Restore only an
+        # initial article, never a missing modifier or a different format.
+        selected = re.sub(r"^(?:an?|the) ", "", phrase, flags=re.I)
+        if len(selected) < 2:
+            return []
         for mid, (activity, prefix, note, request, stated, earlier) in self.sources.items():
-            if phrase not in note or not request.startswith(phrase):
+            match = re.match(r"(?:an? |the )?" + re.escape(selected), request)
+            if not match or not re.search(r"(?<!\w)" + re.escape(match[0]) + r"(?!\w)", note):
                 continue
-            tail = request[len(phrase):].rstrip(".!? ")
+            tail = request[match.end():].rstrip(".!? ")
             if tail and (stated or not tail.startswith(" for ")):
                 continue
-            if not stated and (not earlier or any(phrase.casefold() in p.casefold()
+            if not stated and (not earlier or any(selected.casefold() in p.casefold()
                                                   for p in earlier)):
                 continue
+            phrase = match[0]
             preference |= stated
             contexts.append({"name": activity, "memory_id": mid, "quote": prefix})
         if not preference and len(contexts) < 2:
