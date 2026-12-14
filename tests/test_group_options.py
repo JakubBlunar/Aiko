@@ -384,3 +384,15 @@ def test_new_report_respects_group_size_and_existing_participants():
     films = "I can watch Moss. Jan can watch Moss. Max might watch Moss."
     assert "Moss could work" in check_group_options(
         films + " Which film works for the three of us?").reply
+
+
+def test_new_member_can_confirm_a_previously_declined_day():
+    from scripts.cognition_checkpoint_cases import L66
+
+    for (_, rows, text, _), marker in zip(
+            L66, ("no confirmed day", "Monday works", "confirmation from Uma"), strict=True):
+        assert marker in check_group_options(text, [rows[0][2]]).reply
+    _, rows, text, _ = L66[1]
+    for change in ("Leo confirmed Monday", "Uma confirmed Tuesday", "Uma prefers Monday"):
+        assert not check_group_options(text.replace("Uma confirmed Monday", change),
+                                       [rows[0][2]]).reply

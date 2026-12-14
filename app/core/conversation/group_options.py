@@ -500,7 +500,16 @@ def read_group(text, recent_users=()) -> PracticalAnswer | PlanUpdate:
         return PracticalAnswer()
     counted = bool(_COUNT.fullmatch(scope or ""))
     people, labels = {}, {}
-    for statement in (clauses[:-1] if update_only else clauses):
+    reports = clauses[:-1] if update_only else clauses
+    for index, statement in enumerate(reports):
+        # A first withdrawal alone cannot add an attendee. A direct confirmation
+        # of that same option immediately afterwards can introduce them.
+        if counted and index + 1 < len(reports) and (change := _CHANGE.fullmatch(statement)):
+            who, verb, option = change.groups()
+            if (who.casefold() not in people and verb in {"can't do", "can't make"}
+                    and option.lower() in _DAYS
+                    and reports[index + 1] == f"{who} confirmed {option}"):
+                continue
         if not _record(statement, people, labels, films, counted=counted):
             return PracticalAnswer() if borrowed or update_only else PracticalAnswer(_GUIDE)
     if update_only:
