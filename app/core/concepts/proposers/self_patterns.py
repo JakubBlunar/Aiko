@@ -35,7 +35,10 @@ PREFERENCE = PatternProposer(
 )
 VALUE = PatternProposer(
     "value_pattern", "value",
-    "What do you protect across different tradeoffs? Preserve the conditions and costs. "
+    "Name the specific choice and what you would give up for it. Keep the shared tradeoff "
+    "when the setting changes. Describe people by their part in the decision, without "
+    "assigning them traits or a reason for needing it. Omit settings and conditions "
+    "that aren't shared. "
     "Do not turn this into a universal duty or a rule for someone else.",
 )
 PURSUIT = PatternProposer(
@@ -344,10 +347,36 @@ def review_patterns(ctx, proposals, offered, existing):
                 else:
                     # Recover the preference without the first label's setting.
                     checks[i]["observations"] = views
+            elif (specialized == VALUE and proposal.reinforces_id is None and all(
+                    re.search(r"\b(?:even (?:if|when|with|at)|despite|at the cost of)\b",
+                              row.label, re.I) for row in bases)):
+                # Compare explicit tradeoffs without anchoring on the first reader's
+                # characterization of the people involved.
+                checks[i]["type"] = "value"
             else:
                 checks[i]["claim"] = label
+                if specialized == VALUE:
+                    checks[i]["type"] = "value"
     if checks:
         system = _CHECK if any("claim" in group for group in checks.values()) else ""
+        if any(group.get("type") == "value" for group in checks.values()):
+            system += (
+                "\nFor a value, test who gets to choose what, and at what cost. "
+                "Check every qualifier on the people and setting against each observation. "
+                "A role does not imply a person's traits or circumstances. Put any unsupported "
+                "restrictions in unsupported, or [] if none."
+            )
+            if any(g.get("type") == "value" and "claim" not in g for g in checks.values()):
+                system += (
+                    "\nValue groups without a claim: reduce both choices to ONE rule of "
+                    "8 to 16 words. Keep the specific action, any shared condition on who "
+                    "benefits and the cost. Reuse words shared by BOTH statements. Replace "
+                    "different roles with 'people'. Leave out examples and specific settings. "
+                    "Preserve whose work or decision is involved and who bears the cost. "
+                    'Return JSON {"concepts":[{"index":1,"relation":"same","supports":[1,2],'
+                    '"value":"I value ... even if ...","unsupported":[]}]}. Use different '
+                    "if the priorities differ."
+                )
         preferences = [group for group in checks.values() if group.get("type") == "preference"]
         if any("claim" in group for group in preferences):
             system += (
@@ -375,7 +404,8 @@ def review_patterns(ctx, proposals, offered, existing):
                      and str(r.get("index", default)) == str(i)]
             if len(votes) != 1 or votes[0].get("relation") != "same":
                 continue
-            if check.get("type") == "preference" and votes[0].get("unsupported", []) != []:
+            if (check.get("type") in ("preference", "value")
+                    and votes[0].get("unsupported", []) != []):
                 continue
             support = votes[0].get("supports")
             # JSON object keys in the observations are strings. Models echo
@@ -390,9 +420,10 @@ def review_patterns(ctx, proposals, offered, existing):
             if i in methods and not _apply_method(proposal, votes[0], observations, offered):
                 continue
             label = known.get(proposal.reinforces_id) or proposal.label
-            if check.get("type") == "preference" and "claim" not in check:
-                label = votes[0].get("preference")
+            if check.get("type") in ("preference", "value") and "claim" not in check:
+                label = votes[0].get(check["type"])
                 if (not isinstance(label, str) or not 3 <= len(label.split()) <= 18
+                        or (check["type"] == "value" and not label.startswith("I value "))
                         or len(label) > 160 or re.search(r"[\r\n<>\[\]()/]|\bor\b", label, re.I)
                         or _separate_appeals(label, observations)):
                     continue

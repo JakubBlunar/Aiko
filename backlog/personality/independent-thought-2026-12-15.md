@@ -85,3 +85,17 @@ the expected example in both arms. Different appeals yielded no parent.
 One source-only explanation used second person. Parent inputs used
 10–20 fewer tokens, with no demonstrated decision advantage. The source
 arm now runs even after abstention. These are proposer and choice probes.
+
+
+## L94 · Read the cost of a value without importing a personal trait
+
+The first self_pattern_replay --worker at 127 described contributors
+as vulnerable. Asking for an extra check on the supplied claim still
+accepted that trait. The existing second pass now derives a fresh rule
+from explicit tradeoffs without the first label. After removing an
+example that primed generic choice, both pairs (IDs 1 and 2) kept the
+cost of access or publication control. Both source and value arms
+chose optional payment and an individual veto. Free time versus free
+admission yielded no parent. Wording still drifted toward ownership of
+creative work in the photo example. Check finer distinctions and ordinary
+synthesis before drawing conclusions about prevalence.

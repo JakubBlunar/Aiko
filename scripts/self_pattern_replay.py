@@ -19,6 +19,23 @@ from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 # The probes never enter the synthesis prompt. The contrasting case tests
 # whether the proposed feature travels when the obvious surface match fails.
 CASES = {
+    "value_access": (
+        "I value keeping concerts open to people who cannot pay, even with less ticket income.",
+        "I value keeping classes open to people who cannot pay, even with less tuition income.",
+        "Which gallery plan? A: lowest possible fixed price. B: visitors can choose to pay "
+        "nothing, even if income falls.", "B",
+    ),
+    "value_control": (
+        "I value free concerts because people can attend without paying.",
+        "I value free afternoons because I get to rest.",
+        None, None,
+    ),
+    "value_privacy": (
+        "I value letting singers veto publication of their recordings even if it delays a show.",
+        "I value letting children veto publication of their photos even if it delays a book.",
+        "Which newsletter plan? A: let each speaker decline publication, even at a delay. "
+        "B: publish everything anonymously on time.", "A",
+    ),
     "contrast transfer": (
         "I like the charcoal print for the white line amid the shadows.",
         "I like the midnight garden for the pale blossom amid dark leaves.",
@@ -159,7 +176,9 @@ METHODS = {
 def replay(infer, worker_call=None, *, methods=False):
     results = {}
     for case, (left, right, question, expected) in (METHODS if methods else CASES).items():
-        kind = "pursuit" if methods else (case if case in {"value", "pursuit"} else "taste")
+        kind = "pursuit" if methods else case.partition("_")[0]
+        if kind not in {"value", "pursuit"}:
+            kind = "taste"
         bases = [TensionBase(i, "aiko", kind, label, confidence=0.85,
                              source_roots=(str(i),)) for i, label in enumerate([left, right], 1)]
         decisions = []

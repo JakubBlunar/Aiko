@@ -365,3 +365,30 @@ def test_bad_independent_read_cannot_fall_back_to_the_proposal(reply):
     responses = iter([[draft], [vote]])
     ctx = ProposerContext(lambda *_: next(responses), user_name="Robin")
     assert not SPEC.propose(ctx, concepts=bases)
+
+
+@pytest.mark.parametrize("restrictions,accepted", [
+    ([], True), (["a profession"], False), (None, False),
+])
+def test_value_review_can_reject_a_qualifier_despite_matching_the_tradeoff(restrictions, accepted):
+    from scripts.self_pattern_replay import CASES
+
+    observations = CASES["value_privacy"][:2]
+    bases = [TensionBase(i, "aiko", "value", line, source_roots=(str(i),))
+             for i, line in enumerate(observations, 1)]
+    draft = {**pattern([1, 2]), "label": "I value a say in publication even at a delay."}
+    vote = {**PROBE, "relation": "same", "supports": [1, 2], "unsupported": restrictions,
+            "value": "I value letting people veto publication even at a delay."}
+    calls = []
+
+    def respond(system, user):
+        calls.append((system, user))
+        return [draft if len(calls) == 1 else vote]
+
+    proposals = SPEC.propose(ProposerContext(call_llm=respond), concepts=bases)
+    assert len(calls) == 2 and "For a value" in calls[1][0]
+    assert draft["label"] not in calls[1][1]
+    assert bool(proposals) == accepted
+    if accepted:
+        assert proposals[0].rationale == " / ".join(observations)
+        assert proposals[0].label == vote["value"]

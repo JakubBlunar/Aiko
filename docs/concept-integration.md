@@ -1246,8 +1246,13 @@ It can name the shared appeal or decline the comparison. When the
 subjects overlap, a qualification matters or a reason is missing, the
 reviewer sees the full statements and tests the proposed wording against
 each one. A feature that stands out against its surroundings needs
-that surrounding context in the comparison. Reinforcement always tests the existing label. An incomplete
-set of sources or a reported unsupported restriction prevents admission.
+that surrounding context in the comparison. Reinforcement always tests
+the existing label. For a value, the same review considers who chooses,
+what the choice costs, and whether each source supports restrictions on
+people or circumstances. Incomplete support or a reported unsupported
+restriction prevents admission. When all the observations state a tradeoff
+explicitly, the reviewer can derive a new value directly from those statements.
+It doesn't see the draft's characterizations of the people in them.
 The stored rationale keeps the original concept labels. No additional
 model call is scheduled.
 
