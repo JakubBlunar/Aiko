@@ -123,10 +123,14 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,
                              lookup_turn=lookup_turn)
-    if admission.accepted and candidate.get("kind") != "self":
-        from app.core.memory.request_wording import borrowed_request, requested_action
+    lost_condition = admission.metadata.get("claim_fidelity_refusal") == "lost_condition"
+    if (admission.accepted or lost_condition) and candidate.get("kind") != "self":
+        from app.core.memory.request_wording import (
+            borrowed_request, requested_action, single_request,
+        )
 
-        citations = admission.metadata["admission"]["evidence"]
+        citations = ((candidate.get("evidence") or []) if lost_condition
+                     else admission.metadata["admission"]["evidence"])
         if len(citations) == 1:
             source = next(row for row in rows if row.id == citations[0]["message_id"]
                           and row.session_id == session_key and row.role == "user")
@@ -134,12 +138,15 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             if borrowed_request(source.content, quote, claim, user_name):
                 return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                                    {"claim_fidelity_refusal": "quoted_speaker"})
-            if requested_action(source.content, quote, claim):
-                # Discard the proposed undertaking and any side effects built on it.
+            request = single_request(candidate, source.content, quote, user_name)
+            if request or requested_action(source.content, quote, claim):
+                # Re-admit the complete source, without carrying proposed effects.
                 literal = {
-                    "content": f"{user_name} asked: {source.content}", "kind": candidate["kind"],
+                    "content": f"{user_name} asked: {request or source.content}",
+                    "kind": candidate["kind"],
                     "evidence": [{"message_id": source.id, "quote": source.content}],
-                    "temporal_type": candidate.get("temporal_type", "durable"),
+                    "temporal_type": ("preference" if request
+                                      else candidate.get("temporal_type", "durable")),
                     "salience": candidate.get("salience", .5), "basis": "reported",
                     "provenance": "inferred", "event_time": None, "destination": "memory",
                 }
@@ -148,7 +155,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                     proposal_message_id=proposal_message_id, context_rows=context_rows,
                     lookup_turn=lookup_turn,
                 )
-                checked.metadata["source_note_fallback"] = "request_as_commitment"
+                checked.metadata["source_note_fallback"] = (
+                    "single_request" if request else "request_as_commitment")
                 return literal, checked
     if admission.accepted:
         from app.core.memory.naming_credit import (

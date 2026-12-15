@@ -29,6 +29,40 @@ _DIRECT = re.compile(
 )
 
 
+_SCOPED = re.compile(
+    r"(?:please remember(?: this)?[,:]?\s+|remember(?: this)?[,:]?\s+)?"
+    r"(?P<body>(?:(?:when|while|whenever) (?:we|I) [a-z -]{2,70}|"
+    r"(?:for|during) (?:our|my) [a-z -]{2,65}s),\s*"
+    r"(?:please |I need )(?P<action>[\w ’'-]+)[.!]?)", re.I,
+)
+_NON_SINGLE = re.compile(
+    r"\b(?:and|or|but|then|also|too|this|that|next|last|once|just|only|instead|"
+    r"never|not|no|perhaps|maybe|could|would|might|one|another|now|later)\b|\d", re.I,
+)
+
+
+def single_request(candidate, message, quote, user_name):
+    """Render a single scoped request identically without merging other facts by turn."""
+    if (candidate.get("kind") not in {"fact", "preference", "self_tagged"}
+            or candidate.get("temporal_type", "durable") not in {"durable", "preference"}
+            or candidate.get("basis", "reported") != "reported" or len(message) > 240
+            or any(candidate.get(k) is not None for k in (
+                "supersedes_memory_id", "contextual_relation", "follow_through",
+                "observation", "event_time", "event_time_evidence"))
+            or not re.match(rf"(?:{re.escape(user_name)}|the user) "
+                            r"(?:asks?|asked|requests?|requested|needs?|requires?|"
+                            r"wants?|prefers?)\b",
+                            candidate["content"], re.I)):
+        return None
+    match = _SCOPED.fullmatch(message)
+    if (not match or _NON_SINGLE.search(match["body"]) or CHANGE.search(message)
+            or timephrase.has_relative_deictic(match["body"])
+            or not (set(match["action"].casefold().split())
+                    & {w for w in re.findall(r"\w+", quote.casefold()) if len(w) >= 4})):
+        return None
+    return match["body"]
+
+
 def borrowed_request(message, quote, claim, user_name):
     """A first-person request inside attributed speech belongs to the quoted speaker."""
     if not re.match(

@@ -1,9 +1,14 @@
 """Cross-writer checks for requests quoted, adopted or answered by someone else."""
+from contextlib import closing
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
+from app.core.concepts.concept_evidence_lineage import memory_lineages
+from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_admission import admit_source_note
+from app.core.memory.memory_store import MemoryStore
 
 
 def write(source, span, proposed, writer):
@@ -61,3 +66,75 @@ def test_an_actual_report_of_an_agreement_can_stand():
     note, decision = write(source, source, source, "extractor")
     assert decision.accepted and note["content"] == source
     assert "source_note_fallback" not in decision.metadata
+
+
+@pytest.mark.parametrize("source", [
+    "Remember this: for our weekend rides, I need the directions in writing.",
+    "When we practise lines, please give me the opening word first.",
+    "When we read music, please count me in before the first bar unless I'm playing solo.",
+])
+def test_one_scoped_request_has_the_same_full_wording_from_both_writers(source):
+    span = source.split(", ")[-1]
+    inline, first = write(source, span, "Mira asks for help.", "inline")
+    collected, second = write(source, source, "Mira requests assistance.", "extractor")
+    assert first.accepted and second.accepted
+    assert inline["content"] == collected["content"] == "Mira asked: " + source.split(": ")[-1]
+    assert first.metadata["admission"]["evidence"] == [{"message_id": 1, "quote": source}]
+    assert first.provenance == second.provenance == "inferred"
+
+
+@pytest.mark.parametrize("source", [
+    "For this ride, I need printed directions.",
+    "When we travel, please check the map and please pack water.",
+    "When we travel, please check the map. I prefer trains.",
+    "When we meet tomorrow, please bring water.",
+])
+def test_no_shared_rendering_of_temporary_or_multiple_requests(source):
+    content = "Mira requests assistance."
+    note, _ = write(source, source, content, "extractor")
+    assert not note["content"].startswith("Mira asked: ")
+
+
+def test_a_limit_is_material_even_with_nearly_identical_embeddings():
+    from app.core.memory.merge_details import details_allow_merge
+
+    old = "Mira wants to be counted in before the first bar when reading music"
+    new = old + " unless playing solo."
+    assert not details_allow_merge(old + ".", new)
+    assert not details_allow_merge(new, old + ".")
+    assert not details_allow_merge(new, old + " unless playing a duet.")
+    assert details_allow_merge(new, new)
+
+
+def test_a_request_retains_its_direction_when_the_writer_calls_it_a_preference():
+    source = "When we play games, please read the instructions aloud."
+    note, verdict = write(source, source, "Mira prefers reading the instructions.", "inline")
+    assert verdict.accepted and note["content"] == "Mira asked: " + source
+
+
+def test_repeated_observations_and_exception_survive_identical_vectors(tmp_path):
+    path = tmp_path / "chat.db"
+    db = ChatDatabase(path)
+    original = "When we travel, please print the map"
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        for i, suffix in enumerate([".", ".", " unless I'm driving."]):
+            key = f"fiction:trip{i}"
+            source = original + suffix
+            mid = db.add_message(key, "user", source)
+            for writer, kind, temporal, claim in (
+                ("inline", "self_tagged", "preference", "Mira asks for printed maps."),
+                ("extractor", "fact", "durable", "Mira requires printed maps for travel."),
+            ):
+                candidate, decision = admit_source_note(
+                    dict(kind=kind, content=claim, temporal_type=temporal,
+                         evidence=[dict(message_id=mid, quote=source)]),
+                    [db.get_message_row(mid)], session_key=key, writer=writer, user_name="Mira")
+                assert decision.accepted
+                store.add(candidate["content"], kind, np.ones(3), metadata=decision.metadata,
+                          source_session=key, source_message_id=mid, tier=decision.tier,
+                          provenance=decision.provenance, temporal_type=candidate["temporal_type"])
+    with closing(MemoryStore(path)) as store:
+        first, limited = sorted(store.list_recent(), key=lambda row: row.id)
+        assert [sorted(r.roots) for r in memory_lineages(first)] == [["message:1"], ["message:2"]]
+        assert "unless I'm driving" in limited.content
+        assert [sorted(r.roots) for r in memory_lineages(limited)] == [["message:3"]]

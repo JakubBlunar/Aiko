@@ -80,6 +80,11 @@ def details_allow_merge(first: str, second: str) -> bool:
     if first == second:
         return True
     a, b = _tokens(first), _tokens(second)
+    # A limit can reverse the advice in an otherwise nearly identical recollection.
+    for marker in ("unless", "except"):
+        if marker in a or marker in b:
+            if marker not in a or marker not in b or a[a.index(marker):] != b[b.index(marker):]:
+                return False
     if _quantities(a) != _quantities(b):
         return False
     if "'" in a and "'" in b:

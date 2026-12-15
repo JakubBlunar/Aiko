@@ -39,6 +39,9 @@ concept. The original rollout description below must be read with that distincti
   A shared trial alone doesn't establish either person's taste. A cited
   self preference can preserve Aiko's own stated choice instead, with
   its scope and without turning that choice into a general preference.
+  For a single short scoped request, either writer can keep the same
+  attributed wording. Existing duplicate handling can then keep independent
+  observations without losing a changed "unless" or "except" clause.
 - Stale `long_term` rows demote to **archive** after
   `archive_demote_idle_days` of silence (and `revival_score < 0.05`).
   Archive decays at 0 — the past is allowed to be cold.

@@ -106,3 +106,23 @@ accomplishment. Both attempts to copy the narrator were refused. One story
 description still called the character Mira's and added a comparison
 against text. The speaker check doesn't settle fictional ownership.
 Focused 137 and affected 219 passed, as did lint and links.
+
+## CN85 · Repetition and exceptions, fixed in replay
+
+[Reconciliation replay](../../scripts/notebook_reconciliation_replay.py)
+runs three fresh sessions per history. Initially all four histories wrote
+two notes for one request. Three lost the exception entirely to fuzzy
+merging and the fourth counted it as support for the unqualified request.
+An intermediate run fixed rides and music but missed draft reviews when a
+writer chose fact or described the requested action as Mira's own taste.
+
+The final run includes a fresh games case. Across eight histories and
+24 turns, 24 inline and 23 extractor proposals passed. The notebook kept
+one exception the worker missed due to an invalid basis. After reopen,
+8/8 histories had one initial record, two independent source roots for
+the repeat and a separate qualified record supported only by the third
+occasion. Acknowledgements sometimes skipped a limit or went beyond the
+request. This check covers persistence, not later precedence. The repair
+uses bounded source wording and protects changed exception clauses without
+lowering similarity thresholds. Focused 235 and affected 258 passed,
+including identical vectors. Lint and links passed.
