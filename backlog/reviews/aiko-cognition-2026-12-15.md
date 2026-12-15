@@ -396,3 +396,19 @@ treated as present feelings four days later. The other four answers
 distinguished the joke and partial acceptance from a resolution.
 Focused 70, representative affected 22 and nine subtests passed,
 plus lint and links.
+
+## CN68 · Target the repair watch, attribution in later chat still uneven
+
+In [the directed complaint contrasts](../../scripts/repair_meaning_replay.py)
+all 12 identical mood dips initially armed a watch and saved a subsequent
+“we're okay now” as a repair. With an additional check of direct address
+all four complaints about Aiko retained both effects and the eight
+other-person, quote and ambiguous controls got neither. All 12 CN67
+histories kept their expected moment decisions. No single history met the
+shared-arc grouping minimum. This checked inputs to relationship synthesis,
+not a trained concept on a longer history. Indirect complaints may be missed.
+On delayed recall the two direct idea complaints were correctly attributed.
+One coach answer needed clarification, both seeds sometimes confused
+participants, and one invented the kettle as the interruption in two
+histories. Focused 98, representative affected 57 and 25 subtests passed,
+plus lint and links.

@@ -372,7 +372,10 @@ on the speaker's own description. The invitation itself schedules no check-in.
 
 ## Remembering what helped after a misunderstanding
 
-After a mood dip the short repair watch looks for both a recovered mood
+A mood dip can affect the tone of a reply regardless of its cause.
+The personal check-in and repair watch also need a direct indication
+of friction with Aiko. Indirect or ambiguous remarks can pass without
+a repair cue. The short watch looks for both a recovered mood
 and a direct confirmation that things are okay between the participants.
 A laugh, an apology or its acceptance alone leaves the watch running until
 it expires. The shared moment links the initial message and the confirming

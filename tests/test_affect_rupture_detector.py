@@ -5,10 +5,30 @@ import unittest
 
 from app.core.affect.affect_rupture_detector import (
     DEFAULT_EXCLUDED_REACTIONS,
+    addressed_to_aiko,
     RuptureResult,
     detect,
     render_inner_life_block,
 )
+
+
+class DirectFrictionTests(unittest.TestCase):
+    def test_complaint_about_aiko(self):
+        for line in ("You ignored my request.", "Your joke hurt me.",
+                     "I'm upset with you.", "It hurt me when you left early.",
+                     "I felt frustrated that you talked over me."):
+            with self.subTest(line=line):
+                self.assertTrue(addressed_to_aiko(line))
+
+    def test_bad_day_quotes_and_unknown_targets_do_not_start_a_repair(self):
+        for line in ("I'm annoyed at my neighbour.", "That hurt.",
+                     'Pia said, "You interrupted me."', "I'm not upset with you.",
+                     "My sister interrupted me when you called.",
+                     "You know, I'm upset she took it.", "You shared a recipe.",
+                     "You forgot your coat.", "I'm upset you hurt yourself.",
+                     "I'm upset at your boss.", "If you ignored me I'd be hurt."):
+            with self.subTest(line=line):
+                self.assertFalse(addressed_to_aiko(line))
 
 
 class DetectFiringCasesTests(unittest.TestCase):

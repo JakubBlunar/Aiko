@@ -14,7 +14,9 @@ reply, and Aiko's reply was *not* an empathetic / gentle reaction
 (those wouldn't be the cause of the dip; her own concern would
 falsely trigger the cue).
 
-Inputs are scalar -- no tables, no LLM, no embedder. The math is
+The controller also checks for directly addressed friction before
+surfacing a cue or arming a shared repair watch. The mood itself is
+independent of this attribution. The scalar calculation uses
 ``state.valence - affect_before.valence`` where both are taken
 from the existing :class:`app.core.affect.affect_state.AffectStore`
 already snapshotted in :meth:`post_turn_mixin._post_turn_inner_life`.
@@ -54,6 +56,7 @@ see ``backlog/personality/health.md`` § H36):
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -89,6 +92,40 @@ class RuptureResult:
 
 
 # ── Public API ───────────────────────────────────────────────────────────
+
+
+# Preserve scalar detection for diagnostics, then ask a narrower question
+# before linking the change to this relationship. A second-person pronoun
+# anywhere in a story is much too weak (including "you know, they ...").
+_DISCOMFORT = r"(?:annoyed|angry|mad|upset|hurt|frustrated|disappointed|bothered|sad)"
+_HARM = (
+    r"(?:(?:hurt|ignored|upset|annoyed|disappointed|dismissed|interrupted|spoiled|"
+    r"broke|forgot|mocked|embarrassed|insulted|talked over) (?:me|my)\b|"
+    r"let me down|cut me off|didn't listen|weren't listening)"
+)
+_DIRECT = re.compile(
+    rf"^(?:aiko[, ]+)?(?:(?:i'm|i am|i feel|i felt) (?:really |so |still )?{_DISCOMFORT}"
+    rf" (?:with you\b|at you\b|(?:that |because |when )?you {_HARM})"
+    r"|(?:it|that) (?:hurt|bothered|upset|annoyed) me (?:that|when) you "
+    r"|(?:your (?:reply|comment|answer|joke|words)|you) (?:really |just |still )?"
+    rf"{_HARM}\b"
+    r"|you [^.!?]{1,125}[.!] (?:that (?:really )?hurt|i(?:'m| am) upset)\b)", re.I)
+
+
+def addressed_to_aiko(user_text: str | None) -> bool:
+    """Only take a personal repair cue from direct evidence of friction."""
+    line = " ".join((user_text or "").split()).replace("’", "'")
+    if not line or re.search(
+        r'["“”]|^(?:if |imagine )|\b(?:they|he|she|said|told|quoted|if|would|'
+        r"might|could|because of them|on my behalf|not at you|not with you)\b", line, re.I,
+    ):
+        return False
+    return bool(_DIRECT.match(line))
+
+
+def detect_directed(user_text: str | None, **measurements) -> RuptureResult | None:
+    result = detect(**measurements)
+    return result if result and addressed_to_aiko(user_text) else None
 
 
 def detect(

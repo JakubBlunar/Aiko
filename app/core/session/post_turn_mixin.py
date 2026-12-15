@@ -290,7 +290,8 @@ class PostTurnMixin(PostTurnHelpersMixin):
                     )
                 )
                 decayed_prior, _ = affect_before.decayed()
-                rupture_result = affect_rupture_detector.detect(
+                rupture_result = affect_rupture_detector.detect_directed(
+                    user_text,
                     prior_valence=decayed_prior,
                     current_valence=state.valence,
                     prior_reaction=reaction,
