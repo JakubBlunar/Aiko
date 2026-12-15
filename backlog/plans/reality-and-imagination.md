@@ -613,6 +613,19 @@ a switch of topic and mismatched creator identities are regression controls.
 This is a bounded local path for English questions. Other phrasing, larger
 catalogues, saved museum and music records and long-term recall remain separate.
 
+### Discovery and changes of interest, 15 December 2026
+
+In the local DeepSeek Q6_K seed 71 baseline, even the four dislike and
+loss-of-interest controls sent a query to the intercepted art or music
+provider. The [museum](../../scripts/museum_replay.py) and
+[music](../../scripts/music_discovery_replay.py) idle fixtures after the
+change ran 40 decisions across seeds 71 and 127. None of the eight negative
+cases offered or sent a search. The eight other-person and withdrawn
+controls stayed quiet too. All eight directed positive cases had a search
+option, five selected it and one unprompted music decision searched.
+Only approved terms reached the interceptors. Mixed wording can still
+suppress a useful idea. Spontaneous use remains under observation.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

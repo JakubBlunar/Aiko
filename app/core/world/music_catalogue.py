@@ -2,10 +2,9 @@
 from datetime import timedelta
 import hashlib
 import json
-import re
 
 from app.core.infra import timephrase
-from app.core.world.discovery_desk import DiscoveryDesk, interests
+from app.core.world.discovery_desk import DiscoveryDesk, directions, interests
 from app.llm.search import musicbrainz as mb
 from app.llm.search.catalogue_http import SlowDown
 
@@ -45,14 +44,10 @@ def saved(db, owner):
 
 def _searches(context, rng):
     labels = [label for _, label in interests(context).values()]
-    words = set(re.findall(r"\w+", " ".join(labels).casefold()))
-    topics = [tag for tag, cues in mb.TOPICS.items()
-              if tag in words or words.intersection(cues.split())]
-    if not topics and words.intersection(
-            "music musical songs albums recordings compositions composers melodies".split()):
-        topics = list(mb.TOPICS)
-    if rng:
-        rng.shuffle(topics)
+    topics = directions(
+        labels, mb.TOPICS, "music musical songs albums recordings compositions composers melodies",
+        rng,
+    )
     # A tag is a direction to explore, never evidence of how the result sounds.
     return {f"music_{kind}_{tag}": (kind, tag) for tag in topics[:2 if rng else None]
             for kind in ("recording", "work")}

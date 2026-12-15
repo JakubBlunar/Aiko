@@ -5,6 +5,7 @@ import re
 
 from app.core.conversation.public_works import WORKS
 from app.core.infra import timephrase
+from app.core.world.discovery_desk import positive_direction
 from app.core.world.idle_activity_plan import ActivityPlan
 
 _INTERESTS = {
@@ -17,9 +18,6 @@ _INTERESTS = {
                   "painters", "paintings", "painting", "watercolours", "watercolors"},
 }
 
-_NEGATIVE = re.compile(
-    r"\b(?:dislikes?|hates?|avoids?|never|not|no longer|don['’]t|doesn['’]t|stopped)\b"
-)
 _GENERIC = {"from", "with", "over", "here", "away", "self", "time", "when", "your", "that"}
 
 
@@ -68,7 +66,7 @@ def options(refs, journal, now, rng):
             if last.get("interrupted") or receipt.get("revisit") is not True:
                 return {}
             prior = next((w for w in WORKS if asdict(w) == receipt.get("work")), None)
-    interests = [s.casefold() for s in refs.values() if not _NEGATIVE.search(s.casefold())]
+    interests = [s.casefold() for s in refs.values() if positive_direction(s)]
     scores = {w: max((_score(w, s) for s in interests), default=0) for w in WORKS}
     pool = [w for w in WORKS if scores[w]]
     if not pool and not prior:

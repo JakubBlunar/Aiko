@@ -159,6 +159,10 @@ Disabling discovery removes that setting and stops further searches.
 The free [service](https://musicbrainz.org/doc/MusicBrainz_API) is for
 noncommercial use.
 
+For both art and music, a dislike or a preference she says she has given
+up cannot start a search. A broader interest can still suggest other topics.
+These checks use simple English wording and can miss indirect expressions.
+
 At the desk Aiko can explore a broad music tag suggested by her interests,
 such as jazz. The [search](https://musicbrainz.org/doc/MusicBrainz_API/Search)
 specifies either works or recordings. The tag can reveal an interest.

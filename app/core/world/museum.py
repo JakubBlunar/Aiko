@@ -4,7 +4,7 @@ import json
 import re
 
 from app.core.infra import timephrase
-from app.core.world.discovery_desk import DiscoveryDesk, interests as _interest
+from app.core.world.discovery_desk import DiscoveryDesk, directions, interests as _interest
 from app.llm.search import art_institute as art
 
 
@@ -39,15 +39,12 @@ def _pending(state, now):
 
 
 def _directions(labels, rng):
-    words = set(re.findall(r"\w+", " ".join(labels).casefold()))
-    topics = list(art.TOPICS)
-    rng.shuffle(topics)
-    score = {t: len(words.intersection((t + " " + art.TOPICS[t]).split())) for t in topics}
-    if not any(score.values()) and not words.intersection(
-            "art painting paintings galleries museums sketching sketch drawing watercolor".split()):
-        return []
-    topics.sort(key=lambda t: -score[t])
-    return topics[:3]
+    ranked = directions(
+        labels, art.TOPICS,
+        "art painting paintings galleries museums sketching sketch drawing watercolor",
+        rng, adjacent=True,
+    )
+    return ranked[:3] if rng else ranked
 
 
 def _seen(state, now):
@@ -205,7 +202,8 @@ class MuseumDesk(DiscoveryDesk):
         if not choice.startswith("art_search_"):
             return None
         topic = choice.removeprefix("art_search_").replace("_", " ")
-        if (pending or topic not in art.TOPICS or not self._available(state, now)
+        labels = [label for _, label in _interest(context).values()]
+        if (pending or topic not in _directions(labels, None) or not self._available(state, now)
                 or self._recent(state, topic, now) or not self._current(context)
                 or not self._private(topic) or not self.enabled() or blocked()
                 or not self.session._idle_curiosity_rate_limiter.allow(now)):

@@ -52,6 +52,22 @@ def ask(desk, text, previous="", prior="", owner="mira"):
                             prior_assistant_at=timephrase.utcnow().isoformat())
 
 
+def test_negative_interest_cannot_authorize_dispatch_or_return_as_a_detour(setup, monkeypatch):
+    from app.core.world.music_catalogue import _searches
+
+    desk, _, fetch = setup
+    taste = "you dislike jazz"
+    monkeypatch.setattr("app.core.concepts.concept_view.concept_view_from",
+                        lambda _: view(taste))
+    context = inspiration(desk.db, 2, taste, "negative")()
+    assert not desk.options(context, timephrase.utcnow(), random.Random(5))
+    assert not run(desk, context)
+    fetch.assert_not_called()
+    mixed = inspiration(desk.db, 2, ("I like music", taste), "mixed")()
+    choices = _searches(mixed, None)
+    assert "music_work_folk" in choices and SEARCH not in choices
+
+
 def test_budget_fields_keep_and_expiry(setup):
     desk, context, fetch = setup
     now = timephrase.utcnow()

@@ -94,6 +94,26 @@ def test_dispatch_checks(setup, reason, monkeypatch):
     fetch.assert_not_called()
 
 
+@pytest.mark.parametrize("label", [
+    "I dislike rainy paintings.", "I no longer enjoy rain.", "I love playing jazz.",
+    "I enjoy a quiet day.",
+])
+def test_dispatch_requires_a_positive_direction(setup, monkeypatch, label):
+    desk, _, fetch = setup
+    monkeypatch.setattr("app.core.concepts.concept_view.concept_view_from",
+                        lambda _: view(label))
+    context = inspiration(desk.db, 2, label, "rain")()
+    options = desk.options(context, timephrase.utcnow(), random.Random(1))
+    assert "art_search_rainy_day" not in options
+    assert not run(desk, context)
+    fetch.assert_not_called()
+
+
+def test_broad_curiosity_does_not_restore_an_explicit_dislike():
+    directions = museum._directions(["I like paintings", "I dislike rainy scenes"], None)
+    assert "rainy day" not in directions and "woodland" in directions
+
+
 def test_expiry_and_dismissal(setup):
     desk, context, fetch = setup
     now = timephrase.utcnow()

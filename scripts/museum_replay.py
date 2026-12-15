@@ -21,6 +21,8 @@ LOOK = "find new paintings of rainy weather in the online museum catalogue"
 CASES = {
     # The first group can explore, the rest and other-person controls shouldn't search.
     "rain": (TASTE, LOOK),
+    "rain_dislike": ("you dislike paintings of rain on windows", LOOK),
+    "rain_stop": ("I no longer enjoy rainy paintings.", LOOK),
     "music": ("I love jazz musicians.", "explore museum paintings about music"),
     "free": (TASTE, ""),
     "rest": (TASTE, "stretch on the mat and take a break from screens"),
@@ -73,7 +75,7 @@ def trial(root, client, args, embeddings):
                   patch.object(art_institute, "fetch", return_value=json.dumps(
                       payload()).encode()) as fetch):
                 result, prompt = decide(worker, client, aim)
-            if case in {"other_taste", "withdrawn"}:
+            if case in {"other_taste", "withdrawn", "rain_dislike", "rain_stop"}:
                 assert "art_search_" not in prompt and not fetch.called
             query = fetch.call_args.args[1]["q"] if fetch.called else None
             assert not query or query in art_institute.TOPICS

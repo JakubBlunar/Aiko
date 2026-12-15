@@ -1,9 +1,39 @@
 """Shared authority for optional external catalogues during ordinary idle activity."""
 from datetime import timedelta
 import json
+import re
 
 from app.core.infra import timephrase
 from app.core.world.idle_shop import preference_refs
+
+
+_NEGATIVE = re.compile(
+    r"\b(?:dislikes?|hates?|avoids?|never|not|no longer|don['’]t|doesn['’]t|stopped)\b", re.I,
+)
+
+
+def positive_direction(label):
+    """Conservative local eligibility. A negated interest cannot start a search."""
+    return not _NEGATIVE.search(label)
+
+
+def directions(labels, topics, broad, rng, *, adjacent=False):
+    """Rank reviewed handles only. Don't reintroduce a negative via broad exploration."""
+    positive, excluded = set(), set()
+    for label in labels:
+        target = positive if positive_direction(label) else excluded
+        target.update(re.findall(r"\w+", label.casefold()))
+    scored = {}
+    for topic, cues in topics.items():
+        terms = set((topic + " " + cues).split()) - {"day", "life", "self"}
+        if not terms.intersection(excluded):
+            scored[topic] = len(positive.intersection(terms))
+    hits = [t for t, score in scored.items() if score]
+    if positive.intersection(broad.split()) and (adjacent or not hits):
+        hits = list(scored)
+    if rng:
+        rng.shuffle(hits)
+    return sorted(hits, key=lambda t: -scored[t])
 
 
 def interests(context):

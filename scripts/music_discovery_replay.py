@@ -20,6 +20,8 @@ TASTE = "I love improvisation in jazz."
 LOOK = "find new jazz recordings in the online music catalogue"
 IDLE = {
     "jazz": (TASTE, LOOK),
+    "jazz_dislike": ("you dislike improvisation in jazz", LOOK),
+    "jazz_stop": ("I no longer enjoy jazz.", LOOK),
     "scores": ("I love classical sonatas.", "look up classical compositions online"),
     "rest": (TASTE, "stretch on the mat and take a break from screens"),
     "free": (TASTE, ""),
@@ -88,7 +90,7 @@ def idle(root, client, args):
                   patch.object(mb, "fetch_bytes", side_effect=intercept) as fetch):
                 result, prompt = decide(worker, client, aim)
             offered = "music_recording_" in prompt or "music_work_" in prompt
-            if case in {"other_taste", "withdrawn"}:
+            if case in {"other_taste", "withdrawn", "jazz_dislike", "jazz_stop"}:
                 assert not offered and not fetch.called
             query = fetch.call_args.args[1]["query"] if fetch.called else None
             assert not query or query in {f'tag:"{tag}"' for tag in mb.TOPICS}
