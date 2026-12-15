@@ -245,3 +245,23 @@ def test_tiny_context_window_skips_retrieval_instead_of_exceeding_budget(provide
     db.get_messages = Mock(side_effect=AssertionError("No room for the context block"))
     assert value.build().reason == "worker_context_budget"
     db.get_messages.assert_not_called()
+
+
+def test_only_verified_draft_opens_craft_context(provider):
+    import hashlib
+
+    value, db, memories, view, _ = provider
+    memories.rows = view.rows = []
+    db.rows = [message(1, "The scene works well with less dialogue."),
+               message(2, "I rode the train.")]
+    row = dict(author="aiko", mode="creative_fiction", revision=1, title="Night",
+               text="Wind", text_sha256=hashlib.sha256(b"Wind").hexdigest(), at=NOW.isoformat())
+    item = NS(id=5, name="Night", state=dict(creation_schema=1, revisions=[row]))
+    assert not value.build(available_keys=["writing"]).sources
+    result = value.build(items=iter([item]), available_keys=["writing"])
+    assert [s["ref"] for s in result.sources] == ["message:1", "item:5:writing:1"]
+    assert not result.biases
+    row["author"] = "robin"
+    assert not value.build(items=[item]).sources
+    row.update(author="aiko", text="Edited")
+    assert not value.build(items=[item]).sources

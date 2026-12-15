@@ -156,6 +156,13 @@ class IdleLifeContextProvider:
         for key in available_keys:
             relevant_words |= _FAMILIES.get(family(key), set())
 
+        artifacts = [(item, verified_revisions(item)) for item in items]
+        if any(saved for _, saved in artifacts):
+            # Match craft talk to an actual draft without weighting a writing activity.
+            relevant_words.update({"scene", "draft", "drafts", "paragraph", "narrator",
+                                   "dialogue", "ending", "fiction", "writing", "poem",
+                                   "poetry", "story", "stories"})
+
         def add(ref, body, **metadata):
             nonlocal omitted
             line = ref + ": " + body
@@ -283,8 +290,7 @@ class IdleLifeContextProvider:
             add("project:current", "Ongoing interest, not proof of practice: " + str(project)[:250],
                 type="project", id="current", revision=revision_hash(project))
         # Actual saved objects supply optional continuations even when the latest chat is unrelated.
-        for item in items:
-            saved = verified_revisions(item)
+        for item, saved in artifacts:
             book = item.state.get("home_sketchbook") or {}
             pages = book.get("pages") or []
             if saved:

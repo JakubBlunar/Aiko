@@ -183,3 +183,17 @@ to add ink yielded no connection. Both open cues remained pending.
 An answered cue stayed used and absent. The baseline replies used imagery.
 Tests also compare a stiff door with a different part and an untried plan.
 This covers short named parts and explicit result clauses.
+
+
+## L92 · Match craft talk to verified drafts during optional inspiration
+
+In draft_experiment_replay at 127 the kite case initially failed to
+offer a technique. Both arms now see the scene remark and verified
+draft. Aiko chose to display a memento or change the atmosphere,
+leaving the opening intact across reopen. Only the guided arm saw
+the experimental invitation. Another author's draft gave neither
+arm an invitation or a verified passage. Later answers recognized
+the match and the missing draft, though one called it "your" draft
+and one overgeneralized from matching endpoints. The three controls
+distinguished a changed opening from an unchanged or proposed one.
+No evidence yet of a spontaneous revision in the new case.

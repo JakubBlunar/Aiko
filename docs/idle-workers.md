@@ -53,6 +53,11 @@ activity labels, their age and their source. It can repeat, continue,
 switch or rest. The weighted draw uses the same history with its existing
 soft repetition cost. No extra model call, daily quota or forced switch.
 
+When her available items include an intact draft of her own, craft terms
+such as dialogue or scene can also match recent conversation. This uses
+the existing sample and source limits. Writing gains no selection weight
+and she can leave the draft alone.
+
 For a selected sketch or revision, the idle planner accepts a drawing
 in the writing slot if it passes the same strict drawing validator.
 If both slots are filled they must independently describe the same
