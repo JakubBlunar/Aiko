@@ -1015,6 +1015,7 @@ class SearchSettings:
     # requires ``tools.web_search``.
     brain_tool_enabled: bool = True
     save_brain_searches: bool = True
+    wikidata_enabled: bool = False
     brain_timeout_seconds: float = 6.0
 
 
@@ -2676,6 +2677,7 @@ def load_settings(config_path: Path | None = None, *, read_only: bool = False) -
             ),
             brain_tool_enabled=bool(search_raw.get("brain_tool_enabled", True)),
             save_brain_searches=bool(search_raw.get("save_brain_searches", True)),
+            wikidata_enabled=search_raw.get("wikidata_enabled") is True,
             brain_timeout_seconds=max(
                 1.0, float(search_raw.get("brain_timeout_seconds", 6.0))
             ),

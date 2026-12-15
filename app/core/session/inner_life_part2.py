@@ -231,11 +231,9 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             len(bullets),
             scored[0][0],
         )
-        return (
-            "Public knowledge relevant to the question. Use what fits, preserving scope, source "
-            "and date. Check thin or changing details before relying on them.\n"
-            + "\n".join(bullets)
-        )
+        from app.core.memory.public_relations import grounding
+
+        return grounding(scored, bullets)
 
     def _render_belief_gaps_block(self) -> str:
         """K2: surface up to two belief-gap lines from the previous turn.

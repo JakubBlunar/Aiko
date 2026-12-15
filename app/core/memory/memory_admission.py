@@ -43,8 +43,28 @@ def _lookup_only_evidence(candidate, evidence, rows, *, lookup_turn):
             on_lookup = lookup_turn and row.id == rows[-1].id
             if not on_lookup and not (prior and asks_for_lookup(prior.content)):
                 return False
-            if re.search(r"\bI (?:like|love|enjoy|prefer|value)\b", quote, re.I):
+            # The text of a listing can itself appeal. Keep that object of
+            # appreciation in both the testimony and the proposed memory.
+            content = str(candidate.get("content") or "")
+            # Keep a separate, verbatim general taste ("I prefer quiet rooms").
+            # A reaction to this particular object needs its own access evidence.
+            if (content.strip(" .!") == quote.strip(" .!") and re.fullmatch(
+                    r"I (?:like|love|enjoy|prefer|value) [a-z][a-z '-]+[.!]?", quote)
+                    and not re.search(
+                        r"\b(?:the|its|it|them|this|that|these|those|his|her|their|because|"
+                        r"heard|watched|saw|played|read|listened)\b", quote)):
                 return False
+            if re.search(r"\b(?:like|love|enjoy|prefer|value|heard|saw|"
+                         r"watch|read|listen|played|experience|favourite|favorite)\w*\b",
+                         quote + " " + content, re.I):
+                scope = re.search(
+                    r"\b(?:the|its|this|that) (title|name|premise|description|idea|wording)\b",
+                    quote, re.I)
+                if (scope and re.search(r"\b" + scope[1] + r"\b", content, re.I)
+                        and not re.search(r"\b(heard|sound\w*|listen\w*|watched|saw|played|"
+                                          r"read|experienced)\b", content, re.I)):
+                    return False
+                continue
             if not ownership_refusal(quote, row.content, allow_conditional=True):
                 return False
         else:

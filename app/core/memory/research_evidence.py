@@ -194,17 +194,22 @@ def supporting_urls(metadata):
 def question_revision(question):
     from app.core.concepts.concept_support import memory_revision, revision_hash
 
-    return revision_hash([memory_revision(question), {
-        key: (question.metadata or {}).get(key) for key in (
-            "curiosity_purpose", "curiosity_resolved_at", "research_origin",
-            "hobby_key", "hobby_started_at",
-            "research_project",
-        )}])
+    values = {key: (question.metadata or {}).get(key) for key in (
+        "curiosity_purpose", "curiosity_resolved_at", "research_origin",
+        "hobby_key", "hobby_started_at", "research_project",
+    )}
+    for key in ("relation_parent", "relation_attempted_at"):
+        if key in (question.metadata or {}):
+            values[key] = question.metadata[key]
+    return revision_hash([memory_revision(question), values])
 
 
 def question_current(question, store):
+    from app.core.memory.relation_curiosity import parent_current
+
     current = store.get(question.id)
     return (current is not None and current.kind == "open_question"
+            and parent_current(store, current)
             and question_revision(current) == question_revision(question)
             and not (current.metadata or {}).get("curiosity_resolved_at")
             and researchable_question(current.content, current.metadata or {}))

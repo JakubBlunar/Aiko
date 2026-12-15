@@ -1432,7 +1432,10 @@ class TurnRunner:
                 full_raw,
                 session_key=session_key,
                 assistant_message_id=assistant_message_id,
-                lookup_turn=lookup_requested or searched,
+                lookup_turn=(lookup_requested or searched or (
+                    isinstance(sources, (list, tuple))
+                    and any(label == "Saved Wikidata entry" for label, _ in sources)
+                )),
             )
             self._extract_diary_memories(
                 full_raw,

@@ -687,7 +687,9 @@ class WebSearchTool:
             limit = 5
         limit = max(1, min(8, limit))
         try:
-            hits = self._provider.search(query, limit)
+            from app.llm.search.wikidata import public_hits, statement_field
+
+            hits = public_hits(self._provider, query, limit)
         except Exception as exc:
             raise ToolError(f"web_search failed: {exc}") from exc
         if not hits:
@@ -700,5 +702,6 @@ class WebSearchTool:
                 "snippet": str(getattr(r, "snippet", "") or "")[
                     :_WEB_SEARCH_SNIPPET_CAP
                 ],
+                **statement_field(r),
             })
         return json.dumps({"results": results}, ensure_ascii=False)

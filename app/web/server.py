@@ -85,6 +85,7 @@ def _search_public_snapshot(search: Any) -> dict[str, Any]:
             "query_reformulation_enabled": True,
             "brain_tool_enabled": True,
             "save_brain_searches": True,
+            "wikidata_enabled": False,
             "brain_timeout_seconds": 6.0,
         }
     from app.llm.search.providers import resolve_api_key
@@ -113,6 +114,7 @@ def _search_public_snapshot(search: Any) -> dict[str, Any]:
         ),
         "brain_tool_enabled": bool(getattr(search, "brain_tool_enabled", True)),
         "save_brain_searches": bool(getattr(search, "save_brain_searches", True)),
+        "wikidata_enabled": getattr(search, "wikidata_enabled", False) is True,
         "langsearch_usage": account_usage.snapshot(),
         "brain_timeout_seconds": float(
             getattr(search, "brain_timeout_seconds", 6.0)

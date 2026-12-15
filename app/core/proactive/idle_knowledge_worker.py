@@ -1020,6 +1020,8 @@ class IdleKnowledgeWorker:
                 "title": str(item.get("title", ""))[:120],
                 "url": str(item.get("url", ""))[:200],
                 "snippet": snippet[:_MAX_SNIPPET_CHARS],
+                **({"public_relation": item["public_relation"]} if "public_relation" in item
+                   else {}),
             })
         return out
 
@@ -1029,6 +1031,12 @@ class IdleKnowledgeWorker:
         snippets: list[dict[str, str]], *, reply: str = "",
     ) -> list[KnowledgeFact] | None:
         """Distil up to two impersonal facts; ``None`` on cancel/parse-fail."""
+        from app.core.memory.public_relations import admit, structured
+
+        if any(structured(hit) for hit in snippets):
+            support = admit(safe_query, snippets, reply=reply)
+            return ([KnowledgeFact(support["supporting_quote"], .8, (0,), support)]
+                    if support else [])
         excerpts_text = "\n".join(
             f"[{index}] {s['title']} ({s['url']}): {s['snippet']}"
             for index, s in enumerate(snippets[:_MAX_EXCERPTS])
@@ -1218,6 +1226,10 @@ class IdleKnowledgeWorker:
 
         key = revision_hash([topic.casefold(), fact.text.casefold(),
                              (fact.support or {}).get("as_of")])
+        relation = (fact.support or {}).get("public_relation")
+        if relation:
+            key = revision_hash([relation["statement_id"], relation["revision"],
+                                 relation["retrieved_at"][:10]])
         confidence = min(_MAX_FACT_CONFIDENCE, float(fact.confidence))
         try:
             new_mem = self._memory_store.add(
@@ -1226,6 +1238,7 @@ class IdleKnowledgeWorker:
                 embedding=embedding,
                 salience=_KNOWLEDGE_SALIENCE,
                 confidence=confidence,
+                skip_dedupe=bool(relation),
                 tier="long_term",
                 metadata={
                     "admission_key": f"public-research:{key}",
@@ -1235,8 +1248,8 @@ class IdleKnowledgeWorker:
                     "source_urls": source_urls[:5],
                     "cluster_key": cluster_key,
                     "learned_at": now.isoformat(),
-                    **(fact.support or {}),
                     **evidence,
+                    **(fact.support or {}),
                 },
             )
         except Exception:

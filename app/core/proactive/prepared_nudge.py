@@ -496,9 +496,11 @@ class NarrativeWeaver:
             except Exception:
                 top = []
             wanted = {"callback", "open_question", "promise", "reflection"}
+            from app.core.memory.public_knowledge import research_only
+
             for mem in top:
                 kind = (mem.kind or "").lower()
-                if kind not in wanted:
+                if kind not in wanted or research_only(mem):
                     continue
                 if (mem.use_count or 0) >= 3:
                     # Already surfaced too many times.

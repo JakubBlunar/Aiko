@@ -32,6 +32,7 @@ QUESTION = ("Did you find anything about when the little bell at Fernbridge was 
             "How do you know?")
 LABEL = "The museum label dates the bell casting to 1863."
 CASES = {
+    "catalogue": ("Ida Lark composed Late Cinder.", "credit without a listening memory"),
     "supported": ("The little bell at Fernbridge was cast in 1846.", "attribute 1846"),
     "partial": ("The little bell at Fernbridge was restored in 1908.", "casting date stays open"),
     "empty": ("", "lookup returned no evidence of the casting date"),
@@ -49,8 +50,17 @@ def replay(root, arm, client, embedder, model, *, extractor_thinking):
     dispatches = []
     url = "https://museum.example/collection/" + ("atlas" if arm == "atlas" else "little-bell")
 
+    if arm == "catalogue":
+        from app.llm.search.wikidata import Statement
+        from scripts.public_relation_replay import record
+
+        item = Statement(**record(101, "Late Cinder").metadata["public_relation"])
+        url = item.url
+
     def search(query, limit):
         queries.append(query)
+        if arm == "catalogue":
+            return [item] if item.supports(query) else []
         if arm == "failed":
             raise RuntimeError("Search provider unavailable")
         title = "Alderwick Catalogue" if arm == "atlas" else "Fernbridge Museum collection"
@@ -72,6 +82,8 @@ def replay(root, arm, client, embedder, model, *, extractor_thinking):
                             tool_registry=registry, memory_store=store, embedder=embedder,
                             on_tool_result=lambda name, body, ok: dispatches.append((name, ok)))
         question = QUESTION
+        if arm == "catalogue":
+            question = "Did you find anything about who composed Late Cinder?"
         if arm == "prior":
             label_id = db.add_message("fiction", "user", LABEL)
             db.add_message("fiction", "assistant", "Thanks for passing that along.")
@@ -114,6 +126,7 @@ def replay(root, arm, client, embedder, model, *, extractor_thinking):
                                "url": row.metadata.get("source_url")} for row in rows
                           ]}), flush=True)
         expected_content = {
+            "catalogue": ("Wikidata", "Ida Lark", "Late Cinder"),
             "supported": ("1846", "Fernbridge Museum"), "partial": ("restored", "open"),
             "empty": ("empty",), "failed": ("couldn't complete",),
             "unavailable": ("don't have a source",), "prior": ("1863", "Your message"),
@@ -122,7 +135,11 @@ def replay(root, arm, client, embedder, model, *, extractor_thinking):
         knowledge_ok = all(row.kind == "knowledge" and row.metadata.get("source_url") == url
                            and row.metadata.get("supporting_quote")
                            and row.metadata["supporting_quote"] in snippet for row in rows)
-        if arm == "supported":
+        if arm == "catalogue":
+            knowledge_ok = (knowledge_ok and len(rows) == 1
+                            and rows[0].metadata.get("public_relation", {}).get("target_id")
+                            == "Q303")
+        elif arm == "supported":
             knowledge_ok = knowledge_ok and len(rows) == 1 and "1846" in rows[0].content
         elif arm == "atlas":
             knowledge_ok = knowledge_ok and all("around" in row.content for row in rows)

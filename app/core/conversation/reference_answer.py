@@ -173,7 +173,32 @@ def _shelf(text, items):
         + json.dumps({"excerpt": excerpt[:800]}, ensure_ascii=False))
 
 
-def reference_answer(text, recent, db, owner, session, current_id, *, knowledge="", items=None):
+def _catalogue_access(text, knowledge, prior):
+    from app.core.memory.public_relations import CatalogueGrounding
+
+    catalogue = isinstance(knowledge, CatalogueGrounding)
+    if catalogue and knowledge.distinct_ids:
+        return _answer("The names match, but the catalogue lists separate entries. "
+                       "I can't confirm they're the same.")
+    if not catalogue and not (prior and re.search(
+            r"\b(it|that|them|either|both)\b", text, re.I) and re.search(
+                r"\b(compos\w* by|directed by|written by|performed by|credited to|"
+                r"composed|catalogue lists|same (composer|director|author))\b", prior, re.I)):
+        return None
+    if re.search(r"\b(title|name|imagine|invent|pretend|idea|premise)\b", text, re.I):
+        return None
+    if re.search(r"\b(favou?rite|sound\w*|listen\w*|heard|hear|watch\w*|seen|read|"
+                 r"enjoy\w*|like|similar\w*|prefer\w*)\b", text, re.I):
+        return PracticalAnswer(
+            "Answer just the question asked about firsthand experience. Unless you have "
+            "separate direct evidence, you only know a credit. Say in one sentence that "
+            "you haven't experienced it and can't judge that aspect. No invented impressions, "
+            "preferences, reputation or other sources. End there.")
+    return None
+
+
+def reference_answer(text, recent, db, owner, session, current_id, *, knowledge="", items=None,
+                     prior_assistant=""):
     """Read existing owner-scoped sources only for specific reference questions."""
     text = (text or "").strip()
     if not text or len(text) > 250 or "?" not in text or asks_for_lookup(text):
@@ -193,6 +218,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     shelf = _shelf(text, items)
     if shelf.guidance:
         return shelf
+    if access := _catalogue_access(text, knowledge, prior_assistant):
+        return access
     hearing = _HEARING.fullmatch(text)
     question = _QUESTION.fullmatch(text)
     premise = _PREMISE.fullmatch(text)

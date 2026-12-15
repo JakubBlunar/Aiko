@@ -28,12 +28,12 @@ export function KnowledgePanel() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [query, offset]);
-  async function changeSaving(enabled: boolean) {
+  async function changeSaving(enabled: boolean, key: "save_brain_searches" | "wikidata_enabled" = "save_brain_searches") {
     setError("");
     setSaving(true);
     try {
-      await api.patchSettings({ search: { save_brain_searches: enabled } });
-      setSearch(previous => previous && { ...previous, save_brain_searches: enabled });
+      await api.patchSettings({ search: { [key]: enabled } });
+      setSearch(previous => previous && { ...previous, [key]: enabled });
     } catch (err) {
       setError(String(err));
     } finally {
@@ -47,6 +47,15 @@ export function KnowledgePanel() {
         <input type="checkbox" checked={search.save_brain_searches} disabled={saving}
           onChange={event => void changeSaving(event.target.checked)} />
         Save supported answers from conversation searches
+      </label>}
+      {search && <label className="flex items-start gap-2">
+        <input type="checkbox" className="mt-1" checked={search.wikidata_enabled === true}
+          disabled={saving} onChange={event => void changeSaving(event.target.checked, "wikidata_enabled")} />
+        <span>Check Wikidata for public credits and relationships
+          <span className="block text-xs">Sends the public subject to Wikidata after privacy checks.
+            If there’s no clear match, the usual search provider handles the question.
+            A credit alone tells Aiko nothing about how a piece sounds.</span>
+        </span>
       </label>}
       {search?.provider === "langsearch" && usage && <p className="text-xs">
         LangSearch · {usage.observed_tokens.toLocaleString()} tokens observed by Aiko this UTC day

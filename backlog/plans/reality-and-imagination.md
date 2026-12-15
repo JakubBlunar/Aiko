@@ -70,6 +70,37 @@ an explicit whole-file import, forced idle reading, a bookmark, switching
 seats, continuing across the old selection limit, a stale receipt, duplicate
 imports, rollback and blocking a private query before the search provider.
 
+## Public relations and access, 15 December 2026
+
+The [optional catalogue path](../../docs/idle-workers.md#public-catalogue-access)
+uses existing research records. Relationships are directional, shared IDs can
+support a comparison, and no inferred similarity becomes a fact or a taste.
+The initial controls reproduced invented listening, sonic comparisons and a
+false shared credit when names matched but identities differed.
+
+- Run `python -m scripts.choice_chat_replay --dated-cases public_relation_replay CASES --seed 181 --temperature 0.45`
+  with local Ollama. On the 12 fictional turns Aiko used a shared credit,
+  declined to equate namesakes, kept listening and favorites open and
+  imagined a scene from a title. The namesake response is a checked answer.
+  A follow-up about hearing either piece needed the previous credit as context.
+- `python -m scripts.search_answer_replay --case catalogue --seed 71 --no-extractor-thinking`
+  used a simulated tool response, normal turn, real local models, isolated SQLite,
+  post-turn distillation and extraction. One public credit survived. No personal
+  memory was created. The live API smoke check used only fixed public subjects.
+- In six local subject-worker trials, neither settled exchange saved a question
+  (one pass and one rejected fragment). With a stated interest in a composer's
+  teacher, two of four drafts were accepted and two were phrases. These
+  trials stopped before dispatch. [Regression tests](../../tests/test_public_relations.py)
+  cover the next step including failure, expiry, an unavailable parent and no
+  second hop.
+
+Watch whether interesting questions get lost as fragments, whether alias
+collisions or editions confuse identity, and whether a shared credit tempts
+her to invent a reputation or a history with a work. Keep cross-worker checks
+open. Before adding another provider, test a real access contrast such as
+reading selected lines versus seeing a credit, and keep the original receipt
+available through later summaries and revisions. No music playback is implied.
+
 ## Still to check
 
 - Generalise well beyond explicit English questions. Keep the ability to use

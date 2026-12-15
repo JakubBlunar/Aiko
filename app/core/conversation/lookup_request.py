@@ -60,6 +60,9 @@ def saved_lookup_passages(grounding, recalled, idle, claims):
     """Only carry findings which survived assembly, excluding cue handling and record IDs."""
     passages = []
     for line in (*grounding.splitlines(), *recalled.values()):
+        if line.startswith("- ") and " [catalogue only, www.wikidata.org," in line:
+            passages.append(("Saved Wikidata entry", line[2:].rsplit(" [catalogue only,", 1)[0]))
+            continue
         claim, marker, details = line.removeprefix("- ").rpartition(" [excerpt-backed, ")
         if line.startswith("- ") and marker and claim and details.endswith("]"):
             host = details[:-1].split(", ", 1)[0]
@@ -119,6 +122,8 @@ class LookupReport:
                 if coverage == "answer":
                     self.answer_source = self.web_sources.get((label, passage))
                 answer = f'{label} says, "{passage}"'
+                if label in {"Wikidata entry", "Saved Wikidata entry"}:
+                    answer = f"According to Wikidata, {passage}"
                 if coverage == "partial":
                     answer += " That leaves the detail you asked about open."
                 return answer
@@ -153,6 +158,8 @@ def lookup_report(messages, saved_sources):
             if isinstance(hit, dict) and isinstance(hit.get("snippet"), str) and hit["snippet"]:
                 label = hit.get("title") or hit.get("url") or "the returned result"
                 passage = (f"The excerpt from {label}", hit["snippet"])
+                if hit.get("access") == "catalogue_statement":
+                    passage = ("Wikidata entry", hit["snippet"])
                 sources.append(passage)
                 web_sources.setdefault(passage, (hit.get("url", ""), hit["snippet"]))
     if sources:

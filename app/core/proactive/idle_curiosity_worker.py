@@ -315,6 +315,14 @@ class IdleCuriosityWorker:
         safe_query = self._scrub(
             question.content, already_neutral=bool(question.metadata.get("already_neutral")),
         )
+        if "relation_parent" in question.metadata and safe_query:
+            from app.core.memory.public_relations import mentions
+
+            parent = self._memory_store.get(question.metadata["relation_parent"]["id"])
+            fact = (parent.metadata or {}).get("public_relation") if parent else None
+            if not fact or not mentions(safe_query, fact["target"]):
+                self._mark_skipped(question, reason="changed_subject", when=now)
+                return {"skipped": True, "reason": "changed_subject"}
         if safe_query is None:
             count_research("curiosity", "privacy_refusal")
             log.info(
@@ -348,6 +356,17 @@ class IdleCuriosityWorker:
                 _preview(question.content),
             )
             return {"skipped": True, "reason": "rate_limited"}
+        if "relation_parent" in question.metadata:
+            from app.core.memory.research_evidence import question_current
+
+            if not question_current(question, self._memory_store):
+                return {"skipped": True, "reason": "question_changed"}
+            claimed = self._memory_store.update(
+                question.id, expected_question_revision=question_revision(question),
+                metadata={"relation_attempted_at": now.isoformat()}, metadata_merge=True)
+            if claimed is None:
+                return {"skipped": True, "reason": "question_changed"}
+            question = deepcopy(claimed)
         count_research("curiosity", "submitted")
         search_t0 = time.monotonic()
         try:
@@ -405,8 +424,18 @@ class IdleCuriosityWorker:
 
         distil_t0 = time.monotonic()
         project = (question.metadata or {}).get("research_project")
-        answer = (self._distil(safe_query, snippets, project=project) if isinstance(project, dict)
-                  else self._distil(safe_query, snippets))
+        from app.core.memory.public_relations import admit, structured
+
+        if not project and any(structured(hit) for hit in snippets):
+            support = admit(safe_query, snippets, original=question.content)
+            link = question.metadata.get("relation_parent")
+            if support and link and support["public_relation"]["subject_id"] != link["target_id"]:
+                support = None
+            answer = (CuriosityAnswer(support["supporting_quote"], .8, (0,), support=support)
+                      if support else CuriosityAnswer("", 0))
+        else:
+            answer = (self._distil(safe_query, snippets, project=project)
+                      if isinstance(project, dict) else self._distil(safe_query, snippets))
         distil_ms = (time.monotonic() - distil_t0) * 1000.0
         if answer is None:
             log.info(
@@ -519,6 +548,12 @@ class IdleCuriosityWorker:
                 continue
             if not researchable_question(mem.content or "", metadata):
                 continue
+            if "relation_parent" in metadata:
+                from app.core.memory.relation_curiosity import parent_current
+
+                if (metadata.get("relation_attempted_at") or metadata.get("curiosity_skipped_at")
+                        or not parent_current(self._memory_store, mem, now=now)):
+                    continue
             if metadata.get("curiosity_resolved_at"):
                 continue
             skipped_at = _parse_iso(metadata.get("curiosity_skipped_at"))
@@ -618,6 +653,8 @@ class IdleCuriosityWorker:
                 "title": str(item.get("title", ""))[:120],
                 "url": str(item.get("url", ""))[:200],
                 "snippet": snippet[:_MAX_SNIPPET_CHARS],
+                **({"public_relation": item["public_relation"]} if "public_relation" in item
+                   else {}),
             })
         return out
 
@@ -766,13 +803,13 @@ class IdleCuriosityWorker:
                     "source_open_question_id": int(question.id),
                     "source_query": safe_query[:200],
                     "discovered_at": now.isoformat(),
-                    **(answer.support or {}),
                     **evidence,
+                    **(answer.support or {}),
                     "source_question_revision": question_revision(question),
                     **{
                         key: question.metadata[key]
                         for key in ("research_origin", "hobby_key", "hobby_started_at",
-                                    "research_project")
+                                    "research_project", "relation_parent")
                         if key in question.metadata
                     },
                     **({"project_relevant": True} if answer.project_relevant is True else {}),

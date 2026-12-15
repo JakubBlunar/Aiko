@@ -17,6 +17,15 @@ _PERSONAL_RECALL = re.compile(
     r"my (?:favou?rite|plan|choice|opinion)|our (?:conversation|plan|trip))\b", re.I)
 
 
+def research_only(row):
+    """These have their own bounded route. Keep them out of ambient recall and greetings."""
+    meta = getattr(row, "metadata", None) or {}
+    return (getattr(row, "kind", None) == "open_question" and (
+        meta.get("curiosity_purpose") == "research" or "relation_parent" in meta
+        or bool(meta.get("curiosity_resolved_at"))
+    ) or "public_relation" in meta or meta.get("evidence_type") == "catalogue_statement")
+
+
 def personal_recall(text):
     return bool(_PERSONAL_RECALL.search(text))
 
@@ -30,6 +39,10 @@ def status(row, *, now=None):
         return "disputed"
     if getattr(row, "tier", "") == "archive":
         return "archived"
+    from app.core.memory.public_relations import bound, structured
+
+    if structured(meta) and not bound(row, now=now):
+        return "unverified"
     through = meta.get("valid_until") or getattr(row, "relevance_until", None)
     today = (now or timephrase.utcnow()).date().isoformat()
     if meta.get("claim_scope") == "dated" and not through and str(meta.get("as_of") or "") < today:
@@ -63,6 +76,8 @@ def usable_for(row, question, *, now=None):
 
 def source_applies(row, question, *, now=None):
     """Apply public finding qualifiers when reading a heterogeneous set of sources."""
+    if research_only(row):
+        return False
     return getattr(row, "kind", None) not in KINDS or usable_for(row, question, now=now)
 
 
@@ -84,6 +99,8 @@ def describe(row):
         if _http_url(url) and url not in sources:
             sources.append(url)
     evidence = "excerpt-backed" if urls and sources else "URL only" if sources else "untraced"
+    if meta.get("evidence_type") == "catalogue_statement":
+        evidence = "catalogue only"
     passage = meta.get("supporting_quote") or ""
     if not passage and evidence == "excerpt-backed":
         from app.core.memory.research_evidence import source_indices
@@ -160,7 +177,10 @@ def covered_answer(store, query, *, question=None):
 
     wanted = " ".join(query.casefold().split()).rstrip("?.")
     revision = question_revision(question) if question is not None else None
+    from app.core.memory.public_relations import select, structured
+
     matches = []
+    catalogue = []
     for row in rows(store):
         meta = row.metadata or {}
         if status(row) != "current" or not supporting_urls(meta):
@@ -171,9 +191,15 @@ def covered_answer(store, query, *, question=None):
         if (not meta.get("supporting_quote") or meta.get("claim_scope") != "stable"
                 or (question is not None and question.metadata.get("research_project"))):
             continue
+        if structured(meta):
+            catalogue.append(row)
+            continue
         known = " ".join(str(meta.get("source_query") or "").casefold().split()).rstrip("?.")
         if known == wanted:
             matches.append(row)
+    original = question.content if question is not None else query
+    matches.extend(row for row in select(catalogue, query, 1, exact=True)
+                   if select([row], original, 1, exact=True))
     return matches[0] if len(matches) == 1 else None
 
 

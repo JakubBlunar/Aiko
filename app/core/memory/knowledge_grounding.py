@@ -30,7 +30,13 @@ def lookup_knowledge(
     selected: dict[str, tuple[float, int, str]] = {}
     candidates = 0
     winners = {}
+    from app.core.memory.public_relations import select, structured
+
+    catalogue = []
     for order, memory in enumerate(rows):
+        if structured(getattr(memory, "metadata", None) or {}):
+            catalogue.append(memory)
+            continue
         if not usable_for(memory, question):
             continue
         embedding = getattr(memory, "embedding", None)
@@ -71,7 +77,12 @@ def lookup_knowledge(
             heapq.heapify(heap)
 
     ranked = sorted(selected.values(), reverse=True)
-    return [(score, winners[text.lower()]) for score, _, text in ranked], candidates
+    facts = select(catalogue, question, limit)
+    hits = [(1., row) for row in facts]
+    keys = {row.content.lower() for row in facts}
+    hits.extend((score, winners[text.lower()]) for score, _, text in ranked
+                if text.lower() not in keys)
+    return hits[:limit], candidates + len(facts)
 
 
 def rank_knowledge(rows, query, *, threshold, limit):

@@ -329,6 +329,48 @@ For older untyped notes the worker checks the wording, then applies the same
 outbound privacy filter. An existing current answer to the same public question
 can resolve it without a search. An interrupted link can reuse its saved finding.
 
+### Public catalogue access
+
+**Settings → Memory → Knowledge** includes an optional Wikidata check, off
+by default. Existing brain and worker search tools still decide whether to
+search, apply privacy checks and respect their existing search budgets.
+For a supported standalone question the extra service gets a public subject
+and, on a match, one entity ID to resolve. Both lanes share a five-second
+spacing limit and a bounded in-memory cache. A miss or temporary failure
+falls through to the configured search. Enabling this can add latency and
+external requests. Saving conversation searches has its own switch.
+
+The first adapter handles English author, creator, director, composer,
+performer, notable work and river mouth questions. It requires the exact
+English page title and label, skips qualified or ambiguous credits and can
+return one example of a notable work. It uses the
+[Wikibase API](https://www.mediawiki.org/wiki/Wikibase/API).
+Catalogue sentences are rendered from fields. They carry the statement ID,
+property, both entity IDs and revisions, retrieval time and source link.
+The retrieval date stays fixed on a cache hit. After 30 days the entry
+remains inspectable but stops answering as current knowledge.
+
+The public records live in the existing knowledge and curiosity finding
+kinds. They have no automatic feed into personal concepts, broad similarity
+recall or greetings. A named question can use an exact credit. A comparison
+can use two credits within the existing grounding budget. Only a matching
+property and target ID support a common link. The comparison itself is never
+stored. The listing gives access to text. Aiko can like a title or imagine
+a sound. The credit supplies no evidence of hearing a recording, having a
+favorite or how two pieces sound. A research reflection alone cannot establish
+a personal concept either.
+
+In an existing subject-curiosity turn, a mentioned work can offer one
+related subject. Aiko can pass. A question she chooses has three days and
+at most one search attempt. The worker checks that the original entry is
+still current. A failed search stays unresolved, and the result cannot start
+a chain. The question stays out of greeting suggestions. This adds no timer
+or background model call. Turning the provider off stops new Wikidata requests.
+Previously saved entries retain their normal local lifetime.
+
+### Other search evidence
+
+
 The fact-check queue records the exact proposition and its source revision. An
 edit during a lookup invalidates the verdict. Independent public sentences in
 a mixed note can be checked without changing the confidence of the whole note.

@@ -4034,7 +4034,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 practical = reference_answer(
                     user_text, recent_users, self._db, self._continuity_owner,
                     session_key, current_user_message_id, knowledge=knowledge_grounding_block,
-                    items=self._writing_items_provider,
+                    items=self._writing_items_provider, prior_assistant=prior_assistant,
                 )
                 practical_kind = "reference_answer"
             except Exception as exc:

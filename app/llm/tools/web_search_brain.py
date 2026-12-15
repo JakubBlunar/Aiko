@@ -170,7 +170,9 @@ class BrainWebSearchTool:
 
         try:
             count(route, "submitted")
-            hits = self._provider.search(safe_query, limit)
+            from app.llm.search.wikidata import public_hits, statement_field
+
+            hits = public_hits(self._provider, safe_query, limit, brain=True)
         except Exception as exc:
             # No DuckDuckGo fallback on this lane, so a provider failure
             # is terminal for the turn. Surfaced as a ToolError so the
@@ -187,6 +189,7 @@ class BrainWebSearchTool:
                 "title": str(getattr(hit, "title", "") or "")[:160],
                 "url": str(getattr(hit, "url", "") or "")[:200],
                 "snippet": snippet,
+                **statement_field(hit),
             })
         log.info(
             "brain web_search: q=%r results=%d",
@@ -202,12 +205,21 @@ class BrainWebSearchTool:
             count(route, "no_answer")
             return json.dumps({"results": [], "note": "No results. This lookup leaves the "
                                "question open." if capture_results else "no results"})
+        catalogue = bool(results[0].get("public_relation"))
+        for result in results:
+            if result.pop("public_relation", None):
+                result["access"] = "catalogue_statement"
         payload = {"results": results}
         if capture_results:
             payload["note"] = (
                 "These are search excerpts. Attribute the supported answer to its source. "
                 "Keep any detail the excerpts leave unresolved open. Source-backed findings "
                 "are saved separately from personal conversation notes."
+            )
+        if catalogue:
+            payload["note"] = (
+                "Wikidata catalogue statement only. Attribute the listed relation. "
+                "It cannot establish experience, taste or further associations."
             )
         return json.dumps(payload, ensure_ascii=False)
 

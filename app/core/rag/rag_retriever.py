@@ -927,6 +927,8 @@ class RagRetriever(RecallReadsMixin):
                                 else self._memory_store.get(int(raw_id))
                             )
                             if mem is not None:
+                                if public_knowledge.research_only(mem):
+                                    continue
                                 if mem.kind in public_knowledge.KINDS:
                                     valid = public_knowledge.usable_for(mem, query_text)
                                     if personal_question or not valid:
@@ -1478,6 +1480,7 @@ class RagRetriever(RecallReadsMixin):
             return "", []
         if not member_ids:
             return label, []
+        from app.core.memory.public_knowledge import research_only
 
         scored: list[tuple[float, Any]] = []
         for mid in member_ids:
@@ -1485,7 +1488,7 @@ class RagRetriever(RecallReadsMixin):
                 mem = self._memory_store.get(mid)
             except Exception:
                 continue
-            if mem is None:
+            if mem is None or research_only(mem):
                 continue
             if not earlier_observation_current(mem, self._memory_store):
                 continue

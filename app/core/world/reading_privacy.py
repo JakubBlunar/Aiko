@@ -34,7 +34,7 @@ class ReadingPrivacy:
     def __getattr__(self, name):
         return getattr(self.provider, name)
 
-    def search(self, query, max_results):
+    def _check(self, query):
         store = getattr(self.session, "_world_store", None)
         if store is None and hasattr(self.session, "_world_store"):
             raise ValueError("Private reading checks are unavailable. Search paused.")
@@ -51,6 +51,26 @@ class ReadingPrivacy:
             if blocked:
                 raise ValueError("The local privacy filter blocked this query. "
                                  "Keep private reading material off the web.")
+
+    def search(self, query, max_results):
+        self._check(query)
+        return self.provider.search(query, max_results)
+
+    def search_public(self, query, max_results, *, brain=False):
+        """Only for standalone public queries already cleared by the tool privacy gate."""
+        self._check(query)
+        settings = getattr(getattr(self.session, "_settings", None), "search", None)
+        if getattr(settings, "wikidata_enabled", False) is True:
+            from app.llm.search.wikidata import Wikidata, intent
+
+            request = intent(query)
+            if request:
+                self._check(request[1])
+                client = self.session.__dict__.setdefault("_wikidata", Wikidata())
+                timeout = "brain_timeout_seconds" if brain else "timeout_seconds"
+                result = client.lookup(query, min(4, getattr(settings, timeout, 4)))
+                if result:
+                    return [result]
         return self.provider.search(query, max_results)
 
 

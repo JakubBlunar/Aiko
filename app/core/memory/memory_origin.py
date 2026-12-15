@@ -116,6 +116,15 @@ def stamp_origin(kind, content, metadata, temporal_type=None):
 
 
 def claim_source_refusal(memory, *, subject, kind) -> str | None:
+    meta = getattr(memory, "metadata", None) or {}
+    receipt = meta.get("pursuit_evidence")
+    derivation = meta.get("reflective_derivation")
+    if (getattr(memory, "kind", "") in {"knowledge", "curiosity_finding"}
+            or "public_relation" in meta
+            or isinstance(receipt, dict) and receipt.get("activity_mode") == "research"
+            or isinstance(derivation, dict)
+            and derivation.get("note_kind") == "research_reflection"):
+        return "world_fact"
     if getattr(memory, "kind", "") == "catchphrase":
         return "quotation_not_personal_claim"
     if (getattr(memory, "metadata", None) or {}).get("source") == "shared_image":
