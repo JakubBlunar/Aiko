@@ -59,3 +59,15 @@ The free follow-up inspected the original plate and mentioned possible
 ink trouble. The laptop got its own question. Tests check nine-day
 expiry, source edits and new requests. Initial open troubleshooting
 can still ask for detail or speculate.
+
+
+## L56 · Compare an old method against the resources available now
+
+At seed 127 the three costume cases in independent_transfer_replay
+scored 1/3 on the old selector and 3/3 including status on the staged
+selector. It cited statement 2, selected the wood finish test for the
+spare strip, withheld it for the blocked costume and asked about an
+uncertain scrap. Plain advice included testing on the forbidden garment.
+The same guidance with topical context also worked for the spare.
+Useful gating evidence, no unique gain from the analogy. Keep offline.
+The fixtures also check that the earlier trials survive unchanged.

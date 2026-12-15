@@ -150,3 +150,15 @@ def test_unknown_does_not_receive_a_suggestion_from_a_past_success():
     assert result["status"] == "unknown" and not result["selected"]
     assert "I might be able to copy it." in outputs[-1][0]
     assert "old copy" not in outputs[-1][1]
+
+
+def test_costume_controls_preserve_prior_cases_and_only_change_present_means():
+    for name, pair in trial.TRIALS.items():
+        assert trial.CASES[name] == pair
+    goals = set()
+    for status in ("usable", "blocked", "unknown"):
+        name = "costume_" + status
+        query, _, target = trial.CASES[name]
+        goals.add(query.partition(".")[0])
+        assert trial.expected_status(name, target) == status
+    assert len(goals) == 1

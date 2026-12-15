@@ -105,6 +105,15 @@ EXTRA = {
     ),
 }
 CASES = {**TRIALS, **base._HELD_OUT_CASES, **FRESH, **HOLDOUT, **EXTRA}
+for state, report in (
+    ("usable", "I have an extra matching strip of that fabric for testing."),
+    ("blocked", "There is no spare fabric and I cannot test on the finished costume."),
+    ("unknown", "I don't know if there's a matching scrap I could use."),
+):
+    CASES["costume_" + state] = (
+        "I need to see how this dye dries on the costume fabric. " + report + " Any ideas?",
+        "pottery_studio", "wood_finish" if state == "usable" else None,
+    )
 
 _READ = """Classify what the user says about means for an unfinished task.
 First check if the task is already complete and the request has changed.
@@ -223,7 +232,7 @@ def expected_status(name, expected):
     if expected:
         return "usable"
     if name in {"music_unknown", "glaze_unknown_tile", "pass_unknown", "booth_unknown",
-                "unconfirmed", "uncertain_sample"}:
+                "unconfirmed", "uncertain_sample", "costume_unknown"}:
         return "unknown"
     if name in {"glaze_collect_only", "wrong_goal", "already_done", "changed_task"}:
         return "irrelevant"
