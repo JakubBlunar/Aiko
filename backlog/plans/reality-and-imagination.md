@@ -390,6 +390,17 @@ outside this path. Ordinary replies still sometimes invented explanations
 for blinking lights, and some reactions supplied unseen colour or sound.
 Check these separately from whether an association was worth sharing.
 
+### Passing observations, 15 December 2026
+
+The same reply pass can answer a short incidental observation when no
+earlier comparison takes priority. Early runs invented humming or blamed
+a careless drop. Keep sensory comparisons explicitly imagined. In fictional
+DeepSeek replay (71, 89, 127) seven observations and three question or
+topic controls per seed took one call each. All 30 replies matched storage.
+The 21 eligible replies left causes open, including where a screwdriver
+drop was supplied. Four used the plain acknowledgement. Imagery still
+repeats and ordinary topic switches remain outside this check.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

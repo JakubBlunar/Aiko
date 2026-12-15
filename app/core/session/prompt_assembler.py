@@ -4391,7 +4391,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 try:
                     current_reply_guidance = independent_association.guidance(
                         user_text, history_msgs, relevant_context_block, self._db,
-                        self._continuity_owner) or current_reply_guidance
+                        self._continuity_owner) or independent_association.notice(
+                            user_text) or current_reply_guidance
                 except Exception as exc:
                     provider_ms.failed("independent_association", exc)
             system_parts[reply_guidance_slot] = current_reply_guidance
@@ -4534,7 +4535,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 and current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)):
             opinion_guidance = ORIGIN_GUIDANCE
         instruction = current_reply_guidance.partition("\n")[0]
-        if instruction in (independent_association.GUIDE,
+        if instruction in (independent_association.GUIDE, independent_association.NOTICE,
                            CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
                            ASSOCIATION, SEPARATE_FEELING, PREPARATION,
                            RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, OUTCOME_GUIDANCE,

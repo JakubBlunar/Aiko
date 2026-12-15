@@ -128,6 +128,20 @@ def test_inflections_keep_the_two_scenes_separate_and_do_not_double_count():
     assert not association.reply(dict(local=now), [old], now)
 
 
+def test_incidental_observation_does_not_supply_an_episode():
+    assert association.notice("I noticed a chip on the blue mug.")
+    assert not association.notice("I noticed a chip. How can I fix it?")
+    assert not association.notice("I found a bug in the app.")
+    assert not association.notice("I noticed a chip in my mug and I need help.")
+    for claim in ("I hummed along.", "Years of hard use!", "It was dropped."):
+        response = association.notice_reply(dict(reaction=claim, image="a little crater"))
+        assert response == "Like a little crater."
+    assert association.notice_reply(dict(reaction="A tiny star.")) == "Like a tiny star."
+    for key in ("image", "reaction"):
+        assert association.notice_reply({key: "It looks like a star."}) == "I imagine a star."
+    assert association.notice_reply(dict(reaction="I like that detail.")) == "I like that detail."
+
+
 def test_only_offer_viable_material_with_a_bounded_window():
     assert not offered([said("I like rain.")])
     assert offered([said(PAST)], text="I heard a quiet tune building up note by note.") == [PAST]

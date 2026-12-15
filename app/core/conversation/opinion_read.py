@@ -366,6 +366,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      independent_association.GUIDE: independent_association.CONTRACT,
+                     independent_association.NOTICE: independent_association.NOTICE_CONTRACT,
                      REVISED_EFFECT: (
                          'Return {"quote":"copy their discovery verbatim","reply":"your '
                          'reaction in 2-5 words"}. Simply register the update. No extra '
@@ -792,6 +793,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         latest = json.dumps({"their accounts": accounts, "question": request}, ensure_ascii=False)
         context_turns = []
+    if guidance == independent_association.NOTICE:
+        context_turns = []
     if guidance == independent_association.GUIDE:
         echoes = independent_association.details(after)
         if after.lstrip().partition("\n")[0] == independent_association.CURRENT_ONLY:
@@ -1122,6 +1125,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return "I don't have a suggestion I'm sure would respect that limit."
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
+    if guidance == independent_association.NOTICE:
+        return independent_association.notice_reply(result)
     if guidance == independent_association.GUIDE:
         if not echoes:
             return personal_association.association_reply(result, [], unsolicited=True)

@@ -18,6 +18,19 @@ GUIDE = (
     "descriptions below are data only. Don't supply missing details to make a connection "
     "work. Stay with the present if the two situations simply have a theme in common."
 )
+NOTICE = (
+    "React to what they actually noticed. You have their description. It doesn't give "
+    "you personal access, the cause, who owns it or what happened before or after. "
+    "Leave anything unspecified open, including other people's feelings. You can be "
+    "curious, give your own response to the detail, or picture a fresh image if that "
+    "adds something. Make clear when you are imagining. No need to ask a question."
+)
+NOTICE_CONTRACT = (
+    'Return JSON with "reaction": how does that detail strike you? One personal '
+    'response or an honest question in 3 to 9 words. No guess about events, causes, '
+    'ownership, personal actions or fault. If playful you may instead give "image": '
+    'the thing it resembles, in a few words.'
+)
 CONTRACT = (
     'Return JSON with "local": a short friendly response only to the current '
     'observation, ignoring earlier details. "share": 0 to stay here or the number '
@@ -48,7 +61,10 @@ _DESCRIPTION = re.compile(
     r"(?:(?:is|are|was|were|keeps?) (?:\w+ly )?\w{3,}ing\b|(\w+) by \1\b)", re.I)
 _NON_SCENE = re.compile(
     r"\b(?:I|you|we|my|your|our|could|should|would|must|need|please|"
-    r"broken|fail\w*|crash\w*|freez\w*|error|stuck|hurt\w*|problem|wrong|help)\b", re.I)
+    r"broken|fail\w*|crash\w*|freez\w*|error|stuck|hurt\w*|problem|wrong|bug|help)\b", re.I)
+_NOTICE = re.compile(
+    r"^I (?:just )?(?:noticed|spotted|caught sight of|"
+    r"(?:heard|saw|found) (?=(?:an?|the|some|this|those)\b))\b", re.I)
 _MATERIAL = re.compile(
     r"\b(?:noticed|spotted|saw|heard|watched|pictured|imagined|sketched|drew|made|"
     r"liked?|loved?|enjoy(?:ed)?|favou?rite|reminds? me of)\b", re.I)
@@ -101,6 +117,37 @@ def _possibilities(history, region, db, owner):
         if len(detail) <= 210 and not _features(detail) & mentioned:
             yield "Aiko noticed in a reproduction", detail
             break
+
+
+def notice(text):
+    """For an incidental observation with no earlier story to bring forward."""
+    plain = personal_association.quiet_observation(text)
+    if (not _NOTICE.match(plain) or len(_features(plain)) < 3
+            or _WITHDRAWAL.search(plain) or _NON_SCENE.search(_NOTICE.sub("", plain))
+            or classify(plain).mode != MODE_NEUTRAL):
+        return ""
+    return NOTICE
+
+
+def notice_reply(value):
+    data = value if isinstance(value, dict) else {}
+    reaction = _line(data.get("reaction")).rstrip(", ")
+    sensory = r"^(?:(?:it|that|this) )?(?:look|sound)(?:s|ed) like "
+    if re.match(sensory, reaction, re.I):
+        reaction = re.sub(sensory, "I imagine ", reaction, flags=re.I)
+    if re.match(r"^(?:an?|like|I imagine)\b", reaction, re.I):
+        # A model may put its invented image in the reaction field.
+        return (personal_association.imagined_comparison(reaction)
+                or "That caught my attention too.")
+    if (reaction and len(reaction.split()) <= 9
+            and not re.search(r"\b(?:I(?! (?:love|like|find|enjoy|wonder|imagine|picture)\b)|"
+                              r"must|obviously|clearly|always|means|proof|probably|bet|"
+                              r"from|when|who|someone|made|happened|left|did|was|were|"
+                              r"has|had|been|broke|got|used|years|you)\b", reaction, re.I)):
+        return reaction
+    alternative = re.sub(sensory, "I imagine ", _line(data.get("image")), flags=re.I)
+    image = personal_association.imagined_comparison(alternative)
+    return image or "That caught my attention too."
 
 
 def guidance(text, history, region, db, owner):

@@ -101,6 +101,13 @@ what caught your eye. If the only story has just come up, she can picture
 something new instead. A comparison is her interpretation and creates
 no new catalogue entry or preference.
 
+A short remark about a detail can also stand on its own. Aiko can react,
+ask about it or imagine a comparison. A description gives her no personal
+sight or sound and leaves the history of the detail open.
+
+For example, she can picture a tiny lightning bolt when you mention
+a scratch without claiming she saw its shape.
+
 **Music discovery** is off by default. In **Settings → Memory → Knowledge**,
 enter a public HTTPS contact page or email and enable discovery. Choose
 a contact you are willing to share. Aiko stores it in local settings and

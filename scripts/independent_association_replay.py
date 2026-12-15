@@ -30,6 +30,11 @@ DOMINOES = [("assistant", CASCADE), *INTERLUDE]
 INK = [("assistant", "The ink is spreading out in wider and wider rings."), *INTERLUDE]
 # The related cases can legitimately pass. Swaps should drop the earlier image.
 CASES = {
+    "nick": ([], "I spotted a nick in the wooden banister."),
+    "empty": ([], "I noticed a blank space on the gallery wall."),
+    "sound": ([], "I noticed a soft whistle in the corridor."),
+    "provided": ([], "I noticed a scratch on the desk from a dropped screwdriver."),
+    "ask": ([], "I spotted a tear in the paper. Can you explain how paper is made?"),
     "sequence": (DOMINOES, LIGHTS),
     "loose": (DOMINOES, LOOP),
     "circles": ([("user", "A tiny satellite keeps circling around the planet.")], LOOP),
@@ -115,6 +120,8 @@ def trial(root, client, args, embeddings):
             number = pick.get("share")
             print(json.dumps(dict(case=name, seed=args.seed, calls=calls.call_count,
                                   offered=offered, current_only=active and not offered,
+                                  notice=(result.telemetry.opinion_guidance
+                                          == independent_association.NOTICE),
                                   pick=number if type(number) is int else None,
                                   comparison_field=result.text == pick.get("connection"),
                                   reply=result.text,
