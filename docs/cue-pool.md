@@ -366,6 +366,9 @@ When the quiet-curiosity worker draws on a conversation summary, it reads
 the account through to the end before proposing a question. The same story
 can identify who a note was for and leave open why it was written that way.
 The worker can pursue that remaining detail or leave the cue pool alone.
+Describing or comparing something alone doesn't establish personal use.
+The worker can restore the capital letter at the start of a quoted
+sentence. It saves the source wording.
 
 Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the

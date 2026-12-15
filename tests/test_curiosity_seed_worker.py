@@ -516,3 +516,25 @@ def test_an_observer_can_have_an_opinion_without_being_the_creator():
         assert not _assumes_creator(account, ask, "Sam")
     assert not _assumes_creator(account, "What's your view of the cover?", "Mira")
     assert not _assumes_creator(account, "Did you design it?", "Mira")
+
+
+def test_sentence_start_quote_is_restored_from_source_only():
+    from app.core.proactive.curiosity_seed_worker import _source_phrase
+
+    summary = "Two have numbers. The last uses a drawing by May."
+    assert _source_phrase(summary, "the last uses a drawing") == "The last uses a drawing"
+    assert _source_phrase(summary, "Two have numbers") == "Two have numbers"
+    assert not _source_phrase(summary, "the last uses a photo")
+    assert not _source_phrase(summary, "by may")
+    assert not _source_phrase("A letter. US postage.", "us postage")
+
+
+def test_a_comparison_alone_supplies_no_experience_or_ownership():
+    from app.core.proactive.curiosity_seed_worker import _assumes_participation as assumes
+
+    account = "Mira compared the travel journals."
+    assert assumes(account, "How did you feel on the trip?", "Mira")
+    assert assumes("The journals contain maps.", "Why are your maps so small?", "Mira")
+    assert not assumes(account, "What do you think of the journals?", "Mira")
+    assert not assumes(account, "Would you try a journal?", "Mira")
+    assert not assumes("Mira went on the trip.", "How did you feel on the trip?", "Mira")

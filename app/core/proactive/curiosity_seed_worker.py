@@ -158,10 +158,39 @@ def _trim(text: str | None, *, max_chars: int) -> str:
     return flat[: max_chars - 1].rstrip(",;: ") + "…"
 
 
+def _source_phrase(summary, phrase):
+    """Keep verbatim evidence, tolerating a decapitalized sentence opening."""
+    if phrase and phrase in summary:
+        return phrase
+    initial = phrase[:1].upper()
+    if (len(initial) == 1 and phrase[:1].islower() and phrase[1:2].islower()
+            and re.search(r"(?:^|(?<=[.!?])\s+)" + re.escape(initial + phrase[1:]), summary)):
+        return initial + phrase[1:]
+    return ""
+
+
+def _assumes_participation(summary, question, user_name):
+    """Distinguish an invitation to imagine from an assumed personal experience."""
+    if not user_name or re.search(r"\b(?:I|we|you|my|our|your|their|his|her)\b", summary, re.I):
+        return False
+    if user_name.casefold() in summary.casefold():
+        if not (re.match(rf"^{re.escape(user_name)} (?:compared|described|noticed|found)\b",
+                         summary.strip(), re.I)
+                and summary.casefold().count(user_name.casefold()) == 1
+                and not re.search(r"\band\b", summary, re.I)):
+            return False
+    if _possessive_reference(summary, question):
+        return True
+    if re.search(r"\b(?:would|could|might|imagine|if)\b", question, re.I):
+        return False
+    return bool(re.search(r"\b(?:did you feel|made you feel|make you feel|"
+                          r"when you (?:used|were|went|tried))\b", question, re.I))
+
+
 def _assumes_creator(summary, question, user_name):
     """Describing a find alone cannot establish authorship or ownership."""
     if not user_name or not re.match(
-            rf"^{re.escape(user_name)} (?:found|described|saw|noticed|came across)\b",
+            rf"^{re.escape(user_name)} (?:found|described|saw|compared|noticed|came across)\b",
             summary.strip(), re.I):
         return False
     # Stay out of mixed accounts that might also establish a personal role.
@@ -171,6 +200,10 @@ def _assumes_creator(summary, question, user_name):
     if re.search(r"\byou (?:made|wrote|addressed|named|designed|created|chose|owned|"
                  r"recorded|filmed|painted|drew)\b", question, re.I):
         return True
+    return _possessive_reference(summary, question)
+
+
+def _possessive_reference(summary, question):
     owned = re.search(r"\byour ([\w-]+)", question, re.I)
     return bool(owned and re.search(rf"\b{re.escape(owned[1])}\b", summary, re.I))
 
@@ -728,6 +761,9 @@ class CuriositySeedWorker:
                 "the subject. Leave the speaker out of it. Finding, making, owning and "
                 "using something are separate roles. Keep each with the person named "
                 "and leave unknown roles open. Treat their explanation as settled. "
+                "A comparison does not imply personal use. Focus on the observed difference "
+                "or shared feature. Prefer a question about the subject itself if the account "
+                "doesn't place the speaker in the event. "
                 "Start from a detail on the page. Keep invented people, events and times "
                 "out of the premise. Quote exact words in why. If already answered, skip it."
             )
@@ -773,11 +809,15 @@ class CuriositySeedWorker:
         accepted = []
         for seed in self._parse_seeds(raw):
             source = seed["inspiration"]
-            if source not in available or (source == "conversation"
-                                           and seed["why"] not in summary_text):
+            if source not in available:
                 continue
             if source == "conversation":
                 question = seed["prompt_text"]
+                seed["why"] = _source_phrase(summary_text, seed["why"])
+                if not seed["why"]:
+                    continue
+                if _assumes_participation(summary_text, question, user_name):
+                    continue
                 if (_redirects_own_plan(summary_text, seed["why"], question, assistant_name)
                         or _assumes_creator(summary_text, question, user_name)):
                     continue

@@ -135,3 +135,16 @@ reported time spent reading. It left the earlier pursuit at sources
 request to the end preserved the shift. A single free choice or missing
 opportunity did not support it. No change to activity selection.
 The ordinary two-window sketching review remains open.
+
+
+## L87 · Keep a reported exception separate from personal experience
+
+In writing_curiosity_replay --summaries the three trail contrasts
+initially lost an exception and assumed both a hike and authorship.
+The seed reader now checks presumed use and can restore sentence-start
+capitalization from the source. At 127 it saved two thoughts on the
+unexplained marker and none on the explained version. At 211 it saved
+none and one respectively. Neither uniform account invented an exception
+or claimed the speaker drew it. Some speculation still addressed the
+reader or assumed details of a drawing. Keep semantic quality open.
+These are stored cues, not delivery tests.

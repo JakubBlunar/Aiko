@@ -28,7 +28,14 @@ LOUD = "The footsteps boomed off the station walls."
 
 CARDS = ("Mira found three handwritten biscuit recipes in an archive. Two give baking times "
          "in minutes. The third says to wait until you smell butter from the hallway.")
+GUIDES = ("Mira compared three trail guides. Two mark each bend with a distance. "
+          "The last uses a drawing of a tree at every turn.")
 SUMMARY_CASES = (
+    ("trail", GUIDES, "the reason for switching to pictures is open"),
+    ("trail explained", GUIDES + " The author used pictures because the walkers couldn't "
+     "read numbers.", "the author's reason is known"),
+    ("trail alike", "All three trail guides show a drawing of a tree at every turn.",
+     "no difference between guides"),
     ("unsigned", CARDS, "the intended reader or the unusual sensory cue could be interesting"),
     ("dedication", CARDS + " A note on the back identifies the intended reader as Kit.",
      "Kit is the known reader; the choice of a scent cue remains open"),
