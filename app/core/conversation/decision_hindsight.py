@@ -14,10 +14,19 @@ _THEN = re.compile(r"\b(?:were (?:we|you|i) (?:silly|wrong|right|reasonable|fool
 _NOW = re.compile(r"\b(?:if (?:you|we|i) (?:had known|knew) (?:how|what|the outcome)|"
                   r"(?:with|in) hindsight|knowing (?:how .{0,45}turned out|the outcome))\b", re.I)
 _DECIDED = re.compile(r"\b(?:we|i) (?:decided|chose|opted|agreed|went ahead)\b", re.I)
-_BEFORE = re.compile(r"\b(?:forecast|expected|warning|warned|estimate|before we "
+_TIME_REFERENCE = re.compile(r"\b(?:before|after|when|since|once|by the time)\s+$", re.I)
+
+
+def _reports_choice(text):
+    """A time marker can refer to an earlier decision without supplying another one."""
+    return any(not _TIME_REFERENCE.search(text[:m.start()]) for m in _DECIDED.finditer(text))
+
+
+_BEFORE = re.compile(r"\b(?:forecast|expected|warning|warned|estimate|before (?:we|i) "
                      r"(?:chose|decided)|at the time|we knew|wanted|preferred|needed|"
                      r"confirmed|reserved|registered|rsvp\w*)\b", re.I)
-_AFTER = re.compile(r"\b(?:turned out|in the end|afterward[s]?|ended up|actually|only "
+_AFTER = re.compile(r"\b(?:turned out|after (?:we|i) (?:chose|decided)|in the end|"
+                    r"afterward[s]?|ended up|actually|only "
                     r".{1,25} showed up|eventually|later (?:we|i) (?:learned|found out))\b", re.I)
 _META = {"were", "silly", "wrong", "right", "reasonable", "foolish", "decision", "decided",
          "chose", "choice", "information", "same", "again", "call", "with", "knew", "known",
@@ -184,7 +193,7 @@ def check_hindsight(text, previous, db, owner, key, current_id):
     # stay ambiguous unless the latest turn supplies the missing context.
     choices = [(len(subjects & terms(r["content"])), r) for r in rows
                if subjects & terms(r["content"]) and (
-                   _DECIDED.search(r["content"]) or
+                   _reports_choice(r["content"]) or
                    (_RULE_REVIEW.search(text) and r["role"] == "user"
                     and _RULE_CHOICE.search(r["content"].strip())))]
     chosen = []
@@ -248,6 +257,15 @@ def check_hindsight(text, previous, db, owner, key, current_id):
     reply = _venue_choice(decision, before, after, hindsight) if simple and not unplaced else ""
     if simple and then and not reply and not unplaced:
         reply = _headcount_choice(decision, before, text)
+    # A named part of a plan identifies the decision, but may omit its content.
+    if simple and then and decision and not unplaced and not reply and re.fullmatch(
+            r"(?:(?:Given|With) what we knew(?: then)?,? )?was (?:our|my) [\w -]+ "
+            r"decision (?:reasonable|wrong|a mistake|a good call)\?", text, re.I):
+        slot = re.fullmatch(
+            r"(?:We|I) chose the (ending|location|date|time|title|route|venue|format) "
+            r"(?:of|for) (?:our|my|the) [\w -]+[.!]?", decision["content"].strip(), re.I)
+        if slot:
+            return PracticalAnswer(guidance, f"What {slot[1].lower()} did you choose?")
     if simple and then and not reply:
         guidance += ("\nAnswer in one sentence from the viewpoint just before the decision. "
                      "Use the stated expectation as a forecast. Say whether the choice made "

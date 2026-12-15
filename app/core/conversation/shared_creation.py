@@ -282,13 +282,13 @@ def check_shared_creation(text, previous, db, owner, key, current_id):
         r"\bwrite (?:us |me )?(?:(?:a|the|our) )?(?:new|next)\b", text, re.I)
         else "Start with 'What if' and give the proposed scene itself in two or three sentences.")
     if period:
-        guidance += ("\nWrite only the requested passage in the requested form. "
-                     "Start in the action. Both writers are offstage. "
-                     "The following is fixed story context, as known at the choice:\n"
+        guidance += ("\nThe following is fixed story context, as known at the choice:\n"
                      + evidence(known)
-                     + "\nShow the characters responding to that information literally. "
-                     "Invent their actions, never a new interpretation of the facts. "
-                     "If no information is recorded, use the creative brief alone.")
+                     + "\nWrite two sentences of third-person fiction. Open with the group or "
+                     "character named in the brief, using that role as the subject. "
+                     "State the known meaning of the clue in the scene and show the response. "
+                     "If no clue is recorded, use the creative brief alone. "
+                     "Stay with those characters. No names, narrators or explanation.")
     else:
         guidance += ("\n" + opening
                      + " Leave out commentary, attribution and alternative suggestions.")

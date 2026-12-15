@@ -97,3 +97,24 @@ def test_rule_verdict_requires_matching_user_evidence_and_unqualified_question()
     reverse = report.replace("picked the van", "picked the car")
     reply = _rule_review(ASK.replace("van", "car"), {"role": "user", "content": reverse})
     assert reply.startswith("No.") and "van" in reply
+
+
+def test_time_references_do_not_compete_with_the_choice(tmp_path):
+    from app.core.conversation.decision_hindsight import _reports_choice
+    from scripts.independent_thought_cases import CAMP, HILL, RAIN, RS10
+
+    assert not _reports_choice(RAIN)
+    assert _reports_choice("After we chose the date, I opted for an early train.")
+    db = ChatDatabase(tmp_path / "decisions.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for label, rows, _, _ in RS10[:3]:
+            seed_rows(db, label, rows)
+            result = check_hindsight(CAMP, "", db, label, label + ":now", None)
+            assert result.reply.startswith("Which decision") == (label == "two")
+            if label == "warning":
+                before, choice = result.guidance.split("Choice:")
+                assert RAIN in before and HILL in choice and "stayed dry" not in choice
+            if label == "after":
+                assert "expect" in result.reply and "muddy" not in result.guidance
+            if label == "two":
+                assert "could fit" in result.reply

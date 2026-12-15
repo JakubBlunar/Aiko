@@ -1,0 +1,27 @@
+# Independent thought, curiosity and continuity · 15 December 2026
+
+These checks exercise existing pilots with fresh fictional histories. They
+are not estimates of real conversational frequency. Ordinary-use and
+deployment gates in [concepts](concepts.md) and [reasoning and surfacing](reasoning-surfacing.md)
+remain open. No companion histories or settings are inputs.
+
+Unless noted, normal conversation cases use
+`python -m scripts.choice_chat_replay --dated-cases independent_thought_cases ITEM --seed 127`
+with local `baytout3/qwen3.5-uncensored:9b`, a short fictional persona,
+temperature zero, 8192 context and a disposable store per case. A second
+seed checks repeatability. Numbers refer to histories per seed unless
+otherwise specified. A checked answer can use no generation. Worker
+trials use the script and scope listed under the corresponding item.
+
+
+## RS10 · Separate timing clues from choices and honor the requested task
+
+All seven RS10 cases ran at seeds 127 and 211. Before the fix a time
+reference looked like a second choice. The replay now weighs the earlier
+flood warning, asks about the original basis when only a later result
+exists, and asks which decision when there are two. Knowing the type of
+decision alone prompted a question about the missing ending. When invited
+to create instead, the porters responded to danger or safety and the
+late-only scene used neither meaning. Four single generations and three
+checked replies per seed. The creative instruction guides viewpoint,
+without guaranteeing story details.

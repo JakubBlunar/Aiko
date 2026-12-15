@@ -16,6 +16,8 @@ checks when a question helps and revisits 20 reasoning pilots, including
 L54. Some overlap with the original review.
 A [second review of 25 items](independent-reasoning-2026-12-14.md) follows
 Aiko's reasoning across fresh conversations, worker decisions and later recall.
+The [15 December follow-up](independent-thought-2026-12-15.md) tracks independent
+thought, curiosity and continuity.
 The ordinary-use checks remain open.
 
 ## L4. Cluster co-activation signal
