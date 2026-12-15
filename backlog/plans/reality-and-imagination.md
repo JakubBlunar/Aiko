@@ -254,6 +254,23 @@ circle yellow in one seed and placed it low in a conversational reply
 despite its position near the top. An exact excerpt establishes what
 the vision model reported, not pixel accuracy.
 
+**Choosing from the museum shelf, 15 December 2026.**
+[Recommendation replay](../../scripts/painting_pick_replay.py) used fictional
+listings and viewing notes after reopening each database. Both local models
+invented a viewing in the listing-only baseline. With the bounded choice,
+DeepSeek V4 Pro 9B Heretic Q6K and Qwen 3.5 9B each ran twelve situations
+at seeds 71 and 89. All 84 visible replies matched the saved transcripts.
+The 36 eligible picks used one model call apiece. The twelve unsupported
+or ambiguous requests and 36 immediate follow-ups needed none. A viewed
+but unsaved work stayed eligible. A changed image lost its old observation.
+An absent reaction stayed open. With two views, the pick of *The Silent
+Orchestra* led to the blue arcs from its own note.
+
+This tests selection and immediate English follow-ups using supplied notes.
+It measures neither vision quality nor spontaneous browsing. Wording is
+bounded and a reaction can repeat if asked about immediately. Keep broader
+conversation, later references, idle catalogue reuse and other media open.
+
 ## Open proposal for internet discovery
 
 **Observation stays open.** Leave spontaneous browsing unchanged. In the retained

@@ -280,6 +280,21 @@ def prompt(options):
     )
 
 
+def catalogue(db, owner):
+    """One local snapshot. A view follows its exact record, even if it wasn't kept."""
+    if not callable(getattr(db, "kv_get", None)) or not owner:
+        return {}, {}, {}
+    try:
+        state, now = _load(db, owner), timephrase.utcnow()
+        saved, pending, seen = _saved(state, now), _pending(state, now), _seen(state, now)
+    except (ValueError, TypeError, AttributeError):
+        return {}, {}, {}
+    works = {**{i: w for i, (w, _) in seen.items()}, **pending, **saved}
+    notes = {i: note for i, (work, note) in seen.items()
+             if work == works[i] and pending.get(i, work) == work}
+    return works, saved, notes
+
+
 def answer(db, owner, text):
     """Distinguish a saved listing from a dated look at one particular reproduction."""
     question = re.fullmatch(
@@ -289,25 +304,21 @@ def answer(db, owner, text):
         r"(who painted|have you (?:ever )?seen|did you (?:see|like|look at)|where can I find|"
         r"what did you (?:notice in|see in|think of)) "
         r"(?:the painting )?[\"“]?(.+?)[\"”]?\?", text, re.I)
-    if not question and not named and "painting" not in text.casefold():
+    if not question and not named:
         return "", ""
-    if not callable(getattr(db, "kv_get", None)) or not owner:
-        return "", ""
-    state, now = _load(db, owner), timephrase.utcnow()
-    saved = _saved(state, now)
-    seen = _seen(state, now)
+    works, saved, notes = catalogue(db, owner)
     if question:
         if question[1].casefold() in {"see", "look at"}:
-            if seen:
-                work, note = next(iter(seen.values()))
+            if notes:
+                ident, note = next(iter(notes.items()))
+                work = works[ident]
                 return (f'I looked at a reproduction of "{work.title}". ' + note["detail"]), ""
-            if saved or _pending(state, now):
+            if works:
                 return "I have museum listings, but I can't confirm viewing a painting.", ""
         elif saved:
             return f'I kept the museum listing for "{next(iter(saved.values())).title}".', ""
         return "", ""
     if named:
-        works = {**{i: w for i, (w, _) in seen.items()}, **_pending(state, now), **saved}
         matches = [w for w in works.values() if w.title.casefold() == named[2].casefold()]
         if len(matches) > 1:
             return "I have several museum entries with that title. Which one?", ""
@@ -318,11 +329,10 @@ def answer(db, owner, text):
                 return f'The Art Institute of Chicago lists "{work.attribution}".', ""
             if verb == "where can i find":
                 return work.url, ""
-            if work.id not in seen or seen[work.id][0] != work:
+            if work.id not in notes:
                 return "I only have the museum listing to go on.", ""
-            note = seen[work.id][1]
+            note = notes[work.id]
             if verb in {"did you like", "what did you think of"}:
                 return (note["reaction"] or "I saw the reproduction, but I left that open."), ""
             return "I saw a digital reproduction. " + note["detail"], ""
-    return "", "\n".join("Art Institute of Chicago listing (data): " + json.dumps(
-        [work.title, work.attribution], ensure_ascii=False) for work in list(saved.values())[:2])
+    return "", ""

@@ -58,6 +58,19 @@ you keep?” or “Who painted …?” for the museum attribution. The source li
 is available via “Where can I find …?” A label alone gives no viewing experience.
 Turning discovery off stops new requests. Stored entries remain available locally.
 
+For a recommendation, try “Could you recommend a painting you've actually
+seen?” or “Which painting would you pick from your saved listings?” Aiko
+can pick one or pass. A general painting request can also draw on the
+offline catalogue. She can share an observation or her reaction to a
+reproduction with her pick. A recommendation alone establishes neither
+a visit nor a preference.
+
+On the next turn, ask “What did you notice in it?”, “Did you like it?”,
+“Who painted it?” or “Where can I find it?” The reply checks the exact
+pick against the same person's local records again. Ambiguous titles are
+left out of the choices. A changed record can't inherit an earlier
+viewing. These questions require no new search or image download.
+
 **Looking at a painting** has its own switch just below discovery, also off
 by default. With both on and a local Ollama worker that supports vision,
 Aiko can open one suggested or kept work. This sends its image ID to the
@@ -803,7 +816,7 @@ blocked.
 Fourteen tools in [`app/llm/tools/world.py`](../app/llm/tools/world.py)
 (take/put live in [`world_carry.py`](../app/llm/tools/world_carry.py)),
 gated by `tools.world` in config (default `true`). The garden three are
-documented under [Garden](#garden-living-plants-outside-the-apartment):
+documented under [Garden](#garden-and-potted-plants):
 
 | Tool | What it does |
 |---|---|

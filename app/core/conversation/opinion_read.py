@@ -4,7 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
-from app.core.conversation import personal_association
+from app.core.conversation import painting_choice, personal_association
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
 from app.core.conversation.improv import (
@@ -184,6 +184,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'only names and you. No tags.'),
                      PLAY: PLAY_CONTRACT,
                      PLAY_SHIFT: SHIFT_CONTRACT,
+                     painting_choice.GUIDE: painting_choice.CONTRACT,
                      IMPROV: IMPROV_CONTRACT,
                      DUET: DUET_CONTRACT,
                      LEAVE: LEAVE_CONTRACT,
@@ -439,7 +440,8 @@ def without_standalone_vote(text):
     return text
 
 
-def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=()):
+def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=(),
+                 painting_cards=()):
     """Use the ordinary persona and roles. Fall back to normal chat on an incomplete reading."""
     if stop_event.is_set() or guidance not in OPINION_CONTRACTS:
         return ""
@@ -1094,6 +1096,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if stop_event.is_set():
             return ""
         result = None
+    if guidance == painting_choice.GUIDE:
+        return painting_choice.reply(result, painting_cards)
     if guidance == RECALLED_CREDIT:
         return recalled_credit_reply(result, accounts, request)
     if guidance == ALTERNATIVE_GUIDANCE:

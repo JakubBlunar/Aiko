@@ -22,6 +22,7 @@ from app.llm.token_utils import (
 )
 
 if TYPE_CHECKING:
+    from app.core.conversation.painting_choice import Card
     from app.core.conversation.comparison_report import ComparisonReport
     pass
 
@@ -1024,6 +1025,7 @@ class PromptTelemetry:
     garden_receipt: bool = False
     opinion_guidance: str = field(default="", repr=False)
     album_sources: tuple[str, ...] = field(default=(), repr=False)
+    painting_cards: tuple[Card, ...] = field(default=(), repr=False)
     lookup_sources: tuple[tuple[str, str], ...] | None = field(default=None, repr=False)
     recalled_reference_gap: bool = field(default=False, repr=False)
     repair_question: str = field(default="", repr=False)

@@ -79,6 +79,7 @@ from app.core.conversation.action_status import GardenReceipt, garden_status
 from app.core.conversation.handoff_status import handoff_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
+from app.core.conversation import painting_choice
 from app.core.conversation.reference_answer import ReadingAnswer, reference_answer
 from app.core.conversation.lookup_request import (
     LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
@@ -4043,6 +4044,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     user_text, recent_users, self._db, self._continuity_owner,
                     session_key, current_user_message_id, knowledge=knowledge_grounding_block,
                     items=self._writing_items_provider, prior_assistant=prior_assistant,
+                    prior_assistant_at=(history_msgs[-1].created_at if prior_assistant else ""),
                 )
                 practical_kind = "reference_answer"
             except Exception as exc:
@@ -4511,6 +4513,12 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         )
 
         opinion_guidance = current_reply_guidance
+        painting_cards = ()
+        if (isinstance(practical, painting_choice.PaintingOffer)
+                and current_reply_guidance == practical.guidance
+                and practical.guidance in system_prompt):
+            painting_cards = practical.cards
+            opinion_guidance = painting_choice.GUIDE
         if play_shift and current_reply_guidance == CURRENT_REPLY_GUIDANCE:
             # Leave tool selection alone. Only the spoken reply needs the reading.
             opinion_guidance = PLAY_SHIFT
@@ -4614,6 +4622,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                             and current_reply_guidance == practical.guidance
                             and practical.guidance in system_prompt),
             opinion_guidance=(opinion_guidance if opinion_guidance in OPINION_CONTRACTS else ""),
+            painting_cards=painting_cards,
             album_sources=(album_reply_sources(media_context_block)
                           if media_context_block and album_reply_guidance(media_context_block)
                           == current_reply_guidance else ()),

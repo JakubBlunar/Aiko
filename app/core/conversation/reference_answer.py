@@ -3,6 +3,7 @@
 import json
 import re
 
+from app.core.conversation import painting_choice
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
@@ -232,7 +233,7 @@ def _catalogue_access(text, knowledge, prior):
 
 
 def reference_answer(text, recent, db, owner, session, current_id, *, knowledge="", items=None,
-                     prior_assistant=""):
+                     prior_assistant="", prior_assistant_at=""):
     """Read existing owner-scoped sources only for specific reference questions."""
     text = (text or "").strip()
     if not text or len(text) > 250 or "?" not in text or asks_for_lookup(text):
@@ -242,17 +243,15 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
         return followup
     if fact := geography_answer(text) or shared_credit(text):
         return _answer(fact)
+    if offer := painting_choice.choose(text, recent, prior_assistant, db, owner,
+                                       prior_assistant_at):
+        return offer
     from app.core.world import museum
 
-    try:
-        answer, extra = museum.answer(db, owner, text)
-    except (ValueError, TypeError, AttributeError):
-        answer, extra = "", ""
+    answer, _ = museum.answer(db, owner, text)
     if answer:
         return _answer(answer)
     if options := choices(text):
-        if extra:
-            options += "\n" + extra
         return PracticalAnswer(
             "Public catalogue entries available for your choice.\n" + options +
             "\nReply in one short sentence. Choose ONE entry or pass. Keep the title and "

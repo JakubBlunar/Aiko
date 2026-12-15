@@ -22,6 +22,7 @@ from app.core.conversation.comparison_report import ComparisonReport
 from app.core.conversation.hidden_pick import choose_hidden_option, hidden_pick_reply
 from app.core.conversation.walkthrough import turn as walkthrough_turn
 from app.core.conversation.story_reply import read_story
+from app.core.conversation import painting_choice
 from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.improv import DUET, IMPROV
 from app.core.conversation.temporary_comparison import PLAY
@@ -829,6 +830,8 @@ class TurnRunner:
             checked = getattr(telemetry, "practical_reply_kind", "")
             if checked == "private_reading":
                 decision_reason = checked
+            if getattr(telemetry, "opinion_guidance", "") == painting_choice.GUIDE:
+                decision_reason = "reference_answer"
             if telemetry.decision_reply and checked in (
                 "nickname_recall", "reaction_answer", "reference_answer",
             ):
@@ -1012,6 +1015,7 @@ class TurnRunner:
                 assessment = read_opinion(
                     self._ollama, messages, telemetry.opinion_guidance, model=self._model,
                     album_sources=getattr(telemetry, "album_sources", ()),
+                    painting_cards=getattr(telemetry, "painting_cards", ()),
                     options={"temperature": self._temperature, "num_ctx": self._context_window,
                              "num_predict": min(self._max_tokens, 320)
                              if self._max_tokens > 0 else 320,
