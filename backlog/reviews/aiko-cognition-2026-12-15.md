@@ -266,3 +266,23 @@ Scripted punctuation, Unicode, brackets, streaming prefixes and TTS
 checks found no exposed note. Repeated silence, cancellation policy and
 noncompleted streams stay ineligible. Focused 100 and representative affected
 310 passed with lint and links.
+
+## CN86 · Verified support on a provisional note, storage improved
+
+[Evidence replay](../../scripts/notebook_evidence_replay.py) seeds an old
+uncited user tag, then runs the real collector and delayed conversation.
+Originally all four matching preferences lacked receipts after duplicate
+suppression. All four narrower reports were suppressed too. The same
+12 histories now keep one source-linked note for all four matching
+preferences, without raising confidence or counting an extra observation.
+The four narrower and four contrary cases keep both accounts without
+promoting the original. Tests include a deleted source, another session,
+a later turn and a different name. The collector supplies the speaker name
+and the entire statement must match within the original window.
+In delayed answers both music preferences, both map conditions and both
+sweetened coffee corrections landed. Both coffee-without-sugar answers
+abstained despite support. Both silence answers mixed in the stale note,
+and both one-off tastings suggested a habit. One collector paraphrase per
+tasting already overgeneralizes the episode. Keep competing evidence and
+recall open. Focused 282 and representative affected 292 passed with lint
+and links.

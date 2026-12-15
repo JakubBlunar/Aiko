@@ -853,6 +853,8 @@ class MemoryExtractor:
                     )
                 except ValueError as exc:
                     log.info("extractor omitted follow-through link: reason=%s", exc)
+            if cand["kind"] in {"preference", "fact"} and "admission" in admission.metadata:
+                admission.metadata["admission"]["subject_name"] = user_name
             admitted.append({
                 **cand, "provenance": admission.provenance,
                 "source_message_id": admission.source_message_id,

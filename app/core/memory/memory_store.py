@@ -1011,7 +1011,7 @@ class MemoryStore:
             content=cleaned, kind=kind, metadata=metadata,
             provenance=provenance_normalized, temporal_type=temporal_type_normalized,
             event_time=event_time_clean,
-            created_at=now,
+            created_at=now, source_session=source_session, source_message_id=source_message_id,
         )
 
         # Dedupe pass against in-memory mirror. Pinned writes bypass dedupe
@@ -1076,6 +1076,15 @@ class MemoryStore:
                             continue
                         dup_id = mem.id
                         break
+        if dup_id is not None and candidate.metadata.get("claim_fidelity"):
+            from app.core.memory.notebook_evidence import uncited_note
+
+            existing = self.get(dup_id)
+            if existing is not None and uncited_note(existing):
+                # Similarity may find a provisional note but cannot establish support.
+                if self.update(dup_id, _notebook_evidence=candidate) is not None:
+                    return None
+                dup_id = None  # Keep the qualified observation independently.
         if dup_id is not None:
             from app.core.concepts.concept_evidence_lineage import duplicate_observation_metadata
 
@@ -1398,6 +1407,7 @@ class MemoryStore:
         event_time: object | None = _UNSET,
         temporal_type: str | None = None,
         relevance_until: object | None = _UNSET,
+        _notebook_evidence: Any = None,
     ) -> Memory | None:
         """Patch one or more fields on an existing memory.
 
@@ -1429,6 +1439,15 @@ class MemoryStore:
             if mem is None:
                 return None
 
+            source_id = mem.source_message_id
+            if _notebook_evidence is not None:
+                from app.core.memory.notebook_evidence import recovered_evidence
+
+                metadata = recovered_evidence(mem, _notebook_evidence, self._get_conn())
+                if metadata is None:
+                    return None
+                source_id = _notebook_evidence.source_message_id
+                metadata_merge = True
             if expected_question_revision:
                 from app.core.memory.research_evidence import question_revision
 
@@ -1547,7 +1566,8 @@ class MemoryStore:
                 conn.execute(
                     "UPDATE memories SET content = ?, kind = ?, salience = ?, embedding = ?, "
                     "metadata = ?, tier = ?, revival_score = ?, confidence = ?, "
-                    "event_time = ?, temporal_type = ?, relevance_until = ?, provenance = ? "
+                    "event_time = ?, temporal_type = ?, relevance_until = ?, provenance = ?, "
+                    "source_message_id = ? "
                     "WHERE id = ?",
                     (
                         new_content,
@@ -1562,10 +1582,12 @@ class MemoryStore:
                         new_temporal_type,
                         new_relevance_until,
                         new_provenance,
+                        source_id,
                         int(memory_id),
                     ),
                 )
 
+            mem.source_message_id = source_id
             mem.content = new_content
             if mem.kind != new_kind:
                 self._remove_kind_entry(mem)
