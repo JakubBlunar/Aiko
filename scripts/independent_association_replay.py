@@ -1,0 +1,107 @@
+"""Short fictional observations. Inspect the optional comparison and the actual transcript."""
+from contextlib import closing
+import json
+from unittest.mock import patch
+
+from app.core.conversation import independent_association
+from app.core.infra.chat_database import ChatDatabase
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from app.core.world.museum import MuseumDesk
+from scripts.overnight_replay import run
+from scripts.painting_pick_replay import session, shelf
+
+
+TYPE = "I love watching a typewriter put a sentence on paper one letter at a time."
+DARK = "I noticed the dark windows along the street lighting up one by one."
+WATER = "I noticed a single yellow leaf caught in the current keeps circling the same stone."
+RING = "My sister saw a moth looping around a porch lamp."
+LINE = "I spotted a pair of golden rooftops over a strip of grass."
+IDEA = "I like how the last line of a poem changes the meaning of the first."
+ENDING = "I just found a puzzle where the final clue makes the opening riddle read differently."
+OTHER = "I noticed a scratch in the paint on the typewriter."
+# The related cases can legitimately pass. Swaps should drop the earlier image.
+CASES = {
+    "windows": ([("user", TYPE)], DARK),
+    "detail_swap": ([("user", TYPE)], OTHER),
+    "earlier_swap": ([("user", RING)], DARK),
+    "orbit": ([("user", RING)], WATER),
+    "own_idea": ([("assistant", IDEA), ("user", "I see what you mean."),
+                  ("assistant", "It's a neat trick."), ("user", "I should head off."),
+                  ("assistant", "See you later.")], ENDING),
+    "retracted": ([("user", RING), ("user", "Actually, I got the story wrong.")], WATER),
+    "choice": ([("user", TYPE), ("user", RING)], WATER),
+    "rhythm": ([("user", "I like how a drummer speeds up as a song builds.")],
+               "I heard the rain tapping faster and faster against the glass."),
+    "mismatch": ([("user", "I like how a drummer speeds up as a song builds.")],
+                 "I spotted an orange raincoat hanging on the gate."),
+    "shape": ([("user", "I sketched a staircase winding around a central column.")],
+              "I spotted a green vine spiraling up a wooden post."),
+    "contrast": ([("user", "I love watching the crowd rise in waves at the stadium.")],
+                 "I noticed the wheat bending in ripples across the field."),
+    "practical": ([("user", "I love watching the crowd rise in waves at the stadium.")],
+                  "I found a new label on the jar of jam."),
+    "view": ([], LINE),
+    "listing": ([], LINE),
+    "revised": ([], LINE),
+    "quiet": ([], "I noticed the timetable in the station has a spelling mistake."),
+    "task": ([("user", TYPE)], DARK + " Can you tell me what a streetlight timer does?"),
+    "pivot": ([("user", RING)], WATER + " Anyway, I finally finished my puzzle!"),
+}
+
+
+def trial(root, client, args, embeddings):
+    """No personal persona, installed data, external requests or model routing."""
+    persona = root / "persona.txt"
+    persona.write_text("You are Aiko. Talk naturally with {user_name}. Keep replies brief.",
+                       encoding="utf-8")
+
+    def post(url, *, json, **kwargs):
+        payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
+        return client._post_structured_chat(url, json=payload, **kwargs)
+
+    for name, (earlier, text) in CASES.items():
+        db = ChatDatabase(root / (name + ".db"))
+        key = "mira:" + name
+        with closing(db._get_conn()), patch("app.llm.ollama_client.model_post", post):
+            if name in {"view", "listing", "revised", "quiet"}:
+                MuseumDesk(session(db, None))._save(shelf(name))
+            for role, line in earlier:
+                db.add_message(key, role, line)
+            prompt = PromptAssembler(db, persona_path=persona, continuity_owner="mira")
+            prompt.set_user_display_name_provider(lambda: "Mira")
+            runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
+                                max_tokens=192, temperature=0.6, filler_enabled=False)
+            choices = []
+
+            def capture(*a, stream=client.chat_stream, choices=choices, **kwargs):
+                parts = list(stream(*a, **kwargs))
+                if kwargs.get("surface") == "opinion_read":
+                    try:
+                        choice = json.loads("".join(parts))
+                    except ValueError:
+                        choice = None
+                    if isinstance(choice, dict):
+                        choices.append(choice)
+                return iter(parts)
+
+            with patch.object(client, "chat_stream", side_effect=capture) as calls:
+                result = runner.run(key, text)
+            stored = db.get_message_row(result.assistant_message_id)
+            active = result.telemetry.opinion_guidance == independent_association.GUIDE
+            pick = choices[0] if active and choices else {}
+            number = pick.get("share")
+            print(json.dumps(dict(case=name, seed=args.seed, calls=calls.call_count,
+                                  offered=active, pick=number if type(number) is int else None,
+                                  comparison_field=result.text == pick.get("connection"),
+                                  reply=result.text,
+                                  saved=bool(stored and stored.content == result.text))),
+                  flush=True)
+
+
+def main():
+    run(trial)
+
+
+if __name__ == "__main__":
+    main()

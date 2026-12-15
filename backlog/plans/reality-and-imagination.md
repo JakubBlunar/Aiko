@@ -312,6 +312,49 @@ the painting go. Tests cover a changed or interrupted answer and expiry.
 This uses consecutive questions in the recent window. It does not cover
 later callbacks after a detour or an arbitrary paraphrase of a selection.
 
+## Independent associations, 15 December 2026
+
+A brief observation of a change, sequence or arrangement can suggest a
+connection even when the descriptions use different words. Direct answers,
+explicit invitations, specific callbacks and other active needs keep
+priority. The existing reply pass can consider up to three details from recent remarks,
+already recalled original words and at most one current reproduction note.
+It gets the origin of each detail. A listing supplies no visual observation.
+There is no background scan, extra recall or new concept edge. The current
+reply uses one structured call. If both alternatives fail validation, a
+single recovery asks just for a response to the observation with the
+numbered details and recent dialogue removed. Transport failures and
+truncated answers don't trigger that retry.
+
+In early [fictional replay](../../scripts/independent_association_replay.py)
+the model tried to connect a timetable typo to a painting through an
+invented story about someone rushing. It also tried to connect unrelated
+objects through a generic feeling. The model drafts a response to the observation
+independently of the optional comparison. Checks on the selected source,
+distinct words from both sides and references to other candidates limit
+unsupported elaboration. Only the delivered line
+enters the transcript. A direct retraction could still leave the old story
+visible to ordinary generation, so the next simple observation can use the
+existing imagination-only reply without that anecdote.
+
+The local DeepSeek V4 Pro 9B Heretic Q6K replay used 18 fictional
+situations at seeds 71, 89, 127 and 153. All 72 replies matched storage.
+After one reply implied direct sight, the 40 eligible turns were repeated.
+That line changed to an imagined comparison. All 40 again matched storage.
+By transcript review, nine expressed the earlier connection, including
+the movement of wheat and a stadium wave. Ten explicitly passed, including
+all four chances to mention a viewed painting. The remaining 21 selected
+a source but didn't clear the wording checks. Twelve of the 40 needed a
+second call and two ended with the generic acknowledgement. Keep the
+cost and the rate of rejected comparisons under observation. A valid
+paraphrase can miss the word check. Words alone cannot prove meaning.
+
+Outside this path the ordinary model sometimes gave a scratch an invented
+history, supplied a spelling error nobody described or returned to the
+earlier story after a pivot. Follow up separately on grounding ordinary
+replies. These runs used fictional history and test viewing records.
+They don't measure how often this happens in everyday use.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

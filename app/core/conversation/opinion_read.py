@@ -4,6 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
+from app.core.conversation import independent_association
 from app.core.conversation import music_choice, painting_choice, personal_association
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
@@ -364,6 +365,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      CLUE_GUIDANCE: CLUE_CONTRACT,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
+                     independent_association.GUIDE: independent_association.CONTRACT,
                      REVISED_EFFECT: (
                          'Return {"quote":"copy their discovery verbatim","reply":"your '
                          'reaction in 2-5 words"}. Simply register the update. No extra '
@@ -439,6 +441,18 @@ def without_standalone_vote(text):
         if vote and _BARE_PICK.fullmatch(text[vote.end():].strip()):
             return text[:end] + " " + text[vote.end():]
     return text
+
+
+def _read_json(client, prompt, model, options, stop_event):
+    try:
+        raw = "".join(client.chat_stream(prompt, model=model, options=options,
+                                         stop_event=stop_event, format_json=True,
+                                         surface="opinion_read"))
+        if not stop_event.is_set() and client.last_usage.done_reason == "stop":
+            return json.loads(raw)
+    except (ValueError, RuntimeError, OSError) as exc:
+        log.debug("Opinion reading unavailable: %s", type(exc).__name__)
+    return None
 
 
 def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=(),
@@ -778,6 +792,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         latest = json.dumps({"their accounts": accounts, "question": request}, ensure_ascii=False)
         context_turns = []
+    if guidance == independent_association.GUIDE:
+        echoes = independent_association.details(after)
+        if not echoes:
+            return ""
     if guidance == personal_association.OBSERVATION:
         accounts, context_turns, latest = personal_association.observation_input(
             context_turns, before + after, latest)
@@ -1085,18 +1103,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     prompt = [{**head, "content": before + after}, *context_turns,
               {**turns[-1], "content": latest + "\n\n" + contract}]
-    try:
-        raw = "".join(client.chat_stream(prompt, model=model, options=options,
-                                         stop_event=stop_event, format_json=True,
-                                         surface="opinion_read"))
-        if stop_event.is_set():
-            return ""
-        result = json.loads(raw) if client.last_usage.done_reason == "stop" else None
-    except (ValueError, RuntimeError, OSError) as exc:
-        log.debug("Opinion reading unavailable: %s", type(exc).__name__)
-        if stop_event.is_set():
-            return ""
-        result = None
+    result = _read_json(client, prompt, model, options, stop_event)
+    if stop_event.is_set():
+        return ""
     if guidance == painting_choice.GUIDE:
         return painting_choice.reply(result, catalogue_cards)
     if guidance == music_choice.GUIDE:
@@ -1109,6 +1118,23 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return "I don't have a suggestion I'm sure would respect that limit."
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
+    if guidance == independent_association.GUIDE:
+        observation = strip_history_age_prefix(latest)
+        line = independent_association.reply(result, echoes, observation)
+        if line or not isinstance(result, dict):
+            return line or "I can picture that."
+        # The model sometimes writes the comparison into both alternatives.
+        # Recover once from the observation alone, without the candidates,
+        # the failed draft or the earlier dialogue. Never retry transport failures.
+        tail = after.lstrip().partition("\n")[2]
+        local_prompt = [{**head, "content": before + tail},
+                        {**turns[-1], "content": latest + "\n\n"
+                         + independent_association.LOCAL_ONLY}]
+        local = _read_json(client, local_prompt, model, options, stop_event)
+        if stop_event.is_set():
+            return ""
+        only = {"local": local.get("local")} if isinstance(local, dict) else {}
+        return independent_association.reply(only, echoes, observation) or "I can picture that."
     if guidance in (personal_association.GUIDANCE, personal_association.OBSERVATION):
         return personal_association.association_reply(
             result, accounts, unsolicited=guidance == personal_association.OBSERVATION)

@@ -1,0 +1,162 @@
+"""An echo is optional and its source is separate from the current observation."""
+from contextlib import closing
+import json
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from app.core.conversation import independent_association as association
+from app.core.conversation.personal_association import observation_input, volunteered_observation
+from app.core.infra.chat_database import ChatDatabase
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from app.core.world.museum import MuseumDesk
+from app.llm.ollama_client import OllamaUsage
+from scripts.painting_pick_replay import session, shelf
+
+PAST = "My cousin saw a dancer spinning around a pillar."
+NOW = "I noticed a tiny boat going in circles around the buoy."
+IDEA = "I love how the end of a sonnet changes its opening."
+LOCAL = "That tiny boat seems determined!"
+LINK = "That tiny boat reminds me of the dancer spinning around the pillar."
+CHOICE = dict(local=LOCAL, share=1, connection=LINK)
+
+
+def said(line, role="user"):
+    return SimpleNamespace(content=line, role=role)
+
+
+def offered(history=(), region="", text=NOW, db=None, owner="mira"):
+    guide = association.guidance(text, history, region, db, owner)
+    return association.details(guide.removeprefix(association.GUIDE))
+
+
+def test_different_vocabulary_and_speakers_from_visible_material():
+    assert not volunteered_observation(NOW, [said(PAST)], "")
+    assert offered([said(PAST)]) == [PAST]
+    region = ('Snippets you remembered from past chats:\n'
+              f'- [3 days ago] You said: "{IDEA}"\n\n'
+              'Things from the persona: I noticed a red sail.')
+    guide = association.guidance(NOW, [said(PAST)], region, None, "mira")
+    assert "Aiko said" in guide and "They said" in guide
+    assert offered([said(PAST)], region) == [PAST, IDEA]
+    assert len(association.CONTRACT) + 2 <= len(association.GUIDE)
+
+
+@pytest.mark.parametrize("text", [
+    NOW + " What sort of boat could it be?", NOW + " Anyway, I passed!",
+    "I need help finding the buoy.", "I saw a sign but please don't mention it.",
+    "I found a private message under a pile of books.",
+    "I noticed a big blue tag on the parcel.",
+    "I spotted a red hat.",
+])
+def test_other_needs_keep_the_floor(text):
+    db = Mock()
+    assert not offered([said(PAST)], text=text, db=db)
+    db.kv_get.assert_not_called()
+
+
+def test_recently_used_retracted_and_private_material():
+    assert not offered([said(PAST), said("That dancer sounds graceful.", "assistant")])
+    assert not offered([said(PAST), said("Actually, I got it wrong.")])
+    assert not offered([said(PAST), said("I take it back."), said("Hello again.")])
+    assert not offered([said("I saw a secret letter.")])
+    assert not offered([said("I noticed a blue bird today.")])
+    assert not offered([said(IDEA, "assistant")])
+    assert not offered([said(PAST, "tool")])
+    assert offered([said(PAST), said("Actually, I was wrong."), said(IDEA)]) == [IDEA]
+
+
+@pytest.mark.parametrize("line", ["I take that back.", "Actually, I got the story wrong.",
+                                  "That never happened."])
+def test_direct_withdrawal_also_withholds_the_anecdote_from_the_next_reply(line):
+    history = [said(PAST), said(line)]
+    assert volunteered_observation(NOW, history, "")
+    assert observation_input([vars(m) for m in history], "", NOW) == ([], [], NOW)
+    assert not volunteered_observation(NOW, [*history, said("I agree.")], "")
+
+
+def test_only_offer_viable_material_with_a_bounded_window():
+    assert not offered([said("I like rain.")])
+    assert offered([said(PAST)], text="I heard a quiet tune building up note by note.") == [PAST]
+    assert not offered([said(PAST)] + [said("OK.") for _ in range(12)])
+    remarks = [PAST, IDEA, "I saw a crescent moon.", "I made blue marbles."]
+    assert offered([said(line) for line in remarks]) == remarks[:0:-1]
+
+
+def test_only_the_owners_current_view_supplies_a_visual_detail(tmp_path):
+    db = ChatDatabase(tmp_path / "shelf.db")
+    with closing(db._get_conn()):
+        desk = MuseumDesk(session(db, None))
+        seen = shelf("view")
+        desk._save(seen)
+        assert offered(db=db) == [seen["views"][0]["detail"]]
+        assert not offered(db=db, owner="other")
+        for case in ("listing", "revised"):
+            desk._save(shelf(case))
+            assert not offered(db=db)
+
+
+@pytest.mark.parametrize("changes", [
+    {"share": 0}, {"share": True}, {"share": "1"}, {"share": -1},
+    {"share": 3}, {"share": 2}, {"connection": None},
+    {"connection": "That tiny boat reminds me of your dancer spinning around the pillar."},
+    {"connection": LINK + " Like the sonnet too."},
+    {"connection": "tiny boat / dancer spinning"},
+    {"connection": LINK + " A grand celebration of small joys on sunny summer days."},
+    {"connection": "That boat reminds me of the dancer spinning around the pillar."},
+    {"connection": "The dancer did just the same."},
+    {"connection": "I see the tiny boat and the dancer spinning too."},
+    {"connection": "The tiny boat and the dancer we saw spinning."},
+    {"connection": "The spinning dancer caused the tiny boat to spin."},
+    {"connection": LINK + " [[remember:the dancer]]"},
+])
+def test_unshared_or_unsubstantiated_comparison_stays_out(changes):
+    assert association.reply({**CHOICE, **changes}, [PAST, IDEA], NOW) == LOCAL
+
+
+def test_rejected_drafts_cannot_return_as_the_current_response():
+    assert not association.reply(dict(share=0, local=LINK), [PAST], NOW)
+    assert association.reply(dict(share=1, local=LINK), [PAST], NOW) == LINK
+    assert not association.reply(None, [PAST], NOW)
+    private = dict(local="Both are caught in circles.", share=0)
+    assert not association.reply(private, [PAST], NOW)
+    assert not association.reply({"local": "I see the boat too."}, [PAST], NOW)
+    guide = association.guidance(NOW, [said(PAST)], "", None, "mira")
+    assert not association.details(guide.removeprefix(association.GUIDE)[:-1])
+    assert association.reply({**CHOICE, "share": 2}, [IDEA, PAST], NOW) == LINK
+
+
+@pytest.mark.parametrize(("outputs", "spoken"), [
+    ([{**CHOICE, "share": 0}], LOCAL),
+    ([CHOICE], LINK),
+    ([{"share": 0, "local": LINK}, CHOICE], LOCAL),
+    ([{"share": 0, "local": LINK}, {"local": LINK}], "I can picture that."),
+    ([OSError("unavailable")], "I can picture that."),
+])
+def test_normal_turn_can_share_or_pass_on_the_same_material(tmp_path, outputs, spoken):
+    db = ChatDatabase(tmp_path / "chat.db")
+    key = "mira:studio"
+    with closing(db._get_conn()):
+        db.add_message(key, "user", PAST)
+        prompt = PromptAssembler(db, persona_path=tmp_path / "persona.txt",
+                                 continuity_owner="mira")
+        client = Mock()
+        client.last_usage = OllamaUsage()
+        client.last_usage.done_reason = "stop"
+        client.chat_stream.side_effect = [
+            row if isinstance(row, Exception) else iter([json.dumps(row)]) for row in outputs
+        ]
+        runner = TurnRunner(client, db, prompt, model="fictional", context_window=8192,
+                            max_tokens=260, temperature=.2, filler_enabled=False)
+        result = runner.run(key, NOW)
+        assert result.telemetry.opinion_guidance == association.GUIDE
+        assert result.text == spoken
+        assert db.get_message_row(result.assistant_message_id).content == spoken
+        assert client.chat_stream.call_count == len(outputs)
+        if len(outputs) == 2:
+            prompt = client.chat_stream.call_args.args[0]
+            assert [m["role"] for m in prompt] == ["system", "user"]
+            assert NOW in prompt[-1]["content"] and association.LOCAL_ONLY in prompt[-1]["content"]
+            assert all(PAST not in m["content"] and LINK not in m["content"] for m in prompt)

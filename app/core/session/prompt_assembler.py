@@ -52,7 +52,7 @@ from app.core.conversation.temporary_comparison import comparison_answer
 from app.core.conversation.personal_milestone import (
     MILESTONE, PREPARATION, check_milestone, check_preparation, occasion_guidance,
 )
-from app.core.conversation import personal_association
+from app.core.conversation import independent_association, personal_association
 from app.core.conversation.shared_item import ITEM_ENCOUNTER, ITEM_OWNERSHIP
 from app.core.conversation.temporary_comparison import comparison_ownership
 from app.core.conversation.curiosity_connection import CLUE_GUIDANCE, invited_clue
@@ -4383,10 +4383,17 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if (current_reply_guidance in (CURRENT_REPLY_GUIDANCE, ITEM_ENCOUNTER)
                 and not (decision_reply or comparison_report or curiosity_seeds_block
                          or implicit_need_block
-                         or question_balance_block or pending_episode)
-                and personal_association.volunteered_observation(
-                    user_text, history_msgs, relevant_context_block)):
-            current_reply_guidance = personal_association.OBSERVATION
+                         or question_balance_block or pending_episode)):
+            if personal_association.volunteered_observation(
+                    user_text, history_msgs, relevant_context_block):
+                current_reply_guidance = personal_association.OBSERVATION
+            else:
+                try:
+                    current_reply_guidance = independent_association.guidance(
+                        user_text, history_msgs, relevant_context_block, self._db,
+                        self._continuity_owner) or current_reply_guidance
+                except Exception as exc:
+                    provider_ms.failed("independent_association", exc)
             system_parts[reply_guidance_slot] = current_reply_guidance
         if current_reply_guidance == ARGUMENT_GUIDANCE and cleaned_user == user_text:
             cleaned_user = without_agreement_demand(cleaned_user)
@@ -4527,7 +4534,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 and current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)):
             opinion_guidance = ORIGIN_GUIDANCE
         instruction = current_reply_guidance.partition("\n")[0]
-        if instruction in (CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
+        if instruction in (independent_association.GUIDE,
+                           CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
                            ASSOCIATION, SEPARATE_FEELING, PREPARATION,
                            RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, OUTCOME_GUIDANCE,
                            IMAGINED_TRIAL_GUIDANCE, VERSION_GUIDE, JOINT_LINES) or (

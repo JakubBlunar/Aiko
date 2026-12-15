@@ -51,25 +51,45 @@ _PARTICIPANT_CHANGE = re.compile(
     r"\b(?:(?:it|that) (?:was not|wasn['’]t) (?:you|us|me)|"
     r"(?:you|we) (?:were not|weren['’]t) (?:with|there|at)|"
     r"(?:you|we) (?:did not|didn['’]t) (?:come|go|join|see|hear))\b", re.I)
+_RETRACTION = re.compile(
+    r"\b(?:I (?:was mistaken|got (?:it|that|(?:the|that) [\w ]{1,35}) wrong|"
+    r"take (?:it|that) back)|(?:that|it) (?:wasn['’]t true|never happened)|"
+    r"forget (?:what I (?:just )?said|that story))\b", re.I)
 _TASK_OR_PIVOT = re.compile(
     r"(?:^|[.!;]\s*)(?:please |could you|can you|tell me|help me|show me|remind me|"
     r"explain|translate|write|let['’]s|anyway|actually)\b|"
     r"\b(?:I need|I have to|I wish|I hope|can't|didn't|don['’]t|stop|instead)\b", re.I)
 
 
-def volunteered_observation(text, history, region):
-    """Reserve this reading for a short observation already holding the floor."""
+def retracts(text):
+    return bool(_RETRACTION.search(unquoted_text(text)))
+
+
+def _retracted(turns):
+    latest = next((m["content"] for m in reversed(turns)
+                   if m["role"] == "user" and isinstance(m.get("content"), str)), "")
+    return retracts(latest)
+
+
+def quiet_observation(text):
+    """A brief neutral observation, with no task or change of subject taking priority."""
     plain = unquoted_text(text or "")
     if (not 4 <= len(plain.split()) <= 45 or re.search(r"[?\n]|[.!;]\s+\S", plain)
             or _TASK_OR_PIVOT.search(plain)):
-        return False
+        return ""
+    return plain
+
+
+def volunteered_observation(text, history, region):
+    """Reserve this reading for a short observation already holding the floor."""
+    plain = quiet_observation(text)
     patterned = _PERCEPTION.search(plain) or _SEQUENCE.search(plain)
     if not (patterned or _SCENE.match(plain)) or classify(plain).mode != MODE_NEUTRAL:
         return False
     if patterned:
         return True
     turns = [{"role": m.role, "content": m.content} for m in history[-12:]]
-    return bool(observation_accounts(accounts(turns, region), plain, []))
+    return _retracted(turns) or bool(observation_accounts(accounts(turns, region), plain, []))
 
 
 def observation_accounts(sources, text, recent_assistant):
@@ -88,6 +108,10 @@ def observation_accounts(sources, text, recent_assistant):
 
 
 def observation_input(turns, system, latest):
+    # A directly withdrawn account can still be visible in chat. Use the
+    # existing imagination-only reading for the next standalone observation.
+    if _retracted(turns):
+        return [], [], latest
     recent = [strip_history_age_prefix(m["content"]) for m in turns
               if m["role"] == "assistant" and isinstance(m["content"], str)]
     sources = observation_accounts(accounts(turns, system), strip_history_age_prefix(latest),
