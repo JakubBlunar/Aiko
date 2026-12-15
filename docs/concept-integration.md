@@ -157,8 +157,12 @@ support presented as a complete assessment. No raw text or roots are added to
 the shadow report; the surrounding provenance response still contains labels.
 
 For uncaptured legacy sources, the resolver follows positive `evidence` edges through concepts, current topic
-cluster members and topic digests' existing `source_ids`. Only terminal memory
-lineage supplies roots. Duplicate and transitively overlapping root sets form
+cluster members and topic digests' existing `source_ids`. The diagnostic
+can also match a direct original message in the concept owner's remembered
+sessions to the same message ID behind a memory. Assistant messages count as
+reflections. Missing or unscoped direct messages remain unknown. This live
+lookup does not change frozen manifests or validate the text of the claim.
+Duplicate and transitively overlapping root sets form
 one conservative support group. A derivation never contributes its own vote;
 negative and zero-strength edges are not support. Cycles, missing nodes and
 traversal limits remain visible in `issues`, with `complete=false`. Resolution

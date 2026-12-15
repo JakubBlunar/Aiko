@@ -254,3 +254,15 @@ used two lines in one call. The greenhouse got heat and freshly raked
 soil. Timing was clearer than physical plausibility. Wet ink from
 a final bow, the repeated opening about velvet seats and an inference
 about a caretaker's intent remain weak. Keep creative quality open.
+
+
+## L49 · Join direct message roots to extracted observations in shadow
+
+In test_concept_evidence_lineage a direct message initially
+left the replay incomplete. The same words via memory and dialogue
+now give one known group. A separate report four days later, extracted
+twice and deduplicated, gave two groups after reopening and loading
+the store, with one memory and the original two edges. Assistant
+reflections, wrong owners and private sessions supplied no votes.
+Deterministic SQLite replay only. This accounts for identity, not
+agreement with the claim, and leaves frozen history and scoring alone.

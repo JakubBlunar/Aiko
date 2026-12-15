@@ -446,3 +446,67 @@ def test_malformed_observation_history_is_unknown(observations):
     assert report["known_support_groups"] == 1
     assert report["unknown_sources"] == 1
     assert not report["complete"]
+
+
+def test_independent_observations_survive_reopen_without_multiplying_across_lanes(tmp_path):
+    from contextlib import closing
+    from datetime import datetime, timedelta, timezone
+
+    import numpy as np
+
+    from app.core.infra import timephrase
+
+    from app.core.concepts.concept_store import ConceptStore
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.memory.memory_store import MemoryStore
+
+    path = tmp_path / "reading.db"
+    label = "Robin prefers quiet reading rooms."
+    vector = np.ones(3, dtype=np.float32)
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
+        concepts = ConceptStore(db)
+        cid = concepts.add(Concept(label=label, subject="user", kind="taste", user_id="robin"))
+        first = datetime(2026, 11, 6, tzinfo=timezone.utc)
+        with timephrase.scoped_now(lambda: first):
+            source = db.add_message("robin:a", "user", "I prefer a quiet room for reading.")
+        note = memories.add(label, kind="fact", embedding=vector, provenance="stated",
+                            source_session="robin:a", source_message_id=source)
+        concepts.add_edge(_edge(note.id, cid))
+        concepts.add_edge(_edge(source, cid, "message"))
+        report = ConceptView(concepts, memory_store=memories).evidence_independence(cid)
+        assert report["complete"] and report["known_support_groups"] == 1, report
+        with timephrase.scoped_now(lambda: first + timedelta(days=4)):
+            later = db.add_message("robin:b", "user", "I still prefer a quiet place to read.")
+        for mid in (later, later):
+            assert memories.add(label, kind="fact", embedding=vector, provenance="stated",
+                                source_session="robin:b", source_message_id=mid) is None
+        assert memories.count() == 1
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
+        concepts = ConceptStore(db)
+        concepts.load_all()
+        report = ConceptView(concepts, memory_store=memories).evidence_independence(cid)
+        assert report["complete"] and report["known_support_groups"] == 2, report
+        assert len(concepts.evidence_of(cid)) == 2
+        assert concepts.get(cid).label == label
+
+
+@pytest.mark.parametrize("session,role,known,excluded", [
+    ("robin:one", "user", True, 0), ("robin:one", "assistant", True, 1),
+    ("else:one", "user", False, 0), ("robin:noremember", "user", False, 0),
+    ("robin:", "user", False, 0),
+])
+def test_direct_message_independence_is_owner_scoped(session, role, known, excluded):
+    row = SimpleNamespace(role=role, session_id=session, content="I like quiet rooms.")
+    concept = Concept(label="A quiet room", kind="taste", user_id="robin")
+    store = SimpleNamespace(get=lambda cid: concept,
+                            evidence_of=lambda cid: [_edge(1, 1, "message")],
+                            _db=SimpleNamespace(get_message_row=lambda mid: row))
+    report = resolve_support(store, None, None, 1)
+    assert report["complete"] is known
+    assert report["excluded_reflections"] == excluded
+    assert report["known_support_groups"] == int(known) - excluded
+    assert "quiet" not in json.dumps(report)
+    concept.user_id = None
+    assert not resolve_support(store, None, None, 1)["complete"]

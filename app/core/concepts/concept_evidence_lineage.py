@@ -300,6 +300,21 @@ def _resolve_support(
             else:
                 sources.extend(memory_lineages(memory))
                 continue
+        elif node_type == "message" and source_node is None:
+            # A direct chat edge can duplicate a memory extraction. Only the
+            # scoped diagnostic has an owner here. Never infer one at capture.
+            owner = getattr(concept, "user_id", None)
+            lookup = getattr(getattr(store, "_db", None), "get_message_row", None)
+            row = (lookup(node_id) if owner and callable(lookup) and 0 < node_id < 2**63
+                   else None)
+            if (not row or row.role not in {"user", "assistant"} or not row.content.strip()
+                    or not row.session_id.startswith(f"{owner}:")
+                    or row.session_id == f"{owner}:" or row.session_id.endswith(":noremember")):
+                unknown("unverified_message")
+                continue
+            category = "testimony" if row.role == "user" else "model_reflection"
+            sources.append(SourceLineage(frozenset({f"message:{node_id}"}), category))
+            continue
         else:
             unknown("unsupported_node")
             continue
