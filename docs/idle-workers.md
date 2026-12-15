@@ -335,6 +335,22 @@ a mixed note can be checked without changing the confidence of the whole note.
 A repeated citation from the same host adds no further confidence. The shared
 LangSearch account cooldown applies across workers and the fast chat tool.
 
+The session wraps both search providers with a check against imported private
+reading selections. It checks normalised title, edition and author, longer
+label words, and sequences of three words in the supplied text (or the whole
+query when shorter). A match stops the search before provider dispatch.
+A failed world-store check pauses search. Provider changes preserve this
+check. It applies to selections
+still stored in the apartment, including inactive items available to the
+world store. It does not cover every paraphrase or control the model provider.
+
+Public research admission checks simple author, translator, composer and
+other credit relations in their source clauses. A conflicting model number
+or a number borrowed from a different model's sentence can also veto a claim.
+When a lookup passage lacks the requested credit role, the chat report treats
+it as partial. These are limited checks. Similarity and an exact passage still
+cannot prove arbitrary assertions.
+
 Both idle research paths save bounded `research_evidence` (title, URL and the
 search excerpt actually supplied to the model), retrieval time and supporting
 excerpt indices alongside their findings. These are search excerpts, not full

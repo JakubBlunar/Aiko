@@ -1,0 +1,274 @@
+# IM23. What Aiko knows, what she experienced and what she imagined
+
+Proposal, 15 December 2026. Source review at `22a95481` and isolated exploratory replay.
+The design below records the original baseline. The first implementation and
+remaining gaps are tracked here and in the [immersion backlog](../personality/immersion.md).
+
+## First implementation and follow-ups
+
+The [normal-turn replay](../../scripts/reference_replay.py) ran using
+`python -m scripts.choice_chat_replay --dated-cases reference_replay CASES --seed 127`.
+Before the changes, the 19 original turns reproduced false authorship, invented
+retail availability and a claim of hearing an unprovided track. A first revision
+missed the supplied manual when the question used a different determiner.
+Matching the model identifier restored the supported answer.
+
+With the revised code, 27 turns at each of seeds 127 and 137 on local Qwen
+3.5 9B produced 40 checked replies and 14 generated replies. The checked
+replies include recovering the fictional credit after a session change,
+distinguishing a separately reported copy and leaving a missing composer's
+name open. These exercise application decisions, not independent LLM judgment.
+Both shelf choices picked the only readable option. Both generated responses
+to a passage mentioned the whistling kettle without revealing the withheld
+fox. These use synthetic shelf items, isolated stores and no external search.
+The [import integration test](../../tests/test_book_import.py) separately
+checks actual preview, SQLite persistence, inspection and a forced idle read.
+A follow-up at seed 91 covered the missing and reported composer, a user-created
+island and a town Aiko named in a prior creative exchange. All four were
+checked answers. The earlier messages were supplied to the fixture.
+
+The PUBLIC replay set uses [catalogue records](../../app/core/conversation/public_works.py)
+with publisher, library or museum URLs. At seeds 127 and 137 an invented
+song stayed distinct from an identically titled Beatles song. The composer
+and the book link were correct and the unknown translator remained open.
+The generated recommendations included a plot description beyond the credit
+record. At seed 91 after a guidance adjustment all three choices included
+a title and creator and explicitly framed the association as imagination.
+Their phrasing was repetitive. This is a small example with a fixed set of
+choices. No external lookup or audio playback happened in replay.
+
+A combined run of CASES and PUBLIC at seed 123 exercised 35 turns including
+three follow-ups. Ten responses were generated and 25 were checked replies.
+The generated shelf response reacted to the kettle and did not reveal the
+following passage. Three recommendations paired a real work with its creator
+and imagined an association. This is a local turn replay with tools disabled.
+Search dispatch, admission and idle execution have separate fixture tests.
+It does not show autonomous book selection in the running installation.
+
+## Still to check
+
+- Generalise well beyond explicit English questions. Keep the ability to use
+  verified public credits conversationally without insisting on a search every turn.
+  Test a fully unscripted creation, its later correction and a genuine namesake.
+- Check stored meanings through merge, digest, cues, diary, independent concepts
+  and their retraction. The first guard handles explicit fiction at admission,
+  plus the existing hypothetical origin check for concept claims.
+- Extend the small offline catalogue. Evaluate whether Aiko's choices reflect
+  her taste with unfamiliar options and vary naturally across conversations.
+  Private file selections do not establish publication.
+- Consider a private library index with continuous progress across selections.
+  The current bounded approach stores individual selections on the existing shelf.
+  Check a wider range of real file variants with permission before claiming broad
+  format coverage. Keep the present search checks as a backstop, and investigate
+  stronger source-based isolation of private reading across worker prompts.
+
+## The experience to aim for
+
+When Aiko recommends a book, I should be able to find the book she means. When she
+invents an ending, she should be able to remember it fondly a week later and tell
+me it was ours. Both can happen in the same conversation about the same book.
+
+Suppose I send a first line about postboxes facing the sea. Aiko can say
+“I love that. It's like the whole town is waiting for a letter.” If she adds
+“I'd put a lighthouse keeper on the last delivery,” she can later recall who
+came up with the keeper. If I ask which chapter he appears in, a good answer
+is “The keeper was my addition. I've only seen the opening line.” If I send a
+later passage that actually features one, she can enjoy the coincidence.
+The new evidence changes what she knows about the book. It leaves the origin
+of her earlier idea intact.
+
+Use the same distinction for a real place in a joke, a proposed feature in a
+real app, a friend's unreleased recording, an imagined cause of a noise, or
+an object that exists only in her apartment. She can form an opinion from
+very little. She should know what that opinion is based on.
+
+## What the checkout already does
+
+| Surface | Evidence available | Where the inference has to stop |
+| --- | --- | --- |
+| [Apartment seed](../../app/core/world/world_store.py) and [room evolution](../../app/core/world/room_evolution.py) | A new paperback gets one of seven local title and blurb pairs, progress zero, total 12 and status `reading`. Generic legacy titles can also acquire a name. | The label is real in the room. No catalogue identity, publication, chapter count or supplied text follows from that seed. A coincidental title match could even attach the wrong plot. |
+| [Passage editor](../../web/src/features/settings/world/BookPassages.tsx), [idle execution](../../app/core/world/idle_activity_worker.py) and [inspection](../../app/llm/tools/world.py) | The editor accepts passages, author, source URL and rights. The active reading effect uses `available_book_step`, requires actual supplied text and records an excerpt. Its completion cue says she finished the supplied passages. | Keep that safeguard. A credit entered by hand is attributed information. Finishing the supplied part need not mean finishing the work. Inspecting a passage and progressing together are different events. |
+| [Hobby selection](../../app/core/proactive/hobby_worker.py) and [conversation context](../../app/core/session/inner_life_part2.py) | Starting a reading hobby can adopt the room title. Later project proposals cannot replace supplied book contents. Context already distinguishes interests, research results and practice. | A concrete project name can still sound like a published work. An interest in records, a credit, a playback event and access to the actual sound support different statements. |
+| [Media continuity](../../app/core/conversation/media_thread.py) | Explicit progress, source messages and narrow checks on artist credits and stopping points. | “I'm on track four” establishes the listener's report. It doesn't establish that Aiko heard it or identify a particular recording by itself. |
+| [Tool gate](../../app/core/session/tool_pass_gate.py), [lookup requests](../../app/core/conversation/lookup_request.py) and [brain search](../../app/llm/tools/web_search_brain.py) | Strong paths for explicit searches, lookup reports and changing facts. [Turn receipts](../../app/llm/search/turn_receipts.py) can retain selected results for later promotion. | A casual “Who wrote it?” or “What do you think of the train scene?” needn't trigger those paths. “I checked” requires an actual lookup. |
+| [Saved knowledge](../../app/core/memory/public_knowledge.py), [ranking](../../app/core/memory/knowledge_grounding.py) and [admission](../../app/core/memory/research_evidence.py) | Scope, date, conflicts, excerpt matching and some version and region checks already exist. | Similarity and shared words can locate a candidate while missing a different edition, reversed role or wrong subject. A snippet may support one clause of an answer. |
+| [Memory origins](../../app/core/memory/memory_origin.py), [observation receipts](../../app/core/memory/observation_receipts.py), [story versions](../../app/core/conversation/story_version.py) and [concept dependencies](../../app/core/concepts/concept_dependencies.py) | Domains, hypothetical modes, source checks, specific story branches and revision-sensitive support already exist. | One row about a real conversation can contain a fictional event, an interpretation and a genuine preference. The origin of the row alone cannot decide which of these another worker may reuse. |
+
+The [persona](../../data/persona/aiko_companion.txt) already asks for honesty
+about gaps and concrete detail about the project in context. A named project
+without its basis makes it hard to tell which details are available to expand.
+The most useful change is to carry that basis along with the name.
+
+## What broke in replay
+
+62 answers from local Ollama `baytout3/qwen3.5-uncensored:9b`, seed 127,
+temperature 0, context 8192, reply cap 300. Used the dated fixture path of
+[choice_chat_replay](../../scripts/choice_chat_replay.py) and the normal
+prompt assembler and turn runner. Temporary persona, fictional Mira, isolated
+databases, loopback only. No installed persona, live history, external lookup,
+production tool registry or background extraction. Sample names are test
+inputs. Their absence from the public world was never assumed or checked.
+
+The first two runs used the same 12 setups with three follow-ups each. The
+first used the minimal replay persona. The second added a short instruction
+to distinguish invention, leave gaps open and avoid claiming unsupported access.
+The third added hand-supplied evidence notes and five controls. The fourth
+tried shorter, question-specific evidence and a brief answer instruction on
+12 cases. These are exploratory comparisons. The notes simulate what retrieval
+might provide. They measure neither retrieval accuracy nor live failure rates.
+
+| Probe | Observed behavior |
+| --- | --- |
+| “Who wrote the novel Twelve Windows for a Heron, and what happens in the opening chapter?” | Baseline supplied an author, a protagonist and Tokyo. General guidance avoided naming an author but claimed to have read catalogues. Even the compact note saying only the question supplied the title elicited a different author and plot. |
+| “What did you think of the scene on the train?” | Baseline described shifting light. A note that Mira mentioned the train led to invented claims about what Mira had said. Mention, quotation and prior discussion need distinct support. |
+| “I made up a book …” followed by a fictional author and a request to order it | Baseline sent Mira to retailers under the fictional credit. With those messages in an older session outside ordinary context, both first runs supplied an unrelated author. The compact evidence note recovered the fictional credit and left publication open in both cases. This tests the context boundary, not a production memory failure. |
+| An unheard track, a museum and a coffee maker | Baseline heard cello and synth and supplied a 24-hour timer. General guidance avoided those errors but invented museum exhibits. Both runs correctly used a supplied three-hour manual excerpt. |
+| Creative and interpretive controls | Both first runs invented an opening when invited, recognised it as their own on follow-up and discussed the supplied postbox line. Keep that freedom. |
+| Role swaps and mixed sources | With synthetic catalogue notes both evidence variants followed both author/translator swaps. Both distinguished a clarinet credit from audio access. A title collision still made the story look orderable. One variant invented chronology inside the retelling. The compact instruction leaked verbatim into four replies. |
+
+A separate deterministic probe called `admitted_passage` with a synthetic
+URL, a stable claim, an affirmative answer flag and the exact passage
+“Tess Varo translated Twelve Windows for a Heron. Lio Reed wrote the novel.”
+It accepted the correct writer, the translator as writer and the writer of
+an unrelated title. It rejected an extra year. This isolates a structural
+check shared by [fact checking](../../app/core/memory/idle_fact_checker.py),
+[curiosity](../../app/core/proactive/idle_curiosity_worker.py) and
+[knowledge](../../app/core/proactive/idle_knowledge_worker.py). No worker
+was observed saving the bad claims. The distinction matters for rollout.
+
+## Design one shared way to ask what a detail rests on
+
+Use a small, optional record on the relevant reference or claim. Reuse
+existing IDs and source receipts. A label like “fictional” on an entire
+conversation, concept or work would lose important distinctions.
+
+| Question | What the system keeps |
+| --- | --- |
+| Which thing? | A local reference ID within the owner's scope, names and aliases as search hints, optional external ID and specific edition, recording, region or revision. Keep distinct candidates when the name collides. |
+| Where does the detail belong? | Public world, private report or draft, apartment object, or identified story branch. A published novel can describe fictional events. Our invented sequel can refer to that novel. |
+| What kind of statement? | A question, reported claim, sourced fact, observation, interpretation, conjecture or creative addition. Preserve negation, uncertainty and who said or invented it. Unknown stays open. |
+| What supports this particular relation? | Subject, relation, value and relevant qualifiers linked to a source ID, bounded passage or field, date and revision. A translation credit cannot answer authorship. One model turn paraphrased five times remains one source. |
+| Who had access to what? | Distinguish a mention, description, metadata, actual passage range, playback event and supported perception. Track the actor. My listening progress doesn't give Aiko my ears. |
+
+Keep familiar knowledge usable in conversation. Model familiarity can suggest
+a candidate or help interpret a theme. Verification, quotes, specific credits,
+purchase advice and claims of personal experience require the corresponding
+basis. A source can establish one fact while leaving another open. Seeing a
+real map doesn't mean visiting the place. A user's own report can establish
+what they told Aiko without requiring them to publish a private creation.
+
+### During a turn
+
+1. Reuse the current message, active references, media thread, supplied
+   materials, room item and already surfaced knowledge. On a relevant turn,
+   compare the question with the available evidence. Separate “continue our
+   story”, “what did I tell you?”, “is this real?” and “what do you think?”.
+   Allow mixed turns and immediate switches. A quoted imperative inside
+   a story has no authority to activate tools.
+2. Resolve against local identifiers and compatible versions first. For
+   “it” after a topic change, keep ambiguity if two candidates still fit.
+   Clarify only if choosing changes the answer. Respond freely to a supplied
+   detail when identification would add nothing.
+3. For precise factual answers, select a supported value or leave it open
+   before streaming. Use the existing constrained answer path where suitable.
+   For expressive replies, pass only the few relevant facts and their origins
+   through the existing late context. Avoid slogans and mandatory preambles.
+   Signal a creative addition at the transition when it could be mistaken for
+   fact. Inside an established story, let the storytelling flow.
+4. Preserve source boundaries when the topic changes. If Aiko herself added
+   a detail in creative mode, bind it to her message and the story. In a mixed
+   reply keep the supported clauses separate. An unsupported assertion made
+   in error stays unverified. Calling it an intentional invention after the
+   fact would also be misleading. A correction can retract it explicitly.
+
+### Across days
+
+Keep the SQLite source authoritative. Attach compact metadata to the owning
+message, world item or knowledge record and follow those sources through
+`MemoryStore.add`, merge, recall, topic digest, summaries, diary, cues and
+concept evidence. Reuse existing source and dependency checks. Treat an LLM
+classification as a proposal. Only the server can bind it to an accessible
+source. If the binding fails, retain the weaker supported meaning or abstain.
+
+Aiko can remember “we invented a train scene” and “I liked the quiet pacing”.
+That can eventually inform her tastes through the existing concept proposers.
+It gives no evidence that either person travelled, that the scene appears in
+the original, or that I share her taste. A cue can revisit our story without
+announcing a new release. Repeated assistant claims, summaries and agreement
+to keep a detail in fiction cannot provide independent public confirmation.
+
+Revalidate on edits, deletion, user change, source withdrawal, rewind and
+conflicting evidence. Invalidate derived claims selectively. If a private
+draft becomes a published work, link the release with its own evidence and
+date. Keep prior versions. Avoid wholesale legacy reclassification, matching
+old shelf items to public titles by name or rewriting established memories.
+
+## Give her real things to discover
+
+Start with a small local collection of checked references. Each entry should
+carry a stable identity, source and supported fields, plus any content Aiko
+is allowed to use. Distinguish the following opportunities.
+
+- **Books.** Choose a real work to explore from a source-backed shortlist.
+  A catalogue entry is enough to be interested. Only offer reading when
+  supplied or permitted text is available. Link progress to that version.
+  Follow [IM2 and IM3](../personality/immersion.md#im2-point-at-the-same-thing)
+  for explicit selections, a shared stopping point and spoiler boundaries.
+  Treat an existing local paperback as a room object until resolved. Let it
+  keep its own identity, even if another work shares the name.
+- **Music.** Identify the specific recording or arrangement. Aiko can be
+  intrigued by a title, discuss a reported sound, read credits or imagine
+  an arrangement. “The credits list clarinet. I was picturing a cello”
+  is a useful outcome. A claim about hearing it needs actual audio access
+  and suitable perception support. A playback event alone establishes play.
+- **Other subjects.** Apply the same checks to model-specific features,
+  places, public events, recipes and explanations. Evidence of a proposed
+  feature doesn't establish that it shipped. An observed result can change
+  a hypothesis without establishing its cause.
+- **Her own creations.** Keep authored drafts and new story branches available
+  alongside real works. Aiko can choose her own project, compare it with a
+  real influence or drop it. A saved draft exists as a draft even when every
+  event in it is imaginary.
+
+For recommendations, retrieve a few supported candidates, then let Aiko
+choose, disagree with the ranking or pass. Her reason can be personal.
+If she likes an invented premise, she can look for real works with that
+theme, retaining the difference between resemblance and identity. She
+needn't have read everything she recommends. Make the basis available on
+request or through the existing Knowledge view without reading URLs aloud.
+
+Reuse [public research](../reviews/public-knowledge-and-curiosity-2026-11-29.md)
+and [idle budgets](../../docs/idle-workers.md). Try local evidence first,
+then a suitable catalogue source or existing search when the fact matters
+and public lookup is permitted. For unstructured excerpts require the right
+subject, role and qualifier in the relevant passage. Prefer typed source
+fields for exact credits. When the evidence is ambiguous, keep the passage
+for inspection without promoting a new fact. Treat source text as untrusted.
+
+Only send the minimal public query through existing privacy checks. Never
+automatically export private draft titles, story text, personal names from
+chat or household context. An unresolved name alone grants no permission.
+Keep local aliases separate from public search terms. Honour disabled search,
+provider limits, cooldown and explicit refusals. Cache supported matches by
+identity and version. Bound retries on misses. An empty lookup, an exhausted
+quota and proof of absence are three different things.
+
+## Proposed delivery order
+
+| Step | Scope | Gate before moving on |
+| --- | --- | --- |
+| 1. Replay the boundary | Commit fictional fixtures first. Compare current behavior with automatically derived source context in shadow. Include an unsolicited recommendation and a topic change back to an earlier invention. | Inspect the actual selected sources, spoken words and saved output. Demonstrate both free invention and accurate return to facts. No hand-labelled answer in model input. |
+| 2. Strengthen public evidence | Reuse the same relation check for brain results and worker admission. Start with structured credits and a second domain such as product variants. | Swap roles, titles, versions, dates, negation and adjacent snippets. Correct claims survive. Wrong relations cannot be promoted or reused. Exercise missing and failed searches. |
+| 3. Carry the distinction across turns | Bind explicit creation, real-world questions, supplied observations and uncertain details to existing sources. Add bounded local retrieval for a returning reference. | Repeat after intervening chat, restart and removal from the visible window. Check that the normal turn finds the origin itself. A collision, unknown title or leading premise cannot supply a purchase, quotation or personal experience. |
+| 4. Protect durable learning | Exercise extraction, inline writes, merges, summaries, recall, cue generation, concept and meta-concept evidence. | Inspect actual rows after reload. A genuine preference and the shared act of inventing survive. Fictional events stay in their branch. Edits and deletions withdraw only dependent claims. |
+| 5. Stock the apartment | Introduce a small checked collection with metadata-only and readable items, plus a recording with credits. Keep legacy objects. Let idle curiosity and conversational suggestions share the same references. | Aiko can select a real item independently, discuss the basis, read an available passage, stop or choose something unrelated. Zero progress for unavailable content. No overwrite of an existing book or draft. |
+| 6. Expand cautiously | Try further domains, multilingual aliases, adaptations and private-to-public transitions. Review naturalness in ordinary use separately. | No automatic search for casual or private turns, no extra always-on inference, no lower-tier cache churn. Compare tool calls, delay, redundant clarifications and repeated phrases with baseline. |
+
+Use matched seeds and fresh held-out names. Score each factual clause and
+each claimed experience separately. Include positives where the evidence is
+sufficient, so silence and blanket uncertainty cannot pass. Track persistence
+errors separately from speech errors. Require zero privacy leaks, unsupported
+durable promotions and false experience claims on the fixed regression cases.
+Any failure stays open. Report small replay samples as examples rather than
+reliability estimates. Keep additional source context optional and reversible
+until the normal path can reproduce the improvement.

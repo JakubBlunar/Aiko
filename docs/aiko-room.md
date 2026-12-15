@@ -18,6 +18,51 @@ open a book’s passage editor to paste text, select chapters or passages, and
 record the author, source URL and rights. Editing already-read text resets
 progress. Adding passages preserves the portion Aiko already read.
 
+### Public recommendations
+
+Ask “Could you recommend a real book?” or “Which painting would you pick for me?”
+Aiko can choose or pass. For simple English requests the conversation supplies
+a small [offline catalogue](../app/core/conversation/public_works.py) with
+eight entries across books, songs, a composition and paintings. These are
+public title and credit records with source links. They give Aiko no reading,
+listening or viewing history. Ask “Where can I find The Time Machine?” for
+the matching listing. Explicit searches still use the configured lookup path.
+
+A limited set of direct questions checks recent original exchanges for
+a reported credit or an explicit invention. A public work can share a title
+with a story Aiko made up with you. She can distinguish the two even after a
+session change within the available history. These checks do not cover every
+wording, reference or ambiguous title.
+
+### Sharing a book
+
+In **Settings → World → Belongings**, select the apartment with the bookshelf,
+then **Reading → Share a book with Aiko**. Choose an unprotected EPUB, classic
+MOBI (uncompressed or PalmDOC), DOCX or UTF-8 TXT. Files are limited to 16 MiB
+and the parser has a separate 4 MiB text budget. Some variants including
+encrypted or obfuscated EPUBs, KF8 and HUFF/CDIC aren't supported.
+
+Preview sends the selected file to the Aiko server for in-memory processing.
+No library scan, archive extraction to disk or external lookup is involved.
+Check the title and optional author. Change the start passage and press
+**Preview** to jump. Select up to twelve passages of about 1,600 characters
+each. **Add to bookshelf** saves the displayed selection as a new book with
+its own progress. Selections from different parts of a file remain separate.
+The passage numbers describe extracted text, independent of printed pages.
+
+Aiko can choose it during idle life. Ask which book she'd pick from her
+shelf, who wrote a named book, how far she got, or what she thought of it.
+The supplied copy is the authority for its credit. For a reaction to a named
+book the conversation checks that the saved excerpt still matches the
+passage she reached. Reading one selection gives no evidence about later text.
+
+**Privacy.** Anyone with access to this installation's world can see saved
+passages. The configured model can receive excerpts and normal conversations
+can retain references. Use local model routes for sensitive material. The
+[public search filter](idle-workers.md#research-grounding) reduces accidental
+disclosure. It cannot recognise every paraphrase. Leave sensitive files out
+of the library or disable public search if that boundary matters.
+
 `inspect_item` returns one actual book passage (at most 2,000 characters), with
 optional 1-based `passage` and character `offset` arguments. `next_offset`
 continues a longer passage. Inspection is read-only and never awards progress;

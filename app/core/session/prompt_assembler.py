@@ -79,6 +79,7 @@ from app.core.conversation.action_status import GardenReceipt, garden_status
 from app.core.conversation.handoff_status import handoff_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
+from app.core.conversation.reference_answer import ReadingAnswer, reference_answer
 from app.core.conversation.lookup_request import (
     LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
 )
@@ -4028,6 +4029,16 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if not practical.guidance and not pursuit_guidance:
             practical = comparison_answer(user_text, recent_users)
             practical_kind = "temporary_comparison"
+        if not practical.guidance and not pursuit_guidance and "?" in (user_text or ""):
+            try:
+                practical = reference_answer(
+                    user_text, recent_users, self._db, self._continuity_owner,
+                    session_key, current_user_message_id, knowledge=knowledge_grounding_block,
+                    items=self._writing_items_provider,
+                )
+                practical_kind = "reference_answer"
+            except Exception as exc:
+                provider_ms.failed("reference_answer", exc)
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
                                    or improv_guidance(user_text, recent_users)
@@ -4380,7 +4391,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if (pursuit_answer and current_reply_guidance == pursuit_guidance
                 and not decision_reply and comparison_report is None):
             decision_reply = pursuit_answer
-        practical_reply_kind = ""
+        practical_reply_kind = "private_reading" if isinstance(practical, ReadingAnswer) else ""
         if (practical.reply and current_reply_guidance == practical.guidance
                 and not decision_reply and comparison_report is None):
             decision_reply = practical.reply

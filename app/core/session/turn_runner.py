@@ -826,7 +826,11 @@ class TurnRunner:
             if getattr(telemetry, "garden_receipt", False) is True:
                 decision_reason = "garden_receipt"
             checked = getattr(telemetry, "practical_reply_kind", "")
-            if telemetry.decision_reply and checked in ("nickname_recall", "reaction_answer"):
+            if checked == "private_reading":
+                decision_reason = checked
+            if telemetry.decision_reply and checked in (
+                "nickname_recall", "reaction_answer", "reference_answer",
+            ):
                 decision_reason = checked
             if getattr(telemetry, "opinion_guidance", "") in (IMPROV, DUET):
                 decision_reason = "fictional_scene"
@@ -1674,7 +1678,7 @@ class TurnRunner:
         self._tool_gate_turns += 1
         if decision_reason in {
             "decision_unresolved", "garden_receipt", "fictional_scene", "temporary_comparison",
-            "nickname_recall", "reaction_answer",
+            "nickname_recall", "reaction_answer", "reference_answer", "private_reading",
         }:
             # A named exchange or clicked reply already has a scoped answer.
             # A fictional role cannot authorize a real action.

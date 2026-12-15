@@ -343,6 +343,13 @@ def admit_memory(
     )):
         return MemoryAdmission(False, "inferred", "scratchpad", None,
                                {"claim_fidelity_refusal": "lookup_only"})
+    from app.core.memory.reference_scope import creative_source, scoped_note
+
+    creative = creative_source(validated, source_rows, rows, subject, session_key,
+                               inline=writer == "inline") if accepted else False
+    if creative and not scoped_note(content):
+        return MemoryAdmission(False, "inferred", "scratchpad", None,
+                               {"claim_fidelity_refusal": "invented_as_fact"})
     if validated and accepted:
         from app.core.conversation.temporary_comparison import figurative_evidence
         from app.core.memory.claim_fidelity import refusal, event_support
@@ -413,6 +420,12 @@ def admit_memory(
         },
         "admission_key": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
     }
+    if creative:
+        metadata["memory_origin"] = {
+            "version": 1, "domain": "conversation", "writer": writer,
+            "subject": "aiko" if subject == "assistant" else "user", "mode": "hypothetical",
+        }
+        stated = False
     if accepted and candidate.get("observation") is not None:
         from app.core.memory.observation_receipts import admit_observation
 
