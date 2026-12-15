@@ -3,7 +3,7 @@ from contextlib import closing
 import json
 from unittest.mock import patch
 
-from app.core.conversation import independent_association
+from app.core.conversation import independent_association, personal_association
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
@@ -20,8 +20,26 @@ LINE = "I spotted a pair of golden rooftops over a strip of grass."
 IDEA = "I like how the last line of a poem changes the meaning of the first."
 ENDING = "I just found a puzzle where the final clue makes the opening riddle read differently."
 OTHER = "I noticed a scratch in the paint on the typewriter."
+# The same earlier idea can fit a different subject or be entirely irrelevant.
+CASCADE = "The dominoes fell one by one across the table."
+LIGHTS = "The lanterns along the canal are lighting up one at a time."
+LOOP = "Those ice cubes keep spinning around the spoon."
+INTERLUDE = [("user", "I like that image."), ("assistant", "It's a satisfying one."),
+             ("user", "Back in a bit."), ("assistant", "See you soon.")]
+DOMINOES = [("assistant", CASCADE), *INTERLUDE]
+INK = [("assistant", "The ink is spreading out in wider and wider rings."), *INTERLUDE]
 # The related cases can legitimately pass. Swaps should drop the earlier image.
 CASES = {
+    "sequence": (DOMINOES, LIGHTS),
+    "loose": (DOMINOES, LOOP),
+    "circles": ([("user", "A tiny satellite keeps circling around the planet.")], LOOP),
+    "switch": (DOMINOES, LIGHTS + " Anyway, I got the job!"),
+    "request": (DOMINOES, "The lights keep blinking above the door. How do I reset them?"),
+    "static": (DOMINOES, "The lanterns along the canal are blue."),
+    # Fresh pair. Aiko's own image can fit a second widening pattern.
+    "ripples": (INK, "The pond is filling with circles stretching out from a raindrop."),
+    "still": (INK, "A little ferry is drifting across the pond."),
+    "reused": ([("user", CASCADE), ("assistant", "I like those dominoes falling.")], LIGHTS),
     "windows": ([("user", TYPE)], DARK),
     "detail_swap": ([("user", TYPE)], OTHER),
     "earlier_swap": ([("user", RING)], DARK),
@@ -89,10 +107,15 @@ def trial(root, client, args, embeddings):
                 result = runner.run(key, text)
             stored = db.get_message_row(result.assistant_message_id)
             active = result.telemetry.opinion_guidance == independent_association.GUIDE
-            pick = choices[0] if active and choices else {}
+            offered = active and any(
+                personal_association.FRESH_IMAGE not in call.args[0][-1]["content"]
+                for call in calls.call_args_list if call.kwargs.get("surface") == "opinion_read"
+            )
+            pick = choices[0] if offered and choices else {}
             number = pick.get("share")
             print(json.dumps(dict(case=name, seed=args.seed, calls=calls.call_count,
-                                  offered=active, pick=number if type(number) is int else None,
+                                  offered=offered, current_only=active and not offered,
+                                  pick=number if type(number) is int else None,
                                   comparison_field=result.text == pick.get("connection"),
                                   reply=result.text,
                                   saved=bool(stored and stored.content == result.text))),

@@ -90,13 +90,16 @@ stores no image bytes. Notes are usable for thirty days from the listing
 fetch. Ask “Which painting did you look at?”, “Have you seen …?” or
 “Did you like …?” A failed view leaves only the listing to go on.
 
-**Making connections.** When you point something out in passing, Aiko can
-decide whether it brings another detail to mind and whether to say so.
+**Making connections.** Aiko can notice a pattern in a passing remark
+such as “The lanterns along the canal are lighting up one at a time.”
+You can describe a scene directly, without saying “I noticed” or asking
+for a comparison. She decides whether a resemblance is worth sharing.
 She can draw on earlier remarks from either of you, original chat excerpts
 already recalled, or a recent observation from a reproduction she viewed.
 A saved title alone supplies no visual details. She can also stay with
-what caught your eye. A comparison is her interpretation and creates no
-new catalogue entry or preference.
+what caught your eye. If the only story has just come up, she can picture
+something new instead. A comparison is her interpretation and creates
+no new catalogue entry or preference.
 
 **Music discovery** is off by default. In **Settings → Memory → Knowledge**,
 enter a public HTTPS contact page or email and enable discovery. Choose

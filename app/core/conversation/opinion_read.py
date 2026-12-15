@@ -794,7 +794,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         context_turns = []
     if guidance == independent_association.GUIDE:
         echoes = independent_association.details(after)
-        if not echoes:
+        if after.lstrip().partition("\n")[0] == independent_association.CURRENT_ONLY:
+            after = after.lstrip().partition("\n")[2]
+            context_turns = []
+            contract = personal_association.FRESH_IMAGE
+        elif not echoes:
             return ""
     if guidance == personal_association.OBSERVATION:
         accounts, context_turns, latest = personal_association.observation_input(
@@ -1119,6 +1123,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
     if guidance == independent_association.GUIDE:
+        if not echoes:
+            return personal_association.association_reply(result, [], unsolicited=True)
         observation = strip_history_age_prefix(latest)
         line = independent_association.reply(result, echoes, observation)
         if line or not isinstance(result, dict):

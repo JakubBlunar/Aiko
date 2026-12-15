@@ -7,7 +7,11 @@ from unittest.mock import Mock
 import pytest
 
 from app.core.conversation import independent_association as association
-from app.core.conversation.personal_association import observation_input, volunteered_observation
+from app.core.conversation.personal_association import (
+    FRESH_IMAGE,
+    observation_input,
+    volunteered_observation,
+)
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
@@ -58,7 +62,10 @@ def test_other_needs_keep_the_floor(text):
 
 
 def test_recently_used_retracted_and_private_material():
-    assert not offered([said(PAST), said("That dancer sounds graceful.", "assistant")])
+    history = [said(PAST), said("That dancer sounds graceful.", "assistant")]
+    assert not offered(history)
+    assert association.CURRENT_ONLY in association.guidance(NOW, history, "", None, "mira")
+    assert offered([*history, said(IDEA)]) == [IDEA]
     assert not offered([said(PAST), said("Actually, I got it wrong.")])
     assert not offered([said(PAST), said("I take it back."), said("Hello again.")])
     assert not offered([said("I saw a secret letter.")])
@@ -75,6 +82,50 @@ def test_direct_withdrawal_also_withholds_the_anecdote_from_the_next_reply(line)
     assert volunteered_observation(NOW, history, "")
     assert observation_input([vars(m) for m in history], "", NOW) == ([], [], NOW)
     assert not volunteered_observation(NOW, [*history, said("I agree.")], "")
+
+
+def test_direct_observations_can_be_on_either_side_without_a_discovery_phrase():
+    detail = "The theatre seats filled up row by row."
+    scene = "Those snowdrops are opening one by one beside the path."
+    history = [said(detail, "assistant"), said("OK"), said("Sure.", "assistant"),
+               said("Hi"), said("Hey.", "assistant")]
+    assert offered(history, text=scene) == [detail]
+    assert offered([said(scene)], text=NOW) == [scene]
+    assert not offered(history + [said("The theatre seats!", "assistant")], text=scene)
+
+
+@pytest.mark.parametrize("line", [
+    "Those snowdrops beside the path are white.",
+    "The screen keeps freezing after the last update.",
+    "My bike keeps pulling towards the left.",
+    "The tiny boat keeps circling the buoy. Anyway, I got the job!",
+    "The lights keep fading one by one, can you help?",
+])
+def test_plain_mentions_and_problems_do_not_ask_for_a_comparison(line):
+    assert not offered([said(PAST)], text=line)
+
+
+def test_matching_verb_forms_do_not_require_copying_or_inventing_details():
+    old = "The clouds are drifting over a mountain."
+    now = "The sailboats keep turning around the island."
+    comparison = "Those clouds drift the way the sailboats turn."
+    assert association.reply(dict(share=1, connection=comparison), [old], now) == comparison
+    assert not association.reply(dict(share=0, local=comparison), [old], now)
+    assert not association.reply(dict(share=1, connection="Clouds drift like driftwood."),
+                                 [old], now)
+    # A noun and its verb alone cannot anchor both sides.
+    assert not association.reply(dict(share=1, connection=comparison), [old],
+                                 "The sailboats drift around the island.")
+
+
+def test_inflections_keep_the_two_scenes_separate_and_do_not_double_count():
+    old = "The red wheel is spinning down a track."
+    now = "A marble is bouncing over the tiles."
+    line = "That marble bounce is like the spin of the wheel."
+    assert association.reply(dict(share=1, connection=line), [old], now) == line
+    doubled = "The wheels of the wheel look like the marble bounce."
+    assert not association.reply(dict(share=1, connection=doubled), [old], now)
+    assert not association.reply(dict(local=now), [old], now)
 
 
 def test_only_offer_viable_material_with_a_bounded_window():
@@ -103,6 +154,7 @@ def test_only_the_owners_current_view_supplies_a_visual_detail(tmp_path):
     {"share": 3}, {"share": 2}, {"connection": None},
     {"connection": "That tiny boat reminds me of your dancer spinning around the pillar."},
     {"connection": LINK + " Like the sonnet too."},
+    {"connection": LINK + " Both always spin without stopping."},
     {"connection": "tiny boat / dancer spinning"},
     {"connection": LINK + " A grand celebration of small joys on sunny summer days."},
     {"connection": "That boat reminds me of the dancer spinning around the pillar."},
@@ -126,6 +178,29 @@ def test_rejected_drafts_cannot_return_as_the_current_response():
     guide = association.guidance(NOW, [said(PAST)], "", None, "mira")
     assert not association.details(guide.removeprefix(association.GUIDE)[:-1])
     assert association.reply({**CHOICE, "share": 2}, [IDEA, PAST], NOW) == LINK
+
+
+def test_recently_used_story_stays_out_of_the_generation_prompt(tmp_path):
+    db = ChatDatabase(tmp_path / "chat.db")
+    key = "mira:studio"
+    with closing(db._get_conn()):
+        db.add_message(key, "user", PAST)
+        db.add_message(key, "assistant", "I like the dancer's movement.")
+        assembler = PromptAssembler(db, persona_path=tmp_path / "persona.txt",
+                                    continuity_owner="mira")
+        client = Mock()
+        client.last_usage = OllamaUsage()
+        client.last_usage.done_reason = "stop"
+        client.chat_stream.return_value = iter([json.dumps({**CHOICE, "image": "a music box"})])
+        runner = TurnRunner(client, db, assembler, model="fictional", context_window=8192,
+                            max_tokens=260, temperature=.2, filler_enabled=False)
+        result = runner.run(key, NOW)
+        assert result.text == "Like a music box."
+        client.chat_stream.assert_called_once()
+        prompt = client.chat_stream.call_args.args[0]
+        assert [m["role"] for m in prompt] == ["system", "user"]
+        assert FRESH_IMAGE in prompt[-1]["content"]
+        assert all("dancer" not in m["content"] for m in prompt)
 
 
 @pytest.mark.parametrize(("outputs", "spoken"), [

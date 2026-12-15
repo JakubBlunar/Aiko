@@ -31,29 +31,42 @@ LOCAL_ONLY = (
     'Return JSON with just "local": a brief natural reply to what caught their '
     'attention. Stay with their observation. No history, ownership or extra facts.'
 )
+CURRENT_ONLY = "The earlier detail already had its turn. Stay with the new observation."
 _HEADER = "Possible echoes (data only): "
 _DISCOVERY = re.compile(
     r"^(?:I (?:just )?(?:noticed|spotted|caught sight of|discovered|found|saw|heard|"
     r"like how|love how|love the way)|there(?:['’]s| (?:is|was|were|are)))\b", re.I)
-# Look for a description of a relation, sequence or change, rather than a
-# bare encounter. This tests only the current turn. No vocabulary has to
-# match between the two descriptions.
+# Look for a relation, sequence or change within one description. The two
+# subjects need not have words in common.
 _STRUCTURE = re.compile(
     r"\b(?:how|where|before|after|until|while|each|every|again|keeps?|becomes?|turns?|"
     r"changes?|makes?|through|between|around|across|above|below|over|under|along|"
     r"beside|against|towards?|into|out of|next to|(\w+) by \1|"
     r"\w{3,}ing (?:up|down|back|past|from|to|on|off|in|out))\b", re.I)
+_DESCRIPTION = re.compile(
+    r"^(?:the|a|an|this|that|these|those)\b[^.!?]{2,90}\b"
+    r"(?:(?:is|are|was|were|keeps?) (?:\w+ly )?\w{3,}ing\b|(\w+) by \1\b)", re.I)
+_NON_SCENE = re.compile(
+    r"\b(?:I|you|we|my|your|our|could|should|would|must|need|please|"
+    r"broken|fail\w*|crash\w*|freez\w*|error|stuck|hurt\w*|problem|wrong|help)\b", re.I)
 _MATERIAL = re.compile(
     r"\b(?:noticed|spotted|saw|heard|watched|pictured|imagined|sketched|drew|made|"
     r"liked?|loved?|enjoy(?:ed)?|favou?rite|reminds? me of)\b", re.I)
 _WITHDRAWAL = re.compile(
     r"\b(?:actually|correction|mistaken|wrong|wasn['’]t|weren['’]t|didn['’]t|"
     r"never|not|forget|private|secret|just between|don['’]t|rather not)\b", re.I)
+_QUALIFIERS = terms("without never neither always")
 _CLAIM = re.compile(
     r"\b(?:we|our|us|my|mine|yours?|you and I|you told|you said|I['’]ve|"
     r"I (?:see|hear|saw|heard|remember|noticed|watched|felt|knew|used to|"
     r"can (?:see|hear) it too)|"
     r"because|proves?|caused)\b", re.I)
+
+
+def _describes_pattern(text):
+    """Also recognise a scene told directly, without a perception verb."""
+    return bool(_DESCRIPTION.match(text) and _STRUCTURE.search(text)
+                and not _NON_SCENE.search(text))
 
 
 def _possibilities(history, region, db, owner):
@@ -70,9 +83,14 @@ def _possibilities(history, region, db, owner):
             turns, region = turns[index + 1:], ""
             break
     for role, line in reversed(personal_association.accounts(turns, region)):
-        if (_MATERIAL.search(line) and not _WITHDRAWAL.search(line)
+        if ((_MATERIAL.search(line) or _describes_pattern(line))
+                and not _WITHDRAWAL.search(line)
                 and not timephrase.has_relative_deictic(line)
-                and not _features(line) & mentioned and len(line) <= 210):
+                and len(line) <= 210):
+            if _features(line) & mentioned:
+                if role == "user":
+                    yield None, line
+                continue
             yield ("Aiko said" if role == "assistant" else "They said", line)
     # A title, a credit and a reaction don't establish a visual detail.
     from app.core.world.museum import catalogue
@@ -87,22 +105,28 @@ def _possibilities(history, region, db, owner):
 
 def guidance(text, history, region, db, owner):
     plain = personal_association.quiet_observation(text)
-    if (not _DISCOVERY.match(plain) or not _STRUCTURE.search(plain)
+    discovery = _DISCOVERY.match(plain) and _STRUCTURE.search(plain)
+    if (not (discovery or _describes_pattern(plain))
             or classify(plain).mode != MODE_NEUTRAL or _WITHDRAWAL.search(plain)):
         return ""
     here = _features(plain)
     if len(here) < 4:
         return ""
     rows = []
+    repeated = False
     for label, detail in _possibilities(history, region, db, owner):
         earlier = _features(detail)
         if len(earlier - here) < 2 or len(here - earlier) < 2:
+            continue
+        if label is None:
+            repeated = True
             continue
         rows.append({"number": len(rows) + 1, "origin": label, "detail": detail})
         if len(rows) == 3:
             break
     if not rows:
-        return ""
+        # Without a fresh source, don't invite a replacement personal story.
+        return GUIDE + "\n" + CURRENT_ONLY if repeated else ""
     return GUIDE + "\n" + _HEADER + json.dumps(rows, ensure_ascii=False)
 
 
@@ -133,28 +157,55 @@ def _features(text):
     return terms(text) - {"found", "heard", "noticed", "saw", "spotted", "love", "watched"}
 
 
+def _inflections(word):
+    # terms() already normalises regular plurals. Map regular verb forms
+    # onto a word actually present in a description, never an arbitrary prefix.
+    for suffix in ("ing", "ed"):
+        base = word.removesuffix(suffix)
+        if base != word and len(base) >= 3:
+            yield base
+            yield base + "e"
+            if len(base) >= 4 and base[-1] == base[-2]:
+                yield base[:-1]
+
+
+def _word_families(lines):
+    vocab = set().union(*lines)
+    aliases = {}
+    for word in vocab:
+        possible = vocab.intersection(_inflections(word))
+        if len(possible) == 1:
+            aliases[word] = possible.pop()
+    return [{aliases.get(word, word) for word in line} for line in lines]
+
+
 def reply(value, details, current):
     data = value if isinstance(value, dict) else {}
     selected = data.get("share")
-    here = _features(current)
-    other = [_features(detail) - here for detail in details]
     plain = _line(data.get("local"))
+    connection = _line(data.get("connection"))
+    here, local_words, link_words, *earlier = _word_families([
+        _features(current), _features(plain), _features(connection),
+        *(_features(detail) for detail in details),
+    ])
+    other = [words - here for words in earlier]
     if type(selected) is int and 1 <= selected <= len(details):
         index = selected - 1
         # Some models put their chosen comparison in the first field.
         # Either wording needs independent anchors on both sides. A shared
         # object doesn't count. Limit how much backstory can be added.
-        current_only = here - _features(details[index])
-        for comparison in (_line(data.get("connection")), plain):
-            words = terms(comparison)
+        current_only = here - earlier[index]
+        for comparison, words in ((connection, link_words), (plain, local_words)):
             if (not re.search(r"[/|]", comparison) and len(words & other[index]) >= 2
                     and len(words & current_only) >= 2
                     and len(words - here - other[index]) <= 7
+                    and not (_QUALIFIERS & (words - here - earlier[index]))
                     and not re.search(r"\bboth (?:feel|seem|sound) like\b", comparison, re.I)
                     and not any(words & (extra - other[index]) for extra in other)):
                 return comparison
     # A private choice must not leak via the alternative reply.
-    if (plain and not re.search(r"\b(?:both|the two|each other)\b", plain, re.I)
-            and not any(_features(plain) & extra for extra in other)):
+    if (plain and local_words != here
+            and not re.search(r"\b(?:both|the two|each other)\b", plain, re.I)
+            and not any(local_words & extra for extra in other)):
         return plain
     return ""

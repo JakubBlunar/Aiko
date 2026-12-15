@@ -355,6 +355,41 @@ earlier story after a pivot. Follow up separately on grounding ordinary
 replies. These runs used fictional history and test viewing records.
 They don't measure how often this happens in everyday use.
 
+### Direct descriptions and repeated images, 15 December 2026
+
+At `ac7adbe5` the first six direct-description fixtures ran twice
+(seeds 71 and 89) without offering a comparison. The new path recognises
+ongoing actions and sequences on either side of the comparison. Aiko can
+bring back her own earlier image without a first-person introduction.
+The same evidence checks accept regular changes of verb form and count
+a word family once. They still require separate details from both sides.
+
+When the only earlier story had just been used, ordinary generation
+invented a shared visit. A first attempt to stay with the observation
+added an unmentioned bridge. That situation now reuses the established
+imagination prompt without the earlier dialogue. A fresh eligible idea
+can still take priority. There is no new worker or scheduled call.
+
+Final replay used the same local model and four seeds as above. The
+19 situations were the ten previously eligible cases plus nine new ones.
+All 76 delivered replies matched storage. The ten original cases took
+50 calls across 40 turns (previously 52), including ten recoveries.
+Treat the difference as a small sample. Five new situations offered
+earlier material across 20 turns, with five recoveries. Sixteen of the
+60 choices across both groups explicitly passed. A positive selection
+still needs to survive the wording checks. Inspect the final reply even
+if the model put a comparison in the first field.
+
+Aiko linked the lanterns to her earlier domino image and the ice cubes
+to the satellite. The final run left the dominoes out of the ice scene
+and the ink out of the ferry scene. A shorter replay had stretched both
+of those parallels, so judgement remains variable. In all four repeats
+of an already used detail she imagined something fresh or acknowledged
+the observation. The twelve question, pivot and static controls stayed
+outside this path. Ordinary replies still sometimes invented explanations
+for blinking lights, and some reactions supplied unseen colour or sound.
+Check these separately from whether an association was worth sharing.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz
