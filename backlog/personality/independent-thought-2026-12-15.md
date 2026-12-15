@@ -71,3 +71,17 @@ uncertain scrap. Plain advice included testing on the forbidden garment.
 The same guidance with topical context also worked for the spare.
 Useful gating evidence, no unique gain from the analogy. Keep offline.
 The fixtures also check that the earlier trials survive unchanged.
+
+
+## L94 · Preserve the setting when contrast is the appeal
+
+In self_pattern_replay --worker at 127 the blind comparison dropped
+the intense setting and added movement or design. The reviewer now sees
+both whole observations for explicit contrasts. The dance and song
+produced a gentle moment within intensity. A held-out print and garden
+produced a pale focus against darkness. A returning detail carried to a
+mural. All three used IDs 1 and 2, kept both original reasons and chose
+the expected example in both arms. Different appeals yielded no parent.
+One source-only explanation used second person. Parent inputs used
+10–20 fewer tokens, with no demonstrated decision advantage. The source
+arm now runs even after abstention. These are proposer and choice probes.

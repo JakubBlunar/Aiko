@@ -19,6 +19,29 @@ from scripts.live_scenarios import LoopbackPolicyClient, require_local_model
 # The probes never enter the synthesis prompt. The contrasting case tests
 # whether the proposed feature travels when the obvious surface match fails.
 CASES = {
+    "contrast transfer": (
+        "I like the charcoal print for the white line amid the shadows.",
+        "I like the midnight garden for the pale blossom amid dark leaves.",
+        "Which light display? A: even white light everywhere. B: a glint of silver in "
+        "a sea of black.", "B",
+    ),
+    "echo": (
+        "I like the chorus because it brings back a tiny detail from the first verse.",
+        "I like the ending of the novel because it brings back a small detail from page one.",
+        "Which mural? A: unrelated bright panels. B: a tiny bird from the entrance "
+        "reappears at the exit.", "B",
+    ),
+    "contrast": (
+        "I like the fierce dance for the single gentle move in the middle.",
+        "I like the loud song for its one unexpectedly gentle line.",
+        "Which poster? A: a delicate flower amid bold shapes. B: a photo of a loud band.",
+        "A",
+    ),
+    "conflicting": (
+        "I like the chorus because it brings back a tiny detail from the first verse.",
+        "I like the ending of the novel because everything there is completely new.",
+        None, None,
+    ),
     "taste": (
         "I like busy market paintings for the half-packed stall hinting someone just left.",
         "I like an empty kitchen photo for the unfinished dough hinting someone was here.",
@@ -153,9 +176,11 @@ def replay(infer, worker_call=None, *, methods=False):
                "rationales": [p.rationale for p in proposals],
                "decisions": decisions}
         results[case] = row
-        if question is None or not proposals:
+        if question is None:
             continue
-        notes = {"children": left + " " + right, "parent": proposals[0].label}
+        notes = {"children": left + " " + right}
+        if proposals:
+            notes["parent"] = proposals[0].label
         budget = max(map(len, notes.values()))
         for arm, note in notes.items():
             row[arm] = infer(

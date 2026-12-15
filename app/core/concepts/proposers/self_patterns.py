@@ -288,7 +288,9 @@ def _appeal_views(observations):
             r"(?:for (?=(?:the|its|their) )|because(?: of)? )"
             r"([^.!?;]{5,})[.!]?", source, re.I)
         if not match or re.search(
-                r"\b(?:never|no|not|only|except|unless|when|if|but|without|during|while|or)\b",
+                r"\b(?:never|no|not|only|except|unless|when|if|but|without|during|while|or|"
+                r"amid(?:st)?|despite|unexpected(?:ly)?|contrast(?:s|ing)?|"
+                r"in the (?:middle|midst) of|stands? out against)\b",
                 source, re.I):
             return observations
         subjects.append(set(re.findall(r"\b\w{3,}\b", match[1].casefold())) - {"the", "its"})

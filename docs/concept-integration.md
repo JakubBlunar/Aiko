@@ -1245,7 +1245,8 @@ reasons for liking different things without seeing the draft label.
 It can name the shared appeal or decline the comparison. When the
 subjects overlap, a qualification matters or a reason is missing, the
 reviewer sees the full statements and tests the proposed wording against
-each one. Reinforcement always tests the existing label. An incomplete
+each one. A feature that stands out against its surroundings needs
+that surrounding context in the comparison. Reinforcement always tests the existing label. An incomplete
 set of sources or a reported unsupported restriction prevents admission.
 The stored rationale keeps the original concept labels. No additional
 model call is scheduled.

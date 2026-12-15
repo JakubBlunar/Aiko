@@ -341,6 +341,10 @@ def test_comparison_views_preserve_conditions_and_shared_specifics():
     assert views[1] == "the half-packed stall hinting someone just left"
     assert views[2] == "the unfinished dough hinting someone was here"
     assert _appeal_views(sources("specific")) == sources("specific")
+    assert _appeal_views(sources("contrast")) == sources("contrast")
+    rows = {1: "I like the dark print for the white spot amid the shadows.",
+            2: "I like the quiet room for the lone bell."}
+    assert _appeal_views(rows) == rows
     for line in ("I like one painting.", "I like soup for lunch.",
                  "I like posters only for the lettering.", "I like pine when it rains."):
         rows = {**sources("taste"), 1: line}
