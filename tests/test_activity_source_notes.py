@@ -18,6 +18,7 @@ def admit(lines, claim):
 @pytest.mark.parametrize("lines,claim", [
     (["I moved the chair.", "I closed the window."], "Robin prefers a quiet workplace."),
     (["I raised the shade."], "Robin raised the shade to improve the lighting."),
+    (["I moved my seat to the left."], "Robin moved a seat to ensure a clear view."),
     (["I placed a cushion on the bench."], "Robin likes soft benches."),
 ])
 def test_an_action_only_does_not_author_a_preference_or_reason(lines, claim):
@@ -77,3 +78,10 @@ def test_a_repeated_observation_does_not_establish_a_mechanism(reason):
     assert note["temporal_type"] == "durable"
     note, outcome = admit(["My screen often flickers because of heat."], claim)
     assert outcome.accepted and note["content"] == claim
+
+
+def test_a_milestone_cannot_alone_establish_a_feeling():
+    _, outcome = admit(["That was my first time giving a talk! I did it."],
+                       "Robin felt relieved after giving a talk.")
+    assert not outcome.accepted and outcome.metadata["claim_fidelity_refusal"] == "added_feeling"
+    assert admit(["I felt relieved after my first talk."], "Robin felt relieved.")[1].accepted

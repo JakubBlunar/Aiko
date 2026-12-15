@@ -135,7 +135,8 @@ _STANCE = re.compile(
     r"to (?!the\b|my\b|your\b|an?\b)\w+)\b", re.I)
 _ADDED_STANCE = re.compile(
     r"\b(?:prefer\w*|likes?|loves?|enjoys?|usually|habit\w*|routine\w*|"
-    r"in order to|to prepare|to achieve|to improve|to signal|to make sure)\b", re.I)
+    r"in order to|to (?:prepare|achieve|improve|signal|make sure|ensure|prevent|"
+    r"avoid|align|clear|protect|enable))\b", re.I)
 
 
 _CAUSE = re.compile(
@@ -171,6 +172,12 @@ def cited_correction(candidate, rows, session_key):
 
 def action_refusal(content, quotes):
     """Several unqualified accounts of doing things still don't report a motive."""
+    if (len(quotes) == 1 and re.search(r"\bfirst time\b", quotes[0], re.I)
+            and re.search(r"\b(?:felt|feels|feeling)\b", content, re.I)
+            and not re.search(r"\b(?:felt|feel\w*|proud|pride|glad|thrilled|excited|"
+                              r"happy|relie\w*|nervous|afraid|anxious|scared|sad|"
+                              r"embarrass\w*|joy\w*|disappoint\w*)\b", quotes[0], re.I)):
+        return "added_feeling"
     if quotes and _ADDED_STANCE.search(content) and all(
             _INCIDENT.fullmatch(line.strip()) and not _STANCE.search(line) for line in quotes):
         return "added_stance"

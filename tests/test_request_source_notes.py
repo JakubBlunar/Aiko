@@ -138,3 +138,10 @@ def test_repeated_observations_and_exception_survive_identical_vectors(tmp_path)
         assert [sorted(r.roots) for r in memory_lineages(first)] == [["message:1"], ["message:2"]]
         assert "unless I'm driving" in limited.content
         assert [sorted(r.roots) for r in memory_lineages(limited)] == [["message:3"]]
+
+
+def test_scope_can_precede_the_speaker_in_a_paraphrase():
+    source = "When we cook, please read the ingredients before the recipe."
+    note, outcome = write(source, source, "While cooking, Mira requests the ingredients first.",
+                          "extractor")
+    assert outcome.accepted and note["content"] == "Mira asked: " + source

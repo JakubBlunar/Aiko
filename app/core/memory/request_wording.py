@@ -49,7 +49,8 @@ def single_request(candidate, message, quote, user_name):
             or any(candidate.get(k) is not None for k in (
                 "supersedes_memory_id", "contextual_relation", "follow_through",
                 "observation", "event_time", "event_time_evidence"))
-            or not re.match(rf"(?:{re.escape(user_name)}|the user) "
+            or not re.match(r"(?:(?:when|while|during|for) [\w ’'-]{2,75}, )?"
+                            rf"(?:{re.escape(user_name)}|the user) "
                             r"(?:asks?|asked|requests?|requested|needs?|requires?|"
                             r"wants?|prefers?)\b",
                             candidate["content"], re.I)):

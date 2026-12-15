@@ -355,3 +355,28 @@ stored roles. Extra role hints in two retrieval paths failed to fix that
 and were removed. The later sessions were at midday, so this doesn't
 establish bedtime timing or spontaneous gesture use. Focused 160 and
 representative affected 197 passed, plus lint and links.
+
+## CN90 · Compare the two writers after context eviction
+
+[Three-way replay](../../scripts/notebook_comparison_replay.py) compared
+six histories twice per mode, then forked each database for a direct
+question and a separate natural opportunity four fictional days later.
+Earlier runs lost a venue correction, duplicated a scoped request, added
+pride to a first and a purpose to moving a stand. After CN88 and the
+additional wording and source checks, collector alone and both each
+produced six useful new records per 12 histories. Both retained two
+firsts, two corrected venues and two scoped requests, without a new
+duplicate or the unsupported claims. Inline alone saved only the two
+requests in three attempts. Its stale venue remained current in storage.
+Even those sessions answered the venue question correctly from chat.
+
+All modes used 12 initial streams. The two collector arms each used
+12 worker calls. Adding the notebook took initial prompt tokens from
+13,222 to 18,334 across 12 minimal-persona histories. Later tool reads
+were 2 / 1 / 3 for collector / notebook / both. There was no unique
+long-term gain here from combining them. Keep immediate, voluntary
+capture for CN80's explicit and personal cases without increasing its
+frequency. One direct stand reply still invented a purpose. Two natural
+stage replies added pride, and one rehearsal reply imagined hearing the
+room. Storage checks don't guarantee conversational grounding.
+Focused 188 and representative affected 240 passed plus lint and links.

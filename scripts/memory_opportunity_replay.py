@@ -83,6 +83,7 @@ def records(store):
         evidence = (row.metadata or {}).get("admission", {})
         rows.append(dict(id=row.id, kind=row.kind, text=row.content, time=row.temporal_type,
                          writer=evidence.get("writer", "prior"),
+                         tier=row.tier, superseded=(row.metadata or {}).get("superseded_by"),
                          sources=evidence.get("source_message_ids", [])))
     return sorted(rows, key=lambda row: row["id"])
 
@@ -136,7 +137,10 @@ def trace(store):
         yield stats, proposals
 
 
-def exercise(root, client, args, embedder, case, *, tools=None):
+def exercise(root, client, args, embedder, case, *, tools=None, mode="both"):
+    if mode not in {"both", "inline", "collector"}:
+        raise ValueError(mode)
+    notebook = mode != "collector"
     path = root / (case.name + ".db")
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -148,12 +152,13 @@ def exercise(root, client, args, embedder, case, *, tools=None):
             db.add_message(KEY, role, line)
         prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
         prompt.set_user_display_name_provider(lambda: "Mira")
-        prompt.set_memory_awareness_provider(lambda: inline_memory.memory_awareness(True, "Mira"))
+        prompt.set_memory_awareness_provider(
+            lambda: inline_memory.memory_awareness(notebook, "Mira"))
         calls = []
         runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                             max_tokens=384, temperature=.35, filler_enabled=False,
                             on_tool_call=lambda name, params: calls.append((name, params)),
-                            memory_store=store, embedder=embedder)
+                            memory_store=store if notebook else None, embedder=embedder)
         if tools:
             runner.set_tool_registry(tools(db))
         stream = client.chat_stream
@@ -172,23 +177,27 @@ def exercise(root, client, args, embedder, case, *, tools=None):
             for match in inline_memory.REMEMBER_TAG_RE.finditer(result.raw_text):
                 stats["marker:" + (match["kind"] or "user").lower()] += 1
             inline = records(store)
-            worker = memory_extractor.MemoryExtractor(
-                db, store, embedder, client, model=args.model, think=False,
-                min_window_messages=2, max_tokens=2048, context_window=lambda: 8192,
-                user_display_name_provider=lambda: "Mira", user_id_provider=lambda: "fiction")
-            start = len(client.responses)
-            inserted = worker.extract_for_session(KEY)
-            responses = client.responses[start:]
-            through = db.kv_get(worker._watermark_key(KEY))
-            assert responses and through == str(saved.id), (case.name, through, responses)
+            responses = []
+            inserted = 0
+            if mode != "inline":
+                worker = memory_extractor.MemoryExtractor(
+                    db, store, embedder, client, model=args.model, think=False,
+                    min_window_messages=2, max_tokens=2048, context_window=lambda: 8192,
+                    user_display_name_provider=lambda: "Mira", user_id_provider=lambda: "fiction")
+                start = len(client.responses)
+                inserted = worker.extract_for_session(KEY)
+                responses = client.responses[start:]
+                through = db.kv_get(worker._watermark_key(KEY))
+                assert responses and through == str(saved.id), (case.name, through, responses)
             final = records(store)
     with closing(MemoryStore(path)) as reopened:
         assert records(reopened) == final
     return dict(case=case.name, seed=args.seed, expected=case.expected, reply=result.text,
                 stats=stats, inline=inline, proposals=proposals, inserted=inserted,
-                initial_calls=calls,
-                raw=result.raw_text, batch=responses[-1][0],
-                finish=responses[-1][1], stored=final)
+                initial_calls=calls, prompt_tokens=result.usage.prompt_tokens,
+                collector_calls=len(responses), raw=result.raw_text,
+                batch=responses[-1][0] if responses else None,
+                finish=responses[-1][1] if responses else None, stored=final)
 
 
 def trial(root, client, args, embedder):

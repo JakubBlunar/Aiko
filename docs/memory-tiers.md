@@ -64,7 +64,8 @@ a final selection within its existing call. It looks for changes and
 milestones across the window. Several actions in the same scene alone
 don't establish a pattern. Compact prompts keep their smaller budget.
 Both writers check for a claimed motive or preference supported only by
-simple descriptions of past actions. If a proposed account drops an
+simple descriptions of past actions. A first achievement alone doesn't
+establish how someone felt about it. If a proposed account drops an
 explicit first or its "since" qualification, the original statement
 can be rechecked as an event. If the collector mislabels a standalone
 explicit correction as "stated" or "explicit correction", only the
@@ -88,7 +89,8 @@ self preference can preserve Aiko's own stated choice instead, with
 its scope and without turning that choice into a general preference.
 
 For a single short scoped request, either writer can keep the same
-attributed wording. Existing duplicate handling can then keep independent
+attributed wording even when the paraphrase starts with the activity.
+Existing duplicate handling can then keep independent
 observations without losing a changed "unless" or "except" clause.
 If the collector mixes speakers while recording a request and suggested
 response, it can recover the full cited request and an explicitly cited
