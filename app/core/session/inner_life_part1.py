@@ -3365,9 +3365,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 sections.append((header, lines))
         for subject in ("user", "relationship", "aiko"):
             if lines := groups.get((subject, "current_commitment")):
-                sections.append((f"Direct statement for this occasion. {name} is the person "
-                                 "you are talking to. This statement takes precedence over "
-                                 "a general impression or habit:", lines))
+                from app.core.concepts.commitment_scope import commitment_heading
+
+                sections.append((commitment_heading(subject, name), lines))
         if not sections:
             return "", {"surfaced": [], "reason": "no_eligible"}
         preamble = (self._concept_stance_preamble(name)

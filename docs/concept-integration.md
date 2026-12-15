@@ -501,11 +501,15 @@ checks recognizable plans and promises. With a single ISO date, "until"
 and "before" exclude the endpoint. "On", "by" and "through" expire after
 it. A moving day such as "tonight" needs a same-local-day original message
 from the right speaker and owner with the matching action and day. A plan
-can't renew a promise. This check follows at most twelve direct evidence
-edges, including memory references to original messages. It doesn't search
+can't renew a promise. A matching explicit withdrawal from that speaker
+can retire it, even on a negative edge. The latest matching declaration
+wins, using message ID to break timestamp ties. This check follows at
+most twelve direct evidence edges, including memory references to original
+messages. It doesn't search
 the archive or use concept creation or reinforcement time as the event date.
 
-The current statement appears separately from a ritual. Boundaries keep
+The current statement appears separately from a ritual, with its speaker
+identified in the heading. Boundaries keep
 their existing handling. Unsupported wording, including a paraphrase or a
 renewal available only through cluster membership, can be withheld.
 No history is deleted. This check applies to the conversational concept

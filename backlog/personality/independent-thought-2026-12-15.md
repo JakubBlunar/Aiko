@@ -266,3 +266,17 @@ the store, with one memory and the original two edges. Assistant
 reflections, wrong owners and private sessions supplied no votes.
 Deterministic SQLite replay only. This accounts for identity, not
 agreement with the claim, and leaves frozen history and scoring alone.
+
+
+## L50 · Honor explicit withdrawals and identify the speaker of a commitment
+
+Two selector tests first surfaced a withdrawn promise. Ordering
+the relevant direct messages fixed selection but at 127 the readback
+claimed the user's promise as Aiko's. The revised heading named the
+speaker correctly in three probes (127, 211, 71). In all eight final
+commitment_scope_replay contexts the separate routine remained.
+Renewal, renewal after withdrawal and a different withdrawal kept the
+user's promise and read it back correctly. The other five omitted it.
+Without a statement, replies still treated absence as definite. These
+are local embedding, selection and short answer checks with seeded
+edges. They do not establish that extraction will link every withdrawal.

@@ -12,7 +12,8 @@ from app.core.infra.chat_database import ChatDatabase
 from scripts.commitment_scope_replay import LABEL, SOURCE, scenario
 
 
-@pytest.mark.parametrize("case", ["old", "renewed", "other", "wish", "edited"])
+@pytest.mark.parametrize("case", ["old", "renewed", "other", "wish", "edited",
+                                  "withdrawn", "again", "other withdrawal"])
 def test_real_selector_keeps_the_separate_routine(tmp_path, case):
     class Vectors:
         def embed(self, text):
@@ -67,3 +68,34 @@ def test_aiko_renewal_needs_the_original_message_even_through_memory(tmp_path):
         assert commitment_current(host, store.get(cid), "replay")
         db.update_message_content(msg, "I promise to play cello tonight if I finish early.")
         assert not commitment_current(host, store.get(cid), "replay")
+
+
+@pytest.mark.parametrize("role,session,content,kept", [
+    ("user", "replay:a", "I take back my promise to play cello tonight.", False),
+    ("user", "replay:a", "I retract my promise to play cello tomorrow.", True),
+    ("user", "replay:a", "I withdraw my plan to play cello tonight.", True),
+    ("user", "replay:a", "I might withdraw my promise to play cello tonight.", True),
+    ("user", "other:a", "I withdraw my promise to play cello tonight.", True),
+    ("assistant", "replay:a", "I withdraw my promise to play cello tonight.", True),
+])
+def test_withdrawal_follows_speaker_day_and_original_order(tmp_path, role, session, content, kept):
+    db = ChatDatabase(tmp_path / "order.db")
+    store = ConceptStore(db)
+    host = SimpleNamespace(_chat_db=db, _concept_store=store, user_display_name="Robin")
+    stamp = datetime(2026, 12, 1, 18, tzinfo=timezone.utc)
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: stamp):
+        cid = store.add(Concept(label=LABEL, kind="identity", subject="user"))
+        first = db.add_message("replay:a", "user", SOURCE)
+        later = db.add_message(session, role, content)
+        for source, polarity in [(later, -1), (first, 1)]:
+            store.add_edge(ConceptEdge("message", str(source), "concept", str(cid), "evidence",
+                                       polarity=polarity))
+        assert commitment_current(host, store.get(cid), "replay") is kept
+
+
+def test_commitment_heading_preserves_the_owner():
+    from app.core.concepts.commitment_scope import commitment_heading
+
+    assert "Sam" in commitment_heading("user", "Sam")
+    assert "Your own" in commitment_heading("aiko", "Sam")
+    assert "shared commitment reported by Sam" in commitment_heading("relationship", "Sam")

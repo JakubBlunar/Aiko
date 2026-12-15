@@ -12,6 +12,10 @@ _PLAN = re.compile(
 _ACTION = re.compile(
     r"^(?:I|we|\w+)(?:['’]ll| (?:will|promis(?:e[ds]?) to|agreed to|plans? to|"
     r"intend(?:s|ed)? to)) (.{2,160}?) (tonight|today|tomorrow)[.!]?$", re.I)
+_WITHDRAW = re.compile(
+    r"^(?:I (?:withdraw|retract|take back) my|we (?:withdraw|retract|take back) our) "
+    r"(?P<kind>promise|commitment|plan|agreement) to "
+    r"(?P<action>.{2,160}?) (?P<day>tonight|today|tomorrow)[.!]?$", re.I)
 _UNCLEAR = re.compile(
     r"\b(?:if|maybe|might|unless|never|not|instead|possibly|could|would)\b|[?;]", re.I)
 
@@ -32,8 +36,11 @@ def _renewed(host, concept, owner, now):
     edges = store.evidence_of(concept.concept_id)
     if len(edges) > 12:
         return False
+    latest = None
+    renewed = False
+    pronoun = "we" if subject == "relationship" else "I"
     for edge in edges:
-        if edge.polarity <= 0 or not str(edge.src_id).isdecimal():
+        if not str(edge.src_id).isdecimal() or edge.strength <= 0:
             continue
         mid = int(edge.src_id)
         if edge.src_type in ("memory", "moment"):
@@ -52,19 +59,34 @@ def _renewed(host, concept, owner, now):
         if not stamp or stamp > now or stamp.astimezone(now.tzinfo).date() != now.date():
             continue
         content = row.content.strip()
-        source = _ACTION.fullmatch(content)
-        pronoun = "we" if subject == "relationship" else "I"
+        if not re.match(pronoun + r"\b", content, re.I):
+            continue
+        order = stamp, int(mid)
+        if latest is not None and order <= latest:
+            continue
+        withdrawal = _WITHDRAW.fullmatch(content)
+        source = withdrawal or _ACTION.fullmatch(content)
+        if not source or tuple(s.casefold() for s in source.groups()[-2:]) != tuple(
+                s.casefold() for s in action.groups()):
+            continue
+        if withdrawal:
+            kind = withdrawal["kind"].casefold()
+            if "promis" in concept.label.casefold() and kind != "promise":
+                continue
+            if "agreed" in concept.label.casefold() and kind != "agreement":
+                continue
+            latest, renewed = order, False
+            continue
+        if edge.polarity <= 0:
+            continue
         if "promis" in concept.label.lower() and not re.match(
                 r"(?:I|we) promise to\b", content, re.I):
             continue
         if "agreed" in concept.label.lower() and not re.match(
                 r"(?:I|we) agreed to\b", content, re.I):
             continue
-        if (source and re.match(pronoun + r"\b", content, re.I)
-                and source[1].casefold() == action[1].casefold()
-                and source[2].casefold() == action[2].casefold()):
-            return True
-    return False
+        latest, renewed = order, True
+    return renewed
 
 
 def relative_commitment(concept):
@@ -90,3 +112,15 @@ def commitment_current(host, concept, owner):
         return False
     today = timephrase.now().date()
     return today < until if qualifier.casefold() in {"until", "before"} else today <= until
+
+
+def commitment_heading(subject, name):
+    """Make the speaker explicit even when the nearby habit belongs to both."""
+    if subject == "user":
+        return (f"{name} (the person asking) made this commitment. Say 'you' for {name}. "
+                "Use only what was promised here. Habits are separate:")
+    if subject == "aiko":
+        return ("Your own commitment for this occasion. Speak as 'I'. "
+                "A shared habit alone makes no commitment for the other person:")
+    return (f"A shared commitment reported by {name} for this occasion. "
+            "Keep the scope of the direct statement separate from any habit:")
