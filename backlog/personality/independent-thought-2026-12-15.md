@@ -34,3 +34,16 @@ before. Different roots for the identical canal walk label took 54 of 54
 estimated tokens before and 27 after. A distinct flood limit still led
 the pair (53/53). Regression tests cover scope, subject and visible pins.
 Only shadow receipts change (v4). This does not measure live reply quality.
+
+
+## RS8 · Distinguish grouped observations from explicit retractions
+
+In preview_hunch_replay --repeats --followup at seed 127 the four fresh
+reports went from 1/4 to 4/4 joint checks. Both orders of conflicting
+groups left the explanations open. All quick favored the network.
+After "Scratch that" the reply initially disagreed with the worker.
+Labelling a replacement alongside the old reading still failed. Passing
+the replacement as the reading fixed this case on rerun. In all four
+the worker retained message 4, its full observation and both original
+predictions. Plain replies speculated about resource limits. The reader
+still relies on interpretation outside narrow trial wording.

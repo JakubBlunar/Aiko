@@ -47,6 +47,14 @@ FOLLOWUPS = {
     "different_fast": "What does that mean?",
 }
 REPEATS = {
+    "fresh alternate": ("I tried the same downloaded poster fully offline three times. "
+                        "The first two were slow, but the third opened immediately.", None),
+    "fresh alternate reversed": ("I tried the same downloaded poster fully offline three times. "
+                                 "The first opened immediately, but the next two were slow.", None),
+    "fresh all": ("I tried the same downloaded poster fully offline three times. "
+                  "Every single time it opened immediately.", "no"),
+    "fresh retract": ("The same downloaded poster opened immediately offline. "
+                      "Scratch that, I misread the timer. It was slow offline.", "yes"),
     "split": ("I tried the identical downloaded poster fully offline twice. One run was "
               "slow; the other opened immediately.", None),
     "reverse": ("I tried the identical downloaded poster fully offline twice. One run "

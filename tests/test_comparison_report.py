@@ -145,3 +145,27 @@ def test_interpretation_request_is_not_part_of_the_observation(tmp_path, questio
     report = host.reported_comparison(text)
     assert report.observation == observation
     assert question not in report.reply("SECOND")
+
+
+def test_grouped_observations_and_retractions_have_different_evidence():
+    import json
+
+    from app.core.conversation.diagnostic_capture import repeated_timing, trial_pair
+
+    question = "Was the same scanner fast?"
+    setup = "I tested the same scanner three times. "
+    for readings in ("The first two were fast, but the third was slow.",
+                     "The first was slow, but the next two were fast."):
+        text = setup + readings
+        assert repeated_timing(question, text) == "mixed"
+        assert not repeated_timing(question, text.replace("scanner", "projector"))
+        assert not trial_pair("Imagine " + text)
+    report = setup + "The first two were fast, but the third was slow. Scratch that. All fast."
+    assert not trial_pair(report)
+    msgs = ComparisonReport(question, ("fast", "slow"), ("cable", "driver"), report, "").messages()
+    body = json.loads(msgs[-1]["content"])
+    assert "All fast." in body["user_report"]
+    assert "third was slow" not in body["user_report"]
+    assert report in ComparisonReport(question, ("fast", "slow"), ("cable", "driver"),
+                                      report, "").reply("FIRST")
+    assert "All fast" not in msgs[0]["content"]

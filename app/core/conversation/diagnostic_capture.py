@@ -97,8 +97,17 @@ def _label(text):
     return re.sub(r"^(?:the|an?)\s+", "", text.strip().casefold())
 
 
+def revised_observation(text):
+    """Quote a replacement separately for assessment, retaining the whole source."""
+    correction = re.search(r"[.!]\s+(?:scratch that|correction|i take that back)[.,:]\s+"
+                           r"(.+)$", text, re.I)
+    return correction[1] if correction else ""
+
+
 def trial_pair(observation):
     """Two reported trials; changes of mind and hypothetical comparisons stay whole."""
+    if revised_observation(observation):
+        return ()
     if re.search(r"\b(?:actually|correction|wrong|would|might|if|imagine|instead)\b",
                  observation, re.I):
         return ()
@@ -106,6 +115,12 @@ def trial_pair(observation):
         r"\b(?:sometimes|one (?:run|attempt|time)) (.{2,80}?)[,; ]+"
         r"(?:and |but )?(?:sometimes|the other(?: (?:run|time|attempt))?) "
         r"([^.!?;]{2,80})[.!]?$", observation, re.I)
+    if not match:
+        match = re.search(
+            r"\b(?:twice|(?:\d+|three|four|five) times)[.:,] the first "
+            r"(?:(?:two|three|\d+) )?([^.!?;]{2,64}?)[,;] (?:and |but )?the "
+            r"(?:second|third|fourth|last|next)(?: (?:two|three|\d+))? "
+            r"([^.!?;]{2,64})[.!]?$", observation, re.I)
     return tuple(s.strip() for s in match.groups()) if match else ()
 
 
@@ -129,7 +144,7 @@ def repeated_timing(question, observation):
     dimensions = []
     for part in pair:
         # Refuse additional objects or qualifications in either result.
-        match = re.fullmatch(r"(?:(?:it|the preview) )?(?:(?:was|is|opened|opens|comes up|"
+        match = re.fullmatch(r"(?:(?:it|the preview) )?(?:(?:was|were|is|opened|opens|comes up|"
                              r"pops up|ran|runs|finished|finishes) )?"
                              r"(slow(?:ly)?|quick(?:ly)?|fast|immediately|at once|"
                              r"straight away|takes ages(?: to open)?|took ages(?: to open)?)",
@@ -340,9 +355,12 @@ def diagnostic_capture(rows, previous):
             report = _note(report_text, users[0])
             yes = prior.causal_check.expects_yes
             pair = trial_pair(report_text)
+            replacement = revised_observation(report_text)
             compare = (" The user reported two trials. Consider each outcome separately. "
                        "If they match different predictions the verdict is inconclusive, "
                        "even if you could explain one of the trials." if pair else "")
+            if replacement:
+                compare = " Judge only the replacement observation after the retraction."
             return DiagnosticCapture(
                 asdict(prior), {*previous.evidence_message_ids, users[0].id},
                 f"Classify the newest USER observation in message {users[0].id} against this "

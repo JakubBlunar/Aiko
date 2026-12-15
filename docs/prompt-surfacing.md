@@ -1517,6 +1517,9 @@ When Aiko proposes a comparison, a condition she suggests holding steady
 belongs to that test. Her proposal alone cannot establish a user constraint.
 A report that the control also changed can remain a cited observation even
 when neither explanation can be favored.
+Grouped readings are compared separately when the report distinguishes
+two sets of trials. An explicit retraction with a replacement can focus
+the assessment on the new reading. The full report remains the source.
 
 Task state reaches the brain through separate active-work and result blocks.
 The report decision can surface now, park, or drop discretionary results;
