@@ -429,6 +429,30 @@ show the same specific pleasure. It can abstain. A correction to an explanation
 outside those supporting sources leaves the taste intact. The ordinary source
 minimum and dependency checks still apply.
 
+The same taste worker separately compares up to 24 recent, source-checked
+self preferences, even without engagement statistics. Each statement must
+still match Aiko's own message. The extractor preserves separate days of
+evidence through deduplication. At least two distinct notes spanning 24 hours
+of **message time** can prompt one comparison when the evidence changes.
+The model may decline. A proposed feature must be present in each statement.
+The writer keeps matching conditions and excludes one-off reactions.
+A preference for a feature and enthusiasm for discussing it carry separate
+evidence. Both follow the normal candidate and promotion rules above.
+
+A clear withdrawal or opposing preference for the same feature and scope
+withdraws earlier support. The earlier memories, evidence edges and a link
+to the contradicting statement remain available for history. Current use and
+dependent concepts respect the support check immediately. The lifecycle
+worker handles status changes. Losing interest alone supplies no new taste.
+A return to an earlier taste also needs fresh evidence. When the activation
+threshold is met, the ordinary revival review compares the recorded disproof
+with up to six examples from still-valid support sets. Withdrawn examples
+cannot vote for a return. If the review cannot resolve the conflict, the
+preference stays out of current guidance.
+
+A new pattern needs its own support. This comparison uses conservative
+English wording and can miss paraphrases or indirect changes of mind.
+
 The paged Concepts view batches supporting edges for the visible page. The
 quality report batches evidence for the full graph and reuses those edges for
 its confidence, topic-span, and importance metrics. Evidence chains keep their

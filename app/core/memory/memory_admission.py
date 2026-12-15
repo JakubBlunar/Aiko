@@ -459,6 +459,10 @@ def admit_memory(
         },
         "admission_key": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
     }
+    if (writer == "extractor" and subject == "assistant" and validated
+            and candidate.get("temporal_type") == "preference" and not creative and not reading
+            and all(item["quote"] == content for item in validated)):
+        metadata["taste_source_at"] = str(getattr(source_rows[source_ids[-1]], "created_at", ""))
     if reading:
         metadata["personal_reading"] = reading
         metadata["memory_origin"] = {

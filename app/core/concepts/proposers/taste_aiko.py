@@ -132,7 +132,12 @@ def propose_taste_aiko(
     affinity_by_rep: "dict[int, str] | None" = None,
     memories: Sequence[Any] = (),
     existing: Sequence[ExistingConcept] = (),
+    declared: bool = False,
 ) -> list[CandidateProposal]:
+    if declared:
+        from app.core.concepts.declared_tastes import propose
+
+        return propose(ctx, memories)
     if (not memories and not existing
             and len({entry[0] for entry in cluster_index}) < ctx.min_sources):
         return []

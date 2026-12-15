@@ -117,6 +117,15 @@ class RevivalMixin:
                     (edge.src_type, edge.src_id)
                     for edge in self._store.evidence_of(concept.concept_id)
                 ][:6]
+            if concept.kind == "taste" and self._store.dependencies.withdrawn_premises(
+                    concept.concept_id):
+                # The last reinforcement may carry only one new example. Compare
+                # with the surviving support, never with the pre-change examples.
+                assessment = self._store.dependencies.assess(concept.concept_id)
+                positive_nodes = [
+                    (kind, ident) for i in assessment["valid_sets"]
+                    for kind, ident, _ in assessment["support_sets"][i]
+                ]
             negative_ids = sorted({int(edge.dst_id) for edge in negatives})
             negative_rows = [memory_store.get(ident) for ident in negative_ids]
             positive_rows = self._review_positive_rows(positive_nodes, memory_store)

@@ -1082,6 +1082,10 @@ class ConceptSynthesisWorker(
                 elif spec.population == "affect":
                     proposals = self._run_affect_pass(ctx, spec, stats, force)
                 elif spec.population == "taste":
+                    if getattr(self._agent_settings, "taste_synthesis_enabled", True):
+                        from app.core.concepts.declared_tastes import review
+
+                        review(self, ctx, spec, stats, force)
                     proposals = self._run_taste_pass(ctx, spec, stats, force)
                 elif spec.population == "pursuit":
                     proposals = self._run_pursuit_pass(ctx, spec, stats, force)
@@ -3610,6 +3614,10 @@ class ConceptSynthesisWorker(
         not (see that module).
         """
         exclude: set[int] = set()
+        if proposal.kind == "taste":
+            from app.core.concepts.declared_tastes import exclude_tastes
+
+            exclude.update(exclude_tastes(self._concept_store, proposal, vec))
         if proposal.kind == "pursuit":
             # Exact choice evidence establishes recurrence. Cosine similarity
             # cannot establish the motive in a more specific, older belief.
@@ -3780,6 +3788,11 @@ class ConceptSynthesisWorker(
         """
         if not hasattr(self, "_routing_stats"):
             self._routing_begin(stats)
+        if proposal.kind == "taste":
+            from app.core.concepts.declared_tastes import comparable
+
+            if not comparable(self._concept_store, concept, proposal):
+                return
         # An explicit target or a cosine match can carry a stronger sequence
         # than the fresh label. Recheck that claim before admitting any support.
         refusal = self._identity_order_refusal(proposal, concept)

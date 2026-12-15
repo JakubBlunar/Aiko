@@ -471,7 +471,9 @@ class SynthesisRoutingMixin:
             claimed = {node for proposal in proposals for node in proposal.evidence}
             if manifest is not None:
                 self._track_sources("offered", manifest_nodes(manifest))
-            if manifest is not None and not self._retrying:
+            # Personal tastes are compared as a dated set. Retrying an isolated
+            # remainder would drop its counterexamples and revive older readings.
+            if manifest is not None and not self._retrying and not kwargs.get("declared"):
                 unclaimed = manifest_nodes(manifest) - claimed
                 if unclaimed:
                     self._queue_reconsideration(

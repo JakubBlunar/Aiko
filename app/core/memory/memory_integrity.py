@@ -61,6 +61,14 @@ def compatible_memories(first, second, *, consolidation=False):
         return False
     if (a.subject, a.mode, a.domain) != (b.subject, b.mode, b.domain):
         return False
+    # Separate observations of the same self preference can establish recurrence.
+    # A later reversal must survive even a near-identical embedding.
+    if a.subject == "aiko" and a.mode == "declaration":
+        dates = [(getattr(m, "metadata", None) or {}).get("taste_source_at")
+                 for m in (first, second)]
+        if any(dates) and (consolidation or first.content != second.content
+                           or str(dates[0])[:10] != str(dates[1])[:10]):
+            return False
     # Rewriting would let a new claim inherit the survivor's source. During
     # insertion even identical embeddings can describe different works or
     # distinct publications. An exact repeat of the same evidence is still safe.

@@ -485,6 +485,38 @@ one both survived in all three paired runs. Each run used one extraction
 call. The dialogue was scripted. Watch for unusual phrasing in ordinary
 use and evaluate later promotion separately.
 
+### Following personal preferences through concept development, 15 December 2026
+
+[Longitudinal replay](../../scripts/declared_taste_replay.py) uses fictional
+dialogue with dated turns. It runs the batch extractor, the taste proposer
+in the synthesis worker and the lifecycle worker, then reloads the concept
+store. The replay starts with a mature graph configuration and uses a
+simulated clock. It isolates the taste pass from other proposers.
+
+The baseline stored Aiko's preferences about posters and book covers but
+made no taste comparison without the engagement ledger. A near duplicate
+on a later day was merged. A direct withdrawal was lost. After those fixes,
+one seed dropped the reading condition when naming a musical preference.
+The writer now restores the shared condition from the two citations. The
+return case also exposed a missing contradiction reviewer in the fixture.
+It now uses the real local reviewer, with access to the surviving examples
+after the change.
+
+Final local DeepSeek V4 Pro 9B replay with Qwen3 embeddings passed 78/78
+stages across eight histories at seeds 71, 127 and 153. The worker made
+30 comparison calls and none on the 78 unchanged repeat sweeps. The model
+identified shared visual features, open endings across two media and a
+dislike across different activities. A one-off choice and a preference in
+another context left the first taste intact. Same-day statements, mixed
+speakers and unrelated preferences established no pattern.
+
+In the return history, withdrawal removed the old support. One fresh
+example left the preference inactive, two restored candidate support and
+the third cleared the confidence and review gates at all three seeds.
+This is the outcome of that simulated history, not a fixed count for
+revival. Watch for missed paraphrases, indirect shifts in taste and
+ordinary promotion under real engagement time.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

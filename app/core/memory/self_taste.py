@@ -10,7 +10,7 @@ _TASTE = re.compile(
     r"\b(?:I (?:[\w'’]+ ){0,3}(?:like|love|enjoy|prefer|adore|dislike|hate|go for)\b|"
     r"my favou?rite\b|I['’]m (?:fond of|drawn to|partial to)\b)", re.I)
 _DECLARATION = re.compile(
-    r"^(?:I (?:(?:usually|generally|especially|really|always|tend to|don['’]t|do not) )?"
+    r"^(?:I (?:(?:usually|generally|especially|really|always|tend to|don['’]t|do not|no longer) )?"
     r"(?:like|love|enjoy|prefer|adore|dislike|hate)|I (?:usually|generally|always) go for|"
     r"I['’]m (?:fond of|drawn to|partial to)|my favou?rite [\w -]{1,60} (?:is|are)) ", re.I)
 _LOCAL = re.compile(
@@ -28,6 +28,21 @@ _OCCASION = re.compile(
 _RETRACTED = re.compile(
     r"\b(?:just kidding|only joking|not sure|not really|just quoting|scratch that|"
     r"take that back|I mean(?:t)?|actually,? I don['’]t)\b", re.I)
+
+
+def taste_terms(line):
+    """Split an admitted literal self declaration without treating a loss as a dislike."""
+    match = _DECLARATION.match(line)
+    if not match or _LOCAL.search(line) or _RETRACTED.search(line):
+        return None
+    words = match.group().casefold().replace("’", "'")
+    subject = line[match.end():].rstrip(".! ").casefold()
+    if not subject or _OCCASION.match(subject) or timephrase.has_relative_deictic(line):
+        return None
+    negative = bool(re.search(r"\b(?:hate|dislike)\b", words))
+    if "no longer" in words or "don't " in words or "do not " in words:
+        return ("stop_dislike" if negative else "stop_like", subject.removesuffix(" anymore"))
+    return ("dislike" if negative else "like", subject)
 
 
 def taste_reminder(rows):
