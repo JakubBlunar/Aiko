@@ -153,6 +153,49 @@ def test_view_pending_does_not_save_or_create_a_taste(setup):
     assert not museum.answer(s.db, "someone else", QUESTION)[0]
 
 
+@pytest.mark.parametrize("second", ["I find it harsh.", "I like the contrast.", ""])
+def test_a_second_look_keeps_both_reactions_independent(setup, second):
+    s = setup
+    first = "I like the contrast."
+    change = "Has your impression of Rain on a Window changed?"
+    s.client.chat_json.side_effect = [response(first), response(second)]
+    assert s.run()
+    assert "only have one" in s.ask(change)
+    now = timephrase.utcnow()
+    with timephrase.scoped_now(lambda: now + timedelta(days=6)):
+        assert "art_view_71" not in s.options() and not s.run()
+    with timephrase.scoped_now(lambda: now + timedelta(days=8)):
+        assert "again" in s.options()["art_view_71"]
+        assert s.run()
+        assert first not in s.client.chat_json.call_args.args[0][-1]["content"]
+        assert s.ask("What was your first impression of Rain on a Window?") == first
+        assert first in s.ask(change)
+        assert (second or "left my reaction open") in s.ask(change)
+        assert "changed" not in s.ask(change)
+        assert (second or "left that open") in s.ask("Did you like Rain on a Window?")
+    with timephrase.scoped_now(lambda: now + timedelta(days=16)):
+        assert "art_view_71" not in s.options() and not s.run()
+        state = json.loads(s.db.kv_get(s.desk.key))
+        state["views"][0]["earlier"]["sha256"] = "0" * 64
+        s.desk._save(state)
+        assert "can't reliably" in s.ask(change)
+    with timephrase.scoped_now(lambda: now + timedelta(days=31)):
+        assert not s.ask(change)
+    assert s.fetch.call_count == 2
+
+
+def test_a_changed_image_does_not_replace_the_first_look(setup):
+    s = setup
+    s.client.chat_json.side_effect = [response("I like it."), response("I find it harsh.")]
+    assert s.run()
+    later = timephrase.utcnow() + timedelta(days=8)
+    with timephrase.scoped_now(lambda: later):
+        s.fetch.return_value = picture(True)
+        assert not s.run()
+        assert s.ask("Did you like Rain on a Window?") == "I like it."
+        assert "earlier" not in json.loads(s.db.kv_get(s.desk.key))["views"][0]
+
+
 def test_withdrawn_taste_is_not_given_to_vision(setup, monkeypatch):
     s = setup
     monkeypatch.setattr("app.core.concepts.concept_view.concept_view_from",

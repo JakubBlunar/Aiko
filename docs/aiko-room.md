@@ -119,6 +119,13 @@ do something unrelated. A later observation with a matching detail can
 bring the original words back into consideration. The resemblance alone
 doesn't become a memory, change activity weights or enter a search query.
 
+**Looking again.** With museum images enabled, after at least a week Aiko
+can choose a second look at a kept reproduction. New images get priority.
+The earlier reaction stays out of the vision prompt. A matching image
+can retain both reactions within the existing six viewing records and
+30-day catalogue lifetime. You can ask what her first impression was or
+whether it changed. Different words alone don't establish a change of mind.
+
 **Music discovery** is off by default. In **Settings → Memory → Knowledge**,
 enter a public HTTPS contact page or email and enable discovery. Choose
 a contact you are willing to share. Aiko stores it in local settings and

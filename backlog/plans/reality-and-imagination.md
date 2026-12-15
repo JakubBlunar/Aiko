@@ -431,6 +431,17 @@ three later turns explicitly connected the windows to imagined lanterns.
 Two used the local retry. All 18 chat replies matched storage. The checks
 can still reject a legitimate paraphrase.
 
+### Looking again, 15 December 2026
+
+In [local vision replay](../../scripts/museum_vision_replay.py) at seed 71,
+Qwen 3.5 9B chose the second look after eight fictional days. The same
+synthetic red circle evoked a planet on one look and a flag on another.
+A changed image preserved the first record. A rest intention led to
+stretching instead. Disabled image access left the listing alone. This
+tests a controlled re-encounter using locally supplied images. The first
+look in each revisit fixture is set up explicitly. It does not measure
+how often she spontaneously returns to a work.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

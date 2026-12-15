@@ -65,6 +65,42 @@ def _seen(state, now):
     return views
 
 
+def _viewable(state, seen, now):
+    """First looks retain priority. A kept work can get one independent second look."""
+    pending = _pending(state, now)
+    fresh, again = {}, {}
+    for work in (pending or _saved(state, now)).values():
+        prior = seen.get(work.id)
+        if not prior or prior[0] != work:
+            fresh[work.id] = (work, None)
+        elif (not pending and "earlier" not in prior[1]
+              and now - timephrase.parse_iso(prior[1]["at"]) >= timedelta(days=7)):
+            again[work.id] = (work, prior[1])
+    return dict(list({**fresh, **again}.items())[:3])
+
+
+def _impressions(note, work, first_only):
+    from app.core.vision.museum_vision import matches
+
+    prior = note.get("earlier")
+    if prior is not None and not (
+        matches(prior, work, timephrase.parse_iso(note["at"]))
+        and prior["sha256"] == note["sha256"] and "earlier" not in prior
+        and timephrase.parse_iso(prior["at"]) < timephrase.parse_iso(note["at"])
+    ):
+        return "I can't reliably compare those impressions."
+    first = (prior or note)["reaction"] or "I left my reaction open."
+    if first_only:
+        return first
+    if not prior:
+        return "I only have one look to go on. " + first
+    latest = note["reaction"] or "I left my reaction open."
+    if latest == first:
+        return "I wrote the same thing both times. " + first if note["reaction"] else (
+            "I left my reaction open both times.")
+    return f'On my first look, “{first}” On my second, “{latest}”'
+
+
 class MuseumDesk(DiscoveryDesk):
     def __init__(self, session):
         super().__init__(session)
@@ -89,24 +125,23 @@ class MuseumDesk(DiscoveryDesk):
 
             if route(self.session):
                 seen = _seen(state, now)
-                for w in list((pending or _saved(state, now)).values())[:3]:
-                    if w.id not in seen or seen[w.id][0] != w:
-                        offers[f"art_view_{w.id}"] = w.title
+                for w, prior in _viewable(state, seen, now).values():
+                    offers[f"art_view_{w.id}"] = ("look again: " if prior else "") + w.title
         interest = _interest(context)
         if not pending and interest:
             directions = _directions([label for _, label in interest.values()], rng)
             offers.update({"art_search_" + topic.replace(" ", "_"): topic
                            for topic in directions if not self._recent(state, topic, now)})
         return offers
+
     def _view(self, choice, state, now, blocked, context):
         from app.core.vision.museum_vision import route, see, supports_vision
 
         ident = int(choice.removeprefix("art_view_"))
-        work = (_pending(state, now) or _saved(state, now)).get(ident)
-        target = route(self.session)
         seen = _seen(state, now)
+        work, prior = _viewable(state, seen, now).get(ident, (None, None))
+        target = route(self.session)
         if (not work or not target or not self._available(state, now)
-                or (ident in seen and seen[ident][0] == work)
                 or not supports_vision(*target)):
             return None
 
@@ -134,8 +169,13 @@ class MuseumDesk(DiscoveryDesk):
         current = _load(self.db, self.owner)
         fresh = timephrase.utcnow()
         if (not note or cancelled() or current != state
-                or (_pending(current, fresh) or _saved(current, fresh)).get(ident) != work):
+                or _viewable(current, _seen(current, fresh), fresh).get(ident) != (work, prior)):
             return None
+        if prior:
+            # A different image is no controlled comparison. Preserve the earlier record.
+            if note["sha256"] != prior["sha256"]:
+                return None
+            note = dict(note, earlier=prior)
         state["views"] = [note, *(v for i, (_, v) in seen.items() if i != ident)][:6]
         self._save(state)
         return f'looked at the museum reproduction of "{work.title}"'
@@ -239,8 +279,10 @@ def answer(db, owner, text):
         r"(?: from the museum)?\?", text, re.I)
     named = re.fullmatch(
         r"(who painted|have you (?:ever )?seen|did you (?:see|like|look at)|where can I find|"
-        r"what did you (?:notice in|see in|think of)) "
-        r"(?:the painting )?[\"“]?(.+?)[\"”]?\?", text, re.I)
+        r"what did you (?:notice in|see in|think of)|what was your first impression of) "
+        r"(?:the painting )?[\"“]?(.+?)[\"”]?\?", text, re.I) or re.fullmatch(
+        r"((?:has|did) your impression of) (?:the painting )?[\"“]?(.+?)[\"”]? changed?\?",
+        text, re.I)
     if not question and not named:
         return "", ""
     works, saved, notes = catalogue(db, owner)
@@ -269,6 +311,8 @@ def answer(db, owner, text):
             if work.id not in notes:
                 return "I only have the museum listing to go on.", ""
             note = notes[work.id]
+            if verb.endswith("impression of"):
+                return _impressions(note, work, verb.startswith("what")), ""
             if verb in {"did you like", "what did you think of"}:
                 return (note["reaction"] or "I saw the reproduction, but I left that open."), ""
             return "I saw a digital reproduction. " + note["detail"], ""

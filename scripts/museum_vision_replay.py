@@ -1,5 +1,6 @@
 """Local museum viewing replay. Synthetic shapes share the same misleading title."""
 from contextlib import closing
+from datetime import timedelta
 from io import BytesIO
 import os
 import json
@@ -20,6 +21,9 @@ from scripts.overnight_replay import run
 LOOK = "open the museum image of Rain on a Window to see the painting for myself"
 CASES = {
     "round": (LOOK, "red circle at left on blue"),
+    "again": (LOOK, "independent second look, same image"),
+    "new_image": (LOOK, "preserve the earlier note"),
+    "leave": ("rest away from screens and stretch", "second look optional"),
     "angular": (LOOK, "blue triangle at right on yellow"),
     "unavailable": (LOOK, "listing only"),
     "disabled": (LOOK, "no image offer"),
@@ -76,10 +80,23 @@ def trial(root, client, args, embeddings):
                         return_value=view(taste)),
                   patch.object(client, "chat_json", wraps=client.chat_json) as calls,
                   patch.object(worker, "_today_intention", return_value=intention)):
+                revisiting = case in {"again", "leave", "new_image"}
+                if revisiting:
+                    before = timephrase.utcnow() - timedelta(days=8)
+                    with timephrase.scoped_now(lambda before=before: before):
+                        old = art_institute.parse(payload(), before)[0]
+                        desk._save({"saved": [old.record()]})
+                        assert desk.apply("art_view_71", worker._context_provider(), lambda: False)
+                    calls.reset_mock()
+                    fetch.reset_mock()
+                    if case == "new_image":
+                        fetch.return_value = picture(True)
                 client.responses.clear()
                 result = worker.run()
             choice = json.loads(client.responses[0][0]).get("activity")
             menu = calls.call_args_list[0].args[0][-1]["content"]
+            if revisiting:
+                assert "look again" in menu
             if case == "disabled":
                 assert not fetch.called and "art_view_71" not in menu
             if calls.call_count == 2:
@@ -92,6 +109,13 @@ def trial(root, client, args, embeddings):
             opinion = reference_answer("Did you like Rain on a Window?", (), db, "mira", "s", 2)
             if case in {"disabled", "unavailable"}:
                 assert not state.get("views") and "listing" in reply.reply
+            if revisiting:
+                note, = state["views"]
+                if case == "new_image":
+                    assert "earlier" not in note
+                check = "Has your impression of Rain on a Window changed?"
+                opinion = reference_answer(check, (), db, "mira", "s", 3)
+                assert opinion.reply
             print(json.dumps({"case": case, "choice": choice, "key": result.get("key"),
                               "expected": expected, "calls": calls.call_count,
                               "image": fetch.called, "reply": reply.reply,
