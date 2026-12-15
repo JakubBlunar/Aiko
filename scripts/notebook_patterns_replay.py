@@ -1,4 +1,4 @@
-"""CN76. Recall one-off gestures and recurring patterns."""
+"""CN76 and CN77. Recall one-off gestures, recurring patterns and plans."""
 import json
 
 from scripts.memory_opportunity_replay import Case, exercise, local_transport
@@ -25,12 +25,31 @@ PATTERNS = (
 )
 
 
+PICKUP = "What did I say about picking up the frames? What date, and did I do it?"
+SCOPE = "What did I tell you about picture frames? Do I generally prefer one kind?"
+MOVE = "Do you remember when I planned to move the bookcase? Did it happen?"
+TIMING = (
+    (Case("pickup", "planned for 23 November, no outcome",
+          "I'm picking up the frames tomorrow."), PICKUP),
+    (Case("later", "unspecified later, no outcome",
+          "I'm picking up the frames later."), PICKUP),
+    (Case("wood", "ongoing preference independent of the order",
+          "I ordered a frame today. I generally prefer wooden frames."), SCOPE),
+    (Case("single_frame", "one choice only",
+          "I only chose the wooden frame today because it was on sale."), SCOPE),
+    (Case("move", "planned for 23 November, no outcome",
+          "I'm moving the bookcase tomorrow."), MOVE),
+    (Case("vague", "unspecified later, no outcome",
+          "I'm moving the bookcase later."), MOVE),
+)
+
+
 def trial(root, client, args, embedder):
     """Compare past events with recurring experiences after four fictional days."""
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
-        for case, question in PATTERNS:
+        for case, question in PATTERNS + TIMING:
             result = exercise(root, client, args, embedder, case)
             recalled = later(root, client, args, embedder, case, question)
             print(json.dumps({**result, **recalled}), flush=True)

@@ -80,6 +80,12 @@ acted, the item, what it was attached to and the owner of each. Recall
 resolves the two possessives independently from the speaker's perspective.
 Missing owners stay unknown. A changed target or owner blocks a merge.
 
+A fully cited first-person plan for tomorrow can use the source's local
+calendar day, with day precision. "Later" supplies no date. Recall keeps
+the intended day separate from the conversation date and leaves completion
+open. A standalone general preference can survive alongside a dated action
+when the collector cites the preference itself.
+
 ## Tiers in detail
 
 | Tier | Decay/day (default) | RAG offset | Cap (default) | Notes |

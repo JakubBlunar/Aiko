@@ -10,6 +10,7 @@ from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
 from app.core.memory.participant_observation import attachment_perspective, participant_words
 from app.core.memory.observation_receipts import reference_sources_current
+from app.core.memory.reported_timing import plan_context
 
 
 STALE_REPORT = object()
@@ -68,6 +69,11 @@ class RecalledReport:
                 lines.append(f"{person} owned the {item}." if role == "owner" else
                              f"{person} performed the action.")
         sent = timephrase.parse_iso(self.said_at)
+        if self.speaker == "user" and (plan := plan_context(self.quote, self.said_at)):
+            if sent and focus == "message":
+                lines.append(f"Message sent {_stamp(self.said_at)}.")
+            lines.append(plan)
+            return " ".join(lines)
         needs_anchor = not self.event_when and (timephrase.has_relative_deictic(self.quote)
                                                 or re.search(rf"\b{_WEEKDAY}\b", self.quote, re.I))
         if self.event_when:

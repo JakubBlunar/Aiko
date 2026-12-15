@@ -210,3 +210,20 @@ through memory or history. Both one-off salute answers still speculate
 about personality and the singing replies generalize about singers.
 Keep those conversational misses open. Focused 84 and affected 107
 passed with lint and links.
+
+## CN77 · Anchor a plan to the source day, storage fixed and reply gaps
+
+The timing group in [pattern replay](../../scripts/notebook_patterns_replay.py)
+starts on November 22 and asks on November 26. Before the change both
+next-day frame plans were rejected as stale. Both undated plans were
+stored as past events. One mixed preference was dropped and one gained
+an invented purpose. Across 12 final trials, four dated plans used
+November 23, four undated plans stayed undated, both preferences survived
+alone and neither discount became a durable taste. The stale-text check
+still applies. No additional inference step. All four dated answers kept
+the right day and unknown outcome, including the held-out bookcase.
+The undated replies remain uneven. One asserts noncompletion, another
+speculates from silence and two mention the message day ambiguously.
+Both mixed-history replies repeat the old "today", one adds a motive and
+one discount answer overgeneralizes. Follow up on conversational use of
+raw history. Focused 96 and affected 119 passed plus lint and links.

@@ -10,6 +10,7 @@ from app.core.memory.memory_relations import reference_revision
 from app.core.memory.participant_observation import attachment_perspective
 from app.core.memory.recalled_report import STALE_REPORT, recalled_report
 from app.core.memory.reflective_evidence import eligible
+from app.core.memory.reported_timing import plan_context
 
 
 def owned(session_key, user_id):
@@ -202,6 +203,8 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
                     perspective = attachment_perspective(row.content, row.role)
                     if perspective:
                         item["perspective"] = perspective
+                    if plan := plan_context(row.content, item["created_at"]):
+                        item["plan"] = plan
             for name in ("role", "session_id", "message_id", "document_id", "filename",
                          "chunk_index"):
                 if hasattr(row, name):
@@ -212,6 +215,7 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
         text = item["text"] or ""
         if len(text) > 6000 or len(json.dumps(item, default=str)) + used > max_chars:
             item.pop("perspective", None)
+            item.pop("plan", None)
             item.update(text=None, text_omitted=True, text_characters=len(text),
                         inspection_required=True)
             omitted += 1
