@@ -23,7 +23,8 @@ ADMISSION_RULE = (
     "(boolean), supporting_quote (one exact contiguous passage copied from the cited snippet), "
     "and claim_scope (stable, dated, or opinion). Every qualifier, number, region and version "
     "must follow from that passage. Preserve estimates and uncertainty in the saved wording. "
-    "Directly answer the specific question. A related topic, "
+    "Bind the correct subject, role and edition in the same clause. Keep invented details "
+    "inside their story. Directly answer the specific question. A related topic, "
     "a reviewer's praise without attribution, or a date for a different event is insufficient. "
     "A completed historical event is stable even when the answer is a date. Use dated for "
     "a changeable state such as a timetable or price. Include as_of (YYYY-MM-DD from the "
@@ -89,7 +90,10 @@ def admitted_passage(item, snippets, indices):
             return None
         if as_of not in claim:
             return None
-    if not passage_covers_scope(claim, quote):
+    from app.core.memory.reference_support import supports_relations
+
+    matched = [i for i in matched if supports_relations(claim, quote, snippets[i]["snippet"])]
+    if not matched or not passage_covers_scope(claim, quote):
         return None
     ignored = {"about", "after", "before", "from", "have", "more", "that", "than", "there",
                "their", "these", "this", "were", "which", "with", "would"}

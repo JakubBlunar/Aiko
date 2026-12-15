@@ -112,6 +112,10 @@ class LookupReport:
                 "answer", "partial",
             ):
                 label, passage = self.sources[index]
+                from app.core.memory.reference_support import missing_requested_credit
+
+                if coverage == "answer" and missing_requested_credit(question, passage):
+                    coverage = "partial"
                 if coverage == "answer":
                     self.answer_source = self.web_sources.get((label, passage))
                 answer = f'{label} says, "{passage}"'
