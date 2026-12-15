@@ -23,10 +23,16 @@ progress. Adding passages preserves the portion Aiko already read.
 Ask “Could you recommend a real book?” or “Which painting would you pick for me?”
 Aiko can choose or pass. For simple English requests the conversation supplies
 a small [offline catalogue](../app/core/conversation/public_works.py) with
-eight entries across books, songs, a composition and paintings. These are
-public title and credit records with source links. They give Aiko no reading,
+thirteen entries across books, songs, compositions, paintings, film and anime.
+Each entry has a source link and check date. They give Aiko no reading,
 listening or viewing history. Ask “Where can I find The Time Machine?” for
 the matching listing. Explicit searches still use the configured lookup path.
+
+Ask which other anime has the same director as a named film. Shared credits use
+curated identities. Any resemblance is still an interpretation. A small
+[geography example](../app/core/conversation/public_geography.py) distinguishes
+a river's immediate outlet from the next step downstream. Ask “Where does
+the Anacostia River flow into, and then what?” to see both sources.
 
 During her usual idle decision, Aiko can browse a couple of offline entries at
 the desk if a sampled interest of hers matches. She can pick one title, choose

@@ -6,15 +6,16 @@ import re
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
-from app.core.conversation.public_works import choices, find_work
+from app.core.conversation.public_geography import geography_answer
+from app.core.conversation.public_works import choices, find_work, shared_credit
 from app.core.world.book_library import receipt_hash
 from app.core.memory.reference_scope import CREATION, invented_name, named_in_reply
 
 _QUESTION = re.compile(
     r"^(?:who (?:wrote|composed|directed|translated|illustrated|designed|performed|painted) "
-    r"(?:the (?:novel|book|film|song|track|movie|painting|composition) )?"
+    r"(?:the (?:novel|book|anime film|anime|film|song|track|movie|painting|composition) )?"
     r"|is |does )(.+?)(?:, and .+|"
-    r" (?:a real \w+|real)| (?:really )?exist| have (?:a |an )?[^?]+)?\?"
+    r" (?:an? real \w+|real)| (?:really )?exist| have (?:a |an )?[^?]+)?\?"
     r"(?: I (?:want|would like) to (?:buy|order|get) it[.!]?)?$", re.I)
 _HEARING = re.compile(r"^what (?:instruments|sounds) (?:can|could|did) you hear "
                       r"(?:on|in) (?:the (?:track|song|recording) )?(.+?)\?$", re.I)
@@ -190,7 +191,7 @@ def _listed_experience(text):
     match = re.fullmatch(
         r"(?:(?:have|did) you (?:ever )?(read|finish(?:ed)?|heard|hear|listen(?:ed)? to|"
         r"watched|watch|seen|see|enjoy(?:ed)?|like(?:d)?)|what (?:did|do) you think of) "
-        r"(?:the (?:film|movie|anime|book|novel|song|track|painting|composition) )?"
+        r"(?:the (?:anime film|film|movie|anime|book|novel|song|track|painting|composition) )?"
         r"[\"“]?(.+?)[\"”]?\?", text, re.I)
     if not match:
         return None
@@ -239,6 +240,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     followup = _creative_followup(text, recent)
     if followup.guidance:
         return followup
+    if fact := geography_answer(text) or shared_credit(text):
+        return _answer(fact)
     if options := choices(text):
         return PracticalAnswer(
             "Public catalogue entries available for your choice.\n" + options +
@@ -268,7 +271,7 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
             model_name := re.search(r"\b[a-z]+\d+\w*\b", title)):
         title = model_name[0]
     credit = re.match(r"^who (\w+)", text, re.I)
-    existence = re.search(r"\b(?:a real \w+|real|exist)\?", text, re.I)
+    existence = re.search(r"\b(?:an? real \w+|real|exist)\?", text, re.I)
     model = re.search(r"\b[\w-]*[a-z]\d+\w*\b", title)
     if (len(title) < 3 or len(title) > 100 or not re.fullmatch(r"[\w '’:-]+", title)
             or title in {"this", "that", "them", "you", "the book", "the song"}
@@ -278,7 +281,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     work = None
     if ((credit or existence) and ", and " not in text.casefold()
             and " by " not in match[1].casefold()
-            and not re.search(r" a real (?!book|novel|song|composition|painting)\w+", text, re.I)):
+            and not re.search(r" an? real (?!(?:book|novel|song|composition|painting|anime|"
+                              r"film|movie)\b)\w+", text, re.I)):
         work = find_work(title, text, credit[1].casefold() if credit else "")
     rows = remarks(db, owner, session, current_id)
     matches = [r for r in rows if re.search(r"(?<!\w)" + re.escape(title) + r"(?!\w)",

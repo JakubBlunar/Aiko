@@ -9,6 +9,8 @@ from app.core.world.idle_activity_plan import ActivityPlan
 
 _INTERESTS = {
     "book": {"books", "reading", "fiction", "novels", "literature"},
+    "film": {"film", "films", "movies", "cinema"},
+    "anime": {"animation", "anime", "cinema", "films", "movies"},
     "song": {"songs", "music", "lyrics", "songwriting", "singing"},
     "composition": {"music", "piano", "composing", "ragtime"},
     "painting": {"art", "painters", "paintings", "painting", "watercolours", "watercolors"},
@@ -38,8 +40,8 @@ def options(refs, journal, now, rng):
         return {}
     # Rank locally. Similar interests are suggestions, never new facts about the works.
     if prior:
-        related = [w for w in WORKS if w != prior and w.role == prior.role
-                   and w.credit == prior.credit]
+        related = [w for w in WORKS if w != prior
+                   and w.shares_credit(prior)]
         picks = [prior, *(related or [w for w in pool if w != prior])[:1]]
     else:
         rng.shuffle(pool)

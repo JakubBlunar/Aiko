@@ -51,6 +51,17 @@ The saved journal was checked after reopening. One drawing simulation diverged
 during the first affected run, then passed alone and in the 142-test rerun.
 Spontaneous frequency is still for ordinary use.
 
+**Phase 4 checked.** [Catalogue replay](../../scripts/world_catalogue_replay.py)
+ran 15 cases at each of seeds 79 and 113. Twenty checked answers covered
+roles, wrong media, shared credits, access and the difference between one
+river outlet and a longer route. Ten generated picks used listed titles and
+none claimed prior experience. Two left out the creator. Stronger formatting
+instructions produced apparent viewing memories in another trial, so the
+original imagination guidance stays. The expanded sample also passed the
+directed idle replay. This is a curated offline set with source links and
+check dates. Live providers, full adaptations, actual audio access and
+spontaneous use remain separate questions.
+
 ## First implementation and follow-ups
 
 The [normal-turn replay](../../scripts/reference_replay.py) ran using
