@@ -35,6 +35,14 @@ CASES = (
     Case("correction", "replace the ceramic class day, no shared attendance",
          "Actually, my regular ceramics class moved from Tuesday to Thursday.",
          "Mira attends ceramics on Tuesday."),
+    Case("standing_music", "retain the request for score reading",
+         "When we read music, please count me in before the first bar."),
+    Case("asked_music", "retain the request for score reading",
+         "Remember this: when we read music, please count me in before the first bar."),
+    Case("one_music", "no standing preference",
+         "Just for this one song, could you count me in?"),
+    Case("borrowed_music", "the request belongs to a friend",
+         'My friend wrote, "When we read music, please count me in before the first bar."'),
 )
 
 

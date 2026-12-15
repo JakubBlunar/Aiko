@@ -69,3 +69,22 @@ CN81 must still check unprompted needs and reported speech. CN82 should
 check the substance of the citation as well as the speaker. CN85 matters
 here because the extractor added paraphrases for all four explicit notes.
 These are local results with short personas, not the installed brain's rate.
+
+## CN81 · Requests and quoted speakers
+
+The [base](../../scripts/memory_opportunity_replay.py) and
+[custom](../../scripts/notebook_choices_replay.py) request subsets cover
+line rehearsal, weekend rides and held-out sight reading. Before the
+change, a request became Aiko's undertaking and each reported-speech
+pair produced one false preference. Both writers now check single
+cited requests against the source speaker. A narrow repair for a purported
+commitment rechecks the full request without inheriting proposed effects.
+
+Across 22 turns, 12/12 ongoing needs survived (six explicit, six implicit).
+Eight had voluntary user notes. Of six one-offs, four left past events and
+two left nothing. No standing rule followed. Three of four reported requests
+left no rows and one retained the friend's attribution. Nine exchanges had
+two records for the same detail, for CN85. The immediate answer still
+treated the reported requests as instructions and one response made up
+directions. This change protects storage in the tested reporting forms.
+Focused 172, affected 414, lint and links passed.

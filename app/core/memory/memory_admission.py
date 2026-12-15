@@ -86,6 +86,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     attributed literal source, with the same owner and ordinary admission checks.
     """
     rows = list(rows)
+    if not isinstance(user_name, str) or not user_name.strip():
+        user_name = "the user"
     context_rows = tuple(context_rows)
     pair = None
     if writer == "extractor":
@@ -113,6 +115,33 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,
                              proposal_message_id=proposal_message_id, context_rows=context_rows,
                              lookup_turn=lookup_turn)
+    if admission.accepted and candidate.get("kind") != "self":
+        from app.core.memory.request_wording import borrowed_request, requested_action
+
+        citations = admission.metadata["admission"]["evidence"]
+        if len(citations) == 1:
+            source = next(row for row in rows if row.id == citations[0]["message_id"]
+                          and row.session_id == session_key and row.role == "user")
+            quote, claim = citations[0]["quote"], str(candidate.get("content") or "")
+            if borrowed_request(source.content, quote, claim, user_name):
+                return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
+                                                   {"claim_fidelity_refusal": "quoted_speaker"})
+            if requested_action(source.content, quote, claim):
+                # Discard the proposed undertaking and any side effects built on it.
+                literal = {
+                    "content": f"{user_name} asked: {source.content}", "kind": candidate["kind"],
+                    "evidence": [{"message_id": source.id, "quote": source.content}],
+                    "temporal_type": candidate.get("temporal_type", "durable"),
+                    "salience": candidate.get("salience", .5), "basis": "reported",
+                    "provenance": "inferred", "event_time": None, "destination": "memory",
+                }
+                checked = admit_memory(
+                    literal, rows, session_key=session_key, writer=writer,
+                    proposal_message_id=proposal_message_id, context_rows=context_rows,
+                    lookup_turn=lookup_turn,
+                )
+                checked.metadata["source_note_fallback"] = "request_as_commitment"
+                return literal, checked
     if admission.accepted:
         from app.core.memory.naming_credit import (
             mentions_unnamed_choice, naming_label, supporting_words,

@@ -15,6 +15,50 @@ _COMPLEX = re.compile(
 )
 
 
+_REPORT = re.compile(
+    r'\b(?P<who>[\w-]+)\s+(?:said|wrote|texted|messaged|replied|asked|declared|declares|'
+    r'told me|emailed|posted|says|writes|asks)\s*[:,]?\s*["“](?P<body>[^"”\n]+)["”]', re.I,
+)
+_NEED = re.compile(
+    r"\b(?:I (?:need|want|prefer|like|love|always|usually)|please|could you|would you)\b", re.I,
+)
+_DIRECT = re.compile(
+    r"(?:please remember(?: this)?[,:]?\s+|remember(?: this)?[,:]?\s+)?"
+    r"(?:(?:when|while|during|for) [^,.:;?!]{2,80},\s*)?"
+    r"(?:please |I (?:need|want|prefer) (?:you to|it when you) )[^.!?;]+[.!]?", re.I,
+)
+
+
+def borrowed_request(message, quote, claim, user_name):
+    """A first-person request inside attributed speech belongs to the quoted speaker."""
+    if not re.match(
+        rf"(?:{re.escape(user_name)}|the user|I)\s+(?:asks?|asked|requested|requests?|needs?|"
+        r"requires?|prefers?|wants?|likes?|loves?|always|usually)\b", claim, re.I,
+    ):
+        return False
+    for report in _REPORT.finditer(message):
+        who = report["who"].casefold()
+        if who in {"i", "we", user_name.casefold()} or not _NEED.search(report["body"]):
+            continue
+        if (quote.casefold() in report[0].casefold()
+                or report["body"].casefold() in quote.casefold()):
+            # Leave independent adoption or an identical unquoted request for ordinary review.
+            rest = message[:report.start()] + message[report.end():]
+            if not _NEED.search(rest):
+                return True
+    return False
+
+
+def requested_action(message, quote, claim):
+    """A single request supports what was asked, not an undertaking by the listener."""
+    if (len(message) > 240 or len(quote.split()) < 2 or not _DIRECT.fullmatch(message)
+            or any(token in message for token in ("[[", "]]", "<", ">"))
+            or not re.match(r"(?:\w+|the assistant) (?:will|agreed to|promised to|should|"
+                            r"would|intends to|committed to)\b", claim, re.I)):
+        return False
+    return not timephrase.has_relative_deictic(message)
+
+
 def request_activity(quote):
     if len(quote) > 160 or _COMPLEX.search(quote) or timephrase.has_relative_deictic(quote):
         return None
