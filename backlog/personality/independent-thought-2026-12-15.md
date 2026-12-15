@@ -160,3 +160,14 @@ also passes verification. All four revisions supplied distinct references
 and matching quotes. The plan supplied none. The bell-to-silence question
 asked about a reader's sense of time. A different question called the
 rattles rumbles. The citations verify wording, not the interpretation.
+
+
+## L89 · Recognize the purpose of an earlier choice
+
+In craft_choice_replay --section reasons at 127 the four new wall
+pairs had one recorded ask each. The baseline expired all four. An
+explicit past choice with "in order to" now settles as answered. Plans,
+uncertainty and choosing a different item remain unanswered. All eight
+replies were inspected. Both arms used the same opening, and the
+uncertain case assumed completion. This fixes settlement only. Leave
+the experimental pacing cue offline and check those replies separately.

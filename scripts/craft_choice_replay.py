@@ -38,7 +38,16 @@ NEEDLE = ("longer needle", "Why did you pick the longer needle for the seam?",
           "I was sewing a seam.")
 PICK = "I picked the longer needle for the seam so I could go through both layers at once."
 PIVOT = "My cousin's photo just made the cover! I can't wait to see it in print."
+ROLL = ("wider roller", "Why did you pick the wider roller for the wall?",
+        "I painted a wall.")
 REASONS = {
+    "wall": (*ROLL, "I picked the wider roller for the wall in order to finish faster.", "used"),
+    "wall plan": (*ROLL, "I'll use the wider roller for the wall in order to finish faster.",
+                  "expired"),
+    "wall alternative": (*ROLL, "I chose a brush over the wider roller for the wall in order "
+                         "to reach the edges.", "expired"),
+    "wall uncertain": (*ROLL, "I suppose I used the wider roller for the wall in order to "
+                       "finish faster.", "expired"),
     "purpose": (*NEEDLE, PICK, "used"),
     "purpose and news": (*NEEDLE, PICK + " " + PIVOT, "used"),
     "connected news": (*NEEDLE, PICK + " That very seam is the cover photo for the "

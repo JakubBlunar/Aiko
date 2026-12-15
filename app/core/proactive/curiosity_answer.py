@@ -20,7 +20,7 @@ _CAUSE = re.compile(r"\b(?:because|since|so that)\s+\w", re.I)
 # choice doesn't establish why the speaker made the earlier one.
 _CHOICE = re.compile(r"^(?:I|we) (?:chose|picked|used|switched to|went with|"
                      r"settled on|changed to|selected)\b", re.I)
-_PURPOSE = re.compile(r"\bso (?:I|we) could\s+\w", re.I)
+_PURPOSE = re.compile(r"\b(?:so (?:I|we) could|in order to)\s+\w", re.I)
 _MATERIAL = re.compile(r"\b(material|made (?:of|from)|fabric|lining)\b", re.I)
 _MATERIAL_WORD = (
     r"cotton|linen|silk|satin|velvet|wool|steel|aluminum|aluminium|plastic|wood|"
