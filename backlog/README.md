@@ -15,8 +15,8 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
-- [48 cognition investigations for overnight work](plans/aiko-cognition-2026-12-15.md).
-  Independent judgment, curiosity, evidence, creativity and conversational attention.
+- [72 cognition and relationship investigations for overnight work](plans/aiko-cognition-2026-12-15.md).
+  Includes 24 new checks on knowing someone, consideration, shared habits and repair.
 
 - [Letting Aiko arrange her apartment](plans/apartment-arrangement.md).
   Desk tidying, temporary placement, choosing a home and using boxes.

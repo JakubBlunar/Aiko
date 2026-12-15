@@ -54,8 +54,8 @@ embedding-time measurement. Their remaining work is listed below.
 ## Where to start
 
 - [15 December cognition queue](../plans/aiko-cognition-2026-12-15.md)
-  groups 48 open replay investigations. Start with the held-out choice and
-  competing explanations in CN07–08. Existing observation gates stay open.
+  groups 72 open investigations. The [relationship extension](../plans/aiko-cognition-2026-12-15.md#relationship-review--24-additional-investigations)
+  adds 24 checks on personal knowledge and everyday interactions. Existing observation gates stay open.
 
 - [12 December review and suggested order](../reviews/companion-interaction-2026-12-12.md)
   covers L75 and thirteen experiments in thinking, interaction and expression.

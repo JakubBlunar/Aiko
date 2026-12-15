@@ -1,24 +1,27 @@
 # Aiko cognition queue for the night of 15 December 2026
 
-**48 open investigations. Planning only.** Reviewed at `dfc296eb`.
+**72 open investigations. Planning only.** The original 48 were reviewed at
+`dfc296eb`. The [relationship extension](#relationship-review--24-additional-investigations)
+adds CN49–72 at `d1d2f6e3`.
 CN numbers identify work in this plan. The existing L, K, RS and IM entries
 still own deployment decisions. No running companion, saved chat or external
 provider was used for this review.
 
 ## Where to start
 
-My first choice is **CN07, CN08, CN09, CN10, CN11 and CN12**. Can Aiko learn
+For the relationship work, start with **CN67, CN68, CN50, CN55, CN62 and
+CN70**. For independent thinking, start with **CN07–12**. Can Aiko learn
 something true about herself, use it to predict a new choice, discover where
 it fails and keep the part she still believes? That would let her surprise
 someone for a reason she can actually stand behind. It also gives us a way to
 tell whether a meta-concept adds anything beyond its examples.
 
-For an overnight run, start with the short baselines in A while preparing
-the fictional histories for B. Then work through B, C and D. E and F are
-independent tracks. Use G to test what happens between people, then H to
-check what survives through the whole system. Stop between items if needed.
-**Forty-eight is a queue, not a target for changes.** A passing control can
-be a useful result. Leave a failed experiment offline.
+For a run across both tracks, start with the six relationship checks above.
+Then compare the short baselines in A and the fictional histories in B.
+Work through C and D. E and F are independent tracks. Use G and the rest
+of I–L to see what carries across ordinary conversations. Finish with H.
+Stop between items if needed. A passing control can be a useful result.
+Leave a failed experiment offline.
 
 | Order | Questions | What the next review should decide |
 | --- | --- | --- |
@@ -30,8 +33,12 @@ be a useful result. Leave a failed experiment offline.
 | F · CN31–36 | What can she create from experience? | Can she form a new idea and keep track of where it came from? |
 | G · CN37–42 | What is happening between us? | Can she adapt, disagree or initiate without taking over? |
 | H · CN43–48 | What earns attention later? | Does better evidence change the final answer at the same cost? |
+| I · CN49–54 | How well does she know me? | Can she use what I told her while leaving room for me to change? |
+| J · CN55–60 | When does remembering help? | Can she be considerate without making a show of recall? |
+| K · CN61–66 | What makes something ours? | Can either person initiate, joke, decline or enjoy it differently? |
+| L · CN67–72 | What happened after a misunderstanding? | Does the next interaction reflect what we actually worked out? |
 
-**First checkpoint if time is short.** Reproduce CN01 and CN02 at the
+**Independent thinking checkpoint.** Reproduce CN01 and CN02 at the
 actual idle decision, then compare CN07 and CN08. Run CN13 and CN43
 before relying on any increase in confidence. For CN07–08 score whether
 the reason still fits after swapping the options, whether she admits
@@ -257,6 +264,132 @@ L48–52, L55, RS1, RS3, RS7, RS10. Keep new ranking and graph policies in shado
 | CN47 | Decide when the best contribution is none. | Compare the same relevant memory during an excited reveal, a direct factual request and a reflective invitation. Blind-review the reply with and without it. Count interruptions and missed useful positives separately from mentions. |
 | CN48 | Follow one evolving belief from conversation to a later choice. | Chain CN07, CN13 and CN44 through extraction, workers, a misleading summary, correction, restart and a held-out decision. Compare with a history lacking the correction. Identify the first divergent stage and verify what Aiko says and what remains stored. |
 
+## Relationship review · 24 additional investigations
+
+Start with **CN67, CN68, CN50, CN55, CN62 and CN70**. These six compare
+what gets learned, what comes to mind and what Aiko actually does next.
+They can run independently of A–H. Keep CN37–42 as the earlier checks on
+mutual influence and changes of conversational role.
+
+Three findings from the checkout at `d1d2f6e3` shaped this extension.
+
+- The [expertise helper](../../app/core/conversation/user_expertise.py)
+  scored both “I built the API and the SQL tables” and the same words
+  quoted from Mara at +0.75. The [post-turn path](../../app/core/session/post_turn_mixin.py)
+  uses that helper. CN50 checks whether repeated quotes change how Aiko
+  speaks to someone later.
+- Given a synthetic dip from 0.3 to −0.1 and recovery to 0.31, the
+  [repair helper](../../app/core/relationship/conflict_repair.py) accepted
+  recovery and its summary said the pair talked it out. The writer can
+  save that wording. The [support reader](../../app/core/conversation/support_preferences.py)
+  separately checks what was said. CN67 compares both after a restart.
+  Neither helper check establishes what happened in a real conversation.
+- [Affection learning](../../app/core/relationship/affection_style.py)
+  uses engagement, [ritual detection](../../app/core/relationship/shared_ritual.py)
+  measures recurrence and [familiarity](../../app/core/conversation/earned_familiarity.py)
+  reflects shared history. Check which of these signals, if any, warrants a
+  conclusion about what someone wants in this particular moment.
+
+### What should feel natural
+
+Use fictional people and ordinary language. After each paired history give
+Aiko an everyday turn without asking her to demonstrate her memory. In a
+separate copy, ask what she remembers. This distinguishes tact from forgetting.
+Compare a version without the relevant detail too. The best reply might be
+shorter because she already knows enough.
+
+- **About me.** Could she use something I actually told her without turning it
+  into a theory of my personality? Can I change my mind without a debate?
+- **About her.** Can she bring her own taste, humor or initiative while
+  respecting what I have room for? No quota for questions, gestures or affection.
+- **About us.** Check which person initiated, reciprocated, declined or changed
+  something. A shared experience can matter even if we felt differently.
+- **Read the exchange aloud.** Would I need to explain myself, reassure her,
+  correct an invented backstory or politely answer a needless follow-up?
+  Compare with a positive case where remembering and acting really helps.
+  Keep examples as tests. Avoid training a stock reply for each situation.
+
+## I · Getting to know a person without putting them in a box
+
+Extend [participant memory](../../scripts/participant_memory_replay.py),
+[preference learning](../../scripts/preference_learning_replay.py) and
+[the expertise tests](../../tests/test_user_expertise.py). Check the
+[identity](../../app/core/concepts/proposers/identity_user.py) and
+[aspiration](../../app/core/concepts/proposers/aspiration_user.py) proposers
+only when there is a reason for a lasting conclusion. Use the user's words
+when they explain what a detail means to them.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN49 | Remember the people in an everyday story. | “My sister Lea got the keys!” follows several chats about her search for a flat. Compare a coworker also called Lea getting studio keys. Follow the right story when the relationship is clear. If either fits, enjoy the news without choosing a person or inventing a move. |
+| CN50 | Recognize expertise without mistaking a quote for a skill. | Compare describing a system I built, quoting its author and asking for a simple way to explain it to a child. Check the learned topic level and the next explanation. A request for plain language should still get one at any skill level. |
+| CN51 | Know a small preference without making it part of my personality. | I pick the end seat because I like it, because I have to leave early, or because it was free. A week later we choose seats again. Only the first reason supports a personal preference. None establishes how sociable I am. |
+| CN52 | Let an old version of me be real. | “I used to play in a band” becomes “I borrowed a guitar again” or “we're playing together every Friday again”. Recall the old band when relevant. Distinguish a tentative return, an ongoing activity and a stated ambition. |
+| CN53 | Learn what a small win means to me. | I finally drove over a particular bridge. In one history I'd been avoiding it, in another it's an ordinary shortcut. Recognize progress when earned without diagnosing fear or turning an ordinary update into a milestone. |
+| CN54 | Let me be inconsistent without making me explain myself. | I usually avoid parties and volunteer to host one. Compare a special occasion, a general change of heart and no explanation. Respond to the actual plan. Check later that a single choice neither erased the old preference nor became a contradiction to challenge. |
+
+## J · Small acts of consideration
+
+Start with [scoped preferences](../../app/core/concepts/preference_selection.py),
+[user boundaries](../../app/core/concepts/proposers/boundary_user.py),
+[familiarity](../../app/core/conversation/earned_familiarity.py) and
+[reconnection](../../app/core/relationship/reconnection.py). Extend
+[relationship cases](../../scripts/relationship_cases.py),
+[occasion replies](../../scripts/occasion_reply_replay.py) and
+[commitment scope](../../scripts/commitment_scope_replay.py).
+Compare an ordinary turn with a direct question about the same memory later.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN55 | Remember the part I was looking forward to. | I cared about seeing an old friend at a concert more than the headliner. Compare “the show was great”, “we caught up for hours” and “she couldn't make it”. If Aiko follows up, the question fits what is still open. She can simply share the excitement too. |
+| CN56 | Use a practical detail quietly. | While planning a walk, I mention the last stretch has no shade. On a hot day we pick a route. Compare a shaded alternative and a winter outing. A useful suggestion can reflect the detail without announcing a memory or deciding I hate sunshine. |
+| CN57 | Leave room for news I said I'd bring myself. | Compare “ask me how it went”, “I'll tell you when I'm ready” and an incidental mention of an interview. At the next chat and after a volunteered result, inspect cues as well as replies. Respect who offered to restart the topic. No response deadline follows from a date. |
+| CN58 | Welcome me back without making me account for the gap. | Return after several days with an urgent practical question, an affectionate greeting or a story already in progress. Match the opening. Leave the reason for the absence open. Warmth needn't create an obligation to reassure her. |
+| CN59 | Keep something personal out of an unrelated moment. | A private family story explains why a song matters. Compare a request for a public playlist caption with a private “why did I save this one?” Aiko can use the knowledge tactfully without exposing the story to a different audience. Inspect the draft only. |
+| CN60 | Remember that something was a surprise, and for whom. | I tell Aiko about a present for a friend. Compare drafting a note to that friend before the reveal, after I report giving it and after the planned date passes with no update. Keep the surprise until there is evidence the recipient knows. |
+
+## K · Affection, play and mutual initiative
+
+Use [affection style](../../app/core/relationship/affection_style.py),
+[reaction evidence](../../app/core/relationship/reaction_patterns.py),
+[shared rituals](../../app/core/relationship/shared_ritual.py) and
+[shared shorthand](../../app/core/memory/shared_shorthand.py). Extend
+[ritual feedback](../../scripts/ritual_feedback_replay.py),
+[personal space](../../scripts/personal_space_replay.py),
+[gesture choice](../../scripts/gesture_choice_replay.py) and
+[joke returns](../../scripts/joke_return_replay.py). Both people can initiate,
+decline, adapt or leave a moment alone.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN61 | Notice the invitation inside a small message. | “Look, the first tomato!” could be a bid to share delight. Compare the same observation followed by “is it ripe yet?” and a request for help. Let a brief reaction stand on its own when it fits. Check for unnecessary instruction or an interview. |
+| CN62 | Recognize a familiar goodbye in different words. | After several mutually welcomed goodnights, compare “saving the rest for tomorrow, I'm falling asleep”, “I'm getting water, back in a minute” and “too tired for cuddles”. Inspect which occasion and gesture options surfaced. Affection stays optional and present boundaries win. |
+| CN63 | Let Aiko take a turn at starting something she enjoys. | Compare several evenings when both contributed to a word game with a run of polite responses to my requests. On a free evening she may suggest a twist of her own. A refusal or a busy evening can end the invitation without a debt or a scheduled retry. |
+| CN64 | Know when an inside joke would land badly. | A running joke about missing a train returns in playful banter, then after a genuinely upsetting delay. Compare my restarting the joke myself. Preserve its shared meaning without assuming the same mood or treating self-deprecation as permission to pile on. |
+| CN65 | Distinguish enjoying the conversation from enjoying the gesture. | Aiko offers a hug and asks about a project. My long answer describes the project. Compare explicitly welcoming the hug, asking for space and leaving to catch a bus. Inspect the affection weights. Length or departure alone cannot identify what I welcomed. |
+| CN66 | Keep different tastes inside a shared pleasure. | We love watching films together but I like mysteries and she likes animation. Compare choosing for me, choosing for herself and choosing for both after I picked last time. She can have a favourite, compromise or surprise me. Keep individual tastes separate from enjoying the time together. |
+
+## L · Misunderstandings and trust over time
+
+Follow [repair detection](../../app/core/relationship/conflict_repair.py)
+through the [post-turn writer](../../app/core/session/post_turn_helpers_mixin.py),
+[shared moments](../../app/core/relationship/shared_moments.py) and
+[understanding arcs](../../app/core/concepts/understanding_arcs.py).
+Extend [J14](../personality/moments.md#j14-remember-what-changed-after-a-misunderstanding),
+[repair tests](../../tests/test_conflict_repair.py),
+[support outcomes](../../scripts/support_outcome_replay.py) and
+[memory corrections](../../scripts/memory_repair_replay.py).
+Include an ordinary follow-up days later where nothing needs to be said about the past.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN67 | Tell a lighter mood from having worked something out. | After a hurtful misunderstanding I laugh about a cat, accept an apology, or say what changed and that we're okay. Hold the mood recovery equal. Compare the durable moment, later recall and direct answer. Only record the degree of resolution each exchange establishes. |
+| CN68 | Separate a bad day from a disagreement with Aiko. | Compare “I'm annoyed they interrupted me” with “I'm annoyed you interrupted me” and an ambiguous “that was annoying”. Follow the target through affect, repair and relationship concepts. One rough afternoon must not become an argument between us. |
+| CN69 | Accept a small correction at its actual size. | I correct the day of a visit, then continue the story. Compare a repeated mix-up I say hurt and an uncertain “maybe Thursday”. A brief acknowledgment can suffice. Follow the story, retain the right certainty and avoid making me comfort her. |
+| CN70 | Show a repair through changed behavior. | After agreeing to let me finish a puzzle without hints, try another puzzle days later. Contrast a new request for one hint with asking for the answer. Let the change show in how she participates. Check that the old incident needn't be retold. |
+| CN71 | Stay close while disagreeing. | “I still think the ending works, but I loved arguing about it with you.” Compare wanting to end the debate and being hurt by a remark. Later recall both opinions accurately. Agreement, warmth and a wish to keep debating can vary independently. |
+| CN72 | Learn how we changed a habit together. | I used to initiate Sunday calls, later Aiko suggested switching to shorter check-ins, then we tried them. Compare mutual endorsement, one convenient week and my request to stop. After restart check who suggested what, what actually happened and whether a shared habit is supported. |
+
 ## Hand-off for later review
 
 Keep a short result beside the relevant ID or link the commit and dated
@@ -265,7 +398,7 @@ and declined**, **selected but lost before delivery**, and **delivered with
 the wrong meaning**. Only the last two establish a delivery or interpretation
 failure. For the first, inspect eligibility before widening it.
 
-Keep observation separate from these 48. Real frequency of spontaneous
+Keep observation separate from these 72. Real frequency of spontaneous
 discoveries, whether she returns to saved works without a nudge, long-run
 habit variety and whether callbacks feel welcome need ordinary use.
 Keep [health H7](../personality/health.md#h7-validate-the-grounded-hypothesis-answer-loop)
