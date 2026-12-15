@@ -103,6 +103,56 @@ def request_activity(quote):
     return match[1].lower().strip()
 
 
+def request_exchange(candidate, rows, session_key, user_name):
+    """Recover the speaker's side of a cited exchange without claiming mutual consent."""
+    items = candidate.get("evidence")
+    if (candidate.get("kind") != "preference" or candidate.get("basis") != "reported"
+            or candidate.get("destination", "memory") != "memory"
+            or not isinstance(items, list) or not 2 <= len(items) <= 4
+            or any(candidate.get(key) is not None for key in (
+                "observation", "follow_through", "supersedes_memory_id", "contextual_relation"))):
+        return candidate
+    offered = [r for r in rows if r.session_id == session_key]
+    by_id = {r.id: r for r in offered}
+    cited = set()
+    for item in items:
+        if not isinstance(item, dict) or type(item.get("message_id")) is not int:
+            return candidate
+        row = by_id.get(item["message_id"])
+        if not row or not row.content.strip() or row.content != item.get("quote"):
+            return candidate
+        if len(row.content) > 240:
+            return candidate
+        cited.add(row.id)
+    first = by_id[min(cited)]
+    block = offered[offered.index(first):][:4]
+    if (len(block) < 3 or [r.role for r in block[:3]] != ["user", "assistant", "user"]
+            or not any(r.role == "assistant" and r.id in cited for r in block)
+            or not cited <= {r.id for r in block}
+            or not re.match(r"^Please .{2,100}\b(?:before|when|whenever|during)\b", first.content,
+                            re.I)
+            or not re.match(r"^(?:How about |I could |Would you like |What if )",
+                            block[1].content, re.I)):
+        return candidate
+    keep = [first]
+    response = block[2]
+    if response.id in cited:
+        if not re.fullmatch(r"(?:Yes, [\w ’'-]{4,80}[.!](?: [\w ’'-]{3,48}[.!])?|"
+                            r"(?:Could you|How about) [\w ’'-]{2,80} instead[\w ’'-]*\?)",
+                            response.content, re.I):
+            return candidate
+        keep.append(response)
+    if any(timephrase.has_relative_deictic(r.content)
+           or re.search(r'[<>\[\]"“”\n]', r.content) for r in keep):
+        return candidate
+    content = f'{user_name} asked, “{first.content}”'
+    if len(keep) > 1:
+        content += f' {user_name} replied, “{response.content}”'
+    return dict(content=content, kind="preference", basis="reported",
+                temporal_type="preference", salience=candidate.get("salience", .5),
+                evidence=[{"message_id": r.id, "quote": r.content} for r in keep])
+
+
 def original_change_wording(candidate, rows, session_key):
     """Keep earlier details out of a paraphrase when the whole changed request is available."""
     cited = candidate.get("evidence")

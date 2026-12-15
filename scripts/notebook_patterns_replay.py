@@ -1,4 +1,4 @@
-"""CN76 and CN77. Recall one-off gestures, recurring patterns and plans."""
+"""CN76, CN77 and CN83. Recall recurring patterns, plans and agreements."""
 import json
 
 from scripts.memory_opportunity_replay import Case, exercise, local_transport
@@ -44,12 +44,38 @@ TIMING = (
 )
 
 
+SURPRISE = (
+    ("user", "Please give me a signal before surprises. I need a moment to get ready."),
+    ("assistant", "How about I tap twice first?"),
+)
+DRAFT = (
+    ("user", "Please warn me before reading my drafts out loud so I can brace myself."),
+    ("assistant", "I could say 'ready' before I start."),
+)
+AGREEMENTS = (
+    (Case("agree", "accepted two taps", "Yes, two taps is perfect. Let's do that.",
+          history=SURPRISE), "What did we agree about surprises and why?"),
+    (Case("instead", "different proposal, check response",
+          "Could you wave instead of tapping?", history=SURPRISE),
+     "What did we decide about surprises?"),
+    (Case("silence", "request only, tapped signal unanswered",
+          "I'm heading out for groceries.", history=SURPRISE),
+     "What did we decide about surprises?"),
+    (Case("accept", "accepted ready", "Yes, say ready first. That works for me.",
+          history=DRAFT), "What's our arrangement about reading my drafts out loud?"),
+    (Case("change", "suggested nod, check reply", "How about a nod instead?",
+          history=DRAFT), "Did we decide what to do before you read drafts aloud?"),
+    (Case("unanswered", "request only, no decision on word", "I found my jacket.",
+          history=DRAFT), "Did we settle on a warning before you read drafts aloud?"),
+)
+
+
 def trial(root, client, args, embedder):
     """Compare past events with recurring experiences after four fictional days."""
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
-        for case, question in PATTERNS + TIMING:
+        for case, question in PATTERNS + TIMING + AGREEMENTS:
             result = exercise(root, client, args, embedder, case)
             recalled = later(root, client, args, embedder, case, question)
             print(json.dumps({**result, **recalled}), flush=True)

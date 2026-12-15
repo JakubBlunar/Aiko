@@ -74,6 +74,10 @@ its scope and without turning that choice into a general preference.
 For a single short scoped request, either writer can keep the same
 attributed wording. Existing duplicate handling can then keep independent
 observations without losing a changed "unless" or "except" clause.
+If the collector mixes speakers while recording a request and suggested
+response, it can recover the full cited request and an explicitly cited
+answer in the same person's words. Aiko's suggestion alone can't
+establish an agreement or supply the other person's evidence.
 
 For short, direct attachment reports, the source spans distinguish who
 acted, the item, what it was attached to and the owner of each. Recall

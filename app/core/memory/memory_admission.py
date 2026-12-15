@@ -101,7 +101,9 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     if writer == "extractor":
         from app.core.memory.claim_fidelity import cited_due_day
         from app.core.memory.reported_timing import anchored_note
-        from app.core.memory.request_wording import cited_change, original_change_wording
+        from app.core.memory.request_wording import (
+            cited_change, original_change_wording, request_exchange,
+        )
         from app.core.memory.self_taste import align_taste
 
         aligned = align_taste(candidate, rows, session_key, context_rows)
@@ -120,6 +122,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             candidate = {**candidate, "content": f"{qualifier}, {user_name} revised the request: "
                          + later.content, "evidence": [
                              {"message_id": row.id, "quote": row.content} for row in pair]}
+        candidate = request_exchange(candidate, rows, session_key, user_name)
         candidate = anchored_note(candidate, rows, session_key, user_name)
         candidate = cited_due_day(candidate, rows, session_key, user_name)
     admission = admit_memory(candidate, rows, session_key=session_key, writer=writer,

@@ -227,3 +227,22 @@ speculates from silence and two mention the message day ambiguously.
 Both mixed-history replies repeat the old "today", one adds a motive and
 one discount answer overgeneralizes. Follow up on conversational use of
 raw history. Focused 96 and affected 119 passed plus lint and links.
+
+## CN83 · Both sides of a request, partial recovery
+
+The agreements group in [pattern replay](../../scripts/notebook_patterns_replay.py)
+covers an accepted warning, a counterproposal and a change of topic.
+Both baseline accepted surprise signals were rejected because the collector
+cited both speakers for a single person's preference. Extra prompt guidance
+still dropped four of six user requests, so it was discarded. When a mixed
+proposal cites the whole user request and concrete response, the writer can
+now retain both in that person's words, with no agreement inferred from
+Aiko's suggestion. A direct test covers silence and malformed evidence.
+In 12 ordinary replay turns all four accepted signals were recalled after
+four days. Only two kept the actual method in the store. Two of four
+counterproposals persisted. The later replies asked for context on all
+four, including both held-out nod proposals that cited only Aiko's reply.
+None of four unanswered suggestions became an agreement. One initial
+reply in baseline invented a tap tag. The other speaker's words still
+cannot supply missing user testimony. Focused 95 and affected 171 passed
+plus lint and links. Keep partial capture and later clarification open.
