@@ -871,6 +871,7 @@ class TurnRunner:
                         messages, stop_requested=stop_requested, allow=allow,
                         strict_allow=strict,
                         room_context=not gate_decision.matched or "world" in gate_decision.matched,
+                        room_question=cleaned_user,
                         optional_followup=(
                             gate_decision.reason == "room_followup"
                             or (gate_decision.reason == "last_turn_tool"
@@ -886,6 +887,7 @@ class TurnRunner:
                     action_message.reset(source_token)
                 grounded_room = ground_room_reply(
                     messages, exchange_start, cleaned_user, self._last_active_tools,
+                    last_count=self._room_choices.last_count(cleaned_user),
                     followup=(gate_decision.reason == "room_followup" or
                               (prior_room_change and "world" in gate_decision.matched)))
                 telemetry.tool_pass_ms = round(
@@ -1812,6 +1814,7 @@ class TurnRunner:
         max_rounds: int = 2,
         optional_followup: bool = False,
         room_context: bool = True,
+        room_question: str = "",
         allow: "set[str] | None" = None,
         strict_allow: bool = False,
         session_key: str = "",
@@ -1932,7 +1935,7 @@ class TurnRunner:
                 ),
             }, messages[-1]]
         room_hint = self._room_choices.guidance(
-            self._last_active_tools, indirect=indirect_room,
+            self._last_active_tools, indirect=indirect_room, question=room_question,
         ) if room_context else ""
         user_index = len(messages) - 1
         for round_idx in range(effective_rounds):

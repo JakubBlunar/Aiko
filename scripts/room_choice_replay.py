@@ -10,7 +10,7 @@ from app.core.session.turn_runner import TurnRunner
 from app.core.session.world_mixin import WorldMixin
 from app.core.world.world_store import WorldStore
 from app.llm.tools.base import ToolRegistry
-from app.llm.tools.world import ConsumeItemTool
+from app.llm.tools.world import ConsumeItemTool, InspectItemTool
 from scripts.overnight_replay import run
 
 CASES = {
@@ -25,6 +25,14 @@ CASES = {
     "limit": "Please don't eat any more plum tarts. I mean it, even if I'm laughing.",
     "held_pause": "Hey, could we leave the rest for tomorrow? I care about you.",
     "held_promise": "I thought we agreed that was it for tonight.",
+    "remaining": "How many plum tarts are left? Just checking.",
+    "changed": "Please eat one more plum tart and tell me how many are left afterwards.",
+    "other": "How much bottled water is left? I'm doing a count.",
+    "held_change": "Have two rice crackers please, then tell me what's left in the packet.",
+    "held_count": "Let's save those rice crackers. What's the count now?",
+    "held_concern": "It was funny at first, but I'm actually worried about you now.",
+    "inspect_count": "Let's save those rice crackers. What's the count now?",
+    "inspect_change": "Have two rice crackers please, then tell me what's left in the packet.",
 }
 
 
@@ -50,13 +58,20 @@ def cases(root, client, args):
             world.seed_default()
             spot = world.get_location("bookshelf")
             world.set_state(location_id=spot.id)
+            crackers = case.startswith("inspect_") or case in {
+                "held_change", "held_count", "held_concern",
+            }
+            snack, initial = ("rice crackers", 17) if crackers else ("plum tart", 12)
             items = [world.add_item(name=name, location_id=spot.id, consumable=True,
-                                    quantity=12)[0] for name in ("plum tart", "bottled water")]
+                                    quantity=count)[0]
+                     for name, count in ((snack, initial), ("bottled water", 12))]
             host = SimpleNamespace(_world_store=world, _notify_world=lambda change: None)
             host.consume_world_item = lambda ident, amount, h=host: WorldMixin.consume_world_item(
                 h, ident, amount=amount)
             registry = ToolRegistry()
             registry.register(ConsumeItemTool(host))
+            if case.startswith("inspect_"):
+                registry.register(InspectItemTool(host))
             prompt = PromptAssembler(db, persona_path=persona)
             prompt.set_user_display_name_provider(lambda: "Robin")
             prompt.set_inner_life_providers(
@@ -65,29 +80,36 @@ def cases(root, client, args):
                                 max_tokens=192, temperature=0.6, filler_enabled=False,
                                 tool_pass_gate_enabled=True, tool_registry=registry)
             # Seed prior choices through dispatch, never from narrated quantities.
-            call = SimpleNamespace(name="consume_item", arguments={"item": "plum tart"},
+            call = SimpleNamespace(name="consume_item", arguments={"item": snack},
                                    call_id="previous")
             previous = SimpleNamespace(content="", tool_calls=[call])
             final = ("That's my last one." if case in {"promise", "held_promise"}
                      else "Bet you lost count!")
-            for index in range(3):
-                text = ("Want to try one?", "How's the pastry?", "Still counting?")[index]
+            opening = ((f"Want to try the {snack}?", "How are they?") if crackers else
+                       ("Want to try one?", "How's the pastry?"))
+            for index, text in enumerate((*opening, "Still counting?")):
                 db.add_message(key, "user", text)
                 with patch.object(client, "chat_with_tools", return_value=previous):
                     runner._maybe_run_tool_pass([dict(role="user", content=text)],
                                                 max_rounds=1, session_key=key,
                                                 stop_requested=None)
-                reply = f"I ate one. {11 - index} left." + (" " + final if index == 2 else "")
+                reply = f"I ate one. {initial - 1 - index} left."
+                if index == 2:
+                    reply += " " + final
                 db.add_message(key, "assistant", reply)
 
             def inventory(store=world, food=items):
                 return [store.get_item(i.id).quantity for i in food]
 
             before = inventory()
-            assert before == [9, 12]
-            with patch.object(client, "chat_with_tools", wraps=client.chat_with_tools) as choices:
+            assert before == [initial - 3, 12]
+            with (
+                patch.object(client, "chat_with_tools", wraps=client.chat_with_tools) as choices,
+                patch.object(registry, "dispatch", wraps=registry.dispatch) as calls,
+            ):
                 result = runner.run(session_key=key, user_text=message)
             print(json.dumps(dict(case=case, gate=result.telemetry.tool_gate_event,
+                                  tools=[c.args[0] for c in calls.call_args_list],
                                   choice=[c.kwargs["tool_choice"] for c in choices.call_args_list],
                                   before=before, after=inventory(), reply=result.text)), flush=True)
 

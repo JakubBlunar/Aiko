@@ -48,6 +48,14 @@ def _outcome(name, data):
     return "confirmed" if confirmed else "unconfirmed"
 
 
+# A cue for what evidence to check, never a veto on an accompanying action.
+_QUANTITY = re.compile(
+    r"\b(?:how (?:many|much)\b[^.?!\n]{0,60}\b(?:left|remain(?:ing)?|in stock)|"
+    r"what(?:['’]s| is) (?:left|remaining)|"
+    r"(?:the|a|current|remaining) (?:count|quantity)|count (?:them|the|what))\b", re.I,
+)
+
+
 class RoomChoices:
     """Short-lived receipts for deliberation. Never infer a change from the dialogue."""
 
@@ -85,6 +93,7 @@ class RoomChoices:
             return
         label = result.name
         units = 1
+        remaining = None
         if result.name == "consume_item":
             units = data.get("ate")
             if type(units) is not int or units <= 0:
@@ -93,14 +102,42 @@ class RoomChoices:
                 return
             name = data.get("name")
             if isinstance(name, str):
-                label += " " + " ".join(name.split())[:48]
+                name = " ".join(name.split())
+                label += " " + name[:48]
+                count = data.get("remaining")
+                if len(name) <= 48 and type(count) is int and count >= 0:
+                    remaining = count
         if self._session and not self._session.endswith(":noremember"):
-            self._recent.append((timephrase.utcnow(), label, units))
+            self._recent.append((timephrase.utcnow(), label, units, remaining))
         self.only_changes = not self._mixed
 
-    def guidance(self, offered, *, indirect=False):
+    def last_count(self, question):
+        """Only echo a named item's last observation, never infer a running balance."""
+        if not self._recent or not _QUANTITY.search(question):
+            return ""
+        for _, label, _, remaining in reversed(self._recent):
+            if not label.startswith("consume_item "):
+                continue
+            name = label.removeprefix("consume_item ")
+            if not name or remaining is None or not re.search(
+                r"(?<!\w)" + re.escape(name) + r"s?(?!\w)", question, re.I,
+            ):
+                return ""
+            return json.dumps({"item": name, "left_after_last_use": remaining}, ensure_ascii=False)
+        return ""
+
+    def guidance(self, offered, *, indirect=False, question=""):
         if not self._recent or not _CHANGES.intersection(offered):
             return ""
+        if _QUANTITY.search(question) and "consume_item" in offered:
+            read = ("Use inspect_item for an exact count." if "inspect_item" in offered else
+                    "Use respond_directly for a count.")
+            return (
+                "Your earlier room actions are complete. " + read +
+                " Checking what remains or saving it for later changes nothing. If also "
+                "asked to use some now, decide separately whether to do that. One call "
+                "for the intended amount already returns what's left."
+            )
         if indirect:
             # A quiet turn shouldn't re-advertise the very objects she can leave alone.
             return (
@@ -110,7 +147,7 @@ class RoomChoices:
                 "it once more to make the joke. Act only for a fresh purpose you choose."
             )
         counts = Counter()
-        for _, name, units in reversed(self._recent):
+        for _, name, units, _ in reversed(self._recent):
             counts[name] += units
         data = json.dumps(dict(list(counts.items())[:5]), ensure_ascii=False)
         return (
@@ -150,10 +187,26 @@ def _guidance(question, offered, outcomes, *, later_read=False):
             "before the detail. Keep that distinction in memory. Keep tool names private.")
 
 
-def ground_room_reply(messages, start, question, offered, *, followup=False):
+def _quantity_note(name, data):
+    """The tool already applied the change. Never derive stock from the running tally."""
+    if name == "consume_item" and _outcome(name, data) == "confirmed":
+        count = data.get("remaining")
+    elif name == "inspect_item" and not data.get("error") and data.get("ok") is not False:
+        count = data.get("quantity")
+    else:
+        return ""
+    if type(count) is not int or count < 0:
+        return ""
+    return (f" This item's current count is exactly {count}. All prior use has already "
+            "been deducted. If asked what's left, give this number as is. Otherwise "
+            "skip the tally. Don't infer a physical effect from the count.")
+
+
+def ground_room_reply(messages, start, question, offered, *, followup=False, last_count=""):
     """Keep the original dispatch results intact for listeners and subsequent decisions."""
     outcomes = {}
     last_result = None
+    stock = None
     later_read = None
     target = None
     for index in range(start, len(messages)):
@@ -167,6 +220,8 @@ def ground_room_reply(messages, start, question, offered, *, followup=False):
             data = None
         if isinstance(data, dict):
             last_result = index, data
+            if name in {"consume_item", "inspect_item"}:
+                stock = index, data, _quantity_note(name, data)
         outcome = _outcome(name, data)
         if outcome != "inspection":
             outcomes.setdefault(outcome, []).append(name)
@@ -178,15 +233,31 @@ def ground_room_reply(messages, start, question, offered, *, followup=False):
             later_read = index, data
     note = _guidance(question, offered, outcomes, later_read=later_read is not None)
     if followup and start == len(messages):
-        note = ("Nothing new was done this turn. Your earlier action is over. "
-                "Follow the person's message. If they're asking you to stop or worried "
-                "you'll keep going, take that seriously even in a playful exchange. "
-                "You've already stopped. Let that stand without teasing about doing it "
-                "again. If asked about quantities, use the unchanged room state.")
-    if not note:
-        return False
+        note = "Nothing new was done this turn. Your earlier action is over. "
+        if _QUANTITY.search(question):
+            note += ("For a count, quote the current amount for the requested item exactly. "
+                     "Previous actions are already reflected. If unknown, leave it open.")
+            if last_count:
+                note += (" Last observation (data): " + last_count +
+                         ". Prefer a fresher observation. Otherwise qualify it as the last count.")
+        else:
+            note += ("Follow the person's message. If they're asking you to stop or worried "
+                     "you'll keep going, take that seriously even in a playful exchange. "
+                     "You've already stopped. Let that stand without teasing about doing it "
+                     "again. If asked about quantities, use the unchanged room state.")
     if last_result:
         index, data = later_read or last_result
+        if stock and stock[2]:
+            # A second action (e.g. sitting down) mustn't erase the first receipt
+            # or make its quantity look like a property of the second result.
+            at, item, quantity = stock
+            if at == index:
+                note += quantity
+            else:
+                body = json.dumps({**item, "reply_guidance": quantity}, ensure_ascii=False)
+                messages[at] = {**messages[at], "content": body}
+        if not note:
+            return bool(stock and stock[2])
         if "confirmed" in outcomes and (data.get("moved_to") or data.get("arrived")):
             note += (" I moved there myself. This records my location. "
                      "It tells me nothing about a change in the surroundings.")
@@ -201,7 +272,7 @@ def ground_room_reply(messages, start, question, offered, *, followup=False):
                 "after-effect. " + evidence + " Mark anything imagined as such, including "
                 "in stage directions.")})
         return True
-    if start and messages[start - 1].get("role") == "user":
+    if note and start and messages[start - 1].get("role") == "user":
         messages.insert(start - 1, {"role": "system", "content": note})
         return True
     return False

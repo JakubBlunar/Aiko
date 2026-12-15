@@ -585,11 +585,23 @@ invitations. Provider policy tests check the change from required to automatic
 choice separately. Check ordinary use with the full tool menu before
 judging the effect on repeated actions.
 
-**Open follow-up.** A correct decision can still sound dismissive or give a
-wrong quantity. One reply said eight remained when all nine were still there.
-Check both unchanged and newly changed stock, with and without a question
-about quantity. Can she take concern seriously without turning it into a
-contest or volunteering a count?
+**15 December 2026, counts and intent.** The expanded replay above uses
+fictional supplies, real inventory changes and two local Qwen 3.5 9B seeds
+(71 and 89). The last two pairs also offer inspection. On explicit count
+questions, correct inventory **and** reported quantity went from 9/14 to
+13/14. Originally both requests to save and count crackers without inspection
+spent one. Neither did in the final run. All six combined use-and-count
+requests now matched, including two units at once. The wider 38 turns
+left inventory unchanged in all 26 pause, mention, topic change and count-only
+cases. Ten of twelve fresh invitations led to the requested change.
+
+**Open follow-up.** In one uninspected count reply Aiko still said she'd
+eaten one and had 13 left when 14 remained. One of the two skipped water
+requests also became a spoken completion. Replies to concern sometimes
+dismissed it or volunteered an incorrect tally. Stronger tone instructions
+didn't reliably help, so keep the ordinary voice and review the distinction
+between a playful exchange and a genuine limit separately. These small,
+repeated fixtures don't establish ordinary-use results with the full menu.
 
 ## IM19. Let an ordinary action leave a creative trace
 

@@ -277,6 +277,16 @@ chat. The picker considers fresh intent, concern and promises before another
 action. If she passes, a follow-up reply can acknowledge the concern without
 claiming a new change. No extra inference pass is added.
 
+A follow-up question about how much remains can be answered directly or by
+inspecting the item. Checking the count doesn't require using more. A separate
+invitation to use some still leaves that decision to Aiko. For the reply,
+`remaining` already includes the deduction and `quantity` from inspection is
+an observation. The count stays with its tool result even if another action
+follows. When there is no new action or inspection, an explicit count question
+naming the last consumable can draw on the previous result as a last known
+amount. A newer observation takes precedence. The recent activity tally
+alone cannot establish how much is left.
+
 ## Goal tools
 
 Aiko's own longer-term goals (K1). Independent of `agent.goals_enabled` (the

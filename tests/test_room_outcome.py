@@ -34,6 +34,29 @@ def test_only_completed_changes_count_for_the_current_session():
     assert "pear" not in choices.guidance(["move_to"])
 
 
+def test_count_check_prefers_inspection_and_keeps_last_count_out_of_unrelated_turns():
+    choices = RoomChoices()
+    choices.enter("one")
+    choices.observe(SimpleNamespace(ok=True, name="consume_item", content=json.dumps(
+        {"ok": True, "ate": 2, "name": "pear", "remaining": 7})))
+    question = "How many pears are left?"
+    tools = ["consume_item", "inspect_item"]
+    assert "inspect_item" in choices.guidance(tools, question=question)
+    assert "respond_directly" in choices.guidance(["consume_item"], question=question)
+    assert "inspect_item" not in choices.guidance(tools, question="How much did you like it?")
+    assert "inspect_item" not in choices.guidance(tools, question="How many songs did we hear?")
+    assert not choices.last_count("I'm worried about all those pears.")
+    assert not choices.last_count("How many spears are left?")
+    assert not choices.last_count("How many tangerines are left?")
+    count = choices.last_count(question)
+    assert json.loads(count) == {"item": "pear", "left_after_last_use": 7}
+    messages = [{"role": "user", "content": question}]
+    assert ground_room_reply(messages, 1, question, tools, followup=True, last_count=count)
+    assert count in messages[0]["content"] and "last count" in messages[0]["content"]
+    choices.enter("two")
+    assert not choices.last_count(question)
+
+
 def test_no_action_followup_does_not_claim_a_new_act_or_prompt_a_repeat():
     user = {"role": "user", "content": "Please, that's enough."}
     messages = [user]
@@ -120,6 +143,54 @@ def test_guidance_preserves_result_data_and_distinguishes_existing_steps(name, p
     body = json.loads(messages[0]["content"])
     assert expected in body.pop("reply_guidance")
     assert body == payload
+
+
+@pytest.mark.parametrize(("name", "payload", "quantity"), [
+    ("consume_item", {"ok": True, "ate": 2, "remaining": 7}, 7),
+    ("consume_item", {"ok": True, "ate": 1, "remaining": 0}, 0),
+    ("inspect_item", {"quantity": 17}, 17),
+    ("consume_item", {"ok": False, "remaining": 21}, None),
+    ("consume_item", {"ok": True, "already_applied": True, "remaining": 21}, None),
+    ("inspect_item", {"error": "missing", "quantity": 21}, None),
+    ("inspect_item", {"quantity": True}, None),
+    ("inspect_item", {"quantity": -1}, None),
+    ("inspect_item", {"quantity": "unknown"}, None),
+    ("put_item", {"ok": True, "quantity": 2}, None),
+])
+def test_stock_uses_only_observed_or_final_quantity(name, payload, quantity):
+    original = result(name, payload)
+    messages = [original]
+    ground_room_reply(messages, 0, "How much is left?", [name])
+    data = json.loads(messages[-1]["content"])
+    note = data.pop("reply_guidance", "")
+    assert payload == data and original == result(name, payload)
+    if quantity is None:
+        assert "current count" not in note
+    else:
+        assert f"current count is exactly {quantity}." in note
+        assert "already been deducted" in note
+        assert "skip the tally" in note
+
+
+def test_second_room_action_leaves_the_count_with_its_source():
+    first = result("consume_item", {"ok": True, "ate": 1, "remaining": 19})
+    seat = result("change_posture", {"state": {"posture": "sitting"}})
+    messages = [first, seat]
+    assert ground_room_reply(messages, 0, "Sit down", ["consume_item", "change_posture"])
+    assert "exactly 19" in messages[0]["content"]
+    assert "19" not in messages[1]["content"]
+    assert "reply_guidance" not in first["content"]
+
+
+def test_a_fresh_read_supersedes_a_previous_count_without_inventing_an_action():
+    user = {"role": "user", "content": "What's the count?"}
+    check = result("inspect_item", {"name": "pear", "quantity": 3, "item_id": 7})
+    messages = [user, check]
+    assert ground_room_reply(messages, 1, user["content"], ["inspect_item"],
+                             followup=True, last_count='{"left_after_last_use": 4}')
+    assert messages[0] == user
+    hint = json.loads(messages[-1]["content"])["reply_guidance"]
+    assert "exactly 3" in hint and "4" not in hint and "confirmed:" not in hint
 
 
 def test_partial_results_keep_independent_steps_and_other_tools_separate():
