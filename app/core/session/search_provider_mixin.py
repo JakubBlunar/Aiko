@@ -25,6 +25,7 @@ from typing import Any
 
 from app.core.infra import secret_store
 from app.core.infra.settings import persist_user_overrides
+from app.core.world.reading_privacy import protect_reading
 from app.llm.search import build_brain_search_provider, build_search_provider
 from app.llm.search.langsearch_usage import LangSearchUsage
 from app.llm.search.diagnostics import snapshot as research_diagnostics
@@ -52,6 +53,7 @@ class SearchProviderMixin:
             self._hydrate_search_key()
             prov = build_search_provider(getattr(self._settings, "search", None),
                                          usage=self._account_usage())
+            prov = protect_reading(prov, self)
             self._search_provider = prov
             log.info(
                 "search provider ready: %s",
@@ -72,6 +74,7 @@ class SearchProviderMixin:
             prov = build_brain_search_provider(
                 getattr(self._settings, "search", None), usage=self._account_usage()
             )
+            prov = protect_reading(prov, self)
             self._brain_search_provider = prov
             log.info(
                 "brain search provider ready: %s",
@@ -112,6 +115,7 @@ class SearchProviderMixin:
         """Rebuild the provider from current settings and re-point consumers."""
         prov = build_search_provider(getattr(self._settings, "search", None),
                                      usage=self._account_usage())
+        prov = protect_reading(prov, self)
         self._search_provider = prov
         for consumer in list(getattr(self, "_search_consumers", []) or []):
             try:
@@ -121,6 +125,7 @@ class SearchProviderMixin:
         brain_prov = build_brain_search_provider(
             getattr(self._settings, "search", None), usage=self._account_usage()
         )
+        brain_prov = protect_reading(brain_prov, self)
         self._brain_search_provider = brain_prov
         for consumer in list(getattr(self, "_brain_search_consumers", []) or []):
             try:

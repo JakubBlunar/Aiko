@@ -244,7 +244,8 @@ class ActivityCompositionMixin:
             else:
                 verb = "watering_plants"
             label = item.name
-            if verb == "watering_plants" and sum(i.name == label for i in items) > 1:
+            if verb in ("watering_plants", "reading") and sum(
+                    i.name.casefold() == label.casefold() for i in items) > 1:
                 label += f" #{item.id}"
             supported_items.setdefault(verb, []).append(label)
         paused = self._paused_book(items, _utcnow())
@@ -851,7 +852,7 @@ class ActivityCompositionMixin:
             return None
         matches = [i for i in items
                    if (getattr(i, "name", "") or "").strip().lower() == name
-                   or (i.kind == "plant" and f"{i.name} #{i.id}".lower() == name)]
+                   or (i.kind in ("plant", "book") and f"{i.name} #{i.id}".lower() == name)]
         if len(matches) != 1:
             return None
         match = matches[0]
@@ -865,9 +866,9 @@ class ActivityCompositionMixin:
         lowered = (getattr(item, "name", "") or "").lower()
         if kind == "plant":
             return ItemEffect(item_id=int(item.id), action=EFFECT_WATER_PLANT)
-        if slug == "tea_pot" or "tea pot" in lowered:
-            return ItemEffect(item_id=int(item.id), action=EFFECT_POUR_TEA)
         if kind == "book":
             return ItemEffect(item_id=int(item.id), action=EFFECT_ADVANCE_BOOK)
+        if slug == "tea_pot" or "tea pot" in lowered:
+            return ItemEffect(item_id=int(item.id), action=EFFECT_POUR_TEA)
         return None
 

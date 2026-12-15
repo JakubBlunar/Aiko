@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from typing import Any
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from app.core.session.web_facade_mixin import WorkerUnavailable
@@ -1231,6 +1231,24 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         if not ok:
             raise HTTPException(404, "location not found")
         return JSONResponse({"deleted_location_id": int(location_id)})
+
+    @app.post("/api/world/book-preview/{extension}")
+    async def preview_book(extension: str, request: Request, offset: int = 0) -> JSONResponse:
+        from starlette.concurrency import run_in_threadpool
+
+        from app.core.world.book_import import MAX_FILE, preview
+
+        body = bytearray()
+        async for part in request.stream():
+            if len(body) + len(part) > MAX_FILE:
+                raise HTTPException(413, "Choose a file up to 16 MiB.")
+            body.extend(part)
+        try:
+            result = await run_in_threadpool(preview, bytes(body), extension, offset)
+        except Exception as exc:
+            raise HTTPException(422, "Unable to read this selection. Try an unprotected EPUB, "
+                                "DOCX, UTF-8 text or classic MOBI with a smaller text size.") from exc
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/world/items")
     async def create_world_item(payload: dict[str, Any]) -> JSONResponse:

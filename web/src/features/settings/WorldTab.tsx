@@ -23,6 +23,7 @@ import { SharedTable } from "../chat/SharedTable";
 import { ApartmentPanel } from "./world/ApartmentPanel";
 import { SettingsSections } from "./SettingsSections";
 import { WorldItemRow as ItemRow } from "./world/WorldItemRow";
+import { BookImport } from "./world/BookImport";
 import { WorldWeatherSection as WeatherSection } from "./world/WorldWeatherSection";
 
 import type { GiveDraft, WorldTabProps } from "./world/WorldTabTypes";
@@ -457,7 +458,11 @@ export function WorldTab({
             </div>
           </div>
         ) : null}
-      </Section><Section title="Items">
+      </Section>
+      {locations.filter(loc => loc.slug === "bookshelf").map(loc => (
+        <Section key={loc.id} title="Reading"><BookImport shelf={loc.id} /></Section>
+      ))}
+      <Section title="Items">
         <div className="flex items-center justify-between">
           <button
             type="button"

@@ -1157,6 +1157,15 @@ export const api = {
       body: JSON.stringify({ token }),
     },
   ),
+  previewBook: (file: File, offset: number) => {
+    const extension = encodeURIComponent(file.name.split(".").pop()?.toLowerCase() || "");
+    return jsonFetch<{
+      title: string; author: string; edition: string; total: number;
+      offset: number; passages: string[];
+    }>(`/api/world/book-preview/${extension}?offset=${offset}`, {
+      method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" },
+    });
+  },
   createWorldItem: (payload: WorldItemPayload) =>
     jsonFetch<{ item: WorldItem }>("/api/world/items", {
       method: "POST",

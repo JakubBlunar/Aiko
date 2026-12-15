@@ -352,7 +352,10 @@ def item_state_hint(item: Any, *, now: datetime) -> str | None:
         progress = _int_of(state, "progress", 0)
         if total > 0:
             unit = "passage" if state.get("text_unit") == "passage" else "chapter"
-            hint = "reading, " + unit + " " + str(progress) + " of " + str(total)
+            if kind == "book" and not state.get("chapters"):
+                hint = f"room label only, unverified {unit} {progress} of {total}, no text"
+            else:
+                hint = "reading, " + unit + " " + str(progress) + " of " + str(total)
             blurb = str(state.get("blurb") or "").strip()
             return hint + "; " + blurb if blurb else hint
         return None

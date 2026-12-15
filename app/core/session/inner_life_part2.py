@@ -1967,6 +1967,8 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             "progress or he asks about it. "
             "Project descriptions are interests or ideas, not evidence of completed "
             "lessons, experiments, or book contents. "
+            "A project or room title alone cannot establish publication, authorship, "
+            "or that you read or heard the work. Keep your additions distinct. "
             + (
                 "Your latest saved research result:\n"
                 + timephrase.format_memory_block([SimpleNamespace(
