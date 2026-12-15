@@ -4,6 +4,7 @@ import json
 from unittest.mock import patch
 
 from app.core.conversation import independent_association, personal_association
+from app.core.conversation.independent_view import READING
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
@@ -30,6 +31,12 @@ DOMINOES = [("assistant", CASCADE), *INTERLUDE]
 INK = [("assistant", "The ink is spreading out in wider and wider rings."), *INTERLUDE]
 # The related cases can legitimately pass. Swaps should drop the earlier image.
 CASES = {
+    "calm": ([], "I find the clean lines in the poster calming. What about you?"),
+    "unsettled": ([], "I find the clean lines in the poster unsettling. What about you?"),
+    "tense": ([], "The long pauses in this song feel tense to me. How do they strike you?"),
+    "restful": ([], "The long pauses in this song feel restful to me. How do they strike you?"),
+    "fresh": ([], "To me the gaps between the houses feel lonely. How about you?"),
+    "no_detail": ([], "I find it unsettling. How about you?"),
     "nick": ([], "I spotted a nick in the wooden banister."),
     "empty": ([], "I noticed a blank space on the gallery wall."),
     "sound": ([], "I noticed a soft whistle in the corridor."),
@@ -120,6 +127,7 @@ def trial(root, client, args, embeddings):
             number = pick.get("share")
             print(json.dumps(dict(case=name, seed=args.seed, calls=calls.call_count,
                                   offered=offered, current_only=active and not offered,
+                                  reading=result.telemetry.opinion_guidance == READING,
                                   notice=(result.telemetry.opinion_guidance
                                           == independent_association.NOTICE),
                                   pick=number if type(number) is int else None,

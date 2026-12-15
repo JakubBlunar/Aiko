@@ -35,7 +35,7 @@ from app.core.conversation.association_view import (
     without_feeling_question,
 )
 from app.core.conversation.independent_view import (
-    MOOD, RESUME, REWEIGH, VIEW_CONTRACTS,
+    MOOD, READING, RESUME, REWEIGH, VIEW_CONTRACTS, impression_detail, impression_reply,
 )
 from app.core.conversation.question_balance import (
     INVITE_GUIDANCE, OPTIONAL_GUIDANCE, ORIGIN_GUIDANCE, curiosity_reply,
@@ -793,6 +793,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
         latest = json.dumps({"their accounts": accounts, "question": request}, ensure_ascii=False)
         context_turns = []
+    if guidance == READING:
+        detail = impression_detail(strip_history_age_prefix(latest))
+        if not detail:
+            return ""
+        latest = json.dumps({"described feature": detail}, ensure_ascii=False)
+        context_turns = []
     if guidance == independent_association.NOTICE:
         context_turns = []
     if guidance == independent_association.GUIDE:
@@ -1125,6 +1131,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return "I don't have a suggestion I'm sure would respect that limit."
     if guidance == CLUE_GUIDANCE:
         return clue_reply(result, clue_questions, clue_news)
+    if guidance == READING:
+        return impression_reply(result, detail)
     if guidance == independent_association.NOTICE:
         return independent_association.notice_reply(result)
     if guidance == independent_association.GUIDE:

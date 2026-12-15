@@ -128,6 +128,46 @@ def test_inflections_keep_the_two_scenes_separate_and_do_not_double_count():
     assert not association.reply(dict(local=now), [old], now)
 
 
+@pytest.mark.parametrize("reaction", ["calming", "unsettling"])
+def test_independent_reading_has_the_detail_without_a_vote(tmp_path, reaction):
+    from app.core.conversation.independent_view import READING
+
+    db = ChatDatabase(tmp_path / "reading.db")
+    key = "mira:studio"
+    description = "the open space between the arches"
+    text = f"I find {description} {reaction}. How about you?"
+    line = "I find the open space a little lonely."
+    with closing(db._get_conn()):
+        client = Mock()
+        client.last_usage = OllamaUsage()
+        client.last_usage.done_reason = "stop"
+        client.chat_stream.return_value = iter([json.dumps({"reply": line})])
+        prompt = PromptAssembler(db, persona_path=tmp_path / "persona.txt", continuity_owner="mira")
+        runner = TurnRunner(client, db, prompt, model="fictional", context_window=8192,
+                            max_tokens=260, temperature=.2, filler_enabled=False)
+        reply = runner.run(key, text)
+        assert reply.telemetry.opinion_guidance == READING
+        assert reply.text == line
+        messages = client.chat_stream.call_args.args[0]
+        assert description in messages[-1]["content"] and reaction not in messages[-1]["content"]
+        assert [m.content for m in db.get_messages(key)] == [text, line]
+
+
+def test_subjective_response_needs_a_description_and_cannot_claim_access():
+    from app.core.conversation.independent_view import impression_detail, impression_reply
+
+    for line in ("I find it calming. What about you?", "The news feels sad. How about you?",
+                 "I find the key in the drawer. How about you?",
+                 "The pain in my chest feels intense. How about you?",
+                 "The song at the end feels sad. Can you play it?"):
+        assert not impression_detail(line)
+    detail = impression_detail("To me the long pauses in this song feel tense. How about you?")
+    assert detail == "the long pauses in this song"
+    for line in ("I heard those pauses too.", "The pauses sound tense to you.",
+                 "I always hate long pauses.", "We enjoyed the pauses.", "I love pizza."):
+        assert impression_reply({"reply": line}, detail) != line
+
+
 def test_incidental_observation_does_not_supply_an_episode():
     assert association.notice("I noticed a chip on the blue mug.")
     assert not association.notice("I noticed a chip. How can I fix it?")

@@ -401,6 +401,17 @@ The 21 eligible replies left causes open, including where a screwdriver
 drop was supplied. Four used the plain acknowledgement. Imagery still
 repeats and ordinary topic switches remain outside this check.
 
+### A personal reading, 15 December 2026
+
+For a direct invitation after one described feature and a verdict, give the
+existing opinion pass the feature in isolation. Keep the complete original
+in chat. Compare matched seeds 71, 127 and 153 with opposite verdicts on
+poster lines and musical pauses. Each of six pairs got the same answer
+within its seed. Aiko found the lines cool in one run and distancing in
+another. All 18 turns matched storage. Four of 15 eligible replies used
+the undecided fallback. Three bare invitations stayed outside this path.
+This tests resistance to the current verdict, not a durable preference.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

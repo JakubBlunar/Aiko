@@ -108,6 +108,11 @@ sight or sound and leaves the history of the detail open.
 For example, she can picture a tiny lightning bolt when you mention
 a scratch without claiming she saw its shape.
 
+If you describe a feature, share your reaction and ask for hers, Aiko
+can consider the feature on its own. She can agree, feel differently or
+be unsure. Your full comment stays in chat. Discussing a description of
+a song gives her no listening history.
+
 **Music discovery** is off by default. In **Settings → Memory → Knowledge**,
 enter a public HTTPS contact page or email and enable discovery. Choose
 a contact you are willing to share. Aiko stores it in local settings and

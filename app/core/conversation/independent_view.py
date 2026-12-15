@@ -40,7 +40,57 @@ RESUME = (
     "detail and take it one step further if you like. A possible explanation is still "
     "a guess. Let the interruption itself pass.")
 
+_DESCRIPTION = re.compile(
+    r"(?:(?:to me,? )?(?P<subject>(?:the|these|those|that|this) [\w '’-]{6,96}?) "
+    r"(?:feels?|seems?|strikes? me as) (?:a little |really |quite )?[\w-]+(?: to me)?|"
+    r"I find (?P<detail>(?:the|these|those|that|this) [\w '’-]{6,96}?) "
+    r"(?:a little |really |quite )?(?:[\w-]+(?:ing|ful|ous|ive)|calm|tense|odd|sad|flat|cold|warm))"
+    r"[.!] +(?:what about you|how about you|how (?:do they|does (?:it|that)) "
+    r"(?:strike you|feel to you)|what do you make of (?:it|that|them))\??", re.I)
+_UNSUITABLE = re.compile(
+    r"\b(?:I|you|we|my|your|our|myself|he|she|his|her|their|they|not|never|"
+    r"someone|help|pain\w*|hurt\w*|sick|danger\w*|unsafe|risk\w*|should|"
+    r"always|really|quite|very|so|too|actually|but|and|or|is|was|were|are)\b", re.I)
+READING = (
+    "Respond to the description in your own voice. The other person's verdict is theirs. "
+    "What do you make of that particular detail? Enjoy it, dislike it, be ambivalent or "
+    "stay undecided. A feeling it evokes for you is yours. A description isn't personal "
+    "access to the work. Leave causes, intent, unreported features and lasting taste open."
+)
+
+
+def impression_detail(text):
+    """Isolate a short described feature when the speaker explicitly asks for our take."""
+    match = _DESCRIPTION.fullmatch((text or "").strip())
+    if not match:
+        return ""
+    detail = match["detail"] or match["subject"]
+    if (len(detail.split()) < 4 or _UNSUITABLE.search(detail)
+            or re.search(r"\b(?:pain\w*|danger\w*|unsafe|sick|numb|dizzy)\b", text, re.I)):
+        return ""
+    return detail
+
+
+def impression_reply(data, detail):
+    from app.core.conversation.perspective_sources import terms
+
+    line = data.get("reply") if isinstance(data, dict) else None
+    if (isinstance(line, str) and line.isprintable() and len(line.split()) <= 35
+            and terms(line) & terms(detail)
+            and re.search(r"\b(?:I|me|my)\b", line, re.I)
+            and not re.search(r"[\[\]{}<>]|://|\b(?:we|our|you|your|I (?:can |could )?"
+                              r"(?:see|hear|saw|heard|remember|watched|listened|felt)|"
+                              r"I['’]ve|always|usually|clearly|intended|must)\b", line, re.I)):
+        return line.strip()
+    return "I haven't quite made up my mind about it."
+
+
 VIEW_CONTRACTS = {
+    READING: (
+        'Return {"reply":"one short sentence in your own voice"}. Use I, me or my somewhere. '
+        'Name the described feature and how it strikes you. It can leave you cold or '
+        'undecided. No invented facts or past experiences. You only have a description.'
+    ),
     REWEIGH: (
         'Return {"quote":"copy your previous reason exactly","observation":"copy their entire '
         'new observation, including where, or null","effect":"contradicts my reason, supports '
@@ -81,6 +131,8 @@ def independent_view(text, history):
     ask = unquoted_text(text).casefold().replace("’", "'")
     if re.search(r"\b(?:anyway|new topic|never mind|forget that|answer only)\b", ask):
         return ""
+    if impression_detail(text):
+        return READING
     prior = [m.content.replace("’", "'") for m in history[-8:] if m.role == "assistant"]
     if prior and _STANCE.search(prior[-1]) and _REVISIT.search(ask):
         return REWEIGH
