@@ -3797,6 +3797,8 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
 
         from app.core.conversation import user_expertise as _ue
 
+        if _ue.requested_register(text):
+            return ""
         mem = self._memory_settings
         min_sim = float(getattr(mem, "user_expertise_min_sim", 0.45))
         min_samples = int(getattr(mem, "user_expertise_min_samples", 4))

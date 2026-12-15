@@ -36,6 +36,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from app.core.conversation.implicit_need import unquoted_text
+
 
 log = logging.getLogger("app.user_expertise")
 
@@ -137,6 +139,34 @@ _NOVICE_PATTERNS: tuple[tuple[float, re.Pattern[str]], ...] = (
 )
 
 
+_SOURCE_PREFIX = re.compile(
+    r"(?im)^(?:from (?:the |a )?[^:\n]{1,60}|(?:the )?(?:author|manual|speaker|"
+    r"documentation|article|quote|transcript|example)|[^.!?\n]{1,50} "
+    r"(?:says?|writes?|said|wrote|explains?|explained|reads?))\s*[:,—-]\s*.*$")
+_REGISTER = re.compile(
+    r"\b(?:in (?:really )?(?:simple|simpler|plain|everyday) (?:english|terms|language|words)|"
+    r"no jargon|without (?:the )?jargon|eli5|explain like|keep it simple|"
+    r"(?:for|to) (?:a |an |my |the |our )?(?:child|kid|children|kids|niece|nephew|"
+    r"students?|beginners?|non[- ]technical audience)|(?:simple|plain) explanation)\b", re.I)
+
+
+def requested_register(text: str) -> bool:
+    """An intended audience or a plain wording request can override any estimate."""
+    return bool(_REGISTER.search(unquoted_text(text)))
+
+
+def _personal_language(text: str) -> str:
+    # Preserve code identifiers used in the person's own explanation. A pasted
+    # block, quotation or attributed line should contribute no vocabulary score.
+    def identifier(match):
+        part = match[0]
+        return part if re.fullmatch(r"\x60[\w.()-]+\x60", part) else " "
+
+    words = unquoted_text(text, replacement=identifier)
+    clauses = re.split(r"(?<=[.!?])\s+|\n+", _SOURCE_PREFIX.sub("", words))
+    return " ".join(line for line in clauses if not _REGISTER.search(line)).strip()
+
+
 def classify_message(text: str) -> float | None:
     """Signed expertise signal in ``[-1, +1]`` for one user message.
 
@@ -145,7 +175,7 @@ def classify_message(text: str) -> float | None:
     when nothing fired, so neutral chit-chat leaves the estimate alone.
     Pure + cheap: regex only, no embeddings.
     """
-    body = (text or "").strip()
+    body = _personal_language(text or "")
     if len(body) < 8:
         return None
 

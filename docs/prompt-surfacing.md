@@ -1114,6 +1114,12 @@ no matching entry, a recent explicit user report about that work can supply it.
 
 ## Gates, arbitration and assembly effects
 
+The per-topic expertise estimate learns from the person's own wording.
+Quoted speech, common pasted attributions and requests for a particular
+audience or plain language can be skipped. An explicit request for simpler
+language also bypasses the depth hint for that reply. The existing estimate
+stays available on later turns.
+
 With opt-in taste candor enabled, the existing stance offer omits the
 opinion while offering a chance to ask. An immediately adjacent affirmative
 answer to an actual permission question in the same chat can surface the

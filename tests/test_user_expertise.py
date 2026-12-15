@@ -34,6 +34,20 @@ class ClassifyMessageTests(unittest.TestCase):
         )
         self.assertGreater(s, 0.3)
 
+    def test_only_own_language_contributes(self):
+        for text in (
+            'She wrote, “I built the API.”', "The guide says: I implemented this.",
+            "> I'm a beginner at this.", "From the workshop: I debugged that module.",
+            "Can you explain an API to my students?", "What is a queue in plain words?",
+            "Show me in simple terms how the API works.",
+        ):
+            with self.subTest(text=text):
+                self.assertIsNone(ue.classify_message(text))
+        self.assertGreater(ue.classify_message(
+            'He said "I am new to it." I maintain the index.'), .3)
+        self.assertLess(ue.classify_message(
+            "I'm new to this. Can you explain it in simple terms?"), -.3)
+
     def test_jargon_positive(self) -> None:
         s = ue.classify_message(
             "set `wal_autocheckpoint` and run VACUUM after the migration"
@@ -204,6 +218,13 @@ class ProviderTests(unittest.TestCase):
         host = self._host(match=(1, "python", 0.8), score=0.6)
         out = host._render_user_expertise_block("tell me about async python")
         self.assertIn("peer-to-peer", out)
+
+    def test_current_audience_beats_topic_experience(self):
+        host = self._host(match=(1, "python", 0.8), score=0.6)
+        self.assertEqual(host._render_user_expertise_block(
+            "Explain loops for a child."), "")
+        self.assertFalse(host._topic_graph.best_calls)
+        self.assertIn("peer-to-peer", host._render_user_expertise_block("More on Python loops"))
 
     def test_novice_surfaces(self) -> None:
         host = self._host(match=(1, "python", 0.8), score=-0.6)

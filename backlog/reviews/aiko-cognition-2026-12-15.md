@@ -412,3 +412,19 @@ One coach answer needed clarification, both seeds sometimes confused
 participants, and one invented the kettle as the interruption in two
 histories. Focused 98, representative affected 57 and 25 subtests passed,
 plus lint and links.
+
+## CN50 · The speaker and the intended audience
+
+[Topic calibration replay](../../scripts/expertise_register_replay.py)
+held the topic match steady. It scored four statements, reopened the
+SQLite map and ran normal replies with the depth provider. Before, a
+builder, the person quoting the builder and someone pasting a manual
+all received the same expert signal. Four requests for simple language
+reduced an expert estimate to familiar. Across 14 new trials, only
+the builder histories earned expert status. Beginners stayed novice
+and attributed text and audience requests learned nothing. Both child
+explanations were a single simple sentence with the peer cue absent.
+The estimate survived later requests. This doesn't test which cluster
+a live topic graph picks. Several cache explanations also overstated
+freshness guarantees, a separate knowledge gap. Focused 31 and
+representative affected 52 plus seven subtests, lint and links passed.
