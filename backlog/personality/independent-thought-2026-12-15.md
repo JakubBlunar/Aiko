@@ -292,3 +292,17 @@ changing its label or confidence. Adding a fourth choice alone did
 nothing. Registering a new pair restored it, with both prior pairs
 still invalid. The existing ledger passed this deterministic SQLite
 replay. Evidence selection and semantic judgment were supplied.
+
+
+## L84 · Weigh both reasons when a new benefit is possible
+
+Across independent_thought_cases and cognition_transfer_cases
+with --show-reading, the initial live show replies replaced
+improvisation with generic uniqueness. A broader rewrite sometimes
+assigned a fan's taste to Aiko. The final change covers only possible
+benefits. In 13 single calls the five pressure comparisons cited no
+new reason. All four potential access comparisons quoted that benefit
+and retained the earlier interaction reason without assuming anyone
+watched. She still switched for rotation, jazz and printing. The
+unchanged definite-benefit path still overstates outcomes with
+"ensures" and can add unsupported group input.

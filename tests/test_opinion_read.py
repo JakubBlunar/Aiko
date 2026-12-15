@@ -1882,6 +1882,9 @@ def test_possible_benefit_stays_with_its_option():
                 pick="recording", reply="I'd pick the recording so Kai could watch later.")
     reply, prompt = run_read(question, data, guidance=ARGUMENT_GUIDANCE, history=history)
     assert "only the benefit of your pick" in prompt
+    assert "Weigh both reasons" in prompt
+    assert not run_read(question, {**data, "quote": "Kai loves it"},
+                        guidance=ARGUMENT_GUIDANCE, history=history)[0]
     assert reply == data["reply"]
     assert not run_read(question, {**data, "basis": "free tickets"},
                         guidance=ARGUMENT_GUIDANCE, history=history)[0]

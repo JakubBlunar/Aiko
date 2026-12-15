@@ -832,8 +832,9 @@ When the person offers a reason, the reader checks the earlier basis against
 Aiko's last reply and the new point against the words before the question.
 The two reasons can favor the same option. Aiko decides which matters more.
 
-For a possible benefit, the comparison asks her to imagine the other
-option unavailable and keep only the benefit her choice could provide.
+For a possible benefit, she can weigh both reasons, give her own choice
+and keep the benefit she names with its option. The requested wording
+leaves actual use and outcomes open.
 A short "come on, just pick" demand can be set aside while a reason or
 qualification stays in view.
 
