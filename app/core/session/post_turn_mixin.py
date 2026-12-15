@@ -314,9 +314,8 @@ class PostTurnMixin(PostTurnHelpersMixin):
                 log.debug("rupture detector raised", exc_info=True)
 
         # J6 — conflict-repair tracking. Arms a watch on a fresh rupture
-        # and records a durable ``repair`` shared moment when the user's
-        # valence recovers within the watch window. Runs every post-turn
-        # so it can see the recovery on a later turn than the rupture.
+        # and records a shared moment only on confirmed resolution
+        # while mood has recovered within the watch window.
         if state is not None:
             try:
                 self._maybe_track_conflict_repair(

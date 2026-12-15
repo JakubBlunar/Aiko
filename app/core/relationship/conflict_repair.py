@@ -1,11 +1,7 @@
 """J6 — conflict-repair memory helpers (pure).
 
-K8 (``affect_rupture_detector``) detects an in-the-moment valence dip but
-has no notion of *resolution*. J6 layers a small recovery tracker on top:
-when a rupture fires we arm a :class:`RepairWatch`; on subsequent turns,
-if the user's valence climbs back, we record a durable ``repair``-vibe
-shared moment ("we worked through this") so Aiko can later reference the
-resolution instead of re-litigating.
+K8 identifies a mood dip. A later recovery and explicit confirmation
+from the person are both required for a durable shared repair.
 
 These helpers are pure (no I/O, no controller) so the recovery predicate
 and the summary phrasing are unit-testable in isolation. The watch state
@@ -17,6 +13,7 @@ captures "we're good at sorting things out", never a grievance ledger.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 
 @dataclass(slots=True)
@@ -27,6 +24,7 @@ class RepairWatch:
     dip_floor: float        # valence at the dip (rupture current_valence)
     topic: str              # short hint of what the friction was about
     turns_left: int         # remaining post-turns to watch for recovery
+    message_id: int | None = None
 
 
 def clean_topic(user_text: str | None, *, max_len: int = 60) -> str:
@@ -51,11 +49,8 @@ def has_recovered(
     it rose meaningfully above the dip floor (handles cases where the
     pre-rupture baseline was itself low).
 
-    ``baseline`` gates both paths on actually being alright again. The
-    record this unlocks says "you talked it out and were okay after", and
-    a 0.10 rise off a floor of -0.5 is not okay after — it's still a bad
-    afternoon. Left optional so the predicate stays usable without an
-    :class:`AffectState`.
+    A small improvement deep below baseline can still be a bad afternoon.
+    This checks mood only. Resolution needs separate evidence.
     """
     if baseline is not None and current_valence < (baseline - epsilon):
         return False
@@ -64,15 +59,31 @@ def has_recovered(
     return bool(back_to_baseline or rose_from_floor)
 
 
+_CONFIRMATION = re.compile(
+    r"(?:(?:thanks?|thank you|ok(?:ay)?|yes|yeah)[ ,.!]+)?"
+    r"(?:(?:you (?:understand|heard|got|listened|asked)|"
+    r"(?:thanks?|thank you) for (?:asking|listening|checking|waiting))"
+    r"\b[\w ',-]{0,90}[.!]+ )?"
+    r"(?:(?:we're|we are) (?:ok(?:ay)?|good|fine|all right|alright|even)|"
+    r"(?:things are|it's) (?:ok(?:ay)?|fine|good) between us|"
+    r"we (?:worked (?:it|that) out|sorted (?:it|that) out|made up)|"
+    r"(?:that|you) (?:fixed|settled|resolved) (?:it|things) between us)"
+    r"(?: now| again)?[.!]*", re.I)
+
+
+def confirms_repair(text: str | None) -> bool:
+    """A complete personal confirmation, never a phrase found in a story."""
+    line = " ".join((text or "").split()).replace("’", "'")
+    if len(line) > 200 or re.search(
+        r"\b(?:not|but|unless|if|still|maybe|suppose|except|never|said|told|they|he|she)\b"
+        r"|n't\b", line, re.I,
+    ):
+        return False
+    return bool(_CONFIRMATION.fullmatch(line))
+
+
 def build_repair_summary(user_display_name: str, topic: str) -> str:
-    """Deterministic, tone-safe summary for the repair shared moment."""
+    """Attribute only the confirmed outcome. The messages retain the details."""
     name = (user_display_name or "").strip() or "they"
-    if topic:
-        return (
-            f"You and {name} hit a tense patch around \"{topic}\" and worked "
-            "through it -- you talked it out and were okay after."
-        )
-    return (
-        f"You and {name} hit a tense patch and worked through it -- you "
-        "talked it out and were okay after."
-    )
+    hint = f' after saying "{topic}"' if topic else ""
+    return f'{name} indicated that things were okay between you{hint}.'

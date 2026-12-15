@@ -2487,13 +2487,13 @@ class PostTurnHelpersMixin(HypothesisResolveMixin, DebugOverridesHostMixin):
         assistant_message_id: int | None,
         baseline_valence: float | None = None,
     ) -> None:
-        """J6: arm a repair watch on rupture; record on recovery.
+        """J6: watch for an explicit repair during mood recovery.
 
         * A fresh rupture this turn (re)arms the watch with the dip floor
           + recovery target + a topic hint, and never records on the same
           turn (recovery hasn't happened yet).
         * Otherwise, if a watch is active and the user's valence has
-          recovered, write the repair shared moment and clear the watch.
+          recovered, record only a confirmed resolution.
         * If the watch window runs out without recovery, drop it silently
           (an unresolved rupture is not a repair).
         """
@@ -2514,6 +2514,8 @@ class PostTurnHelpersMixin(HypothesisResolveMixin, DebugOverridesHostMixin):
                 dip_floor=float(rupture_result.current_valence),
                 topic=topic,
                 turns_left=int(getattr(agent, "conflict_repair_watch_turns", 5)),
+                message_id=(user_message_id if (user_text or "").strip()
+                            else getattr(existing, "message_id", None)),
             )
             return
 
@@ -2531,7 +2533,7 @@ class PostTurnHelpersMixin(HypothesisResolveMixin, DebugOverridesHostMixin):
                 getattr(agent, "conflict_repair_min_recovery_rise", 0.10)
             ),
             baseline=baseline_valence,
-        ):
+        ) and _cr.confirms_repair(user_text):
             self._record_conflict_repair(
                 watch,
                 user_message_id=user_message_id,
@@ -2584,7 +2586,8 @@ class PostTurnHelpersMixin(HypothesisResolveMixin, DebugOverridesHostMixin):
 
         summary = _cr.build_repair_summary(self.user_display_name, watch.topic)
         ids = [
-            i for i in (user_message_id, assistant_message_id) if i is not None
+            i for i in (watch.message_id, user_message_id, assistant_message_id)
+            if i is not None
         ]
         try:
             row = store.add(

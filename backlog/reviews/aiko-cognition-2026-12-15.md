@@ -380,3 +380,19 @@ frequency. One direct stand reply still invented a purpose. Two natural
 stage replies added pride, and one rehearsal reply imagined hearing the
 room. Storage checks don't guarantee conversational grounding.
 Focused 188 and representative affected 240 passed plus lint and links.
+
+## CN67 · Recovery and explicit resolution separated, reply gaps
+
+[A fixed dip and equal recovery](../../scripts/repair_meaning_replay.py)
+previously produced 12 repair moments and 12 affirmative answers. Now
+only the four explicit resolutions created a moment on reopen, with
+source IDs for the opening message and the confirming exchange. Eight
+laughs, partial acceptances, unrelated resolutions and refusals did not.
+The bounded English confirmation check can miss indirect repairs.
+All four confirmed outcomes were recognized in later chat, but both
+held-out answers reversed who asked permission. Both sibling accounts
+were still taken as evidence about Aiko in the reply. Two refusals were
+treated as present feelings four days later. The other four answers
+distinguished the joke and partial acceptance from a resolution.
+Focused 70, representative affected 22 and nine subtests passed,
+plus lint and links.

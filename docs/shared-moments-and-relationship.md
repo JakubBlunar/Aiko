@@ -372,6 +372,12 @@ on the speaker's own description. The invitation itself schedules no check-in.
 
 ## Remembering what helped after a misunderstanding
 
+After a mood dip the short repair watch looks for both a recovered mood
+and a direct confirmation that things are okay between the participants.
+A laugh, an apology or its acceptance alone leaves the watch running until
+it expires. The shared moment links the initial message and the confirming
+exchange. Details of what helped still need evidence of their own.
+
 J14 currently covers listening versus offering ideas when the user explicitly
 opens a vent. Aiko can use a standing request such as “When I vent, please
 listen first,” or an accepted offer from an exchange where the user clarified

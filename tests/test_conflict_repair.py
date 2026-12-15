@@ -96,7 +96,8 @@ class SummaryTests(unittest.TestCase):
         s = cr.build_repair_summary("Jacob", "the schedule")
         self.assertIn("Jacob", s)
         self.assertIn("the schedule", s)
-        self.assertIn("worked through it", s)
+        self.assertIn("indicated", s)
+        self.assertNotIn("talked it out", s)
 
     def test_without_topic(self) -> None:
         s = cr.build_repair_summary("Jacob", "")
@@ -161,6 +162,26 @@ def _rupture(prior=0.3, current=-0.1):
 
 
 class TrackerTests(unittest.TestCase):
+    def test_lightening_or_accepting_does_not_close_a_dispute(self):
+        for line in (
+            "Ha, that's funny.", "I accept your apology.", "We're okay if you stop.",
+            "Thanks. We're okay, but it still hurts.", "Are we good?",
+            'Sam said "we are fine".', "My friends and I made up. We're fine now.",
+            "Thanks for asking if we're okay.", "I guess we're okay.",
+        ):
+            with self.subTest(line=line):
+                host = _Host()
+                host._repair_watch = cr.RepairWatch(.3, -.3, "the plan", 3, 5)
+                for mid, text in [(7, line), (9, "Thanks for listening. We sorted it out.")]:
+                    host._maybe_track_conflict_repair(
+                        rupture_result=None, current_valence=.3, user_text=text,
+                        user_message_id=mid, assistant_message_id=mid + 1,
+                    )
+                self.assertEqual(len(host._shared_moments_store.calls), 1)
+                call = host._shared_moments_store.calls[0]
+                self.assertEqual(call["source_message_ids"], [5, 9, 10])
+
+
     def test_rupture_arms_watch_no_record(self) -> None:
         host = _Host()
         host._maybe_track_conflict_repair(
@@ -241,7 +262,7 @@ class TrackerTests(unittest.TestCase):
         host = _Host(kv={_KV_CONFLICT_REPAIR_AT: recent})
         host._repair_watch = cr.RepairWatch(0.3, -0.1, "t", 3)
         host._maybe_track_conflict_repair(
-            rupture_result=None, current_valence=0.3, user_text="ok",
+            rupture_result=None, current_valence=0.3, user_text="we are fine now",
             user_message_id=1, assistant_message_id=2,
         )
         # Watch cleared (recovery happened) but no row written (cooldown).
@@ -252,7 +273,7 @@ class TrackerTests(unittest.TestCase):
         host = _Host(store=None)
         host._repair_watch = cr.RepairWatch(0.3, -0.1, "t", 3)
         host._maybe_track_conflict_repair(
-            rupture_result=None, current_valence=0.3, user_text="ok",
+            rupture_result=None, current_valence=0.3, user_text="we are fine now",
             user_message_id=1, assistant_message_id=2,
         )
         self.assertIsNone(host._repair_watch)
