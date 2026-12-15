@@ -53,6 +53,10 @@ embedding-time measurement. Their remaining work is listed below.
 
 ## Where to start
 
+- [15 December cognition queue](../plans/aiko-cognition-2026-12-15.md)
+  groups 48 open replay investigations. Start with the held-out choice and
+  competing explanations in CN07–08. Existing observation gates stay open.
+
 - [12 December review and suggested order](../reviews/companion-interaction-2026-12-12.md)
   covers L75 and thirteen experiments in thinking, interaction and expression.
 - Source-to-answer reliability: H7/H44, K100/K107, L49-L52 and RS1/RS2/RS5.
