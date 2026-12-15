@@ -1,5 +1,6 @@
 """Shared authority for optional external catalogues during ordinary idle activity."""
 from datetime import timedelta
+import hashlib
 import json
 import re
 
@@ -103,6 +104,45 @@ class DiscoveryDesk:
         except ValueError:
             return False
         return True
+
+    @staticmethod
+    def _returns(state, now, prefix, saved):
+        """One opaque identity per exact listing. Never put a personal label in a key."""
+        returned = state.get("revisited", {})
+        choices = {}
+        for item in saved.values():
+            if now - timephrase.parse_iso(item.fetched) < timedelta(days=1):
+                continue
+            data = json.dumps(item.record(), sort_keys=True).encode()
+            key = prefix + "_revisit_" + hashlib.sha256(data).hexdigest()[:12]
+            last = timephrase.parse_iso(returned.get(key))
+            if last is None or now - last >= timedelta(days=1):
+                choices[key] = item
+        return choices
+
+    def _return_offer(self, state, now, prefix, saved, context, rng):
+        choices = self._returns(state, now, prefix, saved)
+        if not choices:
+            return {}
+        # The title can echo a current interest. The model still decides whether to return.
+        words = {word for _, label in interests(context).values() if positive_direction(label)
+                 for word in re.findall(r"\w{4,}", label.casefold())}
+        keys = list(choices)
+        rng.shuffle(keys)
+        key = max(keys, key=lambda k: len(words.intersection(
+            re.findall(r"\w{4,}", choices[k].title.casefold()))))
+        return {key: choices[key].description()}
+
+    def _return_to(self, state, now, prefix, saved, choice):
+        item = self._returns(state, now, prefix, saved).get(choice)
+        if not item:
+            return None
+        # The shelf's original expiry and the online request budget stay untouched.
+        recent = {k: stamp for k, stamp in state.get("revisited", {}).items()
+                  if (at := timephrase.parse_iso(stamp)) and now - at < timedelta(days=1)}
+        state["revisited"] = {**recent, choice: now.isoformat()}
+        self._save(state)
+        return f"revisited the saved listing for {item.description()} (metadata only)"
 
     def _save(self, state):
         self.db.kv_set(self.key, json.dumps(state))

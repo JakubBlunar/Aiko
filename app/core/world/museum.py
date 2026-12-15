@@ -115,6 +115,8 @@ class MuseumDesk(DiscoveryDesk):
         offers = {f"art_keep_{w.id}": w.title for w in pending.values()}
         if pending:
             offers["art_dismiss"] = "let these suggestions go"
+        else:
+            offers.update(self._return_offer(state, now, "art", _saved(state, now), context, rng))
         if not self._available(state, now):
             return offers
         if getattr(self.session._settings.search, "art_images_enabled", False) is True:
@@ -186,6 +188,8 @@ class MuseumDesk(DiscoveryDesk):
         pending, saved = _pending(state, now), _saved(state, now)
         if choice.startswith("art_view_"):
             return self._view(choice, state, now, blocked, context)
+        if choice.startswith("art_revisit_") and not pending:
+            return self._return_to(state, now, "art", saved, choice)
         if choice == "art_dismiss" and pending:
             state.pop("pending", None)
             self._save(state)
@@ -231,6 +235,8 @@ class MuseumDesk(DiscoveryDesk):
 
 
 def action_label(handle):
+    if handle.startswith("art_revisit_"):
+        return "reread a saved painting listing locally, without opening the image"
     if handle.startswith("art_view_"):
         return "look at the actual museum image, independent of saving or liking it"
     if handle.startswith("art_search_"):
@@ -250,6 +256,8 @@ def prompt(options):
         + '. Pick the exact activity alone, {"activity":"<one art_ key>"}. '
         "art_search looks for new paintings online. art_keep saves a listing, "
         "art_dismiss drops suggestions. Listings are text only. Other activities are fine.\n"
+        + ("art_revisit rereads a saved listing locally without opening an image. "
+           if any(key.startswith("art_revisit_") for key in options) else "")
         + ("art_view opens a reproduction to see it yourself. How you feel is up to you. "
            if any(key.startswith("art_view_") for key in options) else "")
     )

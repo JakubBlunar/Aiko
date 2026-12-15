@@ -180,6 +180,13 @@ from your saved listings?” Follow up with “Who composed it?”,
 cannot identify the composer. Matching titles don't establish a link.
 Aiko gets no audio, listening history or automatic preference from a listing.
 
+With discovery enabled, Aiko can also return to a saved listing at her
+desk after a day from retrieval. When there are no pending suggestions,
+each catalogue can offer one local reread. Words in the title may echo a
+current interest. Choosing it gives that listing a day off the menu.
+This costs no request, plays no audio, opens no image and leaves the original
+expiry in place. The away journal describes the listing she revisited.
+
 For both catalogues these short follow-ups work while the original
 exchange is among the last five in the chat window. A different subject
 or a new pick ends that connection. Aiko can ask which one you mean

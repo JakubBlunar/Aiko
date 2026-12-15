@@ -626,6 +626,18 @@ option, five selected it and one unprompted music decision searched.
 Only approved terms reached the interceptors. Mixed wording can still
 suppress a useful idea. Spontaneous use remains under observation.
 
+### Reopening saved listings locally, 15 December 2026
+
+The [idle replay](../../scripts/saved_listing_replay.py) gave Aiko an
+optional museum or music reread during a provider cooldown. With local
+DeepSeek Q6K at seeds 71 and 127 she chose all four directed returns.
+The eight rest or free choices went elsewhere. Neither fresh nor expired
+entries appeared in the other eight decisions. Reopened journals described
+metadata only, including the museum's qualified attribution. No search,
+image or audio request was needed, and no listing gained a longer life.
+A day between offers for the same listing is a starting point for observation.
+These directed decisions do not measure spontaneous returns in daily use.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

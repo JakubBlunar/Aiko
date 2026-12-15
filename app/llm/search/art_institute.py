@@ -41,6 +41,9 @@ class Painting:
     def url(self):
         return f"https://www.artic.edu/artworks/{self.id}"
 
+    def description(self):
+        return f'painting "{self.title}" (museum credit: {self.attribution})'
+
     def record(self):
         return dict(asdict(self), url=self.url, provider="artic")
 
