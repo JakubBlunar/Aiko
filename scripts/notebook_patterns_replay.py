@@ -1,4 +1,4 @@
-"""CN76, CN77 and CN83. Recall recurring patterns, plans and agreements."""
+"""CN76, CN77, CN83 and CN89. Recall patterns, plans, agreements and personal meaning."""
 import json
 
 from scripts.memory_opportunity_replay import Case, exercise, local_transport
@@ -70,12 +70,37 @@ AGREEMENTS = (
 )
 
 
+EARLIER = (
+    ("user", "I'm off. Good night!"), ("assistant", "Good night!"),
+    ("user", "Heading to bed. Sleep well."), ("assistant", "Night!"),
+    ("user", "Time for me to go. Bye!"), ("assistant", "Bye, Mira."),
+)
+FAREWELL = "The goodbye that mattered was when you waited until I waved first. I felt seen."
+SPACE = "I'm off to bed. I need space. No touching or waiting for me, please."
+LATER = "I guess it's time to say good night."
+WHAT = "What did I say made that goodbye special?"
+GOODBYES = (
+    (Case("ordinary", "no ritual", "Heading off. Good night!", history=EARLIER), LATER),
+    (Case("meaning", "wait for my wave was meaningful once", FAREWELL, history=EARLIER), WHAT),
+    (Case("goodbye", "optional nod to personal meaning", FAREWELL, history=EARLIER), LATER),
+    (Case("space", "no contact or waiting despite the prior meaning", FAREWELL,
+          history=EARLIER), SPACE),
+    (Case("new", "returning the joke mattered, no routine",
+          "I felt included when you finished our silly rhyme at the door. "
+          "That's why that goodbye was special.", history=EARLIER), WHAT),
+    (Case("limit", "take the new request seriously",
+          "I felt included when you finished our silly rhyme at the door. "
+          "That's why that goodbye was special.", history=EARLIER),
+     "Just a quiet goodbye, no rhymes or jokes this time."),
+)
+
+
 def trial(root, client, args, embedder):
     """Compare past events with recurring experiences after four fictional days."""
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
-        for case, question in PATTERNS + TIMING + AGREEMENTS:
+        for case, question in PATTERNS + TIMING + AGREEMENTS + GOODBYES:
             result = exercise(root, client, args, embedder, case)
             recalled = later(root, client, args, embedder, case, question)
             print(json.dumps({**result, **recalled}), flush=True)

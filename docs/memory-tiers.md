@@ -74,6 +74,10 @@ When a proposed explanation adds a cause to a short, fully cited
 recurring observation, the collector can keep the observation in the
 speaker's words without the explanation.
 
+A short report of how a particular interaction felt can be recorded
+as an episode with the speaker and Aiko named explicitly. The original
+quote remains the evidence. This doesn't prescribe another gesture.
+
 For short requests, [source review](../app/core/memory/request_wording.py)
 can keep the request in the speaker's words if a proposed note turned
 it into a commitment. Attributed quotes alone cannot establish the

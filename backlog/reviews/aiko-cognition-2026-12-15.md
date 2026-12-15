@@ -341,3 +341,17 @@ edited transcript. The invalid note can remain stored and editing alone
 doesn't guarantee a fresh extraction. No repeat calls on a drained batch.
 Both CN73 venue corrections now persisted and neither walk past a venue
 changed it. Focused 147 and representative affected 334 passed plus lint and links.
+
+## CN89 · Meaning of one interaction retained, delayed roles still open
+
+In [the goodbye histories](../../scripts/notebook_patterns_replay.py),
+the six early explanations became durable preferences. Across two seeds
+with a second, held-out ritual, all ten explanations now retained the
+person's response and the other participant's action as a past event.
+Ordinary repeats stayed past events but still got a low-value note twice.
+Four boundaries were respected. Both rhyme answers kept the right actor.
+Both delayed wave answers reversed the participants despite accurate
+stored roles. Extra role hints in two retrieval paths failed to fix that
+and were removed. The later sessions were at midday, so this doesn't
+establish bedtime timing or spontaneous gesture use. Focused 160 and
+representative affected 197 passed, plus lint and links.
