@@ -947,6 +947,9 @@ include the limits on personal experience and curiosity drafts.
 cover durable support, reading scope, optional idle discovery and linked public facts.
 Remaining checks include varied phrasing, actual sensory access, longer-term
 summary wording and observing independent choices.
+[Music perception](../plans/reality-and-imagination.md#parked-music-perception)
+is parked until there is room in the hardware budget. Catalogue discovery
+can continue independently.
 
 ## Moved out of the active queue
 

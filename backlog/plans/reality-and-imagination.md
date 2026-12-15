@@ -296,6 +296,49 @@ and everyday choice rate remain unverified. Keep later references, broader
 phrasing, explicit links between works and recordings and actual listening
 separate. [Current controls](../../docs/aiko-room.md#public-recommendations).
 
+## Parked music perception
+
+**Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz
+discovery metadata-only. Revisit when there is headroom alongside chat,
+vision and voice, or a CPU-only experiment is worth the cost. No background
+polling, new model resident on the GPU or automatic audio capture.
+
+**Possible sources.** Start with a short clip deliberately shared in chat.
+Later consider files from an explicitly shared folder, permitted previews
+or an opt-in listening session with audio from a selected application.
+Keep analysis local. A catalogue ID, a matching filename, a report of what
+someone heard or a playback event alone cannot establish what Aiko heard.
+
+**Options to compare, in order of cost to investigate**
+
+1. Use the existing NumPy, SoundFile and SciPy stack on CPU to measure
+   energy, spectral changes and pauses over time. Assess tempo estimates
+   separately. A measured change in level doesn't identify an instrument.
+2. Benchmark [music CLAP](https://huggingface.co/laion/larger_clap_music)
+   on CPU for clip similarity and tentative descriptions. Test whether two
+   clips remind her of each other without using the title, genre or artist.
+   A similarity score cannot establish the same recording or shared credits.
+3. Only if the budget allows, compare an audio-language model such as
+   [Qwen2-Audio](https://huggingface.co/Qwen/Qwen2-Audio-7B-Instruct)
+   on the same excerpts. Measure extra value over the cheaper approaches,
+   including errors and the impact on chat latency. These are candidates,
+   not installed requirements.
+
+**Experience and choice.** Let Aiko listen, stop, return or pass. Separate
+the source recording and exact excerpt from the time of access, analysis
+method, observations, uncertain interpretations and any personal reaction.
+Keep only the evidence needed to revisit a claim. A short excerpt covers
+only that portion. Invalidate derived claims when their source changes.
+Let her usual reasoning decide what she likes or imagines. Over time L94
+could find a recurring preference across independent reactions, with room
+for exceptions. Never infer taste from a save, a tag or repeated playback.
+
+**First replay if reopened.** Use disposable, rights-cleared clips. Compare
+the same sound under different labels, different performances under one
+title, silence, an interrupted excerpt and an inaccessible file. Check
+what she says and later remembers. Measure CPU time, memory, peak VRAM
+and chat latency with and without analysis before choosing a model.
+
 ## Open proposal for internet discovery
 
 **Observation stays open.** Leave spontaneous browsing unchanged. In the retained
