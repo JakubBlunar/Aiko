@@ -32,6 +32,77 @@ def named_in_reply(rows, title, near):
                for user, reply in zip(rows, rows[1:], strict=False))
 
 
+_PICTURE = re.compile(
+    r"\bI(?:['’]m (?:imagining|picturing)| (?:can (?:almost )?)?"
+    r"(?:imagine[d]?|picture[d]?))\b|^(?:Like|As if) (?:a|an|the)\b", re.I)
+_COMPARISON = re.compile(
+    r"\b(?:reminds? me of|makes? me think of|puts? me in mind of|"
+    r"(?:looks?|feels?|sounds?) like (?:a|an|the)|as though)\b", re.I)
+_IMPRESSION = re.compile(
+    r"\b(?:strikes? me as|makes? me feel|leaves? me feeling|feels? .{1,60} to me|"
+    r"to me,? .{1,90} (?:seems?|feels?)|I find .{1,90} "
+    r"(?:[\w-]+(?:ing|ful|ous|ive)|odd|tense|sad|flat|cold|warm))\b", re.I)
+
+
+def personal_reading(text):
+    """What sort of self-report is this? A reaction is real even to an imagined image."""
+    if _PICTURE.search(text):
+        return "imagined"
+    if _COMPARISON.search(text):
+        return "comparison"
+    if _IMPRESSION.search(text):
+        return "impression"
+    return ""
+
+
+def reading_source(evidence, sources, content, *, inline):
+    """Keep the original sentence when a paraphrase might import a new experience."""
+    from app.core.memory.promise_evidence import source_clause
+
+    lines = [source_clause(item["quote"], sources[item["message_id"]].content)
+             or sources[item["message_id"]].content for item in evidence]
+    if inline and not lines:
+        lines = [row.content for row in list(sources.values())[-1:]]
+    reading = personal_reading(" ".join(lines))
+    if reading:
+        original = " ".join(" ".join(lines).split()).rstrip(".! ")
+        proposed = " ".join(content.removeprefix("I said: ").split()).rstrip(".! ")
+        if original != proposed:
+            return "lost_reading"
+    return reading or personal_reading(content)
+
+
+def imported_reading(content, evidence, rows, session_key):
+    """A reply's imagery cannot fill gaps in the companion's own observation."""
+    from app.core.conversation.perspective_sources import terms
+
+    cited = {item["message_id"] for item in evidence}
+    if not cited:
+        return False
+    reports, responses = [], []
+    preceding = None
+    for row in rows:
+        if row.session_id != session_key:
+            continue
+        if row.role == "user":
+            preceding = row.id
+            if row.id in cited:
+                reports.append(row.content)
+        elif row.role == "assistant" and preceding in cited and personal_reading(row.content):
+            responses.append(row.content)
+    if not responses:
+        return False
+    report = " ".join(reports)
+    novel = terms(content) - terms(report)
+    borrowed = novel & terms(" ".join(responses))
+    if any(len(word) >= 5 for word in borrowed):
+        return True
+    # Several passing remarks in one exchange don't establish a habit.
+    habit = r"\b(?:notices|pays attention to|tends to|often|always|usually|regularly)\b"
+    return bool(re.search(habit, content, re.I) and not re.search(
+        habit + r"|\bI (?:notice|pay attention to|tend to)\b", report, re.I))
+
+
 def scoped_note(content):
     return bool(CREATION.search(content) or re.search(
         r"\b(?:made up|invented|imagined|fictional|imaginary|in (?:their|her|his) story)\b",

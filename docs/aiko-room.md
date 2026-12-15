@@ -126,6 +126,11 @@ can retain both reactions within the existing six viewing records and
 30-day catalogue lifetime. You can ask what her first impression was or
 whether it changed. Different words alone don't establish a change of mind.
 
+**What lasts.** A self note can preserve a mental picture or an impression
+without turning it into something Aiko did. A digest can quote her reaction
+as her own. A separate statement of what she likes can still support a taste.
+See [how memory keeps the source](memory-boundary-improvements.md#personal-impressions-and-imagery).
+
 **Music discovery** is off by default. In **Settings → Memory → Knowledge**,
 enter a public HTTPS contact page or email and enable discovery. Choose
 a contact you are willing to share. Aiko stores it in local settings and

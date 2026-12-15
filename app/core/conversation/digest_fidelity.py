@@ -30,6 +30,8 @@ patterns. Many notes or promises do not establish recurrence. Do not describe
 old symptoms as an ongoing condition or ignore a later report of resolution.
 Recording span is not symptom duration. Aiko's reflections remain hers, virtual
 events remain virtual, and public advice remains attributed world knowledge.
+A personal reading is Aiko's interpretation. Keep the image or feeling
+attributed to her without adding an encounter or an enduring preference.
 Keep qualifications and exceptions. Use dated historical wording when current
 applicability is unknown. No hidden extra digest text: only these clauses are stored.
 Keep advice, unaccepted offers, conditional arrangements and definite commitments
@@ -129,6 +131,17 @@ def parse_claims(raw, rows, now):
             ):
                 return None
             origins = [memory_origin(row) for row in sources]
+            if any((getattr(row, "metadata", None) or {}).get("personal_reading")
+                   for row in sources):
+                if (scope != "interpretation" or subject != "aiko" or len(sources) != 1
+                        or origins[0].mode != "interpretation" or claim.get("relation")):
+                    return None
+                # Preserve the voice and the comparison even if the draft calls
+                # a made-up detail an event while labelling it an interpretation.
+                original = sources[0].content.removeprefix("I said: ")
+                if len(original) > 560 or timephrase.has_relative_deictic(original):
+                    return None
+                text = f'Aiko said, “{original}”'
             allowed = {subject, "relationship"} if subject in {"user", "aiko"} else {subject}
             if subject == "relationship":
                 allowed = {"user", "aiko", "relationship"}

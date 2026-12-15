@@ -71,6 +71,20 @@ Focused hypothesis checks: 164 tests and 3 subtests passed, plus 31 receipt,
 longitudinal and recall regressions. Lint passed. These deterministic checks do
 not validate the model's semantic judgement of an answer.
 
+## Personal impressions and imagery
+
+For a self note with an explicit mental picture, comparison or impression,
+the inline and batch writers check the sentence around the cited words.
+A cropped quote can be restored to the original sentence. A legacy self tag
+that loses the frame without a citation is refused. The `personal_reading`
+field distinguishes images, comparisons and impressions. Imagined scenes
+carry hypothetical origin. Comparisons and feelings carry Aiko's
+interpretation. A digest can quote the latter as her interpretation.
+A passing response alone cannot establish a lasting concept or supply a
+premise for a higher-level pattern. A separate direct preference keeps
+its own evidence. The checks use English phrasing and leave historical
+records untouched.
+
 ## Shared images
 
 Queued image jobs capture the caption's original message, session and timestamp.

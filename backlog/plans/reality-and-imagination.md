@@ -442,6 +442,25 @@ tests a controlled re-encounter using locally supplied images. The first
 look in each revisit fixture is set up explicitly. It does not measure
 how often she spontaneously returns to a work.
 
+### Protecting what survives, 15 December 2026
+
+[Memory replay](../../scripts/personal_reading_replay.py) used a fresh
+database per scenario and local embeddings with DeepSeek at 71, 127 and
+153. An early batch inferred a noticing habit from unrelated remarks. In
+the final run the extractor saved nothing from the passing observations.
+In each explicit control it saved Mira's stated preference for high
+contrast posters. It didn't independently select Aiko's stated taste.
+
+The separate inline fixture deliberately supplied four self notes. After
+reopening storage, the imagined harbour was hypothetical. The comparison
+and impression belonged to Aiko as interpretations. Her separate liking
+for clean lines remained a declaration and the only eligible taste source.
+All three model digests quoted her reaction to pauses as an interpretation.
+Automated checks also follow the evidence through a taste into a dependent
+generalization. This exercises the admission and dependency checks, without
+claiming the model spontaneously formed that generalization. Observe missed
+genuine preferences and wording outside the English cues in ordinary use.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

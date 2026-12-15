@@ -220,7 +220,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                              {"claim_fidelity_refusal": "unsupported_role_mixup"})
     reason = admission.metadata.get("claim_fidelity_refusal")
-    if reason not in {"lost_condition", "relayed_lookup_source", "artifact_account"}:
+    if reason not in {"lost_condition", "relayed_lookup_source", "artifact_account",
+                      "lost_reading"}:
         return candidate, admission
     from app.core.infra import timephrase
     from app.core.memory.promise_evidence import source_clause
@@ -363,13 +364,24 @@ def admit_memory(
     )):
         return MemoryAdmission(False, "inferred", "scratchpad", None,
                                {"claim_fidelity_refusal": "lookup_only"})
-    from app.core.memory.reference_scope import creative_source, scoped_note
+    from app.core.memory.reference_scope import (
+        creative_source, imported_reading, reading_source, scoped_note,
+    )
+
+    if accepted and subject == "user" and imported_reading(content, validated, rows, session_key):
+        return MemoryAdmission(False, "inferred", "scratchpad", None,
+                               {"claim_fidelity_refusal": "imported_reading"})
 
     creative = creative_source(validated, source_rows, rows, subject, session_key,
                                inline=writer == "inline") if accepted else False
     if creative and not scoped_note(content):
         return MemoryAdmission(False, "inferred", "scratchpad", None,
                                {"claim_fidelity_refusal": "invented_as_fact"})
+    reading = (reading_source(validated, source_rows, content, inline=writer == "inline")
+               if accepted and subject == "assistant" else "")
+    if reading == "lost_reading":
+        return MemoryAdmission(False, "inferred", "scratchpad", None,
+                               {"claim_fidelity_refusal": reading})
     if validated and accepted:
         from app.core.conversation.temporary_comparison import figurative_evidence
         from app.core.memory.claim_fidelity import refusal, event_support
@@ -440,6 +452,12 @@ def admit_memory(
         },
         "admission_key": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
     }
+    if reading:
+        metadata["personal_reading"] = reading
+        metadata["memory_origin"] = {
+            "version": 1, "domain": "conversation", "writer": writer, "subject": "aiko",
+            "mode": "hypothetical" if reading == "imagined" else "interpretation",
+        }
     if creative:
         metadata["memory_origin"] = {
             "version": 1, "domain": "conversation", "writer": writer,

@@ -132,6 +132,9 @@ def reference_boundary(memory) -> str | None:
             or research_derivative(memory)):
         return "world_fact"
     mode = memory_origin(memory).mode
+    if mode == "interpretation" and meta.get("personal_reading"):
+        # A passing response alone cannot establish a lasting taste or a lived event.
+        return "personal_reading"
     return mode if mode in {"world_fact", "hypothetical"} else None
 
 
@@ -175,6 +178,8 @@ def origin_annotation(memory) -> str:
 
         parts.append(context(memory))
     parts.append("authority=" + str(getattr(memory, "provenance", "unknown") or "unknown"))
+    if reading := (getattr(memory, "metadata", None) or {}).get("personal_reading"):
+        parts.append("personal_reading=" + str(reading))
     if origin.writer.startswith("legacy_kind:"):
         parts.append("basis=kind_contract")
     temporal = getattr(memory, "temporal_type", None)
