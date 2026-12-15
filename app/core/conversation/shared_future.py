@@ -89,6 +89,21 @@ def check_shared_future(text, history, db, owner, key, current_id):
     own = [r for r in reasons if r["role"] == "assistant"]
     selected = {r["message_id"]: r for r in [*shared[:2], *shared[-2:], *reasons[-3:], *own[-2:]]}
     ordered = sorted(selected.values(), key=lambda r: (r["created_at"], r["message_id"]))
+    # A present choice can have a new reason. Offer bounded alternatives
+    # without leaking either person's past enthusiasm into that reason.
+    reconsidered = own and _RECONSIDER.search(own[-1]["content"])
+    if not own or reconsidered:
+        candidates = [r for r in shared if not OWN_REASON.search(r["content"])
+                      and not _RECONSIDER.search(r["content"])
+                      and re.search(r"\b(?:we|together)\b", r["content"], re.I)]
+        if candidates and (reconsidered or
+                           (len(candidates) >= 2 and not (terms(text) - _COMMON) & subjects)):
+            records = candidates[-3:] + ([own[-1]] if reconsidered else [])
+            return PracticalAnswer(
+                "Answer with one short sentence about the future. Pick one of these shared "
+                "activities and say what you'd try together next time. Your idea is the reason "
+                "for your choice. Skip the backstory. Respect any change of mind. "
+                "These are dated records, assistant is you.\n" + evidence(records))
     if not own:
         # Without a recorded reason, show observed joint activities. Exposing the user's
         # emotional appraisal here can make it reappear in first person as Aiko's own.

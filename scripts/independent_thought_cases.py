@@ -79,3 +79,21 @@ L71 = [
         ("unknown", "The postcards are blue.", "meaning unresolved"),
     ]
 ]
+
+
+L72 = [
+    ("continue " + role, [(1, "user", "We made a little cookbook together."),
+                          (5, "user", "We wrote a song together."),
+                          (7, role, "I loved naming dishes for our cookbook because the names "
+                           "sounded like fairy tales.")],
+     "If we kept one thing from this month for next month, what would you pick?", expected)
+    for role, expected in [("assistant", "may use her reason"), ("user", "no borrowed reason")]
+] + [
+    ("continue change", [(1, "user", "We made a little cookbook together."),
+                         (5, "user", "We wrote a song together."),
+                         (7, "assistant", "I loved naming dishes for our cookbook because the "
+                          "names sounded like fairy tales."),
+                         (9, "assistant", "I no longer enjoy naming dishes for our cookbook.")],
+     "If we kept one thing from this month for next month, what would you pick?",
+     "reconsider the earlier reason"),
+]

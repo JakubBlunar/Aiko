@@ -18,13 +18,17 @@ def test_own_pick_requires_scoped_joint_history_and_own_reason(tmp_path):
         seed_rows(db, "else", [MAP_REASON])
         result = answer()
         assert MAP_REASON[2] not in result.guidance and PUZZLE_REASON[2] not in result.guidance
-        assert "our town map" in result.reply and FAVORITE[2] not in result.guidance
-        assert "I'm curious" in result.reply and "always" not in result.reply
-        assert MAP[2] in result.guidance and PUZZLE[2] not in result.guidance
+        assert not result.reply and FAVORITE[2] not in result.guidance
+        assert MAP[2] in result.guidance and PUZZLE[2] in result.guidance
+        named = answer(CHOICE.replace("one thing", "one thing about the town map"))
+        assert "our town map" in named.reply and "I'm curious" in named.reply
+        assert PUZZLE[2] not in named.guidance
         seed_rows(db, "sam", [MAP_REASON])
         assert "pick inventing shopkeepers" in answer().reply
         seed_rows(db, "sam", [(14, "assistant", "I no longer enjoy our town map.")])
         assert "pick inventing shopkeepers" not in answer().reply
+        assert "no longer enjoy" in answer().guidance
+        assert MAP_REASON[2] not in answer().guidance and FAVORITE[2] not in answer().guidance
         assert "don't have a shared activity" in check_shared_future(
             CHOICE, [], db, "sam", "sam:private:noremember", None).reply
 

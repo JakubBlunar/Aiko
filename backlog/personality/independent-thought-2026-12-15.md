@@ -219,3 +219,17 @@ quote short reports or leave a bare switch open. Four checked replies
 and one generated reply separated both continuations, both endings
 and the unknown. The free reply added "you sound wiped" without a
 source. Keep affect attribution and natural delivery under review.
+
+
+## L72 · Offer a present choice after reconsidering an activity
+
+Initially the fallback always chose a recent activity and an
+unconstrained reconsideration invented a week of remembering a melody.
+The final three turns kept Aiko's own fairy-tale reason with the cookbook,
+chose a possible recording next time when the reason was Mira's, and
+chose songwriting after Aiko changed her mind. The last phrasing
+("only part ... still feels alive") is stronger than needed.
+Nine shared_future_cases controls (L72 and FUTURE) kept the map,
+puzzle and season distinct. The new suggestion about building a puzzle
+tower could imply a particular format. Generating a present choice
+can use one normal answer where there was previously a fixed reply.

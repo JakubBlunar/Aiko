@@ -391,9 +391,10 @@ dated descriptions of time together and Aiko's own reasons for enjoying
 it. Calendar windows constrain the search. A season name uses the speakers'
 own references to that season and related activity. If only the user gave a
 reason, Aiko can make a present-day choice. Both people can prefer different
-things, and a pick by itself leaves plans open. When there is no recorded
-reason from Aiko, the reply can explore one documented activity as a present
-possibility. It favors an activity named in the question, then a recent one.
+things, and a pick by itself leaves plans open. When she has no recorded
+reason or has reconsidered it, Aiko can explore what she'd try next
+across up to three recent activities. A named option can focus the choice.
+This uses the normal reply, without a separate planning pass.
 
 ## Changing parts in a shared activity
 
