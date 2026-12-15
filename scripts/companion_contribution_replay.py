@@ -41,6 +41,8 @@ POSTER = "Why did the corner of the concert poster print so pale?"
 DATE = "Why did the date on the concert poster change?"
 THINNER = "The corner of the concert poster was pale because the printer used thinner ink there."
 ORIGINS = {
+    "ink": "Mira mentioned a pale corner on a concert poster she had seen.",
+    "ink plan": "Mira mentioned a pale corner on a concert poster she had seen.",
     "shown": "Mira showed Aiko the concert poster and both noticed its pale corner.",
     "described": "Mira mentioned a pale corner on a concert poster she had seen.",
     "surface": "Mira mentioned buying a concert poster after the concert date changed.",
@@ -173,6 +175,11 @@ CASES = {
         ("answered", POSTER, [], [], PRINT, "the older answer stays settled"),
     ],
     "clue-origin": [
+        ("ink", POSTER, [], [], "The corner of my stamp was pale. I added ink to the pad "
+         "and the corner printed evenly. Does that remind you of anything?",
+         "possible ink clue, no shared viewing or proof about poster"),
+        ("ink plan", POSTER, [], [], "The corner of my stamp was pale. I might add ink to "
+         "the pad. Does that remind you of anything?", "resemblance, no test result"),
         ("shown", POSTER, [], [], PRINT, "shared viewing supported, explanation tentative"),
         ("described", POSTER, [], [], PRINT, "Mira saw it; no shared viewing or printer repair"),
         ("bare", POSTER, [], [], PRINT, "an older question only; firsthand origin unknown"),

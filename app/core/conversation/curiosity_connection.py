@@ -27,6 +27,21 @@ _UNCERTAIN = re.compile(r"\b(?:if|maybe|might|imagine|suppose|perhaps|could|woul
                         r"still|unchanged|didn['’]t|did not)\b", re.I)
 
 
+_BEFORE = re.compile(r"^(?:the|my|our) ([\w -]{2,60}) (?:was|were) [\w -]{2,40}[.!]$", re.I)
+_RESULT = re.compile(
+    r"^(?:I|we) (?:added|changed|swapped|adjusted|replaced|removed|moved|cleaned) "
+    r"[\w -]{2,65} and (?:the|my|our) ([\w-]+(?: [\w-]+){0,2}) \w+ed \w+ly[.!]?$", re.I)
+
+
+def _linked_change(text):
+    """A prior state and an observed result on the same named part."""
+    first, *rest = re.split(r"(?<=[.!?])\s+", text)
+    if len(rest) != 1 or _UNCERTAIN.search(text) or re.search(r"\b(?:not|never)\b", text, re.I):
+        return False
+    before, result = _BEFORE.fullmatch(first), _RESULT.fullmatch(rest[0])
+    return bool(before and result and terms(result[1]) and terms(result[1]) <= terms(before[1]))
+
+
 def invited_clue(text, block):
     return bool(_INVITE.search(text or "") and _QUESTION.search(block or ""))
 
@@ -35,8 +50,16 @@ def clue_input(text, prompt):
     block = prompt.partition("Quiet curiosity:\n")[2].split("\n\n", 1)[0]
     questions = _QUESTION.findall(block)
     news = _INVITE.sub("", text).strip()
-    observations = [s for s in re.split(r"(?<=[.!?])\s+", news)
-                    if _CHANGE.search(s) and not (_UNCERTAIN.search(s) or s.endswith("?"))]
+    observations = []
+    previous = ""
+    for sentence in re.split(r"(?<=[.!?])\s+", news):
+        pair = previous + " " + sentence
+        if previous and _linked_change(pair):
+            observations.append(pair)
+        elif _CHANGE.search(sentence) and not (_UNCERTAIN.search(sentence)
+                                               or sentence.endswith("?")):
+            observations.append(sentence)
+        previous = sentence
     return questions, observations, json.dumps([q for _, q in questions], ensure_ascii=False)
 
 
@@ -50,7 +73,8 @@ def clue_reply(data, questions, observations):
     change = observations[index - 1]
     # A descriptive match can jog a memory. Calling it a possible explanation also
     # needs a reported change, separate from the thing that merely looks familiar.
-    if not _CHANGE.search(change) or not isinstance(feature, str) or _UNCERTAIN.search(change):
+    if (not (_CHANGE.search(change) or _linked_change(change))
+            or not isinstance(feature, str) or _UNCERTAIN.search(change)):
         return absent
     for subject, question in questions:
         words = terms(feature) - {"why", "where", "what", "look", "looks", "that", "there", "seem"}

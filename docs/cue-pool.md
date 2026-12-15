@@ -378,8 +378,10 @@ referent and the requested property. A volunteered answer can settle it on
 the same turn. A subject-directed seed can also settle from Aiko's answer.
 When the speaker explicitly asks for a connection, the reply reader can
 compare an open “why” question that survived surfacing with an observed
-change in their account. It checks the feature that changed against the
-older puzzle. A match can suggest an explanation while leaving the cue open.
+change in their account. The initial state and result can occupy adjacent
+sentences when the same part is explicitly named in both. The reader
+checks the feature that changed against the older puzzle. A match can
+suggest an explanation while leaving the cue open.
 A conversation summary identifies the source of a question without making
 the summarized event one of Aiko's firsthand experiences.
 When a different story offers a possible reason for an earlier observation, the

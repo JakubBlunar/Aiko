@@ -33,3 +33,20 @@ def test_invitation_uses_only_an_open_rendered_question_and_an_observed_change()
 def test_resemblance_or_an_unrelated_change_supplies_no_explanation(news):
     questions, observations, _ = clue_input(news + " " + ASK, BLOCK)
     assert "notebook" not in clue_reply(READ, questions, observations)
+
+
+def test_connect_a_prior_state_only_to_a_result_about_the_same_part():
+    question = "Why was the cabinet door stiff?"
+    block = BLOCK.replace("notebook", "cabinet").replace("Why did the cabinet cover curl "
+                                                       "after drying?", question)
+    before = "The door of my shed was stiff. "
+    data = {**READ, "feature": "stiff", "question": question}
+    report = "I adjusted the hinges and the door opened smoothly."
+    questions, observations, _ = clue_input(before + report + " " + ASK, block)
+    assert observations == [before + report]
+    assert "cabinet" in clue_reply(data, questions, observations)
+    for negative in (report.replace("door", "window"), report.replace("I adjusted", "I might try"),
+                     "I adjusted the hinges.", "I adjusted the hinges and the door still stuck."):
+        _, candidates, _ = clue_input(before + negative + " " + ASK, block)
+        assert not candidates
+        assert "cabinet" not in clue_reply(data, questions, [before + negative])

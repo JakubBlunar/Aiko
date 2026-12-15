@@ -171,3 +171,15 @@ uncertainty and choosing a different item remain unanswered. All eight
 replies were inspected. Both arms used the same opening, and the
 uncertain case assumed completion. This fixes settlement only. Leave
 the experimental pacing cue offline and check those replies separately.
+
+
+## L90 · Connect a before state to a reported result across sentences
+
+Six clue-origin replies in companion_contribution_replay with both
+persona snapshots at HEAD, seed 127. Previously the stamp result
+yielded no connection. It now offered a possible clue to the concert
+poster, without claiming a shared viewing or a known cause. Planning
+to add ink yielded no connection. Both open cues remained pending.
+An answered cue stayed used and absent. The baseline replies used imagery.
+Tests also compare a stiff door with a different part and an untried plan.
+This covers short named parts and explicit result clauses.
