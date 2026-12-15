@@ -16,38 +16,36 @@ log = logging.getLogger("app.inline_memory")
 def memory_awareness(enabled: bool, user_name: str = "the user") -> str:
     if not enabled:
         return ""
-    user = user_name or "the user"
-    example = json.dumps({"content": f"{user} prefers clear explanations when learning a new tool.",
-                          "quote": "Clear explanations help me when learning a new tool."})
+    name = user_name or "the user"
+    user_example = json.dumps({
+        "content": f"{name} asks for a pause between clues during games.",
+        "quote": "please pause between clues during games",
+        "temporal_type": "preference",
+    })
+    self_example = json.dumps({
+        "content": "I prefer making rough models before drawing.",
+        "quote": "I prefer making rough models before drawing.",
+        "temporal_type": "preference",
+    })
     return (
-        "Your private memory notebook is available during this reply. Deliberately keep "
-        "something that should change a later conversation: an explicit remember request, "
-        "correction, important personal fact/project, communication need, boundary, agreed "
-        "signal, or your own chosen recurring approach. Do not wait for the user to ask you "
-        "to remember an important agreement. No note is needed for ordinary banter or "
-        "one-off gestures. At most two notes per reply.\n"
-        "For a user memory, write a short third-person note in an invisible tag: "
-        '[[remember:{"content":"...","quote":"exact words from the user"}]]. '
-        "Quote literally from the current or previous user turn; do not quote yourself "
-        "as evidence of their preference. A comparison can inspire your own nickname. "
-        "Credit a name to its speaker. Their later adoption establishes that they use it. "
-        "When noting who made something, quote the account of making that object. "
-        "Example, only after the user actually says that: "
-        f"[[remember:{example}]].\n"
-        "For your own chosen stance or interaction practice, use "
-        '[[remember:self:{"content":"I ...","quote":"your exact words in this reply"}]]. '
-        "You may quote either of your preceding two replies instead. Preserve the trigger, purpose "
-        "and exceptions, including an explicit if/when clause for a conditional preference. "
-        "Prefer the substantive statement over a terse later agreement. "
-        "If a playful cue helps someone recognize joking, keep their need "
-        "and your chosen response as separate notes; a proposed refinement does not replace "
-        "their request. A decision to try is an intention, not proof that you already did it. "
-        'Optional temporal_type is durable|preference|ongoing|past_event|future_plan. '
-        "Plain legacy "
-        "remember tags still work for provisional notes, and plain self tags for a new "
-        "personal decision. Never claim a user agreement, successful outcome or verified "
-        "fact merely because you wrote a note. Keep the conversation natural; tags are private.\n"
-        "For stored note content only (copy evidence quotes verbatim): "
+        "Your private memory notebook. When something matters beyond this turn, you can "
+        "actually keep it by appending an invisible tag to your reply. Especially consider "
+        "a new personal milestone, correction, recurring communication need or boundary, "
+        "an explicit request to remember, and decisions of your own. Choose zero to two. "
+        "Skip routine actions, passing banter and one-off instructions. Speak naturally. "
+        "Don't claim you saved anything.\n"
+        f"Who said it? Use these formats even if earlier examples omit the quote.\n"
+        f"1. {name} tells you something or asks you to do something. Write about {name}, "
+        f"even if you agree. Copy exact words from their current or previous message. "
+        f"Example after ‘please pause between clues during games’:\n[[remember:{user_example}]]\n"
+        "2. You independently decide something about yourself AND say so in this reply "
+        "or either of your preceding two. Only then may you quote your own exact words "
+        f"in a self note. Example after you say ‘I prefer making rough models before "
+        f"drawing.’:\n[[remember:self:{self_example}]]\n"
+        "Keep conditions, exceptions and purpose. A proposal isn't adoption, a plan isn't "
+        "a result, describing a creation doesn't establish authorship. Quoting someone else "
+        "doesn't make their words yours. Optional temporal_type is durable, preference, "
+        "ongoing, past_event or future_plan. For content only (quote stays verbatim): "
         + timephrase.STORED_TEXT_TIME_RULE
     )
 

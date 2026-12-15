@@ -320,6 +320,23 @@ def test_memory_instructions_survive_custom_persona_and_follow_resource_availabi
     assert "Your private memory notebook" not in messages[0]["content"]
 
 
+def test_notebook_examples_use_both_quoted_formats_and_do_not_create_testimony():
+    from app.core.memory.inline_memory import _candidate
+    from app.core.services.memory_tags import REMEMBER_TAG_RE
+
+    prompt = memory_awareness(True, "Morgan")
+    user, own = REMEMBER_TAG_RE.finditer(prompt)
+    assert not user["kind"] and own["kind"] == "self"
+    for match, role, kind in [(user, "user", "self_tagged"), (own, "assistant", "self")]:
+        example = json.loads(match["body"])
+        assert ("Morgan" in example["content"]) == (role == "user")
+        row = SimpleNamespace(role=role, content=example["quote"], id=7)
+        assert _candidate(match["body"], kind, [row])["evidence"][0]["message_id"] == 7
+        row.role = "user" if role == "assistant" else "assistant"
+        with pytest.raises(ValueError, match="quote_not_in_owner_turn"):
+            _candidate(match["body"], kind, [row])
+
+
 def test_structured_self_note_spends_for_content_rather_than_its_support_quote():
     from app.core.affect import vulnerability_budget as vb
     from tests.test_vulnerability_budget_post_turn import _make_settings

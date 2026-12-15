@@ -42,3 +42,30 @@ and unavailable store. Additional controls cover invalid JSON, wrong
 speaker, refused evidence, both subjects and a repeated note without a
 second insert. The counters live only in replay. No production text
 logging was added. Focused 92 and affected 8 passed, along with lint.
+
+## CN80 · Clearer notebook examples, fixed in replay
+
+[Memory opportunities](../../scripts/memory_opportunity_replay.py) and
+[custom persona choices](../../scripts/notebook_choices_replay.py)
+used identical 8192 ceilings, 384 reply tokens, temperature 0.35 and
+the two seeds above. Both arms include the ordinary collector after
+the reply. The fictional custom persona still shows legacy plain tags.
+
+Baseline across the 40 turns had seven attempts. Four wrongly quoted
+Mira in self notes. Two supported requests and one attributed story
+detail survived. Two intermediate wordings also failed the speaker test.
+The final stable guidance contrasts an expressed personal choice with a
+request made of Aiko. Six of 40 replies used tags, all passed the speaker
+check. All four explicit requests now yielded correctly scoped user notes.
+One independent puzzle choice became a self note and one story detail
+stayed attributed to the fictional curator. Neither became Mira's taste.
+No tags reached stored chat. The explicit responses were brief and did
+not announce a save. Some unrelated output still invented surroundings
+or directions, and one quote from another person was treated as a request.
+The custom persona remained intact. Focused 168 and affected 108 passed,
+as did lint.
+
+CN81 must still check unprompted needs and reported speech. CN82 should
+check the substance of the citation as well as the speaker. CN85 matters
+here because the extractor added paraphrases for all four explicit notes.
+These are local results with short personas, not the installed brain's rate.

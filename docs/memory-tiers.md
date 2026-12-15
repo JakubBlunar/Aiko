@@ -26,9 +26,12 @@ concept. The original rollout description below must be read with that distincti
 - New auto-extracted observations land in **scratchpad**. They decay
   fast and either get **promoted** to `long_term` (use_count + age,
   or revival_score) or **deleted** after `scratchpad_ttl_days`.
-- Verified anchors (promises, catchphrases, shared moments, manual
-  edits, `[[remember:...]]` tags, relationship pulses, milestones) go
-  straight to **long_term**.
+- Promises, catchphrases, shared moments, manual edits, relationship
+  pulses and milestones go straight to **long_term**. Aiko can also
+  choose up to two private notes in an ordinary reply. The writer checks
+  quoted evidence against the speaker. Admitted self notes and literal
+  user testimony can enter **long_term**. Other user notes start in
+  **scratchpad**, including paraphrases with an exact supporting quote.
 - Stale `long_term` rows demote to **archive** after
   `archive_demote_idle_days` of silence (and `revival_score < 0.05`).
   Archive decays at 0 — the past is allowed to be cold.
@@ -286,14 +289,14 @@ tier explicitly based on the trust level of the signal:
 
 - **`scratchpad`** — speculative LLM journal output. Today:
   `MemoryExtractor` (LLM-distilled facts), `ReflectionWorker`
-  (observations / open questions / callbacks),
-  `DreamWorker`.
+  (observations and open questions), `DreamWorker` and provisional inline
+  notes about the user.
 - **`long_term`** — user-confirmed or self-confirmed anchors. Today:
   `PromiseExtractor`, `CatchphraseMiner`, `RelationshipPulse` (Aiko's
   own stance self-tags), `SharedMoments`, the manual REST/UI add
-  path, `[[remember:...]]` and `[[remember:self:...]]` tags via
-  `TurnRunner`, milestone memories via
-  `SessionController._record_milestone_memory`.
+  path, admitted self notes and stated user testimony via
+  [inline capture](../app/core/memory/inline_memory.py), and milestone
+  memories via `SessionController._record_milestone_memory`.
 - **`archive`** — leave to the `MemoryPromotionWorker` and pinning
   rules. No producer writes directly to archive in v8.
 
