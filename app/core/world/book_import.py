@@ -157,7 +157,7 @@ def _mobi(raw):
     return title, "", _html(text[:size].decode(codec))
 
 
-def preview(raw, extension, offset=0):
+def extract_book(raw, extension):
     if not raw or len(raw) > MAX_FILE or extension not in {"epub", "mobi", "docx", "txt"}:
         raise ValueError("Unsupported file.")
     if extension == "txt":
@@ -179,8 +179,14 @@ def preview(raw, extension, offset=0):
                 end = split + 1
         pages.append(text[pos:end].strip())
         pos = end
-    if not 0 <= offset < len(pages):
+    if not pages:
         raise ValueError("No readable passage.")
     return {"title": " ".join(title.split())[:120], "author": " ".join(author.split())[:100],
-            "edition": hashlib.sha256(raw).hexdigest(), "total": len(pages),
-            "offset": offset, "passages": pages[offset:offset + PAGES]}
+            "edition": hashlib.sha256(raw).hexdigest(), "total": len(pages), "passages": pages}
+
+
+def preview(raw, extension, offset=0):
+    book = extract_book(raw, extension)
+    if not 0 <= offset < book["total"]:
+        raise ValueError("No readable passage.")
+    return {**book, "offset": offset, "passages": book["passages"][offset:offset + PAGES]}

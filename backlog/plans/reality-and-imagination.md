@@ -45,6 +45,31 @@ and imagined an association. This is a local turn replay with tools disabled.
 Search dispatch, admission and idle execution have separate fixture tests.
 It does not show autonomous book selection in the running installation.
 
+## Continuous private reading
+
+The [library replay](../../scripts/library_replay.py) uses a separate, reopened
+world with three synthetic works. Run it with
+`python -m scripts.choice_chat_replay --dated-cases library_replay CASES --seed 79`.
+At first, an unfinished book elicited an unsupported prior intention. One
+guidance revision instead selected an unopened book to resume. After scoping
+explicit requests to the matching shelf records, an unlabeled count led to
+a claim about chapters. The choice prompt now carries reading status. Exact
+progress questions retain the passage unit.
+
+On local Qwen 3.5 9B at seeds 79 and 113 the final seven cases repeated the
+same outcomes. Of the 14 replies, four were checked by the application and
+ten were generated. Both runs recovered passage 13 of 14 after reopening,
+reacted to a wax key without mentioning the later bell, left an unopened
+book's contents alone and discussed pebbles in a finished work. The free
+choice picked the finished book. Each narrower choice had only one eligible
+candidate and could pass. No tool calls, live library or online search were
+used. Independent idle selection across a real library remains unmeasured.
+
+[Integration tests](../../tests/test_book_library.py) separately exercise
+an explicit whole-file import, forced idle reading, a bookmark, switching
+seats, continuing across the old selection limit, a stale receipt, duplicate
+imports, rollback and blocking a private query before the search provider.
+
 ## Still to check
 
 - Generalise well beyond explicit English questions. Keep the ability to use
@@ -56,8 +81,9 @@ It does not show autonomous book selection in the running installation.
 - Extend the small offline catalogue. Evaluate whether Aiko's choices reflect
   her taste with unfamiliar options and vary naturally across conversations.
   Private file selections do not establish publication.
-- Consider a private library index with continuous progress across selections.
-  The current bounded approach stores individual selections on the existing shelf.
+- Observe how often Aiko returns to unfinished works of her own accord.
+  Whole books have independent progress. Earlier partial selections stay
+  separate because their original consent covers only those passages.
   Check a wider range of real file variants with permission before claiming broad
   format coverage. Keep the present search checks as a backstop, and investigate
   stronger source-based isolation of private reading across worker prompts.

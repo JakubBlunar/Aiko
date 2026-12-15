@@ -19,7 +19,7 @@ from typing import Any
 
 from app.core.world import beat_detail, kitchen, room_arrangement
 from app.core.world.apartment_objects import SEATED_ACTIONS, idle_home_choices
-from app.core.world.room_evolution import available_book_step
+from app.core.world.room_evolution import can_read
 from app.core.world.idle_activity_plan import (
     EFFECT_ADVANCE_BOOK,
     EFFECT_POUR_TEA,
@@ -51,7 +51,7 @@ class ActivityCandidatesMixin:
             return next((book for book in books if book.id == note.get("id")
                          and book.location_id == note.get("location_id")
                          and book.state.get("last_read_at") == note.get("read_at")
-                         and available_book_step(book.state) is not None), None)
+                         and can_read(book.state)), None)
         return None
 
     def _usual_reading_spot(self, locations):
@@ -300,7 +300,7 @@ class ActivityCandidatesMixin:
             if (
                 getattr(item, "kind", "") == "book"
                 or "book" in (getattr(item, "name", "") or "").lower()
-            ) and available_book_step(getattr(item, "state", None)) is not None
+            ) and can_read(getattr(item, "state", None))
         ]
         if not books:
             return

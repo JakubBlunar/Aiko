@@ -230,26 +230,43 @@ def advance_book(
     return new, new_title, new_blurb, title
 
 
-def available_book_step(state: dict | None) -> tuple[dict, str, str, str | None] | None:
-    """Read supplied text only; a title and a counter are not book contents."""
+def can_read(state):
+    if (state or {}).get("library_book"):
+        return (type(state.get("progress")) is int and type(state.get("total")) is int
+                and 0 <= state["progress"] < state["total"])
+    return available_book_step(state) is not None
+
+
+def available_book_step(state, passage=None) -> tuple[dict, str, str, str | None] | None:
+    """Whole-book actions must resolve the next passage inside their transaction."""
     current = dict(state or {})
     chapters = current.get("chapters")
-    if not isinstance(chapters, list) or not chapters or not all(
+    if current.get("library_book"):
+        if not can_read(current) or not isinstance(passage, str) or not passage.strip():
+            return None
+        total = current["total"]
+    elif isinstance(chapters, list) and chapters and all(
         isinstance(chapter, str) and chapter.strip() for chapter in chapters
     ):
+        total = len(chapters)
+    else:
         return None
     try:
         progress = int(current.get("progress") or 0)
     except (TypeError, ValueError):
         return None
-    if not 0 <= progress < len(chapters):
+    if not 0 <= progress < total:
         return None
     title = str(current.get("title") or "the supplied text")
     current.update(
-        progress=progress + 1, total=len(chapters),
-        last_read_excerpt=chapters[progress][:2000],
-        status="finished" if progress + 1 == len(chapters) else "reading",
+        progress=progress + 1, total=total,
+        last_read_excerpt=(passage if current.get("library_book") else chapters[progress])[:2000],
+        status="finished" if progress + 1 == total else "reading",
     )
+    if current.get("library_book"):
+        from app.core.world.book_library import receipt_hash
+
+        current["reading_receipt"] = receipt_hash(current)
     return current, title, str(current.get("blurb") or ""), (
         title if current["status"] == "finished" else None
     )

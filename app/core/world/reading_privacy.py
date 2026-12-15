@@ -41,6 +41,9 @@ class ReadingPrivacy:
         if store is not None:
             try:
                 words = _words(query)
+                if (getattr(type(store), "private_book_match", None)
+                        and store.private_book_match(words)):
+                    raise ValueError("Private passage")
                 blocked = any(_private(words, item)
                               for item in store.list_items(include_inactive=True))
             except Exception:

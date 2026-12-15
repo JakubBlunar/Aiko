@@ -1232,22 +1232,59 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             raise HTTPException(404, "location not found")
         return JSONResponse({"deleted_location_id": int(location_id)})
 
+    async def book_bytes(request, limit):
+        body = bytearray()
+        async for part in request.stream():
+            if len(body) + len(part) > limit:
+                raise HTTPException(413, "Choose a file up to 16 MiB.")
+            body.extend(part)
+        return bytes(body)
+
+    @app.post("/api/world/book-library/{extension}")
+    async def import_book(extension: str, request: Request) -> JSONResponse:
+        import json
+        from starlette.concurrency import run_in_threadpool
+        from app.core.world.book_import import MAX_FILE, extract_book
+
+        # A bounded JSON line precedes the bytes. Keep titles out of URLs and
+        # logs, and avoid multipart upload spooling on the server.
+        raw = await book_bytes(request, MAX_FILE + 4096)
+        try:
+            end = raw.index(b"\n", 0, 4096)
+            info = json.loads(raw[:end])
+            title, author, shelf = info["title"], info["author"], info["shelf"]
+            if (not isinstance(title, str) or not 1 <= len(title.strip()) <= 120
+                    or not isinstance(author, str) or len(author) > 100 or type(shelf) is not int
+                    or any(tag in title + author for tag in ("[[", "<|", "\x00", "\n", "\r"))):
+                raise ValueError()
+            book = await run_in_threadpool(extract_book, raw[end + 1:], extension)
+            if info["edition"] != book["edition"] or info["total"] != book["total"]:
+                raise HTTPException(409, "The file changed. Preview it again before sharing.")
+            book.update(title=title.strip(), author=author.strip())
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(422, "Check the file, title and author and preview again.") from exc
+        try:
+            item = await run_in_threadpool(session.import_library_book, book, shelf)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        if item is None:
+            raise HTTPException(503, "World store unavailable.")
+        return JSONResponse({"item": item}, headers={"Cache-Control": "no-store"})
+
     @app.post("/api/world/book-preview/{extension}")
     async def preview_book(extension: str, request: Request, offset: int = 0) -> JSONResponse:
         from starlette.concurrency import run_in_threadpool
 
         from app.core.world.book_import import MAX_FILE, preview
 
-        body = bytearray()
-        async for part in request.stream():
-            if len(body) + len(part) > MAX_FILE:
-                raise HTTPException(413, "Choose a file up to 16 MiB.")
-            body.extend(part)
+        body = await book_bytes(request, MAX_FILE)
         try:
-            result = await run_in_threadpool(preview, bytes(body), extension, offset)
+            result = await run_in_threadpool(preview, body, extension, offset)
         except Exception as exc:
             raise HTTPException(422, "Unable to read this selection. Try an unprotected EPUB, "
-                                "DOCX, UTF-8 text or classic MOBI with a smaller text size.") from exc
+                                "DOCX, UTF-8 text or a smaller classic MOBI.") from exc
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/world/items")
@@ -1281,6 +1318,8 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
         given_by = payload.get("given_by")
         if given_by is not None and not isinstance(given_by, str):
             raise HTTPException(400, "given_by must be a string")
+        if state is not None and "library_book" in state:
+            raise HTTPException(400, "Use the whole-book importer.")
         try:
             result = session.add_world_item(
                 name=name,

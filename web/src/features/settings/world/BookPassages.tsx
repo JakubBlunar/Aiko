@@ -11,6 +11,9 @@ function passages(item: WorldItem): string[] {
 
 export function BookPassages({ item }: { item: WorldItem }) {
   const [original, edit] = useState<WorldItem | null>(null);
+  if (item.state.library_book) return <span className="text-xs text-ink-100/70">
+    Private library · {Number(item.state.progress)} of {Number(item.state.total)} passages read
+  </span>;
   return original ? <Editor original={original} close={() => edit(null)} /> :
     <button className="text-xs underline" type="button" onClick={() => edit(item)}>
       Edit book text ({passages(item).length} passages)

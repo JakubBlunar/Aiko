@@ -45,9 +45,12 @@ def marked_passage(state, now):
     mark = state.get("passage_mark") or {}
     chapters = state.get("chapters")
     index = mark.get("passage")
-    if not isinstance(chapters, list) or type(index) is not int or not 1 <= index <= len(chapters):
+    if state.get("library_book"):
+        text = mark.get("page")
+    elif isinstance(chapters, list) and type(index) is int and 1 <= index <= len(chapters):
+        text = chapters[index - 1]
+    else:
         return None
-    text = chapters[index - 1]
     if not isinstance(text, str) or hashlib.sha256(text.encode()).hexdigest() != mark.get("hash"):
         return None
     start, length = mark.get("offset", 0), mark.get("length", min(320, len(text)))
@@ -138,11 +141,12 @@ def placement_actions(items, locations, room, now):
                     ))
         chapters = state.get("chapters")
         passage = state.get("progress")
-        if (item["kind"] == "book" and state.get("last_read_at") and isinstance(chapters, list)
-                and type(passage) is int and 1 <= passage <= len(chapters)
-                and isinstance(chapters[passage - 1], str)
+        text = state.get("last_read_excerpt") if state.get("library_book") else (
+            chapters[passage - 1] if isinstance(chapters, list) and type(passage) is int
+            and 1 <= passage <= len(chapters) else None)
+        if (item["kind"] == "book" and state.get("last_read_at") and isinstance(text, str)
                 and (state.get("passage_mark") or {}).get("passage") != passage):
-            for offset, excerpt in excerpt_choices(chapters[passage - 1]):
+            for offset, excerpt in excerpt_choices(text):
                 actions.append(HomeAction(
                     "mark_passage", item["id"], spot, f"marked passage {passage} of {item['name']}",
                     target, parameters={"passage": passage, "offset": offset, "excerpt": excerpt},
@@ -155,10 +159,13 @@ def apply_placement(action, items, at):
     state = item["state"]
     if action.action == "mark_passage":
         index = action.parameters["passage"]
+        library = state.get("library_book")
+        text = state["last_read_excerpt"] if library else state["chapters"][index - 1]
         state["passage_mark"] = {
             "passage": index, "at": at.isoformat(),
             "offset": action.parameters["offset"], "length": len(action.parameters["excerpt"]),
-            "hash": hashlib.sha256(state["chapters"][index - 1].encode()).hexdigest(),
+            "hash": hashlib.sha256(text.encode()).hexdigest(),
+            **({"page": text} if library else {}),
         }
     else:
         item["location_id"] = item["home_location_id"] = action.parameters["destination_id"]

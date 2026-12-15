@@ -57,11 +57,13 @@ export function BookImport({ shelf }: { shelf: number }) {
     setMessage("");
   }
 
-  async function save() {
-    if (!book || !title.trim()) return;
+  async function save(whole = false) {
+    if (!book || !file || !title.trim()) return;
     setBusy(true);
     try {
-      const result = await api.createWorldItem(bookSelection(book, title, author, count, shelf));
+      const result = whole ? await api.importBook(file, {
+        title: title.trim(), author: author.trim(), edition: book.edition, total: book.total, shelf,
+      }) : await api.createWorldItem(bookSelection(book, title, author, count, shelf));
       apply({ item: result.item });
       clear();
       setMessage(`On the bookshelf · ${result.item.name}`);
@@ -121,11 +123,21 @@ export function BookImport({ shelf }: { shelf: number }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={button}
-            disabled={!title.trim() || +start !== book.offset + 1} onClick={save}>
-            Add to bookshelf
+            disabled={!title.trim() || +start !== book.offset + 1} onClick={() => save()}>
+            Add selection to bookshelf
           </button>
           <button type="button" className={button} onClick={clear}>Cancel</button>
         </div>
+        <details key={book.edition} className="space-y-2 border-t border-white/10 pt-2">
+          <summary className="cursor-pointer">Share the whole book instead</summary>
+          <p className="leading-relaxed text-ink-100/70">
+            Save all {book.total} passages in Aiko’s local library, starting at passage 1.
+            Anyone with access to this world can inspect them. Your configured models can receive
+            passages as Aiko reads. Search filters reduce leaks but cannot catch every paraphrase.
+          </p>
+          <button type="button" className={button} disabled={!title.trim()}
+            onClick={() => save(true)}>Add all {book.total} passages</button>
+        </details>
       </>}
       <p role="status">{busy ? "Working…" : message}</p>
     </fieldset>

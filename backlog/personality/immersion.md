@@ -886,10 +886,11 @@ Claims about leaves looking livelier remain possible without a recorded observat
 **Partial implementation, 15 December.** [Analysis and follow-ups](../plans/reality-and-imagination.md).
 The [replay](../../scripts/reference_replay.py) covers delayed story credits,
 same-name works, an unheard track, a supplied manual and actual reading progress.
-[Sharing a book](../../docs/aiko-room.md#sharing-a-book) now supports selected file passages.
+[Sharing a book](../../docs/aiko-room.md#sharing-a-book) supports selected passages or an
+explicit whole-book import with continuous progress and private search checks.
 The [offline catalogue](../../docs/aiko-room.md#public-recommendations) covers eight works.
 Further work includes varied phrasing, broader sources for recommendations,
-cross-worker evidence review and multi-selection continuity.
+cross-worker evidence review and observing independent reading choices.
 
 ## Moved out of the active queue
 

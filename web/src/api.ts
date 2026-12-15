@@ -1166,6 +1166,15 @@ export const api = {
       method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" },
     });
   },
+  importBook: (file: File, details: {
+    title: string; author: string; shelf: number; edition: string; total: number;
+  }) => {
+    const extension = encodeURIComponent(file.name.split(".").pop()?.toLowerCase() || "");
+    return jsonFetch<{ item: WorldItem }>(`/api/world/book-library/${extension}`, {
+      method: "POST", body: new Blob([JSON.stringify(details), "\n", file]),
+      headers: { "Content-Type": "application/octet-stream" },
+    });
+  },
   createWorldItem: (payload: WorldItemPayload) =>
     jsonFetch<{ item: WorldItem }>("/api/world/items", {
       method: "POST",

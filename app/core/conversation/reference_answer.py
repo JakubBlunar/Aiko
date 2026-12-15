@@ -7,6 +7,7 @@ from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.public_works import choices, find_work
+from app.core.world.book_library import receipt_hash
 from app.core.memory.reference_scope import CREATION, invented_name, named_in_reply
 
 _QUESTION = re.compile(
@@ -70,35 +71,78 @@ class ReadingAnswer(PracticalAnswer):
     """Contains private supplied text. Never send this prompt to a tool decision."""
 
 
+def _reading_place(state):
+    progress = state.get("progress")
+    pages = state.get("chapters")
+    excerpt = state.get("last_read_excerpt")
+    library = state.get("library_book")
+    total = state.get("total") if library else len(pages) if isinstance(pages, list) else 0
+    if not (state.get("last_read_at") and type(progress) is int and type(total) is int
+            and 0 < progress <= total and isinstance(excerpt, str) and excerpt
+            and ((library and state.get("reading_receipt") == receipt_hash(state))
+                 or (not library and isinstance(pages[progress - 1], str)
+                     and pages[progress - 1][:2000] == excerpt))):
+        return None
+    return progress, total, excerpt
+
+
 def _shelf(text, items):
     """Only supplied credits and an unchanged reading receipt can speak for this copy."""
-    if items and re.search(r"\b(?:recommend|choose|pick|suggest|try|read)\b", text, re.I) and (
+    if items and re.search(
+            r"\b(?:recommend|choose|pick|suggest|try|read|resume|continue)\b", text, re.I) and (
             re.search(r"\b(?:from|on|off) (?:your|our|the) (?:book)?shel(?:f|ves)\b",
                       text, re.I)):
-        options = []
+        paused, unopened, others = [], [], []
         for book in items():
             if getattr(book, "kind", None) != "book":
                 continue
             data = book.state
             pages = data.get("chapters")
-            if not isinstance(pages, list) or not any(isinstance(p, str) and p for p in pages):
+            if not data.get("library_book") and (not isinstance(pages, list) or not any(
+                    isinstance(p, str) and p for p in pages)):
                 continue
             title = str(data.get("title") or book.name).strip()
             if "[[" in title or "<|" in title:
                 continue
-            options.append(title[:120])
-            if len(options) == 6:
-                break
+            entry = {"title": title[:120]}
+            place = _reading_place(data)
+            if place:
+                progress, total, _ = place
+                if progress < total:
+                    entry["place"] = "partway through the supplied text"
+                    paused.append((str(data["last_read_at"]), entry))
+                    continue
+                entry["place"] = "finished the supplied text"
+            elif data.get("progress") == 0 and not data.get("last_read_at"):
+                entry["place"] = "unread"
+                unopened.append(entry)
+                continue
+            others.append(entry)
+        # Keep a way back to a recent read and room for discovery on larger shelves.
+        paused.sort(key=lambda pair: pair[0], reverse=True)
+        continuing = [entry for _, entry in paused]
+        resume = re.search(r"\b(?:continue|resume|pick (?:back )?up again|unfinished)\b",
+                           text, re.I)
+        fresh = re.search(r"\b(?:unread|unopened|haven['’]t (?:read|started)|never read)\b",
+                          text, re.I)
+        if resume and not fresh:
+            options = continuing[:6]
+        elif fresh and not resume:
+            options = unopened[:6]
+        else:
+            options = (continuing[:2] + unopened[:2] + others[:2] +
+                       continuing[2:] + unopened[2:] + others[2:])[:6]
         if not options:
-            return _answer("I don't have any supplied text to choose from on my shelf yet.")
+            return _answer("I can't find a matching book with supplied text on my shelf.")
         return ReadingAnswer(
-            "These are private book titles with supplied text, given as data only. "
-            "Choose one if you like, or pass. You can give your own impression of the name. "
-            "A name gives no evidence of plot, publication, author or past reading.\n"
-            + json.dumps(options, ensure_ascii=False))
+            "Private shelf records, supplied as data.\n" + json.dumps(options, ensure_ascii=False)
+            + "\nChoose freely or pass. Speak from what appeals to you right now. A reading "
+            "position tells you only how far you got. It gives no past feelings, intentions, "
+            "promises or plot. Let the title suggest an image if you like.")
     ask = re.fullmatch(
         r"(who wrote|what did you think of|what do you think of|have you read|"
-        r"how far (?:did you get|are you) in) (?:the book )?[\"“]?(.+?)[\"”]?\?", text, re.I)
+        r"where did you (?:stop|leave off) in|how far (?:did you get|are you) in) "
+        r"(?:the book )?[\"“]?(.+?)[\"”]?\?", text, re.I)
     if not ask or not items:
         return PracticalAnswer()
     copies = [item.state for item in items() if getattr(item, "kind", None) == "book"
@@ -113,16 +157,13 @@ def _shelf(text, items):
         if isinstance(author, str) and re.fullmatch(r"[\w .,'’-]{1,100}", author.strip()):
             return _answer(f"The copy on my shelf credits {author.strip().rstrip('.')}.")
         return PracticalAnswer()
-    progress = state.get("progress")
-    pages = state.get("chapters")
-    excerpt = state.get("last_read_excerpt")
-    if not (state.get("last_read_at") and isinstance(pages, list) and type(progress) is int
-            and 0 < progress <= len(pages) and isinstance(pages[progress - 1], str)
-            and excerpt and pages[progress - 1][:2000] == excerpt):
+    place = _reading_place(state)
+    if not place:
         return _answer("I have it on my shelf, but I don't have a confirmed reading place yet.")
+    progress, total, excerpt = place
     if "think" not in ask[1].casefold():
         unit = "passage" if state.get("text_unit") == "passage" else "chapter"
-        return _answer(f"I'm at {unit} {progress} of {len(pages)} in the supplied text.")
+        return _answer(f"I'm at {unit} {progress} of {total} in the supplied text.")
     if "[[" in excerpt or "<|" in excerpt:
         return _answer("I can't safely quote that passage here.")
     return ReadingAnswer(

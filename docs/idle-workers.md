@@ -335,14 +335,16 @@ a mixed note can be checked without changing the confidence of the whole note.
 A repeated citation from the same host adds no further confidence. The shared
 LangSearch account cooldown applies across workers and the fast chat tool.
 
-The session wraps both search providers with a check against imported private
-reading selections. It checks normalised title, edition and author, longer
-label words, and sequences of three words in the supplied text (or the whole
-query when shorter). A match stops the search before provider dispatch.
-A failed world-store check pauses search. Provider changes preserve this
-check. It applies to selections
-still stored in the apartment, including inactive items available to the
-world store. It does not cover every paraphrase or control the model provider.
+The session checks both search providers against private reading material.
+For exposed items it checks the normalised title, edition and author, plus
+longer label words. For short selections it checks three-word sequences.
+For whole books a local SQLite FTS5 index checks five-word sequences even
+across passage boundaries and longer credit words even while stored away.
+Shorter queries are checked as a whole. Common phrases can therefore block
+an unrelated query. A match or a failed world-store check pauses the search
+before provider dispatch. Provider changes preserve the check. It applies
+while the material remains stored. It cannot catch every paraphrase or control
+which model provider receives a reading prompt.
 
 Public research admission checks simple author, translator, composer and
 other credit relations in their source clauses. A conflicting model number

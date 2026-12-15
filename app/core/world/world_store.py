@@ -51,6 +51,7 @@ from app.core.world.home_actions_mixin import HomeActionsMixin
 from app.core.world.home_bathroom_mixin import HomeBathroomMixin
 from app.core.world.home_lifecycle_mixin import HomeLifecycleMixin
 from app.core.world.home_sketchbook_mixin import HomeSketchbookMixin
+from app.core.world.book_library import BookLibraryMixin
 from app.core.world.home_belongings import active_item
 from app.core.world.apartment_mixin import ApartmentMixin
 from app.core.world.item_loans import FREE_TO_REPURPOSE, ItemLoansMixin
@@ -907,7 +908,7 @@ _DEFAULT_INITIAL_STATE = {
 
 class WorldStore(
     ApartmentMixin, ItemLoansMixin, HomeActionsMixin, HomeBathroomMixin, HomeLifecycleMixin,
-    HomeSketchbookMixin,
+    HomeSketchbookMixin, BookLibraryMixin,
     KeepsakeBoxMixin, WorldCarryMixin, WorldScenesMixin,
 ):
     """Thread-safe room model backed by ``world_*`` SQLite tables."""
@@ -1440,6 +1441,8 @@ class WorldStore(
             consumable = False
             clean_qty = 1
         clean_state = dict(state or {})
+        if "library_book" in clean_state:
+            raise ValueError("Use the whole-book importer for library books.")
         if clean_kind == "container" and not isinstance(clean_state.get("box"), dict):
             clean_state.pop("box", None)
         if clean_kind == "vessel":
@@ -1473,7 +1476,8 @@ class WorldStore(
                 existing = item
                 break
 
-        if existing is not None and existing.kind == "container":
+        if existing is not None and (existing.kind == "container"
+                                     or existing.state.get("library_book")):
             return existing, False
         if existing is not None and (consumable or existing.consumable):
             # Merge stack: bump quantity, refresh state if provided.
@@ -1606,6 +1610,11 @@ class WorldStore(
         )
         new_qty = item.quantity if quantity is None else max(0, int(quantity))
         new_state = dict(item.state or {}) if state is None else dict(state or {})
+        if item.state.get("library_book"):
+            if new_kind != item.kind or new_state != item.state:
+                return None  # Reading receipts are written only by a real passage action.
+        elif "library_book" in new_state:
+            return None
         if item.kind == "container":
             new_qty = 1
             for key in ("box", "gift_wrapping", "home_action_revision"):

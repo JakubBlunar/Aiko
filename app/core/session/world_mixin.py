@@ -1310,6 +1310,14 @@ class WorldMixin:
         self._notify_world({"state": state})
         return result
 
+    def import_library_book(self, book, shelf):
+        if self._world_store is None:
+            return None
+        item = self._world_store.import_book(book, shelf)
+        snap = item.to_dict()
+        self._notify_world({"item": snap})
+        return snap
+
     def add_world_item(
         self,
         *,

@@ -46,15 +46,34 @@ Preview sends the selected file to the Aiko server for in-memory processing.
 No library scan, archive extraction to disk or external lookup is involved.
 Check the title and optional author. Change the start passage and press
 **Preview** to jump. Select up to twelve passages of about 1,600 characters
-each. **Add to bookshelf** saves the displayed selection as a new book with
+each. **Add selection to bookshelf** saves the displayed selection as a new book with
 its own progress. Selections from different parts of a file remain separate.
 The passage numbers describe extracted text, independent of printed pages.
 
+For continuous reading, expand **Share the whole book instead** and choose
+**Add all … passages**. This sends the same file to the Aiko server again
+and checks its fingerprint and passage count against the preview. The full
+book always starts at passage 1, regardless of the preview position. A second
+import of the same file leaves her place intact. Existing selections keep
+their own places. Files with different bytes are separate editions.
+
+The [local library](../app/core/world/book_library.py) stores extracted text
+by passage in SQLite. An FTS5 index checks outgoing public searches against
+the whole text, including unread passages. The room holds the title, credit,
+position and up to one current and one bookmarked passage. Whole books show
+progress in place of the passage editor. Deleting the book removes its pages
+and search index entry. Past conversations, saved memories and backups have
+their own lifetimes.
+
 Aiko can choose it during idle life. Ask which book she'd pick from her
 shelf, who wrote a named book, how far she got, or what she thought of it.
-The supplied copy is the authority for its credit. For a reaction to a named
-book the conversation checks that the saved excerpt still matches the
-passage she reached. Reading one selection gives no evidence about later text.
+The supplied copy is the authority for its credit. An actual reading action
+advances one passage. Inspection and recommendations leave her place alone.
+The conversation checks the saved excerpt against the selection or the
+whole-book reading receipt. Asking for an unfinished or unopened book scopes
+the suggestions. She can decline. General shelf questions can include both
+and completed texts, up to six options. Reading a passage gives no evidence
+about a later scene or how she felt about it.
 
 **Privacy.** Anyone with access to this installation's world can see saved
 passages. The configured model can receive excerpts and normal conversations

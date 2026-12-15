@@ -214,7 +214,7 @@ class ActivityCompositionMixin:
         # instead of inventing generic business around a noun.
         item_names = beat_detail.describe_items_for_prompt(items, now=_utcnow())
         from app.core.world.apartment_placement import describe_display
-        from app.core.world.room_evolution import available_book_step
+        from app.core.world.room_evolution import can_read
 
         by_id = {item.id: item for item in items}
         displays = [f"{item.name} {relation}" for item in items
@@ -234,7 +234,7 @@ class ActivityCompositionMixin:
             if not effect:
                 continue
             if effect.action == EFFECT_ADVANCE_BOOK:
-                if available_book_step(item.state) is None:
+                if not can_read(item.state):
                     continue
                 verb = "reading"
             elif effect.action == EFFECT_POUR_TEA:
@@ -795,9 +795,9 @@ class ActivityCompositionMixin:
         if effect is not None:
             item = next(row for row in items if row.id == effect.item_id)
             if effect.action == EFFECT_ADVANCE_BOOK:
-                from app.core.world.room_evolution import available_book_step
+                from app.core.world.room_evolution import can_read
 
-                if available_book_step(item.state) is None:
+                if not can_read(item.state):
                     return self._reject_plan("book_step_unavailable")
                 activity, summary = "reading", beat_detail.read_book_summary(item)
             elif effect.action == EFFECT_POUR_TEA:

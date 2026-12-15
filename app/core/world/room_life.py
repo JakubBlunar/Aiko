@@ -5,7 +5,7 @@ import re
 
 from app.core.world import rooms, studio
 from app.core.world.home_drinks import HomeAction, _version, parse_at
-from app.core.world.room_evolution import available_book_step
+from app.core.world.room_evolution import available_book_step, can_read
 
 VERBS = studio.VERBS | {
     "carry_basket", "label_plant", "collect_dried", "check_outgoing", "check_mirror",
@@ -30,7 +30,7 @@ def offers(items, local, places, at):
     if not anchors:
         return
     yield from studio.offers(visible)
-    books = [i for i in visible if i["kind"] == "book" and available_book_step(i["state"])]
+    books = [i for i in visible if i["kind"] == "book" and can_read(i["state"])]
     for item in visible:
         state = item["state"]
         spot = item["location_id"]
@@ -99,7 +99,7 @@ def offers(items, local, places, at):
                             last_arranged=state.get("rearranged_at"))
 
 
-def apply(action, items, at):
+def apply(action, items, at, *, passage=None):
     target = deepcopy(items[action.item_id])
     state = target["state"]
     params = action.parameters
@@ -128,7 +128,10 @@ def apply(action, items, at):
     elif action.action == "read_in_seat":
         chair = deepcopy(items[params["seat_id"]])
         chair["state"]["sat_at"] = stamp
-        state = available_book_step(state)[0]
+        step = available_book_step(state, passage)
+        if not step:
+            raise ValueError("No readable passage.")
+        state = step[0]
         state["last_read_at"] = stamp
         state.pop("display", None)
         target.update(state=state, location_id=chair["location_id"])

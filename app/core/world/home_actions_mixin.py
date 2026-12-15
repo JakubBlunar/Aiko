@@ -16,7 +16,8 @@ from app.core.world.apartment_objects import (
 from app.core.world.apartment_placement import PLACEMENT_ACTIONS, apply_placement, placement_actions
 from app.core.world.idle_life_trace import current_run, item_changes
 from app.core.world.home_drinks import RECIPES, HomeAction, apply_drink_action, drink_actions
-from app.core.world.room_evolution import available_book_step
+from app.core.world.book_library import next_page
+from app.core.world.room_evolution import available_book_step, can_read
 from app.core.world.home_prints import PRINT_ACTIONS, apply_print_action, print_actions
 from app.core.world.shared_table import (
     COPY, GIFTS, SharedTableMixin, gift_actions, note_actions, reserved, save_note, save_offer,
@@ -51,7 +52,7 @@ def _actions(items, locations, room, at, conn, *, include_placements=True):
     for book in active:
         loc = book["location_id"] or room.get("location_id")
         if (book["kind"] == "book" and loc in local and book["quantity"] > 0
-                and available_book_step(book["state"]) is not None):
+                and can_read(book["state"])):
             version = {key: book[key] for key in ("id", "name", "updated_at", "location_id")}
             version["progress"] = book["state"].get("progress", 0)
             readings.append(HomeAction("read_passage", book["id"], loc,
@@ -259,7 +260,7 @@ class HomeActionsMixin(SharedTableMixin):
                     raise ValueError("A cup reference needs a new idle sketch")
                 details = {}
                 if action.action == "read_passage":
-                    step = available_book_step(target["state"])
+                    step = available_book_step(target["state"], next_page(conn, target))
                     if step is None:
                         raise ValueError("This book has no unread supplied passage")
                     state = step[0]
@@ -267,7 +268,10 @@ class HomeActionsMixin(SharedTableMixin):
                     details["passage"] = state["last_read_excerpt"]
                     changes = [{**target, "state": state}]
                 elif action.action in room_life.VERBS:
-                    changes, details = room_life.apply(action, {i["id"]: i for i in items}, at)
+                    passage = next_page(conn, target) if action.action == "read_in_seat" else None
+                    changes, details = room_life.apply(
+                        action, {i["id"]: i for i in items}, at, passage=passage,
+                    )
                 elif action.action == "explore_room":
                     changes = []  # Only an actual Aiko visit below records discovery.
                 elif action.action in kitchen.VERBS:

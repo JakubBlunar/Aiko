@@ -132,13 +132,17 @@ def _format_item(item: "Item", *, resolve=None) -> dict[str, Any]:
                 "Aiko's original creative writing. inspect_item returns a saved revision; "
                 "fictional events are not autobiographical facts."
             )
-        if item.kind == "book" and "chapters" in item.state:
+        if item.kind == "book" and ("chapters" in item.state or item.state.get("library_book")):
             if item.state.get("private_reading"):
                 payload["state"].pop("edition", None)
+                payload["state"].pop("reading_receipt", None)
                 payload["state"].pop("last_read_excerpt", None)
-            chapters = payload["state"].pop("chapters")
-            if isinstance(chapters, list):
-                payload["state"]["passage_count"] = len(chapters)
+                payload["state"].pop("passage_mark", None)
+            chapters = payload["state"].pop("chapters", None)
+            if isinstance(chapters, list) or item.state.get("library_book"):
+                payload["state"]["passage_count"] = (
+                    len(chapters) if isinstance(chapters, list) else item.state.get("total")
+                )
                 payload["reading_hint"] = (
                     "Supplied text is available through inspect_item, one passage at a time. "
                     "Book titles and descriptions alone are not contents."
@@ -636,7 +640,10 @@ class InspectItemTool:
                 "Supplied passages only. Their presence does not establish reading progress."
             )
         chapters = (item.state or {}).get("chapters")
-        has_text = item.kind == "book" and isinstance(chapters, list) and bool(chapters)
+        library = item.state.get("library_book")
+        total = (item.state["total"] if library else
+                 len(chapters) if isinstance(chapters, list) else 0)
+        has_text = item.kind == "book" and total > 0
         if not has_text and ("passage" in arguments or "offset" in arguments):
             raise ToolError("inspect_item: this item has no supplied book passages.")
         if has_text:
@@ -649,14 +656,14 @@ class InspectItemTool:
                 progress = int(item.state.get("progress") or 0)
             except (TypeError, ValueError):
                 progress = 0
-            passage = arguments.get("passage", max(1, min(progress, len(chapters))))
+            passage = arguments.get("passage", max(1, min(progress, total)))
             offset = arguments.get("offset", 0)
             if (
                 isinstance(passage, bool) or not isinstance(passage, int)
-                or not 1 <= passage <= len(chapters)
+                or not 1 <= passage <= total
             ):
-                raise ToolError(f"inspect_item: passage must be an integer 1-{len(chapters)}.")
-            text = chapters[passage - 1]
+                raise ToolError(f"inspect_item: passage must be an integer 1-{total}.")
+            text = store.book_page(item.id, passage) if library else chapters[passage - 1]
             if not isinstance(text, str) or not text.strip():
                 raise ToolError("inspect_item: the selected passage has no readable text.")
             if (
@@ -668,7 +675,7 @@ class InspectItemTool:
                 )
             end = min(len(text), offset + _BOOK_PASSAGE_CHARS)
             out["reading"] = {
-                "passage": passage, "passage_count": len(chapters),
+                "passage": passage, "passage_count": total,
                 "offset": offset, "text": text[offset:end],
                 "next_offset": end if end < len(text) else None,
                 "read_only": True,
