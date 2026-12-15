@@ -702,3 +702,59 @@ def test_withdrawal_breaks_whole_request_but_preserves_separate_guidance(model):
     assert deps.assess(separate.concept_id)["viable"]
     deps.admit(limited, [model.memory(74)])
     assert deps.assess(limited.concept_id)["viable"]
+
+
+def test_correcting_an_older_choice_does_not_erase_another_sufficient_pair(tmp_path):
+    path = tmp_path / "decisions.db"
+    db = ChatDatabase(path)
+    vector = np.ones(3, dtype=np.float32)
+    with closing(db._get_conn()):
+        store = ConceptStore(db)
+        left, right, third, overall = [
+            store.add(Concept(label=label, subject="aiko", status="active", kind=kind,
+                              evidence_model="meta" if kind == "generalization" else "set",
+                              embedding=vector, confidence=.84))
+            for label, kind in [
+                ("I tried a miniature set before building the stage.", "pursuit"),
+                ("I tried a test tile before painting the wall.", "pursuit"),
+                ("I recorded a sample before narrating the story.", "pursuit"),
+                ("I like a small trial before a larger project.", "generalization"),
+            ]
+        ]
+
+        def premise(cid):
+            return "concept", str(cid)
+
+        store.dependencies.add(overall, [[premise(left), premise(right)],
+                                         [premise(right), premise(third)]])
+        assert store.is_assertable(overall)
+        old = store.get(left)
+        old.label = "I built the stage without a trial."
+        store.update(old)
+        report = store.dependencies.assess(overall)
+        assert len(report["valid_sets"]) == len(report["invalid_sets"]) == 1
+        assert store.is_assertable(overall)
+    db = ChatDatabase(path)
+    with closing(db._get_conn()):
+        store = ConceptStore(db)
+        store.load_all()
+        assert overall in {c.concept_id for c, _ in store.nearest(vector, k=4)}
+        old = store.get(right)
+        old.label = "I tested that tile only because it was required."
+        store.update(old)
+        assert not store.is_assertable(overall)
+        assert overall not in {c.concept_id for c, _ in store.nearest(vector, k=4)}
+        assert store.get(overall).confidence == .84
+        assert store.get(overall).label.startswith("I like")
+        # A new observation can provide a fresh pair. It cannot retroactively
+        # validate the two groups that depended on the old reading.
+        fourth = store.add(Concept(label="I sewed a sample before making the costume.",
+                                   subject="aiko", kind="pursuit", status="active",
+                                   confidence=.81, embedding=vector))
+        assert not store.is_assertable(overall)
+        store.dependencies.add(overall, [[premise(third), premise(fourth)]])
+        assert store.is_assertable(overall)
+        assert overall in {c.concept_id for c, _ in store.nearest(vector, k=5)}
+        report = store.dependencies.assess(overall)
+        assert len(report["valid_sets"]) == 1
+        assert len(report["invalid_sets"]) == 2

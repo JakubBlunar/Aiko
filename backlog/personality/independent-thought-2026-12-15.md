@@ -280,3 +280,15 @@ user's promise and read it back correctly. The other five omitted it.
 Without a statement, replies still treated absence as definite. These
 are local embedding, selection and short answer checks with seeded
 edges. They do not establish that extraction will link every withdrawal.
+
+
+## L52 · Replay overlapping support pairs through correction and restart
+
+In test_concept_dependencies a generalization about small trials
+kept one sufficient pair after correcting one of three choices.
+It was retrieved after reopening. Correcting the source common
+to both pairs removed it from the warm nearest results without
+changing its label or confidence. Adding a fourth choice alone did
+nothing. Registering a new pair restored it, with both prior pairs
+still invalid. The existing ledger passed this deterministic SQLite
+replay. Evidence selection and semantic judgment were supplied.
