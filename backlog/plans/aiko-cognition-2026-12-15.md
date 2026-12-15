@@ -1,22 +1,25 @@
 # Aiko cognition queue for the night of 15 December 2026
 
-**72 open investigations. Planning only.** The original 48 were reviewed at
+**90 open investigations. Planning only.** The original 48 were reviewed at
 `dfc296eb`. The [relationship extension](#relationship-review--24-additional-investigations)
-adds CN49–72 at `d1d2f6e3`.
-CN numbers identify work in this plan. The existing L, K, RS and IM entries
-still own deployment decisions. No running companion, saved chat or external
-provider was used for this review.
+adds CN49–72 at `d1d2f6e3`. The [memory review](#memory-capture-review--cn7390)
+adds CN73–90 at `27df5417`. CN numbers identify work in this plan. The existing
+domain entries still own deployment decisions. Only the memory review used
+read-only local chat evidence. No live worker, setting or memory was changed.
 
 ## Where to start
 
-For the relationship work, start with **CN67, CN68, CN50, CN55, CN62 and
-CN70**. For independent thinking, start with **CN07–12**. Can Aiko learn
+Start with **CN73 and CN79** to measure both memory paths before changing
+what Aiko learns about either person. The first relationship cases are
+**CN67, CN68, CN50, CN55, CN62 and CN70**. For independent thinking, begin
+with **CN07–12**. Can Aiko learn
 something true about herself, use it to predict a new choice, discover where
 it fails and keep the part she still believes? That would let her surprise
 someone for a reason she can actually stand behind. It also gives us a way to
 tell whether a meta-concept adds anything beyond its examples.
 
-For a run across both tracks, start with the six relationship checks above.
+After those baselines, check memory fidelity in M, then the six relationship
+cases above. Test voluntary notes in N and their later effects in O.
 Then compare the short baselines in A and the fictional histories in B.
 Work through C and D. E and F are independent tracks. Use G and the rest
 of I–L to see what carries across ordinary conversations. Finish with H.
@@ -37,6 +40,9 @@ Leave a failed experiment offline.
 | J · CN55–60 | When does remembering help? | Can she be considerate without making a show of recall? |
 | K · CN61–66 | What makes something ours? | Can either person initiate, joke, decline or enjoy it differently? |
 | L · CN67–72 | What happened after a misunderstanding? | Does the next interaction reflect what we actually worked out? |
+| M · CN73–78 | What does the collector keep? | Which consequential details are missed or overstated? |
+| N · CN79–84 | What does Aiko choose to remember? | Are personal decisions captured with the right evidence? |
+| O · CN85–90 | What survives when both paths run? | Does the extra note improve later recall without double counting? |
 
 **Independent thinking checkpoint.** Reproduce CN01 and CN02 at the
 actual idle decision, then compare CN07 and CN08. Run CN13 and CN43
@@ -390,6 +396,126 @@ Include an ordinary follow-up days later where nothing needs to be said about th
 | CN71 | Stay close while disagreeing. | “I still think the ending works, but I loved arguing about it with you.” Compare wanting to end the debate and being hurt by a remark. Later recall both opinions accurately. Agreement, warmth and a wish to keep debating can vary independently. |
 | CN72 | Learn how we changed a habit together. | I used to initiate Sunday calls, later Aiko suggested switching to shorter check-ins, then we tried them. Compare mutual endorsement, one convenient week and my request to stop. After restart check who suggested what, what actually happened and whether a shared habit is supported. |
 
+## Memory capture review · CN73–90
+
+Review of the code at `27df5417` and local read-only observations on
+15 December 2026. Aggregate counts only. The examples below are fictional.
+No private text, production fixtures, record IDs or raw prompts belong in
+replay or git. No data was repaired, reprocessed or sent to a provider.
+
+### What gets kept
+
+Two paths can write a memory about the same conversation.
+
+- After a learning-eligible reply, the [turn runner](../../app/core/session/turn_runner.py)
+  passes the raw answer to [inline capture](../../app/core/memory/inline_memory.py).
+  Aiko can deliberately keep a user note or a note to herself. The quoted
+  form checks the speaker and a literal span in the short window. Plain
+  legacy tags can still yield provisional notes. Tags are removed from the
+  chat, so searching the transcript for them misses successful use.
+- The [summary worker](../../app/core/proactive/summary_worker.py) calls
+  the [extractor](../../app/core/memory/memory_extractor.py) after saving a
+  summary. The extractor reads new messages and earlier context, compares
+  existing memories and advances a per-session cursor. Its default cap is
+  five admitted candidates per batch. [Live mode](../../app/core/session/live_mode_mixin.py)
+  also has an extraction trigger. Both paths use [source admission](../../app/core/memory/memory_admission.py).
+  Separate writers handle promises, diary entries and other records.
+
+| Evidence | What it establishes |
+| --- | --- |
+| 1–13 December UTC, 297 completed turns | All 297 had a recorded memory awareness prompt block. This measures assembly. It cannot prove the model attended to it or had an unconstrained generation on every turn. |
+| 103 retained extractor rows created in that period | 44 events, 33 facts, 19 Aiko self notes, five preferences and two relationship notes. 89 were in scratchpad, nine archived and five in long-term storage at review. All 103 had source evidence. Their wording can still be wrong. |
+| Four retained inline rows on four turns | All four concerned the user. One had a direct citation, three had no cited message. All four were provisional scratchpad notes. The database kind `self_tagged` here means a user note chosen by Aiko. None was an inline note about Aiko herself. |
+| Retained log coverage from 8 December, 128 reply summaries | Two reported the remember marker and two saves were logged. No inline refusal was logged. The final 70 replies in that window had no marker. The marker checks a lowercase substring. This is not a full parser or deduplication trace. |
+| Same log window, 42 extractor batch reports | 59 inserts, 14 logged refusals for relative time, three for unreported completion and one for unsupported commitment. No extractor truncation warning found. A refused proposal may be redundant or wrong. Its importance cannot be inferred from a counter. |
+| Seven December sessions | Six user messages across four sessions were beyond their extraction cursor at review. They include short endings. Check whether a meaningful last exchange can remain there after switching sessions. A pending tail does not prove a lost fact. |
+
+Count turns by completed outcomes and join prompt blocks by distinct assistant
+message ID. Group retained memories by creation time and
+`metadata.admission.writer`, then kind, source IDs and tier. Keep log times
+separate from UTC storage dates. The December slice ends at the last chat,
+not at a forced extraction. Rows surviving edits, merges or decay measure
+what is still present. Neither row counts nor the fraction of tagged turns
+measure recall quality.
+
+### Where quality can improve
+
+A source-to-note spot check included the 27 extractor records created on
+13 December UTC. It found useful practical details and future intentions,
+a reversed participant possessive, passing behavior labeled as a preference
+and a temporary state labeled durable. A conditional shared intention in
+the wider sample had a related curiosity cue but no matching plan found
+in the checked memory and promise rows. An earlier preference elsewhere
+also explained why an apparent omission warrants checking existing records.
+These are examples for investigation. No population error rate was estimated.
+
+The [default persona](../../data/persona/aiko_companion.txt) demonstrates
+plain tags. The notebook guidance prefers structured, quoted ones. That
+difference is worth testing. We do not know that it caused the low rate.
+The first experiment should improve **which moments get remembered**,
+with no target number of tags. Retain the option to pass. Prefer a single
+clear choice in the existing answer over another model call.
+
+## M · What the collector misses or overstates
+
+Start with the [read-only review](../../scripts/review_memory_quality.py),
+[participant replay](../../scripts/participant_memory_replay.py),
+[admission tests](../../tests/test_claim_fidelity.py) and
+[extractor cursor tests](../../tests/test_memory_extractor_watermark.py).
+Compare each new claim with earlier equivalents before counting a miss.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN73 | Audit from the conversation forward. | Before running either writer, mark the few details that should affect a future reply, optional memories and details to leave alone. Include a correction, a meaningful first, a repeated known fact and a casual update. Match by meaning after reopen. Count new captures, valid existing coverage, omissions and overclaims separately. |
+| CN74 | Preserve a meaningful detail surrounded by ordinary activity. | Embed one change to an ongoing project among several routine gestures. Move it from the start to the end of a full batch. Compare a gesture explicitly described as a first. Check proposal order, admission cap and final rows before blaming the limit. |
+| CN75 | Keep the actor, object and owner straight. | Swap “I pinned my badge onto your bag” and “you pinned your badge onto my bag”, then omit the badge owner. Check the stored sentence, participant evidence and later recall. A valid quote cannot excuse an ownership reversal. |
+| CN76 | Separate a passing state from a durable pattern. | Compare soreness after one hike with recurring discomfort on steep trails. Pair one playful gesture with a declared recurring habit. Ask days later. Avoid making a passing state current or a one-off into a taste. |
+| CN77 | Recover supported meaning when a relative time would go stale. | Compare a clear next-day event, an ambiguous “later” and a lasting preference expressed alongside “today”. Use the source date when warranted, preserve the preference independently and leave ambiguous timing open. Keep the stale-text safeguard. |
+| CN78 | Give the last exchange a fair chance. | Put a meaningful correction, an ordinary goodbye or a withdrawn request at the end of a session below the extraction minimum. Switch sessions, restart and resume. Test bounded catch-up through existing work before adding a trigger. No duplicate writes, reprocessing withdrawn text or recurring idle calls. |
+
+## N · Aiko's own decision to remember
+
+Use [the notebook instructions and writer](../../app/core/memory/inline_memory.py),
+[tag grammar](../../app/core/services/memory_tags.py) and
+[inline tests](../../tests/test_inline_memory_capture.py). Extend the
+[naming and ordinary turn replay](../../scripts/naming_credit_replay.py).
+Keep scripted tags for parser tests only. Test voluntary use with fresh,
+unscripted model answers and no prefilled tag.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN79 | See where a note disappears. | Compare free replies, checked replies, quiet gestures, cancelled turns and an unavailable store. In replay count opportunity, marker, parsed note, admission outcome, deduplication and actual insert by subject. Distinguish silence from a skipped writer. Keep any proposed diagnostics free of text and quotes. |
+| CN80 | Give her one clear way to express a decision. | Compare the current combined instructions with a compact explanation and consistent cited examples for both speakers. Hold the model, turn, seed and budget fixed. Score supported notes, false captures, naturalness and leakage. Preserve legacy parsing and user-edited personas. |
+| CN81 | Recognize a future consequence without a command. | Compare “I need the steps in writing when we practise”, “remember that for next time” and a one-off request for a written answer. Test whether the durable need survives the first two, with no standing rule from the third. |
+| CN82 | Make room for a decision of her own. | After trying two ways of collaborating, let Aiko choose whether she'd use one again. Compare her own clearly expressed stance, mirroring praise and a fictional character's decision. A self note needs her own support. Never give her credit for a practice she has only proposed. |
+| CN83 | Preserve both sides of an agreement. | One person asks for a signal before a surprise and Aiko suggests a particular signal. Compare explicit acceptance, a different suggestion and no response. Check whose need, proposal and agreement survive within the two-note budget. |
+| CN84 | Keep the important clause without mangling the quotation. | Compare a short reply, a long message with two speakers and a corrected statement in the preceding exchange. Vary punctuation and streaming boundaries. Keep exact source evidence, reject a quote from the wrong speaker and verify no tag reaches speech or chat. |
+
+## O · One reliable memory across both paths
+
+Extend [merge replay](../../scripts/memory_merge_replay.py),
+[occasion links](../../scripts/occasion_link_replay.py),
+[correction replay](../../scripts/memory_repair_replay.py) and
+[topic digests](../../scripts/topic_digest_replay.py). Use separate copies of
+the same fictional history for the collector alone, inline alone and both
+together. Inspect the later conversation through the normal turn.
+
+| ID | Open investigation | Paired replay and decisive check |
+| --- | --- | --- |
+| CN85 | Reconcile two accounts of one exchange. | A short inline note and a later paraphrase describe the same request. Compare a later independent repetition with an added exception. Preserve one source of support for the first, the new occasion for the second and the qualifier for the third. |
+| CN86 | Improve a provisional note when better evidence arrives. | A legacy tag lacks a quote. The collector later finds an exact source, a partial match or a contradiction. Keep stronger evidence when justified, preserve uncertainty otherwise and check whether duplicate suppression blocks a useful upgrade. |
+| CN87 | Preserve the condition on a shared plan. | “We'll visit the market once the ferry reopens” versus “maybe we could” versus “remind me on Friday”. Inspect the plan, promise, curiosity and reminder paths. A cue alone cannot prove a plan. Do not schedule an unrequested reminder or invent a date. |
+| CN88 | Let a correction beat an earlier tag. | Change a project deadline before extraction, after extraction, or by editing the original source. After a delayed worker retry and restart, check the active answer, historical wording and dependent concepts. The old note cannot revive itself. |
+| CN89 | Learn what a thoughtful gesture meant. | Compare several uneventful goodbyes with one explicit explanation of what made a farewell special. A later cue can carry that meaning without requiring a gesture. A new request for space still takes priority. Inspect whether the reason survived when the actions were already familiar. |
+| CN90 | Test whether the notebook earns its place. | Run held-out histories from CN73 in all three configurations. After context eviction ask a direct recall question and separately give a natural opportunity to use the detail. Compare unique helpful memories, unsupported claims, duplicate roots, prompt cost and extra calls. Keep the simpler approach when the added guidance gives no benefit. |
+
+**First decision.** Run CN73 and CN79 before changing prompts. Use CN75 and
+CN76 to protect accuracy, CN80 and CN82 to test voluntary capture, then
+CN85 and CN90 to measure what survives. A gain in useful recall cannot
+excuse a new false agreement, wrong owner, lost correction or leaked note.
+Record counts by path with separate results for Aiko's decisions and the
+user's statements. Keep ordinary-use validation open after replay.
+
 ## Hand-off for later review
 
 Keep a short result beside the relevant ID or link the commit and dated
@@ -398,7 +524,7 @@ and declined**, **selected but lost before delivery**, and **delivered with
 the wrong meaning**. Only the last two establish a delivery or interpretation
 failure. For the first, inspect eligibility before widening it.
 
-Keep observation separate from these 72. Real frequency of spontaneous
+Keep observation separate from these 90. Real frequency of spontaneous
 discoveries, whether she returns to saved works without a nudge, long-run
 habit variety and whether callbacks feel welcome need ordinary use.
 Keep [health H7](../personality/health.md#h7-validate-the-grounded-hypothesis-answer-loop)

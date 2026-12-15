@@ -54,8 +54,9 @@ embedding-time measurement. Their remaining work is listed below.
 ## Where to start
 
 - [15 December cognition queue](../plans/aiko-cognition-2026-12-15.md)
-  groups 72 open investigations. The [relationship extension](../plans/aiko-cognition-2026-12-15.md#relationship-review--24-additional-investigations)
-  adds 24 checks on personal knowledge and everyday interactions. Existing observation gates stay open.
+  groups 90 open investigations. See the [relationship extension](../plans/aiko-cognition-2026-12-15.md#relationship-review--24-additional-investigations)
+  and [memory review](../plans/aiko-cognition-2026-12-15.md#memory-capture-review--cn7390).
+  Start with CN73 and CN79 to establish what both memory paths capture.
 
 - [12 December review and suggested order](../reviews/companion-interaction-2026-12-12.md)
   covers L75 and thirteen experiments in thinking, interaction and expression.
