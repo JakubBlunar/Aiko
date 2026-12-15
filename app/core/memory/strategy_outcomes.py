@@ -6,7 +6,9 @@ The strategy validator still requires user testimony, goal, conditions and sourc
 import re
 
 SUCCESS = re.compile(
-    r"\b(?:worked(?!\s+up\b)|helped|fixed|solved|succeeded|successful)\b|"
+    # A speaker working on something reports an activity. The approach
+    # working is a separate outcome, possibly later in the same sentence.
+    r"\b(?:(?<!\bI )(?<!\bwe )worked(?!\s+up\b)|helped|fixed|solved|succeeded|successful)\b|"
     r"\bnow\s+(?:it|this|that)(?:\s+is|['\u2019]s|\s+s)\s+"
     r"(?:working|fine(?!\s+(?:to|if|when)\b))\b|"
     r"\b(?:it|this|that)\s+(?:works|is\s+working)\s+now\b", re.I,

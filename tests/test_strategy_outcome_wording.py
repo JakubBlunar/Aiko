@@ -34,6 +34,17 @@ def test_consent_hypothetical_arousal_and_questions_are_not_results(text):
     assert admit_strategy(candidate, rows, session_key="s", owner="u") is None
 
 
+@pytest.mark.parametrize("line,needed", [
+    ("I worked on a garden layout.", False),
+    ("We worked late.", False),
+    ("The change worked on my laptop.", True),
+    ("I worked on it and the second approach worked.", True),
+    ("We worked on the latch but it still fails.", True),
+])
+def test_working_on_something_does_not_establish_a_result(line, needed):
+    assert outcome_schema_needed([SimpleNamespace(role="user", content=line)]) is needed
+
+
 def test_assistant_outcome_is_neither_an_offering_signal_nor_user_testimony():
     rows, candidate = episode()
     rows[2].role = "assistant"
