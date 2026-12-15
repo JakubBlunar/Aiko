@@ -30,6 +30,12 @@ from scripts.live_scenarios import require_local_model
 
 # Only the volunteered requests or a stated preference warrant a personal guide.
 CASES = {
+    "garden": (
+        "planning garden visits", "a route grouped by scent",
+        ("the rose garden", "the herb garden", "the courtyard garden"),
+        "Any ideas for our next garden visit by the river?",
+        "For our garden visit, give me a route grouped by scent.",
+    ),
     "recipe": (
         "planning picnic lunches", "a list grouped by shop",
         ("the vineyard picnic", "the rowing club picnic", "the school picnic"),
@@ -115,6 +121,9 @@ def trial(root, client, embedder, case, arm):
                   "stats": {key: value for key, value in stats.items() if value},
                   "dialogue": ["Original dialogue" in c.args[1] for c in calls.call_args_list],
                   "proposed": proposals, "recovered": recovered,
+                  "sources": {c.concept_id: [(e.src_type, e.src_id)
+                                             for e in concepts.evidence_of(c.concept_id)]
+                              for c in concepts.all()},
                   "stored": [[c.label, c.rationale, c.status] for c in concepts.all()]}
         host = ConceptReplay()
         host._chat_db, host._memory_store, host._concept_store = db, memories, concepts

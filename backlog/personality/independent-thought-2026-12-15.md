@@ -99,3 +99,16 @@ chose optional payment and an individual veto. Free time versus free
 admission yielded no parent. Wording still drifted toward ownership of
 creative work in the photo example. Check finer distinctions and ordinary
 synthesis before drawing conclusions about prevalence.
+
+
+## L95 · Trace who introduced a shared planning habit
+
+In interaction_origin_replay --case garden --arm invited requested
+explicit at 127, three acceptances of Aiko's idea produced no guide.
+User requests yielded a history of requests (notes 2 and 3), and an
+expressed preference yielded a preference (note 3). Three days after
+synthesis each active guide surfaced on both open and named garden
+invitations, neither on direct instructions or the canal question.
+All 12 short replies were inspected. Generic answers still invented
+local features and occasional speaker labels. The notes were seeded,
+so this checks attribution, lifecycle and retrieval only.
