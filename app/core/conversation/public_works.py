@@ -65,12 +65,16 @@ def _matches(kind, work):
     return not kind or work.kind == kind or (kind == "film" and work.kind == "anime")
 
 
-def choices(text):
+def candidates(text):
     match = _REQUEST.fullmatch(text)
     if not match or (text.casefold().startswith(("what ", "which "))
                      and " would you " not in text.casefold()):
-        return ""
-    return "\n".join(w.description() for w in WORKS if _matches(match[1].casefold(), w))
+        return ()
+    return tuple(w for w in WORKS if _matches(match[1].casefold(), w))
+
+
+def choices(text):
+    return "\n".join(w.description() for w in candidates(text))
 
 
 def find_work(title, text, verb=""):

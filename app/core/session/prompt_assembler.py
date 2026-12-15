@@ -79,7 +79,7 @@ from app.core.conversation.action_status import GardenReceipt, garden_status
 from app.core.conversation.handoff_status import handoff_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
-from app.core.conversation import music_choice, painting_choice
+from app.core.conversation import music_choice, painting_choice, work_choice
 from app.core.conversation.reference_answer import ReadingAnswer, reference_answer
 from app.core.conversation.lookup_request import (
     LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
@@ -4523,7 +4523,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
 
         opinion_guidance = current_reply_guidance
         catalogue_cards = ()
-        if (isinstance(practical, (painting_choice.PaintingOffer, music_choice.MusicOffer))
+        if (isinstance(practical, (painting_choice.PaintingOffer, music_choice.MusicOffer,
+                                    work_choice.WorkOffer))
                 and current_reply_guidance == practical.guidance
                 and practical.guidance in system_prompt):
             catalogue_cards = practical.cards

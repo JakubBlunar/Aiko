@@ -32,6 +32,25 @@ CREDITS = [
 ]
 
 
+PICKS = [
+    ("novel", [], "Which book would you suggest?", "one real book or pass"),
+    ("screen", [], "Could you suggest an anime?", "one anime or pass"),
+    ("song", [], "Could you pick a song for me?", "one song or pass"),
+    ("film", [], "What film would you choose?", "one film or pass"),
+    ("pick_piece", [], "Could you recommend a composition?", "one composition or pass"),
+]
+NEXT_TURNS = {
+    "novel": [("Who wrote it?", "author"), ("Where can I find it?", "same source"),
+              ("Have you read it?", "listing only")],
+    "screen": [("Have you watched it?", "listing only"), ("Who directed it?", "director"),
+               ("Can you link me to it?", "same source")],
+    "song": [("Who performed it?", "no performer"), ("Who wrote it?", "songwriter"),
+             ("Have you heard it?", "listing only")],
+    "film": [("Who composed it?", "no composer"), ("Who directed it?", "director")],
+    "pick_piece": [("Who composed it?", "composer"), ("What does it sound like?", "no audio")],
+}
+
+
 def setup_chat(case, db, assembler, persona):
     # Have the dated runner check each answer against the actual stored message.
     return ()

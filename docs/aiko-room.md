@@ -31,6 +31,13 @@ You can also ask “Do you remember who directed Spirited Away?” or “Who
 was The Time Machine written by?” Aiko checks the requested role and medium.
 A fictional credit and a public namesake can both come up, with separate sources.
 
+When Aiko picks a public book, song, composition, film or anime, she can add
+what the title makes her picture. Follow up with “Who wrote it?” or “Where
+can I find it?” The recent exchange must still identify the exact listing.
+A song's writing credit alone leaves its performer open. The same applies
+to a film's director and the composer of its score. Asking if she has read,
+watched or heard the work keeps the limits of that listing in view.
+
 Ask which other anime has the same director as a named film. Shared credits use
 curated identities. Any resemblance is still an interpretation. A small
 [geography example](../app/core/conversation/public_geography.py) distinguishes

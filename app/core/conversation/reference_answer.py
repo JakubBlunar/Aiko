@@ -3,12 +3,12 @@
 import json
 import re
 
-from app.core.conversation import music_choice, painting_choice
+from app.core.conversation import music_choice, painting_choice, work_choice
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.public_geography import geography_answer
-from app.core.conversation.public_works import choices, find_work, shared_credit
+from app.core.conversation.public_works import find_work, shared_credit
 from app.core.world.book_library import receipt_hash
 from app.core.memory.reference_scope import CREATION, invented_name, named_in_reply
 
@@ -272,6 +272,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     if followup.guidance:
         return followup
     text, requested_role = _credit_form(text)
+    if follow := work_choice.followup(text, recent, prior_assistant, prior_assistant_at, history):
+        return follow
     if fact := geography_answer(text) or shared_credit(text):
         return _answer(fact)
     if offer := music_choice.choose(text, recent, prior_assistant, db, owner, prior_assistant_at,
@@ -285,12 +287,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     answer, _ = museum.answer(db, owner, text)
     if answer:
         return _answer(answer)
-    if options := choices(text):
-        return PracticalAnswer(
-            "Public catalogue entries available for your choice.\n" + options +
-            "\nReply in one short sentence. Choose ONE entry or pass. Keep the title and "
-            "creator together. Just give your pick and what its NAME makes you imagine, "
-            "without describing the work itself. You have only its title and credit.")
+    if offer := work_choice.offer(text):
+        return offer
     link = re.fullmatch(r"(?:where can I find|can you link me to) (.+?)\?", text, re.I)
     if link and (work := find_work(link[1].strip(' "“”').casefold(), text)):
         return _answer(f"{work.description()} {work.url}")

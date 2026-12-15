@@ -5,7 +5,7 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import independent_association
-from app.core.conversation import music_choice, painting_choice, personal_association
+from app.core.conversation import music_choice, painting_choice, personal_association, work_choice
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
 from app.core.conversation.improv import (
@@ -187,6 +187,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      PLAY_SHIFT: SHIFT_CONTRACT,
                      painting_choice.GUIDE: painting_choice.CONTRACT,
                      music_choice.GUIDE: music_choice.CONTRACT,
+                     work_choice.GUIDE: work_choice.CONTRACT,
                      IMPROV: IMPROV_CONTRACT,
                      DUET: DUET_CONTRACT,
                      LEAVE: LEAVE_CONTRACT,
@@ -1123,6 +1124,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     if guidance == painting_choice.GUIDE:
         return painting_choice.reply(result, catalogue_cards)
+    if guidance == work_choice.GUIDE:
+        return work_choice.reply(result, catalogue_cards)
     if guidance == music_choice.GUIDE:
         return music_choice.reply(result, catalogue_cards)
     if guidance == RECALLED_CREDIT:

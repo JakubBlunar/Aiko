@@ -584,6 +584,18 @@ and indirect wording, at seeds 71 and 127. All sixteen stored replies
 matched the checked source or left the credit open. No model or web call
 was needed after the change. Explicit lookup requests retain their own path.
 
+### Follow a recommendation without inventing access, 15 December 2026
+
+In [world_catalogue_replay](../../scripts/world_catalogue_replay.py) PICKS
+the seed 71 baseline claimed reading, repeat viewing and listening. One early
+revision lost the match on apostrophe normalization. Another safely passed on
+an unlisted title. With the listing constraint next to the choice, local
+DeepSeek selected ten offered works across five requests and seeds 71 and 127.
+Three included a short imagined detail. All 26 subsequent turns kept the
+right listing, role and access boundary without another model call.
+This uses the current exchange, with up to five recent pairs rechecked.
+It neither establishes a lasting preference nor creates a viewing history.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz
