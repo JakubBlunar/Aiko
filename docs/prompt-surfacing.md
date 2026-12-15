@@ -359,6 +359,21 @@ alone. Eye rolls remain ambiguous. Repeated clicks on a reply don't stack
 style boosts. A hug click does not grant touch permission. The existing
 mood and relationship updates are separate from these style choices.
 
+A laugh applies to the exchange that earned it. When the latest words
+suggest a change of tone, the [social cues](../app/core/conversation/social_understanding.py)
+can set aside the pending tease suggestion for this reply. Direct requests
+and recent banter help identify these turns. A quoted line alone doesn't
+trigger the check. The speaker can express concern and still invite play.
+
+On an ordinary text reply with no tool result, the existing
+[reply reader](../app/core/conversation/opinion_read.py) can use the current
+reply instruction's budget to consider the newest words alongside up to
+three preceding messages. It checks a short quote against the latest input
+and returns only the spoken reply. An incomplete or unsupported reading
+falls back to normal chat. Tool selection keeps its usual instructions and
+a completed action keeps its result. The reading creates no standing rule
+or new relationship record.
+
 On a new invitation to joke, tease or choose between two named gestures,
 the [style reader](../app/core/relationship/reaction_patterns.py) checks up
 to 400 original messages over 14 days for that owner. Recency follows the

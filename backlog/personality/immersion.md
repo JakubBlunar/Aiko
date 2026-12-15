@@ -599,9 +599,28 @@ cases. Ten of twelve fresh invitations led to the requested change.
 eaten one and had 13 left when 14 remained. One of the two skipped water
 requests also became a spoken completion. Replies to concern sometimes
 dismissed it or volunteered an incorrect tally. Stronger tone instructions
-didn't reliably help, so keep the ordinary voice and review the distinction
-between a playful exchange and a genuine limit separately. These small,
-repeated fixtures don't establish ordinary-use results with the full menu.
+alone didn't reliably help.
+
+**15 December 2026, recognizing a change in tone.** In
+[paired turns](../../scripts/play_shift_replay.py), a fictional earlier laugh
+was followed by either a serious turn or continued play, including reported
+speech and explicit invitations alongside worry. Before the change the
+nickname stuck in one run despite a request to drop it. One response to
+concern called the speaker jealous. With local Qwen 3.5 9B, seeds 71 and 89,
+the final reading left the tease behind on all 14 serious turns across seven
+pairs. All 28 saved replies matched what was shown. The counterexamples
+included joining the crew, continuing a pretend forecast and accepting an
+invitation to finish a story despite concern. Some responses were generic
+or missed the particular kind of play requested. The quoted third-party
+limit stayed outside the reading, but a reply guessed how the third party felt.
+
+The separate room replay left inventory alone on all 14 pauses, concerns
+and reminders across both seeds. Three of four new invitations led to the
+requested use. One promise reminder failed the quote check and ordinary
+chat incorrectly reported eight left instead of nine. Another response
+treated the issue as stopping the count. Keep those spoken claims and the
+scope of the limit open for follow-up. Neither replay establishes how
+often this happens in ordinary use with the full menu.
 
 ## IM19. Let an ordinary action leave a creative trace
 

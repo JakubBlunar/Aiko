@@ -14,7 +14,10 @@ from app.core.conversation.conversation_situation import (
     ConversationSituationStore, SituationExtraction, parse_extraction, reduce_situation,
 )
 from app.core.conversation.conversation_situation_worker import ConversationSituationWorker
-from app.core.conversation.social_understanding import current_repair_block, social_context_block
+from app.core.conversation.social_understanding import (
+    PLAY_SHIFT, SHIFT_CONTRACT, current_repair_block, possible_play_shift, social_context_block,
+)
+from app.core.conversation.tease_rhythm import CUE_GREEN_LIGHT, render_cue
 from app.core.conversation.story_reply import supported_reply
 from app.core.infra.chat_database import ChatDatabase
 from app.core.session.conversation_situation_mixin import ConversationSituationMixin
@@ -347,6 +350,89 @@ def test_story_answer_or_fallback_reaches_the_public_turn(tmp_path, quote, finis
     assert "".join(visible) == result.text
     assert db.get_message_row(result.assistant_message_id).content == result.text
     assert calls == (["story_perspective"] if accepted else ["story_perspective", "turn_stream"])
+
+
+@pytest.mark.parametrize(("line", "expected"), [
+    ("Haha, I'm serious though. Can we drop it?", True),
+    ("I laughed at first, but that actually stings.", True),
+    ("I'm worried about you.", True),
+    ("I'm nervous about the show but keep that commentary coming.", True),
+    ("What an entrance! Do the next verse!", False),
+    ("She said 'please stop teasing me' to the announcer.", False),
+    ("In her novel she wrote “I'm worried about you.”", False),
+    ("Did you get the photos?", False),
+    ("Where is the next bus stop in town?", False),
+    ("There are no more empty seats.", False),
+    ("No more, please.", True),
+])
+def test_shift_offers_a_reading_not_a_stop_command(line, expected):
+    history = [SimpleNamespace(role="assistant", content="Nice try, maestro!")]
+    assert possible_play_shift(line, history) is expected
+    assert not possible_play_shift(line, [])
+
+
+def test_recent_banter_or_commitment_is_needed_for_an_ambiguous_limit():
+    plain = [SimpleNamespace(role="assistant", content="My turn.")]
+    assert not possible_play_shift("That's enough.", plain)
+    assert possible_play_shift("That's enough.", plain, tease_cue=True)
+    reminder = "You said that was the last one."
+    assert not possible_play_shift(reminder, plain)
+    assert possible_play_shift(reminder, [SimpleNamespace(
+        role="assistant", content="All right, that's the last one.",
+    )])
+    assert not possible_play_shift("I'm nervous.", [
+        SimpleNamespace(role="user", content="Haha, first prize!"),
+        SimpleNamespace(role="assistant", content="What happened next?"),
+        SimpleNamespace(role="user", content="I've got a recital."),
+        *plain,
+    ])
+
+
+@pytest.mark.parametrize(("quote", "finish", "accepted"), [
+    ("it stings", "stop", True),
+    ("I love that one", "stop", False),
+    ("it stings", "length", False),
+])
+def test_shift_checks_latest_voice_and_keeps_interpretation_private(tmp_path, quote, finish,
+                                                                   accepted):
+    db = ChatDatabase(tmp_path / "play.db")
+    persona = tmp_path / "persona.txt"
+    persona.write_text("Talk naturally.", encoding="utf-8")
+    prompt = PromptAssembler(db, persona_path=persona)
+    green = render_cue(CUE_GREEN_LIGHT, user_name="Robin")
+    prompt.set_inner_life_providers(tease_rhythm=lambda: green)
+    db.add_message("pair", "user", "I love that one!")
+    db.add_message("pair", "assistant", "Another trophy for second place?")
+    line = "I laughed, but it stings. Let's stop."
+    client, calls = MagicMock(), []
+
+    def stream(messages, *, surface, **kwargs):
+        calls.append(surface)
+        assert not any(green in m["content"] for m in messages)
+        if surface == "opinion_read":
+            assert kwargs["format_json"]
+            assert messages[-1]["content"] == line + "\n\n" + SHIFT_CONTRACT
+            client.last_usage = ChatUsage(done_reason=finish)
+            return iter([json.dumps(dict(quote=quote, meaning="private interpretation",
+                                         reply="[[sigh]] I'll leave it there."))])
+        assert messages[-1]["content"] == line
+        client.last_usage = ChatUsage(done_reason="stop")
+        return iter(["Ordinary reply."])
+
+    client.chat_stream.side_effect = stream
+    runner = TurnRunner(client, db, prompt, model="fixture", context_window=8192,
+                        max_tokens=200, temperature=0, filler_enabled=False)
+    visible = []
+    result = runner.run("pair", line, on_token=visible.append)
+    assert result.telemetry.opinion_guidance == PLAY_SHIFT
+    assert SHIFT_CONTRACT not in result.telemetry.system_prompt
+    assert result.text == ("I'll leave it there." if accepted else "Ordinary reply.")
+    assert "".join(visible) == result.text
+    assert db.get_message_row(result.assistant_message_id).content == result.text
+    assert calls == (["opinion_read"] if accepted else ["opinion_read", "turn_stream"])
+    _, later = prompt.assemble_with_budget("pair", "Want to play another round?",
+                                           context_window=8192, response_budget=200)
+    assert later.opinion_guidance != PLAY_SHIFT
 
 
 def test_story_citations_bind_each_quote_and_each_speaker():

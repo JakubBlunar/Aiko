@@ -5,6 +5,7 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import personal_association
+from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
 from app.core.conversation.improv import (
     CONTRACT as IMPROV_CONTRACT, DUET, DUET_CONTRACT, IMPROV, LEAVE, LEAVE_CONTRACT, improv_line,
@@ -64,7 +65,7 @@ from app.core.conversation.conversation_link import (
 )
 from app.core.conversation.shared_item import ITEM_OWNERSHIP, OWNERSHIP_CONTRACT, ownership_reply
 from app.core.conversation.clarification_reply import (
-    ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, REPORT_GUIDANCE,
+    ANSWER_ONLY_CONTRACT, ANSWER_ONLY_GUIDANCE, CURRENT_REPLY_GUIDANCE, REPORT_GUIDANCE,
     SHARED_PAST_CONTRACT, SHARED_PAST_GUIDANCE,
     SHARED_CHECK_CONTRACT, SHARED_CHECK_GUIDANCE, names_partner, partner_subject,
     report_contract, report_subject,
@@ -182,6 +183,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'group. Treat availability as enough, but might is uncertain. Use '
                          'only names and you. No tags.'),
                      PLAY: PLAY_CONTRACT,
+                     PLAY_SHIFT: SHIFT_CONTRACT,
                      IMPROV: IMPROV_CONTRACT,
                      DUET: DUET_CONTRACT,
                      LEAVE: LEAVE_CONTRACT,
@@ -451,7 +453,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         return ""
     # Put the response contract next to the material. It occupies the space already
     # budgeted for this turn's T6 instruction; all earlier cache breakpoints survive.
-    before, found, after = head["content"].rpartition(guidance)
+    slot = CURRENT_REPLY_GUIDANCE if guidance == PLAY_SHIFT else guidance
+    before, found, after = head["content"].rpartition(slot)
     latest = turns[-1]["content"]
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
@@ -743,6 +746,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         elif demand:
             latest = f'The alternative claim is "{demand}". What do you think?'
     context_turns = [] if guidance == VERSION_GUIDE else turns[:-1]
+    if guidance == PLAY_SHIFT:
+        # Keep the last exchange and any current room receipt. The older teasing
+        # run is a poor example of how to answer a change in tone.
+        context_turns = context_turns[-3:]
     if guidance == ALTERNATIVE_GUIDANCE:
         limit_sources = sources[-2:]
         context_turns, latest, sources, contract = alternative_input(context_turns, latest, sources)
@@ -1309,7 +1316,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return ""
     if isinstance(reply, str) and (guidance in (
         CHOICE_GUIDANCE, LIMIT_GUIDANCE, ALTERNATIVE_GUIDANCE, VERSION_GUIDE, IMPROV, LEAVE, DUET,
-        PLAY,
+        PLAY, PLAY_SHIFT,
         MISSED_GUIDANCE, PRACTICAL_FIRST, PRACTICAL_CHECK_GUIDANCE, RITUAL_VIEW_GUIDANCE,
         CHANGE_NEWS_GUIDANCE, RESULT_NEWS_GUIDANCE,
         OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE,
@@ -1492,7 +1499,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if not cites_ritual_status(quote, update):
             return ""
         sources = [update]
-    elif guidance in (SHARED_NEWS, PLANNED_ITEM, PRACTICAL_CHECK_GUIDANCE, FIELD_NOTE):
+    elif guidance in (SHARED_NEWS, PLANNED_ITEM, PRACTICAL_CHECK_GUIDANCE, FIELD_NOTE,
+                      PLAY_SHIFT):
         sources = sources[-1:]
     elif guidance == MIXED_OUTLOOK:
         if latest.strip().endswith("?"):

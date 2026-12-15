@@ -93,6 +93,7 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.opinion_read import OPINION_CONTRACTS, without_standalone_vote
+from app.core.conversation.social_understanding import PLAY_SHIFT, possible_play_shift
 from app.core.conversation.independent_view import independent_view
 from app.core.conversation.association_view import ASSOCIATION, SEPARATE_FEELING, immediate_view
 from app.core.conversation.print_status import print_status
@@ -2714,6 +2715,13 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 except Exception as exc:
                     provider_ms.failed("tease_rhythm", exc)
                     tease_rhythm_block = ""
+        play_shift = possible_play_shift(
+            user_text, history_msgs, tease_cue=bool(tease_rhythm_block),
+        )
+        if play_shift:
+            # The one-shot verdict describes the earlier tease. Don't ask for another
+            # jab before the current message has been interpreted.
+            tease_rhythm_block = ""
 
         # K30: self-noticing cues. Sibling of ``style_pattern`` (same
         # persona block, same anti-narration rules) -- fans three
@@ -4503,6 +4511,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         )
 
         opinion_guidance = current_reply_guidance
+        if play_shift and current_reply_guidance == CURRENT_REPLY_GUIDANCE:
+            # Leave tool selection alone. Only the spoken reply needs the reading.
+            opinion_guidance = PLAY_SHIFT
         if (question_balance_block == ORIGIN_GUIDANCE
                 and current_reply_guidance in ("", CURRENT_REPLY_GUIDANCE)):
             opinion_guidance = ORIGIN_GUIDANCE

@@ -8,6 +8,7 @@ from app.core.conversation.clarification_detector import detect
 from app.core.conversation.conversation_situation import (
     StoryFrame, declines_interest, social_message_ids, starts_detour,
 )
+from app.core.conversation.tease_rhythm import classify_tease
 from app.core.infra import timephrase
 from app.core.conversation.story_reply import STORY_HEADER, refers_to_story
 
@@ -22,6 +23,59 @@ _QUOTED = re.compile(
     r"""```.*?```|`[^`]*`|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|(?<!\w)'[^'\n]+'""",
     re.S,
 )
+
+
+# Decide when to take a second look, never what the person's intent must be.
+# A laugh can belong to the earlier moment, or to somebody in a quoted story.
+_PLAY = re.compile(
+    r"\b(?:jok(?:e|ing|es)|teas(?:e|ing)|kidding|laugh(?:ing|ed)?|haha+|lol|"
+    r"banter|funny|silly|i bet|bet you|dare you|just to prove|just to annoy)\b", re.I,
+)
+_CHANGE = re.compile(
+    r"\b(?:i(?:['’]m| am) (?:actually |really |genuinely |a little )?"
+    r"(?:worried|nervous|serious|scared|uncomfortable|concerned)|"
+    r"making me (?:worry|nervous|uncomfortable)|(?:hurt|sting)s?|"
+    r"i (?:mean it|care about you)|i don['’]?t want you to|"
+    r"no more(?=[.!?,:]|\s*(?:please\b|$))|(?:please )?stop(?=[.!?,:]|\s*(?:it\b|that\b|$))|"
+    r"drop (?:it|that)|(?:that['’]s|that was) enough|"
+    r"we agreed|you promised|leave (?:it|the rest) for (?:later|tomorrow))\b", re.I,
+)
+_DIRECT = re.compile(
+    r"\b(?:stop (?:teasing|joking|calling me)|jokes? aside|i['’]m not joking|"
+    r"(?:i['’]m|i am) (?:actually |really |genuinely )?worried about you|"
+    r"you['’]re making me (?:nervous|worry)|don['’]?t (?:tease|call me that))\b", re.I,
+)
+
+PLAY_SHIFT = "play_shift"
+SHIFT_CONTRACT = (
+    'Return {"quote":"a few exact words from this latest message",'
+    '"meaning":"in five words, what matters to the speaker now?",'
+    '"reply":"one brief, kind, direct response in your own voice"}. '
+    "Listen past any laughter to the actual request. If asked to stop or reminded "
+    "of your promise, respect the limit on your behavior without repeating the bit "
+    "or making it a contest. Accept care for you with warmth. If they share their "
+    "own worries, acknowledge those. If explicitly invited, you can still play along. "
+    "Keep to their words. Omit invented circumstances, tallies, questions, jabs and tags."
+)
+
+
+def possible_play_shift(text, history, *, tease_cue=False):
+    if not text or not history or history[-1].role != "assistant":
+        return False
+    current = _QUOTED.sub(" ", text)
+    if _DIRECT.search(current):
+        return True
+    reminder = re.search(r"\b(?:you said|we agreed|you promised)\b", current, re.I)
+    change = _CHANGE.search(current)
+    if not (change or reminder):
+        return False
+    earlier = _QUOTED.sub(" ", history[-1].content)
+    if reminder and re.search(r"\b(?:last (?:one|time)|i['’]ll stop|no more)\b", earlier, re.I):
+        return True
+    if not change:
+        return False
+    return bool(tease_cue or classify_tease(earlier) or _PLAY.search(current)
+                or any(_PLAY.search(_QUOTED.sub(" ", row.content)) for row in history[-2:]))
 
 
 def current_repair_block(user_text, db, session_id):
