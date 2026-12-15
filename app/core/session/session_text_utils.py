@@ -146,6 +146,9 @@ def sanitize_user_text(text: str) -> str:
             return sanitize_assistant_text(cleaned)
 
     cleaned = _EMOJI_RE.sub(" ", cleaned)
+    # A phone's smart apostrophe joins a contraction or name just like ASCII '.
+    # Otherwise the punctuation filter turns "who's" into two unrelated words.
+    cleaned = re.sub(r"(?<=\w)\u2019(?=\w)", "'", cleaned)
 
     out_chars: list[str] = []
     for ch in cleaned:

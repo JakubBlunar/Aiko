@@ -198,6 +198,13 @@ class SanitizeUserKeepsEmoticonsTests(unittest.TestCase):
             sanitize_user_text("I love you so much <3"), "I love you so much <3"
         )
 
+    def test_smart_apostrophes_join_words(self) -> None:
+        self.assertEqual(
+            sanitize_user_text("Who\u2019s playing O\u2019Brien\u2019s piece? I can\u2019t tell."),
+            "Who's playing O'Brien's piece? I can't tell.",
+        )
+        self.assertEqual(sanitize_user_text("A \u2018quote\u2019 and <3"), "A quote and <3")
+
     def test_heart_mid_sentence_survives(self) -> None:
         self.assertEqual(
             sanitize_user_text("you <3 let me give you the next one"),
