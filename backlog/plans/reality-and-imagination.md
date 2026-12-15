@@ -556,6 +556,24 @@ another person's preference and withdrawn support gave no menu. Recent
 catalogue receipts approximate novelty only. The word and medium matches
 are suggestions, with no inference about the work or her experience.
 
+### L94 across independent tastes, 15 December 2026
+
+The [preference learning replay](../../scripts/preference_learning_replay.py)
+seeded separate active tastes in the wording used by the taste worker. Local
+DeepSeek at seeds 71 and 127 stored candidates covering all three sources
+for working out missing details and for small variations within repetition.
+One of the four took the existing scheduled reconsideration. Neither case
+retained viable support after two sources went dormant. Separate reasons,
+opposite reactions and bare activity names produced no parent. The last two
+pairs needed no inference. All twelve immediate repeats made zero calls.
+
+The previous market and kitchen example lost support after a change of
+taste at both seeds. One run still narrowed recent presence to departure.
+A longer instruction about choosing between rival explanations kept this
+mistake and missed a genuine pattern, so leave that wording change out.
+Keep scope precision and ordinary promotion under observation. The replay
+checked stored candidates, not how often Aiko uses them in conversation.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

@@ -330,6 +330,38 @@ def test_a_shared_feature_does_not_clear_a_restriction_from_one_scene(unsupporte
         assert _match_output(proposals[0], [draft]) == draft
 
 
+@pytest.mark.parametrize("case", ["open", "surface", "direction", "interest"])
+def test_declared_tastes_compare_appeal_across_media(case):
+    from scripts.preference_learning_replay import SERIES
+
+    labels = SERIES[case]
+    ids = list(range(1, len(labels) + 1))
+    bases = [TensionBase(i, "aiko", "taste", label, source_roots=(str(i),))
+             for i, label in enumerate(labels, 1)]
+    calls = []
+    claim = ("I like maps for safety or memory." if case == "surface"
+             else "I like filling in missing details myself.")
+
+    def respond(system, user):
+        calls.append(user)
+        if len(calls) == 1:
+            return [{**pattern(ids), "label": claim}]
+        return [{**PROBE, "relation": "same", "supports": ids, "preference": claim}]
+
+    proposals = SPEC.propose(ProposerContext(call_llm=respond), concepts=bases)
+    if case in {"direction", "interest"}:
+        assert not calls
+    if case != "open":
+        assert not proposals
+        return
+    proposal, = proposals
+    assert len(calls) == 2 and "sketches" not in calls[1] and claim not in calls[1]
+    assert all(label.split(" because ")[1] in calls[1] for label in labels)
+    assert proposal.label == claim
+    assert proposal.rationale == " / ".join(labels)
+    assert proposal.evidence == [("concept", str(i)) for i in ids]
+
+
 def test_comparison_views_preserve_conditions_and_shared_specifics():
     from app.core.concepts.proposers.self_patterns import _appeal_views
     from scripts.self_pattern_replay import CASES
@@ -342,6 +374,9 @@ def test_comparison_views_preserve_conditions_and_shared_specifics():
     assert views[2] == "the unfinished dough hinting someone was here"
     assert _appeal_views(sources("specific")) == sources("specific")
     assert _appeal_views(sources("contrast")) == sources("contrast")
+    discussion = {1: "you enjoy talking about stories for their suspense",
+                  2: "you like games for their suspense"}
+    assert _appeal_views(discussion) == discussion
     rows = {1: "I like the dark print for the white spot amid the shadows.",
             2: "I like the quiet room for the lone bell."}
     assert _appeal_views(rows) == rows

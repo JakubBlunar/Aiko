@@ -18,8 +18,32 @@ from scripts.overnight_replay import run
 from scripts.self_pattern_replay import CASES
 
 
-def trial(root, client, args, embeddings):
-    path = root / "learning.db"
+SERIES = {
+    "open": (
+        "you like puzzle games because you can work out the missing pieces yourself",
+        "you like stories because you can fill in the gaps yourself",
+        "you like sketches because you get to imagine the missing details",
+    ),
+    "surface": (
+        "you like hiking maps because they show the safest paths",
+        "you like city plans because the lettering is beautiful",
+        "you like star charts because you remember a friend",
+    ),
+    "direction": (
+        "you like stories because you can supply the ending",
+        "you dislike plays because you have to supply the ending",
+    ),
+    "interest": ("you like writing", "you like sketching"),
+    "rhythm": (
+        "you like quilts for their small variations in a repeating pattern",
+        "you like melodies for their subtle changes in a repeated phrase",
+        "you like dances for the little variations on a repeated step",
+    ),
+}
+
+
+def scenario(root, client, args, embeddings, case):
+    path = root / (case + ".db")
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
         concepts = ConceptStore(db)
@@ -39,9 +63,10 @@ def trial(root, client, args, embeddings):
         def premise(label, day):
             session = f"replay:arts{day}"
             with timephrase.scoped_now(lambda: start + timedelta(days=day)):
-                mid = db.add_message(session, "assistant", label)
+                line = label.replace("yourself", "myself").replace("you ", "I ")
+                mid = db.add_message(session, "assistant", line)
                 vector = embeddings.embed(label)
-                note = memories.add(label, "self_tagged", vector, skip_dedupe=True,
+                note = memories.add(line, "self_tagged", embeddings.embed(line), skip_dedupe=True,
                                     source_session=session, source_message_id=mid)
                 cid = concepts.add(Concept(label=label, kind="taste", subject="aiko",
                                            status="active", confidence=.85, embedding=vector))
@@ -54,31 +79,53 @@ def trial(root, client, args, embeddings):
                 stats = worker.run()
             if getattr(worker, "_synthesis_call_failed", False) or stats.get("skipped"):
                 raise RuntimeError(stats)
-            parents = concepts.list_by(subject="aiko", kind="generalization")
+            reopened = ConceptStore(db)
+            reopened.load_all()
+            parents = reopened.list_by(subject="aiko", kind="generalization")
             print(json.dumps({
+                "case": case,
+                "children": [[e.src_id for e in reopened.evidence_of(p.concept_id)]
+                             for p in parents],
                 "stage": stage, "seed": args.seed, "model": args.model, "expected": expected,
                 "calls": stats["llm_calls"], "added": stats["added"],
                 "proposed": [json.loads(c.args[0]).get("concepts") for c in parsed.call_args_list],
-                "stored": [[p.label, p.status, concepts.dependencies.is_viable(p.concept_id)]
+                "stored": [[p.label, p.status, reopened.dependencies.is_viable(p.concept_id)]
                            for p in parents],
             }), flush=True)
 
         start = timephrase.utcnow()
         with (patch("app.llm.ollama_client.requests.post", post),
               patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS", [SPEC])):
+            if case in SERIES:
+                bases = [premise(label, i * 2) for i, label in enumerate(SERIES[case])]
+                review("compare", 6, "shared appeal" if case in {"open", "rhythm"} else "pass")
+                review("unchanged", 6, "no new calls")
+                review("later", 7, "an unclaimed premise may receive a scheduled retry")
+                if case in {"open", "rhythm"}:
+                    for child in bases[:-1]:
+                        child.status = "dormant"
+                        concepts.update(child)
+                    review("changed", 9, "no viable shared appeal")
+                return
             first, second = CASES["taste"][:2]
             left = premise(first, 0)
             premise("Just this once, " + second, 2)
             review("exception", 3, "no enduring pattern")
             premise(second, 5)
             review("recurring", 6, "a preference for traces of people")
-            review("unchanged", 7, "no new calls")
+            review("unchanged", 6, "no new calls")
+            review("later", 7, "an unclaimed premise may receive a scheduled retry")
             premise("I prefer spotless interiors for this exhibition only.", 8)
             review("detour", 8, "existing pattern still viable, no new calls")
             left.status = "dormant"
             concepts.update(left)
             premise("I prefer market paintings for their vivid colours.", 9)
             review("changed", 10, "old pattern loses support, no inferred opposite")
+
+
+def trial(root, client, args, embeddings):
+    for case in ("original", *SERIES):
+        scenario(root, client, args, embeddings, case)
 
 
 def main():

@@ -27,6 +27,9 @@ class PatternProposer:
 
 PREFERENCE = PatternProposer(
     "preference_pattern", "taste",
+    "Read 'you' as yourself. Two activities alone tell you little about their appeal. "
+    "Keep talking about something separate from liking it. Opposite reactions to a "
+    "feature do not establish a shared preference. "
     "Which precise feature draws you to each choice? Imagine swapping the setting, "
     "object or medium while keeping that feature. Leave out restrictions that come "
     "from just one example. Keep a specific material or condition when it matters "
@@ -79,8 +82,11 @@ def pattern_instructions(concepts):
 def independent_pair(children):
     # Distinct concept IDs can still retell one observation. Require two
     # independently grounded children. Unknown lineage supplies no vote.
+    # A taste-only batch also needs a possible shared appeal before inference.
+    tastes = pattern_for(children) == PREFERENCE
     return any(
         a.source_roots and b.source_roots and set(a.source_roots).isdisjoint(b.source_roots)
+        and (not tastes or _compatible_tastes((a, b)))
         for a, b in combinations(children, 2)
     )
 
@@ -111,8 +117,17 @@ because they make the wind visible, write "I like visible signs of wind".
 Compare the appeal, not the subjects. Omit a group for different reasons,
 an umbrella category or a list of separate attractions. Preserve specifics
 only where they hold throughout. Test against the least similar observation.
+Take each statement literally. A possible association cannot supply missing
+evidence. Could one of these still appeal for exactly the stated reason if
+your proposed feature were absent? If so, drop that feature. For example
+signs that a storm ended and signs it rained can share evidence of rain.
+The rain need not have stopped. If no specific attraction survives, return
+{"concepts":[]}. Give one verdict per whole group.
 Return JSON {"concepts":[{"index":1,"preference":"I like ...","relation":"same",
-"supports":[1,2],"unsupported":[]}]} with the actual group and observation IDs.
+"supports":[1,2],"unsupported":[],"rival":"other possible appeal",
+"contrast":"new choice where these differ"}]} with actual group and observation IDs.
+Include both rival and contrast for every verdict. Leave out any activity
+or setting specific to a single observation.
 Start preference with I like. Use one short phrase without examples or
 explanations. List any remaining unsupported restrictions in unsupported."""
 
@@ -277,6 +292,21 @@ def _keep_criterion(proposal, label, observations):
     return True
 
 
+def _compatible_tastes(bases):
+    """The same feature can attract in one setting and repel in another."""
+    negative = [bool(re.match(
+        r"(?:I|you) (?:dislike|hate|do not like|don['’]t like)\b", b.label, re.I,
+    )) for b in bases]
+    if any(negative) and not all(negative):
+        return False
+    # Short activity labels may come from verified enjoyment in idle life.
+    # Their execution records supply no further claim about the appeal.
+    from app.core.world.pursuit_activities import ACTIVITY_BY_KEY
+
+    simple = {"you like " + activity for activity in ACTIVITY_BY_KEY.values()}
+    return not any(b.label.casefold().rstrip(".!") in simple for b in bases)
+
+
 def _appeal_views(observations):
     """Compare explicit reasons on their own when the subjects differ.
 
@@ -287,10 +317,12 @@ def _appeal_views(observations):
     subjects = []
     for cid, source in observations.items():
         match = re.fullmatch(
-            r"I (?:like|love|enjoy|prefer) ([\w '’-]+?) "
+            r"(?:I|you) (?:like|love|enjoy|prefer) ([\w '’-]+?) "
             r"(?:for (?=(?:the|its|their) )|because(?: of)? )"
             r"([^.!?;]{5,})[.!]?", source, re.I)
-        if not match or re.search(
+        if not match or re.match(r"(?:talking|discussing|describing)\b", match[1], re.I):
+            return observations
+        if re.search(
                 r"\b(?:never|no|not|only|except|unless|when|if|but|without|during|while|or|"
                 r"amid(?:st)?|despite|unexpected(?:ly)?|contrast(?:s|ing)?|"
                 r"in the (?:middle|midst) of|stands? out against)\b",
@@ -333,6 +365,8 @@ def review_patterns(ctx, proposals, offered, existing):
             label = known.get(proposal.reinforces_id) or proposal.label
             method = specialized == PURSUIT
             if (method or mixed) and any(_IMPOSED.search(row.label) for row in bases):
+                continue
+            if specialized == PREFERENCE and not _compatible_tastes(bases):
                 continue
             checks[i] = {"observations": {row.id: row.label for row in bases}}
             if method:
@@ -429,6 +463,10 @@ def review_patterns(ctx, proposals, offered, existing):
                     continue
                 label = label.strip()
                 observations = {cid: offered[cid].label for cid in observations}
+            if check.get("type") == "preference" and (
+                re.search(r"\bor\b", label, re.I) or _separate_appeals(label, observations)
+            ):
+                continue
             name = re.compile(r"(?<!\w)" + re.escape(ctx.user_name) + r"(?!\w)", re.I)
             if (not label.strip().startswith("I ") or (
                 ctx.user_name and name.search(label)

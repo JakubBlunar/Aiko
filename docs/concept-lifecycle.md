@@ -454,6 +454,15 @@ examples at least a day apart can lead to reconsideration after the last
 contrary observation. The new proposal must have stored support for the
 same feature before the older evidence is withdrawn.
 
+Aiko can also compare independent taste concepts in her existing
+generalization review. When she has given clear reasons in different
+settings, the reviewer can compare those reasons without seeing the
+proposed label. The original tastes remain attached to the candidate.
+Enjoying an activity alone doesn't say what she likes about it. Opposite
+reactions and separate attractions don't establish a common liking.
+If the supporting tastes lose their grounding, the broader reading
+needs sufficient remaining support before she can use it again.
+
 A return to an earlier taste also needs fresh evidence. When the activation
 threshold is met, the ordinary revival review compares the recorded disproof
 with up to six examples from still-valid support sets. Withdrawn examples
