@@ -586,7 +586,8 @@ class ActivityCompositionMixin:
             '"location_slug": "<one of the slugs above>", '
             '"posture": "<sitting|lying|standing|curled_up|leaning>", '
             '"changed_item": "<exact supported item name; empty string for none>", '
-            '"choice_reason": "<own_interest|room_need|continue_work|rest|context|other>", '
+            '"choice_reason": "<own_interest|enjoy_activity|room_need|continue_work|rest|'
+            'context|other>", '
             + creative_option
             + '"inspired_by": ["<optional offered source ref; empty if none>"]}. '
             + ("Source refs are optional outside the shop. Never explain private reasoning. "
@@ -596,6 +597,8 @@ class ActivityCompositionMixin:
                "return_to can quote 3-80 characters of its title, text or drawing note. "
                "You can explore it differently later. Otherwise leave it null. "
                if creative_option else "")
+            + "Use enjoy_activity only if you like doing the activity itself. Curiosity, "
+            "convenience, habit or an unfinished task can have other reasons. "
             + "Decide what you feel like doing before filling in any details. "
             + ("For a work of words choose writing, for a picture use the sketchbook. "
                "If you want both, pick one for this step. Leave the other field null. "

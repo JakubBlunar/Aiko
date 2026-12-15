@@ -103,7 +103,8 @@ class IdleLifeContext:
         requested = requested if isinstance(requested, list) else []
         selected = list(dict.fromkeys(ref for ref in requested[:12]
                                      if isinstance(ref, str) and ref in offered))
-        reasons = {"own_interest", "room_need", "continue_work", "rest", "context", "other"}
+        reasons = {"own_interest", "enjoy_activity", "room_need", "continue_work",
+                   "rest", "context", "other"}
         reason = blob.get("choice_reason", "other")
         emit("context_attribution", {"model_selected_refs": selected,
              "choice_reason": reason if isinstance(reason, str) and reason in reasons else "other",

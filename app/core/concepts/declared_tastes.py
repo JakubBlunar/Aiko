@@ -179,12 +179,18 @@ def _withdraw(store, memory_store, memories, stats, *, shifts=None):
             if node in withdrawn:
                 continue
             old = memory_store.get(int(edge.src_id))
-            if not old or not old.source_message_id:
+            if not old:
                 continue
-            previous = store._db.get_message_row(old.source_message_id)
-            if not previous or previous.role != "assistant" or old.content not in previous.content:
+            if old.kind == "pursuit_note":
+                stamp = timephrase.parse_iso(old.event_time)
+            elif old.source_message_id:
+                previous = store._db.get_message_row(old.source_message_id)
+                if (not previous or previous.role != "assistant"
+                        or old.content not in previous.content):
+                    continue
+                stamp = timephrase.parse_iso(previous.created_at)
+            else:
                 continue
-            stamp = timephrase.parse_iso(previous.created_at)
             if not stamp or stamp >= timephrase.parse_iso(change.created_at):
                 continue
             affected.append(node)
@@ -204,7 +210,10 @@ def _spans_days(rows):
 
 def review(worker, ctx, spec, stats, force):
     """Compare a changed window even with a cold engagement ledger."""
+    from app.core.concepts.chosen_tastes import review_choices
+
     notes = _observations(worker._memory_store)
+    review_choices(worker, notes, stats)
     if not notes:
         return
     signature = revision_hash([[m.id, m.source_message_id, m.created_at, m.content] for m in notes])

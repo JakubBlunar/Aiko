@@ -534,6 +534,17 @@ by a conditional preference left the broader taste intact. The similarity
 probe had initially treated this narrower example as a general disproof.
 Only the matching feature across different settings qualified in this test.
 
+### Enjoyment in idle life, 15 December 2026
+
+The [idle taste replay](../../scripts/idle_taste_replay.py) passed 12 cases at
+seeds 71 and 127 through virtual execution, pursuit note writing, synthesis,
+lifecycle review and reloading the concept store. Controlled planner responses
+established sketching and writing after three independent days. Habit alone,
+optional inspiration and a daily intention gave no taste. The two unforced
+local model runs changed the room, sketched or hung a print, with no established
+taste. Keep spontaneous enjoyment reports under observation. This path reuses
+the planner and the existing taste worker without an additional model call.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

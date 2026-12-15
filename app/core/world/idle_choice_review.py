@@ -79,7 +79,8 @@ def _completed_choices(events, reviewed, coverage):
             if reason:
                 coverage[reason] += 1
             elif payload.get("key") in eligibility:
-                selection = (payload["key"], eligibility, row)
+                enjoyed = (attribution or {}).get("choice_reason") == "enjoy_activity"
+                selection = (payload["key"], eligibility, {**row, "enjoy_activity": enjoyed})
             else:
                 coverage["unverified_choices"] += 1
         elif kind == "step_completed" and selection and payload.get("key") == selection[0]:
@@ -197,6 +198,8 @@ def activity_choice_receipt(chain):
             receipt = {**_evidence(choice, step), "key": key, "alternatives": alternatives}
             effect = step["payload"].get("receipt")
             if isinstance(effect, dict) and step.get("occurred_at"):
+                if choice["enjoy_activity"]:
+                    receipt["enjoy_activity"] = True
                 receipt["occurred_at"] = step["occurred_at"]
                 receipt["execution"] = execution_digest(receipt, effect)
             return receipt

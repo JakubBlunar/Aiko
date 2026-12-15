@@ -58,6 +58,25 @@ def test_changed_or_unbound_completion(change):
     assert observation(row, "making tea") is None
 
 
+def test_only_independent_executions_with_explicit_enjoyment_count():
+    from app.core.concepts.chosen_tastes import groups
+
+    notes = [note(i) for i in range(1, 4)]
+    for m in notes:
+        m.tier, m.confidence = "long_term", .8
+        choice = m.metadata["activity_choice"]
+        choice["enjoy_activity"] = True
+        assert not groups(notes, [])
+        choice["execution"] = execution_digest(choice, m.metadata["world_receipts"][0])
+    assert groups(notes, []) == {"making tea": notes}
+    withdrawn = SimpleNamespace(content="I no longer enjoy making tea.",
+                                created_at="2026-03-02T18:00:00+00:00")
+    assert not groups(notes, [withdrawn])
+    assert not groups([notes[0], notes[0], notes[1]], [])
+    notes[2].metadata["activity_choice"].pop("enjoy_activity")
+    assert not groups(notes, [])
+
+
 def test_repeated_telling_and_incomplete_dependencies_do_not_add_occurrences():
     rows = {i: note(i) for i in range(1, 4)}
     groups = [[("memory", str(i), "")] for i in rows]

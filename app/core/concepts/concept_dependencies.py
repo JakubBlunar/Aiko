@@ -146,6 +146,10 @@ class DependencyLedger:
                     ("observation", "follow_through", "contextual_relation", "claim_fidelity",
                      "moment_evidence")
                     if key in metadata}
+        choice = metadata.get("activity_choice")
+        if isinstance(choice, dict) and choice.get("enjoy_activity") is True:
+            enriched.update(activity_choice=choice,
+                            pursuit_evidence=metadata.get("pursuit_evidence"))
         # Keep every ordinary historical fingerprint byte-stable. New semantic
         # facets invalidate only the evidence records that actually carry them.
         if enriched:

@@ -5,6 +5,13 @@ simply rest while the app is running and the conversation is quiet. You may
 notice a new page in her sketchbook long before she mentions it. You can
 open the book, ask about it or carry on with something else.
 
+When planning, Aiko can say she enjoys doing an activity for its own sake.
+That can support a taste after three separate days of freely choosing and
+completing it with alternatives available. The taste pass checks the last
+64 pursuit notes and their execution records. A reminder, an intention,
+a practical errand or simply repeating an activity doesn't establish enjoyment.
+Aiko can still choose any of those activities, or change her mind later.
+
 For example, Aiko might save a sketch and pick out a phrase in its title
 that she likes. On another visit she could use it in a poem, print a copy
 of the drawing, or ignore it and stretch. If she does print it, the paper
