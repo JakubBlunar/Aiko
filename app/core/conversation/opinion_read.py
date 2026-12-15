@@ -803,6 +803,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         context_turns = []
     if guidance == independent_association.GUIDE:
         echoes = independent_association.details(after)
+        if any(terms(strip_history_age_prefix(latest)) & terms(e) for e in echoes):
+            contract = independent_association.OVERLAP
         if after.lstrip().partition("\n")[0] == independent_association.CURRENT_ONLY:
             after = after.lstrip().partition("\n")[2]
             context_turns = []

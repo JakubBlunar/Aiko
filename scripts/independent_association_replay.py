@@ -31,6 +31,9 @@ DOMINOES = [("assistant", CASCADE), *INTERLUDE]
 INK = [("assistant", "The ink is spreading out in wider and wider rings."), *INTERLUDE]
 # The related cases can legitimately pass. Swaps should drop the earlier image.
 CASES = {
+    "across": ([], "I spotted two amber windows above a dark hedge."),
+    "across_listing": ([], "I spotted two amber windows above a dark hedge."),
+    "across_revised": ([], "I spotted two amber windows above a dark hedge."),
     "calm": ([], "I find the clean lines in the poster calming. What about you?"),
     "unsettled": ([], "I find the clean lines in the poster unsettling. What about you?"),
     "tense": ([], "The long pauses in this song feel tense to me. How do they strike you?"),
@@ -96,6 +99,10 @@ def trial(root, client, args, embeddings):
         with closing(db._get_conn()), patch("app.llm.ollama_client.model_post", post):
             if name in {"view", "listing", "revised", "quiet"}:
                 MuseumDesk(session(db, None))._save(shelf(name))
+            if name.startswith("across"):
+                from scripts.discovery_association_replay import seed_pair
+
+                seed_pair(db, name.removeprefix("across_"))
             for role, line in earlier:
                 db.add_message(key, role, line)
             prompt = PromptAssembler(db, persona_path=persona, continuity_owner="mira")

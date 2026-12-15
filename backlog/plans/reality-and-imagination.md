@@ -412,6 +412,25 @@ another. All 18 turns matched storage. Four of 15 eligible replies used
 the undecided fallback. Three bare invitations stayed outside this path.
 This tests resistance to the current verdict, not a durable preference.
 
+### Connections across days, 15 December 2026
+
+A current viewing can bring one older original remark into the optional
+idle planner. The planner and an already eligible related observation in
+chat can each reconsider it from current sources. Two shared terms connect
+the viewing to the older remark. Check at most 64 owner messages aged 7 to
+30 days. This is a bounded sample. A correction outside the inspected turns
+can be missed. No extra model call, saved association or search term.
+
+In [idle replay](../../scripts/discovery_association_replay.py) at seeds
+71, 127 and 153 the pair appeared in nine of 18 menus. None appeared
+for another owner, a changed work or a listing alone. A free choice made
+a sketch titled “Amber squares over a harbour”. All three rest intentions
+led to stretching. No plan explicitly cited the pair. An early chat reply
+merged the two scenes. With the overlapping sources separated, one of
+three later turns explicitly connected the windows to imagined lanterns.
+Two used the local retry. All 18 chat replies matched storage. The checks
+can still reject a legitimate paraphrase.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

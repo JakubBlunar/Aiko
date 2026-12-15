@@ -309,8 +309,26 @@ class IdleLifeContextProvider:
                         id=item.id, page_id=page["id"], revision=len(rows),
                         sha256=rows[-1].get("sha256"))
 
-        text = header + "\n".join(lines) if lines else ""
+        # A resemblance may inspire a choice. It never weights the activity lottery.
         bias_words = words(" ".join(lines))
+        owner, sep, _ = (session_id or "").partition(":")
+        if sep and owner and consumer == "idle_activity":
+            from app.core.world.discovery_associations import earlier_remark
+            from app.core.world.museum import catalogue
+
+            _, _, notes = catalogue(self._db, owner)
+            pair = earlier_remark(self._db, owner, notes, now, raw_messages)
+            if pair:
+                ident, note, row = pair
+                age = timephrase.age_prefix(note["at"], now)
+                add(f"echo:{ident}:{row.message_id}",
+                    f"Your reproduction observation {age}: " + note["detail"]
+                    + "\nSeparate earlier remark: " + timephrase.format_transcript([row], now)
+                    + "\nAny connection is your interpretation. Use it privately, create "
+                    "something or let it pass.", type="association", id=ident,
+                    source_message_id=row.message_id, role=row.role, recorded_at=note["at"],
+                    revision=revision_hash([note, row.content, row.created_at]))
+        text = header + "\n".join(lines) if lines else ""
         biases = tuple((key, 1.25) for key in available_keys
                        if bias_words & _FAMILIES.get(family(key), set())) if text else ()
         intentions = tuple((text, key) for text, key in (

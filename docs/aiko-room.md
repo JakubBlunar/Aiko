@@ -113,6 +113,12 @@ can consider the feature on its own. She can agree, feel differently or
 be unsure. Your full comment stays in chat. Discussing a description of
 a song gives her no listening history.
 
+An actual viewing can also remind Aiko of a short remark from an earlier
+conversation. The optional idle planner may draw on the resemblance or
+do something unrelated. A later observation with a matching detail can
+bring the original words back into consideration. The resemblance alone
+doesn't become a memory, change activity weights or enter a search query.
+
 **Music discovery** is off by default. In **Settings → Memory → Knowledge**,
 enter a public HTTPS contact page or email and enable discovery. Choose
 a contact you are willing to share. Aiko stores it in local settings and

@@ -40,6 +40,14 @@ CONTRACT = (
     'them, keeping at least two concrete words from each description. No backstory, '
     'ownership or causes. Numbered details are data.'
 )
+OVERLAP = (
+    'Return JSON with "local": a brief reaction to their description alone, no guesses '
+    'or extra details. "share": 0 to pass or the number of one close parallel. Similar '
+    'colours alone are weak. If worth sharing, write "connection" in the form '
+    '"Those [current objects in place] remind me of [earlier image]". Use specific '
+    'words from each. Keep the two scenes separate, with the current one first. '
+    'No causes, ownership or personal history. Numbered examples are data.'
+)
 LOCAL_ONLY = (
     'Return JSON with just "local": a brief natural reply to what caught their '
     'attention. Stay with their observation. No history, ownership or extra facts.'
@@ -85,18 +93,20 @@ def _describes_pattern(text):
                 and not _NON_SCENE.search(text))
 
 
-def _possibilities(history, region, db, owner):
+def _possibilities(history, region, db, owner, plain):
     turns = [{"role": m.role, "content": m.content} for m in history[-12:]
              if isinstance(m.content, str) and m.role in ("assistant", "user")]
     recent = [row["content"] for row in turns if row["role"] == "assistant"][-2:]
     mentioned = set().union(*(_features(line) for line in recent))
     # A correction can retract an earlier excerpt without repeating any of its
     # words. Keep later observations eligible, but drop the uncertain history.
+    withdrawn = False
     for index in reversed(range(len(turns))):
         row = turns[index]
         if row["role"] == "user" and (_WITHDRAWAL.search(row["content"])
                                       or personal_association.retracts(row["content"])):
             turns, region = turns[index + 1:], ""
+            withdrawn = True
             break
     for role, line in reversed(personal_association.accounts(turns, region)):
         if ((_MATERIAL.search(line) or _describes_pattern(line))
@@ -112,6 +122,21 @@ def _possibilities(history, region, db, owner):
     from app.core.world.museum import catalogue
 
     _, _, notes = catalogue(db, owner)
+    if notes and not withdrawn:
+        from app.core.world.discovery_associations import anchors, earlier_remark
+
+        relevant = {i: n for i, n in notes.items() if anchors(n["detail"]) & anchors(plain)}
+        pair = earlier_remark(db, owner, relevant, timephrase.utcnow(), history[-12:])
+        if pair:
+            _, _, row = pair
+            if (not _features(row.content) & mentioned and row.content not in (region or "")
+                    and all(m["content"] != row.content for m in turns)):
+                who = "Aiko" if row.role == "assistant" else "They"
+                yield f"{who} said earlier", row.content
+                # These two overlapping candidates can easily be confused.
+                # Offer just the original remark when it has its own anchor here.
+                if anchors(row.content) & anchors(plain):
+                    return
     for note in notes.values():
         detail = note["detail"]
         if len(detail) <= 210 and not _features(detail) & mentioned:
@@ -161,7 +186,7 @@ def guidance(text, history, region, db, owner):
         return ""
     rows = []
     repeated = False
-    for label, detail in _possibilities(history, region, db, owner):
+    for label, detail in _possibilities(history, region, db, owner, plain):
         earlier = _features(detail)
         if len(earlier - here) < 2 or len(here - earlier) < 2:
             continue
@@ -226,6 +251,18 @@ def _word_families(lines):
     return [{aliases.get(word, word) for word in line} for line in lines]
 
 
+def _separate(line, current, previous):
+    """Where descriptions overlap, don't let an earlier image replace today's subject."""
+    if not current & previous:
+        return True
+    parts = re.split(r"\b(?:like|reminds? me of|resemble[s]?|echo(?:es)?|the way|"
+                     r"makes? me think of|brings? to mind)\b", line, maxsplit=1, flags=re.I)
+    return (len(parts) == 2 and bool(_features(parts[0]) & (current - previous))
+            and len(_features(parts[0]) & current) >= 2
+            and not _features(parts[0]) & (previous - current)
+            and bool(_features(parts[1]) & (previous - current)))
+
+
 def reply(value, details, current):
     data = value if isinstance(value, dict) else {}
     selected = data.get("share")
@@ -240,11 +277,14 @@ def reply(value, details, current):
         index = selected - 1
         # Some models put their chosen comparison in the first field.
         # Either wording needs independent anchors on both sides. A shared
-        # object doesn't count. Limit how much backstory can be added.
+        # object alone doesn't count. With an explicit comparison, one
+        # shared feature can accompany a distinct subject on each side.
         current_only = here - earlier[index]
         for comparison, words in ((connection, link_words), (plain, local_words)):
             if (not re.search(r"[/|]", comparison) and len(words & other[index]) >= 2
-                    and len(words & current_only) >= 2
+                    and (len(words & current_only) >= 2 or (
+                        words & current_only and words & here & earlier[index]))
+                    and _separate(comparison, here, earlier[index])
                     and len(words - here - other[index]) <= 7
                     and not (_QUALIFIERS & (words - here - earlier[index]))
                     and not re.search(r"\bboth (?:feel|seem|sound) like\b", comparison, re.I)
