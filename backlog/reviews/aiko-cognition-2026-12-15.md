@@ -168,3 +168,15 @@ A smaller context initially lost five messages. The reminder now fits
 only after preserving the entire window. It starts at eight messages
 because adding it to six-message controls increased incidental capture.
 Focused 142 and affected 144 passed plus lint and links.
+
+## CN74 · Check the original action, fixed in replay
+
+With the same 16 full-window turns, the single missed milestone now
+uses the speaker's full wording. All four unsupported motives or tastes
+were refused. All 16 updates were retained, including all four firsts
+with independence and the limit on what counted as a first. No additional
+model call. Direct tests include an expressed preference and a stated
+purpose. The four cross-writer duplicates for project and venue events
+remain outside the narrow CN85 request rule. Two project paraphrases
+credit Mira personally for what the project secured. Leave that agency
+distinction for follow-up. Focused 189 and affected 264 passed, lint and links clean.

@@ -125,6 +125,32 @@ def unsupported_clock(content, quotes):
     return bool(clocks(content) - clocks(" ".join(quotes)))
 
 
+_INCIDENT = re.compile(
+    r"I (?:[a-z]+ed|took|put|set|brought|gave|sat|stood|went|got) (?:[a-z]+ )?"
+    r"(?:an?|the|my|your|some) [\w -]{1,70}[.!]?", re.I)
+_STANCE = re.compile(
+    r"\b(?:prefer\w*|lik(?:e|ed)|love\w*|enjoy\w*|want\w*|need\w*|decid\w*|dislik\w*|"
+    r"hate\w*|pick\w* instead|chose|favou?rite|habit|usually|always|regularly|"
+    r"every|often|because|so that|rather|better|felt|keep|preferable|purpose|"
+    r"to (?!the\b|my\b|your\b|an?\b)\w+)\b", re.I)
+_ADDED_STANCE = re.compile(
+    r"\b(?:prefer\w*|likes?|loves?|enjoys?|usually|habit\w*|routine\w*|"
+    r"in order to|to prepare|to achieve|to improve|to signal|to make sure)\b", re.I)
+
+
+def action_refusal(content, quotes):
+    """Several unqualified accounts of doing things still don't report a motive."""
+    if quotes and _ADDED_STANCE.search(content) and all(
+            _INCIDENT.fullmatch(line.strip()) and not _STANCE.search(line) for line in quotes):
+        return "added_stance"
+    if len(quotes) == 1 and re.match(r"^I .{1,160} for the first time\b", quotes[0], re.I):
+        if not re.search(r"\bfirst\b", content, re.I) or (
+                re.search(r"\bfirst time since\b", quotes[0], re.I)
+                and not re.search(r"\bsince\b", content, re.I)):
+            return "lost_first"
+    return None
+
+
 def refusal(content, quotes, basis):
     if not isinstance(basis, str) or basis not in {"reported", "inferred"}:
         return "invalid_claim_basis"

@@ -51,6 +51,10 @@ When a full prompt with at least eight new messages has room, the collector make
 a final selection within its existing call. It looks for changes and
 milestones across the window. Several actions in the same scene alone
 don't establish a pattern. Compact prompts keep their smaller budget.
+Both writers check for a claimed motive or preference supported only by
+simple descriptions of past actions. If a proposed account drops an
+explicit first or its "since" qualification, the original statement
+can be rechecked as an event.
 
 For short requests, [source review](../app/core/memory/request_wording.py)
 can keep the request in the speaker's words if a proposed note turned

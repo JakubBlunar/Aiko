@@ -293,7 +293,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                                              {"claim_fidelity_refusal": "unsupported_role_mixup"})
     reason = admission.metadata.get("claim_fidelity_refusal")
     if reason not in {"lost_condition", "relayed_lookup_source", "artifact_account",
-                      "lost_reading"}:
+                      "lost_reading", "lost_first"}:
         return candidate, admission
     from app.core.infra import timephrase
     from app.core.memory.promise_evidence import source_clause
@@ -327,7 +327,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             citations.append({"message_id": row.id, "quote": match[0]})
     if not clauses:
         return candidate, admission
-    if reason == "artifact_account":
+    if reason in {"artifact_account", "lost_first"}:
         speaker = user_name if user_name != "the user" else "They"
         text = f'{speaker} said, “' + "” “".join(clauses) + "”"
     else:
@@ -344,7 +344,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         "provenance": "inferred", "event_time": None,
         "destination": "memory", "evidence": citations, "basis": "reported",
     }
-    if reason == "artifact_account":
+    if reason in {"artifact_account", "lost_first"}:
         if writer == "extractor":
             fallback["kind"] = "event"
         fallback["temporal_type"] = "past_event"
@@ -456,7 +456,7 @@ def admit_memory(
                                {"claim_fidelity_refusal": reading})
     if validated and accepted:
         from app.core.conversation.temporary_comparison import figurative_evidence
-        from app.core.memory.claim_fidelity import refusal, event_support
+        from app.core.memory.claim_fidelity import action_refusal, refusal, event_support
         from app.core.memory.promise_evidence import source_clause
 
         def comparison_source(item):
@@ -489,6 +489,9 @@ def admit_memory(
         from app.core.memory.request_actor import assigns_speaker_action
 
         refused = refusal(content, clauses, basis)
+        if (not refused and subject == "user" and basis == "reported"
+                and candidate.get("kind") in {"fact", "event", "preference", "self_tagged"}):
+            refused = action_refusal(content, clauses)
         if subject == "user" and not refused and assigns_speaker_action(
             content, [source_rows[mid].content for mid in {v["message_id"] for v in validated}],
         ):
