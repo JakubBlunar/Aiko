@@ -1,6 +1,7 @@
 # Aiko cognition queue for the night of 15 December 2026
 
-**90 open investigations. Planning only.** The original 48 were reviewed at
+**90 investigations. In progress.** See the [replay results](../reviews/aiko-cognition-2026-12-15.md)
+for individual outcomes and remaining gaps. The original 48 were reviewed at
 `dfc296eb`. The [relationship extension](#relationship-review--24-additional-investigations)
 adds CN49–72 at `d1d2f6e3`. The [memory review](#memory-capture-review--cn7390)
 adds CN73–90 at `27df5417`. CN numbers identify work in this plan. The existing
