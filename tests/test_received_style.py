@@ -9,6 +9,7 @@ from app.core.conversation.support_preferences import support_context
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
 from scripts.relationship_cases import APPRAISAL, MIXED, PROJECT, SPARK
+from scripts.independent_thought_cases import L43
 
 
 @pytest.fixture
@@ -28,6 +29,18 @@ def test_style_reading(db, case, rows, question, _rubric):
         assert ctx.reason == "received_style_" + expected
         assert ctx.source_message_ids == tuple(ids[2:3] if case == "changed" else ids[::2])
         assert not ctx.reply
+    else:
+        assert ctx is None
+
+
+@pytest.mark.parametrize("case,rows,question,_rubric", L43)
+def test_feedback_uses_the_speakers_own_words(db, case, rows, question, _rubric):
+    ids = [db.add_message(f"r:{day}", role, line) for day, role, line in rows]
+    ctx = support_context(db, "r:next", question)
+    expected = {"spoken": "brief_spark", "temporary": "spark"}.get(case)
+    if expected:
+        assert ctx.reason == "received_style_" + expected
+        assert ctx.source_message_ids == (ids[0],)
     else:
         assert ctx is None
 

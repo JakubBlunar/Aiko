@@ -38,8 +38,9 @@ _REVISE = re.compile(_PREFIX + r"(?:it's |what i like is )how you (?:think|talk)
                      r"(?:the|your) choices(?: that i like)?[.!]?")
 _WITHDRAW = re.compile(_PREFIX + r"(?:i take that back|forget (?:that|what i said)|"
                        r"i've changed my mind|that's not what i meant)[.!]?")
-_DETAIL = r"(?:i (?:just )?(?:get lost in (?:all )?the details|lose track when you " \
-          r"explain every step)|the details (?:lose|overwhelm) me)"
+_DETAIL = (r"(?:i (?:just )?(?:get lost in (?:all )?the details|lose track when you "
+           r"explain every step|lose the thread (?:in|during) long explanations)|"
+           r"the details (?:lose|overwhelm) me)")
 _DETAIL_ONLY = re.compile(rf"(?:but |though )?{_DETAIL}[.!]?")
 _RESTORE = re.compile(_PREFIX + r"i (?:like|love|enjoy) the details(?: too)?[.!]?")
 _TWO_PARTS = re.compile(

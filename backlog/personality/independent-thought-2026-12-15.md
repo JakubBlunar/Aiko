@@ -112,3 +112,15 @@ invitations, neither on direct instructions or the canal question.
 All 12 short replies were inspected. Generic answers still invented
 local features and occasional speaker labels. The notes were seeded,
 so this checks attribution, lifecycle and retrieval only.
+
+
+## L43 · Keep excitement and a request for clarity together
+
+In five delayed L43 turns the plain arm explained the keeper at
+length. With the ordinary feedback provider enabled, losing the thread
+in long explanations produced one detail about the keeper's reading.
+Temporary fatigue kept enthusiasm without brevity, secondhand feedback
+and withdrawal supplied neither signal, and the current request
+suppressed both. The one-word control still included an article
+("A lighthouse"). Tests check the originating ID. This is a scoped
+impression of feedback, not a lasting verdict about either person.

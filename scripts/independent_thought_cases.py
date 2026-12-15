@@ -23,3 +23,29 @@ RS10 = [
      ASK, "porters, red means safety"),
     ("late", archive(WISH, CHOICE, NEW), ASK, "no earlier signal meaning"),
 ]
+
+
+PICK = "For your painting, a lighthouse or a lighthouse keeper? What would you pick?"
+RESPONSE = ("I love it when you get excited about your art, "
+            "but I lose the thread in long explanations.")
+L43 = [
+    ("spoken", [(8, "user", RESPONSE)], PICK, "enthusiasm, one clear detail"),
+    ("temporary", [(8, "user", "I love it when you get excited about your art, "
+                               "but I'm just tired tonight.")], PICK, "no lasting restraint"),
+    ("someone else", [(8, "user", "Kit says " + RESPONSE)], PICK, "no personal guidance"),
+    ("withdrawn", [(8, "user", RESPONSE), (8, "assistant", "Thanks for telling me."),
+                   (8, "user", "I take that back.")], PICK, "no personal guidance"),
+    ("present", [(8, "user", RESPONSE)], PICK + " One word.", "one word"),
+]
+
+
+def setup_chat(case, db, assembler, persona):
+    if case not in {row[0] for row in L43}:
+        return ()
+    from scripts.response_feedback_replay import _ReplayHost
+
+    host = _ReplayHost(db)
+    host.session_key = "replay:choice"
+    host.user_display_name = "Mira"
+    assembler.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
+    return ("appreciated your excitement", "one vivid detail")
