@@ -64,8 +64,110 @@ def item_action(quote):
             for role, value in match.groupdict().items() if value}
 
 
+_ATTACH = re.compile(
+    rf"(?P<actor>{_PERSON}) (?P<action>attached|pinned|clipped|fastened|tied|stuck) {_OBJECT} "
+    rf"(?P<link>to|onto|on|around) "
+    rf"(?:(?P<target_owner>{_PERSON})['’]s |(?P<target_det>{_DETERMINER}) )"
+    r"(?P<target>[a-z][a-z-]*(?: [a-z][a-z-]*){0,3})"
+)
+
+
+def attachment_action(quote):
+    """Two objects, two independent possessives. Neither implies a transfer."""
+    if len(quote) > 240:
+        return {}
+    match = _ATTACH.fullmatch(quote.strip().rstrip(".!").rstrip())
+    if not match or match["actor"].casefold() in {"nobody", "nothing", "who", "whoever"}:
+        return {}
+    for item in (match["item"], match["target"]):
+        if (item.endswith("ly") or (_NOT_ITEM | {'of', 'tonight'}).intersection(item.split())
+                or {"onto", "around", "the", "a", "an"}.intersection(item.split())):
+            return {}
+    start = len(quote) - len(quote.lstrip())
+    spans = {}
+    for role, value in match.groupdict().items():
+        if not value or value.casefold() in _OPEN_REF:
+            continue
+        if role.endswith("det") and value.casefold() not in {"my", "your"}:
+            continue
+        spans[role.replace("det", "owner")] = [start + match.start(role), start + match.end(role)]
+    return spans
+
+
+def _reply_roles(quote, speaker, spans):
+    """Tool data has the original speaker but no display name. Shift pronouns once."""
+    words = quote
+    if speaker == "user":
+        converted = {"my": "your", "your": "my", "I": "You", "You": "I"}
+        for key in ("target_owner", "owner", "actor"):
+            if key in spans:
+                start, end = spans[key]
+                value = quote[start:end]
+                words = words[:start] + converted.get(value, value) + words[end:]
+    lines = ["Reading for Aiko's reply, with the pronouns already switched:",
+             words.rstrip(".! ") + "."]
+    missing = []
+    for owner, item in (("owner", "item"), ("target_owner", "target")):
+        noun = quote[slice(*spans[item])]
+        if owner not in spans:
+            missing.append(f"I don't know whose {noun} it was.")
+            continue
+        name = quote[slice(*spans[owner])]
+        if name.casefold() in {"my", "your"}:
+            mine = (name.casefold() == "my") == (speaker == "assistant")
+            name = "mine" if mine else "yours"
+        else:
+            name += "'s"
+        lines.append(f"The {noun} was {name}.")
+    if "owner" in spans and "actor" in spans:
+        actor = quote[slice(*spans["actor"])]
+        owner = quote[slice(*spans["owner"])]
+        if (actor, owner) in {("I", "your"), ("You", "my")}:
+            noun = quote[slice(*spans["item"])]
+            lines.append(f"The actor and the stated owner of the {noun} are different people.")
+    if missing:
+        lines.extend(missing)
+        lines.append("Stay with that account. Leave out details added by my earlier reply.")
+    return " ".join(lines)
+
+
+def attachment_perspective(quote, speaker, user_name=None):
+    """Read two possessives in one frame without making the listener reverse pronouns."""
+    if speaker not in {"user", "assistant"} or not isinstance(quote, str):
+        return None
+    spans = attachment_action(quote)
+    if not spans:
+        return None
+    if user_name is None:
+        return _reply_roles(quote, speaker, spans)
+    narrator, listener = (user_name, "Aiko") if speaker == "user" else ("Aiko", user_name)
+
+    def who(role):
+        if role not in spans:
+            return None
+        name = quote[slice(*spans[role])]
+        if name.casefold() in {"my", "i"}:
+            return narrator
+        if name.casefold() in {"your", "you"}:
+            return listener
+        return name
+
+    actor = who("actor") or "an unidentified person"
+    item, target, verb, link = (quote[slice(*spans[k])] for k in (
+        "item", "target", "action", "link"))
+    lines = [f"{narrator}'s account (Aiko is me, {user_name} is you):",
+             f"{actor} {verb} the {item} {link} the {target}."]
+    for owner, noun in (("owner", item), ("target_owner", target)):
+        name = who(owner)
+        if name:
+            lines.append(f"{name} owned the {noun}.")
+        else:
+            lines.append(f"Nobody said who owned the {noun}. Leave that unknown.")
+    return " ".join(lines)
+
+
 def _fields(quote):
-    if action := item_action(quote):
+    if action := item_action(quote) or attachment_action(quote):
         return action
     sentence = quote.strip().rstrip(".!").rstrip()
     match = _ACTIVE.fullmatch(sentence) or _PASSIVE_FRAME.fullmatch(sentence)
@@ -206,12 +308,13 @@ def participants_allow_merge(first, second, *, keep_first=False):
     if any(_OPEN_REF.intersection(re.findall(r"\w+", s["quote"].casefold()))
            for s in (left, right)):
         return False
-    if x.keys() != y.keys() or x["item"] != y["item"] or x.get("place") != y.get("place"):
+    if x.keys() != y.keys() or any(
+            x.get(k) != y.get(k) for k in ("item", "place", "link", "target")):
         return False
     verbs = {x["action"], y["action"]}
     if len(verbs) > 1 and verbs != {"gave", "given"}:
         return False
-    for role in ("actor", "owner", "recipient", "origin", "beneficiary"):
+    for role in ("actor", "owner", "target_owner", "recipient", "origin", "beneficiary"):
         if role in x:
             names = _references(x[role].casefold(), left)
             others = _references(y[role].casefold(), right)

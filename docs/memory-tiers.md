@@ -42,6 +42,10 @@ concept. The original rollout description below must be read with that distincti
   For a single short scoped request, either writer can keep the same
   attributed wording. Existing duplicate handling can then keep independent
   observations without losing a changed "unless" or "except" clause.
+  For short, direct attachment reports, the source spans distinguish who
+  acted, the item, what it was attached to and the owner of each. Recall
+  resolves the two possessives independently from the speaker's perspective.
+  Missing owners stay unknown. A changed target or owner blocks a merge.
 - Stale `long_term` rows demote to **archive** after
   `archive_demote_idle_days` of silence (and `revival_score < 0.05`).
   Archive decays at 0 — the past is allowed to be cold.

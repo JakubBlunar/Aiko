@@ -7,6 +7,7 @@ from app.core.conversation.topic_digest_sources import current_digest_text
 from app.core.infra import timephrase
 from app.core.memory.memory_origin import MemoryOrigin, memory_origin
 from app.core.memory.memory_relations import reference_revision
+from app.core.memory.participant_observation import attachment_perspective
 from app.core.memory.recalled_report import STALE_REPORT, recalled_report
 from app.core.memory.reflective_evidence import eligible
 
@@ -112,7 +113,12 @@ def memory_record(row, *, store=None, db=None, user_id=None):
                 record["original_report"]["participants_in_speakers_words"] = {
                     **report.roles, "owner": report.roles.get("owner"),
                     "actor": report.roles.get("actor"),
+                    **({"target_owner": report.roles.get("target_owner")}
+                       if "target" in report.roles else {}),
                 }
+                perspective = attachment_perspective(report.quote, report.speaker)
+                if perspective:
+                    record["perspective"] = perspective
     facets = facet_scope(row)
     if len(json.dumps(facets, default=str)) <= 4000:
         record["source_facets"] = facets
@@ -192,6 +198,10 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
                     "text": row.content, "created_at": getattr(row, "created_at", None)}
             if hit.source == "message":
                 item["message_sent_at"] = item["created_at"]
+                if db is not None and getattr(row, "role", None) == "user":
+                    perspective = attachment_perspective(row.content, row.role)
+                    if perspective:
+                        item["perspective"] = perspective
             for name in ("role", "session_id", "message_id", "document_id", "filename",
                          "chunk_index"):
                 if hasattr(row, name):
@@ -201,6 +211,7 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
         item["expansion"] = bool(getattr(hit, "expansion", False))
         text = item["text"] or ""
         if len(text) > 6000 or len(json.dumps(item, default=str)) + used > max_chars:
+            item.pop("perspective", None)
             item.update(text=None, text_omitted=True, text_characters=len(text),
                         inspection_required=True)
             omitted += 1
@@ -218,6 +229,8 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
                 continue
         out.append(item)
         used += size
+    # Keep one reading per distinct report, within the hit budgets charged above.
+    readings = list(dict.fromkeys(hit.pop("perspective") for hit in out if hit.get("perspective")))
     return {"hits": out, "coverage": "bounded_search_results", "omitted": omitted,
             "withheld": withheld, "omitted_sources": omitted_sources,
             "unavailable_sources": sorted(set(unavailable)),
@@ -228,4 +241,5 @@ def pack_hits(hits, *, store=None, db=None, user_id=None, max_chars=16000, query
                     "Source receipts are not entailment proof "
                     "or proof that all surrounding source text is unchanged. Withdrawn, changed "
                     "or outside-validity records are historical, not current supporting evidence. "
-                    "Open omitted memory text with inspect_memory before relying on its meaning."}
+                    "Open omitted memory text with inspect_memory before relying on its meaning.",
+            **({"roles_for_reply": readings} if readings else {})}

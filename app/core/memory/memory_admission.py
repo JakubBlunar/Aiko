@@ -138,6 +138,26 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             if borrowed_request(source.content, quote, claim, user_name):
                 return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                                    {"claim_fidelity_refusal": "quoted_speaker"})
+            if (admission.accepted and candidate.get("basis", "reported") == "reported"
+                    and candidate.get("kind") in {"fact", "event", "self_tagged"}):
+                from app.core.memory.participant_observation import attachment_action
+
+                parts = attachment_action(source.content)
+                if parts and source.content[slice(*parts["item"])] in quote:
+                    # An item's owner needn't own what it was attached to. Cite
+                    # the complete report instead of inheriting either guess.
+                    report = {
+                        "content": f'{user_name} said, “{source.content}”',
+                        "kind": "event" if writer == "extractor" else candidate["kind"],
+                        "evidence": [{"message_id": source.id, "quote": source.content}],
+                        "temporal_type": "past_event", "salience": candidate.get("salience", .5),
+                        "basis": "reported", "event_time": None, "destination": "memory",
+                    }
+                    return report, admit_memory(
+                        report, rows, session_key=session_key, writer=writer,
+                        proposal_message_id=proposal_message_id, context_rows=context_rows,
+                        lookup_turn=lookup_turn,
+                    )
             request = single_request(candidate, source.content, quote, user_name)
             if request or requested_action(source.content, quote, claim):
                 # Re-admit the complete source, without carrying proposed effects.

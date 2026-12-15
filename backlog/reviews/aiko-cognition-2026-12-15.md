@@ -126,3 +126,26 @@ request. This check covers persistence, not later precedence. The repair
 uses bounded source wording and protects changed exception clauses without
 lowering similarity thresholds. Focused 235 and affected 258 passed,
 including identical vectors. Lint and links passed.
+
+## CN75 · Two owners, storage fixed and some replies still failing
+
+[Recall replay](../../scripts/notebook_recall_replay.py) reopens the store,
+indexes conversation and memories and lets the ordinary turn choose whether
+to use tools four days later. The initial badge pair dropped a named owner,
+added a reason and twice invented ownership when it was missing. Merely
+adding both spans left the model reversing the speaker in tool results.
+
+For simple attachment reports both writers can now keep the whole account.
+The actor, item, target, link and separately stated owners use source offsets.
+Changed roles block a merge. Prompt recall uses names and the lookup also
+offers a reading from Aiko's perspective alongside the original source.
+Neither path directs Aiko to bring up an event.
+
+Across badges, ribbons and held-out keys, nine of 18 turns produced a note.
+All nine matched the testimony and participant evidence after reopen. The
+rest could use chat history. All six missing owners stayed unknown, including
+the unspecified satchel. Fourteen answers were consistent on all roles.
+Two swapped-badge answers reversed or contradicted a role, and two ribbon
+answers mixed up the actor or owners. Some answers used names in place of
+natural pronouns. Leave answer reliability open, particularly after lookup.
+Final checks passed with 103 focused and 150 affected tests plus lint and links.

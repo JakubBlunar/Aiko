@@ -43,6 +43,20 @@ def capture(db, sentence, *, speaker="user", quote=None, content=None, basis="re
     ("Robin gave my key to them.", dict(actor="Robin", action="gave", item="key", owner="my")),
     ("My key was returned by someone.", dict(action="returned", item="key", owner="My")),
     ("I packed my compass carefully.", {}),
+    ("I pinned my badge onto your bag.",
+     dict(actor="I", action="pinned", item="badge", owner="my", link="onto",
+          target="bag", target_owner="your")),
+    ("You tied the ribbon to my basket.",
+     dict(actor="You", action="tied", item="ribbon", link="to",
+          target="basket", target_owner="my")),
+    ("I clipped Jo's ribbon to her red folder.",
+     dict(actor="I", action="clipped", item="ribbon", owner="Jo", link="to", target="red folder")),
+    ("She pinned a note on a board.",
+     dict(action="pinned", item="note", link="on", target="board")),
+    ("I almost pinned my badge onto your bag.", {}),
+    ("I tied my ribbon to your bag and left.", {}),
+    ("You tied her ribbon to your bag twice.", {}),
+    ("Did you tie my ribbon to your bag?", {}),
     ("My blue folder was handed to Jules by Robin.",
      dict(actor="Robin", action="handed", item="blue folder", owner="My", recipient="Jules")),
     ("If Robin packed my compass, it should be here.", {}),
@@ -172,6 +186,10 @@ def save_report(db, store, sentence, *, wording=None, force=False):
 
 @pytest.mark.parametrize(("first", "second", "expected"), [
     ("I washed her lunchbox.", "I washed Ana's lunchbox.", 2),
+    ("I clipped my pin to your bag.", "I clipped my pin to my bag.", 2),
+    ("I clipped my pin to your bag.", "I clipped my pin to your coat.", 2),
+    ("I clipped my pin to your bag.", "I clipped the pin to your bag.", 2),
+    ("I clipped my pin to your bag.", "I clipped my pin to your bag.", 1),
     ("I washed Ana's lunchbox.", "I washed her lunchbox.", 2),
     ("I washed her lunchbox.", "I washed her lunchbox.", 2),
     ("I copied the brass key.", "I copied the steel key.", 2),
@@ -271,3 +289,26 @@ def test_real_consolidators_preserve_receipts_and_check_sources(storage, worker,
     if not edited:
         survivor = next(m for m in active if m.id != other.id)
         assert review_participants(store.get(survivor.id), store)["owner"].casefold() == "my"
+
+
+@pytest.mark.parametrize("writer", ["inline", "extractor"])
+def test_two_objects_keep_the_original_perspective_and_no_extra_details(storage, writer):
+    from app.core.memory.recalled_report import recalled_report
+
+    db, store = storage
+    original = "You clipped the key to my bag."
+    mid = db.add_message("scene", "user", original)
+    candidate, decision = admit_source_note(
+        dict(kind="event" if writer == "extractor" else "self_tagged",
+             content="Robin clipped Aiko's small key to the bag for luck.",
+             evidence=[{"message_id": mid, "quote": "clipped the key"}]),
+        [db.get_message_row(mid)], session_key="scene", writer=writer, user_name="Robin")
+    assert decision.accepted and original in candidate["content"]
+    assert "small" not in candidate["content"]
+    memory = store.add(candidate["content"], candidate["kind"], np.ones(3),
+                       source_session="scene", source_message_id=mid, metadata=decision.metadata,
+                       temporal_type=candidate["temporal_type"])
+    report = recalled_report(memory, store).render("Robin", "")
+    assert "Aiko clipped the key to the bag." in report
+    assert "Robin owned the bag." in report
+    assert "Nobody said who owned the key" in report

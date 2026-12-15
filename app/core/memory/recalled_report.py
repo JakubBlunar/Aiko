@@ -8,7 +8,7 @@ import sqlite3
 from app.core.infra import timephrase
 from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
-from app.core.memory.participant_observation import participant_words
+from app.core.memory.participant_observation import attachment_perspective, participant_words
 from app.core.memory.observation_receipts import reference_sources_current
 
 
@@ -44,7 +44,11 @@ class RecalledReport:
     def render(self, user_name, focus):
         speaker, listener = (user_name, "Aiko") if self.speaker == "user" else ("Aiko", user_name)
         lines = [f'Original words from {speaker}: {json.dumps(self.quote, ensure_ascii=False)}']
-        if self.roles:
+        if perspective := attachment_perspective(self.quote, self.speaker, user_name):
+            if not focus:
+                return perspective
+            lines.append(perspective)
+        elif self.roles:
             item = self.roles["item"]
             for role in ("actor", "owner"):
                 if role == "owner" and self.roles["action"] in {"bought", "purchased"}:

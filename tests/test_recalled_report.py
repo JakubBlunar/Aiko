@@ -60,6 +60,19 @@ def test_item_report_recall_keeps_the_purchase_and_distinguishes_the_lender(
     assert "Nia owned" not in text and "Robin owned" not in text
 
 
+def test_fast_lookup_preserves_both_owners_and_chat_perspective(records):
+    db, store = records
+    quote = "You pinned the patch onto my jacket."
+    row = seed(db, store, "badge", quote, "Robin mentioned a patch.", None)
+    hits = [snippet(db, row.source_message_id), RagRetriever._memory_to_hit(row, score=.91)]
+    result = pack_hits(hits, store=store, db=db)
+    assert len(result["hits"]) == 2
+    reading, = result["roles_for_reply"]
+    assert "I pinned the patch onto your jacket." in reading
+    assert "don't know whose patch" in reading
+    assert "The jacket was yours." in reading
+
+
 def test_recalled_report_normal_retrieval_and_fast_lookup(records):
     db, store = records
     row = seed(db, store, "bag", "I repaired her bag.", "Robin repaired Aiko's bag.", None)
