@@ -1054,6 +1054,8 @@ Aiko's association, the reported cause, and each person's latest stated reaction
 For a multipart question it can quote a short factual statement directly and
 acknowledge a missing reaction separately. A tentative account leaves the cause
 open. This uses the existing turn guidance and adds no scheduled work.
+The taste proposer describes what Aiko enjoys discussing. A conversation
+about an experience alone cannot establish that both people took part.
 
 When someone names an album and says how far they listened, the shared media
 context can carry that progress into a later conversation about the same title.

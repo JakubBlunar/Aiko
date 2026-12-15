@@ -13,6 +13,29 @@ listed, a second seed checks repeatability. Numbers refer to histories per seed 
 otherwise specified. A checked answer can use no generation. Worker
 trials use the script and scope listed under the corresponding item.
 
+The batch covers 25 checks including two L94 comparisons. The final
+managed run across 23 test files passed 638 tests and 3 subtests.
+Focused tests and affected selections were run per change, with
+representative suites for high fan-out imports. Lint passed.
+These counts cover automated checks. The reply assessments below
+are manual readings of local model output.
+
+**Ordinary observation**
+
+These checks still need real conversations.
+
+- Compare v4 shadow choices with what really helped, including turns
+  with no useful extra concept. Keep selection in shadow and the L56
+  comparison offline. Check whether L94 adds useful judgment beyond
+  its examples before widening its role.
+- Check whether a curiosity is genuinely new, whether a volunteered
+  answer settles it and whether the next turn stays with a new story.
+  Keep experimental invitations offline. Count skipped invitations too.
+- Watch for unearned feelings, invented ownership and wordy replies to
+  narrow requests. A cited observation can still be interpreted wrongly.
+  Preserve the existing observation windows for self-directed projects
+  and real conversation follow-ups.
+
 
 ## RS10 · Separate timing clues from choices and honor the requested task
 
@@ -306,3 +329,27 @@ and retained the earlier interaction reason without assuming anyone
 watched. She still switched for rotation, jazz and printing. The
 unchanged definite-benefit path still overstates outcomes with
 "ensures" and can add unsupported group input.
+
+
+## L93 · Separate enjoying a topic from experiencing it together
+
+Four normal replies with --show-reading separated definite and
+tentative printing, retained the image of leaves and left Mira's taste
+open when asked 16 days later. The separate unconstrained readback
+invented shared viewing or a preference. Keep experimental split
+readback offline.
+
+In association_correction_replay --arm current the initial label
+implied shared observation. The revised task describes enjoyment
+of discussion. Prefilling the pair of IDs in the request led to an
+unrelated maps and riddles pair being accepted at 127. The final
+request names the topics to compare and leaves the citations blank.
+
+At 71, 97 and 127 all 24 positive trials (frost, sound, glaze and map,
+each with a definite or tentative report) stored only sources 1 and 2.
+Each survived invalidation of the guess and the report, then lost
+support after both enjoyment sources were invalidated. All 12 neutral
+and unrelated controls abstained. These are repeated fixtures with
+synthetic engagement. Some labels still omit the concrete source of
+the image and the format encourages similar openings. This checks
+dependencies and targeted recall separately from spontaneous use.

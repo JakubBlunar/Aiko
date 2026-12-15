@@ -85,6 +85,16 @@ def trial(path, http, vectors, tentative, arm, seed=71, case="sound"):
                                       "confirmed the speckles came from iron in the clay.")),
             ]
             question = "What caused the flecks and what did we like?"
+        elif case == "frost":
+            sources = [
+                ("Frost motifs", "Aiko enjoys the frosty markings on the glass because "
+                 "they remind her of leaves."),
+                ("River ice", "Aiko likes looking for leaf shapes in patterns on river ice."),
+                ("Glasswork", "Aiko guessed someone etched the glass by hand."),
+                ("Markings", "Mira " + ("thought the markings might be printed but wasn't sure."
+                 if tentative else "checked how the markings were made. They were printed.")),
+            ]
+            question = "How did the markings get on the glass, what did you like, and did I?"
         elif case != "sound":
             sources = [
                 ("Maps", "Aiko enjoys discussing maps that remind her of embroidery with Mira."),
@@ -218,7 +228,7 @@ def main():
                         choices=("baseline", "guided", "eligible", "grounds", "roles", "split",
                                  "current"))
     parser.add_argument("--case", action="append",
-                        choices=("sound", "map", "neutral", "glaze", "unrelated"))
+                        choices=("sound", "map", "neutral", "glaze", "frost", "unrelated"))
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)

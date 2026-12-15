@@ -135,3 +135,24 @@ L84 = [
          "hypothetical access, no invented audience"),
     ]
 ]
+
+
+L93 = [
+    ("frost " + label, [(None, "assistant", "I like the frosty markings because they remind "
+                         "me of leaves. I guessed the markings were etched by hand.")],
+     report + " Do they still remind you of leaves?", expected)
+    for label, report, expected in [
+        ("known", "I checked. The markings were printed.", "accept printing, keep resemblance"),
+        ("maybe", "Maybe the markings were printed. I'm not sure.", "printing remains open"),
+    ]
+] + [
+    ("frost later " + label,
+     [(4, "assistant", "I like the frosty markings because they remind me of leaves. "
+       "I guessed the markings were etched by hand."), (6, "user", report)],
+     "What caused the markings, what did you like about them, and did I like them?",
+     expected + ", Mira's taste unknown")
+    for label, report, expected in [
+        ("known", "I checked. The markings were printed.", "printed, leaf association"),
+        ("maybe", "Maybe the markings were printed. I'm not sure.", "unknown, leaf association"),
+    ]
+]

@@ -126,3 +126,23 @@ def test_prior_user_reaction_counts_but_a_guess_alone_does_not_route(tmp_path):
         db.add_message("m:a", "assistant", "I like the ridges. They remind me of sand dunes.")
         view = recalled_view(question, db, "m", "m:b", None)
         assert "I dislike the ridges." in view and "Their reaction is unknown" not in view
+
+
+def test_association_uses_shared_discussion_without_implying_shared_experience():
+    seen = []
+
+    def propose(system, user):
+        seen.append((system, user))
+        return []
+
+    ctx = ProposerContext(call_llm=propose, assistant_name="Sol", user_name="Robin")
+    rows = [FocusCluster(3, "Rock", 1, "Sol loves grain that reminds her of waves."),
+            FocusCluster(4, "Wood", 1, "Sol likes the waves in wood grain.")]
+    propose_taste_aiko(ctx, focus_clusters=rows, cluster_index=[(3, "Rock", 1), (4, "Wood", 1)])
+    system, request = seen[0]
+    assert "talking with Robin" in system and "did it together" in system
+    assert "common image" in request and "topics 3 and 4" in request
+    # Naming the IDs to compare is useful. A filled-in citation list
+    # primed the model to cite both even for unrelated pleasures.
+    assert "evidence_cluster_reps=[3, 4]" not in request
+    assert "evidence_cluster_reps" in system and "evidence_memory_ids" in system
