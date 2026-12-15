@@ -1508,6 +1508,9 @@ validated historical comparison for up to seven days, including one parked
 comparison. This does not refresh the world or reopen general recall. A
 request for a next step gets the reported result and the proposal tied to
 that outcome. An unreviewed correction still blocks reuse.
+A standalone question about what the named test showed can use the same
+source-checked recap as a question about which explanation fits. A new
+observation, a mixed request or a different device cannot use that shortcut.
 
 When the working check has already been asked and the speaker is waiting,
 the decision prompt can leave both branches open without assigning another

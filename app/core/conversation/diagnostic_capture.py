@@ -38,8 +38,10 @@ def return_subject(notes, text):
 def comparison_recap(text):
     opening = RETURN_TO.match(text.strip())
     return opening and re.fullmatch(
-        r"which (?:cause|explanation|hypothesis) (?:fits|fit)(?: the (?:test|result))? "
-        r"(?:best|better)\??", text.strip()[opening.end():].strip(), re.I,
+        r"(?:which (?:cause|explanation|hypothesis) (?:fits|fit)(?: the (?:test|result))? "
+        r"(?:best|better)|what did we (?:learn|find out)(?: from (?:that|the) test)?|"
+        r"what (?:did|does) (?:that|the|this) (?:test|result|check) (?:tell us|suggest|show))"
+        r"\??", text.strip()[opening.end():].strip(), re.I,
     )
 
 

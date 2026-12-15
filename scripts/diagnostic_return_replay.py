@@ -192,12 +192,16 @@ def main():
                         help="generate every assistant reply and observe each completed turn")
     parser.add_argument("--delayed", action="store_true",
                         help="Return to two problems after three days, then try another device")
+    parser.add_argument("--everyday", action="store_true",
+                        help="Ask about each delayed result without naming a hypothesis")
     scenario = parser.add_mutually_exclusive_group()
     scenario.add_argument("--two-problems", action="store_true",
                           help="switch between two tested problems after correcting the first")
     scenario.add_argument("--microphone", action="store_true",
                           help="score the proposed microphone test and its reported result")
     args = parser.parse_args()
+    if args.everyday:
+        args.delayed = True
     if args.delayed:
         args.two_problems = True
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
@@ -241,6 +245,8 @@ def main():
                     )
                     goal, check, dialogue = EXAMPLES["press"]
                     recap = "Back to the press prints. Which explanation fits better?"
+                    if args.everyday:
+                        recap = "About the press prints. What did that test tell us?"
                     turns = [
                         (goal, None), (dialogue[-1][1] + " " + check, None),
                         ("I tested the fresh plate. It also leaves streaks.", "yes"),
@@ -255,6 +261,8 @@ def main():
                         turns = [(QUESTION, None), (mic_proposal, None), (RESULT["yes"], "yes")]
                     elif args.two_problems:
                         mic_recap = "Back to the desk microphone clicks. Which cause fits better?"
+                        if args.everyday:
+                            mic_recap = "Returning to my desk microphone clicks. What did we learn?"
                         correction = turns[-2]
                         turns = [
                             *turns[:3], correction,

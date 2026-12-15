@@ -78,6 +78,15 @@ def test_only_named_validated_result_can_outlast_the_situation(tmp_path):
             with timephrase.scoped_now(lambda days=days: instant + timedelta(days=days)):
                 host._conversation_situation_snapshot_cache = None
                 assert bool(host.reviewed_comparison_reply(question)) == (days == 3)
+                for ask in ("What did we learn?", "What did that test tell us?",
+                            "What does this result suggest?"):
+                    recap = "About the desk microphone clicks. " + ask
+                    reply = host.reviewed_comparison_reply(recap)
+                    assert (RESULT["yes"] in reply) == (days == 3)
+                for ask in ("What did we learn about the laptop?", "What should I try?",
+                            "What did the test show? I used the wrong input."):
+                    mixed = "About desk microphone clicks. " + ask
+                    assert not host.reviewed_comparison_reply(mixed)
                 assert not host.reviewed_comparison_reply(CASES["other_device"][1])
                 assert not host._render_conversation_situation_block("Hi!")
                 next_step = question.split(".")[0] + ". What should I try next?"

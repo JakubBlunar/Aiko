@@ -47,3 +47,15 @@ the replacement as the reading fixed this case on rerun. In all four
 the worker retained message 4, its full observation and both original
 predictions. Plain replies speculated about resource limits. The reader
 still relies on interpretation outside narrow trial wording.
+
+
+## L51 · Recover the checked result in everyday recaps
+
+In diagnostic_return_replay --everyday --seed 83 the ordinary post-detour
+recaps initially lost the sources and reversed the plate diagnosis.
+Three days later all three now cite the right result (microphone 13,
+corrected press 7, microphone 13) without another foreground call.
+The free follow-up inspected the original plate and mentioned possible
+ink trouble. The laptop got its own question. Tests check nine-day
+expiry, source edits and new requests. Initial open troubleshooting
+can still ask for detail or speculate.
