@@ -602,7 +602,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         """
         if len(chain) > 1:
             return False
-        if chain[-1].key == "outing" or chain[-1].home_action_token:
+        if chain[-1].key in {"outing", "browse_catalogue"} or chain[-1].home_action_token:
             return False
         if self._forced_in_progress:
             self._forced_in_progress = False
@@ -788,7 +788,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         the one-shot ``_render_idle_seed_block`` cue producer so Aiko phrases
         the "while I was reading I started wondering ..." line herself.
         """
-        if plan.creation is not None:
+        if plan.creation is not None or plan.key == "browse_catalogue":
             # Saved writing already has an exact-revision journal receipt.
             # A subject-specific offer needs cue-pool accounting, not a new
             # entry in the legacy idle-seed ring.

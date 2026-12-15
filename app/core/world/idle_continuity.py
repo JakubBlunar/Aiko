@@ -185,6 +185,10 @@ def _creative_hint(idea, item, options, age):
 
 def record(entry, direction, effects, choice):
     source = effects[0] if len(effects) == 1 and not entry.get("keys") else {}
+    if isinstance(direction, dict) and "catalogue" in direction:
+        if entry.get("key") == "browse_catalogue" and not entry.get("interrupted"):
+            entry["catalogue"] = direction["catalogue"]
+        return
     if direction == "release":
         entry["next_interest"] = {"direction": "release"}
     elif (direction and type(source.get("item_id")) is int

@@ -40,7 +40,7 @@ def _creation(items):
 
 
 def plan_schema(menu, supported, locations, directions, items, *, can_write, can_leave=False,
-                shop=None, preference_refs=None, shop_focus=""):
+                shop=None, preference_refs=None, shop_focus="", catalogue=None):
     """Offer the same selectors as the prompt. The executor still validates every effect."""
     branches = []
 
@@ -66,6 +66,12 @@ def plan_schema(menu, supported, locations, directions, items, *, can_write, can
         branches.append(_object(fields, *required, *work))
 
     offer(["thinking", "idle", "stretching"], at_location=True)
+    if catalogue:
+        branches.append(_object({
+            "activity": {"const": "browse_catalogue"},
+            "entry": {"enum": list(catalogue)},
+            "revisit": {"type": "boolean"},
+        }, "activity", "entry", "revisit"))
     for activity, names in supported.items():
         offer([activity], targets=names, at_location=True)
     if can_write:

@@ -42,6 +42,15 @@ stood still seemed not to hear a bell. Interpretive wording remains a review
 point. Whole-file completion and edited receipts were tested in a disposable
 apartment. No real library was used.
 
+**Phase 3 checked.** [Idle discovery replay](../../scripts/idle_catalogue_replay.py)
+used seeds 71 and 89. At first two intended browsing steps went to the shop.
+Separating the intention from the shopping instructions gave four catalogue
+choices in four directed trials, two stretches on rest intentions and two
+unrelated free choices. No offer in four withdrawn or other-person controls.
+The saved journal was checked after reopening. One drawing simulation diverged
+during the first affected run, then passed alone and in the 142-test rerun.
+Spontaneous frequency is still for ordinary use.
+
 ## First implementation and follow-ups
 
 The [normal-turn replay](../../scripts/reference_replay.py) ran using

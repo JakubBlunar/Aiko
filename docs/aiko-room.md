@@ -28,6 +28,13 @@ public title and credit records with source links. They give Aiko no reading,
 listening or viewing history. Ask “Where can I find The Time Machine?” for
 the matching listing. Explicit searches still use the configured lookup path.
 
+During her usual idle decision, Aiko can browse a couple of offline entries at
+the desk if a sampled interest of hers matches. She can pick one title, choose
+another activity or leave it alone. An optional second look lasts until the
+next step for up to a day. That choice can include another credit by the same
+creator. The dated away journal records only the listing she inspected and its
+source. Browsing never advances a book, starts a search or adds a preference.
+
 A limited set of direct questions checks recent original exchanges for
 a reported credit or an explicit invention. A public work can share a title
 with a story Aiko made up with you. She can distinguish the two even after a
