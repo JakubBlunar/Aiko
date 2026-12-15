@@ -14,10 +14,10 @@ Design contract (conservative by construction):
 * A *false negative* (gate says skip, the user actually wanted a tool)
   is the real risk, so every ambiguity resolves toward **run**:
   continuity signals (finished-task block, active tasks, the previous
-  turn dispatched a tool), an armed force flag, or any registered tool
-  whose name we don't have a pattern family for, all bypass the text
-  heuristic entirely. A whole closing act ends previous-tool continuity
-  alone; it never overrides pending work or an explicit bypass.
+  turn dispatched a tool), an armed force flag or an unrecognised tool
+  all keep the pass available. After a confirmed room change alone, use
+  text signals to distinguish a fresh request from an optional follow-up.
+  A closing act can end continuity but never overrides pending or forced work.
 * Signal patterns are *per tool family* and only consulted for families
   that actually have registered tools this turn — disabling
   ``tools.world`` in config deactivates the room/garden patterns.
@@ -85,6 +85,8 @@ class GateContext:
     ``awaiting_input`` / ``paused``; the user's message may be the answer
     a pending ``answer_file_task`` is waiting for.
     ``force`` — one-shot MCP bypass (``force_tool_pass``).
+    ``room_only`` — the previous pass completed only room changes. Keep
+    tools available while allowing a purely conversational follow-up.
     """
 
     finished_task_block: bool = False
@@ -93,6 +95,7 @@ class GateContext:
     force: bool = False
     recall_need: bool = False
     keepsake_offer: bool = False
+    room_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -465,7 +468,7 @@ def should_run_tool_pass(
         and not families_for_tools(registered_tool_names, extra_families=extra_families)[1]
     ):
         decision = GateDecision(run=False, reason="closed_followup")
-    elif context.last_turn_dispatched_tool:
+    elif context.last_turn_dispatched_tool and not context.room_only:
         decision = GateDecision(run=True, reason="last_turn_tool")
     else:
         families, unknown = families_for_tools(
@@ -504,6 +507,8 @@ def should_run_tool_pass(
                 elif (context.keepsake_offer and "leave_keepsake_note" in registered_tool_names
                       and not _closes_tool_followup(text)):
                     decision = GateDecision(run=True, reason="keepsake_offer", matched=("world",))
+                elif context.last_turn_dispatched_tool:
+                    decision = GateDecision(run=True, reason="room_followup")
                 else:
                     decision = GateDecision(run=False, reason="no_signal")
 

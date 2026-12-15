@@ -47,7 +47,7 @@ from app.core.infra.log_context import get_turn_id, reset_turn_id, set_turn_id
 from app.llm.search.turn_receipts import SearchReceipts, active_searches
 from app.core.conversation.lookup_request import asks_for_lookup, lookup_report
 from app.core.conversation.action_status import previous_garden_action
-from app.core.conversation.room_outcome import ground_room_reply
+from app.core.conversation.room_outcome import RoomChoices, ground_room_reply
 from app.core.world.watering_receipts import action_message
 from app.core.session.prompt_assembler import (
     PromptAssembler,
@@ -354,6 +354,7 @@ class TurnRunner:
         # tool — follow-ups like "and the other folder?" carry no
         # tool-shaped token of their own, so the gate lets them through.
         self._last_turn_dispatched_tool = False
+        self._room_choices = RoomChoices()
         self._last_keepsake_read_session: str | None = None
         self._last_keepsake_slip: tuple[str, str] | None = None
         # One-shot MCP bypass (``force_tool_pass``): consumed on the
@@ -837,6 +838,7 @@ class TurnRunner:
             if (getattr(telemetry, "practical_reply_kind", "") == "temporary_comparison"
                     or getattr(telemetry, "opinion_guidance", "") == PLAY):
                 decision_reason = "temporary_comparison"
+            self._room_choices.enter(session_key)
             gate_decision = self._gate_tool_pass(cleaned_user, messages,
                                                  decision_reason=decision_reason)
             telemetry.tool_gate_event = gate_decision.as_event()
@@ -861,14 +863,19 @@ class TurnRunner:
                     if previous_action in available:
                         allow = available - {previous_action}
                         strict = True
+                prior_room_change = self._room_choices.only_changes
                 source_token = action_message.set(
                     None if session_key.endswith(":noremember") else outcome.user_message_id)
                 try:
                     tool_usage = self._maybe_run_tool_pass(
                         messages, stop_requested=stop_requested, allow=allow,
                         strict_allow=strict,
-                        optional_followup=(gate_decision.reason == "last_turn_tool"
-                                           and self._last_keepsake_read_session == session_key),
+                        room_context=not gate_decision.matched or "world" in gate_decision.matched,
+                        optional_followup=(
+                            gate_decision.reason == "room_followup"
+                            or (gate_decision.reason == "last_turn_tool"
+                                and self._last_keepsake_read_session == session_key)
+                        ),
                         session_key=session_key,
                         on_tts_chunk=on_tts_chunk,
                     )
@@ -878,7 +885,9 @@ class TurnRunner:
                 finally:
                     action_message.reset(source_token)
                 grounded_room = ground_room_reply(
-                    messages, exchange_start, cleaned_user, self._last_active_tools)
+                    messages, exchange_start, cleaned_user, self._last_active_tools,
+                    followup=(gate_decision.reason == "room_followup" or
+                              (prior_room_change and "world" in gate_decision.matched)))
                 telemetry.tool_pass_ms = round(
                     (time.monotonic() - tool_pass_t0) * 1000.0, 2,
                 )
@@ -889,6 +898,7 @@ class TurnRunner:
                 # continuity flag for the NEXT turn clears here
                 # (``_maybe_run_tool_pass`` owns it on the run path).
                 self._last_turn_dispatched_tool = False
+                self._room_choices.start_pass()
                 self._last_keepsake_read_session = None
                 self._last_keepsake_slip = None
                 self._tool_gate_skips += 1
@@ -1729,6 +1739,7 @@ class TurnRunner:
                         messages,
                     ),
                     last_turn_dispatched_tool=self._last_turn_dispatched_tool,
+                    room_only=self._room_choices.only_changes,
                     tasks_active=tasks_active,
                     force=force,
                     keepsake_offer=any(
@@ -1800,6 +1811,7 @@ class TurnRunner:
         stop_requested: StopPredicate | None,
         max_rounds: int = 2,
         optional_followup: bool = False,
+        room_context: bool = True,
         allow: "set[str] | None" = None,
         strict_allow: bool = False,
         session_key: str = "",
@@ -1827,6 +1839,9 @@ class TurnRunner:
         # an early bail correctly reads as "no tool used this turn".
         self._last_turn_dispatched_tool = False
         self._last_keepsake_read_session = None
+        self._room_choices.enter(session_key)
+        indirect_room = optional_followup and self._room_choices.only_changes
+        self._room_choices.start_pass()
         previous_slip = self._last_keepsake_slip
         self._last_keepsake_slip = None
         registry = self._tool_registry
@@ -1862,7 +1877,7 @@ class TurnRunner:
                 len(registry),
                 ",".join(self._last_active_tools),
             )
-        # Force-pick a tool every round, with the synthetic
+        # Default to a forced choice, with the synthetic
         # ``respond_directly`` escape hatch as the "no tool needed"
         # option (see ``_RESPOND_DIRECTLY_SCHEMA``). This is the lever
         # that actually fixes chatty-model under-calling; reasoning
@@ -1916,12 +1931,23 @@ class TurnRunner:
                     "source already answers it, you can respond directly."
                 ),
             }, messages[-1]]
+        room_hint = self._room_choices.guidance(
+            self._last_active_tools, indirect=indirect_room,
+        ) if room_context else ""
+        user_index = len(messages) - 1
         for round_idx in range(effective_rounds):
             if self._is_stop_requested(stop_requested) or self._stop.is_set():
                 return total_usage
+            selection = decision_messages if round_idx == 0 else messages
+            if room_hint and user_index >= 0 and messages[user_index].get("role") == "user":
+                at = len(selection) - 1 if round_idx == 0 else user_index
+                selection = [*selection[:at], {"role": "system", "content": room_hint},
+                             *selection[at:]]
+            if round_idx and self._room_choices.only_changes and tool_choice == "required":
+                tool_choice = "auto"
             try:
                 response = self._ollama.chat_with_tools(
-                    decision_messages if round_idx == 0 else messages,
+                    selection,
                     options={
                         "temperature": self._temperature,
                         "num_ctx": self._context_window,
@@ -2057,6 +2083,7 @@ class TurnRunner:
                 self._last_keepsake_read_session = (
                     session_key if result.ok and result.name == "read_keepsake_notes" else None
                 )
+                self._room_choices.observe(result)
                 if result.ok and result.name == "leave_keepsake_note":
                     try:
                         receipt = json.loads(result.content)

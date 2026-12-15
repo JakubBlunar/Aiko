@@ -1,8 +1,61 @@
 import json
+from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from app.core.conversation.room_outcome import ground_room_reply
+from app.core.conversation.room_outcome import RoomChoices, ground_room_reply
+from app.core.infra import timephrase
+
+
+def test_only_completed_changes_count_for_the_current_session():
+    choices = RoomChoices()
+    choices.enter("one")
+    choices.start_pass()
+    choices.observe(SimpleNamespace(ok=True, name="consume_item", content=json.dumps(
+        {"ok": True, "ate": 2, "name": "pear", "remaining": 900})))
+    choices.observe(SimpleNamespace(ok=True, name="consume_item", content=json.dumps(
+        {"ok": True, "ate": 1, "name": "pear"})))
+    assert choices.only_changes
+    choices.observe(SimpleNamespace(ok=True, name="consume_item", content='{"ok":true}'))
+    assert not choices.only_changes
+    choices.start_pass()
+    assert not choices.only_changes
+    for name, body in (("consume_item", {"ok": False}), ("inspect_item", {"ok": True}),
+                       ("water_plant", {"ok": True, "already_applied": True}),
+                       ("leave_keepsake_note", {"saved": False})):
+        choices.observe(SimpleNamespace(ok=True, name=name, content=json.dumps(body)))
+    assert not choices.only_changes
+    hint = choices.guidance(["move_to"])
+    assert '"consume_item pear": 3' in hint and "900" not in hint
+    assert "water_plant" not in hint and "inspect_item" not in hint
+    assert not choices.guidance(["inspect_item", "get_time"])
+    choices.enter("two")
+    assert "pear" not in choices.guidance(["move_to"])
+
+
+def test_no_action_followup_does_not_claim_a_new_act_or_prompt_a_repeat():
+    user = {"role": "user", "content": "Please, that's enough."}
+    messages = [user]
+    assert ground_room_reply(messages, 1, user["content"], ["change_posture"], followup=True)
+    assert messages[-1] == user
+    assert "Nothing new" in messages[0]["content"]
+    assert "change_posture" not in messages[0]["content"]
+
+
+def test_receipts_expire_and_do_not_repeat_in_private_chat():
+    choices = RoomChoices()
+    now = timephrase.utcnow()
+    for session, delta in (("normal", 60), ("chat:noremember", 0), ("rewound", -2)):
+        with timephrase.scoped_now(lambda: now):
+            choices.enter(session)
+            choices.start_pass()
+            choices.observe(SimpleNamespace(name="change_posture", ok=True,
+                                            content='{"state":{"posture":"standing"}}'))
+        with timephrase.scoped_now(lambda d=delta: now + timedelta(minutes=d)):
+            choices.enter(session)
+            assert not choices.only_changes
+            assert "change_posture" not in choices.guidance(["move_to"])
 
 
 def result(name, payload):

@@ -1,6 +1,10 @@
-"""Ground the reply after a room decision. No action selection happens here."""
+"""Use confirmed room changes to inform the next choice and ground the reply."""
+from collections import Counter, deque
+from datetime import timedelta
 import json
 import re
+
+from app.core.infra import timephrase
 
 
 _CHANGES = {
@@ -44,6 +48,83 @@ def _outcome(name, data):
     return "confirmed" if confirmed else "unconfirmed"
 
 
+class RoomChoices:
+    """Short-lived receipts for deliberation. Never infer a change from the dialogue."""
+
+    def __init__(self):
+        self._session = None
+        self._recent = deque(maxlen=32)
+        self.only_changes = False
+        self._mixed = False
+
+    def enter(self, session):
+        if not session or session != self._session or session.endswith(":noremember"):
+            self._recent.clear()
+        self._session = session
+        now = timephrase.utcnow()
+        if self._recent and self._recent[-1][0] > now:
+            self._recent.clear()
+        while self._recent and now - self._recent[0][0] >= timedelta(hours=1):
+            self._recent.popleft()
+        if not self._recent:
+            self.only_changes = False
+
+    def start_pass(self):
+        self.only_changes = self._mixed = False
+
+    def observe(self, result):
+        data = None
+        if result.ok and result.name in _CHANGES:
+            try:
+                data = json.loads(result.content)
+            except (TypeError, ValueError):
+                pass
+        if _outcome(result.name, data) != "confirmed":
+            self._mixed = True
+            self.only_changes = False
+            return
+        label = result.name
+        units = 1
+        if result.name == "consume_item":
+            units = data.get("ate")
+            if type(units) is not int or units <= 0:
+                self._mixed = True
+                self.only_changes = False
+                return
+            name = data.get("name")
+            if isinstance(name, str):
+                label += " " + " ".join(name.split())[:48]
+        if self._session and not self._session.endswith(":noremember"):
+            self._recent.append((timephrase.utcnow(), label, units))
+        self.only_changes = not self._mixed
+
+    def guidance(self, offered, *, indirect=False):
+        if not self._recent or not _CHANGES.intersection(offered):
+            return ""
+        if indirect:
+            # A quiet turn shouldn't re-advertise the very objects she can leave alone.
+            return (
+                "Your earlier room actions are complete. No more action is pending. "
+                "Decide what the speaker means now. Concern, a request to stop or a "
+                "reminder of a limit calls for respond_directly. Even in play, don't do "
+                "it once more to make the joke. Act only for a fresh purpose you choose."
+            )
+        counts = Counter()
+        for _, name, units in reversed(self._recent):
+            counts[name] += units
+        data = json.dumps(dict(list(counts.items())[:5]), ensure_ascii=False)
+        return (
+            "Already done by you in this chat in the past hour (data, units consumed or "
+            "calls completed): " + data + ". "
+            "Decide what the speaker means now. Concern about a repeat, a request to "
+            "stop or a reminder of your promise to stop calls for respond_directly. "
+            "Even in play, don't do it once more to make the joke. An earlier invitation "
+            "isn't a standing request. For a fresh request to act now, call the matching "
+            "tool once for the requested amount if you agree. Otherwise repeat only for "
+            "a new purpose of your own. It's fine to simply talk."
+        )
+
+
 def _guidance(question, offered, outcomes, *, later_read=False):
     if not outcomes:
         if not _INVITATION.search(question) or not _CHANGES.intersection(offered or ()):
@@ -69,7 +150,7 @@ def _guidance(question, offered, outcomes, *, later_read=False):
             "before the detail. Keep that distinction in memory. Keep tool names private.")
 
 
-def ground_room_reply(messages, start, question, offered):
+def ground_room_reply(messages, start, question, offered, *, followup=False):
     """Keep the original dispatch results intact for listeners and subsequent decisions."""
     outcomes = {}
     last_result = None
@@ -96,6 +177,12 @@ def ground_room_reply(messages, start, question, offered):
               and type(data.get("item_id")) is int and data["item_id"] == target.get("item_id")):
             later_read = index, data
     note = _guidance(question, offered, outcomes, later_read=later_read is not None)
+    if followup and start == len(messages):
+        note = ("Nothing new was done this turn. Your earlier action is over. "
+                "Follow the person's message. If they're asking you to stop or worried "
+                "you'll keep going, take that seriously even in a playful exchange. "
+                "You've already stopped. Let that stand without teasing about doing it "
+                "again. If asked about quantities, use the unchanged room state.")
     if not note:
         return False
     if last_result:

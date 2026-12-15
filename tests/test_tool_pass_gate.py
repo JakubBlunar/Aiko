@@ -40,6 +40,18 @@ def test_saved_sketches_can_reach_room_inspection():
                                     context=GateContext()).run
 
 
+def test_room_continuity_preserves_new_requests_and_indirect_followups():
+    names = ["consume_item", "get_time"]
+    context = GateContext(last_turn_dispatched_tool=True, room_only=True)
+    decision = should_run_tool_pass("That's enough for now.", names, context=context)
+    assert decision.run and decision.reason == "room_followup"
+    assert should_run_tool_pass("Eat another one.", names, context=context).reason == "signal_world"
+    assert should_run_tool_pass("What time is it?", names, context=context).reason == "signal_time"
+    assert should_run_tool_pass("That's enough.", names, context=GateContext(
+        last_turn_dispatched_tool=True, room_only=True, tasks_active=True
+    )).reason == "tasks_active"
+
+
 def test_material_premise_can_only_expose_enabled_readonly_recall():
     names = ["recall", "move_to", "start_workflow"]
     shadow = should_run_tool_pass("Those lenses", names, context=GateContext())

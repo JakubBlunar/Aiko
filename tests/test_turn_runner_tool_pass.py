@@ -452,6 +452,58 @@ class ToolPassGateTests(unittest.TestCase):
             result2.telemetry.tool_gate_event, "skip:no_signal",
         )
 
+    def test_room_choices_are_optional_after_a_change_and_scoped_to_selection(self):
+        runner, client, registry = _build_full_runner()
+        client.tool_pass_tool_choice = lambda _, requested: requested
+        client.tool_pass_round_limit = lambda _: 2
+        registry.names.return_value = ["consume_item"]
+        registry.to_ollama_tools.return_value = [{"function": {"name": "consume_item"}}]
+        registry.dispatch.return_value = types.SimpleNamespace(
+            name="consume_item", ok=True, content='{"ok":true,"ate":2,"name":"pear"}')
+        messages = [{"role": "user", "content": "eat two pears"}]
+        action = types.SimpleNamespace(content="", tool_calls=[_tool_call("consume_item")])
+        stop = types.SimpleNamespace(content="", tool_calls=[])
+        client.chat_with_tools.side_effect = [action, stop, stop, stop, stop]
+        runner._maybe_run_tool_pass(messages, stop_requested=None, session_key="one")
+        self.assertEqual([c.kwargs["tool_choice"] for c in client.chat_with_tools.call_args_list],
+                         ["required", "auto"])
+        self.assertNotIn("Already done by you", str(messages))
+        self.assertEqual(messages[-1]["role"], "tool")
+        second = [{"role": "user", "content": "That was enough."}]
+        runner._maybe_run_tool_pass(second, stop_requested=None, session_key="one",
+                                    optional_followup=True)
+        sent = client.chat_with_tools.call_args.args[0]
+        self.assertIn("earlier room actions are complete", sent[-2]["content"])
+        self.assertNotIn("pear", sent[-2]["content"])
+        self.assertEqual(sent[-1], second[-1])
+        self.assertEqual(len(second), 1)
+        runner._maybe_run_tool_pass(second, stop_requested=None, session_key="one")
+        sent = client.chat_with_tools.call_args.args[0]
+        self.assertIn('"consume_item pear": 2', sent[-2]["content"])
+        self.assertEqual(len(second), 1)
+        runner._maybe_run_tool_pass(second, stop_requested=None, session_key="two")
+        self.assertNotIn("pear", str(client.chat_with_tools.call_args.args[0]))
+        registry.dispatch.assert_called_once()
+
+    def test_posture_followup_can_end_without_either_tool_round_repeating(self):
+        runner, client, registry = _build_full_runner()
+        client.tool_pass_tool_choice = lambda _, requested: requested
+        client.tool_pass_round_limit = lambda _: 2
+        registry.names.return_value = ["change_posture"]
+        registry.to_ollama_tools.return_value = [{"function": {"name": "change_posture"}}]
+        registry.dispatch.return_value = types.SimpleNamespace(
+            name="change_posture", ok=True, content='{"state":{"posture":"standing"}}')
+        action = types.SimpleNamespace(content="", tool_calls=[_tool_call("change_posture")])
+        stop = types.SimpleNamespace(content="", tool_calls=[])
+        client.chat_with_tools.side_effect = [action, stop, stop]
+        runner.run(session_key="room", user_text="Please stand up.")
+        result = runner.run(session_key="room", user_text="That was enough.")
+        self.assertEqual(result.telemetry.tool_gate_event, "run:room_followup")
+        self.assertEqual([c.kwargs["tool_choice"] for c in client.chat_with_tools.call_args_list],
+                         ["required", "auto", "auto"])
+        self.assertFalse(runner._last_turn_dispatched_tool)
+        registry.dispatch.assert_called_once()
+
     def test_last_turn_tool_continuity(self) -> None:
         # Turn 1 dispatches a real tool -> turn 2's banter follow-up
         # still runs the pass via the continuity flag. Turn 2 picks

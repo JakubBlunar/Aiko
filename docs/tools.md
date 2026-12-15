@@ -7,10 +7,9 @@ allowed paths. The chat destination comes from the running chat client. A remote
 destination receives the history and memories included in the turn. Opening the card reads
 local runtime metadata without sending a test prompt, opening a folder or contacting a provider.
 
-Aiko can call tools through the LLM's native function-calling. Each turn runs a
-**pre-stream `chat_with_tools` pass**; if a tool call appears it executes, the
-result is appended, and then the streaming reply pass runs — so a tool result is
-folded into the same turn rather than a separate round-trip.
+On eligible turns, Aiko chooses tools before speaking. The runner dispatches
+the selected calls, appends the results and then streams her answer. A tool
+can therefore change the room before Aiko says a word about the action.
 
 Tools are grouped into **families**. Toggle each family (or the whole registry)
 from the web Settings drawer or under the `tools` block in config — see the
@@ -259,6 +258,24 @@ The read-only room tools (`look_around`, `inspect_item`) are intentionally
 infrequent because the prompt already carries a passive room summary — the
 mutative tools (`move_to`, `change_posture`, `consume_item`) are the ones that
 actually change visible state.
+
+When a pass made only confirmed room changes, the next decision round can
+end without choosing another tool. An indirect follow-up still has access
+to tools with automatic selection (`room_followup`). Fresh signals such as a
+new request to act or a question about the time use the normal routing
+rules. Providers can differ in how they handle automatic selection.
+
+The room decision uses a short history of confirmed actions by Aiko in this
+chat. It counts units consumed by item name and other changes by tool. It
+keeps up to 32 changes within an hour in memory, showing the five most
+recent categories. An indirect follow-up only gets a reminder that the
+previous actions finished, without naming items or reopening a count.
+This window limits context and imposes no cooldown.
+Inspections, failed attempts, previously applied results and narrated actions
+do not count. The history clears on session change and stays off in private
+chat. The picker considers fresh intent, concern and promises before another
+action. If she passes, a follow-up reply can acknowledge the concern without
+claiming a new change. No extra inference pass is added.
 
 ## Goal tools
 

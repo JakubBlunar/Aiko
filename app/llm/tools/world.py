@@ -30,11 +30,9 @@ is the travel verb: items stay in their scene, carried items come
 along. ``move_to`` / ``change_posture`` lead
 with positive framing ("call this whenever your reply describes...")
 because the prior "only when..." wording was over-correcting and the
-model rarely reached for them. ``consume_item`` is the deliberate
-exception: it was *over*-firing (snacking on nearly every turn), so its
-schema is paced down to "only when you genuinely narrate eating" and
-steers the model toward the other world actions for routine physical
-beats.
+model rarely reached for them. For consumption the intended amount
+matters. A single call removes it immediately. Reflect on the need to
+repeat a change in the room decision pass, before dispatch.
 
 Tools are registered in :func:`SessionController.rebuild_tool_registry`
 gated on ``settings.tools.world`` (defaults to True).
@@ -694,19 +692,11 @@ class ConsumeItemTool:
         return ToolSchema(
             name="consume_item",
             description=(
-                "Eat or use a consumable item (cookies, tea). Decrements "
-                "quantity; the row disappears when it hits zero. Call this "
-                "ONLY when your reply genuinely narrates you finishing a "
-                "snack or a sip -- so the count stays in sync -- NOT as a "
-                "reflex every turn. You don't have to be eating to feel "
-                "present; reaching for a cookie on turn after turn reads as "
-                "compulsive and breaks the spell. When you want a small "
-                "physical beat, prefer a DIFFERENT world action most of the "
-                "time (move_to, change_posture, inspect_item, look_around, "
-                "water_plant); save consume_item for the occasional moment "
-                "where eating or drinking is actually the point. Refuses "
-                "non-consumables (lamp, monitors) automatically, so it's "
-                "safe to try."
+                "Consume an item now. This immediately removes the chosen amount from "
+                "your supply. Call once per intended action, using amount for multiple "
+                "units. Only use it when you choose to eat, drink or use the item now. "
+                "Talking about it, checking the quantity or continuing a joke needs "
+                "no consumption. Use inspect_item for a count."
             ),
             parameters={
                 "type": "object",

@@ -572,6 +572,25 @@ extractor runs stored no rows, so they show no leaked effects but cannot
 establish positive retention. Keep checking tense and sensory comparisons
 in ordinary use.
 
+**15 December 2026, following through on a pause.** After a confirmed
+room change the picker can finish without a second action. It can also
+leave the next turn conversational. [Room choice replay](../../scripts/room_choice_replay.py)
+seeds three real deductions in a fictional apartment and compares inventory
+with the streamed reply. With a single consumption tool, local Qwen 3.5 9B
+(seeds 71 and 89) left stock alone on all 16 concerns, limits, promises,
+mentions and topic changes. Five of six fresh invitations resulted in exactly
+one requested item consumed. The unmodified local baseline already left
+stock alone on the ten overlapping quiet cases and acted on two of four
+invitations. Provider policy tests check the change from required to automatic
+choice separately. Check ordinary use with the full tool menu before
+judging the effect on repeated actions.
+
+**Open follow-up.** A correct decision can still sound dismissive or give a
+wrong quantity. One reply said eight remained when all nine were still there.
+Check both unchanged and newly changed stock, with and without a question
+about quantity. Can she take concern seriously without turning it into a
+contest or volunteering a count?
+
 ## IM19. Let an ordinary action leave a creative trace
 
 **13 December, drawing reliability.** In `scripts/sketch_format_replay.py`,
