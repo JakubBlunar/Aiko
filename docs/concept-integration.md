@@ -19,7 +19,7 @@ no worker, model call or embedding request of its own.
 
 Run `python -m scripts.review_concept_shadow --limit 100 --examples 5` from
 the checkout. The report opens the chat database read-only. Add `--session`
-to focus on a chat, `--version 3` for current comparisons (2 for the prior sample), or
+to focus on a chat, `--version 4` for current comparisons (3 for the prior sample), or
 `--examples 0` for counts alone. The report counts receipts by version and
 groups graph decisions by reason. SQLite keeps the
 latest 512 receipts keyed to the actual user and assistant messages.
@@ -53,6 +53,11 @@ Read each sequence of flexible concept IDs from left to right:
    evidence sets receive no continuity boost. An explicit correction or topic
    switch clears the boost. A bare continuation can preserve the previous
    order. A turn that supplies its own subject ranks its lead on that turn.
+
+Version 4 spends at most one optional slot on an identical label with the
+same owner, subject, kind and status. Visible pins count. Explicit scopes
+and boundaries stay distinct. This only changes the comparison receipts.
+Stored evidence and live choices are unchanged.
 
 Version 3 can leave the entire optional set empty. A substantive closing
 sentence supplies the focus words. A short trailing fragment or bare

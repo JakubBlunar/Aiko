@@ -15,7 +15,7 @@ from app.core.session.context_budget_selector import ContextCandidate
 from app.llm.token_utils import estimate_tokens
 
 
-RECEIPT_VERSION = 3
+RECEIPT_VERSION = 4
 # Coarse cosine band in this shadow experiment only. No added embedding pass.
 _SEMANTIC_BAND = 0.7
 _RESET = re.compile(r"\b(?:actually|correction|i meant|instead|different (?:topic|story)|"
@@ -91,9 +91,19 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
     covered = {("memory", str(mid)) for mid in memory_ids}
     covered_words = set(memory_terms) & terms
     protected = {c.payload.concept_id for c in chosen if c.payload.kind == "boundary"}
+
+    def claim(candidate):
+        row = candidate.payload
+        # The same words can have different implicit scopes. Keep those distinct.
+        if row.concept_id in scopes or row.kind == "boundary" or not row.label.strip():
+            return row.concept_id
+        return row.user_id, row.subject, row.kind, row.status, row.label.strip()
+
+    stated = set()
     for candidate in pool:
         if candidate.pinned and candidate.payload.concept_id in visible:
             covered.update(_roots(evidence.get(candidate.payload.concept_id, ())))
+            stated.add(claim(candidate))
             covered_words.update(_anchors(candidate.payload.label) & terms)
     remaining = {c.payload.concept_id: (c, _roots(evidence.get(c.payload.concept_id, ())),
                                        terms & _anchors(c.payload.label),
@@ -114,7 +124,7 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
     while remaining and len(picked) < len(chosen):
         ranked = []
         for cid, (candidate, roots, anchors, qualified) in remaining.items():
-            if candidate.tokens > budget:
+            if candidate.tokens > budget or claim(candidate) in stated:
                 continue
             if cid not in protected and (candidate.tokens > budget - reserved
                                          or len(chosen) - len(picked) <= len(protected)):
@@ -149,6 +159,7 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
         _, best, roots, anchors, reason = max(ranked, key=lambda row: row[0])
         cid = best.payload.concept_id
         picked.append(cid)
+        stated.add(claim(best))
         reasons[cid] = reason
         covered.update(roots)
         covered_words.update(anchors)

@@ -98,7 +98,7 @@ def test_three_comparisons_and_revision_guard(tmp_path):
         assert report["followups_with_reusable_concepts"] == 1
         assert report["examples"][0]["actual_reply"] == "Synthetic reply."
         assert review(db._get_conn(), version=1)["recorded_turns"] == 0
-        assert review(db._get_conn(), version=3)["receipt_versions"] == {3: 3}
+        assert review(db._get_conn(), version=4)["receipt_versions"] == {4: 3}
 
 
 def test_cluster_continuity_rechecks_member_source_messages(tmp_path):
@@ -291,6 +291,22 @@ def test_old_relative_label_yields_to_recurring_choice_and_empty_receipt_is_coun
         uid = db.add_message("s", "user", text)
         aid = db.add_message("s", "assistant", "Which material?")
         record_completed(host, SimpleNamespace(concept_shadow=sample), uid, aid, text)
-        report = review(db._get_conn(), version=3)
+        report = review(db._get_conn(), version=4)
         assert report["selection_outcomes"] == {"empty": 1}
         assert report["alternate_graph_walks"] == 0
+
+
+def test_repeated_claim_does_not_spend_a_second_slot_or_erase_a_different_subject():
+    from app.core.concepts.selection_shadow import _select
+
+    original = _candidate(1, "Enjoys painting", .85)
+    echo = _candidate(2, "Enjoys painting", .8)
+    other = _candidate(3, "Enjoys painting", .75)
+    other.payload.subject = "aiko"
+    pool = [original, echo, other]
+    args = (pool, pool, 108, {"painting"}, {}, set())
+    assert _select(*args, {}, set())[0] == [1, 3]
+    assert set(_select(*args, {2: "matched"}, set())[0]) == {1, 2, 3}
+    pool[0] = replace(original, pinned=True)
+    assert _select(*args, {}, {1})[0] == [3]
+    assert _select(*args, {}, set())[0] == [2, 3]

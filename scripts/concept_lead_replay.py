@@ -49,7 +49,7 @@ def replay(db, embeddings):
         store.add_edge(ConceptEdge("cluster", "29", "concept", str(row.order), "evidence"))
 
     results = []
-    def turn(name, session, text, reply, pool, live, alternate, expected, walk):
+    def turn(name, session, text, reply, pool, live, alternate, expected, walk, also=()):
         host.session_key = "robin:" + session
         sample = ShadowPool(
             session=host.session_key, owner="robin", candidates=pool, chosen=live,
@@ -66,10 +66,12 @@ def replay(db, embeddings):
         scores = [round(vector_cosine(sample.embedding, c.payload.embedding), 2) for c in pool]
         result = dict(case=name, first=rec["labels"].get(str(first)), walk=rec["extra_walk"],
                       scores=scores, selected=rec["combined"], live=rec["live"],
+                      tokens=rec["estimated_tokens"], budget=rec["budget"],
                       reason=rec["walk_reason"], budget_ok=rec["estimated_tokens"] <= rec["budget"])
         wanted = {c.order for c in live if c.payload.kind == "boundary"}
         if expected:
             wanted.add(expected.order)
+        wanted.update(c.order for c in also)
         result["passed"] = (first == (expected.order if expected else None)
                             and result["walk"] == walk
                             and result["budget_ok"]
@@ -126,6 +128,14 @@ def replay(db, embeddings):
          "I'd let each person choose.", [gift, credit], [gift, credit], art, credit, False)
     turn("no preference", "programme", "It goes to print on Tuesday. Blue paper or white?",
          "Which do you like?", [gift, credit], [gift, credit], art, None, False)
+    # Repeating the same statement with a different source can waste a slot.
+    route = candidate("Robin enjoys the canal walk on Sundays.")
+    echo = candidate("Robin enjoys the canal walk on Sundays.", .75)
+    access = candidate("The canal walk closes during floods.", .77)
+    turn("repeated claim", "canal", "Does Robin enjoy the canal walk on Sundays?",
+         "Yes.", [route, echo], [route, echo], art, route, False)
+    turn("additional limit", "water", "Does the canal walk close during floods?",
+         "Yes.", [route, access], [route, access], art, access, False, also=(route,))
     return results
 
 

@@ -25,3 +25,12 @@ to create instead, the porters responded to danger or safety and the
 late-only scene used neither meaning. Four single generations and three
 checked replies per seed. The creative instruction guides viewpoint,
 without guaranteeing story details.
+
+
+## RS3 · Spend one shadow slot on repeated wording
+
+The local concept_lead_replay passed 20/20 comparisons after 19/20
+before. Different roots for the identical canal walk label took 54 of 54
+estimated tokens before and 27 after. A distinct flood limit still led
+the pair (53/53). Regression tests cover scope, subject and visible pins.
+Only shadow receipts change (v4). This does not measure live reply quality.
