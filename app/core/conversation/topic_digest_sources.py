@@ -12,7 +12,7 @@ from app.core.conversation.reference_reply import REFERENCE_GAP, REFERENCE_QUEST
 from app.core.conversation.topic_memory_policy import topic_member_eligible
 from app.core.infra import timephrase
 from app.core.memory import promise_lifecycle, public_knowledge
-from app.core.memory.memory_origin import memory_origin, origin_annotation
+from app.core.memory.memory_origin import memory_origin, origin_annotation, research_derivative
 from app.core.memory.observation_receipts import longitudinal_sources_current
 from app.core.memory.plan_timing import historical_plan
 from app.core.memory.reflective_evidence import eligible
@@ -46,6 +46,8 @@ def _source_revision(row, store):
     if not topic_member_eligible(row) or not eligible(row) or not 0 < len(row.content) <= 1000:
         return None
     origin = memory_origin(row)
+    if research_derivative(row) or public_knowledge.research_only(row):
+        return None
     if (origin.subject == "unknown"
             or origin.mode in {"hypothetical", "question", "summary", "unknown"}
             or not longitudinal_sources_current(row, store)):

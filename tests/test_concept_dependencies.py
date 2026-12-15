@@ -689,6 +689,48 @@ def test_full_assessment_still_reports_all_sets_and_strongest_confidence(model):
     assert report["confidence_bound"] == 0.95
 
 
+@pytest.mark.parametrize("metadata", [
+    {"reflective_derivation": {"note_kind": "research_reflection"}},
+    {"pursuit_evidence": {"activity_mode": "research"}},
+    {"public_relation": {"target_id": "Q303"}},
+    {"memory_origin": {"version": 1, "subject": "aiko", "mode": "hypothetical",
+                       "writer": "story"}},
+])
+def test_reference_cannot_become_personal_through_old_support_sets(model, metadata):
+    from app.core.conversation.topic_digest_sources import capture_sources
+    from app.core.memory.memory_integrity import compatible_memories
+    from app.core.memory.memory_relations import SqlMemoryReader
+
+    source, personal = model.memory(1), model.memory(2)
+    conn = model.db._get_conn()
+    conn.execute("UPDATE memories SET metadata=? WHERE id=1", (json.dumps(metadata),))
+    conn.commit()
+    reader = SqlMemoryReader(conn, {})
+    row = reader.get(1)
+    assert not compatible_memories(row, row, consolidation=True)
+    topic = SimpleNamespace(member_ids=[1, 2], representative_id=2)
+    assert capture_sources(topic, reader).ids == [2]
+    base = model.concept("Likes the recording")
+    child = model.concept("Seeks out recordings", evidence_model="meta", kind="generalization")
+    deps = model.store.dependencies
+    deps.add(base.concept_id, [[source]])
+    deps.add(child.concept_id, [[node(base)]])
+    assert not deps.is_viable(child.concept_id)
+    deps.add(base.concept_id, [[personal]])
+    assert deps.is_viable(child.concept_id)
+
+
+def test_separate_public_sources_cannot_inherit_a_single_credit():
+    from app.core.memory.memory_integrity import compatible_memories
+
+    def credit(url):
+        return SimpleNamespace(kind="knowledge", metadata={"source_url": url},
+                               content="Ida Lark composed Late Cinder.")
+
+    first, second = credit("https://a.example/1"), credit("https://b.example/2")
+    assert not compatible_memories(first, second, consolidation=True)
+
+
 def test_withdrawal_breaks_whole_request_but_preserves_separate_guidance(model):
     request, qualification, independent = map(model.memory, (71, 72, 73))
     limited = model.concept("Speak softly for recordings only", kind="boundary")

@@ -329,6 +329,13 @@ For older untyped notes the worker checks the wording, then applies the same
 outbound privacy filter. An existing current answer to the same public question
 can resolve it without a search. An interrupted link can reuse its saved finding.
 
+Research reflections and fictional notes keep their original scope. Consolidation
+leaves public sources intact, and topic summaries omit research reflections and
+catalogue-only receipts. Concept review checks those boundaries again, including
+through a concept used by another concept. An independent personal report can
+still support a preference. Conversation summaries receive the same distinction
+as writing guidance.
+
 ### Public catalogue access
 
 **Settings → Memory → Knowledge** includes an optional Wikidata check, off

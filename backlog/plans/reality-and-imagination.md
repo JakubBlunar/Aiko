@@ -4,6 +4,35 @@ Proposal, 15 December 2026. Source review at `22a95481` and isolated exploratory
 The design below records the original baseline. The first implementation and
 remaining gaps are tracked here and in the [immersion backlog](../personality/immersion.md).
 
+## Active implementation sequence
+
+The [original six-step plan](#proposed-delivery-order) remains the design reference.
+These four follow-ups build on the private shelf and the first public catalogue.
+
+1. **Durable knowledge boundaries.** Follow public facts and research reflections
+   through consolidation, digest, recall and personal concept evidence. Check
+   retraction as well as a genuinely expressed preference.
+2. **Evidence of experience.** Distinguish a credit, an unread copy, reading
+   selected text, progressing through a whole file and reaching its end.
+   A reaction needs accessible content. Check stale receipts and namesakes.
+3. **Independent discovery.** Let Aiko explore real references and return to
+   something that catches her attention using existing idle opportunities.
+   Preserve unrelated activity, stopping and passing. Keep titles separate
+   from a claim of having experienced a work.
+4. **Richer world knowledge.** Expand checked coverage across music, cinema,
+   anime, art and geography. Verify the direction, identity and provenance of
+   every relationship. Keep private reading local and preserve search consent.
+
+Record checks and remaining gaps with each phase. A replay exercises a path
+with fictional conversations. Ordinary idle habits still need ordinary use.
+
+**Phase 1 checked.** Fictional search replay at seed 71 retained one sourced
+composer credit and a separate attributed museum report. Focused tests
+exercised consolidation, digest source capture, legacy evidence and meta
+dependencies with alternate personal support. The affected selection passed
+181 tests, including small-window summary continuation. Summary wording is
+guidance. It cannot certify every generated paraphrase.
+
 ## First implementation and follow-ups
 
 The [normal-turn replay](../../scripts/reference_replay.py) ran using

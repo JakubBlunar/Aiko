@@ -115,16 +115,29 @@ def stamp_origin(kind, content, metadata, temporal_type=None):
     return result
 
 
-def claim_source_refusal(memory, *, subject, kind) -> str | None:
+def research_derivative(memory) -> bool:
+    """A thought prompted by research isn't an encounter with the subject."""
     meta = getattr(memory, "metadata", None) or {}
     receipt = meta.get("pursuit_evidence")
     derivation = meta.get("reflective_derivation")
-    if (getattr(memory, "kind", "") in {"knowledge", "curiosity_finding"}
-            or "public_relation" in meta
-            or isinstance(receipt, dict) and receipt.get("activity_mode") == "research"
+    return (isinstance(receipt, dict) and receipt.get("activity_mode") == "research"
             or isinstance(derivation, dict)
-            and derivation.get("note_kind") == "research_reflection"):
+            and derivation.get("note_kind") == "research_reflection")
+
+
+def reference_boundary(memory) -> str | None:
+    meta = getattr(memory, "metadata", None) or {}
+    if (getattr(memory, "kind", "") in {"knowledge", "curiosity_finding"}
+            or "public_relation" in meta or meta.get("evidence_type") == "catalogue_statement"
+            or research_derivative(memory)):
         return "world_fact"
+    mode = memory_origin(memory).mode
+    return mode if mode in {"world_fact", "hypothetical"} else None
+
+
+def claim_source_refusal(memory, *, subject, kind) -> str | None:
+    if boundary := reference_boundary(memory):
+        return boundary
     if getattr(memory, "kind", "") == "catchphrase":
         return "quotation_not_personal_claim"
     if (getattr(memory, "metadata", None) or {}).get("source") == "shared_image":

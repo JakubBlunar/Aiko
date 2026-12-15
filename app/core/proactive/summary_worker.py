@@ -38,10 +38,9 @@ log = logging.getLogger("app.summary_worker")
 
 
 _SYSTEM_PROMPT = (
-    "You compress chat transcripts. Produce a concise (max 6 short bullet "
-    "points) summary of the conversation, preserving names, key facts about "
-    "the user, topics discussed, and the emotional arc. Write in third "
-    "person. No introductions, no markdown, no headers. Just the bullets."
+    "Summarize in up to six short third-person bullets only. Keep names, user facts, "
+    "topics and emotional arc. Attribute public claims, mark fiction, and preserve "
+    "exactly what someone experienced or liked. A listing shows neither. "
 )
 
 
@@ -220,11 +219,8 @@ class SummaryWorker:
             timephrase.today_anchor()
             + "\n\n"
             + _SYSTEM_PROMPT
-            + " Each transcript line is prefixed with when it was sent. "
-            "When the transcript uses relative time ('yesterday', 'next "
-            "week'), resolve it against that line's stamp and rewrite it "
-            "as a concrete date, so the summary stays accurate when it is "
-            "re-read days later."
+            + "Resolve relative dates against each line's timestamp."
+            + "\n" + timephrase.STORED_TEXT_TIME_RULE
         )
         overlap = already_summarized - offset
 

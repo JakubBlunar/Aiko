@@ -40,6 +40,10 @@ def independent_sources(concept):
 
 def _guidance_source_issue(concept, memory, reader):
     """A settled episode may support history while losing current applicability."""
+    from app.core.memory.memory_origin import reference_boundary
+
+    if boundary := reference_boundary(memory):
+        return "source_" + boundary
     if concept.kind not in _CURRENT_GUIDANCE:
         return ""
     from app.core.memory.memory_origin import memory_origin

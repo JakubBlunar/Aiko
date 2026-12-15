@@ -3,7 +3,7 @@ from dataclasses import asdict
 
 from app.core.infra import timephrase
 from app.core.memory.merge_details import details_allow_merge
-from app.core.memory.memory_origin import MemoryOrigin, memory_origin
+from app.core.memory.memory_origin import MemoryOrigin, memory_origin, reference_boundary
 from app.core.memory.participant_observation import (
     participant_source_current, participants_allow_merge,
 )
@@ -23,7 +23,8 @@ def merge_source_key(memory):
                           metadata.get("admission"), metadata.get("consolidated_into"),
                           metadata.get("source_ids"), metadata.get("source_revisions"),
                           metadata.get("consolidation_lineage"),
-                          metadata.get("participant_observation")])
+                          metadata.get("participant_observation"),
+                          reference_boundary(memory)])
 
 
 def participant_survivor_current(store, memory_id, committed_key):
@@ -60,7 +61,10 @@ def compatible_memories(first, second, *, consolidation=False):
         return False
     if (a.subject, a.mode, a.domain) != (b.subject, b.mode, b.domain):
         return False
-    if consolidation and a.mode not in {"observation", "declaration", "world_fact"}:
+    # A rewritten claim cannot inherit one survivor's URL or invention frame.
+    if consolidation and (reference_boundary(first) or reference_boundary(second)):
+        return False
+    if consolidation and a.mode not in {"observation", "declaration"}:
         return False
     if getattr(first, "provenance", "inferred") != getattr(second, "provenance", "inferred"):
         return False
