@@ -58,6 +58,9 @@ can be rechecked as an event. If the collector mislabels a standalone
 explicit correction as "stated" or "explicit correction", only the
 complete user statement can be rechecked as a report. The proposed
 paraphrase, facets and supersession are discarded.
+When a proposed explanation adds a cause to a short, fully cited
+recurring observation, the collector can keep the observation in the
+speaker's words without the explanation.
 
 For short requests, [source review](../app/core/memory/request_wording.py)
 can keep the request in the speaker's words if a proposed note turned

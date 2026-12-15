@@ -241,7 +241,9 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             admission = MemoryAdmission(False, "inferred", "scratchpad", None,
                                         {"claim_fidelity_refusal": "artifact_account"})
     if admission.accepted and writer == "extractor" and candidate.get("kind") != "self":
-        from app.core.memory.claim_fidelity import unsupported_ownership_mixup
+        from app.core.memory.claim_fidelity import (
+            unexplained_pattern, unsupported_ownership_mixup,
+        )
         from app.core.memory.participant_observation import item_action
 
         # A compact, fully cited item report can be retained verbatim without
@@ -254,6 +256,13 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             from app.core.conversation.adjacent_news import adjacent_status, bare_status_text
             from app.core.infra import timephrase
 
+            if (source.role == "user" and candidate["kind"] in {"event", "fact"}
+                    and evidence[0]["quote"] == report and unexplained_pattern(report, content)):
+                literal = dict(content=f'{user_name} said, “{report}”', kind="fact",
+                               salience=candidate.get("salience", .5), basis="reported",
+                               temporal_type="durable", evidence=evidence)
+                return literal, admit_memory(literal, rows, session_key=session_key, writer=writer,
+                                             context_rows=context_rows, lookup_turn=lookup_turn)
             update = adjacent_status(report)
             cited = _literal(evidence[0]["quote"])
             words = update if bare_status_text(update) and cited in _literal(update) else report

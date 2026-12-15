@@ -66,3 +66,14 @@ def test_mislabeled_correction_keeps_only_the_full_report(basis):
             proposal["evidence"][0]["quote"] = quote
             _, result = admit_source_note(proposal, [row], session_key="s", writer="extractor")
             assert not result.accepted
+
+
+@pytest.mark.parametrize("reason", ["due to", "because of", "caused by"])
+def test_a_repeated_observation_does_not_establish_a_mechanism(reason):
+    report = "My screen often flickers after lunch."
+    claim = f"Robin's screen often flickers {reason} heat."
+    note, outcome = admit([report], claim)
+    assert outcome.accepted and note["content"] == f'Robin said, “{report}”'
+    assert note["temporal_type"] == "durable"
+    note, outcome = admit(["My screen often flickers because of heat."], claim)
+    assert outcome.accepted and note["content"] == claim

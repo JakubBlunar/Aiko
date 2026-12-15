@@ -195,3 +195,18 @@ runs also saved a trivial seating detail. With an existing choir location
 in the separate CN73 control, one accepted correction got no insert and
 one coexists with the old location. Both visits left the location alone.
 Carry the conflict into CN88. Focused 127 and affected 150 passed plus lint and links.
+
+## CN76 · Passing state and recurrence, improved with misses
+
+[Pattern replay](../../scripts/notebook_patterns_replay.py) compared one
+hike, one joke and one concert with explicit recurring counterparts. Of
+12 baseline turns one stored an explanation from Aiko as part of the
+speaker's pattern. The collector can now reuse an exact recurring report
+when its paraphrase added a cause. Direct controls keep stated causes.
+Across 12 repeat trials no one-off became a durable pattern. Five of six
+explicit habits persisted. One proposed only a passing self reaction,
+correctly rejected. All six were available in replies after four days
+through memory or history. Both one-off salute answers still speculate
+about personality and the singing replies generalize about singers.
+Keep those conversational misses open. Focused 84 and affected 107
+passed with lint and links.

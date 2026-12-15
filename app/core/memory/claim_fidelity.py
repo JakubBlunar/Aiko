@@ -138,6 +138,17 @@ _ADDED_STANCE = re.compile(
     r"in order to|to prepare|to achieve|to improve|to signal|to make sure)\b", re.I)
 
 
+_CAUSE = re.compile(
+    r"\b(?:because|due to|caused by|as a result of|owing to|on account of|thanks to)\b", re.I)
+
+
+def unexplained_pattern(report, content):
+    """A recurring association is worth retaining even when the proposed cause isn't."""
+    return (re.fullmatch(r"(?:I|My) [\w ’'-]{3,180}[.!]?", report, re.I)
+            and _RECUR.search(report) and _CAUSE.search(content) and not _CAUSE.search(report)
+            and not timephrase.has_relative_deictic(report))
+
+
 def cited_correction(candidate, rows, session_key):
     """Only reuse a complete, explicitly corrected statement from a mislabeled proposal."""
     evidence = candidate.get("evidence")
