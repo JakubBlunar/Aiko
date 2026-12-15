@@ -64,6 +64,7 @@ from app.core.proactive.worker_prompt_budget import (
 from app.core.memory.item_reference import prepare_item_references
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.request_wording import immediate_changes, prepare_changes
+from app.core.memory.self_taste import taste_reminder
 
 
 log = logging.getLogger("app.memory_extractor")
@@ -600,6 +601,8 @@ class MemoryExtractor:
                             "original then revision. Only the revised action applies. Keep "
                             "additions as separate instructions."
                         )
+                    if reminder := taste_reminder(selected):
+                        parts.append(reminder)
                     parts.append("Return the JSON now.")
                     instructions = compact_system if compact else system_content
                     return [

@@ -461,6 +461,30 @@ generalization. This exercises the admission and dependency checks, without
 claiming the model spontaneously formed that generalization. Observe missed
 genuine preferences and wording outside the English cues in ordinary use.
 
+### Recognizing Aiko's stated tastes, 15 December 2026
+
+[Extractor replay](../../scripts/self_taste_replay.py) follows fictional
+exchanges through the batch worker, reopens each store and checks the
+source message, owner, preference label and eligibility as taste evidence.
+On the original 12 cases at seeds 71 and 127, none of the 12 clear Aiko
+likes survived. The model often proposed her taste under the user
+preference kind. The speaker check correctly refused those writes.
+
+The extractor now checks each speaker independently in the same call.
+A proposed preference can be recovered from Aiko's own cited declaration,
+including its conditions. A later check caught an imagined liking which
+was ineligible as evidence but still carried a preference label. The
+replay checks both. Separate controls probe whether the writer accepts a
+broad paraphrase of one reaction even under an ordinary self label.
+
+Final local DeepSeek replay at seeds 71, 127 and 153 passed 84/84
+checks across 28 scenarios. All 39 explicit tastes kept the speaker and
+scope. None of the 45 controls produced a preference label for Aiko or
+eligible evidence for her taste. Mira's preference and Aiko's different
+one both survived in all three paired runs. Each run used one extraction
+call. The dialogue was scripted. Watch for unusual phrasing in ordinary
+use and evaluate later promotion separately.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

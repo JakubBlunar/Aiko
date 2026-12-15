@@ -91,6 +91,13 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
     if writer == "extractor":
         from app.core.memory.claim_fidelity import cited_due_day
         from app.core.memory.request_wording import cited_change, original_change_wording
+        from app.core.memory.self_taste import align_taste
+
+        aligned = align_taste(candidate, rows, session_key, context_rows)
+        if aligned is None:
+            return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
+                                              {"claim_fidelity_refusal": "unscoped_taste"})
+        candidate = aligned
 
         quote = original_change_wording(candidate, rows, session_key)
         if quote:

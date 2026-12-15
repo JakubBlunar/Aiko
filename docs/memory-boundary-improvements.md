@@ -85,6 +85,23 @@ premise for a higher-level pattern. A separate direct preference keeps
 its own evidence. The checks use English phrasing and leave historical
 records untouched.
 
+### Aiko's own tastes
+
+The extractor considers each speaker separately when a new assistant turn
+contains a possible like or dislike. A single clear statement can count,
+including a recurring condition. The model still decides whether to propose
+a memory. The ordinary extraction call includes this guidance in its budget.
+
+When a proposed taste cites Aiko but has the user preference label, the
+writer can recover her own full first-person sentence from the cited turn.
+It checks the speaker, session and surrounding wording, including repetition
+and role-play prompts. Repeated citations must agree. The note uses kind
+`self`, time scope `preference` and inferred provenance. It enters the
+scratchpad and goes through the usual promotion and concept checks.
+A question about Aiko's taste supplies no preference for the person asking.
+Uncertain opinions, one-off choices and imagined enjoyment don't establish
+enduring likes. Unusual wording can still be missed.
+
 ## Shared images
 
 Queued image jobs capture the caption's original message, session and timestamp.
