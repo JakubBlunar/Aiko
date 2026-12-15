@@ -42,6 +42,20 @@ def test_feature_can_cross_activities_but_the_reason_does_not():
     assert not choice(a, b)
 
 
+@pytest.mark.parametrize("ids,accepted", [([1, 2], True), ([1], False), ([1, 3], False)])
+def test_paraphrases_require_independent_review_and_use_original_words(ids, accepted):
+    notes = [note(1, "I love rooms with tall windows."),
+             note(2, "I prefer rooms with windows that reach the ceiling.")]
+    ask = Mock(side_effect=[
+        [dict(focus="windows because they are calming", evidence_memory_ids=[1, 2])],
+        [dict(equivalent_ids=ids)],
+    ])
+    result = propose(ProposerContext(call_llm=ask), notes)
+    assert bool(result) is accepted and ask.call_count == 2
+    if accepted:
+        assert result[0].label == "you like rooms with tall windows"
+
+
 def test_different_days_conditions_and_directions():
     a = note(1, "I like soft edges.")
     assert not choice(a, note(2, "I love soft edges.", day=1))

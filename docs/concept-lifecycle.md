@@ -434,7 +434,11 @@ self preferences, even without engagement statistics. Each statement must
 still match Aiko's own message. The extractor preserves separate days of
 evidence through deduplication. At least two distinct notes spanning 24 hours
 of **message time** can prompt one comparison when the evidence changes.
-The model may decline. A proposed feature must be present in each statement.
+The model may decline. A literal feature must be present in each statement.
+When Aiko uses different words, one additional comparison per changed
+batch can check whether every cited source independently supports the
+earliest statement. The writer copies that original preference and rejects
+conflicting conditions or an incomplete verdict.
 The writer keeps matching conditions and excludes one-off reactions.
 A preference for a feature and enthusiasm for discussing it carry separate
 evidence. Both follow the normal candidate and promotion rules above.

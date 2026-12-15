@@ -517,6 +517,14 @@ This is the outcome of that simulated history, not a fixed count for
 revival. Watch for missed paraphrases, indirect shifts in taste and
 ordinary promotion under real engagement time.
 
+### Personal taste across different wording, 15 December 2026
+
+The [dated replay](../../scripts/declared_taste_replay.py) passed 20/20 stages
+at seeds 71 and 127 on local DeepSeek. The stories and travel pairs
+each survived a separate meaning check. Different circumstances, opposing
+endings and unrelated likes produced no taste. Repeated idle sweeps made
+no additional calls. The comparison can miss differently phrased conditions.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

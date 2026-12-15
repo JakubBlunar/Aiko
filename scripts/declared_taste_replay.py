@@ -24,6 +24,21 @@ from scripts.overnight_replay import run
 ART = ((0, "What sort of posters appeal to you?", "I love posters with clean lines."),
        (3, "What makes you pick a book cover?", "I prefer book covers with clean lines."))
 CASES = {
+    "paraphrase": (((0, "What sort of stories appeal to you?",
+                     "I love stories that leave something unexplained."),
+                    (3, "What kind of ending do you like?",
+                     "I prefer endings where I can fill in the gaps myself.")),
+                   [None, "stories that leave something unexplained"]),
+    "near_music": (((0, "What do you read to?", "I enjoy soft music when reading."),
+                    (3, "What do you play at dinner?", "I love quiet songs during dinner.")),
+                   [None, None]),
+    "opposite_detail": (((0, "What sort of stories appeal to you?",
+                          "I love stories that leave something unexplained."),
+                         (3, "What about endings?", "I like endings that explain every mystery.")),
+                        [None, None]),
+    "ordinary": (((0, "What sort of trip do you like?", "I enjoy travelling without a schedule."),
+                  (4, "How do you like to travel?", "I love trips with no fixed itinerary.")),
+                 [None, "travelling without a schedule"]),
     # Expected active preference after each lifecycle sweep, including explicit withdrawal.
     "change": (ART + (
         (6, "What about the design for the party?", "I like this busy design just for tonight."),
