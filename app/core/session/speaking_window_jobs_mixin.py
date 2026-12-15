@@ -165,14 +165,14 @@ class SpeakingWindowJobsMixin:
         # records her own outfit as his.
         assistant_name = self._fact_check_assistant_name() or "Aiko"
 
-        def _chat(messages: list[dict[str, Any]], **kwargs: Any) -> str:
-            return client.chat(messages, model=model or None, **kwargs)
-
         def _job(_stop_flag: Any) -> None:
             from app.core.vision.image_memory import (
                 distil_image_memory,
+                image_note_chat,
                 write_image_memory,
             )
+
+            _chat = image_note_chat(client, model)
 
             for item in seen:
                 if _stop_flag is not None and _stop_flag.is_set():

@@ -66,7 +66,9 @@ costs one local vision call when she chooses to look. There is no camera,
 private file access or remote model fallback.
 
 The model receives the reproduction without the museum label. Up to two
-current interests of Aiko's can inform her response locally. She can react
+current interests of Aiko's can inform her response locally. She describes
+a visible feature separately from what it makes her feel or imagine.
+Ask “What did you notice in …?” for the observation. She can react
 positively, negatively, feel mixed or leave it open. Viewing never saves
 the listing as a favourite or creates a preference. Her observation can
 be mistaken. Up to six dated notes retain the source record, image URL,

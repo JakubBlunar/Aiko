@@ -1813,7 +1813,17 @@ Attaching an image to a chat message takes a **different path** from the `descri
 
 The wait is real (3–5 s warm), so a spoken filler goes out first — "oh — hang on, let me look" — the same trick D3 uses for web search. Pixels reach the local worker only; the cloud chat model sees her words about the image, never the image.
 
-After the reply, a background job distils the description into one `event` memory tagged with `source: shared_image` and the attachment path, which is what makes a photo something she can bring up next week instead of something that scrolled away.
+The visual pass describes concrete details and marks uncertainty. Aiko can
+react, make a comparison or imagine what happens next in her reply.
+The reply does not go into the image memory worker. The worker receives
+the visual description and your caption as separate sources. A saved
+`shared_image` event links to the attachment and requires an exact excerpt
+from the description. A caption can identify a subject or give context.
+Its words cannot substitute for visual evidence. The description itself
+can still be mistaken. The optional real or virtual classification needs
+an explicit medium in the caption. This check recognises a limited set of
+English terms. Unrecognised or ambiguous wording can leave the classification
+unknown while retaining the visual excerpt.
 
 - `agent.vision.in_turn_enabled` *(bool, `true`)* — look during the turn. Off → attachments fall back to the pre-H25 behaviour (a routing hint and a background workflow). Still gated by `agent.vision.enabled`.
 - `agent.vision.in_turn_max_images` *(int, `2`, clamped `[1, 8]`)* — how many images from one message get a pass. Each is a separate call, so this bounds the worst-case wait.

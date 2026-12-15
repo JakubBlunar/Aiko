@@ -12,7 +12,7 @@ from app.core.memory.memory_store import MemoryStore
 from app.core.memory.shared_shorthand import source_receipt
 from app.core.session.speaking_window_jobs_mixin import SpeakingWindowJobsMixin
 from app.core.session.vision_turn_mixin import SeenImage
-from app.core.vision.image_memory import distil_image_memory, write_image_memory
+from app.core.vision.image_memory import distil_image_memory, image_note_chat, write_image_memory
 
 
 AT = timephrase.parse_iso("2026-11-01T10:00:00Z")
@@ -65,6 +65,7 @@ def test_caption_date_is_preserved_without_making_upload_time_the_event_time(tmp
         assert saved.metadata["image_evidence"]["depicted_time"].startswith("2020-06-15")
         assert saved.metadata["image_evidence"]["precision"] == "day"
         assert "caption (quoted)" in saved.content
+        assert "Noah to Aiko" in saved.content
         assert memory_origin(saved).subject == "user"
         assert claim_source_refusal(saved, subject="user", kind="narrative")
     finally:
@@ -92,6 +93,76 @@ def test_source_edit_during_embedding_defers_image_write(tmp_path):
         store.close()
 
 
+@pytest.mark.parametrize("problem", ["none", "caption_only", "invented", "length", "prose"])
+def test_worker_requires_direct_visual_support(problem):
+    description = "Two pale arcs curve around a dark patch."
+    caption = "I can imagine a boat out there."
+    note = dict(visual_quote="Two pale arcs", subject="unknown",
+                subject_quote="", depicted_domain="unknown", domain_quote="",
+                caption_quote="", depicted_time_quote="")
+    if problem == "none":
+        note = {"visual_quote": "Two pale arcs", "caption_quote": ""}
+    if problem == "caption_only":
+        note.update(visual_quote="", caption_quote=caption)
+    if problem == "invented":
+        note.update(visual_quote="a boat")
+
+    def generate(messages, **kwargs):
+        assert kwargs["surface"] == "vision_memory_distil"
+        assert set(kwargs["json_schema"]["required"]) == {"visual_quote", "caption_quote"}
+        assert "VISIBLE DESCRIPTION: " + description in messages[-1]["content"]
+        raw = description if problem == "prose" else json.dumps(note)
+        return raw, SimpleNamespace(done_reason="length" if problem == "length" else "stop")
+
+    line = distil_image_memory(
+        description=description, user_text=caption, user_name="Noah",
+        chat=image_note_chat(SimpleNamespace(chat_json=generate), "local"),
+    )
+    if problem == "none":
+        assert line == "Two pale arcs"
+        assert line.details["visual_quote"] == "Two pale arcs"
+    else:
+        assert not line
+
+
+@pytest.mark.parametrize("caption,quote,domain,expected", [
+    ("I imagine a stage here.", "I imagine", "virtual", "unknown"),
+    ("Our picture from the park.", "Our picture", "real", "unknown"),
+    ("Not a photo.", "photo", "real", "unknown"),
+    ("A render of a photo.", "photo", "real", "unknown"),
+    ("A render.", "render", "real", "unknown"),
+    ("My photo. Like it?", "photo", "real", "real"),
+    ("Is it a photo?", "photo", "real", "unknown"),
+    ("A render.", "render", "virtual", "virtual"),
+    ("A photo.", "photo", "real", "real"),
+])
+def test_medium_needs_more_than_a_matching_caption_span(caption, quote, domain, expected):
+    draft = dict(visual_quote="Blue arch", caption_quote=caption,
+                 depicted_domain=domain, domain_quote=quote)
+    line = distil_image_memory(description="Blue arch", user_text=caption, user_name="Noah",
+                               chat=lambda *a, **k: draft)
+    assert line == "Blue arch"
+    assert line.details["depicted_domain"] == expected
+    assert line.details["domain_quote"] == (quote if domain == expected else "")
+
+
+def test_wrong_optional_source_cannot_change_or_erase_an_exact_excerpt():
+    description = "Two pale arcs curve around a dark patch."
+    caption = "It feels mysterious to me."
+    draft = dict(visual_quote=description, caption_quote=caption, subject="aiko",
+                 subject_quote="Two pale arcs", depicted_domain="virtual",
+                 domain_quote="dark patch", depicted_time_quote="just now")
+    line = distil_image_memory(description=description, user_text=caption, user_name="Noah",
+                               chat=lambda *a, **k: draft)
+    assert line == description
+    assert line.details["caption_quote"] == caption
+    assert line.details["caption_from"] == "Noah"
+    assert line.details["caption_to"] == "Aiko"
+    assert line.details["subject"] == line.details["depicted_domain"] == "unknown"
+    assert not line.details["subject_quote"] and not line.details["domain_quote"]
+    assert line.details["depicted_time"] is None
+
+
 def test_delayed_job_keeps_original_caption_message_and_sharing_time(tmp_path):
     db = ChatDatabase(tmp_path / "jobs.db")
     mid = db.add_message("s", "user", "This is a render of your outfit")
@@ -100,7 +171,11 @@ def test_delayed_job_keeps_original_caption_message_and_sharing_time(tmp_path):
     host = SimpleNamespace(
         session_key="s", user_display_name="Noah", _chat_db=db, _embedder=object(),
         _memory_store=object(),
-        _maintenance_client=SimpleNamespace(chat=lambda *a, **k: "A render"),
+        _maintenance_client=SimpleNamespace(chat_json=lambda *a, **k: (
+            json.dumps(dict(subject="unknown", subject_quote="",
+                            depicted_domain="unknown", domain_quote="", caption_quote="",
+                            visual_quote="A render", depicted_time_quote="")),
+            SimpleNamespace(done_reason="stop"))),
         _effective_worker_model="test", _scheduler=SimpleNamespace(submit=jobs.append),
         _fact_check_assistant_name=lambda: "Aiko",
         _drain_turn_vision=lambda: [SeenImage("a.png", "Attachments:a.png", "A render", 0.1)],

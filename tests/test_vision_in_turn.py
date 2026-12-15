@@ -221,6 +221,19 @@ class InTurnVisionPassTests(unittest.TestCase):
         self.assertEqual(seen[0].rel_path, "Attachments:a.png")
         self.assertEqual(session._turn_vision_seen, seen)
 
+    def test_custom_focus_stays_with_visual_evidence(self) -> None:
+        from app.core.vision.visual_grounding import VISIBLE
+
+        client = _FakeVisionClient()
+        session = _Session(_VisionCfg(in_turn_prompt="Focus on textiles."), client)
+        session._active_turn_attachments = [self._write("a.png")]
+        session._maybe_describe_turn_images()
+        self.assertEqual(len(client.calls), 1)
+        prompt = client.calls[0]["messages"][0]["content"]
+        self.assertIn("Focus on textiles.", prompt)
+        self.assertIn(VISIBLE, prompt)
+        self.assertIn("personal reactions for the conversation", prompt)
+
     def test_a_filler_is_spoken_before_the_wait(self) -> None:
         session = _Session(_VisionCfg(), _FakeVisionClient())
         session._active_turn_attachments = [self._write("a.png")]

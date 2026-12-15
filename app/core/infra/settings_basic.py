@@ -93,12 +93,9 @@ class VisionSettings:
     in_turn_timeout_seconds: int = 25
     in_turn_wait_seconds: int = 180
     in_turn_prompt: str = (
-        "Describe this image in a few sentences, the way you would to "
-        "someone who cannot see it. Cover the main subject, the setting, "
-        "any people or animals and what they are doing, colours and "
-        "light, anything written in it, and the overall mood. Mention "
-        "small specific details that stand out. Do not guess at who "
-        "someone is, and say plainly if the image is blurry or unclear."
+        "Describe the main subject and setting in two or three short sentences. "
+        "Include distinctive details such as colour, placement, visible action and "
+        "clearly legible words. Do not guess at who someone is."
     )
 
 

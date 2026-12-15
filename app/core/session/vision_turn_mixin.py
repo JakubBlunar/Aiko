@@ -69,6 +69,7 @@ from app.core.vision.image_describe import (
     VisionUnavailable,
     describe_image_bytes,
 )
+from app.core.vision.visual_grounding import observation_prompt
 from app.llm.llm_gate import USER_BLOCKING as _USER_BLOCKING
 
 log = logging.getLogger("app.session.vision_turn")
@@ -128,7 +129,7 @@ class VisionTurnMixin:
             return []
         model = (str(getattr(cfg, "model", "") or "").strip()
                  or str(getattr(self, "_effective_worker_model", "") or ""))
-        prompt = str(getattr(cfg, "in_turn_prompt", "") or "").strip()
+        prompt = observation_prompt(getattr(cfg, "in_turn_prompt", ""))
         max_edge = int(getattr(cfg, "max_edge", 1024))
         max_bytes = int(getattr(cfg, "max_bytes", 8 * 1024 * 1024))
         budget = float(getattr(cfg, "in_turn_timeout_seconds", 25))

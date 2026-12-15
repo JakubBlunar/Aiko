@@ -11,6 +11,7 @@ import pytest
 
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.vision.visual_grounding import VISIBLE
 from app.core.world import museum
 from app.core.world.world_store import WorldStore
 from app.llm.llm_gate import GatedChatClient
@@ -69,9 +70,14 @@ def test_choice_separate_from_view_and_opinion(setup, reaction):
     message, = s.client.chat_json.call_args.args[0]
     assert s.work.title not in message["content"]
     assert TASTE in message["content"]
+    assert VISIBLE in message["content"]
     assert s.work.attribution not in message["content"]
     assert base64.b64decode(message["images"][0]) == picture()
     assert DETAIL in s.ask(QUESTION)
+    notice = s.ask("What did you notice in Rain on a Window?")
+    assert DETAIL in notice
+    if reaction:
+        assert reaction not in notice
     opinion = s.ask("Did you like Rain on a Window?")
     assert opinion == (reaction or "I saw the reproduction, but I left that open.")
     assert "art_view_71" not in s.options()

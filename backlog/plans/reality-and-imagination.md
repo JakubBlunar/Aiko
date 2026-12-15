@@ -221,6 +221,39 @@ features produced a description of the wet cobbles, still with a subjective
 simile. Keep checking how well impressions stay separate from visual detail.
 Neither run used personal data or saved an opinion in the live installation.
 
+**Visual detail and impressions, 15 December 2026.** The
+[paired replay](../../scripts/visual_detail_replay.py) used local Qwen 3.5
+9B, seeds 71 and 89, six fictional situations and four distinct pictures.
+At baseline (71, first four cases) three museum details included an
+evaluation. None of the four image notes reached storage. Two inspected
+drafts used invalid JSON. Asking for structured summaries fixed syntax
+but still let a suggested story enter the visual account.
+
+In the final run all twelve museum details left personal reactions in the
+separate field. Both seeds saw the cat only when it was drawn and offered
+a story when invited. Both recognised a face as a resemblance. For the
+same sailboat one response found quiet where the sender felt lonely.
+All twelve attachment notes persisted in isolated stores with a literal
+visual excerpt. The sender's association and authorship stayed in attributed
+caption excerpts. An unsupported guess about the boat being virtual was
+discarded without losing the observation. This exercised the attachment
+pass, actual chat block with a fictional persona, local reply, distiller
+and memory write with a stand-in embedding. It did not test later retrieval.
+
+An extra control uncovered an unsupported virtual classification from a
+generic caption about a picture in the park. The final metadata check
+replayed the twelve captured drafts. All twelve visual excerpts survived
+with unknown medium and subject. An explicit outfit caption stayed quoted
+with both participants named, though the model sometimes omitted optional
+identity fields. Check those fields in ordinary use before relying on them.
+
+Two separate public-image checks on *Paris Street; Rainy Day* kept
+impressions of quiet and intimacy apart from pedestrians, umbrellas and
+cobblestones. Keep observing fine detail. The model called an orange
+circle yellow in one seed and placed it low in a conversational reply
+despite its position near the top. An exact excerpt establishes what
+the vision model reported, not pixel accuracy.
+
 ## Open proposal for internet discovery
 
 **Observation stays open.** Leave spontaneous browsing unchanged. In the retained

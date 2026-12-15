@@ -355,13 +355,13 @@ class InnerLifePart4Mixin(DebugOverridesHostMixin):
             "see:\n"
             + "\n".join(parts)
             + (
-                "\nThat description is your own eyes, not a report someone "
-                "handed you — so respond to what is in the picture the way "
-                "you would if he had held it up in front of you. React "
-                "first, to the thing that actually stands out. Do not "
-                "recite the description back or list its contents, and "
-                "don't say you'll look at it later — you are looking at it "
-                "now. If something in it is unclear, just ask."
+                "\nYou're looking at it with your own eyes. Respond naturally to what "
+                "stands out or answer the question directly. No inventory. The description "
+                "can be mistaken. Keep what you see distinct from what the sender suggests "
+                "or a filename implies. A resemblance, mood or imagined continuation can "
+                "be lovely to share as your own impression. Keep that distinction even "
+                "in a follow-up question. Leave unseen details, other "
+                "people's feelings and what happened outside the frame open."
             )
         )
 
