@@ -47,6 +47,28 @@ def test_true_duplicate_still_dedupes(store):
     assert store.count() == 1
 
 
+def test_same_embedding_cannot_hide_a_distinct_public_source(store):
+    def credit(url, text="Ida Lark composed Late Cinder."):
+        return add(store, text, kind="knowledge", metadata={
+            "source_url": url, "supporting_quote": text,
+        })
+
+    a = credit("https://a.example/credit")
+    b = credit("https://b.example/credit")
+    c = credit("https://a.example/credit", "Ida Lark composed A Small Snowfall.")
+    assert a and b and c
+    assert len({a.id, b.id, c.id}) == 3
+    assert credit("https://a.example/credit") is None
+
+
+def test_research_derivation_cannot_absorb_an_independent_reflection(store):
+    label = "I like the title Late Cinder."
+    note = add(store, label, kind="reflection",
+               metadata={"reflective_derivation": {"note_kind": "research_reflection"}})
+    personal = add(store, label, kind="reflection")
+    assert personal and personal.id != note.id
+
+
 def test_changed_preference_survives_similarity_and_repeat(store):
     def remember(content, quote):
         return add(store, content, kind="preference", metadata={"claim_fidelity": {

@@ -62,6 +62,13 @@ directed idle replay. This is a curated offline set with source links and
 check dates. Live providers, full adaptations, actual audio access and
 spontaneous use remain separate questions.
 
+**Phase 1 follow-up.** Two insertion tests reproduced evidence loss before
+consolidation. With exactly equal vectors, SQLite now retains both sources,
+two different claims from the same source and an independent reflection
+alongside a research derivative. Exact repeats still deduplicate. The final
+focused run passed 53 checks and the representative affected run passed 253.
+The isolated composer and museum search replays retained the original split.
+
 ## First implementation and follow-ups
 
 The [normal-turn replay](../../scripts/reference_replay.py) ran using

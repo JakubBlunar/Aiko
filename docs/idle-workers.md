@@ -329,6 +329,8 @@ For older untyped notes the worker checks the wording, then applies the same
 outbound privacy filter. An existing current answer to the same public question
 can resolve it without a search. An interrupted link can reuse its saved finding.
 
+Similarity alone cannot collapse distinct public sources on insertion. The same
+claim with matching source evidence can still be deduplicated.
 Research reflections and fictional notes keep their original scope. Consolidation
 leaves public sources intact, and topic summaries omit research reflections and
 catalogue-only receipts. Concept review checks those boundaries again, including

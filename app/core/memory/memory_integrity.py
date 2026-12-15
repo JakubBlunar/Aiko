@@ -61,9 +61,19 @@ def compatible_memories(first, second, *, consolidation=False):
         return False
     if (a.subject, a.mode, a.domain) != (b.subject, b.mode, b.domain):
         return False
-    # A rewritten claim cannot inherit one survivor's URL or invention frame.
-    if consolidation and (reference_boundary(first) or reference_boundary(second)):
-        return False
+    # Rewriting would let a new claim inherit the survivor's source. During
+    # insertion even identical embeddings can describe different works or
+    # distinct publications. An exact repeat of the same evidence is still safe.
+    left, right = reference_boundary(first), reference_boundary(second)
+    if left or right:
+        if (consolidation or left != right or first.kind != second.kind
+                or first.content != second.content):
+            return False
+        sources = ("source_url", "source_urls", "supporting_quote", "public_relation",
+                   "source_message_ids", "reflective_derivation", "pursuit_evidence")
+        if any((first.metadata or {}).get(key) != (second.metadata or {}).get(key)
+               for key in sources):
+            return False
     if consolidation and a.mode not in {"observation", "declaration"}:
         return False
     if getattr(first, "provenance", "inferred") != getattr(second, "provenance", "inferred"):
