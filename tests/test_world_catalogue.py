@@ -32,6 +32,19 @@ def test_catalogue_provenance_and_exact_roles():
     assert "gkids.com" in ask("Where can I find My Neighbor Totoro?")
 
 
+def test_everyday_credits_keep_the_requested_role_and_medium():
+    assert "Wells" in ask("Who was The Time Machine written by?")
+    assert "Miyazaki" in ask("Do you know who directed Spirited Away?")
+    assert "Monet" in ask("Remind me, who painted Garden at Sainte-Adresse?")
+    assert "Scott Joplin" in ask("Who’s the composer of The Entertainer?")
+    assert "Lennon-McCartney" in ask("Who is the songwriter of Blackbird?")
+    assert "Lennon" not in ask("Who is the author of Blackbird?")
+    assert "Austen" not in ask("Who's the songwriter of Pride and Prejudice?")
+    assert "Chaplin" not in ask("Who was the composer of Modern Times?")
+    assert "Miyazaki" not in ask("Who's the author of the book Spirited Away?")
+    assert "Miyazaki" not in ask("Could you look up who directed Spirited Away?")
+
+
 def test_same_role_requires_a_curated_identity_and_distinct_work():
     work = find_work("spirited away", "")
     assert not work.shares_credit(replace(work, creator_key="another-person"))

@@ -574,6 +574,16 @@ mistake and missed a genuine pattern, so leave that wording change out.
 Keep scope precision and ordinary promotion under observation. The replay
 checked stored candidates, not how often Aiko uses them in conversation.
 
+### Everyday credit questions, 15 December 2026
+
+In the [dated turn replay](../../scripts/world_catalogue_replay.py) CREDITS,
+the seed 71 baseline treated the director as a book author, missed the
+fictional namesake and lost a conflicting report from the speaker. The
+ordinary credit checks now handle all eight questions, including passive
+and indirect wording, at seeds 71 and 127. All sixteen stored replies
+matched the checked source or left the credit open. No model or web call
+was needed after the change. Explicit lookup requests retain their own path.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

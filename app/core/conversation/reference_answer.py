@@ -27,6 +27,36 @@ _CREDIT = re.compile(r"^our fictional (\w+) (?:for|of) (.+?) is ([\w '’-]{1,60
 _BY = re.compile(r"^(?:my (?:copy|edition|manual) says |the (?:credits|cover) say )?"
                  r"([\w '’-]{1,60}) (wrote|composed|directed|translated|illustrated|"
                  r"designed|performed) ([^.!?]+)[.!]?(?: [^?]+)?$", re.I)
+_ROLE_VERBS = {
+    "author": "wrote", "songwriter": "wrote", "composer": "composed", "director": "directed",
+    "painter": "painted", "translator": "translated", "illustrator": "illustrated",
+    "designer": "designed", "performer": "performed", "writer": "wrote",
+}
+_CREDIT_FORM = re.compile(
+    r"(?:(?:do you (?:know|remember)|can you (?:tell|remind) me|remind me,?) )?"
+    r"who(?:(?:['’]s| is| was) the (?P<role>" + "|".join(_ROLE_VERBS) + r") (?:of|for) "
+    r"(?P<named>[^?]+)| (?:is|was) (?P<passive>[^?]+?) "
+    r"(?P<verb>written|composed|directed|translated|illustrated|painted) by"
+    r"| (?P<direct>wrote|composed|directed|translated|illustrated|painted) (?P<title>[^?]+))\?",
+    re.I,
+)
+
+
+def _credit_form(text):
+    """Reuse the ordinary source checks, including the speaker's own named creations."""
+    match = _CREDIT_FORM.fullmatch(text)
+    if not match:
+        return text, ""
+    title = match["named"] or match["passive"] or match["title"]
+    if title.casefold() in {"it", "this", "that", "that one", "them"}:
+        return text, ""
+    role = (match["role"] or "").casefold()
+    verb = (_ROLE_VERBS.get(role) or match["verb"] or match["direct"]).casefold()
+    if verb == "written":
+        verb = "wrote"
+    return f"Who {verb} {title}?", role
+
+
 _GUIDE = (
     "Separate reported details, your own impressions and anything added in a story. "
     "A title or question alone gives no access to the contents. Use only supported specifics. "
@@ -241,6 +271,7 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     followup = _creative_followup(text, recent)
     if followup.guidance:
         return followup
+    text, requested_role = _credit_form(text)
     if fact := geography_answer(text) or shared_credit(text):
         return _answer(fact)
     if offer := music_choice.choose(text, recent, prior_assistant, db, owner, prior_assistant_at,
@@ -263,7 +294,7 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     link = re.fullmatch(r"(?:where can I find|can you link me to) (.+?)\?", text, re.I)
     if link and (work := find_work(link[1].strip(' "“”').casefold(), text)):
         return _answer(f"{work.description()} {work.url}")
-    shelf = _shelf(text, items)
+    shelf = _shelf(text, items if requested_role != "songwriter" else None)
     if shelf.guidance:
         return shelf
     if access := _catalogue_access(text, knowledge, prior_assistant):
@@ -296,6 +327,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
             and not re.search(r" an? real (?!(?:book|novel|song|composition|painting|anime|"
                               r"film|movie)\b)\w+", text, re.I)):
         work = find_work(title, text, credit[1].casefold() if credit else "")
+        if work and requested_role in {"author", "songwriter"} and work.role != requested_role:
+            work = None
     rows = remarks(db, owner, session, current_id)
     matches = [r for r in rows if re.search(r"(?<!\w)" + re.escape(title) + r"(?!\w)",
                                            r["content"].casefold())]
@@ -310,7 +343,11 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
             if (label and label[2].casefold() == title and row["role"] == "assistant"
                     and any(near(origin, row) and origin["message_id"] < row["message_id"]
                             for origin in originals)):
-                fictional.add((label[1], label[3]))
+                role = label[1].casefold()
+                if (requested_role in {"author", "songwriter"} and role != requested_role):
+                    continue
+                if not credit or _ROLE_VERBS.get(role) == credit[1].casefold():
+                    fictional.add((label[1], label[3]))
         if len(fictional) == 1:
             role, person = next(iter(fictional))
             prefix = f"{person} was the {role} in our story."

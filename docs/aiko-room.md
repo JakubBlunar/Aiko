@@ -27,6 +27,9 @@ thirteen entries across books, songs, compositions, paintings, film and anime.
 Each entry has a source link and check date. They give Aiko no reading,
 listening or viewing history. Ask “Where can I find The Time Machine?” for
 the matching listing. Explicit searches still use the configured lookup path.
+You can also ask “Do you remember who directed Spirited Away?” or “Who
+was The Time Machine written by?” Aiko checks the requested role and medium.
+A fictional credit and a public namesake can both come up, with separate sources.
 
 Ask which other anime has the same director as a named film. Shared credits use
 curated identities. Any resemblance is still an interpretation. A small
