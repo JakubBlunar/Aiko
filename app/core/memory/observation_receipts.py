@@ -156,16 +156,18 @@ def reference_sources_current(meta, store):
 def earlier_observation_current(memory, store):
     """Before recalling an earlier qualifier, recheck both ends of the receipt."""
     meta = getattr(memory, "metadata", None) or {}
-    if not receipt_sources_current(meta.get("memory_repair"), store):
+    # A tag can outlive an edit of its source. Its wording cannot then
+    # serve as independent support for the version the speaker removed.
+    if meta.get("superseded_reason") == "explicit_revision":
         return False
-    if not reference_sources_current(meta, store):
+    if not receipt_sources_current(meta.get("claim_fidelity"), store):
+        return False
+    if not receipt_sources_current(meta.get("memory_repair"), store):
         return False
     value = meta.get("observation")
     if not isinstance(value, dict) or value.get("earlier_context") is not True:
         return True
-    return receipt_sources_current(value, store) and receipt_sources_current(
-        meta.get("claim_fidelity"), store,
-    )
+    return receipt_sources_current(value, store)
 
 
 def facet_scope(memory):

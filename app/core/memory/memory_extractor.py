@@ -729,6 +729,12 @@ class MemoryExtractor:
         if selected_compact and offer_strategies:
             compact_fields["approaches"] = "strategy"
         candidates, understood = self._parse_answer(content, offered_messages, compact_fields)
+        revisions = {}
+        if understood and references:
+            from app.core.memory.explicit_revision import prepare_revisions
+
+            candidates, revisions = prepare_revisions(
+                candidates, rows, references, pattern_owner, user_name, self._db)
         if not candidates:
             if understood:
                 if self._write_watermark(session_key, rows[-1].id):
@@ -859,6 +865,7 @@ class MemoryExtractor:
                 **cand, "provenance": admission.provenance,
                 "source_message_id": admission.source_message_id,
                 "metadata": admission.metadata,
+                "explicit_revision": revisions.get(cand["content"]),
             })
             if "request_change" in admission.metadata:
                 historical_ids.add(admission.metadata["request_change"]["earlier"])
@@ -942,7 +949,8 @@ class MemoryExtractor:
                 source_session=session_key,
                 source_message_id=cand.get("source_message_id"),
                 metadata=cand.get("metadata"),
-                skip_dedupe=(cand["kind"] in {"shared_term", "strategy"}
+                skip_dedupe=(bool(cand.get("explicit_revision"))
+                             or cand["kind"] in {"shared_term", "strategy"}
                              or report is not None or relation is not None),
                 # Schema v8: LLM-distilled observations are speculative.
                 # Land them in scratchpad so the promotion worker can
@@ -958,6 +966,10 @@ class MemoryExtractor:
                 relevance_until=relevance_until,
             )
             if memory is not None:
+                if links := cand.get("explicit_revision"):
+                    from app.core.memory.explicit_revision import retire_prior
+
+                    retire_prior(self._store, memory, links)
                 inserted += 1
                 self._notify(memory)
                 if cand["kind"] in {"shared_term", "strategy"}:

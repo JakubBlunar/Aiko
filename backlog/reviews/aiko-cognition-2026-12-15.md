@@ -321,3 +321,23 @@ include negative and half-hour offsets, an unrelated train time
 and an already converted clock. This is a bounded check on the supplied
 wall time. It does not infer a day or resolve ambiguous multi-time
 requests. Focused 116 and affected 254 passed with lint and links.
+
+## CN88 · A correction can retire a tag, fixed in bounded replay
+
+[Deadline replay](../../scripts/notebook_deadline_replay.py) used a
+scripted cited starting tag and a dependent concept, then real collection
+and normal recall. In the first ten histories the replies often knew both
+dates from chat but six superseded concepts still had valid support and two
+source edits still offered the stale tag. The new path checks the full
+standalone correction against current matching sources already offered to
+the worker. It applies only to explicit ISO due-day changes and named
+moves matching the original venue. A later user message in the same batch
+defers this automatic path. Pinned notes are excluded.
+Across 12 repeats, all eight before/after, delayed and held-out project
+corrections retained the original as history, the replacement as current
+and defeated the old concept support. Both unrelated deadlines stayed
+independent. Both edits withheld the old source and answered from the
+edited transcript. The invalid note can remain stored and editing alone
+doesn't guarantee a fresh extraction. No repeat calls on a drained batch.
+Both CN73 venue corrections now persisted and neither walk past a venue
+changed it. Focused 147 and representative affected 334 passed plus lint and links.

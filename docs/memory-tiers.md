@@ -108,6 +108,14 @@ ledger excludes unresolved conditions even in the sentence surrounding
 a shorter quote. Forward curiosity can ask whether a prerequisite was
 met. A reminder still requires its own tool call.
 
+When a standalone explicit deadline or venue correction matches an
+existing source-backed claim shown to the collector, the replacement
+takes priority in its normal batch. Only a successful write can retire
+the matching earlier note. Pinned memories and other owners stay outside
+this path. Ordinary retrieval checks cited claims and notebook entries
+against their current messages, so an edited quote cannot resurface by
+similarity alone.
+
 ## Tiers in detail
 
 | Tier | Decay/day (default) | RAG offset | Cap (default) | Notes |
