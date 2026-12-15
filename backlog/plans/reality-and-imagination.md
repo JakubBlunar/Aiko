@@ -203,6 +203,24 @@ A separate manual API check for `rainy day` accepted three public-domain
 painting records. The query also matched other media. It proves no theme.
 [Current controls and limits](../../docs/aiko-room.md#public-recommendations).
 
+**Looking at a reproduction, 15 December 2026.** [Replay](../../scripts/museum_vision_replay.py)
+used the same two local seeds in seven situations each. A single fictional
+title covered different images. All eight successful views identified the
+shape and colours after reopening the database. Some descriptions placed a
+left-hand circle higher than it was. Four of those views varied Aiko's own
+taste for saturated colour. One reaction found the empty space calm and
+slightly oppressive, another compared the disc to a digital icon. No verdict
+was assigned. Two invalid images and two disabled cases retained listing-only
+answers. Both rest intentions chose stretching. Disabling images still allowed
+a separate text search. No viewing rate is inferred from directed intentions.
+
+A separate manual check with the public reproduction of
+[Paris Street; Rainy Day](https://www.artic.edu/artworks/20684/paris-street-rainy-day)
+found the green lamppost but embellished its light. Asking for observable
+features produced a description of the wet cobbles, still with a subjective
+simile. Keep checking how well impressions stay separate from visual detail.
+Neither run used personal data or saved an opinion in the live installation.
+
 ## Open proposal for internet discovery
 
 **Observation stays open.** Leave spontaneous browsing unchanged. In the retained

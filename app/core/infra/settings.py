@@ -1017,6 +1017,7 @@ class SearchSettings:
     save_brain_searches: bool = True
     wikidata_enabled: bool = False
     art_enabled: bool = False
+    art_images_enabled: bool = False
     brain_timeout_seconds: float = 6.0
 
 
@@ -2680,6 +2681,7 @@ def load_settings(config_path: Path | None = None, *, read_only: bool = False) -
             save_brain_searches=bool(search_raw.get("save_brain_searches", True)),
             wikidata_enabled=search_raw.get("wikidata_enabled") is True,
             art_enabled=search_raw.get("art_enabled") is True,
+            art_images_enabled=search_raw.get("art_images_enabled") is True,
             brain_timeout_seconds=max(
                 1.0, float(search_raw.get("brain_timeout_seconds", 6.0))
             ),

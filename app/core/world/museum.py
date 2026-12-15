@@ -56,6 +56,21 @@ def _directions(labels, rng):
     return topics[:3]
 
 
+def _seen(state, now):
+    if not state.get("views"):
+        return {}
+    from app.core.vision.museum_vision import matches
+
+    views = {}
+    for note in state.get("views", [])[:6]:
+        if not isinstance(note, dict):
+            continue
+        for work in _works([note.get("work")], now, timedelta(days=30)).values():
+            if matches(note, work, now):
+                views[work.id] = (work, note)
+    return views
+
+
 class MuseumDesk:
     def __init__(self, session):
         self.session = session
@@ -83,15 +98,25 @@ class MuseumDesk:
             return {}
         state = _load(self.db, self.owner)
         pending = _pending(state, now)
+        offers = {f"art_keep_{w.id}": w.title for w in pending.values()}
         if pending:
-            return {**{f"art_keep_{w.id}": w.title for w in pending.values()},
-                    "art_dismiss": "let these suggestions go"}
+            offers["art_dismiss"] = "let these suggestions go"
+        if not self._available(state, now):
+            return offers
+        if getattr(self.session._settings.search, "art_images_enabled", False) is True:
+            from app.core.vision.museum_vision import route
+
+            if route(self.session):
+                seen = _seen(state, now)
+                for w in list((pending or _saved(state, now)).values())[:3]:
+                    if w.id not in seen or seen[w.id][0] != w:
+                        offers[f"art_view_{w.id}"] = w.title
         interest = _interest(context)
-        if not interest or not self._available(state, now):
-            return {}
-        directions = _directions([label for _, label in interest.values()], rng)
-        return {"art_search_" + topic.replace(" ", "_"): topic for topic in directions
-                if not self._recent(state, topic, now)}
+        if not pending and interest:
+            directions = _directions([label for _, label in interest.values()], rng)
+            offers.update({"art_search_" + topic.replace(" ", "_"): topic
+                           for topic in directions if not self._recent(state, topic, now)})
+        return offers
 
     @staticmethod
     def _recent(state, topic, now):
@@ -136,6 +161,48 @@ class MuseumDesk:
     def _save(self, state):
         self.db.kv_set(self.key, json.dumps(state))
 
+    def _view(self, choice, state, now, blocked, context):
+        from app.core.vision.museum_vision import route, see, supports_vision
+
+        ident = int(choice.removeprefix("art_view_"))
+        work = (_pending(state, now) or _saved(state, now)).get(ident)
+        target = route(self.session)
+        seen = _seen(state, now)
+        if (not work or not target or not self._available(state, now)
+                or (ident in seen and seen[ident][0] == work)
+                or not supports_vision(*target)):
+            return None
+
+        def cancelled():
+            return (not self.enabled() or blocked()
+                    or getattr(self.session._settings.search, "art_images_enabled", False)
+                    is not True)
+
+        if cancelled() or not self.session._idle_curiosity_rate_limiter.allow(now):
+            return None
+        state["after"] = (now + timedelta(hours=1)).isoformat()
+        self._save(state)
+        try:
+            tastes = []
+            if _interest(context) and self._current(context):
+                tastes = [label for _, label in _interest(context).values()
+                          if work.title.casefold() not in label.casefold()][:2]
+            note = see(work, self.session, target, cancelled, tastes=tastes)
+            if tastes and not self._current(context):
+                return None
+        except art.SlowDown as exc:
+            state["after"] = (now + timedelta(seconds=max(3600, exc.args[0]))).isoformat()
+            self._save(state)
+            return None
+        current = _load(self.db, self.owner)
+        fresh = timephrase.utcnow()
+        if (not note or cancelled() or current != state
+                or (_pending(current, fresh) or _saved(current, fresh)).get(ident) != work):
+            return None
+        state["views"] = [note, *(v for i, (_, v) in seen.items() if i != ident)][:6]
+        self._save(state)
+        return f'looked at the museum reproduction of "{work.title}"'
+
     def apply(self, choice, context, blocked):
         """Recheck the offered action at use. Return only completed, attributable steps."""
         now = timephrase.utcnow()
@@ -143,6 +210,8 @@ class MuseumDesk:
             return None
         state = _load(self.db, self.owner)
         pending, saved = _pending(state, now), _saved(state, now)
+        if choice.startswith("art_view_"):
+            return self._view(choice, state, now, blocked, context)
         if choice == "art_dismiss" and pending:
             state.pop("pending", None)
             self._save(state)
@@ -187,6 +256,8 @@ class MuseumDesk:
 
 
 def action_label(handle):
+    if handle.startswith("art_view_"):
+        return "look at the actual museum image, independent of saving or liking it"
     if handle.startswith("art_search_"):
         return "search online museum for paintings"
     if handle == "art_dismiss":
@@ -204,28 +275,40 @@ def prompt(options):
         + '. Pick the exact activity alone, {"activity":"<one art_ key>"}. '
         "art_search looks for new paintings online. art_keep saves a listing, "
         "art_dismiss drops suggestions. Listings are text only. Other activities are fine.\n"
+        + ("art_view opens a reproduction to see it yourself. How you feel is up to you. "
+           if any(key.startswith("art_view_") for key in options) else "")
     )
 
 
 def answer(db, owner, text):
-    """Read only explicitly kept public listings. Never fetch while answering."""
+    """Distinguish a saved listing from a dated look at one particular reproduction."""
     question = re.fullmatch(
-        r"(?:which|what) (?:painting|artwork|museum listing) did you (?:keep|save)"
+        r"(?:which|what) (?:painting|artwork|museum listing) did you (keep|save|look at|see)"
         r"(?: from the museum)?\?", text, re.I)
     named = re.fullmatch(
-        r"(who painted|have you seen|where can I find|what did you think of) "
+        r"(who painted|have you (?:ever )?seen|did you (?:see|like|look at)|where can I find|"
+        r"what did you (?:notice in|see in|think of)) "
         r"(?:the painting )?[\"“]?(.+?)[\"”]?\?", text, re.I)
     if not question and not named and "painting" not in text.casefold():
         return "", ""
     if not callable(getattr(db, "kv_get", None)) or not owner:
         return "", ""
-    saved = list(_saved(_load(db, owner), timephrase.utcnow()).values())
-    if not saved:
-        return "", ""
+    state, now = _load(db, owner), timephrase.utcnow()
+    saved = _saved(state, now)
+    seen = _seen(state, now)
     if question:
-        return f'I kept the museum listing for "{saved[0].title}".', ""
+        if question[1].casefold() in {"see", "look at"}:
+            if seen:
+                work, note = next(iter(seen.values()))
+                return (f'I looked at a reproduction of "{work.title}". ' + note["detail"]), ""
+            if saved or _pending(state, now):
+                return "I have museum listings, but I can't confirm viewing a painting.", ""
+        elif saved:
+            return f'I kept the museum listing for "{next(iter(saved.values())).title}".', ""
+        return "", ""
     if named:
-        matches = [w for w in saved if w.title.casefold() == named[2].casefold()]
+        works = {**{i: w for i, (w, _) in seen.items()}, **_pending(state, now), **saved}
+        matches = [w for w in works.values() if w.title.casefold() == named[2].casefold()]
         if len(matches) > 1:
             return "I have several museum entries with that title. Which one?", ""
         if matches:
@@ -235,6 +318,11 @@ def answer(db, owner, text):
                 return f'The Art Institute of Chicago lists "{work.attribution}".', ""
             if verb == "where can i find":
                 return work.url, ""
-            return "I only have the museum listing to go on.", ""
+            if work.id not in seen or seen[work.id][0] != work:
+                return "I only have the museum listing to go on.", ""
+            note = seen[work.id][1]
+            if verb in {"did you like", "what did you think of"}:
+                return (note["reaction"] or "I saw the reproduction, but I left that open."), ""
+            return "I saw a digital reproduction. " + note["detail"], ""
     return "", "\n".join("Art Institute of Chicago listing (data): " + json.dumps(
-        [work.title, work.attribution], ensure_ascii=False) for work in saved[:2])
+        [work.title, work.attribution], ensure_ascii=False) for work in list(saved.values())[:2])

@@ -112,3 +112,15 @@ def search(topic, cancelled):
     params = {"q": topic, "limit": 12, "fields": FIELDS, "query[term][is_public_domain]": "true"}
     return parse(json.loads(fetch(API, params, "application/json", 512_000, cancelled)),
                  timephrase.utcnow())
+
+
+def image_url(work):
+    if not isinstance(work, Painting) or not _IMAGE.fullmatch(work.image):
+        raise ValueError("Invalid museum image")
+    return f"https://www.artic.edu/iiif/2/{work.image}/full/843,/0/default.jpg"
+
+
+def download(work, cancelled, max_bytes):
+    if cancelled():
+        raise ValueError("Cancelled")
+    return fetch(image_url(work), {}, "image/jpeg", min(4_000_000, max_bytes), cancelled)

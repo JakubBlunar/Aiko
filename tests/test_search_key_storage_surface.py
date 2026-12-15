@@ -24,7 +24,7 @@ def test_key_fallback_clear_and_environment_are_masked(monkeypatch):
     assert not session._search_public_snapshot()["has_api_key"]
 
 
-@pytest.mark.parametrize("key", ["wikidata_enabled", "art_enabled"])
+@pytest.mark.parametrize("key", ["wikidata_enabled", "art_enabled", "art_images_enabled"])
 def test_reference_settings_are_explicit_persisted_and_fail_closed(monkeypatch, key):
     from fastapi import HTTPException
     from app.web.rest.settings_patch import validate_settings_patch

@@ -58,6 +58,23 @@ you keep?” or “Who painted …?” for the museum attribution. The source li
 is available via “Where can I find …?” A label alone gives no viewing experience.
 Turning discovery off stops new requests. Stored entries remain available locally.
 
+**Looking at a painting** has its own switch just below discovery, also off
+by default. With both on and a local Ollama worker that supports vision,
+Aiko can open one suggested or kept work. This sends its image ID to the
+museum and shares the search cooldown and idle request budget. A valid JPEG
+costs one local vision call when she chooses to look. There is no camera,
+private file access or remote model fallback.
+
+The model receives the reproduction without the museum label. Up to two
+current interests of Aiko's can inform her response locally. She can react
+positively, negatively, feel mixed or leave it open. Viewing never saves
+the listing as a favourite or creates a preference. Her observation can
+be mistaken. Up to six dated notes retain the source record, image URL,
+hash of the submitted image, model and optional reaction. The shelf
+stores no image bytes. Notes are usable for thirty days from the listing
+fetch. Ask “Which painting did you look at?”, “Have you seen …?” or
+“Did you like …?” A failed view leaves only the listing to go on.
+
 A limited set of direct questions checks recent original exchanges for
 a reported credit or an explicit invention. A public work can share a title
 with a story Aiko made up with you. She can distinguish the two even after a

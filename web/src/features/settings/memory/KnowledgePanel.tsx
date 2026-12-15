@@ -29,7 +29,7 @@ export function KnowledgePanel() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [query, offset]);
-  async function changeSaving(enabled: boolean, key: "save_brain_searches" | "wikidata_enabled" | "art_enabled" = "save_brain_searches") {
+  async function changeSaving(enabled: boolean, key: "save_brain_searches" | "wikidata_enabled" | "art_enabled" | "art_images_enabled" = "save_brain_searches") {
     setError("");
     setSaving(true);
     try {
@@ -59,6 +59,8 @@ export function KnowledgePanel() {
         </span>
       </label>}
       {search && <MuseumSettings enabled={search.art_enabled === true}
+        images={search.art_images_enabled === true}
+        onImages={enabled => void changeSaving(enabled, "art_images_enabled")}
         saving={saving} onChange={enabled => void changeSaving(enabled, "art_enabled")} />}
       {search?.provider === "langsearch" && usage && <p className="text-xs">
         LangSearch · {usage.observed_tokens.toLocaleString()} tokens observed by Aiko this UTC day
