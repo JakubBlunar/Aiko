@@ -36,6 +36,9 @@ concept. The original rollout description below must be read with that distincti
   can keep the request in the speaker's words if a proposed note turned
   it into a commitment. Attributed quotes alone cannot establish the
   messenger's own preference in the supported reporting forms.
+  A shared trial alone doesn't establish either person's taste. A cited
+  self preference can preserve Aiko's own stated choice instead, with
+  its scope and without turning that choice into a general preference.
 - Stale `long_term` rows demote to **archive** after
   `archive_demote_idle_days` of silence (and `revival_score < 0.05`).
   Archive decays at 0 — the past is allowed to be cold.

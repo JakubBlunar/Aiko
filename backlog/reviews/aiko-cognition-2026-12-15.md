@@ -88,3 +88,21 @@ two records for the same detail, for CN85. The immediate answer still
 treated the reported requests as instructions and one response made up
 directions. This change protects storage in the tested reporting forms.
 Focused 172, affected 414, lint and links passed.
+
+## CN82 · Own choices and shared trials, fixed in replay
+
+[Notebook choices](../../scripts/notebook_choices_replay.py) covers puzzles,
+editing and a held-out workshop. The baseline borrowed a preference for
+reading aloud from a neutral sequence of shared trials. The workshop
+control exposed a second route, a legacy plain self tag copying a fictional
+narrator. Both now fail admission. A cited decision to stick with a method
+can retain the whole decision, including reservations, in Aiko's own words.
+
+Across 20 turns, both invited workshop decisions survived reopen with the
+jig and hand-check together. Six other method questions produced genuine
+choices or mixed views without a voluntary self note. None of four praise,
+six fiction or two untried-method controls became her preference or an
+accomplishment. Both attempts to copy the narrator were refused. One story
+description still called the character Mira's and added a comparison
+against text. The speaker check doesn't settle fictional ownership.
+Focused 137 and affected 219 passed, as did lint and links.

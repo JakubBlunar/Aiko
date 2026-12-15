@@ -90,6 +90,14 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         user_name = "the user"
     context_rows = tuple(context_rows)
     pair = None
+    if writer == "inline" and candidate.get("kind") == "self":
+        from app.core.memory.self_taste import align_private_choice
+
+        aligned = align_private_choice(candidate, rows, session_key)
+        if aligned is None:
+            return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
+                                              {"claim_fidelity_refusal": "unscoped_taste"})
+        candidate = aligned
     if writer == "extractor":
         from app.core.memory.claim_fidelity import cited_due_day
         from app.core.memory.request_wording import cited_change, original_change_wording

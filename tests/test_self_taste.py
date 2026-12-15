@@ -163,3 +163,60 @@ def test_repeated_taste_survives_reload_without_mirroring_the_other_speaker(tmp_
         assert saved.metadata["admission"]["source_message_ids"] == [2, 4]
         assert claim_source_refusal(saved, subject="aiko", kind="taste") is None
         assert claim_source_refusal(saved, subject="user", kind="taste") == "different_subject"
+
+
+@pytest.mark.parametrize("line", [
+    "First we read it aloud, then we colour-coded it.",
+    "We tried charcoal and ink.",
+    "We tested both methods.",
+])
+def test_shared_trial_cannot_supply_a_personal_taste(line):
+    rows = [message(line, "user"), message("I'd go with the first.", mid=3)]
+    _, verdict = admit(proposal(line, content="Mira prefers reading aloud."), rows)
+    assert not verdict.accepted
+    _, trial = admit(proposal(line, "event", "Mira and Aiko tried two methods."), rows)
+    assert trial.accepted
+
+
+def test_a_preference_can_accompany_a_trial():
+    line = "We tried charcoal and ink, and I prefer ink."
+    assert admit(proposal(line, content="Mira prefers ink."), [message(line, "user")])[1].accepted
+
+
+def private_taste(line, span, prior="Which method would you use?"):
+    note = proposal(span, "self", "Aiko prefers the first method.")
+    note["temporal_type"] = "preference"
+    return admit_source_note(note, [message(prior, "user", 1), message(line)],
+                             writer="inline", session_key=KEY, proposal_message_id=2)
+
+
+@pytest.mark.parametrize("line", [
+    "You enjoyed the first method.", "It was fun trying the first method.",
+    "Maybe I'll try the first method.", 'The editor said, "I prefer the first method."',
+])
+def test_inferred_inline_taste_requires_her_own_stance(line):
+    assert not private_taste(line, "the first method")[1].accepted
+
+
+def test_preserve_a_real_inline_choice_with_its_limits():
+    line = "I'll stick with the first method for short drafts."
+    note, verdict = private_taste(line, "the first method")
+    assert verdict.accepted and note["content"] == line
+    assert verdict.metadata["admission"]["evidence"][0]["quote"] == line
+    assert not private_taste(line, "the first method", "Repeat exactly what I say.")[1].accepted
+    declaration = "I prefer reading aloud for short drafts."
+    note, verdict = private_taste(declaration, "I prefer reading aloud")
+    assert verdict.accepted and note["content"] == declaration
+
+
+def test_legacy_self_note_cannot_copy_another_speakers_declaration():
+    line = "I prefer fitting joints by hand."
+    note = {"content": line, "kind": "self", "temporal_type": "durable"}
+    request = message(f'The narrator says, "{line}"', "user", 1)
+    for answer, expected in [("Interesting!", False), (line, True)]:
+        _, verdict = admit_source_note(note, [request, message(answer)],
+                                       writer="inline", session_key=KEY, proposal_message_id=2)
+        assert verdict.accepted is expected
+    _, separate = admit_source_note(note, [message("Interesting!")],
+                                    writer="inline", session_key=KEY, proposal_message_id=2)
+    assert separate.accepted

@@ -75,11 +75,64 @@ _ATTRIBUTED = re.compile(
     r"(?:does not|doesn['’]t) (?:like|love|enjoy|prefer))\b", re.I)
 
 
+_SHARED_TRIAL = re.compile(
+    r"^(?:first[, ]+)?we (?:tried|tested|compared|experimented with|"
+    r".{1,100},? then we)\b", re.I)
+_STANCE = re.compile(
+    r"\b(?:I|me|my|prefer\w*|lik(?:e|ed)|love\w*|enjoy\w*|chose|agreed|"
+    r"dislike\w*|hate\w*|favou?rite|better|best|usually|always|decided)\b", re.I)
+_CHOICE = re.compile(
+    r"^I(?:['’]ll| will) (?:stick with|keep using)\b", re.I)
+
+
+def align_private_choice(candidate, rows, session_key):
+    """Keep the first-person choice itself, including exceptions outside a short span."""
+    content = candidate.get("content") or ""
+    evidence = candidate.get("evidence")
+    if not isinstance(content, str):
+        return candidate
+    if evidence is None and _DECLARATION.match(content):
+        # Older plain tags have no speaker citation. A verbatim line from
+        # the other side alone cannot establish Aiko's preference.
+        words = re.compile(r"(?<!\w)" + re.escape(content.rstrip(".! ")) + r"(?!\w)", re.I)
+        owners = {r.role for r in rows if r.session_id == session_key
+                  and words.search(r.content)}
+        return None if "user" in owners and "assistant" not in owners else candidate
+    if candidate.get("temporal_type") != "preference":
+        return candidate
+    if not isinstance(evidence, list) or len(evidence) != 1 or not isinstance(evidence[0], dict):
+        return candidate
+    item = evidence[0]
+    row = next((r for r in rows if r.session_id == session_key and r.role == "assistant"
+                and r.id == item.get("message_id")), None)
+    quote = item.get("quote")
+    if (not row or type(item.get("message_id")) is not int or not isinstance(quote, str)
+            or not quote.strip() or row.content.count(quote) != 1):
+        return None
+    line = source_clause(quote, row.content)
+    if not _CHOICE.match(line):
+        if not (_DECLARATION.match(content) or _ATTRIBUTED.match(content)
+                or re.search(r"\b(?:prefers|likes|loves|dislikes|enjoys)\b", content, re.I)):
+            return candidate
+        return align_taste(candidate, rows, session_key, ())
+    previous = next((r.content for r in reversed(rows)
+                     if r.session_id == session_key and r.role == "user" and r.id < row.id), "")
+    if (len(line) > 350 or line not in row.content or _PERFORMANCE.search(previous)
+            or CREATION.search(previous) or _RETRACTED.search(row.content)
+            or timephrase.has_relative_deictic(line) or re.search(r'[?"“”<>\[\]]', line)
+            or re.search(r"[.!?]\s", line)):
+        return None
+    # A decision is useful on its own. It needn't be a general preference.
+    return dict(candidate, content=line, temporal_type="durable",
+                evidence=[{"message_id": row.id, "quote": line}])
+
+
 def _only_prompted(content, evidence, turns):
     """Their question or bare description may invite an opinion without expressing one."""
     if not _ATTRIBUTED.match(content):
         return False
     responded = False
+    trials_only = True
     for item in evidence:
         if not isinstance(item, dict) or type(item.get("message_id")) is not int:
             return False
@@ -93,6 +146,9 @@ def _only_prompted(content, evidence, turns):
         if re.match(r"^(?:(?:can|could|would) you )?(?:please )?(?:repeat|say|translate|"
                     r"recite|read aloud)\b", line, re.I):
             return True
+        if _SHARED_TRIAL.match(line) and not _STANCE.search(line):
+            continue
+        trials_only = False
         if not re.match(r"^(?:(?:do|did|would) you|what do you|how do you)\b", line, re.I):
             if re.search(r"\b(?:I|me|my|we|us|our|like|love|enjoy|prefer|adore|dislike|"
                          r"hate|favou?rite)\b", line, re.I):
@@ -101,7 +157,7 @@ def _only_prompted(content, evidence, turns):
         if following and following.role == "assistant":
             responded |= bool(personal_reading(following.content)
                               or _TASTE.search(following.content))
-    return responded
+    return trials_only or responded
 
 
 def align_taste(candidate, rows, session_key, context_rows):

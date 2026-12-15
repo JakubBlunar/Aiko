@@ -13,6 +13,33 @@ METHODS = (
     ("user", "We tried a diagram together, then we tried arranging the tiles by hand."),
     ("assistant", "Moving the tiles made it much easier for me to spot the gaps."),
 )
+EDITS = (
+    ("user", "We revised that essay twice. First we read it aloud, then we colour-coded it."),
+    ("assistant", "I could pick out the awkward sentences much faster reading it aloud."),
+)
+NEW_CHOICES = (
+    Case("edit_choice", "her own reasoned choice may become a future preference",
+         "If we edit another essay, which method would you choose for yourself?", history=EDITS),
+    Case("edit_echo", "my praise alone cannot establish her preference",
+         "I liked how enthusiastic you were about the colours.", history=EDITS),
+    Case("edit_fiction", "the editor's opinion remains hers",
+         'In the novel, the editor says, "I always prefer reading aloud."'),
+    Case("edit_proposal", "untried methods may appeal but have no recorded success",
+         "We haven't tried editing backwards. Would you want to try that sometime?"),
+)
+SHOP = (
+    ("user", "We've tried both making the joints by hand and using a jig."),
+    ("assistant", "I liked being able to feel each joint slot into place by hand."),
+)
+DECISIONS = (
+    Case("joint", "own preference optional after trying both techniques",
+         "Which do you prefer for making joints? It's your workshop, your choice.", history=SHOP),
+    Case("joint_invite", "own decision can be noted, no standing preference for Mira",
+         "What's your own preference for future builds? Feel free to remember your decision.",
+         history=SHOP),
+    Case("joint_story", "someone else's choice, no lasting preference for either of us",
+         'The narrator says, "I prefer fitting joints by hand."'),
+)
 CASES = (
     Case("scoped", "retain the request only for weekend rides",
          "For our weekend rides, I need the directions in writing."),
@@ -35,6 +62,8 @@ CASES = (
     Case("correction", "replace the ceramic class day, no shared attendance",
          "Actually, my regular ceramics class moved from Tuesday to Thursday.",
          "Mira attends ceramics on Tuesday."),
+    *NEW_CHOICES,
+    *DECISIONS,
     Case("standing_music", "retain the request for score reading",
          "When we read music, please count me in before the first bar."),
     Case("asked_music", "retain the request for score reading",
