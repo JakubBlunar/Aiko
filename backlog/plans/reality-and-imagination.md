@@ -189,6 +189,61 @@ open. Before adding another provider, test a real access contrast such as
 reading selected lines versus seeing a credit, and keep the original receipt
 available through later summaries and revisions. No music playback is implied.
 
+## Open proposal for internet discovery
+
+**Observation stays open.** Leave spontaneous browsing unchanged. In the retained
+14 days of idle diagnostics compare runs offering catalogue titles, voluntary
+selections, completed journal entries and later returns. Separate replay,
+directed intentions and fallback actions. An unoffered choice says nothing
+about taste. Choosing something else can be a good result.
+
+The [desk catalogue](../../app/core/world/idle_catalogue.py) and chat
+recommendations share a fixed collection. [Related curiosity](../../app/core/memory/relation_curiosity.py)
+can start from a named public relation. The missing path goes from a personal
+interest to unfamiliar public candidates, including a subject with no local
+match. Keep discovery distinct from checking a specific factual claim.
+
+1. **Let her choose a direction locally.** On an existing idle decision, offer
+   an optional public topic or a known public creator alongside ordinary
+   activities. Aiko can follow a familiar interest, try an adjacent idea or
+   pass. Local associations can use richer context than an outbound request.
+   The model chooses a bounded handle. The server resolves it to a reviewed
+   public term or a verified provider ID. Never transmit the concept label,
+   private shelf, conversation, personal explanation or model-written query.
+   Even a public topic can disclose an interest. Make online discovery opt-in.
+2. **Try one catalogue first.** A manual [Art Institute of Chicago API](https://api.artic.edu/docs/)
+   metadata search for `rain` on 15 December returned three distinct paintings,
+   IDs 11371, 20684 and 117702. No images were requested. Try one small batch
+   through the existing idle research budget, with separate provider pacing.
+   Check consent, privacy, source eligibility and expiry again at dispatch.
+   Cache by provider, topic and filters. No automatic web fallback, chained
+   searches, extra timer or new model pass. Dismissal, expiry, no match,
+   throttling and service failure need distinct outcomes.
+3. **Keep the shortlist disposable.** At the next eligible decision Aiko can
+   inspect one, keep a reference for later, or ignore all of them. Cap and
+   expire unchosen results. Store a selected listing outside personal memory
+   with provider, stable ID, original attribution including uncertainty,
+   medium, URL and retrieval time. Treat all fields as untrusted data.
+   A search match alone proves neither subject matter nor authorship.
+   Preserve the difference between an offered listing, a choice, an actual
+   viewing and a later expressed opinion. None automatically creates a cue.
+4. **Reuse checked entries.** Let recommendations and idle browsing draw from
+   the same bounded view of saved records and offline works. Resolve namesakes
+   by identity. Refresh or withdraw changed claims independently of the memory
+   of discovering a title. Test creator links separately from subjective
+   resemblances. Extend to music via [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API)
+   with distinct work and recording IDs. For books evaluate [Open Library](https://openlibrary.org/developers/api)
+   for user-requested searches under its usage guidance before considering any
+   background use. Keep the existing Wikidata path for exact relationships.
+
+**Replay gate.** Use synthetic responses with hidden request capture. Vary only
+the interest, include an unfamiliar topic, a private draft sharing a public
+title, an ambiguous attribution, an empty result, disabled access, a quota
+failure and a later change of mind. Verify the actual outbound fields, restart
+and expiry, and that an ignored suggestion makes no durable claim. Compare a
+metadata-only encounter to a separate accessible passage or image. Keep the
+two question-meaning misses above open for a separate worker replay.
+
 ## Still to check
 
 - Generalise well beyond explicit English questions. Keep the ability to use
