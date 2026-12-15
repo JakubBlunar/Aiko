@@ -433,9 +433,11 @@ class IdleWorkersInitMixin:
                 from app.core.world.idle_activity_worker import (
                     IdleAwayActivityWorker,
                 )
+                from app.core.world.museum import MuseumDesk
 
                 mem = self._memory_settings
                 self._away_activity_worker = IdleAwayActivityWorker(
+                    museum=MuseumDesk(self),
                     world_store=self._world_store,
                     weather_provider=lambda: (self.weather_snapshot() if getattr(
                         self._settings.agent, "weather_sync_enabled", False) else None),

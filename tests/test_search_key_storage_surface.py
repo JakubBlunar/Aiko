@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.core.infra.settings import SearchSettings
 from app.core.session.search_provider_mixin import SearchProviderMixin
 
@@ -22,8 +24,8 @@ def test_key_fallback_clear_and_environment_are_masked(monkeypatch):
     assert not session._search_public_snapshot()["has_api_key"]
 
 
-def test_wikidata_is_explicit_persisted_and_fail_closed(monkeypatch):
-    import pytest
+@pytest.mark.parametrize("key", ["wikidata_enabled", "art_enabled"])
+def test_reference_settings_are_explicit_persisted_and_fail_closed(monkeypatch, key):
     from fastapi import HTTPException
     from app.web.rest.settings_patch import validate_settings_patch
 
@@ -35,13 +37,13 @@ def test_wikidata_is_explicit_persisted_and_fail_closed(monkeypatch):
     monkeypatch.setattr("app.core.session.search_provider_mixin.persist_user_overrides", persist)
     monkeypatch.setattr("app.core.infra.secret_store.store_or_passthrough", lambda *_: "")
     with pytest.raises(HTTPException):
-        validate_settings_patch({"search": {"wikidata_enabled": "true"}})
+        validate_settings_patch({"search": {key: "true"}})
     with pytest.raises(RuntimeError):
-        session.reconfigure_search({"wikidata_enabled": True})
-    assert not session._search_public_snapshot()["wikidata_enabled"]
+        session.reconfigure_search({key: True})
+    assert not session._search_public_snapshot()[key]
     persist.side_effect = None
     for value in (True, False):
-        patch = {"wikidata_enabled": value}
+        patch = {key: value}
         validate_settings_patch({"search": patch})
-        assert session.reconfigure_search(patch)["wikidata_enabled"] is value
-        assert persist.call_args.args[0]["search"]["wikidata_enabled"] is value
+        assert session.reconfigure_search(patch)[key] is value
+        assert persist.call_args.args[0]["search"][key] is value

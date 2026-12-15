@@ -189,6 +189,20 @@ open. Before adding another provider, test a real access contrast such as
 reading selected lines versus seeing a credit, and keep the original receipt
 available through later summaries and revisions. No music playback is implied.
 
+## Internet discovery pilot
+
+**Art catalogue, 15 December 2026.** [Replay](../../scripts/museum_replay.py)
+used local Qwen 3.5 9B at seeds 71 and 89 with eight fictional situations
+each. Initially just one of four directed intentions picked the online route.
+Listing the museum actions beside the offline catalogue and shop gave four
+topic-matched requests, two saved choices, two dismissals, two stretches
+and two unrelated open choices. The four withdrawn or other-person cases
+offered no online search. Each trial used one normal planning call. Requests
+were intercepted with fictional results and the shelf checked after restart.
+A separate manual API check for `rainy day` accepted three public-domain
+painting records. The query also matched other media. It proves no theme.
+[Current controls and limits](../../docs/aiko-room.md#public-recommendations).
+
 ## Open proposal for internet discovery
 
 **Observation stays open.** Leave spontaneous browsing unchanged. In the retained

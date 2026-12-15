@@ -484,6 +484,7 @@ export interface AssistantSettings {
     environment_key?: boolean;
     save_brain_searches: boolean;
     wikidata_enabled?: boolean;
+    art_enabled?: boolean;
     langsearch_usage?: {
       observed_tokens: number; successful_requests: number; retry_at: number | null;
       limit_reason: string;

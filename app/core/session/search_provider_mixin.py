@@ -228,6 +228,7 @@ class SearchProviderMixin:
             "brain_tool_enabled": bool(getattr(s, "brain_tool_enabled", True)),
             "save_brain_searches": bool(getattr(s, "save_brain_searches", True)),
             "wikidata_enabled": getattr(s, "wikidata_enabled", False) is True,
+            "art_enabled": getattr(s, "art_enabled", False) is True,
             "brain_timeout_seconds": float(
                 getattr(s, "brain_timeout_seconds", 6.0)
             ),
@@ -274,8 +275,11 @@ class SearchProviderMixin:
         if "save_brain_searches" in patch:
             s.save_brain_searches = bool(patch["save_brain_searches"])
         wikidata = patch.get("wikidata_enabled", getattr(s, "wikidata_enabled", False)) is True
+        art = patch.get("art_enabled", getattr(s, "art_enabled", False)) is True
         if not wikidata:
             s.wikidata_enabled = False
+        if not art:
+            s.art_enabled = False
         if "query_reformulation_enabled" in patch:
             s.query_reformulation_enabled = bool(
                 patch["query_reformulation_enabled"]
@@ -307,12 +311,14 @@ class SearchProviderMixin:
                 "brain_tool_enabled": s.brain_tool_enabled,
                 "save_brain_searches": s.save_brain_searches,
                 "wikidata_enabled": wikidata,
+                "art_enabled": art,
                 "brain_timeout_seconds": s.brain_timeout_seconds,
             }})
         except Exception:
             raise RuntimeError("Search settings could not be saved.") from None
         self._search_key_in_file = bool(disk_key)
         s.wikidata_enabled = wikidata
+        s.art_enabled = art
 
         self._rebuild_search_provider()
         if "brain_tool_enabled" in patch:

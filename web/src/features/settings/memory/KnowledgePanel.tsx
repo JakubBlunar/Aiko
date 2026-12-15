@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../api";
 import type { AssistantSettings } from "../../../types";
+import { MuseumSettings } from "./MuseumSettings";
 
 export function KnowledgePanel() {
   const [query, setQuery] = useState("");
@@ -28,7 +29,7 @@ export function KnowledgePanel() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [query, offset]);
-  async function changeSaving(enabled: boolean, key: "save_brain_searches" | "wikidata_enabled" = "save_brain_searches") {
+  async function changeSaving(enabled: boolean, key: "save_brain_searches" | "wikidata_enabled" | "art_enabled" = "save_brain_searches") {
     setError("");
     setSaving(true);
     try {
@@ -57,6 +58,8 @@ export function KnowledgePanel() {
             A credit alone tells Aiko nothing about how a piece sounds.</span>
         </span>
       </label>}
+      {search && <MuseumSettings enabled={search.art_enabled === true}
+        saving={saving} onChange={enabled => void changeSaving(enabled, "art_enabled")} />}
       {search?.provider === "langsearch" && usage && <p className="text-xs">
         LangSearch · {usage.observed_tokens.toLocaleString()} tokens observed by Aiko this UTC day
         {usage.retry_at && ` · ${usage.limit_reason} until ${new Date(usage.retry_at * 1000).toLocaleString()}`}

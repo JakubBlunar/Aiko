@@ -41,6 +41,23 @@ next step for up to a day. That choice can include another credit by the same
 creator. The dated away journal records only the listing she inspected and its
 source. Browsing never advances a book, starts a search or adds a preference.
 
+**Online art discovery** is off by default. In **Settings → Memory → Knowledge**,
+allow Aiko to explore paintings. During normal idle decisions with a supported
+interest she can choose a broad topic, including an adjacent idea. Only a fixed
+search term goes to the [Art Institute of Chicago](https://api.artic.edu/docs/).
+The topic can disclose an interest. Personal labels and conversations stay out
+of the museum request. Existing private reading and name checks, idle curiosity
+switch and hourly and daily allowances still apply. A search spends one request,
+with at least an hour between attempts and a day before repeating a topic.
+There is no LangSearch fallback.
+
+Up to three public-domain painting listings are available for a day. She can
+keep one, dismiss them or do something else. Up to twelve kept records are
+usable for thirty days, separate from personal memory. Ask “Which painting did
+you keep?” or “Who painted …?” for the museum attribution. The source link
+is available via “Where can I find …?” A label alone gives no viewing experience.
+Turning discovery off stops new requests. Stored entries remain available locally.
+
 A limited set of direct questions checks recent original exchanges for
 a reported credit or an explicit invention. A public work can share a title
 with a story Aiko made up with you. She can distinguish the two even after a

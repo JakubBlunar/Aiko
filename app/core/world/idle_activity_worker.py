@@ -264,6 +264,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         day_intention_enabled: bool = False,
         hobby_provider: Callable[[], str | None] | None = None,
         context_provider: Callable[..., IdleLifeContext] | None = None,
+        museum=None,
         pursuit_notes: "PursuitNoteWriter | None" = None,
         circadian_period_provider: Callable[[], str] | None = None,
         valence_provider: Callable[[], float | None] | None = None,
@@ -272,6 +273,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
     ) -> None:
         self._world_store = world_store
         self._kv_get = kv_get
+        self._museum = museum
         self._kv_set = kv_set
         self._user_display_name_provider = user_display_name_provider
         self._enabled_provider = enabled_provider
@@ -427,6 +429,23 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
             return {"fired": 0, f"skipped_{mutation_block}": True}
         if not self._snapshot_is_current(snapshot, chain):
             return {"fired": 0, "reason": "world_changed"}
+        if plan.art_choice:
+            from dataclasses import replace
+
+            def blocked():
+                return (self._mutation_block_reason(_utcnow())
+                        or not self._snapshot_is_current(snapshot, chain))
+
+            try:
+                result = self._museum.apply(plan.art_choice, context, blocked)
+            except Exception:
+                log.debug("Museum activity unavailable", exc_info=True)
+                result = None
+            if not result or blocked():
+                self._mark_fired(now)
+                return {"fired": 0, "reason": "museum_unavailable"}
+            plan = replace(plan, summary=result)
+            chain = [plan]
         trace_plan(self._world_store, chain, self._rng, getattr(
             self._mutation_guard, "_intentional_hold_seconds", self._intentional_hold_seconds,
         ))
@@ -602,7 +621,8 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         """
         if len(chain) > 1:
             return False
-        if chain[-1].key in {"outing", "browse_catalogue"} or chain[-1].home_action_token:
+        if (chain[-1].key in {"outing", "browse_catalogue", "museum"}
+                or chain[-1].home_action_token):
             return False
         if self._forced_in_progress:
             self._forced_in_progress = False
@@ -788,7 +808,7 @@ class IdleAwayActivityWorker(ActivityCandidatesMixin, ActivityCompositionMixin):
         the one-shot ``_render_idle_seed_block`` cue producer so Aiko phrases
         the "while I was reading I started wondering ..." line herself.
         """
-        if plan.creation is not None or plan.key == "browse_catalogue":
+        if plan.creation is not None or plan.key in {"browse_catalogue", "museum"}:
             # Saved writing already has an exact-revision journal receipt.
             # A subject-specific offer needs cue-pool accounting, not a new
             # entry in the legacy idle-seed ring.

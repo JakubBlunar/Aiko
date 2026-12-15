@@ -17,7 +17,8 @@ _FIELDS = {
              "backchannel_audio_enabled",
     "search": "provider api_key_env langsearch_summary langsearch_freshness langsearch_count "
               "fallback_to_duckduckgo timeout_seconds query_reformulation_enabled "
-              "brain_tool_enabled save_brain_searches wikidata_enabled brain_timeout_seconds",
+              "brain_tool_enabled save_brain_searches wikidata_enabled art_enabled "
+              "brain_timeout_seconds",
     "weather": "round_coordinates sync_enabled provider geocoder units refresh_interval_minutes "
                "api_key api_key_env location_name latitude longitude",
     "proactive": "silence_seconds cooldown_seconds typed_enabled silence_seconds_typed "
@@ -79,7 +80,8 @@ def validate_settings_patch(payload: dict[str, Any]) -> None:
             elif isinstance(value, (dict, list)):
                 raise HTTPException(400, f"{path} requires a scalar value")
     for section, key in (("memory", "enabled"), ("logging", "private_text_enabled"),
-                         ("search", "wikidata_enabled"), ("weather", "round_coordinates")):
+                         ("search", "wikidata_enabled"), ("search", "art_enabled"),
+                         ("weather", "round_coordinates")):
         fields = payload.get(section, {})
         if key in fields and type(fields[key]) is not bool:
             raise HTTPException(400, f"{section}.{key} must be a boolean")

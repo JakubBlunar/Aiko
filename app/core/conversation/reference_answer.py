@@ -242,7 +242,17 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
         return followup
     if fact := geography_answer(text) or shared_credit(text):
         return _answer(fact)
+    from app.core.world import museum
+
+    try:
+        answer, extra = museum.answer(db, owner, text)
+    except (ValueError, TypeError, AttributeError):
+        answer, extra = "", ""
+    if answer:
+        return _answer(answer)
     if options := choices(text):
+        if extra:
+            options += "\n" + extra
         return PracticalAnswer(
             "Public catalogue entries available for your choice.\n" + options +
             "\nReply in one short sentence. Choose ONE entry or pass. Keep the title and "
