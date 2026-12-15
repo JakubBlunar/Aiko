@@ -180,3 +180,18 @@ purpose. The four cross-writer duplicates for project and venue events
 remain outside the narrow CN85 request rule. Two project paraphrases
 credit Mira personally for what the project secured. Leave that agency
 distinction for follow-up. Focused 189 and affected 264 passed, lint and links clean.
+
+## CN78 · Give the final exchange another chance, fixed in replay
+
+[Session replay](../../scripts/notebook_session_replay.py) switched sessions,
+reopened the database and added two ordinary exchanges. The existing summary
+and collection path did the work once in each of ten trials. No calls below
+threshold or on a second restart, no duplicate writes and no notes from
+withdrawn requests, deleted sources or goodbyes. A session never resumed can
+still wait. No new timer. The worker kept both venue changes but only one
+of two held-out day changes before the fix. All four survived afterwards.
+One invalid basis now yields only a verified literal report. Both venue
+runs also saved a trivial seating detail. With an existing choir location
+in the separate CN73 control, one accepted correction got no insert and
+one coexists with the old location. Both visits left the location alone.
+Carry the conflict into CN88. Focused 127 and affected 150 passed plus lint and links.

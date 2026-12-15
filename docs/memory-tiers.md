@@ -54,7 +54,10 @@ don't establish a pattern. Compact prompts keep their smaller budget.
 Both writers check for a claimed motive or preference supported only by
 simple descriptions of past actions. If a proposed account drops an
 explicit first or its "since" qualification, the original statement
-can be rechecked as an event.
+can be rechecked as an event. If the collector mislabels a standalone
+explicit correction as "stated" or "explicit correction", only the
+complete user statement can be rechecked as a report. The proposed
+paraphrase, facets and supersession are discarded.
 
 For short requests, [source review](../app/core/memory/request_wording.py)
 can keep the request in the speaker's words if a proposed note turned

@@ -41,3 +41,28 @@ def test_a_first_can_be_qualified_by_a_specific_period():
     assert outcome.accepted and text in note["content"]
     assert outcome.metadata["source_note_fallback"] == "lost_first"
     assert note["content"].startswith("Robin said")
+
+
+@pytest.mark.parametrize("basis", ["stated", "explicit correction"])
+def test_mislabeled_correction_keeps_only_the_full_report(basis):
+    source = "Actually, the regular practice meets on Monday instead of Friday."
+    row = SimpleNamespace(id=1, session_id="s", role="user", content=source,
+                          created_at="2026-10-10T12:00:00+00:00")
+    proposal = dict(kind="fact", content="Robin loves going to practice on Mondays.",
+                    temporal_type="durable", basis=basis, supersedes_memory_id=59,
+                    evidence=[dict(message_id=1, quote=source)])
+    note, outcome = admit_source_note(proposal, [row], session_key="s", writer="extractor",
+                                      user_name="Robin")
+    assert outcome.accepted and note["content"] == f'Robin said, “{source}”'
+    assert "supersedes_memory_id" not in note
+    assert outcome.provenance == "inferred"
+    assert outcome.metadata["admission"]["supersedes_memory_id"] is None
+    for other in (
+        source + " No, that's wrong.", "Actually, I'm going there today instead of Friday.",
+        "I prefer Monday instead of Friday.", "Actually, what about Monday instead of Friday?",
+    ):
+        row.content = other
+        for quote in (other, source):
+            proposal["evidence"][0]["quote"] = quote
+            _, result = admit_source_note(proposal, [row], session_key="s", writer="extractor")
+            assert not result.accepted

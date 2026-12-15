@@ -138,6 +138,26 @@ _ADDED_STANCE = re.compile(
     r"in order to|to prepare|to achieve|to improve|to signal|to make sure)\b", re.I)
 
 
+def cited_correction(candidate, rows, session_key):
+    """Only reuse a complete, explicitly corrected statement from a mislabeled proposal."""
+    evidence = candidate.get("evidence")
+    if (candidate.get("kind") not in {"fact", "event"}
+            or candidate.get("destination", "memory") != "memory"
+            or candidate.get("temporal_type") != "durable"
+            or candidate.get("basis") not in ("stated", "explicit correction")
+            or not isinstance(evidence, list) or len(evidence) != 1
+            or not isinstance(evidence[0], dict) or type(evidence[0].get("message_id")) is not int):
+        return False
+    quote = evidence[0].get("quote")
+    if (not isinstance(quote, str) or not re.fullmatch(
+            r"(?:(?:a )?correction:|actually,) [\w ’'-]{1,200}[.!]?", quote, re.I)
+            or not re.search(r"\b(?:instead of|(?:changed|moved|switched) from)\b", quote, re.I)
+            or timephrase.has_relative_deictic(quote)):
+        return False
+    return any(row.role == "user" and row.session_id == session_key
+               and row.id == evidence[0]["message_id"] and row.content == quote for row in rows)
+
+
 def action_refusal(content, quotes):
     """Several unqualified accounts of doing things still don't report a motive."""
     if quotes and _ADDED_STANCE.search(content) and all(

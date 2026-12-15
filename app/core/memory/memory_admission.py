@@ -292,8 +292,13 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                              {"claim_fidelity_refusal": "unsupported_role_mixup"})
     reason = admission.metadata.get("claim_fidelity_refusal")
+    if writer == "extractor" and reason == "invalid_claim_basis":
+        from app.core.memory.claim_fidelity import cited_correction
+
+        if cited_correction(candidate, rows, session_key):
+            reason = "reported_correction"
     if reason not in {"lost_condition", "relayed_lookup_source", "artifact_account",
-                      "lost_reading", "lost_first"}:
+                      "lost_reading", "lost_first", "reported_correction"}:
         return candidate, admission
     from app.core.infra import timephrase
     from app.core.memory.promise_evidence import source_clause
@@ -327,7 +332,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             citations.append({"message_id": row.id, "quote": match[0]})
     if not clauses:
         return candidate, admission
-    if reason in {"artifact_account", "lost_first"}:
+    if reason in {"artifact_account", "lost_first", "reported_correction"}:
         speaker = user_name if user_name != "the user" else "They"
         text = f'{speaker} said, “' + "” “".join(clauses) + "”"
     else:
@@ -348,6 +353,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         if writer == "extractor":
             fallback["kind"] = "event"
         fallback["temporal_type"] = "past_event"
+    elif reason == "reported_correction":
+        fallback["kind"] = "fact"
     elif candidate.get("observation") is not None:
         fallback["observation"] = candidate["observation"]
     supported = admit_memory(fallback, rows, session_key=session_key, writer=writer,
