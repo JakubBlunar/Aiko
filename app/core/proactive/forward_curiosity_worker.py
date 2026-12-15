@@ -604,6 +604,9 @@ class ForwardCuriosityWorker:
             timephrase.today_anchor()
             + " Ask only for what the note leaves open. A plan is not proof it "
             "happened. Ask whether it went ahead before asking about results. "
+            "If the plan depends on something, that part is open too. Ask whether "
+            "the condition was met, without implying it was. A suggestion can "
+            "still be undecided. "
             "Allow either answer without implying a previous state or a personal "
             "observation. Use the note's age for tense only. Do not use "
             "'today' / 'tonight' / 'tomorrow' in it, because the question "

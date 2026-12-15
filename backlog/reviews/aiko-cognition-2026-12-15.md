@@ -286,3 +286,24 @@ and both one-off tastings suggested a habit. One collector paraphrase per
 tasting already overgeneralizes the episode. Keep competing evidence and
 recall open. Focused 282 and representative affected 292 passed with lint
 and links.
+
+## CN87 · A plan with a prerequisite, improved with gaps
+
+[Plan replay](../../scripts/notebook_plans_replay.py) used ordinary
+turns with get_time and reminders, the collector and promise worker,
+the forward curiosity picker and question composer, then conversation
+after reopening. Baseline on two seeds put both market plans in the
+unconditional ledger and both possible outings into future plans. All
+four drafts assumed the ferry had reopened. Both alarms spawned plans.
+The repeat retained both conditional plans and both possibilities in
+their respective scopes. Only the plans got questions, both about
+whether the ferry was back. Held-out repair conditions initially failed
+a completion check. Their literal quotation now survives in all four
+repeats and only the two actual plans got questions. Neither conditional
+outings nor suggestions wrote obligations or reminders.
+Four requested alarms were set, one also gained a redundant assistant
+promise. Three used the wrong offset. Both market suggestions were
+described later as settled and one reply invented an outing after a
+reminder. Both held-out suggestions stayed open. Keep the time conversion,
+unsupported monitoring and overconfident agreement in follow-up.
+Focused 176 and affected 239 passed with lint and links.

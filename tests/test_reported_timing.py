@@ -79,3 +79,52 @@ def test_stated_plan_label_only_supports_a_full_verbatim_plan():
     _, outcome = verdict(text, "Mira plans to collect it tomorrow.",
                          quote="the parcel", basis="stated plan")
     assert not outcome.accepted
+
+
+@pytest.mark.parametrize("line", [
+    "We'll book the studio once the band agrees.",
+    "I'll book the studio as soon as I get paid.",
+    "I'll book the studio when I have permission.",
+    "We'll book the studio if it opens.",
+])
+def test_a_partial_quote_cannot_turn_a_dependency_into_an_obligation(line):
+    from app.core.memory.promise_evidence import ownership_refusal
+
+    assert ownership_refusal("book the studio", line) == "conditional_not_unconditional"
+    assert not ownership_refusal("book the studio", line, allow_conditional=True)
+    for plain in ("I'll book the studio.", "I'll book the studio once.",
+                  "I'll book the studio once a month."):
+        assert not ownership_refusal("book the studio", plain)
+
+
+@pytest.mark.parametrize(("lead", "scope"), [
+    ("We'll", "future_plan"), ("We will", "future_plan"),
+    ("Maybe we could", "past_event"), ("We might", "past_event"),
+])
+def test_preserve_collective_speaker_and_modality(lead, scope):
+    line = lead + " take the train once the line reopens."
+    note, outcome = verdict(line, "Mira will take the train.")
+    assert outcome.accepted and line in note["content"]
+    assert note["temporal_type"] == scope
+    assert outcome.metadata["claim_fidelity"]["event_time"] is None
+    assert ("possibility" in note["content"]) == (scope == "past_event")
+
+
+def test_a_condition_about_completion_is_not_an_assertion_of_completion():
+    source = "We'll start if the renovations are finished."
+    note, outcome = verdict(source, "Mira will start after renovations.")
+    assert outcome.accepted and source in note["content"]
+    from app.core.memory.claim_fidelity import refusal
+
+    assert refusal("Mira finished the renovations if possible.", [source], "reported")
+    assert refusal(note["content"] + " They are finished.", [source], "reported")
+
+
+def test_reminder_request_is_not_a_forward_plan():
+    text = "Please remind me at noon to see whether tickets are available."
+    row = SimpleNamespace(id=1, session_id="s", role="user", content=text)
+    item = dict(content="Mira will get tickets at noon.", kind="event",
+                temporal_type="future_plan", basis="reported",
+                evidence=[dict(message_id=1, quote=text)])
+    _, outcome = admit_source_note(item, [row], session_key="s", writer="extractor")
+    assert not outcome.accepted

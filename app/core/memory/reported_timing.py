@@ -16,6 +16,34 @@ _QUALIFIED = re.compile(
     r"imagining|delaying|avoiding|cancelling|canceling|postponing|instead|until)\b", re.I)
 
 
+_SHARED = re.compile(
+    r"(?P<opening>(?:maybe )?we(?:['’]ll| will| could| might| may| should)) "
+    r"[\w ’'-]{2,100} (?:if|once|unless|provided that|as soon as) [\w ’'-]{2,90}"
+    r"(?:, maybe)?[.!]?", re.I)
+
+
+def _shared_note(source, user_name, evidence, salience):
+    """Keep collective plans collective and conditional, including tentative suggestions."""
+    match = _SHARED.fullmatch(source)
+    if not match or timephrase.has_relative_deictic(source):
+        return None
+    tentative = (match["opening"].casefold() not in {"we'll", "we’ll", "we will"}
+                 or re.search(r"\b(?:maybe|possibly|probably|perhaps)\b", source, re.I))
+    label = "suggested a possibility" if tentative else "described a conditional plan"
+    return dict(content=f'{user_name} {label}: “{source}”', kind="event",
+                temporal_type="past_event" if tentative else "future_plan", basis="reported",
+                evidence=evidence, salience=salience)
+
+
+def quoted_condition(content, quotes):
+    """A verb inside an attributed condition doesn't claim it already happened."""
+    if len(quotes) != 1:
+        return False
+    speaker, _, _ = content.partition(" ")
+    note = _shared_note(quotes[0], speaker, [], .5)
+    return bool(note and content == note["content"])
+
+
 def plan_day(text, stamp):
     """The source clock anchors relative days. A vague reference supplies no date."""
     if not isinstance(text, str) or len(text) > 160:
@@ -74,6 +102,15 @@ def anchored_note(candidate, rows, session_key, user_name):
                     evidence=[{"message_id": row.id, "quote": taste["taste"]}])
     if quote.rstrip(".!") != source.rstrip(".!"):
         return candidate
+    if candidate.get("kind") in {"fact", "event"}:
+        if (candidate.get("temporal_type") == "future_plan"
+                and re.fullmatch(r"(?:please )?remind me [^.!?;\n]{2,220}[.!]?", source, re.I)):
+            # An instruction to schedule an alarm doesn't establish the event.
+            return {**candidate, "destination": "working"}
+
+        shared = _shared_note(source, user_name, evidence, candidate.get("salience", .5))
+        if shared:
+            return shared
     if (candidate.get("kind") == "preference"
             or not re.search(r"\b(?:plans?|intends?|planning|going to|will)\b", content, re.I)):
         return candidate

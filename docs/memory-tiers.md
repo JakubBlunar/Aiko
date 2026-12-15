@@ -102,6 +102,12 @@ the intended day separate from the conversation date and leaves completion
 open. A standalone general preference can survive alongside a dated action
 when the collector cites the preference itself.
 
+A short, fully cited conditional group plan can retain the speaker's
+words, while a tentative suggestion is a record of the idea. The promise
+ledger excludes unresolved conditions even in the sentence surrounding
+a shorter quote. Forward curiosity can ask whether a prerequisite was
+met. A reminder still requires its own tool call.
+
 ## Tiers in detail
 
 | Tier | Decay/day (default) | RAG offset | Cap (default) | Notes |

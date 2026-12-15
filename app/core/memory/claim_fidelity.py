@@ -219,6 +219,10 @@ def refusal(content, quotes, basis):
             and quotes and all(bare_return(q) for q in quotes)):
         return "unreported_return_detail"
     if _COMPLETE.search(content):
+        from app.core.memory.reported_timing import quoted_condition
+
+        if quoted_condition(content, quotes):
+            return None
         actual = [q for q in quotes if not _NONACTUAL.search(q)]
         stated = any(_COMPLETE.search(q) or re.search(r"\b(?:done|all set)\b", q, re.I)
                      for q in actual)

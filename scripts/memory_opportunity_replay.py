@@ -136,7 +136,7 @@ def trace(store):
         yield stats, proposals
 
 
-def exercise(root, client, args, embedder, case):
+def exercise(root, client, args, embedder, case, *, tools=None):
     path = root / (case.name + ".db")
     db = ChatDatabase(path)
     with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -149,9 +149,13 @@ def exercise(root, client, args, embedder, case):
         prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
         prompt.set_user_display_name_provider(lambda: "Mira")
         prompt.set_memory_awareness_provider(lambda: inline_memory.memory_awareness(True, "Mira"))
+        calls = []
         runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                             max_tokens=384, temperature=.35, filler_enabled=False,
+                            on_tool_call=lambda name, params: calls.append((name, params)),
                             memory_store=store, embedder=embedder)
+        if tools:
+            runner.set_tool_registry(tools(db))
         stream = client.chat_stream
 
         def seeded(messages, options=None, **kwargs):
@@ -182,6 +186,7 @@ def exercise(root, client, args, embedder, case):
         assert records(reopened) == final
     return dict(case=case.name, seed=args.seed, expected=case.expected, reply=result.text,
                 stats=stats, inline=inline, proposals=proposals, inserted=inserted,
+                initial_calls=calls,
                 raw=result.raw_text, batch=responses[-1][0],
                 finish=responses[-1][1], stored=final)
 

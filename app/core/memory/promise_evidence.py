@@ -48,7 +48,9 @@ def ownership_refusal(quote, source, *, allow_conditional=False):
     # The ledger creates follow-up obligations and has no contract for checking
     # whether a condition holds. Ordinary memory can retain the arrangement.
     if not allow_conditional and re.search(
-        r"\b(?:if|unless|provided that|as long as)\b", context, re.I,
+        r"\b(?:if|unless|provided that|as long as|as soon as|when)\b|"
+        r"\bonce\s+(?!(?:a|an|per|every)\s+(?:day|hour|week|month|year)\b)"
+        r"(?!more\b|again\b|\w+ly\b)\w+", context, re.I,
     ):
         return "conditional_not_unconditional"
     if re.search(r"\b(?:i|we)\s+(?:can|could|might)\b|\b(?:shall|can|could)\s+i\b",
