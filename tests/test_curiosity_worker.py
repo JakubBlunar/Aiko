@@ -375,6 +375,35 @@ _SUBJECT_LINE = (
 
 
 class SubjectModeOutputTests(unittest.TestCase):
+    def test_only_the_catalogue_branch_can_choose_research_without_a_prefix(self):
+        question = "Which language did Val Kerry write Copper Lane in?"
+        self.assertEqual(_clean_curiosity_output(question, mode=MODE_SUBJECT), "")
+        for text in (question, "Research: " + question):
+            with self.subTest(text=text):
+                self.assertEqual(_clean_curiosity_output(
+                    text, mode=MODE_SUBJECT, question_only=True,
+                ), "Research: " + question)
+        for text in ("Does Echo Bay freeze?", "How wide is Lime River?",
+                     "In which language was Copper Lane written?", "By whom was it published?",
+                     "Who composed Sunward?", "When did the west pier open?"):
+            self.assertEqual(_clean_curiosity_output(
+                "Research: " + text, mode=MODE_SUBJECT,
+            ), "Research: " + text)
+
+    def test_no_research_from_fragments_passes_or_conflicting_drafts(self):
+        for text in (
+            "PASS", "PASS\nDoes Echo Bay freeze?", "Maybe bring up frost patterns.",
+            "Research: Echo Bay", "Research: Echo Bay ice records?", "What about Echo Bay?",
+            "Research: Does Echo Bay freeze? Why?", "Does Echo Bay freeze?\nPASS",
+            "Research: When did", "Research: When?", "Research: Is " + "x " * 120 + "real?",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(_clean_curiosity_output(
+                    text, mode=MODE_SUBJECT, question_only=True,
+                ), "")
+                if text.startswith("Research:"):
+                    self.assertEqual(_clean_curiosity_output(text, mode=MODE_SUBJECT), "")
+
     def test_the_subject_prefix_is_accepted(self) -> None:
         self.assertEqual(
             _clean_curiosity_output(_SUBJECT_LINE, mode=MODE_SUBJECT),

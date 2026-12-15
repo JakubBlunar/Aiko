@@ -178,7 +178,9 @@ def test_research_access_does_not_transfer_to_personal_taste():
     assert not blocked("I love the music.", "Aiko loves the music.", False)
 
 
-@pytest.mark.parametrize("outcome", ["pass", "answered", "timeout", "deleted", "expired", "empty"])
+@pytest.mark.parametrize("outcome", [
+    "pass", "fragment", "wrong_subject", "answered", "timeout", "deleted", "expired", "empty",
+])
 def test_worker_opportunity_is_optional_single_use_and_stops(outcome):
     world = _build_world()
     store = world["memory_store"]
@@ -199,19 +201,30 @@ def test_worker_opportunity_is_optional_single_use_and_stops(outcome):
         assert not follow_up(store, offer, "Did Ida Lark compose Late Cinder in 2026?")
         assert follow_up(store, offer, "What else did Ida Lark compose besides Late Cinder?")
         assert not opportunity(store, "Great!", "Moving on.")
-        output = "PASS" if outcome == "pass" else "Research: What is a notable work by Ida Lark?"
+        output = "Research: What is a notable work by Ida Lark?"
+        if outcome == "pass":
+            output = "PASS"
+        elif outcome == "fragment":
+            output = "Ida Lark's teachers?"
+        elif outcome == "wrong_subject":
+            output = "Who taught Nora Clay?"
+        elif outcome == "answered":
+            output = "What is a notable work by Ida Lark?"
         speaking, client, _ = _make(ollama_output=output, subject_quota=1.)
         speaking._memory_store = store
         speaking._embedder = world["embedder"]
         speaking.maybe_run(session_key="s", user_text="Late Cinder, yeah.",
                            assistant_text="I like that title.", arc_label="casual_check_in")
-        assert "Optional public catalogue" in client.last_messages[-1]["content"]
+        assert client.calls == 1
+        payload = client.last_messages[-1]["content"]
+        assert payload.index("Optional public catalogue") < payload.index("You replied:")
         questions = store.iter_by_kind("open_question")
-        if outcome == "pass":
+        if outcome in {"pass", "fragment", "wrong_subject"}:
             assert len(questions) == 1
             return
         assert len(questions) == 2
         child = questions[-1]
+        assert child.content == "What is a notable work by Ida Lark?"
         assert child.metadata["relation_parent"]["id"] == parent.id
         from app.core.proactive.prepared_nudge import NarrativeWeaver
 

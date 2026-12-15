@@ -361,7 +361,15 @@ favorite or how two pieces sound. A research reflection alone cannot establish
 a personal concept either.
 
 In an existing subject-curiosity turn, a mentioned work can offer one
-related subject. Aiko can pass. A question she chooses has three days and
+related subject. The worker sees the catalogue entry before the exchange, so
+Aiko can decide what she still wants to know from her own last thought. She
+can pass or ask one public question. Ordinary conversational notes still
+require an explicit `Research:` prefix to become research. Both routes check
+for a single direct English question. Fragments, multiple drafts and passes
+create no research job. There is no second generation to fill in missing
+words. These wording checks cannot establish that the draft kept every nuance.
+
+A question she chooses has three days and
 at most one search attempt. The worker checks that the original entry is
 still current. A failed search stays unresolved, and the result cannot start
 a chain. The question stays out of greeting suggestions. This adds no timer

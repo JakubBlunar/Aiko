@@ -94,6 +94,29 @@ false shared credit when names matched but identities differed.
   cover the next step including failure, expiry, an unavailable parent and no
   second hop.
 
+### Curiosity drafts
+
+[Paired worker replay](../../scripts/curiosity_draft_replay.py) used local
+`baytout3/qwen3.5-uncensored:9b` with temperature 0.6 and 80 output tokens.
+Run `python -m scripts.curiosity_draft_replay --seed 211` and repeat with 241.
+Each pair changes only Aiko's expressed interest in the last reply. At
+`9cc0cbb4`, four of eight interested drafts were phrases and four were
+passes. Two of eight settled controls produced unnecessary questions.
+
+With the exchange last and a choice between a direct question and passing,
+all eight interested cases saved a question and all eight controls passed.
+The additional `--held-out` cases with seeds 263 and 283 covered materials,
+a live performance, geography, pen names and time spent creating a work.
+All ten interested cases saved a question and all ten varied controls passed.
+All 36 model calls finished. These are development samples with repeated
+fixtures. The replay checks the in-memory write and the public query filter,
+without dispatching any searches.
+
+**Still open for meaning.** Of the 18 stored questions, 16 kept the specific
+gap. One widened a question about a particular technique to learning composition.
+Another asked when a book was written instead of whether its author had used
+another name. Keep reviewing both the form and the meaning of drafts.
+
 Watch whether interesting questions get lost as fragments, whether alias
 collisions or editions confuse identity, and whether a shared credit tempts
 her to invent a reputation or a history with a work. Keep cross-worker checks
