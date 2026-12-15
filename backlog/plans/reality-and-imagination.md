@@ -33,6 +33,15 @@ dependencies with alternate personal support. The affected selection passed
 181 tests, including small-window summary continuation. Summary wording is
 guidance. It cannot certify every generated paraphrase.
 
+**Phase 2 checked.** [Reading replay](../../scripts/reading_access_replay.py)
+ran eight cases each at seeds 79 and 113. Both initially claimed familiarity
+with a book known only by title and credit. Direct listing and progress
+answers now use checked source scope. Four generated impressions reacted to
+the supplied passage, including a namesake. One inferred that people who
+stood still seemed not to hear a bell. Interpretive wording remains a review
+point. Whole-file completion and edited receipts were tested in a disposable
+apartment. No real library was used.
+
 ## First implementation and follow-ups
 
 The [normal-turn replay](../../scripts/reference_replay.py) ran using

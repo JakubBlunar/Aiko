@@ -136,6 +136,7 @@ def test_one_book_across_idle_read_seat_bookmark_restart_and_last_page(home):
         assert act("read_passage")["passage"] == expected
     assert not options("read_passage") and not options("read_in_seat")
     assert store.get_item(original.id).state["status"] == "finished"
+    assert "end of my imported copy" in ask("Did you finish Quiet Harbour?").reply
     assert "silver fox" in ask("What did you think of Quiet Harbour?").guidance
 
 
@@ -153,6 +154,8 @@ def test_reading_options_and_corrupt_receipts(home):
     resume = options("Which book would you pick from your shelf to continue?")
     assert TITLE in resume.guidance and "Atlas" not in resume.guidance
     fresh = options("Which unread book on your shelf would you pick?")
+    assert "haven't started" in options("Have you read Atlas 1?").reply
+    assert "1 of 13" in options("Have you finished Quiet Harbour?").reply
     assert TITLE not in fresh.guidance and "Atlas" in fresh.guidance
     free = options("Which book on your shelf would you pick?")
     assert TITLE in free.guidance and "Atlas" in free.guidance

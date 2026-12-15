@@ -73,7 +73,9 @@ The conversation checks the saved excerpt against the selection or the
 whole-book reading receipt. Asking for an unfinished or unopened book scopes
 the suggestions. She can decline. General shelf questions can include both
 and completed texts, up to six options. Reading a passage gives no evidence
-about a later scene or how she felt about it.
+about a later scene or how she felt about it. At the last passage she can distinguish
+finishing the supplied selection from reaching the end of an imported copy.
+A response to the writing can be a new impression of the verified passage.
 
 **Privacy.** Anyone with access to this installation's world can see saved
 passages. The configured model can receive excerpts and normal conversations

@@ -99,6 +99,21 @@ def test_aiko_can_recover_an_invention_but_not_just_any_mention():
     assert not named_in_reply(rows, "thistle road", lambda a, b: True)
 
 
+def test_experience_checks_access_before_inviting_impressions():
+    from scripts.reading_access_replay import replay_writing_items
+
+    def ask(text):
+        return reference_answer(text, (), None, "m", "m:later", 3, items=replay_writing_items)
+
+    assert "end of the selection" in ask("Have you finished Lake Clock?").reply
+    assert "1 of 2" in ask("Did you read Thistle Sound?").reply
+    assert "confirmed reading place" in ask("Did you finish Sand Cast?").reply
+    assert "firsthand" in ask("Have you listened to Maple Leaf Rag?").reply
+    assert "firsthand" not in ask("Have you read Maple Leaf Rag?").guidance
+    assert "firsthand" not in ask("Have you watched the film The Time Machine?").guidance
+    assert "listing" not in ask("What did you think of The Time Machine?").guidance
+
+
 def test_catalogue_distinguishes_titles_media_and_roles():
     def ask(text):
         db = SimpleNamespace(messages_in_range=lambda *a, **kw: [])
