@@ -100,6 +100,7 @@ def stored_drafts_replay(session, client, model):
     title = "The Last Crossing"
     original = "The ferry bell rang over the empty slipway."
     endings = (("object", "A single wet ticket clung to the iron rail."),
+               ("silence", "The harbor fell silent. A rope slipped into the water."),
                ("sound", "The ferry bell rattled twice and fell silent."),
                ("spacing", "The quay   was empty. A torn sail fluttered over the gate."),
                ("plan", None))
@@ -148,6 +149,8 @@ def stored_drafts_replay(session, client, model):
                     samples.append(dict(question=row.payload["prompt_text"], proof=proof))
                     if proof:
                         assert contrast and seed_usable(row.payload) and proof["title"] == title
+                        assert proof["before"]["ref"] != proof["after"]["ref"]
+                        assert proof["before"]["quote"] and proof["after"]["quote"]
                         for version in ("before", "after"):
                             assert proof[version]["ref"] == contrast[version]["ref"]
                             assert proof[version]["quote"] in contrast[version]["passage"]

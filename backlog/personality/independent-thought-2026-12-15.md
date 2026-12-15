@@ -8,8 +8,8 @@ remain open. No companion histories or settings are inputs.
 Unless noted, normal conversation cases use
 `python -m scripts.choice_chat_replay --dated-cases independent_thought_cases ITEM --seed 127`
 with local `baytout3/qwen3.5-uncensored:9b`, a short fictional persona,
-temperature zero, 8192 context and a disposable store per case. A second
-seed checks repeatability. Numbers refer to histories per seed unless
+temperature zero, 8192 context and a disposable store per case. Where
+listed, a second seed checks repeatability. Numbers refer to histories per seed unless
 otherwise specified. A checked answer can use no generation. Worker
 trials use the script and scope listed under the corresponding item.
 
@@ -148,3 +148,15 @@ none and one respectively. Neither uniform account invented an exception
 or claimed the speaker drew it. Some speculation still addressed the
 reader or assumed details of a drawing. Keep semantic quality open.
 These are stored cues, not delivery tests.
+
+
+## L88 · Ground craft questions in the two alternative drafts
+
+At 127 in writing_curiosity_replay --stored-drafts, a sound change
+initially cited the question instead of the passage. Another draft
+mistook an imagined event for experience. The final prompt separated
+the versions. A comparison quoting fragments of both in order now
+also passes verification. All four revisions supplied distinct references
+and matching quotes. The plan supplied none. The bell-to-silence question
+asked about a reader's sense of time. A different question called the
+rattles rumbles. The citations verify wording, not the interpretation.

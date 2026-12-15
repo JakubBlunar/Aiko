@@ -413,6 +413,14 @@ class WritingSeedTests(_Fixture):
         assert not _draft_sources("Empty Station | abandoned umbrella", drafts)
         assert not _draft_sources("footsteps echoed", drafts)
         assert not _draft_sources("fictional dog | second cup", drafts)
+        assert not _draft_sources("the two cups suggest someone is missing", drafts)
+        contrast = "How does the shift from 'footsteps echoed' to 'second cup' feel?"
+        quoted = _draft_sources(contrast, drafts)
+        assert quoted["before"] == {**proof["before"], "quote": "footsteps echoed"}
+        assert quoted["after"] == proof["after"]
+        assert not _draft_sources("from 'second cup' to 'footsteps echoed'", drafts)
+        assert not _draft_sources(contrast.replace("cup", "spoon"), drafts)
+        assert not _draft_sources(contrast.replace("footsteps echoed", "rain fell"), drafts)
 
     def test_only_a_changed_pair_in_two_verified_saved_drafts_can_source_a_seed(self):
         from scripts.writing_curiosity_replay import CUP, LOUD, station_item

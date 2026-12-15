@@ -244,7 +244,12 @@ def _draft_sources(reason, drafts):
         # predecessor from the saved work, without asking the model to reconstruct it.
         if reason in after:
             old, new = before, reason
-        elif before in reason and after in reason:
+        elif pair := re.search(
+                r"""\bfrom (['"])(.{4,120}?)\1 to (['"])(.{4,120}?)\3""", reason, re.I):
+            # A comparison may quote fragments rather than complete sentences.
+            # Both still have to match the corresponding version uniquely below.
+            old, new = pair[2], pair[4]
+        elif before in reason and after in reason and reason.index(before) < reason.index(after):
             old, new = before, after
         else:
             return None
@@ -779,12 +784,15 @@ class CuriositySeedWorker:
                 "replacement wording": drafts["after"]["passage"],
             }, ensure_ascii=False)
             user_payload += (
-                '\nThis is your own writing. For a writing seed, why is a short verbatim '
-                'excerpt unique to the replacement wording. The earlier draft is already '
-                'on file. Write prompt_text in your own voice as a private "I wonder" '
-                'thought about the craft decision in front of you. Imagine reading each '
-                'ending on its own and compare their effect. Use a single '
-                'sentence of about twelve words per field.')
+                '\nThese are alternative drafts of your own fiction. If the change interests '
+                'you, write a private craft question about how the new words might affect '
+                'a reader. Ask about the difference between versions. Keep invented motives '
+                'and personal experiences out. The events belong to the story. No second '
+                'person. For inspiration=writing, use the exact replacement wording above '
+                'for why, or a distinctive phrase from it. Use this field order: '
+                '{"why":"<copy from replacement wording>","inspiration":"writing",'
+                '"about":"subject","topic":"...","prompt_text":"...?",'
+                '"useful_because":"..."}')
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": user_payload},
