@@ -4,11 +4,12 @@ import json
 import re
 
 from app.core.conversation import music_choice, painting_choice, work_choice
+from app.core.conversation.catalogue_followup import resume
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.public_geography import geography_answer
-from app.core.conversation.public_works import find_work, shared_credit
+from app.core.conversation.public_works import find_work, request_kind, shared_credit
 from app.core.world.book_library import receipt_hash
 from app.core.memory.reference_scope import CREATION, invented_name, named_in_reply
 
@@ -262,6 +263,17 @@ def _catalogue_access(text, knowledge, prior):
     return None
 
 
+def _pick_kind(text):
+    if painting_choice.selection_scope(text):
+        return "painting"
+    return music_choice.request_kind(text) or request_kind(text)
+
+
+def _is_followup(text):
+    return (work_choice.followup_topic(text) or music_choice.followup_topic(text)
+            or painting_choice.followup_topic(text))
+
+
 def reference_answer(text, recent, db, owner, session, current_id, *, knowledge="", items=None,
                      prior_assistant="", prior_assistant_at="", history=()):
     """Read existing owner-scoped sources only for specific reference questions."""
@@ -271,6 +283,11 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     followup = _creative_followup(text, recent)
     if followup.guidance:
         return followup
+    resumed = resume(text, history, _pick_kind, _is_followup)
+    if resumed:
+        text, history = resumed
+        if not history:
+            return _answer("I'm not sure which recommendation you mean.")
     text, requested_role = _credit_form(text)
     if follow := work_choice.followup(text, recent, prior_assistant, prior_assistant_at, history):
         return follow
@@ -282,6 +299,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     if offer := painting_choice.choose(text, recent, prior_assistant, db, owner,
                                        prior_assistant_at, history=history):
         return offer
+    if resumed:
+        return _answer("I'm not sure which recommendation you mean.")
     from app.core.world import museum
 
     answer, _ = museum.answer(db, owner, text)

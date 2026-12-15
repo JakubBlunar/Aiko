@@ -638,6 +638,22 @@ image or audio request was needed, and no listing gained a longer life.
 A day between offers for the same listing is a starting point for observation.
 These directed decisions do not measure spontaneous returns in daily use.
 
+### Explicit returns to recent recommendations, 15 December 2026
+
+The [RETURNS conversations](../../scripts/world_catalogue_replay.py)
+cross a short change of subject. In the seed 71 baseline Aiko claimed to
+have read a book many times, supplied unsupported streaming options and
+described rain streaks absent from her observation. With local DeepSeek Q6K
+at seeds 71 and 127 the 42 stored replies in 12 conversations included
+12 grounded answers and two clarifications across the return questions
+and their follow-ups. All 14 used existing records without a model call.
+Both bare questions after the kite detour stayed in ordinary chat.
+
+This covers a named medium, a selection verb and a supported question in
+the last five exchanges. Repeated requests for the same medium stay
+ambiguous even if both picks happened to agree. Long-term recall and
+unrestricted paraphrases remain separate.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

@@ -16,6 +16,40 @@ def ask(text, *pairs):
     return reference_answer(text, (), None, "r", "r:1", 1, history=history(*pairs)).reply
 
 
+def test_explicit_return_rechecks_the_pick_and_later_answers():
+    request = "Which novel would you pick?"
+    card = pick.offer(request).cards[0]
+    pair = request, pick.reply({"pick": card.title}, [card])
+    other = "I made a kite.", "What colour?"
+    question = "Back to the book you picked, who wrote it?"
+    answer = ask(question, pair, other)
+    assert card.credit in answer
+    assert not ask("Did you like it?", pair, other)
+    assert card.url == ask("Where can I find it?", pair, other, (question, answer))
+    assert "not sure" in ask("Where can I find it?", pair, other, (question, "Wrong."))
+    assert not ask("Did you like it?", pair, other, (question, answer), other)
+    assert "listing" in ask("About that novel you chose earlier - have you read it?",
+                            pair, *([other] * 4))
+    assert "not sure" in ask(question, pair, *([other] * 5))
+    assert "not sure" in ask(question, pair, pair, other)
+    assert "not sure" in ask(question, (request, "I mentioned a book."), other)
+    assert "not sure" in ask(question)
+    assert "didn't pick" in ask(question, (request, pick.reply({}, [card])), other)
+    rows = history(pair, other)[:-1]
+    assert "not sure" in reference_answer(question, (), None, "r", "r:1", 1, history=rows).reply
+
+
+def test_return_names_the_medium_without_reinterpreting_an_unrelated_question():
+    request = "Which film would you pick?"
+    card = pick.offer(request).cards[0]
+    pair = request, pick.reply({"pick": card.title}, [card])
+    other = "Which novel would you pick?", "I'll pass."
+    assert card.url == ask("As for that movie you recommended, where can I find it?", pair, other)
+    assert "not sure" in ask("Back to the song you chose, who wrote it?", pair)
+    assert not ask("Back to that film you picked, what should we eat?", pair)
+    assert not ask("Back to that film you picked, could you look it up?", pair)
+
+
 def test_a_choice_can_share_an_image_but_cannot_supply_a_credit():
     offer = pick.offer("Which novel would you pick?")
     assert len(offer.cards) == 3 and len(pick.CONTRACT) + 2 <= len(pick.GUIDE)

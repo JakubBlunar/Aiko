@@ -59,18 +59,27 @@ _REQUEST = re.compile(
     r"(?: would you (?:pick|choose|suggest|recommend))?(?: for me)?\?", re.I)
 
 
+def medium(kind):
+    return {"novel": "book", "track": "song", "movie": "film",
+            "artwork": "painting", "anime film": "anime"}.get(kind, kind)
+
+
 def _matches(kind, work):
-    kind = {"novel": "book", "track": "song", "movie": "film",
-            "anime film": "anime"}.get(kind, kind)
+    kind = medium(kind)
     return not kind or work.kind == kind or (kind == "film" and work.kind == "anime")
 
 
-def candidates(text):
+def request_kind(text):
     match = _REQUEST.fullmatch(text)
     if not match or (text.casefold().startswith(("what ", "which "))
                      and " would you " not in text.casefold()):
-        return ()
-    return tuple(w for w in WORKS if _matches(match[1].casefold(), w))
+        return ""
+    return medium(match[1].casefold())
+
+
+def candidates(text):
+    kind = request_kind(text)
+    return tuple(w for w in WORKS if _matches(kind, w)) if kind else ()
 
 
 def choices(text):

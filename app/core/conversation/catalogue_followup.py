@@ -2,6 +2,57 @@
 from dataclasses import dataclass
 import re
 
+from app.core.conversation.public_works import medium
+
+
+_RETURN = re.compile(
+    r"(?:back to|about|as for|going back to) (?:that|the) "
+    r"(?P<kind>book|novel|movie|film|anime(?: film)?|song|composition|recording|painting|artwork)"
+    r" you (?:picked|chose|recommended|suggested)(?: for me)?(?: earlier)?"
+    r"(?:[,.:!?]\s*|\s*[-–—]\s*|\s+)(?P<question>[^?]+\?)", re.I)
+
+
+@dataclass(frozen=True)
+class _Question:
+    """The question within a previous explicit return, for local matching only."""
+    content: str
+    role: str = "user"
+
+
+def resume(text, history, request_kind, is_followup):
+    """Only an explicit return can cross a detour in the last five exchanges.
+
+    Preserve the original pick and all subsequent answers since the return
+    for the usual source checks. An empty window means an unresolved callback.
+    """
+    anchor = _RETURN.fullmatch(text)
+    question = anchor["question"] if anchor else text
+    if not is_followup(question):
+        return None
+    if not history:
+        return (question, []) if anchor else None
+    tail, matches = [], []
+    for offset in range(2, min(len(history), 10) + 1, 2):
+        user, assistant = history[-offset], history[1 - offset]
+        if user.role != "user" or assistant.role != "assistant":
+            break
+        line = user.content.strip()
+        if not anchor:
+            if len(line) > 250:
+                return None
+            anchor = _RETURN.fullmatch(line)
+            if anchor:
+                line = anchor["question"]
+            if not is_followup(line):
+                return None
+            tail[0:0] = [_Question(line), assistant]
+            continue
+        if len(line) <= 250 and request_kind(line) == medium(anchor["kind"].casefold()):
+            matches.append([user, assistant])
+    if not anchor:
+        return None
+    return question, matches[0] + tail if len(matches) == 1 else []
+
 
 def question_text(text):
     return re.sub(r"^(?:and|so)\s+", "", text.strip().replace("’", "'"), flags=re.I)

@@ -187,11 +187,14 @@ current interest. Choosing it gives that listing a day off the menu.
 This costs no request, plays no audio, opens no image and leaves the original
 expiry in place. The away journal describes the listing she revisited.
 
-For both catalogues these short follow-ups work while the original
-exchange is among the last five in the chat window. A different subject
-or a new pick ends that connection. Aiko can ask which one you mean
-if the old answers no longer match. This check uses existing chat
-context and local records without another model call or web request.
+For both catalogues and the offline collection, a short follow-up stays
+with the current subject. A bare “it” after a detour doesn't reopen an old
+selection. An explicit return such as “Back to the recording you picked,
+who's the artist?” can recover one matching request in the last five
+exchanges. Aiko checks the original reply and any answers since the return
+against the source. Multiple matching requests or changed records can leave
+the reference unclear. This uses the existing chat window and local records
+without a new model call or web request.
 
 A limited set of direct questions checks recent original exchanges for
 a reported credit or an explicit invention. A public work can share a title

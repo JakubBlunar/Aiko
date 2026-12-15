@@ -88,7 +88,7 @@ def reply(result, cards):
     return _line(matches[0], result.get("image"))
 
 
-def _topic(text):
+def followup_topic(text):
     text = question_text(text).casefold()
     if related := _MORE.fullmatch(text):
         return "more:" + (related["role"] or _ACTS.get(related["verb"], ""))
@@ -154,8 +154,8 @@ def _step(work, topic, seen):
 
 
 def followup(text, recent, prior, prior_at, history):
-    topic = _topic(text)
-    if not topic or not (pick := find_pick(history, recent, prior, prior_at, _topic)):
+    topic = followup_topic(text)
+    if not topic or not (pick := find_pick(history, recent, prior, prior_at, followup_topic)):
         return None
     matches = _source(pick)
     if matches is None:

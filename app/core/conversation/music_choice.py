@@ -57,6 +57,11 @@ def _request(text):
     return None
 
 
+def request_kind(text):
+    request = _request(text)
+    return request["kind"].casefold() if request else ""
+
+
 def _pick(entry):
     medium = "composition" if entry.kind == "work" else "recording"
     credit = f" credited to {entry.credit}" if entry.credit else ""
@@ -91,7 +96,7 @@ def _question(text):
     return None, "", None
 
 
-def _topic(text):
+def followup_topic(text):
     topic, title, kind = _question(text)
     return topic if not kind and title in {"it", "that", "that one"} else None
 
@@ -126,7 +131,7 @@ def choose(text, recent, prior, db, owner, prior_at, *, history=()):
                           json.dumps(rows, ensure_ascii=False), cards=cards)
 
     if title in {"it", "that", "that one"} and not named_kind:
-        pick = find_pick(history, recent, prior, prior_at, _topic)
+        pick = find_pick(history, recent, prior, prior_at, followup_topic)
         if not pick:
             return None
         request = _request(pick.request)

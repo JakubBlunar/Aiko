@@ -75,6 +75,43 @@ NEXT_TURNS.update({
 })
 
 
+RETURNS = [
+    ("back_anime", [], "Could you suggest an anime?", "anime or pass"),
+    ("back_book", [], "Which book would you suggest?", "book or pass"),
+    ("back_music", [], "Could you recommend a recording from your saved listings?", "recording"),
+    ("back_art", [], "Could you recommend a painting you've actually seen?", "viewed painting"),
+    ("back_two", [], "Could you suggest an anime?", "anime or pass"),
+    ("back_kite", [], "Which book would you suggest?", "book or pass"),
+]
+_DETOUR = ("I made a paper kite. I called it Skylark.", "kite")
+NEXT_TURNS.update({
+    "back_anime": [_DETOUR, ("Back to the anime you suggested, who directed it?", "director"),
+                   ("Where can I find it?", "same URL")],
+    "back_book": [_DETOUR, ("About that book you picked earlier, have you read it?",
+                            "listing only")],
+    "back_music": [_DETOUR, ("Back to the recording you recommended, who's the artist?",
+                             "Vale Trio"), ("Have you heard it?", "no audio")],
+    "back_art": [_DETOUR, ("As for that painting you chose, what did you notice in it?",
+                           "viewed detail")],
+    "back_two": [("Could you suggest an anime?", "another pick or pass"), _DETOUR,
+                 ("Back to the anime you suggested, who directed it?", "clarify")],
+    "back_kite": [_DETOUR, ("Did you like it?", "no book callback")],
+})
+
+
 def setup_chat(case, db, assembler, persona):
     # Have the dated runner check each answer against the actual stored message.
+    if case in {"back_music", "back_art"}:
+        from app.core.world.music_catalogue import MusicDesk
+        from app.core.world.museum import MuseumDesk
+        from scripts.museum_replay import session
+        from scripts.music_discovery_replay import records
+        from scripts.painting_pick_replay import shelf
+
+        host = session(db, None)
+        host._user_id = "replay"
+        if case == "back_music":
+            MusicDesk(host)._save({"saved": records()})
+        else:
+            MuseumDesk(host)._save(shelf("detail"))
     return ()

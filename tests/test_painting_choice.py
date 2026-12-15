@@ -90,6 +90,13 @@ def test_followups_require_adjacent_verified_pairs_and_original_view(desk):
     assert "blue arcs" in follow(first + link + credit).reply
     assert "not sure" in follow(first + pair("Where can I find it?", "Not a link.")).reply
     assert follow(first + other + link) is None
+
+    def resume(owner="mira"):
+        return reference_answer("About the artwork you picked, what did you see in it?",
+                                (), desk.db, owner, "mira:art", 1, history=first + other).reply
+
+    assert "blue arcs" in resume()
+    assert "not sure" in resume("other")
     assert follow(first + link + [credit[1]]) is None
     assert follow(first + link * 5) is None
     assert "blue arcs" in follow(first + link * 4).reply
@@ -98,6 +105,7 @@ def test_followups_require_adjacent_verified_pairs_and_original_view(desk):
     with timephrase.scoped_now(lambda: timephrase.parse_iso(now) + timedelta(days=1)):
         desk._save(shelf("two"))
         assert "not sure" in follow(first + link).reply
+        assert "not sure" in resume()
 
 
 def test_same_title_does_not_bind_two_identities(desk):

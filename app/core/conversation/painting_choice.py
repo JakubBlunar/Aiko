@@ -82,7 +82,7 @@ class PaintingOffer(PracticalAnswer):
     cards: tuple[Card, ...] = ()
 
 
-def _scope(text):
+def selection_scope(text):
     if not text or not (m := _REQUEST.fullmatch(text.strip().replace("’", "'"))):
         return ""
     if text.lower().startswith(("which ", "what ")) and " would you " not in text.lower():
@@ -123,19 +123,19 @@ def _cards(db, owner, scope):
     return tuple(cards), ambiguous
 
 
-def _topic(text):
+def followup_topic(text):
     match = _FOLLOW.fullmatch(question_text(text))
     return match.lastgroup if match else None
 
 
 def choose(text, recent, prior, db, owner, prior_at, *, history=()):
-    scope = _scope(text)
+    scope = selection_scope(text)
     if not scope:
-        topic = _topic(text)
+        topic = followup_topic(text)
         if not topic:
             return None
-        pick = find_pick(history, recent, prior, prior_at, _topic)
-        if not pick or not (scope := _scope(pick.request)):
+        pick = find_pick(history, recent, prior, prior_at, followup_topic)
+        if not pick or not (scope := selection_scope(pick.request)):
             return None
         when = timephrase.parse_iso(pick.at)
         cards, _ = _cards(db, owner, scope)
