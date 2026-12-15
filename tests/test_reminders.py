@@ -42,6 +42,40 @@ def test_reminder_cancel_is_idempotent_and_scoped(reminders):
     assert reminders.list_pending() == []
 
 
+def test_reminder_tool_honours_the_explicit_clock_in_the_request(reminders):
+    import json
+
+    from app.llm.tools.reminders import RemindersTool
+
+    from app.core.session.session_text_utils import sanitize_user_text
+
+    tool = RemindersTool(reminders.db, "owner", "chat")
+    for day, zone, expected in (
+        (7, "(+05:30)", "2026-10-07T08:30:00+00:00"),
+        (8, "(-04:00)", "2026-10-08T18:00:00+00:00"),
+        (9, "local time", datetime(2026, 10, 9, 14).astimezone(timezone.utc).isoformat()),
+    ):
+        message = (f"Please remind me at 14:00 on October {day}, 2026 {zone} "
+                   "to check the 16:00 train.")
+        assert sanitize_user_text(message) == message
+        reminders.db.add_message("chat", "user", sanitize_user_text(message))
+        result = json.loads(tool.run({"action": "set", "text": "Check the train",
+                                     "due_at": f"2026-10-0{day}T14:00:00Z"}))
+        assert result["result"]["due_at"] == expected
+
+
+@pytest.mark.parametrize("line", [
+    "Remind me at 14:00 (+02:00) to call.",  # Already converted to noon UTC.
+    "Remind me at noon to check the train at 12:00 (+01:00).",
+    "They asked me at 12:00 (+02:00) to call.",
+    "Remind me at 12:00 or 15:00 local time to call.",
+])
+def test_reminder_tool_preserves_other_and_already_converted_times(line):
+    from app.llm.tools.reminders import requested_clock
+
+    assert requested_clock(line, "2026-10-07T12:00:00Z") == "2026-10-07T12:00:00Z"
+
+
 def test_reminder_tool_and_router(reminders):
     import json
 

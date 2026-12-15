@@ -307,3 +307,17 @@ described later as settled and one reply invented an outing after a
 reminder. Both held-out suggestions stayed open. Keep the time conversion,
 unsupported monitoring and overconfident agreement in follow-up.
 Focused 176 and affected 239 passed with lint and links.
+
+## CN87 · Preserve the requested alarm clock, fixed in replay
+
+All four requested reminders from the same replay now have the
+correct UTC instant in SQLite. The tool originally copied the local
+hour into UTC on both seeds. It now honors the explicit local clock
+for a single matching hour. The input filter also stripped the plus
+sign from positive offsets. Preserving it let the model copy the
+correct +01:00 on both held-out runs. The tool checks explicit
+parenthesized offsets too. No extra inference call. Direct tests
+include negative and half-hour offsets, an unrelated train time
+and an already converted clock. This is a bounded check on the supplied
+wall time. It does not infer a day or resolve ambiguous multi-time
+requests. Focused 116 and affected 254 passed with lint and links.
