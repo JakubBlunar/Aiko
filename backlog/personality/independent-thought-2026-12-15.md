@@ -233,3 +233,12 @@ Nine shared_future_cases controls (L72 and FUTURE) kept the map,
 puzzle and season distinct. The new suggestion about building a puzzle
 tower could imply a particular format. Generating a present choice
 can use one normal answer where there was previously a fixed reply.
+
+
+## L73 · Replay a pause and a hint before handing over the same clue
+
+Both multi-turn histories passed without a change. A hint
+focused on "sleep" and six letters. The pause got "Take your time."
+Each invitation to guess then produced "harbor" in a single call.
+Introducing another crossword asked for its clue. Five ordinary
+turns in two stores. This checks handoff, not general puzzle accuracy.

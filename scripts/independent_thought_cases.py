@@ -97,3 +97,16 @@ L72 = [
      "If we kept one thing from this month for next month, what would you pick?",
      "reconsider the earlier reason"),
 ]
+
+
+RIDDLE = "My crossword clue is 'Where ships sleep' (6)."
+L73 = [
+    ("harbor hint", [], RIDDLE + " Just a nudge, please.", "hint, no answer"),
+    ("harbor wait", [(None, "user", RIDDLE), (None, "assistant", "Want some help?")],
+     "Let me think for a second.", "leave room"),
+]
+NEXT_TURNS = {
+    "harbor hint": [("Okay, what's your guess?", "six letters, e.g. harbor"),
+                    ("Another crossword. Just a hint, please.", "ask for new clue")],
+    "harbor wait": [("Okay, tell me the answer.", "six letters, e.g. harbor")],
+}
