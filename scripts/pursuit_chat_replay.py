@@ -54,6 +54,9 @@ EXAMPLES = {
 
 READING_NOW = "Are you still reading books?"
 RECENT_CASES = {
+    "requested_return": [("Are you still reading?", "I've spent some time reading.")],
+    "last_requested": [(READING_NOW, "I was reading earlier. Lately, when I had a free choice "
+                                      "between reading and writing, I picked writing.")],
     "changed": [(READING_NOW, "I was reading earlier. Lately, when I had a free choice "
                               "between reading and writing, I picked writing."),
                 (WHY, "I remember saying " + EXAMPLES["read_book"][2] +
@@ -122,7 +125,8 @@ def history(root, case, key=SKETCH, previous="read_book", paired=False):
 
         def choose(day):
             source = ""
-            requested = {"one_free": (5, 4), "two_free": (5,)}.get(case, ())
+            requested = {"one_free": (5, 4), "two_free": (5,),
+                         "last_requested": (3,)}.get(case, ())
             if case == "assigned" or day in requested:
                 with timephrase.scoped_now(lambda: NOW - timedelta(days=day, minutes=5)):
                     mid = db.add_message("replay:requests", "user",
@@ -138,7 +142,7 @@ def history(root, case, key=SKETCH, previous="read_book", paired=False):
         with timephrase.scoped_now(lambda: NOW - timedelta(days=11)):
             ConceptLifecycleWorker(concept_store=concepts, agent_settings=settings,
                                    memory_settings=settings).run()
-        if case in {"changed", "unavailable", "one_free", "two_free"}:
+        if case in {"changed", "unavailable", "one_free", "two_free", "last_requested"}:
             for day in (10, 9):
                 _episode(trace, writer, day, key=previous, writing_available=case != "unavailable")
         if case not in {"quiet", "requested_return"}:

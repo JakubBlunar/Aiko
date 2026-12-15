@@ -124,3 +124,14 @@ and withdrawal supplied neither signal, and the current request
 suppressed both. The one-word control still included an article
 ("A lighthouse"). Tests check the originating ID. This is a scoped
 impression of feedback, not a lasting verdict about either person.
+
+
+## L57 · Distinguish a requested return from a run of free choices
+
+In pursuit_chat_replay --seed 127 all 21 checked replies matched
+and a topic switch went to the model. A requested reading session
+reported time spent reading. It left the earlier pursuit at sources
+2, 4 and 6. With two free writing choices and one request, moving the
+request to the end preserved the shift. A single free choice or missing
+opportunity did not support it. No change to activity selection.
+The ordinary two-window sketching review remains open.
