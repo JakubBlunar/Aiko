@@ -107,6 +107,9 @@ calendar day, with day precision. "Later" supplies no date. Recall keeps
 the intended day separate from the conversation date and leaves completion
 open. A standalone general preference can survive alongside a dated action
 when the collector cites the preference itself.
+When a short weekday plan includes what someone is looking forward to,
+the collector can retain the complete account with that date. This keeps
+the anticipated part distinct from a standing taste or an actual outcome.
 
 A short, fully cited conditional group plan can retain the speaker's
 words, while a tentative suggestion is a record of the idea. The promise

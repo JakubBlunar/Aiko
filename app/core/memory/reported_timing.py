@@ -69,12 +69,44 @@ def plan_context(text, stamp):
     return timing + " From this alone I can't tell whether it happened either way."
 
 
+_ANTICIPATION = re.compile(
+    r"(?P<plan>I(?:['’]m| am) [a-z]+ing [\w ’'-]{2,90}) on "
+    r"(?P<day>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)[.!] "
+    r"(?P<priority>[\w ’',-]{8,145}[.!]?)", re.I)
+_INTEREST = re.compile(
+    r"\b(?:I(?:['’]m| am) (?:really |most )?(?:looking forward to|excited about)|"
+    r"what (?:really )?matters (?:most )?to me is|the part I care about is)\b", re.I)
+
+
+def _anticipated_part(source, quote, row, user_name, salience):
+    """Keep the plan and the reason for looking forward to it on the same occasion."""
+    match = _ANTICIPATION.fullmatch(source)
+    if not match or quote.rstrip(".!") not in (
+        source.rstrip(".!"), source.split(". ")[0], match["priority"].rstrip(".!"),
+    ):
+        return None
+    if (not _INTEREST.search(match["priority"]) or _QUALIFIED.search(match["plan"])
+            or re.search(r"\b(?:if|unless|except|might|maybe|could|until|instead|not|never)\b",
+                         match["priority"], re.I)
+            or re.search(r"\b(?:always|usually|every|generally|prefer|often|regularly|"
+                         r"want you to|please|promise|he said|she said)\b", source, re.I)
+            or timephrase.has_relative_deictic(source)):
+        return None
+    day, precision = supported_deadline(match["day"], source, timephrase.parse_iso(row.created_at))
+    if not day or precision != "day":
+        return None
+    return dict(content=f'{user_name} described a plan for {day:%Y-%m-%d}: “{source}”',
+                kind="event", temporal_type="future_plan", basis="reported", salience=salience,
+                evidence=[{"message_id": row.id, "quote": source}],
+                event_time_evidence={"message_id": row.id, "quote": match["day"]})
+
+
 def anchored_note(candidate, rows, session_key, user_name):
     """Replace only a matching single citation with the speaker's own supported words."""
     evidence = candidate.get("evidence")
     if (candidate.get("kind") not in {"event", "fact", "preference"}
             or candidate.get("destination", "memory") != "memory"
-            or candidate.get("basis", "reported") not in ("reported", "stated plan")
+            or candidate.get("basis", "reported") not in ("reported", "stated plan", "stated")
             or not isinstance(evidence, list) or len(evidence) != 1
             or not isinstance(evidence[0], dict) or type(evidence[0].get("message_id")) is not int
             or any(candidate.get(key) is not None for key in (
@@ -91,6 +123,11 @@ def anchored_note(candidate, rows, session_key, user_name):
     if not isinstance(quote, str) or not quote or quote not in source:
         return candidate
     content = str(candidate.get("content") or "")
+    plan = _anticipated_part(source, quote, row, user_name, candidate.get("salience", .5))
+    if plan:
+        return plan
+    if candidate.get("basis") == "stated":
+        return candidate  # No general permission to relabel an unrecognized basis.
     taste = _MIXED.fullmatch(source)
     if (taste and candidate.get("basis", "reported") == "reported"
             and taste["taste"].rstrip(".!") in quote

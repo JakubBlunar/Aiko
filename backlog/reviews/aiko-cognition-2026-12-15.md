@@ -428,3 +428,17 @@ The estimate survived later requests. This doesn't test which cluster
 a live topic graph picks. Several cache explanations also overstated
 freshness guarantees, a separate knowledge gap. Focused 31 and
 representative affected 52 plus seven subtests, lint and links passed.
+
+## CN55 · What mattered about a plan
+
+[Thursday to Monday histories](../../scripts/relationship_continuity_replay.py)
+initially yielded six durable preferences from particular outings and
+three missed market plans in 12 runs. All 12 now retained a single dated
+plan with the relevant friend or cousin. Both seeds responded appropriately
+to meetings already reported and absences. One reply inferred what the
+user needed. After widening the distinction between trying an activity
+and a tentative plan, the final six open concert, market and workshop
+cases kept the date and priority and asked about the open part. No forced
+callback. One of two ordinary preference controls was refused for an
+invalid basis but the conversation was still available. Keep that miss
+separate. Focused 115, representative affected 138, lint and links passed.

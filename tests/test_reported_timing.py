@@ -120,6 +120,33 @@ def test_a_condition_about_completion_is_not_an_assertion_of_completion():
     assert refusal(note["content"] + " They are finished.", [source], "reported")
 
 
+@pytest.mark.parametrize("basis", ["reported", "stated"])
+def test_looking_forward_to_one_part_keeps_the_whole_dated_plan(basis):
+    priority = "I'm excited about meeting the weaver more than buying cloth."
+    text = "I'm visiting the fair on Monday. " + priority
+    note, outcome = verdict(text, "Mira prioritizes meeting weavers.", quote=priority, basis=basis)
+    assert outcome.accepted and note["temporal_type"] == "future_plan"
+    assert text in note["content"] and "2026-11-23" in note["content"]
+    assert outcome.metadata["claim_fidelity"]["sources"][0]["quote"] == text
+
+
+@pytest.mark.parametrize("extra", [
+    "I usually prefer meeting the weaver.", "I may take the bus.",
+    "I'm excited about the boats if it stays dry.", "I always look forward to seeing Tess.",
+])
+def test_one_plan_does_not_absorb_a_habit_or_condition(extra):
+    text = "I'm visiting the fair on Monday. " + extra
+    note, _ = verdict(text, "Mira mentioned the fair.", quote=extra)
+    assert "described a plan" not in note["content"]
+
+
+def test_trying_an_activity_as_the_anticipated_part_is_not_a_tentative_date():
+    source = "I'm attending camp on Tuesday. The part I care about is trying canoeing."
+    note, outcome = verdict(source, "Mira enjoys canoeing.")
+    assert outcome.accepted and note["temporal_type"] == "future_plan"
+    assert source in note["content"]
+
+
 def test_reminder_request_is_not_a_forward_plan():
     text = "Please remind me at noon to see whether tickets are available."
     row = SimpleNamespace(id=1, session_id="s", role="user", content=text)
