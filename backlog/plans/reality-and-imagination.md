@@ -545,6 +545,17 @@ local model runs changed the room, sketched or hung a print, with no established
 taste. Keep spontaneous enjoyment reports under observation. This path reuses
 the planner and the existing taste worker without an additional model call.
 
+### Discovery through Aiko's own tastes, 15 December 2026
+
+The [catalogue replay](../../scripts/idle_catalogue_replay.py) used controlled
+concept inputs and the local planner at seeds 71 and 127. All 20 menus and
+reopened journals passed. Eight inspections included a bridge painting and a
+detour to The Time Machine. The garden match appeared twice but she picked the
+other listing both times. She stretched on both rest turns. Dislikes alone,
+another person's preference and withdrawn support gave no menu. Recent
+catalogue receipts approximate novelty only. The word and medium matches
+are suggestions, with no inference about the work or her experience.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

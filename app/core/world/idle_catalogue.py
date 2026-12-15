@@ -8,19 +8,53 @@ from app.core.infra import timephrase
 from app.core.world.idle_activity_plan import ActivityPlan
 
 _INTERESTS = {
-    "book": {"books", "reading", "fiction", "novels", "literature"},
+    "book": {"books", "reading", "writing", "fiction", "novels", "literature"},
     "film": {"film", "films", "movies", "cinema"},
     "anime": {"animation", "anime", "cinema", "films", "movies"},
     "song": {"songs", "music", "lyrics", "songwriting", "singing"},
     "composition": {"music", "piano", "composing", "ragtime"},
-    "painting": {"art", "painters", "paintings", "painting", "watercolours", "watercolors"},
+    "painting": {"art", "sketching", "drawing",
+                  "painters", "paintings", "painting", "watercolours", "watercolors"},
 }
 
+_NEGATIVE = re.compile(
+    r"\b(?:dislikes?|hates?|avoids?|never|not|no longer|don['’]t|doesn['’]t|stopped)\b"
+)
+_GENERIC = {"from", "with", "over", "here", "away", "self", "time", "when", "your", "that"}
 
-def _matches(work, text):
-    words = set(re.findall(r"\w+", text))
-    return (work.title.casefold() in text or work.credit.casefold() in text
-            or bool(words & (_INTERESTS.get(work.kind, set()) | {work.kind})))
+
+def _words(text):
+    return set(re.findall(r"\w+", text.casefold()))
+
+
+def _score(work, text):
+    # Rank by the listing alone. A title can resonate across media even
+    # when we have no idea what the work itself is about.
+    if work.title.casefold() in text or work.credit.casefold() in text:
+        return 3
+    words = _words(text)
+    title = _words(work.title) - _GENERIC
+    if any(len(w) >= 4 and (w in words or w + "s" in words) for w in title):
+        return 2
+    return int(bool(words & (_INTERESTS.get(work.kind, set()) | {work.kind})))
+
+
+def _suggest(pool, scores, journal, rng):
+    seen = {receipt["work"].get("url") for row in journal
+            if row.get("key") == "browse_catalogue" and not row.get("interrupted")
+            and isinstance(receipt := row.get("catalogue"), dict)
+            and isinstance(receipt.get("work"), dict)}
+    rng.shuffle(pool)
+    anchor = min(pool, key=lambda w: (w.url in seen, -scores[w]))
+    others = [w for w in WORKS if w.title != anchor.title]
+    picks = [anchor]
+    if others:
+        rng.shuffle(others)
+        picks.append(min(others, key=lambda w: (
+            w.url in seen, bool(scores[w]), w.kind == anchor.kind,
+        )))
+        rng.shuffle(picks)
+    return picks
 
 
 def options(refs, journal, now, rng):
@@ -34,8 +68,9 @@ def options(refs, journal, now, rng):
             if last.get("interrupted") or receipt.get("revisit") is not True:
                 return {}
             prior = next((w for w in WORKS if asdict(w) == receipt.get("work")), None)
-    interests = " ".join(refs.values()).casefold()
-    pool = [w for w in WORKS if _matches(w, interests)]
+    interests = [s.casefold() for s in refs.values() if not _NEGATIVE.search(s.casefold())]
+    scores = {w: max((_score(w, s) for s in interests), default=0) for w in WORKS}
+    pool = [w for w in WORKS if scores[w]]
     if not pool and not prior:
         return {}
     # Rank locally. Similar interests are suggestions, never new facts about the works.
@@ -44,10 +79,7 @@ def options(refs, journal, now, rng):
                    and w.shares_credit(prior)]
         picks = [prior, *(related or [w for w in pool if w != prior])[:1]]
     else:
-        rng.shuffle(pool)
-        pool.sort(key=lambda w: w.credit.casefold() not in interests
-                  and w.title.casefold() not in interests)
-        picks = pool[:2]
+        picks = _suggest(pool, scores, journal, rng)
     return {w.title: w for w in picks if sum(x.title == w.title for x in WORKS) == 1}
 
 
@@ -55,9 +87,10 @@ def prompt(catalogue):
     if not catalogue:
         return ""
     return (
-        "\nFor titles and credits use browse_catalogue. The shop only has household goods. "
-        "A title might spark an idea. "
-        "These listings provide credits only. You can ignore them. To inspect one, "
+        "\nOffline catalogue at the desk (browse_catalogue). Which title, if either, "
+        "catches your eye given your interests or what you feel like exploring? "
+        "These are titles and credits only. Contents and enjoyment are unknown. "
+        "For a catalogue lookup skip the household shop and "
         'return only {"activity":"browse_catalogue","entry":"<exact title>",'
         '"revisit":false}. Set revisit true if you want another look next time. '
         "No listening, reading the work, viewing, purchase or web request.\n"

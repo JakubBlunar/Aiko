@@ -35,8 +35,12 @@ a river's immediate outlet from the next step downstream. Ask “Where does
 the Anacostia River flow into, and then what?” to see both sources.
 
 During her usual idle decision, Aiko can browse a couple of offline entries at
-the desk if a sampled interest of hers matches. She can pick one title, choose
-another activity or leave it alone. An optional second look lasts until the
+the desk if a sampled interest of hers matches. A title, a credit or a type
+of work can suggest a connection. Aiko might see a painting with a garden in
+its title because she likes gardens. The menu favours listings absent from the
+recent journal and leaves room for a different direction. The title alone
+says little about the contents or how she'll feel. She can pick one title,
+choose another activity or leave it alone. An optional second look lasts until the
 next step for up to a day. That choice can include another credit by the same
 creator. The dated away journal records only the listing she inspected and its
 source. Browsing never advances a book, starts a search or adds a preference.

@@ -51,3 +51,35 @@ def test_revisit_is_short_lived_and_source_bound():
     interrupted = dict(key=plan.key, interrupted=True)
     idle_continuity.record(interrupted, plan.next_interest, [], None)
     assert "catalogue" not in interrupted
+
+
+def test_interest_can_cross_media_and_leave_room_for_a_detour():
+    assert not options([], "you dislike gardens")
+    assert not options([], "I no longer enjoy writing.")
+    assert not options([], "I like taking time for myself")
+    for interest, target in [
+        ("gardens", "Garden at Sainte-Adresse"),
+        ("drawing bridges", "Bridge over a Pond of Water Lilies"),
+    ]:
+        for seed in range(10):
+            menu = idle_catalogue.options({"a": "you like " + interest}, [], NOW,
+                                          random.Random(seed))
+            assert target in menu and len(menu) == 2
+            assert any(w.kind != "painting" for w in menu.values())
+    for activity, medium in [("writing", "book"), ("sketching", "painting")]:
+        assert medium in {w.kind for w in options([], "you like " + activity).values()}
+
+
+def test_novelty_uses_completed_inspections_and_respects_a_requested_return():
+    taste = "you like books"
+    menu = options([], taste)
+    title = next(w.title for w in menu.values() if w.kind == "book")
+    choice = dict(activity="browse_catalogue", entry=title, revisit=True)
+    plan = idle_catalogue.select(choice, menu, DESK)
+    row = dict(key=plan.key, at=NOW.isoformat())
+    idle_continuity.record(row, plan.next_interest, [], None)
+    assert title in options([row], taste)
+    journal = [row, {"key": "stretching"}]
+    assert title not in options(journal, taste)
+    assert title in options([dict(row, interrupted=True), journal[-1]], taste)
+    assert title in options([dict(row, catalogue={}), journal[-1]], taste)
