@@ -596,6 +596,23 @@ right listing, role and access boundary without another model call.
 This uses the current exchange, with up to five recent pairs rechecked.
 It neither establishes a lasting preference nor creates a viewing history.
 
+### Another work by the same person, 15 December 2026
+
+Run the [dated turn replay](../../scripts/world_catalogue_replay.py) MORE,
+PICKS, CREDITS and CASES with local DeepSeek Q6_K at seeds 71 and 127 and
+temperature 0.55. The combined run covered 126 stored turns, 26 with model
+calls. In the 44 MORE turns Aiko followed the director to the other anime
+in both orders, kept the source URL with the second title, found the next
+composition and painting, and left missing matches open. She gave no composer
+credit based on a director credit. One painting choice led to another Monet,
+the other exhausted the local Van Gogh entries.
+
+Early runs lost a match when transcript punctuation changed. Both typographic
+and straight quotes now identify the same checked line. Other changed credits,
+a switch of topic and mismatched creator identities are regression controls.
+This is a bounded local path for English questions. Other phrasing, larger
+catalogues, saved museum and music records and long-term recall remain separate.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

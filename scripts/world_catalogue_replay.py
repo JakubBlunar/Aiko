@@ -22,7 +22,7 @@ CREDITS = [
     ("composer", [], "Who’s the composer of The Entertainer?", "composer only"),
     ("author", [], "Who was The Time Machine written by?", "H. G. Wells"),
     ("artist", [], "Remind me, who painted Garden at Sainte-Adresse?", "artist only"),
-    ("book", [], "Who’s the author of the book Spirited Away?", "no cross-medium promotion"),
+    ("book_role", [], "Who’s the author of the book Spirited Away?", "no cross-medium promotion"),
     ("role", [], "Who was the composer of Modern Times?", "director cannot fill in"),
     ("invented", [(17, "user", "I invented a story called The Time Machine."),
                   (17, "assistant", "Our fictional author for The Time Machine is Ria Bloom.")],
@@ -49,6 +49,30 @@ NEXT_TURNS = {
     "film": [("Who composed it?", "no composer"), ("Who directed it?", "director")],
     "pick_piece": [("Who composed it?", "composer"), ("What does it sound like?", "no audio")],
 }
+
+
+MORE = [
+    ("directing", [], "Could you suggest an anime?", "any anime or pass"),
+    ("composer_more", [], "Who composed The Entertainer?", "composer"),
+    ("art_more", [], "Who painted Garden at Sainte-Adresse?", "artist"),
+    ("picked_art", [], "Which painting would you pick for me?", "title and artist or pass"),
+    ("solo", [], "Who directed Modern Times?", "director"),
+    ("wrong", [], "Who directed Spirited Away?", "director"),
+    ("author_more", [], "Which book would you suggest?", "one book or pass"),
+]
+NEXT_TURNS.update({
+    "directing": [("Who directed it?", "director"), ("What else did they direct?", "other anime"),
+                  ("Can you link me to it?", "second URL"), ("Have you seen it?", "listing only"),
+                  ("Anything else by them?", "no repeat")],
+    "composer_more": [("Anything else by the same composer?", "Maple Leaf Rag"),
+                      ("Where can I find it?", "second URL")],
+    "art_more": [("What else did they paint?", "bridge"), ("Who painted it?", "Monet")],
+    "picked_art": [("Who painted it?", "artist"), ("What else did they paint?", "match or pass"),
+                   ("Where can I find it?", "current URL")],
+    "solo": [("Anything else by them?", "no other known listing")],
+    "wrong": [("What else did they compose?", "no composer")],
+    "author_more": [("Anything else by the same author?", "no second credit")],
+})
 
 
 def setup_chat(case, db, assembler, persona):

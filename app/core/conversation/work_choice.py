@@ -5,7 +5,7 @@ import re
 
 from app.core.conversation.catalogue_followup import find_pick, question_text
 from app.core.conversation.practical_answer import PracticalAnswer
-from app.core.conversation.public_works import Work, candidates
+from app.core.conversation.public_works import WORKS, Work, another_credit, candidates
 
 GUIDE = (
     "Think about the request and your own interests. Pick one listed title or pass. "
@@ -29,7 +29,14 @@ _ROLE = {
     "wrote": {"author", "songwriter"}, "directed": {"director"}, "composed": {"composer"},
     "recorded": {"performer"}, "performed": {"performer"}, "sang": {"performer"},
     "illustrated": {"illustrator"}, "translated": {"translator"},
+    "painted": {"artist"},
 }
+_ACTS = {"direct": "director", "compose": "composer", "paint": "artist",
+         "write": "writer", "perform": "performer", "record": "performer"}
+_MORE = re.compile(
+    r"(?:(?:anything|what) else by (?:them|the same "
+    r"(?P<role>director|artist|composer|author|songwriter|writer|performer))"
+    r"|what else did they (?P<verb>" + "|".join(_ACTS) + r"))\?", re.I)
 _FOLLOW = re.compile(
     r"(?:(?P<link>where can I find|can you link me to|could you link me to) "
     r"|who (?P<verb>" + "|".join(_ROLE) + r") "
@@ -83,6 +90,8 @@ def reply(result, cards):
 
 def _topic(text):
     text = question_text(text).casefold()
+    if related := _MORE.fullmatch(text):
+        return "more:" + (related["role"] or _ACTS.get(related["verb"], ""))
     if text in {"what does it sound like?", "what did it sound like?",
                 "what did you think of it?", "did you like it?"}:
         return "access"
@@ -102,21 +111,64 @@ def _answer(work, topic):
     return f"I only have the {work.role} credit from {work.source}."
 
 
-def followup(text, recent, prior, prior_at, history):
-    topic = _topic(text)
-    if not topic:
-        return None
-    pick = find_pick(history, recent, prior, prior_at, _topic)
-    if not pick or not (cards := candidates(pick.request)):
-        return None
+_QUOTES = str.maketrans("“”‘’", "\"\"''")
+
+
+def _same_line(expected, recorded):
+    # The chat transcript straightens typographic quotation marks.
+    return expected.translate(_QUOTES) == recorded.translate(_QUOTES)
+
+
+def _source(pick):
+    """Match the original checked reply, never an incidental mention of a title."""
+    cards = candidates(pick.request)
+    if not cards:
+        direct = [w for w in WORKS if _same_line(w.description(), pick.line)
+                  and w.title.casefold() in pick.request.casefold()]
+        return direct or None
     if cards[0].kind == "painting":
-        return None  # The museum also has viewing records.
+        from app.core.conversation.painting_choice import Card
+
+        # Saved attributions and reproductions stay with the museum reader.
+        return [w for w in cards
+                if _same_line(Card.from_listing(w).describe("listing"), pick.line)] or None
     if cards[0].kind == "composition" and not pick.line.startswith("I'd pick "):
         return None  # The saved music shelf has its own identity checks.
+    return [w for w in cards
+            if _same_line(_line(w, pick.line.partition(_image_prefix(w))[2]), pick.line)]
+
+
+def _step(work, topic, seen):
+    if not topic.startswith("more:"):
+        return work, _answer(work, topic)
+    role = topic.removeprefix("more:")
+    if role == "writer" and work.role in {"author", "songwriter"}:
+        role = work.role
+    if role and role != work.role:
+        return work, f"I only have the {work.role} credit from {work.source}."
+    other = another_credit(work, exclude=seen)
+    if not other:
+        return work, "I don't have another matching credit in my catalogue."
+    seen.add(other)
+    return other, other.description()
+
+
+def followup(text, recent, prior, prior_at, history):
+    topic = _topic(text)
+    if not topic or not (pick := find_pick(history, recent, prior, prior_at, _topic)):
+        return None
+    matches = _source(pick)
+    if matches is None:
+        return None
     if pick.line == _PASS:
         return PracticalAnswer(GUIDE, "I didn't pick one.")
-    matches = [w for w in cards
-               if pick.line == _line(w, pick.line.partition(_image_prefix(w))[2])]
-    if len(matches) != 1 or not pick.confirmed_by(lambda k: _answer(matches[0], k)):
-        return PracticalAnswer(GUIDE, "I'm not sure which listing you mean.")
-    return PracticalAnswer(GUIDE, _answer(matches[0], topic))
+    unclear = PracticalAnswer(GUIDE, "I'm not sure which listing you mean.")
+    if len(matches) != 1:
+        return unclear
+    work, = matches
+    seen = {work}
+    for previous, line in reversed(pick.followups):
+        work, expected = _step(work, previous, seen)
+        if not _same_line(expected, line):
+            return unclear
+    return PracticalAnswer(GUIDE, _step(work, topic, seen)[1])

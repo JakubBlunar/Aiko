@@ -89,6 +89,12 @@ def find_work(title, text, verb=""):
     return works[0] if len(works) == 1 else None
 
 
+def another_credit(original, kind="", *, exclude=()):
+    """Only curated identities in the same role can link different catalogue works."""
+    return next((w for w in WORKS if w != original and w not in exclude
+                 and _matches(kind, w) and w.shares_credit(original)), None)
+
+
 def shared_credit(text):
     match = re.fullmatch(
         r"(?:what|which) other (anime|film|movie|composition|song|painting|book) "
@@ -100,8 +106,7 @@ def shared_credit(text):
     original = find_work(title, text)
     if not original or original.role != role:
         return ""
-    other = next((w for w in WORKS if w != original and _matches(kind, w)
-                  and w.shares_credit(original)), None)
+    other = another_credit(original, kind)
     if not other:
         return "I don't have another matching credit in my catalogue."
     if other.source == original.source:

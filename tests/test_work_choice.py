@@ -59,3 +59,55 @@ def test_question_chain_rechecks_each_exchange_and_stops_at_a_topic_change():
                              history(pair, ("How about dinner?", "Sure.")))
     assert not pick.followup("Who wrote Pride and Prejudice?", (), "", "", history(pair))
     assert not pick.followup("Who wrote it?", (), "", "", [])
+
+
+def test_related_work_replaces_the_referent_and_cannot_loop_back():
+    invitation = "Could you suggest an anime?"
+    cards = pick.offer(invitation).cards
+    first = invitation, pick.reply({"pick": cards[0].title}, cards)
+    question = "What else did they direct?"
+    other = ask(question, first)
+    assert other == cards[1].description()
+    pairs = first, (question, other)
+    assert ask("Where can I find it?", *pairs) == cards[1].url
+    saved = other.replace("“", '"').replace("”", '"')
+    assert ask("Where can I find it?", first, (question, saved)) == cards[1].url
+    assert "another matching" in ask("Anything else by them?", *pairs)
+    assert "sure" in ask("Where can I find it?", first, (question, cards[0].description()))
+    assert "only" in ask("What else did they compose?", first)
+    assert "listing" in ask("Have you watched it?", *pairs)
+
+
+def test_only_verified_offline_painting_picks_enter_the_credit_chain():
+    from app.core.conversation.painting_choice import Card
+
+    prompt = "Could you suggest a painting?"
+    work = next(w for w in pick.candidates(prompt) if w.title.startswith("Garden"))
+    line = Card.from_listing(work).describe("listing")
+    assert work.credit in line
+    pair = prompt, line
+    follow = "What else did they paint?"
+    other = ask(follow, pair)
+    assert "Water Lilies" in other
+    assert ask("Where can I find it?", pair, (follow, other)) == pick.another_credit(work).url
+    seen = Card(work.title, work.credit, "A museum", work.url, "I saw a tree.")
+    assert not pick.followup(follow, (), "", "", history((prompt, seen.describe("detail"))))
+
+
+def test_another_work_requires_the_same_known_identity_and_role(monkeypatch):
+    from dataclasses import replace
+
+    from app.core.conversation import public_works
+
+    first = public_works.find_work("the entertainer", "")
+    pair = "Who composed The Entertainer?", first.description().replace("“", '"').replace("”", '"')
+    assert "Maple Leaf Rag" in ask("Anything else by the same composer?", pair)
+    assert "only" in ask("What else did they record?", pair)
+    for other in (replace(first, title="Another work", creator_key="another-composer"),
+                  replace(first, title="Another work", role="performer")):
+        monkeypatch.setattr(public_works, "WORKS", (first, other))
+        assert "another matching" in ask("Anything else by them?", pair)
+    for line in ("Someone called Scott Joplin.", "I imagine someone playing it.",
+                 "In our story, " + first.description()):
+        assert not pick.followup("What else did they compose?", (), "", "",
+                                 history((pair[0], line)))

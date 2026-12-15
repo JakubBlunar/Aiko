@@ -49,8 +49,14 @@ class Card:
     reaction: str = ""
     recorded_at: str = ""
 
+    @classmethod
+    def from_listing(cls, work):
+        return cls(work.title, work.credit, work.source, work.url)
+
     def describe(self, share):
         if not self.detail:
+            if not self.recorded_at:
+                return f'From {self.source}, I\'d pick "{self.title}" by {self.credit}.'
             return f'From the listings at {self.source}, I\'d go with "{self.title}".'
         # Some models quote the field instead of naming it. Accept only this card's text.
         if share in ("detail", self.detail):
@@ -112,7 +118,7 @@ def _cards(db, owner, scope):
         (viewed if note else listings).append(card)
     cards = viewed[:2] + listings[:2]
     if scope == "all":
-        cards.extend(Card(w.title, w.credit, w.source, w.url) for w in offline
+        cards.extend(Card.from_listing(w) for w in offline
                      if titles[w.title.casefold()] == 1)
     return tuple(cards), ambiguous
 

@@ -39,7 +39,12 @@ to a film's director and the composer of its score. Asking if she has read,
 watched or heard the work keeps the limits of that listing in view.
 
 Ask which other anime has the same director as a named film. Shared credits use
-curated identities. Any resemblance is still an interpretation. A small
+curated identities. You can also ask “What else did they direct?” after
+a recommendation or a named credit. If Aiko finds another title, “Where
+can I find it?” now refers to that second work. Follow-ups within the
+recent exchange skip works already offered.
+
+Any resemblance is still an interpretation. A small
 [geography example](../app/core/conversation/public_geography.py) distinguishes
 a river's immediate outlet from the next step downstream. Ask “Where does
 the Anacostia River flow into, and then what?” to see both sources.
