@@ -198,7 +198,7 @@ class ActivityCompositionMixin:
         )
         from app.core.world.idle_activity_worker import load_journal
         from app.core.world import idle_continuity
-        from app.core.world import idle_catalogue, museum
+        from app.core.world import idle_catalogue, museum, music_catalogue
 
         if not locations:
             return None
@@ -277,6 +277,13 @@ class ActivityCompositionMixin:
                 art_menu = self._museum.options(context, now, self._rng)
             except Exception:
                 log.debug("Museum offers unavailable", exc_info=True)
+        music_menu = {}
+        if getattr(self, "_music", None) and "desk" in loc_by_slug:
+            try:
+                music_menu = self._music.options(context, now, self._rng)
+            except Exception:
+                log.debug("Music listings unavailable", exc_info=True)
+        online = {**art_menu, **music_menu}
         shop_args = {"idle_shopping": True} if refs else {}
         home = (available(now=now, include_placements=True, **shop_args)
                 if callable(available) else {"actions": []})
@@ -366,6 +373,9 @@ class ActivityCompositionMixin:
                     entry["optional_first_stroke"] = 'cup rim circle via inspired_by=["cup_rim"]'
         for handle, label in art_menu.items():
             model_menu.append({"choice": handle, "action": museum.action_label(handle),
+                               "subject": label})
+        for handle, label in music_menu.items():
+            model_menu.append({"choice": handle, "action": music_catalogue.action_label(handle),
                                "subject": label})
         if catalogue:
             model_menu.append({"choice": "browse_catalogue",
@@ -496,6 +506,7 @@ class ActivityCompositionMixin:
             ],
             "catalogue_titles": [work.title for work in catalogue.values()],
             "museum_choices": list(art_menu),
+            "music_choices": list(music_menu),
             "familiar_placement_id": familiar,
             "compared_item_id": compared,
             "household_actions_total": len(home["actions"]),
@@ -513,7 +524,7 @@ class ActivityCompositionMixin:
             },
         })
         activities = ["thinking", "idle", "stretching", *supported_items]
-        activities.extend(art_menu)
+        activities.extend(online)
         if catalogue:
             activities.append("browse_catalogue")
         if can_write:
@@ -541,7 +552,7 @@ class ActivityCompositionMixin:
                        + ("strokes" if previous == "drawing" else "words")
                        + ". Nothing was added. Make a change if you still want one, or move on. ")
         # Keep a visit's source material beside its selector without repeating it.
-        shop_intent = intent_line if shop and not (catalogue or art_menu) else ""
+        shop_intent = intent_line if shop and not (catalogue or online) else ""
         background = ("" if shop_intent else intent_line) + hobby_line
         if not shop:
             background += inspiration
@@ -602,8 +613,9 @@ class ActivityCompositionMixin:
             + idle_shop.prompt(shop, refs, shop_intent + inspiration, shop_focus)
             + idle_catalogue.prompt(catalogue)
             + museum.prompt(art_menu)
+            + music_catalogue.prompt(music_menu)
             + (f"\nYour idea was to {intention}. Choose what fits or do something else. "
-               if intention and (catalogue or art_menu) else "")
+               if intention and (catalogue or online) else "")
             + possession_line
             + (" These boxes are open. You can already see the items inside (data): "
                + json.dumps(naming) + ". If you feel like naming a collection, nothing needs "
@@ -611,14 +623,14 @@ class ActivityCompositionMixin:
                'for this group>"}. You can also leave it as it is.' if naming else "")
         )
         structured = {}
-        if ((can_write or can_sketch or shop or naming or catalogue or art_menu) and loc_by_slug
+        if ((can_write or can_sketch or shop or naming or catalogue or online) and loc_by_slug
                 and getattr(self._ollama, "supports_open_object_schema", False) is True):
             from app.core.world.idle_plan_schema import plan_schema
 
             structured["json_schema"] = plan_schema(
                 menu, supported_items, loc_by_slug, directions, items, can_write=can_write,
                 can_leave=can_leave, shop=shop, preference_refs=refs, shop_focus=shop_focus,
-                catalogue=catalogue, art_menu=art_menu,
+                catalogue=catalogue, online_menu=online,
             )
         try:
             content, _usage = self._ollama.chat_json(
@@ -659,13 +671,14 @@ class ActivityCompositionMixin:
         if can_leave and blob == {"activity": "leave_as_is"}:
             return self._leave_work("leave_as_is")
         activity_choice = blob.get("activity")
-        if isinstance(activity_choice, str) and activity_choice.startswith("art_"):
-            if activity_choice not in art_menu or set(blob) != {"activity"}:
-                return self._reject_plan("invalid_museum_choice")
+        if isinstance(activity_choice, str) and activity_choice.startswith(("art_", "music_")):
+            key = "music_catalogue" if activity_choice.startswith("music_") else "museum"
+            if activity_choice not in online or set(blob) != {"activity"}:
+                return self._reject_plan("invalid_" + key + "_choice")
             return ActivityPlan(
-                key="museum", activity="thinking", posture="sitting", summary="",
+                key=key, activity="thinking", posture="sitting", summary="",
                 aiko_location_id=loc_by_slug["desk"].id, precomposed=True,
-                art_choice=activity_choice,
+                catalogue_choice=activity_choice,
             )
         if activity_choice == "browse_catalogue":
             plan = idle_catalogue.select(blob, catalogue, loc_by_slug.get("desk"))

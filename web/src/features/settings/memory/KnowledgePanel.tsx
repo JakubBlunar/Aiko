@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../../api";
 import type { AssistantSettings } from "../../../types";
 import { MuseumSettings } from "./MuseumSettings";
+import { MusicSettings } from "./MusicSettings";
 
 export function KnowledgePanel() {
   const [query, setQuery] = useState("");
@@ -29,6 +30,18 @@ export function KnowledgePanel() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [query, offset]);
+  async function changeMusic(contact: string) {
+    setError("");
+    setSaving(true);
+    try {
+      await api.patchSettings({ search: { musicbrainz_contact: contact } });
+      setSearch(previous => previous && { ...previous, musicbrainz_enabled: Boolean(contact) });
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setSaving(false);
+    }
+  }
   async function changeSaving(enabled: boolean, key: "save_brain_searches" | "wikidata_enabled" | "art_enabled" | "art_images_enabled" = "save_brain_searches") {
     setError("");
     setSaving(true);
@@ -62,6 +75,8 @@ export function KnowledgePanel() {
         images={search.art_images_enabled === true}
         onImages={enabled => void changeSaving(enabled, "art_images_enabled")}
         saving={saving} onChange={enabled => void changeSaving(enabled, "art_enabled")} />}
+      {search && <MusicSettings enabled={search.musicbrainz_enabled === true}
+        saving={saving} onChange={contact => void changeMusic(contact)} />}
       {search?.provider === "langsearch" && usage && <p className="text-xs">
         LangSearch · {usage.observed_tokens.toLocaleString()} tokens observed by Aiko this UTC day
         {usage.retry_at && ` · ${usage.limit_reason} until ${new Date(usage.retry_at * 1000).toLocaleString()}`}

@@ -30,6 +30,7 @@ from app.llm.search import build_brain_search_provider, build_search_provider
 from app.llm.search.langsearch_usage import LangSearchUsage
 from app.llm.search.diagnostics import snapshot as research_diagnostics
 from app.llm.search.providers import resolve_api_key
+from app.llm.search.musicbrainz import valid_contact
 
 
 log = logging.getLogger("app.session.search")
@@ -230,6 +231,7 @@ class SearchProviderMixin:
             "wikidata_enabled": getattr(s, "wikidata_enabled", False) is True,
             "art_enabled": getattr(s, "art_enabled", False) is True,
             "art_images_enabled": getattr(s, "art_images_enabled", False) is True,
+            "musicbrainz_enabled": valid_contact(getattr(s, "musicbrainz_contact", "")),
             "brain_timeout_seconds": float(
                 getattr(s, "brain_timeout_seconds", 6.0)
             ),
@@ -244,6 +246,11 @@ class SearchProviderMixin:
         to ``user.json``. Returns the masked snapshot.
         """
         s = self._settings.search
+        contact = patch.get("musicbrainz_contact", getattr(s, "musicbrainz_contact", ""))
+        if contact != "" and not valid_contact(contact):
+            raise ValueError("Invalid public MusicBrainz contact")
+        if not contact:
+            s.musicbrainz_contact = ""
 
         if "provider" in patch:
             raw = str(patch["provider"] or "").strip().lower()
@@ -319,6 +326,7 @@ class SearchProviderMixin:
                 "wikidata_enabled": wikidata,
                 "art_enabled": art,
                 "art_images_enabled": images,
+                "musicbrainz_contact": contact,
                 "brain_timeout_seconds": s.brain_timeout_seconds,
             }})
         except Exception:
@@ -327,6 +335,7 @@ class SearchProviderMixin:
         s.wikidata_enabled = wikidata
         s.art_enabled = art
         s.art_images_enabled = images
+        s.musicbrainz_contact = contact
 
         self._rebuild_search_provider()
         if "brain_tool_enabled" in patch:

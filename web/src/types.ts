@@ -486,6 +486,7 @@ export interface AssistantSettings {
     wikidata_enabled?: boolean;
     art_enabled?: boolean;
     art_images_enabled?: boolean;
+    musicbrainz_enabled?: boolean;
     langsearch_usage?: {
       observed_tokens: number; successful_requests: number; retry_at: number | null;
       limit_reason: string;

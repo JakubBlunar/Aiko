@@ -83,7 +83,7 @@ class ActivityPlan:
     placement_options: tuple[int, ...] = ()
     placement_purpose: str | None = None
     collection_name: str | None = None
-    art_choice: str = ""
+    catalogue_choice: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -18,7 +18,7 @@ _FIELDS = {
     "search": "provider api_key_env langsearch_summary langsearch_freshness langsearch_count "
               "fallback_to_duckduckgo timeout_seconds query_reformulation_enabled "
               "brain_tool_enabled save_brain_searches wikidata_enabled art_enabled "
-              "art_images_enabled brain_timeout_seconds",
+              "art_images_enabled musicbrainz_contact brain_timeout_seconds",
     "weather": "round_coordinates sync_enabled provider geocoder units refresh_interval_minutes "
                "api_key api_key_env location_name latitude longitude",
     "proactive": "silence_seconds cooldown_seconds typed_enabled silence_seconds_typed "
@@ -79,6 +79,12 @@ def validate_settings_patch(payload: dict[str, Any]) -> None:
                     raise HTTPException(400, f"{path} requires a list of strings")
             elif isinstance(value, (dict, list)):
                 raise HTTPException(400, f"{path} requires a scalar value")
+    if "musicbrainz_contact" in payload.get("search", {}):
+        from app.llm.search.musicbrainz import valid_contact
+
+        contact = payload["search"]["musicbrainz_contact"]
+        if contact != "" and not valid_contact(contact):
+            raise HTTPException(400, "Provide a public HTTPS contact page or email address.")
     for section, key in (("memory", "enabled"), ("logging", "private_text_enabled"),
                          ("search", "wikidata_enabled"), ("search", "art_enabled"),
                          ("search", "art_images_enabled"), ("weather", "round_coordinates")):

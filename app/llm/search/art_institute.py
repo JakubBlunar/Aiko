@@ -2,11 +2,9 @@
 from dataclasses import asdict, dataclass
 import json
 import re
-import time
-
-import requests
 
 from app.core.infra import timephrase
+from app.llm.search.catalogue_http import SlowDown as SlowDown, fetch_bytes
 
 API = "https://api.artic.edu/api/v1/artworks/search"
 FIELDS = ("id,title,artist_display,date_display,artwork_type_title,image_id,"
@@ -82,28 +80,9 @@ def parse(payload, now):
     return [work for work in found.values() if work]
 
 
-class SlowDown(Exception):
-    pass
-
-
 def fetch(url, params, mime, limit, cancelled):
-    started = time.monotonic()
-    with requests.Session() as session:
-        session.trust_env = False
-        with session.get(url, params=params, timeout=(3, 5), stream=True, allow_redirects=False,
-                         headers={"AIC-User-Agent": "AikoCompanion/1.0"}) as response:
-            if response.status_code in (429, 503):
-                delay = response.headers.get("Retry-After", "")
-                raise SlowDown(int(delay) if delay.isdecimal() and len(delay) <= 8 else 3600)
-            if (response.status_code != 200
-                    or response.headers.get("Content-Type", "").split(";")[0] != mime):
-                raise ValueError("Museum request unavailable")
-            body = bytearray()
-            for chunk in response.iter_content(32768):
-                if cancelled() or time.monotonic() - started > 10 or len(body) + len(chunk) > limit:
-                    raise ValueError("Museum response interrupted or too large")
-                body.extend(chunk)
-            return bytes(body)
+    return fetch_bytes(url, params, mime, limit, cancelled,
+                       headers={"AIC-User-Agent": "AikoCompanion/1.0"})
 
 
 def search(topic, cancelled):

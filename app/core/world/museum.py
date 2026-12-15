@@ -4,7 +4,7 @@ import json
 import re
 
 from app.core.infra import timephrase
-from app.core.world.idle_shop import preference_refs
+from app.core.world.discovery_desk import DiscoveryDesk, interests as _interest
 from app.llm.search import art_institute as art
 
 
@@ -38,12 +38,6 @@ def _pending(state, now):
     return _works(state.get("pending", []), now, timedelta(days=1))
 
 
-def _interest(context):
-    refs = preference_refs(context)
-    return {s["id"]: (s.get("revision"), refs[s["ref"]]) for s in context.sources
-            if s.get("ref") in refs and s.get("revision")}
-
-
 def _directions(labels, rng):
     words = set(re.findall(r"\w+", " ".join(labels).casefold()))
     topics = list(art.TOPICS)
@@ -71,27 +65,14 @@ def _seen(state, now):
     return views
 
 
-class MuseumDesk:
+class MuseumDesk(DiscoveryDesk):
     def __init__(self, session):
-        self.session = session
-        self.db = session._chat_db
-        self.owner = session._user_id
+        super().__init__(session)
         self.key = _key(self.owner)
 
     def enabled(self):
-        session = self.session
-        return (getattr(session._settings.search, "art_enabled", False) is True
-                and getattr(session._settings.agent, "idle_curiosity_enabled", True)
-                and session._user_id == self.owner
-                and getattr(session, "_idle_curiosity_rate_limiter", None) is not None
-                and not session._fact_check_cancel.is_set())
-
-    def _available(self, state, now):
-        after = timephrase.parse_iso(state.get("after"))
-        if after and now < after:
-            return False
-        budget = self.session._idle_curiosity_rate_limiter.snapshot(now)
-        return all(budget[k + "_used"] < budget[k + "_cap"] for k in ("day", "hour"))
+        return (getattr(self.session._settings.search, "art_enabled", False) is True
+                and super().enabled())
 
     def options(self, context, now, rng):
         if not self.enabled():
@@ -117,50 +98,6 @@ class MuseumDesk:
             offers.update({"art_search_" + topic.replace(" ", "_"): topic
                            for topic in directions if not self._recent(state, topic, now)})
         return offers
-
-    @staticmethod
-    def _recent(state, topic, now):
-        last = timephrase.parse_iso(state.get("topics", {}).get(topic))
-        return last is not None and now - last < timedelta(days=1)
-
-    def _current(self, context):
-        from app.core.concepts.concept_view import concept_view_from
-
-        view = concept_view_from(self.session)
-        sources = _interest(context)
-        if not view or not sources:
-            return False
-        for concept in view.for_consumer("idle_activity")[:3]:
-            if (concept.concept_id not in sources or concept.subject != "aiko"
-                    or concept.status != "active"):
-                continue
-            packet = view.evidence_packet(concept, limit=2)
-            if (packet.get("validity", {}).get("viable") is False
-                    or packet.get("source_issues") or not packet.get("evidence")
-                    or sources[concept.concept_id] != (packet.get("revision"),
-                                                       str(concept.label)[:420])):
-                return False
-            del sources[concept.concept_id]
-        return not sources
-
-    def _private(self, topic):
-        from app.core.memory.fact_check_privacy import scrub_claim_for_search
-        from app.core.world.reading_privacy import ReadingPrivacy
-
-        if scrub_claim_for_search(
-            topic, require_intact=True, user_names=self.session._fact_check_user_names(),
-            assistant_name=self.session._fact_check_assistant_name(),
-        ) != topic:
-            return False
-        try:
-            ReadingPrivacy(None, self.session)._check(topic)
-        except ValueError:
-            return False
-        return True
-
-    def _save(self, state):
-        self.db.kv_set(self.key, json.dumps(state))
-
     def _view(self, choice, state, now, blocked, context):
         from app.core.vision.museum_vision import route, see, supports_vision
 

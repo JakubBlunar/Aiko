@@ -271,6 +271,31 @@ It measures neither vision quality nor spontaneous browsing. Wording is
 bounded and a reaction can repeat if asked about immediately. Keep broader
 conversation, later references, idle catalogue reuse and other media open.
 
+**Music catalogue, 15 December 2026.**
+[Replay](../../scripts/music_discovery_replay.py) used local DeepSeek V4 Pro
+9B Heretic Q6K and Qwen 3.5 9B at seeds 71 and 89 with intercepted requests
+and fictional listings. Initially the short tag jazz failed the minimum
+claim length. Checking the exact outgoing tag query while checking the
+raw tag against private reading preserved the existing safeguards.
+Distinct action descriptions helped separate finding a recording from
+looking up a composition.
+
+Across 32 idle trials the eight directed searches used the intended tag
+and entity type. Four dismissal intentions cleared the list. Two of four
+save intentions kept a reference, one went shopping and one chose sketching.
+The remaining offers could lapse. All four rest cases chose stretching.
+Other-person and withdrawn tastes offered no music search. The four
+unprompted cases did something else. Keep spontaneous discovery open.
+
+In the initial chat baseline even an empty shelf prompted a purported saved
+recording. Afterward, 48 conversations after reopening disposable databases
+produced 80 replies matching their transcripts. A same-title recording and
+work carried distinct credits. No listening, sound or liking was inferred.
+Tests covered an explicit pass and ambiguous identity. The public service
+and everyday choice rate remain unverified. Keep later references, broader
+phrasing, explicit links between works and recordings and actual listening
+separate. [Current controls](../../docs/aiko-room.md#public-recommendations).
+
 ## Open proposal for internet discovery
 
 **Observation stays open.** Leave spontaneous browsing unchanged. In the retained
@@ -313,7 +338,7 @@ match. Keep discovery distinct from checking a specific factual claim.
    the same bounded view of saved records and offline works. Resolve namesakes
    by identity. Refresh or withdraw changed claims independently of the memory
    of discovering a title. Test creator links separately from subjective
-   resemblances. Extend to music via [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API)
+   resemblances. Music discovery now uses [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API)
    with distinct work and recording IDs. For books evaluate [Open Library](https://openlibrary.org/developers/api)
    for user-requested searches under its usage guidance before considering any
    background use. Keep the existing Wikidata path for exact relationships.

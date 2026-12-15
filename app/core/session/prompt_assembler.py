@@ -79,7 +79,7 @@ from app.core.conversation.action_status import GardenReceipt, garden_status
 from app.core.conversation.handoff_status import handoff_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
-from app.core.conversation import painting_choice
+from app.core.conversation import music_choice, painting_choice
 from app.core.conversation.reference_answer import ReadingAnswer, reference_answer
 from app.core.conversation.lookup_request import (
     LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
@@ -4513,12 +4513,12 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         )
 
         opinion_guidance = current_reply_guidance
-        painting_cards = ()
-        if (isinstance(practical, painting_choice.PaintingOffer)
+        catalogue_cards = ()
+        if (isinstance(practical, (painting_choice.PaintingOffer, music_choice.MusicOffer))
                 and current_reply_guidance == practical.guidance
                 and practical.guidance in system_prompt):
-            painting_cards = practical.cards
-            opinion_guidance = painting_choice.GUIDE
+            catalogue_cards = practical.cards
+            opinion_guidance = practical.guidance.partition("\n")[0]
         if play_shift and current_reply_guidance == CURRENT_REPLY_GUIDANCE:
             # Leave tool selection alone. Only the spoken reply needs the reading.
             opinion_guidance = PLAY_SHIFT
@@ -4622,7 +4622,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                             and current_reply_guidance == practical.guidance
                             and practical.guidance in system_prompt),
             opinion_guidance=(opinion_guidance if opinion_guidance in OPINION_CONTRACTS else ""),
-            painting_cards=painting_cards,
+            catalogue_cards=catalogue_cards,
             album_sources=(album_reply_sources(media_context_block)
                           if media_context_block and album_reply_guidance(media_context_block)
                           == current_reply_guidance else ()),

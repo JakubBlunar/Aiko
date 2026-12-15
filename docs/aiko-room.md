@@ -90,6 +90,32 @@ stores no image bytes. Notes are usable for thirty days from the listing
 fetch. Ask “Which painting did you look at?”, “Have you seen …?” or
 “Did you like …?” A failed view leaves only the listing to go on.
 
+**Music discovery** is off by default. In **Settings → Memory → Knowledge**,
+enter a public HTTPS contact page or email and enable discovery. Choose
+a contact you are willing to share. Aiko stores it in local settings and
+sends it in the application header on each request, as required by
+[MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting).
+Disabling discovery removes that setting and stops further searches.
+The free [service](https://musicbrainz.org/doc/MusicBrainz_API) is for
+noncommercial use.
+
+At the desk Aiko can explore a broad music tag suggested by her interests,
+such as jazz. The [search](https://musicbrainz.org/doc/MusicBrainz_API/Search)
+specifies either works or recordings. The tag can reveal an interest.
+No conversation, concept label or private title goes into the query.
+The ordinary idle curiosity switch, privacy checks and request budget apply.
+Searches are at least an hour apart. Each successful tag and category pair
+waits a day before repeating. There is no automatic follow-up request.
+
+Aiko can save one of up to three suggestions, dismiss them or do something
+else. Suggestions expire after a day. Up to twelve saved listings remain
+available locally for thirty days from retrieval, even with discovery off.
+Try “Which recording did you keep?” or “Could you recommend a composition
+from your saved listings?” On the next turn ask “Who composed it?”,
+“Who's the artist?” or “Where can I find it?” A recording credit alone
+cannot identify the composer. Matching titles don't establish a link.
+Aiko gets no audio, listening history or automatic preference from a listing.
+
 A limited set of direct questions checks recent original exchanges for
 a reported credit or an explicit invention. A public work can share a title
 with a story Aiko made up with you. She can distinguish the two even after a

@@ -3,7 +3,7 @@
 import json
 import re
 
-from app.core.conversation import painting_choice
+from app.core.conversation import music_choice, painting_choice
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
@@ -243,6 +243,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
         return followup
     if fact := geography_answer(text) or shared_credit(text):
         return _answer(fact)
+    if offer := music_choice.choose(text, recent, prior_assistant, db, owner, prior_assistant_at):
+        return offer
     if offer := painting_choice.choose(text, recent, prior_assistant, db, owner,
                                        prior_assistant_at):
         return offer

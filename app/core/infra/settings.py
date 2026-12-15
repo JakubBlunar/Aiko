@@ -1018,6 +1018,7 @@ class SearchSettings:
     wikidata_enabled: bool = False
     art_enabled: bool = False
     art_images_enabled: bool = False
+    musicbrainz_contact: str = ""
     brain_timeout_seconds: float = 6.0
 
 
@@ -2682,6 +2683,7 @@ def load_settings(config_path: Path | None = None, *, read_only: bool = False) -
             wikidata_enabled=search_raw.get("wikidata_enabled") is True,
             art_enabled=search_raw.get("art_enabled") is True,
             art_images_enabled=search_raw.get("art_images_enabled") is True,
+            musicbrainz_contact=search_raw.get("musicbrainz_contact", ""),
             brain_timeout_seconds=max(
                 1.0, float(search_raw.get("brain_timeout_seconds", 6.0))
             ),
