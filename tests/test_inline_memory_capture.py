@@ -272,6 +272,60 @@ def test_note_with_brackets_and_newlines_stays_private_during_streaming_and_tts(
         assert '"content"' not in visible and "quiet" not in visible
 
 
+@pytest.mark.parametrize("word", ["blue", "‘slate’", "8 × 10", "[large]", 'a "quiet" line'])
+def test_exact_punctuation_and_preceding_correction_survive_all_stream_splits(memory, word):
+    db, store, embedder = memory
+    text = f"Correction — I prefer {word} for covers, unless we print in black."
+    db.add_message("s", "user", "I prefer gold for covers.")
+    db.add_message("s", "assistant", "Gold?")
+    source = db.add_message("s", "user", text)
+    db.add_message("s", "assistant", "Understood.")
+    db.add_message("s", "user", "Keep that correction.")
+    aid = db.add_message("s", "assistant", "Of course.")
+    hidden = tag("Robin has a preference for covers unless we print in black.", text)
+    raw = "Of course." + hidden
+    for end in range(len(raw) + 1):
+        visible = safe_visible_prefix(raw[:end])
+        assert "Correction" not in visible and "Robin" not in visible
+        assert "Correction" not in prepare_tts_text(visible)
+    assert strip_all_meta_tags(raw) == "Of course."
+    capture_inline_memories(raw, db=db, store=store, embedder=embedder,
+                            assistant_message_id=aid, session_key="s", salience=.6)
+    note, = store.iter_by_kinds(["self_tagged"])
+    assert note.source_message_id == source
+    assert note.metadata["claim_fidelity"]["sources"][0]["quote"] == text
+
+
+def test_private_note_alone_gets_one_reply_attempt_before_any_write(memory):
+    db, store, embedder = memory
+    text = "I prefer the lighter covers."
+    hidden = tag("Robin prefers the lighter covers.", text)
+    runner = _runner(db)
+    runner._memory_store, runner._embedder = store, embedder
+    runner._ollama.chat_stream.side_effect = [
+        iter([hidden]), iter(["Got it.", "[[remember:self:I dislike red.]]"]),
+    ]
+    result = runner.run("s", text)
+    assert result.text == db.get_message_row(result.assistant_message_id).content == "Got it."
+    assert runner._ollama.chat_stream.call_count == 2
+    assert hidden not in str(runner._ollama.chat_stream.call_args)
+    note, = store.list_recent()
+    assert note.content == "Robin prefers the lighter covers."
+
+
+@pytest.mark.parametrize("reason, expected", [("stop", 2), ("length", 1), ("refusal", 1)])
+def test_private_note_without_a_completed_reply_cannot_teach(memory, reason, expected):
+    db, store, embedder = memory
+    text = "I prefer the lighter covers."
+    hidden = tag("Robin prefers the lighter covers.", text)
+    runner = _runner(db, reason=reason)
+    runner._memory_store, runner._embedder = store, embedder
+    runner._ollama.chat_stream.side_effect = [iter([hidden]), iter([hidden])]
+    result = runner.run("s", text)
+    assert not result.assistant_message_id and not store.count()
+    assert runner._ollama.chat_stream.call_count == expected
+
+
 def test_two_note_limit_and_legacy_plain_notes_remain_available(memory):
     db, store, embedder = memory
     db.add_message("s", "user", "I enjoy tea.")

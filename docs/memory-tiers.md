@@ -47,6 +47,12 @@ concept. The original rollout description below must be read with that distincti
 
 ## What the two conversation writers keep
 
+When a regular chat reply consists entirely of one or two private
+notebook tags, Aiko can try once to put her reply into words. The retry
+gets no notebook text and repeats no tools. Only a successfully delivered
+reply lets the original notes undergo the normal speaker and source checks.
+A second silent attempt writes nothing.
+
 When a full prompt with at least eight new messages has room, the collector makes
 a final selection within its existing call. It looks for changes and
 milestones across the window. Several actions in the same scene alone

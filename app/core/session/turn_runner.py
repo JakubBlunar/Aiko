@@ -1303,13 +1303,20 @@ class TurnRunner:
                                 outcome.status = "gesture_only"
                     except Exception:
                         log.debug("touch dispatch failed", exc_info=True)
-        if quiet and quiet_gesture is None and not self._stop.is_set():
-            # A declined or unavailable channel cannot count as a reply.
-            # One words-only attempt, with no tool pass or side effects.
-            retry = [*messages, {"role": "user", "content": (
+        from app.core.services.memory_tags import notes_only
+
+        private_only = (outcome.status == "empty" and not allow_empty_user and not tool_calls
+                        and notes_only(action_body))
+        if ((quiet and quiet_gesture is None) or private_only) and not self._stop.is_set():
+            # One words-only attempt. Never repeat the tool pass or give the
+            # model private text to recite. Only a completed reply can teach.
+            instruction = (
+                "Reply briefly to the last message in plain words. No tags, actions or "
+                "claims of saving anything." if private_only else
                 "The action was not delivered. Respect their boundaries. Reply briefly in "
                 "plain words only, without action tags or claims that you did it."
-            )}]
+            )
+            retry = [*messages, {"role": "user", "content": instruction}]
             fallback = []
             for delta in self._ollama.chat_stream(
                 retry, model=self._model, stop_event=self._stop, surface="turn_stream",
@@ -1326,6 +1333,8 @@ class TurnRunner:
             stream_usage = stream_usage.merge(last)
             full_raw = "" if aborted else strip_all_meta_tags("".join(fallback)).strip()
             outcome.finish(reason=last.done_reason, cancelled=aborted, has_answer=bool(full_raw))
+            if private_only and outcome.learning_eligible:
+                full_raw += action_body.strip()
         # Reconcile against the SAME normalization the streaming path used.
         # The streamed `visible` (and therefore `ui_sent_chars` /
         # `tts_appended_chars`) is derived from the reaction-parsed body,

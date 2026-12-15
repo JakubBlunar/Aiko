@@ -246,3 +246,23 @@ None of four unanswered suggestions became an agreement. One initial
 reply in baseline invented a tap tag. The other speaker's words still
 cannot supply missing user testimony. Focused 95 and affected 171 passed
 plus lint and links. Keep partial capture and later clarification open.
+
+## CN84 · Quotation boundaries and recovery from a private-only reply
+
+[Quotation replay](../../scripts/notebook_quotation_replay.py) twice
+reproduced an invisible-only reply when asked to retain a correction from
+the preceding exchange. The raw output contained one complete note.
+The existing one-attempt speech recovery now covers complete notes alone
+on ordinary turns. It sends no private text or tools. The original notes
+still need a successful reply, exact owner evidence for structured tags
+and normal admission. The ten final replies took 11 streams in total.
+Both corrections kept brass. Two wrong-speaker notes and one changed
+bracket quotation failed validation. Both travel exceptions survived in
+the collector. One long reply implies shared attendance, one worker
+misreads a third party's preference as advice and one short response gains
+an unstated comparison in storage. Six histories contain overlapping
+accounts across writers. Keep these distinctions for later review.
+Scripted punctuation, Unicode, brackets, streaming prefixes and TTS
+checks found no exposed note. Repeated silence, cancellation policy and
+noncompleted streams stay ineligible. Focused 100 and representative affected
+310 passed with lint and links.
