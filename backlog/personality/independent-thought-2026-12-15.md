@@ -197,3 +197,13 @@ the match and the missing draft, though one called it "your" draft
 and one overgeneralized from matching endpoints. The three controls
 distinguished a changed opening from an unchanged or proposed one.
 No evidence yet of a spontaneous revision in the new case.
+
+
+## L67 · Show both excerpts when leading chat dates tie
+
+In three normal turns the initial tie showed only spoon carving.
+Afterward both carving and clock restoration appeared with two dates
+each, leaving duration open. Repeating the carving message on one date
+still put clocks first. Across three dates it put carving first.
+These are checked replies, with no inference. This can only compare
+words in the shortlist, not rank the importance of different experiences.

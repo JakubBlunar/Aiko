@@ -38,3 +38,16 @@ def test_repeated_framing_does_not_merge_different_activities(tmp_path):
             assert expected in answer.reply
             assert ("2 different days" if expected == "puppets" else "3 different days") in (
                 answer.reply)
+
+
+def test_equal_mentions_do_not_decide_duration(tmp_path):
+    db = ChatDatabase(tmp_path / "tie.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        seed_rows(db, "owner", [(day, "user", "I spent the evening " + activity)
+                                for day in (2, 6)
+                                for activity in ("repairing bikes.", "making dolls.")])
+        answer = check_retrospective("What took up most of our evenings?", db,
+                                     "owner", "owner:now", None)
+        assert answer.reply.count("repairing bikes") == answer.reply.count("making dolls") == 1
+        assert "2 different days each" in answer.reply
+        assert "can't tell" in answer.reply

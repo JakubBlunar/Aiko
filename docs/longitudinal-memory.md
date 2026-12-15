@@ -255,6 +255,8 @@ counts separate chat dates mentioning a word and includes excerpts about shared
 activities and personal significance. Repeated framing such as "I spent the
 evening" carries little information. The cited activity word must occur as
 a complete word in the excerpt. Counts describe conversations.
+When the leading counts tie, the reply can show two different excerpts
+and leave the time spent on each activity open.
 Only the speaker can establish how much an experience meant to them. The scan
 uses up to 1,500 recent messages in the requested window, or the last 30 days
 for an unspecified recent period. The answer is assembled on request.

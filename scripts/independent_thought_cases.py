@@ -49,3 +49,16 @@ def setup_chat(case, db, assembler, persona):
     host.user_display_name = "Mira"
     assembler.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
     return ("appreciated your excitement", "one vivid detail")
+
+
+L67 = [
+    ("evenings " + label, [(day, "user", "I spent the evening restoring clocks.")
+                           for day in (2, 6)] + [
+        (day, "user", "I spent the evening carving spoons.") for day in dates],
+     "What took up most of our evenings?", expected)
+    for label, dates, expected in [
+        ("duplicates", (7, 7, 7), "clocks across two dates"),
+        ("spread", (7, 8, 10), "spoons across three dates"),
+        ("tie", (7, 8), "no single winner"),
+    ]
+]

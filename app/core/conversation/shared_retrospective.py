@@ -92,10 +92,24 @@ def check_retrospective(text, db, owner, session_key, current_id):
 
     parts = []
     if re.search(r"\btook up most\b", text, re.I) and counts:
-        count, word = counts[0]
-        sample = next((quotation(r) for r in reversed(users) if word in
-                       re.findall(r"[^\W\d_]{4,}", r["content"].casefold()) and quotation(r)), "")
-        if sample:
+        count = counts[0][0]
+        # Two words in the same quote may describe one activity. Show up to
+        # two different excerpts, never convert a mention count into duration.
+        samples = {}
+        for hits, term in counts:
+            if hits != count or len(samples) == 2:
+                break
+            sample = next((quotation(r) for r in reversed(users) if quotation(r)
+                           and term in re.findall(r"[^\W\d_]{4,}", r["content"].casefold())), "")
+            if sample:
+                samples.setdefault(sample, term)
+        if len(samples) == 2:
+            first, second = samples
+            parts.append(f"You mentioned “{samples[first]}” and “{samples[second]}” on "
+                         f"{count} different days each. {first} And {second} "
+                         "I can't tell which took more time.")
+        elif samples:
+            sample, word = next(iter(samples.items()))
             parts.append(f"One thing that kept coming up was {sample} I found “{word}” in your "
                          f"messages on {count} different days. That's what I can trace from chat.")
     else:
