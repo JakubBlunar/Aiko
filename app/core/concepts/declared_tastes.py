@@ -44,6 +44,8 @@ def exclude_tastes(store, proposal, vec):
             # Explain only distinctions we can establish independently of cosine.
             if _personal(store, old, batch) != all(t == "memory" for t, _ in proposal.evidence):
                 proposal.distinction = "Personal preference versus conversational engagement."
+            elif _opposite_label(old.label) == proposal.label:
+                proposal.distinction = "Opposite responses to the same feature."
             elif not store.dependencies.is_viable(old.concept_id):
                 proposal.distinction = "New statements after the older taste lost support."
             if proposal.distinction:
@@ -101,6 +103,19 @@ def _opposes(m, side, focus):
             and stance in {"stop_" + side, "dislike" if side == "like" else "like"})
 
 
+def narrower_example(label, memory):
+    """The similarity probe must leave individual examples to the dated review."""
+    match = re.fullmatch(r"you (like|dislike) (.+)", label)
+    if (not match or getattr(memory, "kind", "") != "self"
+            or getattr(memory, "temporal_type", "") != "preference"):
+        return False
+    terms = taste_terms(memory.content)
+    if not terms:
+        return False
+    obj = _address(terms[1])
+    return obj != match[2] and match[2] in obj
+
+
 def _current(memories):
     """Stop offering older examples when their common feature was withdrawn."""
     live = []
@@ -116,7 +131,33 @@ def _current(memories):
     return live[::-1]
 
 
-def _withdraw(store, memory_store, memories, stats):
+def _opposite_label(label):
+    for side, other in (("like", "dislike"), ("dislike", "like")):
+        if label.startswith("you " + side + " "):
+            return "you " + other + " " + label.split(" ", 2)[2]
+    return None
+
+
+def _recent_shift(notes, label):
+    """Two independent later settings must agree after the last contrary example."""
+    match = re.fullmatch(r"you (like|dislike) (.+)", label)
+    if not match:
+        return []
+    side, focus = match.groups()
+    later = []
+    for m in reversed(notes):
+        stance, obj = taste_terms(m.content)
+        if not _supports(_address(obj), focus):
+            continue
+        if stance == side or stance.startswith("stop_"):
+            break
+        later.append(m)
+    if len({taste_terms(m.content)[1] for m in later}) < 2 or not _spans_days(later[::-1]):
+        return []
+    return later[::-1]
+
+
+def _withdraw(store, memory_store, memories, stats, *, shifts=None):
     """Retain history and cut only the support Aiko has explicitly left behind."""
     rows = store.list_by(subject="aiko", kind="taste")
     batch = store.evidence_for(c.concept_id for c in rows)
@@ -124,7 +165,10 @@ def _withdraw(store, memory_store, memories, stats):
         match = re.fullmatch(r"you (like|dislike) (.+)", c.label)
         if not match or not _personal(store, c, batch):
             continue
-        change = next((m for m in reversed(memories) if _opposes(m, *match.groups())), None)
+        if shifts is None:
+            change = next((m for m in reversed(memories) if _opposes(m, *match.groups())), None)
+        else:
+            change = shifts.get(c.concept_id)
         if change is None:
             continue
         cid = c.concept_id
@@ -159,7 +203,7 @@ def _spans_days(rows):
 
 
 def review(worker, ctx, spec, stats, force):
-    """At most one comparison call on a changed window, including on a cold ledger."""
+    """Compare a changed window even with a cold engagement ledger."""
     notes = _observations(worker._memory_store)
     if not notes:
         return
@@ -170,9 +214,37 @@ def review(worker, ctx, spec, stats, force):
     _withdraw(store, worker._memory_store, notes, stats)
     notes = _current(notes)
     if _spans_days(notes):
-        proposals = spec.propose(ctx, memories=notes, declared=True)
+        existing = store.list_by(subject="aiko", kind="taste")
+        batch = store.evidence_for(c.concept_id for c in existing)
+        shifts = {}
+        omit = set()
+        for c in existing:
+            if not _personal(store, c, batch) or not store.dependencies.is_viable(c.concept_id):
+                continue
+            later = _recent_shift(notes, c.label)
+            if later:
+                shifts[_opposite_label(c.label)] = (c.concept_id, later)
+                omit.update(int(e.src_id) for e in batch[c.concept_id])
+        proposals = spec.propose(ctx, memories=[m for m in notes if m.id not in omit],
+                                 declared=True)
+        changes = {}
         for proposal in proposals:
             worker._persist(proposal, stats)
+            if proposal.label not in shifts:
+                continue
+            cid, later = shifts[proposal.label]
+            cited = {int(i) for _, i in proposal.evidence}
+            support = [m for m in later if m.id in cited]
+            if not _recent_shift(support, store.get(cid).label):
+                continue
+            for new in store.list_by(subject="aiko", kind="taste"):
+                if new.label == proposal.label and store.dependencies.is_viable(new.concept_id):
+                    held = {int(e.src_id) for e in store.evidence_of(new.concept_id)
+                            if e.src_type == "memory"}
+                    if cited <= held:
+                        changes[cid] = support[-1]
+        if changes:
+            _withdraw(store, worker._memory_store, notes, stats, shifts=changes)
     worker._save_sigs(_KEY, {"fingerprint": signature})
 
 

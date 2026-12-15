@@ -23,7 +23,19 @@ from scripts.overnight_replay import run
 
 ART = ((0, "What sort of posters appeal to you?", "I love posters with clean lines."),
        (3, "What makes you pick a book cover?", "I prefer book covers with clean lines."))
+TIMERS = ((0, "Which puzzles put you off?", "I dislike puzzles with strict timers."),
+          (4, "What puts you off a game?", "I hate games with strict timers."),
+          (6, "What kind of races appeal to you?", "I enjoy races with strict timers."))
 CASES = {
+    "warming": (TIMERS + ((9, "What about quizzes?", "I love quizzes with strict timers."),),
+                [None, "you dislike strict timers", "you dislike strict timers", "strict timers"]),
+    "exception": (TIMERS + ((9, "And quizzes?",
+                             "I like quizzes with strict timers when practising."),),
+                  [None, "you dislike strict timers", "you dislike strict timers",
+                   "you dislike strict timers"]),
+    "cooling": (ART + ((6, "What puts you off a logo?", "I dislike logos with clean lines."),
+                       (9, "And signs?", "I hate signs with clean lines.")),
+                [None, "clean lines", "clean lines", "you dislike clean lines"]),
     "paraphrase": (((0, "What sort of stories appeal to you?",
                      "I love stories that leave something unexplained."),
                     (3, "What kind of ending do you like?",

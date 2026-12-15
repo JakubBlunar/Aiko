@@ -525,6 +525,15 @@ each survived a separate meaning check. Different circumstances, opposing
 endings and unrelated likes produced no taste. Repeated idle sweeps made
 no additional calls. The comparison can miss differently phrased conditions.
 
+### Gradual changes in taste, 15 December 2026
+
+At seeds 71 and 127 the [dated replay](../../scripts/declared_taste_replay.py)
+passed 24/24 stages on local DeepSeek. A repeated attraction and a repeated
+dislike each replaced earlier support. A single contrary choice followed
+by a conditional preference left the broader taste intact. The similarity
+probe had initially treated this narrower example as a general disproof.
+Only the matching feature across different settings qualified in this test.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

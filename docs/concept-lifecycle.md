@@ -448,6 +448,12 @@ withdraws earlier support. The earlier memories, evidence edges and a link
 to the contradicting statement remain available for history. Current use and
 dependent concepts respect the support check immediately. The lifecycle
 worker handles status changes. Losing interest alone supplies no new taste.
+A gradual shift can also emerge from repeated opposing preferences in
+different settings. One exception is allowed to stand. Two matching later
+examples at least a day apart can lead to reconsideration after the last
+contrary observation. The new proposal must have stored support for the
+same feature before the older evidence is withdrawn.
+
 A return to an earlier taste also needs fresh evidence. When the activation
 threshold is met, the ordinary revival review compares the recorded disproof
 with up to six examples from still-valid support sets. Withdrawn examples

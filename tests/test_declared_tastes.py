@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from app.core.concepts.concept_store import ConceptStore
-from app.core.concepts.declared_tastes import comparable, propose, _current
+from app.core.concepts.declared_tastes import comparable, propose, _current, _recent_shift
 from app.core.concepts.proposers.base import ProposerContext
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
@@ -85,6 +85,17 @@ def test_scope_can_be_restored_only_from_agreeing_sources():
     assert not choice(a, note(2, "I love open windows when painting."), focus="open windows")
 
 
+def test_gradual_change_requires_different_examples_after_the_last_contrary_one():
+    label = "you dislike long pauses"
+    a = note(1, "I love songs with long pauses.")
+    b = note(3, "I enjoy poems with long pauses.")
+    assert _recent_shift([a, b], label) == [a, b]
+    assert not _recent_shift([a, note(2, "I like songs with long pauses.")], label)
+    assert not _recent_shift([a, note(2, "I hate plays with long pauses."), b], label)
+    assert not _recent_shift([a, note(2, "I love plays with long pauses.", day=1)], label)
+    assert not _recent_shift([a, b], "you dislike long pauses when reading")
+
+
 def test_dislike_and_absence_of_liking_are_distinct():
     assert taste_terms("I don't like ice anymore.") == ("stop_like", "ice")
     assert taste_terms("I no longer dislike ice.") == ("stop_dislike", "ice")
@@ -103,7 +114,7 @@ def test_topic_engagement_cannot_reinforce_a_personal_taste():
     assert not comparable(store, old, incoming)
 
 
-@pytest.mark.parametrize("case", ["change", "scoped", "same_day", "return"])
+@pytest.mark.parametrize("case", ["change", "scoped", "same_day", "return", "warming"])
 def test_worker_history_and_dependencies_survive_reopening(tmp_path, case, capsys):
     turns, _ = CASES[case]
     responses = []
@@ -127,7 +138,10 @@ def test_worker_history_and_dependencies_survive_reopening(tmp_path, case, capsy
             assert "maps with" not in prompt and "games with" not in prompt
             yield json.dumps({"verdict": "RESOLVED", "resolved_memory_ids": [3]})
             return
-        if case == "return":
+        if case == "warming":
+            focus = "strict timers"
+            ids = [3, 4] if "quizzes" in prompt else [1, 2]
+        elif case == "return":
             focus = "hidden paths"
             ids = [1, 2]
             if "gardens" in prompt:
@@ -151,6 +165,9 @@ def test_worker_history_and_dependencies_survive_reopening(tmp_path, case, capsy
         assert not any(step["calls"] for step in result["stages"])
         return
     assert result["stages"][1]["before"] == ["candidate"]
+    if case == "warming":
+        assert result["stages"][2]["active"] == ["you dislike strict timers"]
+        assert result["stages"][3]["active"] == ["you like strict timers"]
     if case == "return":
         assert result["stages"][-1]["rows"] == [
             ["you like hidden paths", "active", ["1", "2", "4", "5", "6"]]]

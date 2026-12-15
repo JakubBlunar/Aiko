@@ -182,6 +182,11 @@ class ConceptContradictionDetector:
             content = (getattr(mem, "content", "") or "").strip()
             if not content:
                 continue
+            if getattr(concept, "kind", "") == "taste":
+                from app.core.concepts.declared_tastes import narrower_example
+
+                if narrower_example(concept.label, mem):
+                    continue
             if applicability is not None:
                 from app.core.concepts.concept_applicability import (
                     applicability_state, current_contexts,
