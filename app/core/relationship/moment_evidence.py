@@ -1,4 +1,5 @@
 """Narrow moment citations and explicit event-time basis."""
+import re
 from types import SimpleNamespace
 
 from app.core.infra import timephrase
@@ -23,7 +24,25 @@ in the stored clause, not just contain related words.
 """
 
 
-def admit(candidate, offered):
+def _feedback_words(rows, citations, name):
+    """Keep the original condition of feedback about a welcome response."""
+    if not name or len(citations) > 2:
+        return None
+    users = [c for c in citations if rows[c["message_id"]].role == "user"]
+    if len(users) != 1:
+        return None
+    row = rows[users[0]["message_id"]]
+    words = row.content.strip()
+    if (len(words) > 240 or timephrase.has_relative_deictic(words)
+            or not re.fullmatch(r"I (?:really )?(?:like|love|miss) (?:it )?when you "
+                                r"[\w ’',-]{3,170}[.!]?(?: [\w ’',-]{2,45}[.!]?)?", words, re.I)
+            or users[0]["quote"] not in (words, words.split(". ")[0] + ".")):
+        return None
+    return {"text": f"{name} told Aiko: {words}",
+            "evidence": [{"message_id": row.id, "quote": words}]}
+
+
+def admit(candidate, offered, *, feedback_name=None):
     data = candidate.evidence
     if not isinstance(data, dict):
         return False
@@ -61,7 +80,13 @@ def admit(candidate, offered):
                                         "source_at": str(row.created_at or "")}
             supported.append(row)
             quotes.append(source_clause(quote, row.content))
-        if refusal(text, quotes, "reported"):
+        reason = refusal(text, quotes, "reported")
+        if reason == "lost_condition" and scope == "exchange" and len(claims) == 1:
+            original = _feedback_words(rows, citations, feedback_name)
+            if original:
+                candidate.evidence = {"claims": [original], "event_scope": scope}
+                return admit(candidate, list(rows.values()))
+        if reason:
             return False
         if scope == "recalled_event" and not any(
             rows[item["message_id"]].role == "user" for item in citations

@@ -2106,7 +2106,12 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                         return False
                     from app.core.concepts.concept_applicability import occasion_example
 
-                    scope = {**scope, "occasion_example": occasion_example(scope, memory_store)}
+                    from app.core.touch.gesture_preferences import declines_example
+
+                    example = occasion_example(scope, memory_store)
+                    if declines_example(user_text, example):
+                        return False
+                    scope = {**scope, "occasion_example": example}
                 style_states[cid] = state
                 style_scopes[cid] = scope
                 if cid in preferences.keys and state == "other_context":

@@ -1,5 +1,5 @@
 """Fictional feedback capture, synthesis and ordinary chat selection on loopback."""
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from datetime import datetime, timezone
 import json
 from types import SimpleNamespace
@@ -59,7 +59,8 @@ def different_occasions_control(client):
     return "no ritual"
 
 
-def ritual_replay(root, client, embeddings):
+@contextmanager
+def learned_ritual(root, client, embeddings, feedback):
     path = root / "ritual.db"
     db = ChatDatabase(path)
     with ExitStack() as stack:
@@ -75,7 +76,7 @@ def ritual_replay(root, client, embeddings):
             persist_callback=lambda c: bool(moments.add_from_candidate(c)),
             min_turn_gap=1, user_display_name_provider=lambda: "Robin",
         )
-        for day, remark in enumerate(FEEDBACK, 12):
+        for day, remark in enumerate(feedback, 12):
             session = f"replay:folding-{day}"
             stamp = datetime(2026, 11, day, 15, tzinfo=timezone.utc)
             with timephrase.scoped_now(lambda now=stamp: now):
@@ -95,7 +96,11 @@ def ritual_replay(root, client, embeddings):
                                  f"{[(r.content, r.metadata) for r in rows]} "
                                  f"{client.responses[-3:]}")
 
-        proposal, = compare_group(client, group)
+        proposals = compare_group(client, group)
+        if len(proposals) != 1:
+            raise AssertionError(f"Expected one supported ritual, got {proposals!r} "
+                                 f"from {client.responses[-1:]}")
+        proposal, = proposals
         host = ConceptReplay()
         host._chat_db, host._memory_store = db, store
         host._memory_settings = MemorySettings()
@@ -111,6 +116,11 @@ def ritual_replay(root, client, embeddings):
         concepts.applicability.record(cid, proposal.applicability)
         for kind, mid in proposal.evidence:
             concepts.add_edge(ConceptEdge(kind, mid, "concept", str(cid), "evidence"))
+        yield host, rows, proposal
+
+
+def ritual_replay(root, client, embeddings):
+    with learned_ritual(root, client, embeddings, FEEDBACK) as (host, rows, proposal):
         results = {}
         for case, turn in TURNS.items():
             region = host.build_relevant_context(user_text=turn, recent_turns=[],

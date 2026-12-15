@@ -442,3 +442,22 @@ cases kept the date and priority and asked about the open part. No forced
 callback. One of two ordinary preference controls was refused for an
 invalid basis but the conversation was still available. Keep that miss
 separate. Focused 115, representative affected 138, lint and links passed.
+
+## CN62 · Welcome feedback, goodbye wording and present limits
+
+[Farewell replay](../../scripts/farewell_ritual_replay.py) used the
+moment detector on three different days, the real proposer, an explicitly
+activated concept and normal turns with recorded gesture dispatch.
+Initially only one exchange survived. Paraphrases dropped the occasion,
+and the second seed returned complete nested moments without the final
+outer brace. Recheck complete feedback in the speaker's words, recover
+only the intact inner object, and request literal occasion terms. Both
+seeds now supported the same proposal from three dated memories. One
+summary still made “I sleep easier” a causal explanation.
+The learned invitation reached all six direct and indirect goodbyes,
+neither water break nor either unrelated turn. It stayed out on all four
+declines and a current gesture limit appeared. No gesture was delivered
+on any turn. One decline reply mentioned saving cuddles for another time.
+This tests opportunity and restraint, not natural initiation frequency
+or automatic promotion. Focused 125, representative affected 212, lint
+and links passed.

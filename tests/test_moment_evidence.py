@@ -34,6 +34,46 @@ def candidate(mid, text="The cookie jar joke made me laugh.", scope="exchange"):
     })
 
 
+def test_only_a_complete_nested_moment_can_lose_the_outer_brace(setup):
+    import json
+    from app.core.relationship.shared_moment_extractor import _parse_llm_payload
+
+    db, _, _, mid, _ = setup
+    encoded = json.dumps({"moment": candidate(mid).evidence})
+    item = _parse_llm_payload(encoded[:-1])
+    assert item is not None and admit(item, db.get_messages("s", limit=8))
+    assert _parse_llm_payload(encoded[:-2]) is None
+    assert _parse_llm_payload(encoded[:-6]) is None
+    assert _parse_llm_payload(encoded[:-1] + ", broken") is None
+    assert _parse_llm_payload('{"moment":{"summary":"Nice evening"}') is None
+
+
+def test_feedback_recovers_the_actual_welcome_and_occasion_only(setup):
+    db, _, moments, _, _ = setup
+    line = "I like it when you wave before our play."
+    mid = db.add_message("s", "user", line)
+    item = candidate(mid, line)
+    assert not admit(item, db.get_messages("s", limit=8))
+    assert admit(item, db.get_messages("s", limit=8), feedback_name="Robin")
+    assert item.summary == f"Robin told Aiko: {line}"
+    assert item.evidence["claims"][0]["text"] == item.summary
+    assert item.source_message_ids == [mid]
+    assert moments.add_from_candidate(item)
+
+
+@pytest.mark.parametrize("role, line", [
+    ("assistant", "I like when you wave."),
+    ("user", "I like when you wave. But please stop. Don't keep doing it."),
+    ("user", "I like when you wave today."),
+    ("user", "My sister said that I like when you wave."),
+])
+def test_feedback_does_not_rescue_unrelated_or_incomplete_sources(setup, role, line):
+    db, _, _, _, _ = setup
+    mid = db.add_message("s", role, line)
+    item = candidate(mid, line.split(". ")[0].rstrip(".") + ".")
+    assert not admit(item, db.get_messages("s", limit=8), feedback_name="Robin")
+
+
 def test_reminders_are_distinct_by_source_and_recurrence_needs_separate_days(setup):
     db, store, moments, _, _ = setup
     words = "I was hoping for your wave before rehearsal."

@@ -352,6 +352,21 @@ def _group(member_ids, *, vibe="playful", weekday="Friday"):
 
 
 class ProposerTests(unittest.TestCase):
+    def test_only_a_current_farewell_can_match_a_known_sleep_occasion(self):
+        from app.core.concepts.concept_applicability import current_contexts
+
+        scope = {"version": 1, "occasion": True, "contexts": [{"name": "bedtime"}]}
+        for line, expected in (
+            ("I'm turning in.", True), ("I'm heading to bed.", True),
+            ("Let's pause, I'm nodding off.", True),
+            ("The book is about bedtime.", False), ("I'm not going to bed.", False),
+            ("Good night, I'll be right back.", False), ("I'm still tired.", False),
+            ("My brother is heading to bed.", False), ('He said "good night".', False),
+        ):
+            self.assertEqual("bedtime" in current_contexts(line, scope=scope), expected, line)
+            self.assertNotIn("bedtime", current_contexts(line))
+
+
     def test_scoped_invitation_recognizes_the_occasion_without_naming_the_gesture(self):
         from app.core.concepts.concept_applicability import applicability_state, current_contexts
 

@@ -198,6 +198,16 @@ LLM calls:
   worth remembering happened. Strict-by-default; the detector is
   designed to **miss** small moments rather than over-tag.
 
+  When a proposed exchange drops the condition from a short, cited
+  statement of welcome, the detector can recheck the complete original
+  words as feedback. A complete nested claim can be checked even if
+  the response lacks the final outer brace. The same source checks apply.
+
+  A learned occasion for saying good night can match other ways of
+  turning in. A current limit on a gesture takes precedence over that
+  example. Saying someone is too tired for a particular gesture can
+  hold it back for one turn without updating their standing preference.
+
   `GET /api/shared-moments` includes process-local `detector_stats`.
   Each screened turn counts once as eligible, throttled or lacking a signal.
   First-report and reaction counters overlap those totals. Compare them with

@@ -270,6 +270,24 @@ class ApplicabilityLedger:
             self._db.kv_set(SCOPE_PREFIX + str(int(old_id)), json.dumps(scope))
 
 
+_SLEEP_PARTING = re.compile(
+    r"(?:bedtime|good ?night|say(?:ing)? good ?night|(?:before |go to |going to )?sleep)", re.I)
+_RETIRING = re.compile(
+    r"(?:^|[.!;,]\s*)(?:(?:well|okay|ok)[, ]+)?(?:good ?night|"
+    r"(?:i'm |i am )?(?:off|heading|going) to (?:bed|sleep)|"
+    r"i(?:'m| am) (?:falling asleep|nodding off|turning in)|"
+    r"(?:my eyes are closing|i can barely keep my eyes open)(?=[.!;,].{0,55}\btomorrow\b))"
+    r"(?=[.!;,]|$)", re.I)
+
+
+def _night_occasion(text: str) -> bool:
+    # Only for a known farewell context. Resting, a passing mention or
+    # temporary absence does not itself signal a goodbye.
+    return bool(_RETIRING.search(text) and not re.search(
+        r"\b(?:back (?:soon|in)|be right back|not yet|if|unless|was|said|wrote|"
+        r"pretend|joke|example|tomorrow night|last night)\b", text, re.I))
+
+
 def current_contexts(user_text: str, snapshot: Any = None, *, scope: Any = None) -> set[str]:
     names = [item["name"] for field in ("contexts", "exceptions")
              for item in (scope or {}).get(field, [])] if scope_key(scope) else []
@@ -296,7 +314,11 @@ def current_contexts(user_text: str, snapshot: Any = None, *, scope: Any = None)
         if not re.search(r"\b(?:not|never|no longer|instead of)\b", user_text or "", re.I):
             for name in names:
                 anchors = occasion_words(name)
-                if anchors and anchors <= words:
+                if _SLEEP_PARTING.fullmatch(name):
+                    direct.discard(name)
+                    if _night_occasion((user_text or "").replace("’", "'")):
+                        direct.add(name)
+                elif anchors and anchors <= words:
                     direct.add(name)
     if any(re.search(r"\b(?:not|stop|done|finished|no longer)\b[^.!?]{0,35}\b"
                      + re.escape(name) + r"\b", user_text or "", re.I) for name in names):

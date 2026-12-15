@@ -35,7 +35,11 @@ _DECLINE = re.compile(r"(?:no(?:,? thank(?:s| you))?|nope|maybe later|later|"
 _ACTIONS = {"pat my head": "head_pat"}
 _STANDING = ((_STOP, "wait"), (_WAIT, "wait"), (_ONLY, "wait"), (_LET_ASK, "wait"),
              (_ALLOW, "allow"), (_WELCOME, "allow"))
-_THIS_TURN = (*_STANDING, (_TEMP, "wait"), (_INVITE, "allow"), (_DIRECT, "allow"), (_GIVE, "allow"))
+_LIMIT = re.compile(
+    rf"(?:(?:I'm |I am )?(?:too tired for|not up for)|I don't feel like) (?:a |any )?{_NOUN}"
+    r"(?: (?:right now|tonight|this time))?", re.I)
+_THIS_TURN = (*_STANDING, (_TEMP, "wait"), (_LIMIT, "wait"), (_INVITE, "allow"),
+              (_DIRECT, "allow"), (_GIVE, "allow"))
 
 # SQLite maintains this small index for historical, edited and deleted source
 # messages. The inexpensive filter is deliberately broader than the interpreter.
@@ -144,6 +148,15 @@ _CUSTOM = {
 def blocks_action(blocked, kind, label):
     action = (kind + " " + label).replace("_", " ").replace("-", " ")
     return kind in blocked or any(re.search(_CUSTOM[item], action, re.I) for item in blocked)
+
+
+def declines_example(text, example):
+    """A present limit can rule out a previously welcomed gesture."""
+    if not example:
+        return False
+    current = dict(_directions(text, current=True))
+    blocked = {kind for kind, direction in current.items() if direction == "wait"}
+    return bool(blocked and blocks_action(blocked, "", example))
 
 
 def guidance(blocked):

@@ -236,9 +236,17 @@ def _parse_llm_payload(raw: str) -> SharedMomentCandidate | None:
         return None
     try:
         data = json.loads(candidate)
-    except Exception:
-        log.debug("shared-moment JSON parse failed", exc_info=True)
-        return None
+    except json.JSONDecodeError:
+        # A complete nested object occasionally lacks only the outer delimiter.
+        # Never finish a claim, infer a field or accept surrounding chatter.
+        if candidate != text or not re.match(r'^\{\s*"moment"\s*:\s*\{', text):
+            return None
+        try:
+            data = json.loads(text + "}")
+        except json.JSONDecodeError:
+            return None
+        if set(data) != {"moment"} or not data["moment"].get("claims"):
+            return None
     if not isinstance(data, dict):
         return None
     moment = data.get("moment")
@@ -603,7 +611,8 @@ class MomentDetector:
             return None
         from app.core.relationship.moment_evidence import admit
 
-        if not admit(candidate, offered):
+        name = resolve_user_name(self._user_display_name_provider) if feedback_signal else None
+        if not admit(candidate, offered, feedback_name=name):
             self._stats["llm_returned_null"] += 1
             return None
         if self._persist is not None:

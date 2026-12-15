@@ -25,6 +25,22 @@ def test_standing_scope_and_direction(tmp_path, text, expected):
         assert waiting_kinds(db, "robin:new", "Hello") == expected
 
 
+def test_current_limits_only_veto_matching_gestures_for_this_turn(tmp_path):
+    from app.core.touch.gesture_preferences import declines_example
+
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()):
+        for line in ("Good night. I'm too tired for hugs.", "Not up for a hug.",
+                     "I don't feel like a hug tonight."):
+            assert waiting_kinds(db, "robin:s", line) == {"hug"}
+            assert declines_example(line, "I love it when you hug me.")
+            assert not declines_example(line, "I like the farewell wave.")
+            db.add_message("robin:s", "user", line)
+        assert not waiting_kinds(db, "robin:s", "I'm back.")
+        assert not waiting_kinds(db, "robin:s", 'Lea said "Not up for hugs."')
+        assert not waiting_kinds(db, "robin:s", "Not up for hugs. Actually, hug me.")
+
+
 def test_retained_sources_survive_restart_and_follow_edits(tmp_path):
     path = tmp_path / "chat.db"
     db = ChatDatabase(path)
