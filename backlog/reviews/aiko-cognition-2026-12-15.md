@@ -149,3 +149,22 @@ Two swapped-badge answers reversed or contradicted a role, and two ribbon
 answers mixed up the actor or owners. Some answers used names in place of
 natural pronouns. Leave answer reliability open, particularly after lookup.
 Final checks passed with 103 focused and 150 affected tests plus lint and links.
+
+## CN74 · Selection in long batches, improved with fidelity gaps
+
+[Full windows](../../scripts/notebook_window_replay.py) move a change
+between messages 1 and 29 of 30, with a matching first among otherwise
+incidental movements. All eight original batches proposed the detail
+first. One invalid basis dropped a first. The five-note cap wasn't the
+cause. Several alternative instructions still filled spare slots.
+
+An optional final selection reminder reduced 23 saved rows to 12 in the
+same eight histories, retaining the core event eight times. The expanded
+16 runs also kept all choir moves and near-term train plans. The four
+end-of-batch venue or project updates have two accounts across writers.
+One first lost its milestone qualifier and four batches inferred a motive
+or taste from movements. These need a source check. No extra model call.
+A smaller context initially lost five messages. The reminder now fits
+only after preserving the entire window. It starts at eight messages
+because adding it to six-message controls increased incidental capture.
+Focused 142 and affected 144 passed plus lint and links.

@@ -32,20 +32,6 @@ concept. The original rollout description below must be read with that distincti
   quoted evidence against the speaker. Admitted self notes and literal
   user testimony can enter **long_term**. Other user notes start in
   **scratchpad**, including paraphrases with an exact supporting quote.
-  For short requests, [source review](../app/core/memory/request_wording.py)
-  can keep the request in the speaker's words if a proposed note turned
-  it into a commitment. Attributed quotes alone cannot establish the
-  messenger's own preference in the supported reporting forms.
-  A shared trial alone doesn't establish either person's taste. A cited
-  self preference can preserve Aiko's own stated choice instead, with
-  its scope and without turning that choice into a general preference.
-  For a single short scoped request, either writer can keep the same
-  attributed wording. Existing duplicate handling can then keep independent
-  observations without losing a changed "unless" or "except" clause.
-  For short, direct attachment reports, the source spans distinguish who
-  acted, the item, what it was attached to and the owner of each. Recall
-  resolves the two possessives independently from the speaker's perspective.
-  Missing owners stay unknown. A changed target or owner blocks a merge.
 - Stale `long_term` rows demote to **archive** after
   `archive_demote_idle_days` of silence (and `revival_score < 0.05`).
   Archive decays at 0 — the past is allowed to be cold.
@@ -58,6 +44,31 @@ concept. The original rollout description below must be read with that distincti
   that fires during quiet windows (no Live mode, no recent user
   activity). Future workers (F1 fact-checker, G2 schedule learner,
   G3 curiosity) plug into the same scheduler.
+
+## What the two conversation writers keep
+
+When a full prompt with at least eight new messages has room, the collector makes
+a final selection within its existing call. It looks for changes and
+milestones across the window. Several actions in the same scene alone
+don't establish a pattern. Compact prompts keep their smaller budget.
+
+For short requests, [source review](../app/core/memory/request_wording.py)
+can keep the request in the speaker's words if a proposed note turned
+it into a commitment. Attributed quotes alone cannot establish the
+messenger's own preference in the supported reporting forms.
+
+A shared trial alone doesn't establish either person's taste. A cited
+self preference can preserve Aiko's own stated choice instead, with
+its scope and without turning that choice into a general preference.
+
+For a single short scoped request, either writer can keep the same
+attributed wording. Existing duplicate handling can then keep independent
+observations without losing a changed "unless" or "except" clause.
+
+For short, direct attachment reports, the source spans distinguish who
+acted, the item, what it was attached to and the owner of each. Recall
+resolves the two possessives independently from the speaker's perspective.
+Missing owners stay unknown. A changed target or owner blocks a merge.
 
 ## Tiers in detail
 

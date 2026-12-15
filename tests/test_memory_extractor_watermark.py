@@ -144,6 +144,16 @@ _KEY = "memory.extractor.watermark:s"
 
 
 class FirstRunTests(unittest.TestCase):
+    def test_long_window_selection_guide_is_in_budget_without_a_second_call(self):
+        for size in (6, 8, 30):
+            db = _FakeDb(count=size)
+            model = _FakeOllama([])
+            self.assertEqual(_build(db, model, context_window=lambda: 8192)
+                             .extract_for_session("s"), 0)
+            self.assertEqual(len(model.prompts), 1)
+            self.assertEqual("specific change once" in model.prompts[0], size >= 8)
+            self.assertEqual(db.kv_get(_KEY), str(size))
+
     def test_uncited_output_is_a_recorded_refusal_not_a_saved_inference(self) -> None:
         db = _FakeDb(count=6)
         store = _FakeStore()

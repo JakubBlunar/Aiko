@@ -572,6 +572,7 @@ class MemoryExtractor:
 
                 def render(
                     selected, *, compact=False, keep_existing=include_existing, old_context=context,
+                    guide=False,
                 ) -> list[dict[str, str]]:
                     parts: list[str] = []
                     if keep_existing:
@@ -603,6 +604,16 @@ class MemoryExtractor:
                         )
                     if reminder := taste_reminder(selected):
                         parts.append(reminder)
+                    if guide:
+                        parts.append(
+                            "Select only what could matter in a later conversation. Keep the "
+                            "specific change once, including any first, independence or "
+                            "condition the speaker names. Keep the actual actor. Skip the "
+                            "surrounding actions altogether. A sequence of actions in one scene "
+                            "is not evidence for a habit, preference or motive. One memory can "
+                            "be enough. In the JSON use basis=reported for direct reports. Never "
+                            "use stated as a basis."
+                        )
                     parts.append("Return the JSON now.")
                     instructions = compact_system if compact else system_content
                     return [
@@ -621,6 +632,14 @@ class MemoryExtractor:
                     if candidate is not None and (
                         packed is None or candidate.item_count > packed.item_count
                     ):
+                        # Only spend spare room. Never trade a message, prior
+                        # context or the compact schema for the selection reminder.
+                        if not compact and candidate.item_count == len(rows) and len(rows) >= 8:
+                            candidate = pack_worker_prompt(
+                                rows, partial(render, guide=True), context_window=context_window,
+                                output_tokens=output_tokens, surface="memory_extractor",
+                                log=log, report=False, min_items=len(rows),
+                            ) or candidate
                         packed = candidate
                         selected_context = context
                         selected_existing = include_existing
