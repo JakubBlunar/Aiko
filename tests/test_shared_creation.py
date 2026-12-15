@@ -215,3 +215,19 @@ def test_foregrounding_a_clue_never_splits_a_qualification_or_invents_priority()
     qualified = "I want a sign that the ceremony is not over yet."
     request, _ = joint_input("Request", sources(mood, qualified))
     assert request.endswith('"the ceremony is not over yet."')
+    assert "seconds after" not in request
+    for phrase, target in [
+        ("a festival about to start", "seconds before"),
+        ("a festival just finished", "seconds after"),
+        ("a festival that isn't just over", "clearly depict"),
+        ("a festival just over or about to start", "clearly depict"),
+    ]:
+        quote = "I want a trace of " + phrase + "."
+        for pair in ((mood, quote), (quote, mood)):
+            request, _ = joint_input("Request", sources(*pair))
+            assert target in request.splitlines()[-1]
+            assert request.endswith('"' + phrase + '."')
+    for prompt in ("Nobody is present.", "Keep everyone offstage."):
+        text, _ = joint_input(prompt, sources(mood, "I want a sign of a race just over."))
+        assert "objects only" in text
+    assert "objects only" not in request

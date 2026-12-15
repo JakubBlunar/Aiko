@@ -242,3 +242,15 @@ focused on "sleep" and six letters. The pause got "Take your time."
 Each invitation to guess then produced "harbor" in a single call.
 Introducing another crossword asked for its clue. Five ordinary
 turns in two stores. This checks handoff, not general puzzle accuracy.
+
+
+## L75 · Invite signs of preparation or aftermath in joint fiction
+
+Initially one finished concert swelled into life. A broad still-life
+hint lost the tending action in a greenhouse. The narrower focus
+kept both sets of preparations and both endings in the theater and
+hall across speaker orders. All 12 turns including cognition_independence_cases
+used two lines in one call. The greenhouse got heat and freshly raked
+soil. Timing was clearer than physical plausibility. Wet ink from
+a final bow, the repeated opening about velvet seats and an inference
+about a caretaker's intent remain weak. Keep creative quality open.

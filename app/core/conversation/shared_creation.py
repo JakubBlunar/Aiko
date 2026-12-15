@@ -148,8 +148,18 @@ def joint_input(latest, after):
         return latest, after
     request = latest + "\n" + first + sep + second
     if len(clues) == 1 and clues[0]:
-        focus = "\nThe SECOND line must clearly depict " + json.dumps(
-            clues[0], ensure_ascii=False)
+        cue = clues[0]
+        focus = "The SECOND line must clearly depict "
+        if not re.search(r"\b(?:not|never|unless|if|without|or|but)\b|n['’]t\b", cue, re.I):
+            if re.search(r"\bjust (?:over|ended|finished)[.!]?$", cue, re.I):
+                focus = "Line two: show a fresh trace, seconds after "
+            elif re.search(r"\babout to (?:begin|start)[.!]?$", cue, re.I):
+                focus = "Line two: show something ready seconds before "
+        if (focus.startswith("Line two:") and re.search(
+                r"\b(?:no (?:people|characters) appear|nobody is present|"
+                r"keep everyone offstage)[.!]?\s*$", latest, re.I)):
+            focus = "Still life, objects only. " + focus
+        focus = "\n" + focus + json.dumps(cue, ensure_ascii=False)
         if len(focus) + len(JOINT_CONTRACT) + 2 <= len(JOINT_LINES):
             request += focus
     return request, end + tail

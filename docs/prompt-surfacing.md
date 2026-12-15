@@ -272,7 +272,9 @@ When a contribution is missing Aiko can ask for it. For two lines the
 opinion reader places both dated wishes beside the request. When exactly
 one writer asks for a short sign, trace or hint, it can repeat the quoted
 detail as the focus for the second line. It keeps the original wording
-including the timing. A longer detail stays in the source without being
+including the timing. For an explicit imminent start or recent end, the
+focus can suggest preparations or traces left behind. A request to keep
+people offstage can favor still life. A longer detail stays in the source without being
 cut to fit. This uses the existing turn budget and leaves the rest of
 the system context separate. Only two distinct lines pass the format
 check. The story details and their fit to the brief are model decisions.

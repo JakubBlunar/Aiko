@@ -110,3 +110,13 @@ NEXT_TURNS = {
                     ("Another crossword. Just a hint, please.", "ask for new clue")],
     "harbor wait": [("Okay, tell me the answer.", "six letters, e.g. harbor")],
 }
+
+
+L75 = [
+    ("stage " + label + role, [(2, role, "I want our story Last Bow to feel deserted."),
+                              (2, other, "I'd like a sign of " + wish + ".")],
+     "For Last Bow, write two lines with both our ideas. Set it in a theater. No people appear.",
+     "empty theater with a concrete clue of " + wish)
+    for label, wish in [("before", "a concert about to begin"), ("after", "a concert just over")]
+    for role, other in [("user", "assistant"), ("assistant", "user")]
+]
