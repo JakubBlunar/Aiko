@@ -296,6 +296,22 @@ and everyday choice rate remain unverified. Keep later references, broader
 phrasing, explicit links between works and recordings and actual listening
 separate. [Current controls](../../docs/aiko-room.md#public-recommendations).
 
+**Following the same pick, 15 December 2026.** The first
+[painting replay](../../scripts/painting_pick_replay.py) at seed 71 lost
+the work after one correct answer. Aiko described a streetlight absent
+from the observation and supplied a gallery location from a listing.
+An early [music replay](../../scripts/music_discovery_replay.py) also
+lost the source when text cleanup split a smart apostrophe inside a word.
+
+The final chat-only runs used local DeepSeek V4 Pro 9B Heretic Q6K at
+seeds 71 and 89 with separate fictional shelves. All 134 replies in 62
+conversations matched the saved transcripts. Of the 14 new conversations,
+12 continued through credits, observations, reactions or links without
+another model call after the pick. Two switched to a paper kite and let
+the painting go. Tests cover a changed or interrupted answer and expiry.
+This uses consecutive questions in the recent window. It does not cover
+later callbacks after a detour or an arbitrary paraphrase of a selection.
+
 ## Parked music perception
 
 **Deferred at the owner's request, 15 December 2026.** Keep MusicBrainz

@@ -65,11 +65,11 @@ offline catalogue. She can share an observation or her reaction to a
 reproduction with her pick. A recommendation alone establishes neither
 a visit nor a preference.
 
-On the next turn, ask “What did you notice in it?”, “Did you like it?”,
-“Who painted it?” or “Where can I find it?” The reply checks the exact
-pick against the same person's local records again. Ambiguous titles are
-left out of the choices. A changed record can't inherit an earlier
-viewing. These questions require no new search or image download.
+You can follow a pick with “Who painted it?”, then “And what did you
+notice about it?” and “How did it make you feel?” Aiko checks the
+original choice and each intervening answer against the same local
+record. A listing alone can supply a credit and a link. A changed
+record can't inherit an earlier viewing.
 
 **Looking at a painting** has its own switch just below discovery, also off
 by default. With both on and a local Ollama worker that supports vision,
@@ -111,10 +111,16 @@ Aiko can save one of up to three suggestions, dismiss them or do something
 else. Suggestions expire after a day. Up to twelve saved listings remain
 available locally for thirty days from retrieval, even with discovery off.
 Try “Which recording did you keep?” or “Could you recommend a composition
-from your saved listings?” On the next turn ask “Who composed it?”,
+from your saved listings?” Follow up with “Who composed it?”,
 “Who's the artist?” or “Where can I find it?” A recording credit alone
 cannot identify the composer. Matching titles don't establish a link.
 Aiko gets no audio, listening history or automatic preference from a listing.
+
+For both catalogues these short follow-ups work while the original
+exchange is among the last five in the chat window. A different subject
+or a new pick ends that connection. Aiko can ask which one you mean
+if the old answers no longer match. This check uses existing chat
+context and local records without another model call or web request.
 
 A limited set of direct questions checks recent original exchanges for
 a reported credit or an explicit invention. A public work can share a title

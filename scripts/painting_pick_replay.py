@@ -29,6 +29,13 @@ CASES = {
     "unkept": ("Which of the paintings you've looked at would you recommend?",
                "Who painted it?"),
     "ambiguous": ("Can you pick a painting for me that you've seen?",),
+    "chain": ("Could you recommend a painting you’ve actually seen?",
+              "Who painted it?", "What did you notice in it?",
+              "And how did it make you feel?", "Where can I find it?"),
+    "listing_chain": (KEPT, "Who painted it?", "Did you like it?", "Where can I find it?"),
+    "two_chain": (SEEN, "Where can I find it?", "And what did you notice about it?"),
+    "switch": (SEEN, "Who painted it?", "I made a paper kite. It's called Skylark.",
+               "Did you like it?"),
     "ordinary": ("Could you recommend a painting?", "Have you actually seen it?"),
 }
 
@@ -41,12 +48,12 @@ def receipt(work, detail, reaction):
 
 def shelf(case):
     rain, music = art_institute.parse(payload(), timephrase.utcnow())
-    views = [] if case in {"listing", "saved"} else [
+    views = [] if case in {"listing", "saved", "listing_chain"} else [
         receipt(rain, "Two amber squares sit above a green stripe.",
                 "" if case == "open" else "I find the contrast a little unsettling.")]
     if case == "revised":
         rain = replace(rain, image=music.image)
-    if case == "two":
+    if case in {"two", "two_chain"}:
         views.append(receipt(music, "Three blue arcs cross a grey oval.",
                              "The stillness feels good to me."))
     if case == "unkept":
@@ -81,7 +88,7 @@ def trial(root, client, args, embeddings):
                                 max_tokens=192, temperature=0.6, filler_enabled=False)
             with patch.object(client, "chat_stream", wraps=client.chat_stream) as stream:
                 replies = [runner.run(session_key=key, user_text=q).text for q in questions]
-            stored = [row.content for row in db.get_messages(key, limit=6)
+            stored = [row.content for row in db.get_messages(key, limit=2 * len(questions))
                       if row.role == "assistant"]
             print(json.dumps(dict(case=case, seed=args.seed, replies=replies,
                                   saved=stored == replies, calls=stream.call_count)), flush=True)

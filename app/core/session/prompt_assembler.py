@@ -4045,6 +4045,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     session_key, current_user_message_id, knowledge=knowledge_grounding_block,
                     items=self._writing_items_provider, prior_assistant=prior_assistant,
                     prior_assistant_at=(history_msgs[-1].created_at if prior_assistant else ""),
+                    history=history_msgs,
                 )
                 practical_kind = "reference_answer"
             except Exception as exc:

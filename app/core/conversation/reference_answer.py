@@ -233,7 +233,7 @@ def _catalogue_access(text, knowledge, prior):
 
 
 def reference_answer(text, recent, db, owner, session, current_id, *, knowledge="", items=None,
-                     prior_assistant="", prior_assistant_at=""):
+                     prior_assistant="", prior_assistant_at="", history=()):
     """Read existing owner-scoped sources only for specific reference questions."""
     text = (text or "").strip()
     if not text or len(text) > 250 or "?" not in text or asks_for_lookup(text):
@@ -243,10 +243,11 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
         return followup
     if fact := geography_answer(text) or shared_credit(text):
         return _answer(fact)
-    if offer := music_choice.choose(text, recent, prior_assistant, db, owner, prior_assistant_at):
+    if offer := music_choice.choose(text, recent, prior_assistant, db, owner, prior_assistant_at,
+                                    history=history):
         return offer
     if offer := painting_choice.choose(text, recent, prior_assistant, db, owner,
-                                       prior_assistant_at):
+                                       prior_assistant_at, history=history):
         return offer
     from app.core.world import museum
 

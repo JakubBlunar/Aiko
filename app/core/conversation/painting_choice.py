@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 import re
 
+from app.core.conversation.catalogue_followup import find_pick, question_text
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.public_works import WORKS, choices
 from app.core.infra import timephrase
@@ -29,11 +30,12 @@ _REQUEST = re.compile(
     r"(?: would you (?:pick|choose|suggest|recommend))?(?: for me)?"
     r"(?: from your (?P<shelf>saved (?:listings|paintings)|museum shelf))?\?", re.I)
 _FOLLOW = re.compile(
-    r"(?P<credit>who painted it)|(?P<link>where can I find it|can you link me to it)|"
+    r"(?:(?P<credit>who painted (?:it|that one))|"
+    r"(?P<link>where can I (?:find|see) it|can you link me to it)|"
     r"(?P<feel>did you like it|how did it make you feel|what did you think of it)|"
-    r"(?P<detail>what did you (?:notice|see)(?: in it)?)|"
-    r"(?P<view>(?:have you|did you) (?:actually |ever )?(?:see|seen|look at|looked at) it)",
-    re.I)
+    r"(?P<detail>what did you (?:notice|see)(?: (?:in|about) it)?)|"
+    r"(?P<view>(?:have you|did you) (?:actually |ever )?(?:see|seen|look at|looked at) it)"
+    r")\?", re.I)
 _PASS = "I'll pass on picking one this time."
 
 
@@ -115,20 +117,28 @@ def _cards(db, owner, scope):
     return tuple(cards), ambiguous
 
 
-def choose(text, recent, prior, db, owner, prior_at):
+def _topic(text):
+    match = _FOLLOW.fullmatch(question_text(text))
+    return match.lastgroup if match else None
+
+
+def choose(text, recent, prior, db, owner, prior_at, *, history=()):
     scope = _scope(text)
     if not scope:
-        follow = _FOLLOW.fullmatch(text.removesuffix("?"))
-        if not follow or not recent or not (scope := _scope(recent[0])):
+        topic = _topic(text)
+        if not topic:
             return None
-        # Resolve only the immediate, exact recommendation against a fresh snapshot.
-        when = timephrase.parse_iso(prior_at)
+        pick = find_pick(history, recent, prior, prior_at, _topic)
+        if not pick or not (scope := _scope(pick.request)):
+            return None
+        when = timephrase.parse_iso(pick.at)
         cards, _ = _cards(db, owner, scope)
         for card in cards:
             if card.recorded_at and (not when or timephrase.parse_iso(card.recorded_at) > when):
                 continue
-            if prior in {card.describe(k) for k in ("listing", "detail", "reaction")}:
-                return PracticalAnswer(GUIDE, card.answer(follow.lastgroup))
+            if (pick.line in {card.describe(k) for k in ("listing", "detail", "reaction")}
+                    and pick.confirmed_by(card.answer)):
+                return PracticalAnswer(GUIDE, card.answer(topic))
         return PracticalAnswer(GUIDE, "I'm not sure which painting you mean.")
     cards, ambiguous = _cards(db, owner, scope)
     if not cards and ambiguous:

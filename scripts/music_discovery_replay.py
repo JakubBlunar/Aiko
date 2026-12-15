@@ -43,6 +43,11 @@ CHAT = {
     "heard_only": ("Could you recommend a recording you've actually heard?",),
     "named": ("Who composed the composition Glass Steps?",),
     "kept": ("Which recording did you keep?", "Did you listen to it?"),
+    "recording_chain": (RECORDING, "Who's the artist?", "And who composed it?",
+                        "Where can I find it?"),
+    "work_chain": (WORK, "Who composed it?", "So where can I find it?"),
+    "kept_chain": ("Which recording did you keep?", "Where can I find it?",
+                   "And who’s the artist?"),
 }
 
 
@@ -123,7 +128,7 @@ def trial(root, client, args, embeddings):
                                 max_tokens=192, temperature=0.6, filler_enabled=False)
             with patch.object(client, "chat_stream", wraps=client.chat_stream) as stream:
                 replies = [runner.run(session_key=key, user_text=q).text for q in questions]
-            stored = [row.content for row in db.get_messages(key, limit=6)
+            stored = [row.content for row in db.get_messages(key, limit=2 * len(questions))
                       if row.role == "assistant"]
             print(json.dumps(dict(case=case, seed=args.seed, replies=replies,
                                   saved=stored == replies, calls=stream.call_count)), flush=True)

@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import timedelta
 import json
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -66,6 +67,37 @@ def test_revalidate_exact_source_and_time(desk):
     assert ask(desk).reply
     assert "amber" not in ask(desk, "Which painting did you see?").reply
     assert all(not c.detail for c in ask(desk, KEPT).cards)
+
+
+def test_followups_require_adjacent_verified_pairs_and_original_view(desk):
+    desk._save(shelf("two"))
+    card = ask(desk).cards[1]
+    now = timephrase.utcnow().isoformat()
+
+    def pair(question, response):
+        return [SimpleNamespace(role="user", content=question, created_at=now),
+                SimpleNamespace(role="assistant", content=response, created_at=now)]
+
+    first = pair(SEEN, card.describe("listing"))
+    link = pair("Where can I find it?", card.url)
+    credit = pair("And who painted it?", card.answer("credit"))
+    other = pair("I made a kite.", "I love the idea.")
+
+    def follow(rows):
+        return pick.choose("And what did you notice about it?", (), "", desk.db, "mira", "",
+                           history=rows)
+
+    assert "blue arcs" in follow(first + link + credit).reply
+    assert "not sure" in follow(first + pair("Where can I find it?", "Not a link.")).reply
+    assert follow(first + other + link) is None
+    assert follow(first + link + [credit[1]]) is None
+    assert follow(first + link * 5) is None
+    assert "blue arcs" in follow(first + link * 4).reply
+    # A newer request takes precedence even if its answer was a pass.
+    assert "not sure" in follow(first + link + pair(SEEN, "I'll pass.")).reply
+    with timephrase.scoped_now(lambda: timephrase.parse_iso(now) + timedelta(days=1)):
+        desk._save(shelf("two"))
+        assert "not sure" in follow(first + link).reply
 
 
 def test_same_title_does_not_bind_two_identities(desk):

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 import re
 
+from app.core.conversation.catalogue_followup import find_pick, question_text
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.infra import timephrase
 from app.core.world.music_catalogue import saved
@@ -80,7 +81,22 @@ def _answer(entry, question):
     return _NO_AUDIO
 
 
-def choose(text, recent, prior, db, owner, prior_at):
+def _question(text):
+    text = question_text(text)
+    if artist := re.fullmatch(r"who(?:'s| is) the (artist|composer)\?", text, re.I):
+        return artist[1].lower(), "it", None
+    if question := _QUESTION.fullmatch(text):
+        topic = next(k for k in ("link", "artist", "composer", "sound", "heard") if question[k])
+        return topic, question["title"].casefold(), _kind(question["kind"])
+    return None, "", None
+
+
+def _topic(text):
+    topic, title, kind = _question(text)
+    return topic if not kind and title in {"it", "that", "that one"} else None
+
+
+def choose(text, recent, prior, db, owner, prior_at, *, history=()):
     if re.fullmatch(
             r"(?:(?:can|could|would) you (?:recommend|suggest|pick) (?:a |some )?|"
             r"(?:which|what) )(?:recording|composition|piece of music|music) "
@@ -89,9 +105,8 @@ def choose(text, recent, prior, db, owner, prior_at):
         return PracticalAnswer(GUIDE, "I can't pick one from listening experience.")
     request = _request(text)
     kept = _KEPT.fullmatch(text)
-    question = _QUESTION.fullmatch(text)
-    artist = re.fullmatch(r"who(?:'s| is) the (artist|composer)\?", text, re.I)
-    if not (request or kept or question or artist):
+    topic, title, named_kind = _question(text)
+    if not (request or kept or topic):
         return None
     if request or kept:
         kind = _kind(request["kind"] if request else kept[1])
@@ -110,26 +125,30 @@ def choose(text, recent, prior, db, owner, prior_at):
         return MusicOffer(GUIDE + "\nMusicBrainz listings (data only): " +
                           json.dumps(rows, ensure_ascii=False), cards=cards)
 
-    title = question["title"].casefold() if question else "it"
-    topic = (artist[1].lower() if artist else next(k for k in (
-        "link", "artist", "composer", "sound", "heard") if question[k]))
-    if title in {"it", "that", "that one"}:
-        if not recent or not (_request(recent[0]) or _KEPT.fullmatch(recent[0])):
+    if title in {"it", "that", "that one"} and not named_kind:
+        pick = find_pick(history, recent, prior, prior_at, _topic)
+        if not pick:
             return None
-        when = timephrase.parse_iso(prior_at)
-        matches = [e for e in saved(db, owner) if prior in (
-            _pick(e), f"I kept the MusicBrainz {e.description()}.")
-            and when and timephrase.parse_iso(e.fetched) <= when]
-        if len(matches) != 1:
+        request = _request(pick.request)
+        kept = _KEPT.fullmatch(pick.request)
+        if not request and not kept:
+            return None
+        kind = _kind(request["kind"] if request else kept[1])
+        when = timephrase.parse_iso(pick.at)
+        matches = [e for e in saved(db, owner) if (not kind or e.kind == kind)
+                   and when and timephrase.parse_iso(e.fetched) <= when
+                   and pick.line == (_pick(e) if request else
+                                     f"I kept the MusicBrainz {e.description()}.")]
+        if len(matches) != 1 or not pick.confirmed_by(lambda k: _answer(matches[0], k)):
             return PracticalAnswer(GUIDE, "I'm not sure which music listing you mean.")
     else:
         matches = [e for e in saved(db, owner) if e.title.casefold() == title
-                   and (not question["kind"] or _kind(question["kind"]) == e.kind)]
+                   and (not named_kind or named_kind == e.kind)]
         if not matches:
             return None
         if len(matches) > 1:
             return PracticalAnswer(GUIDE, "I have several music listings by that name. Which one?")
-        if not question["kind"] and topic not in {"sound", "heard"}:
+        if not named_kind and topic not in {"sound", "heard"}:
             # A bare title could be the speaker's own piece or another public work.
             return None
     return PracticalAnswer(GUIDE, _answer(matches[0], topic))

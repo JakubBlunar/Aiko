@@ -234,6 +234,9 @@ def test_normal_turn_uses_one_choice_no_search_and_no_unheard_sound(setup, tmp_p
     second = runner.run("mira:music", "Who composed it?").text
     assert "Vale Trio" in first and "strings" not in first
     assert "can't tell" in second and "Rowan" not in second
+    third = runner.run("mira:music", "And who’s the artist?").text
+    fourth = runner.run("mira:music", "So where can I find it?").text
+    assert "Vale Trio" in third and "/recording/" in fourth
     assert client.chat_stream.call_count == 1 and not registry.method_calls
-    assert [m.content for m in desk.db.get_messages("mira:music", limit=6)
-            if m.role == "assistant"] == [first, second]
+    assert [m.content for m in desk.db.get_messages("mira:music", limit=8)
+            if m.role == "assistant"] == [first, second, third, fourth]
