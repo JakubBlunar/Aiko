@@ -16,6 +16,7 @@ _ROUTINE = re.compile(r"\b(?:routines?|rituals?|traditions?|things?|habit[s]?|ca
 _BRIDGE = re.compile(r"\b(?:instead|became|used to|switched|replaced|stopped|"
                      r"now we|we now|these days|still get|reminds? me|same way|anymore)\b", re.I)
 _MEANING = re.compile(r"\b(?:miss|meant|about|purpose|why|matter\w*|only|just|still|"
+                      r"continu(?:e[ds]?|ing)|stopped|no longer|quit|gave up|"
                       r"rather|actually|guess|different|instead)\b", re.I)
 _GENERIC = {"lose", "lost", "routine", "ritual", "tradition", "habit", "because", "each", "used",
             "instead", "stopped", "weekly", "really", "every", "exchange", "started"}
@@ -405,13 +406,12 @@ def check_routine(text, previous, db, owner, key, current_id):
                  "I don't have a later account of what happened to it.")
         return PracticalAnswer(reply, reply)
     guidance = (
-        "Answer about the named shared routine using these dated remarks as historical data. "
-        "What did the two of you actually do before and after? Work out whether the later activity "
-        "served the same purpose, a different one, or whether you can't tell. A similar schedule "
-        "or object alone tells you little. When only part survived, lead with that part. "
-        "Say what carried over and what fell away, as far as "
-        "the evidence goes. Speaker=user is the person asking. Speaker=assistant is you. Respect "
-        "each person's own account, including a later correction. Speak naturally and briefly.\n"
+        "Separate the change of activity from what mattered about it. Look for an actual "
+        "later report that the meaningful part continued or stopped. If none says, say you "
+        "can't tell whether that part survived. Don't guess even tentatively. "
+        "Use the speakers' words for the activities and leave dates and feelings out. "
+        "Speaker=user is the asker. Speaker=assistant is you. Respect each person's own "
+        "account, including a later correction. Speak naturally and briefly.\n"
         + evidence(ordered))
     user = next((r for r in reversed(ordered) if r["role"] == "user"), None)
     aiko = next((r for r in reversed(ordered) if r["role"] == "assistant"), None)
@@ -420,6 +420,20 @@ def check_routine(text, previous, db, owner, key, current_id):
         reply = (f'I saw a connection: “{aiko["content"]}” You put it differently: '
                  f'“{user["content"]}”')
         return PracticalAnswer(guidance, reply)
+    # A bare change of format does not establish what happened to the
+    # activity inside it. Only use this shortcut for a simple report.
+    if (user and transitions and user is ordered[-1] and text.count("?") == 1
+            and not re.search(r"\b(?:also|explain|write|translate)\b", text, re.I)):
+        report = user["content"].strip()
+        if user is transitions[-1] and re.fullmatch(
+                r"our [\w -]{2,60} (?:stopped|ended)[.!] (?:now we|we now) "
+                r"[\w-]+ [\w-]+[.!]?", report, re.I):
+            return PracticalAnswer(guidance, f'You said, “{report}” '
+                                   "I can't tell from that alone what carried over.")
+        if (user in relevant and user not in transitions and re.fullmatch(
+                r"we (?:stopped|quit|continued|gave up) [\w ’'-]{2,145}[.!]?", report, re.I)):
+            return PracticalAnswer(guidance, f'You told me what happened after the switch: '
+                                   f'“{report}”')
     if user and transitions and re.search(r"\bi (?:still|miss)\b", user["content"], re.I):
         return PracticalAnswer(guidance, 'What sticks with me is how you described the change: '
                                f'“{user["content"]}”')

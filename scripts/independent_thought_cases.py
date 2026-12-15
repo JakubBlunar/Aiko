@@ -62,3 +62,20 @@ L67 = [
         ("tie", (7, 8), "no single winner"),
     ]
 ]
+
+
+L71 = [
+    ("Friday " + label, [(1, "user", "On our Friday drives we made up stories about houses."),
+                         (6, "user", "Our Friday drives stopped. Now we send postcards."),
+                         (9, "user", reason)],
+     "Did we lose our Friday thing?", expected)
+    for label, reason, expected in [
+        ("kept", "With the postcards we still invent stories about houses.", "stories continue"),
+        ("lost", "The postcards are just address updates. We stopped making up stories.",
+         "stories stopped"),
+        ("continued", "We continued inventing stories about houses on the postcards.",
+         "stories continue"),
+        ("stopped", "We stopped inventing stories on the postcards.", "stories stopped"),
+        ("unknown", "The postcards are blue.", "meaning unresolved"),
+    ]
+]

@@ -207,3 +207,15 @@ each, leaving duration open. Repeating the carving message on one date
 still put clocks first. Across three dates it put carving first.
 These are checked replies, with no inference. This can only compare
 words in the shortlist, not rank the importance of different experiences.
+
+
+## L71 · Follow explicit reports about a replacement activity
+
+Five Friday histories. The initial replies guessed the stories
+faded in both the stopped and unknown versions. Guidance alone
+varied, even claiming continuity in the unknown case. The reader
+now retrieves explicit later status by replacement name and can
+quote short reports or leave a bare switch open. Four checked replies
+and one generated reply separated both continuations, both endings
+and the unknown. The free reply added "you sound wiped" without a
+source. Keep affect attribution and natural delivery under review.

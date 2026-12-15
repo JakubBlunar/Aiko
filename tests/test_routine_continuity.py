@@ -204,3 +204,23 @@ def test_shortcut_preserves_the_activity_and_its_object_not_just_a_word(tmp_path
             assert ("still leaves room" in reply) == (target == "preserved"), label
             assert ("lose that occasion" in reply) == (target == "loss"), label
             assert reply.endswith("?") == (target == "ask"), label
+
+
+def test_later_report_can_settle_the_activity_beyond_a_change_of_format(tmp_path):
+    db = ChatDatabase(tmp_path / "continuation.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for verb in ("continued", "stopped"):
+            report = f"We {verb} sharing riddles on the cards."
+            seed_rows(db, verb, [(2, "user", "Our Sunday calls were full of riddles."),
+                                (4, "user", "Our Sunday calls stopped. Now we send cards."),
+                                (5, "user", "We stopped sharing riddles at work."),
+                                (6, "user", report)])
+            result = check_routine("Did we lose our Sunday calls?", "", db,
+                                   verb, verb + ":now", None)
+            assert report in result.guidance and "at work" not in result.guidance
+            assert "can't tell" in result.guidance
+            assert report in result.reply
+        seed_rows(db, "bare", [(2, "user", "Our Sunday calls were full of riddles."),
+                               (4, "user", "Our Sunday calls stopped. Now we send cards.")])
+        bare = check_routine("Did we lose our Sunday calls?", "", db, "bare", "bare:now", None)
+        assert "can't tell" in bare.reply and "send cards" in bare.reply

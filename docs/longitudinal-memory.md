@@ -381,7 +381,8 @@ A direct question about losing or keeping a named routine can retrieve the
 earlier exchange and the speakers' later accounts. A remark describing a
 change can lead to the new activity by name. The reply can distinguish a
 shared purpose from a similar schedule, and the two speakers can miss
-different things.
+different things. Explicit reports of continuing or stopping can follow the
+replacement by name. Silence about a part leaves its fate open.
 
 ## Choosing something to carry forward
 
