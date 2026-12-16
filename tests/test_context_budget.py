@@ -2044,6 +2044,8 @@ class HypothesisLaneTests(unittest.TestCase):
         from app.core.concepts.concept_surfacing import load_habituation
 
         host = self._build([self._candidate(11, "might enjoy playing duets")])
+        # Reserve a slot so this exercises clipping even as other lanes grow.
+        host._memory_settings.context_budget_hypothesis_floor = 1
         host._hypothesis_header = lambda *args, **kwargs: "Open questions " * 250
         host._rag_retriever.time_window_guard_note = lambda: "date window " * 200
         region = host.build_relevant_context(user_text="music", recent_turns=[], session_key="s1",

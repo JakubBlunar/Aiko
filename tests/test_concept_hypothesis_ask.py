@@ -727,6 +727,7 @@ class TopicPathTests(_ProviderFixture):
         self.assertEqual(self._state(cue_id), "pending")
 
         # Same target, different turn. Force its evidence line beyond the actual
+        evidence._memory_settings.context_budget_hypothesis_floor = 1
         # clipping boundary; the previous turn's visible line cannot suppress it.
         evidence._hypothesis_header = lambda *a, **kw: "Open questions " * 250
         evidence._rag_retriever.time_window_guard_note = lambda: "date window " * 200
