@@ -272,6 +272,25 @@ class SerdeTests(unittest.TestCase):
         self.assertGreater(out.weight_of("touch"), out.weight_of("space"))
 
 
+def test_activity_engagement_cannot_evaluate_the_gesture():
+    from app.core.relationship.affection_style import attribute_reply, delivered_kinds
+
+    def signal(text, band="engaged", kind="head_pat"):
+        gestures = delivered_kinds([{"kind": kind, "label": "custom"}])
+        return attribute_reply(["touch", "words"], gestures, text, band, 2)
+
+    for line in ("I finally got the project working!", "I've got to run for the bus.",
+                 'She said "That head pat was lovely."', "That hug was lovely.",
+                 "I loved the head pat in the movie.", "Was that head pat lovely?"):
+        assert signal(line) == ([], 0.0)
+    assert signal("That head pat was lovely.", "neutral") == (["touch"], 1.0)
+    assert signal("I loved your hug!", "disengaged", "hug") == (["touch"], 1.0)
+    assert signal("No more head pats, please. It's going great!") == (["touch"], -1.0)
+    assert signal("I need some space, please.") == (["touch"], -1.0)
+    assert signal("That head pat was nice. No more head pats.") == ([], 0.0)
+    assert attribute_reply(["words"], (), "Hello!", "engaged", 0) == (["words"], 1.0)
+
+
 class TopKindTests(unittest.TestCase):
     def test_top_kind(self) -> None:
         s = apply_observation(

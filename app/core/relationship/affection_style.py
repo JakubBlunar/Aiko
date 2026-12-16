@@ -7,6 +7,10 @@ module distils that into a per-user weighting over five affection
 **kinds** and lets the existing gesture / tease / appreciation gates
 read it so her expression *mix* drifts toward what reliably lands.
 
+For a turn with a delivered gesture, the ordinary engagement band cannot
+identify the target. Only explicit feedback on the delivery or a request
+for space informs that observation. No signal here grants permission.
+
 Design contract (mirrors the K-state pure-module convention used by
 K15 ``vulnerability_budget`` and K52 ``wants_ledger``):
 
@@ -43,6 +47,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable
@@ -211,6 +216,47 @@ def engagement_to_signal(
     if length_z is not None and band in ("engaged", "neutral"):
         base += max(-0.3, min(0.3, float(length_z) * 0.15))
     return max(-1.0, min(1.0, base))
+
+
+def delivered_kinds(gestures):
+    """Keep the delivered kinds, never a guess based on an offer in the text."""
+    return frozenset(str(item.get("kind") if isinstance(item, dict) else item).casefold()
+                     .replace("-", "_").replace(" ", "_") for item in gestures or ())
+
+
+def attribute_reply(kinds, gestures, text, label, length_z):
+    """Reply length cannot say whether a gesture in a mixed turn was welcome."""
+    if "touch" not in kinds:
+        return kinds, engagement_to_signal(label, length_z)
+
+    from app.core.conversation.implicit_need import unquoted_text
+    from app.core.touch.conversation_gestures import requests_physical_space
+
+    reply = unquoted_text(text or "").strip().replace("’", "'")
+    if requests_physical_space(reply) or re.fullmatch(
+            r"(?:please )?(?:give me|I need) (?:some |a little )?space(?:,? please)?[.!]?",
+            reply, re.I):
+        return ["touch"], -1.0
+
+    signals = set()
+    for kind in gestures:
+        if not re.fullmatch(r"[a-z]+(?:_[a-z]+){0,3}", kind):
+            continue
+        name = kind.replace("_", "[ -]")
+        for line in re.split(r"(?<=[.!])\s+", reply):
+            if re.fullmatch(
+                rf"(?:(?:that|your|the) {name} (?:was|felt) (?:really )?"
+                rf"(?:good|nice|lovely|wonderful|great|welcome)|"
+                rf"I (?:really )?(?:liked|loved|enjoyed) (?:that|your|the) {name})[.!]*",
+                line, re.I,
+            ):
+                signals.add(1.0)
+            if re.fullmatch(
+                rf"(?:please )?(?:no more {name}s?|I (?:didn't|did not) like "
+                rf"(?:that|your|the) {name})(?:,? please)?[.!]*", line, re.I,
+            ):
+                signals.add(-1.0)
+    return (["touch"], signals.pop()) if len(signals) == 1 else ([], 0.0)
 
 
 def classify_turn_affection(

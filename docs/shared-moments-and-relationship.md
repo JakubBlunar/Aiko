@@ -15,6 +15,13 @@ If the model writes a built-in gesture kind as a tag with a label, such as
 `[[hug:you're right here]]`, chat and speech discard that markup. Only the
 documented `[[touch:…]]` form can produce a gesture receipt.
 
+When a gesture accompanies a conversation, a long reply can be about the
+topic. Leaving quickly can have many causes. The affection learner looks
+for feedback about the delivered kind on the next turn in that session.
+A clear welcome can lift its weight, a request for space can lower it, and
+an ambiguous reply leaves the weights alone. This affects style only.
+Present boundaries and explicit directions about initiating touch still apply.
+
 An action can be the whole answer. Aiko can invent a short movement in
 `[[touch:act::raised an imaginary curtain]]` or `[[touch:raised an imaginary curtain]]`.
 Named shortcuts and custom kinds with optional emoji and label still work.

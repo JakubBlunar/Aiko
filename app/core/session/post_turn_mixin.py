@@ -1774,12 +1774,9 @@ class PostTurnMixin(PostTurnHelpersMixin):
         # J11 — affection-style learning. Two passes, both cheap + pure:
         #   1. Attribute the engagement we just observed (K14
         #      last_result: how the user responded *this* turn) back to
-        #      the affection kind(s) Aiko expressed on the PREVIOUS turn.
-        #      Warm engagement lifts those kinds' share, a cold / curt
-        #      reply lowers them. This is the primary, reaction-free
-        #      signal — it runs whenever the engagement tracker is warm.
-        #   2. Tag the kind(s) THIS turn carried (delivered touch / tease mood
-        #      / J10 appreciation fire / warm words / short = space) and
+        #      the previous expression. For a delivered gesture, require
+        #      feedback about that gesture instead of overall engagement.
+        #   2. Tag this turn (delivered touch, teasing, appreciation, words or space) and
         #      stash them for next turn's attribution.
         # The K32 reaction confirmation booster lives in
         # ``world_mixin.apply_user_reaction`` (sparse, optional). The
@@ -1805,14 +1802,16 @@ class PostTurnMixin(PostTurnHelpersMixin):
                     prev_kinds = getattr(self, "_prev_affection_kinds", None)
                     tracker = getattr(self, "_engagement_tracker", None)
                     last = tracker.last_result if tracker is not None else None
-                    if prev_kinds and last is not None and last.warmed:
-                        signal = _af.engagement_to_signal(
-                            last.label, last.length_z,
+                    if (prev_kinds and last is not None and last.warmed
+                            and getattr(self, "_prev_affection_session", None) == self.session_key):
+                        targets, signal = _af.attribute_reply(
+                            prev_kinds, getattr(self, "_prev_affection_gestures", ()),
+                            user_text, last.label, last.length_z,
                         )
                         if signal != 0.0:
                             state = _af.apply_observation(
                                 state,
-                                prev_kinds,
+                                targets,
                                 signal,
                                 now,
                                 learning_rate=float(
@@ -1834,7 +1833,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
                             log.info(
                                 "affection-style attribute: kinds=%s "
                                 "label=%s signal=%+.3f",
-                                prev_kinds, last.label, signal,
+                                targets, last.label, signal,
                             )
 
                     # Pass 2: tag this turn for next-turn attribution.
@@ -1850,6 +1849,9 @@ class PostTurnMixin(PostTurnHelpersMixin):
                         reply_chars=len(assistant_text or ""),
                     )
                     self._prev_affection_kinds = kinds
+                    self._prev_affection_gestures = _af.delivered_kinds(
+                        getattr(self, "_current_turn_gestures", None))
+                    self._prev_affection_session = self.session_key
                     self._appreciation_fired_last_turn = False
 
                     if changed:
