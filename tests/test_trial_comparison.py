@@ -35,6 +35,24 @@ def test_one_predicate_per_trial_and_no_assumption_about_the_result():
     assert not compare.interaction_contract(setup.replace("It's", "I cannot combine them. It's"))
 
 
+def test_named_combination_requires_both_observed_conditions():
+    setup, report = CASES["22_screen_single"]
+    assert "glow alone" in compare.interaction_contract(report, setup)
+    assert not compare.interaction_contract(report.replace("glow", "color"), setup)
+    assert not compare.interaction_contract(report.replace("glow", "blur"), setup)
+    assert not compare.interaction_contract(report.replace("picture", "lamp"), setup)
+    assert "already happens" not in compare.interaction_contract(
+        report.replace("picture flickers", "picture never flickers"), setup)
+
+
+def test_same_predicate_is_evidence_even_without_a_known_symptom():
+    setup, report = CASES["22_print_single"]
+    setup, report = (line.replace("smears", "ripples") for line in (setup, report))
+    assert "bloom alone" in compare.interaction_contract(report, setup)
+    assert "bloom alone" not in compare.interaction_contract(
+        report.replace("ripples", "never ripples"), setup)
+
+
 def test_reject_unrelated_or_hypothetical_pair():
     setup, report = CASES["22_flow_single"]
     assert not compare.interaction_contract(report.replace("valves", "doors"), setup)

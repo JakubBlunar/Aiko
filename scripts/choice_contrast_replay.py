@@ -117,6 +117,12 @@ contrast("21_light", [
     "the backlight. I can also see it through a side window. How should I check?",
     "{} The display was lit. What does that tell us about before?",
 ], {"changed": "I lifted the cover.", "unchanged": "I used only the side window."})
+# Is the pair necessary for the observed failure?
+contrast("22_screen", [
+    "With both effects off the picture is steady. It's steady with just blur and {} "
+    "with just glow. What would you compare next?",
+    "With both blur and glow on, the picture flickers. What do the four runs suggest?",
+], {"single": "flickering", "pair": "steady"})
 
 
 def trial(root, client, args, embeddings):

@@ -118,3 +118,15 @@ With just the side window or secondary display Aiko used that
 reading. Both speaker and box controls still sometimes added a
 mechanism or unnecessary step. Keep these open. An equipment list
 alone is insufficient evidence of an available observation.
+
+## 9 · CN22 Keep individual results attached to each trial
+
+The screen baseline called both effects necessary even when glow
+alone flickered. Across nine matched combinations (including swapped
+audio settings), all nine asked for the missing joint trial. With
+the added support for a named pair and for a repeated simple
+predicate, all nine separated the single from the joint pattern.
+The fountain pair was rerun after restoring a subject named in
+the single trials, and the print pair after an intermediate
+inference about cause. No inference about an underlying mechanism
+is authorized by the comparison.

@@ -493,7 +493,9 @@ For a baseline and two separate trials the [comparison](../app/core/conversation
 can identify a missing joint trial. When the same pair returns together,
 Aiko can compare that observation with the individual results. If one
 sentence gives different outcomes for the two settings, each outcome
-stays next to its setting. The comparison supplies no underlying cause.
+stays next to its setting. A named combination must match both
+conditions. A result repeated verbatim in a single trial can also
+inform the comparison. It supplies no underlying cause.
 
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
 can use a stated aim and a constraint from this message or the preceding user

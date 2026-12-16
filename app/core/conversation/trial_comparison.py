@@ -19,7 +19,7 @@ _JOINED = re.compile(
     r"and ([\w-]+) (with (?:just|only) [\w-]+)\.", re.I,
 )
 _BOTH = re.compile(r"with (?:both (?:[\w-]+ )?(?:on|open|enabled|active)|"
-                   r"([\w-]+) and ([\w-]+) together)\b", re.I)
+                   r"(?:both )?([\w-]+) and ([\w-]+) (?:together|on|open|enabled|active))\b", re.I)
 
 
 def interaction_contract(text, previous=""):
@@ -57,19 +57,30 @@ def interaction_contract(text, previous=""):
             return ""
     elif match[0][5:].lower().rsplit(" ", 1)[0] != off[0].lower().rsplit(" ", 1)[0]:
         return ""
+    result = re.fullmatch(r",? (it|the [\w-]+) ([a-z]+)\.", first[match.end():], re.I)
+    if result and result[1].lower() != "it" and not re.search(
+            rf"\b{re.escape(result[1])}\b", ". ".join(parts[:-1]), re.I):
+        return ""
+    if result and len(parts) == 4:
+        alone = [m[1] for line in parts[1:3] if (m := re.fullmatch(
+            r"with (?:just|only) (?:the )?([\w-]+)(?: enabled| on| open)? it "
+            + re.escape(result[2]), line, re.I))]
+        if len(alone) == 1:
+            return (instruction + f"It {result[2]} with {alone[0]} alone and with both. "
+                    "Repeat those two observations. No explanation, causes or theory.")
     if joined := _JOINED.fullmatch(trials):
         # A repeated observation can be expressed as a property and a verb.
         # Only compare a single predicate, never a negated or qualified result.
-        result = re.fullmatch(r",? it ([a-z]+)\.", first[match.end():], re.I)
         if result and joined[1].lower() != joined[3].lower():
             for i, other in ((1, 3), (3, 1)):
                 label = joined[i].lower()
-                root = label.removesuffix("y")
+                root = label.removesuffix("ing").removesuffix("y")
                 normal = {"fine", "clean", "normal", "smooth", "steady", "clear", "stable", "ok"}
-                if (len(root) >= 4 and result[1].lower() in (label, root + "s", root + "es")
+                if (len(root) >= 4 and result[2].lower() in (label, root + "s", root + "es")
                         and label not in normal and joined[other].lower() in normal
                         and re.search(r"\b(?:problem|issue|error|fail\w*|glitch\w*|"
-                                      r"crash\w*|lag\w*|stutter\w*|nois\w*|fault\w*)\b",
+                                      r"crash\w*|lag\w*|stutter\w*|nois\w*|fault\w*|"
+                                      r"flicker\w*|stall\w*|freeze\w*|smear\w*)\b",
                                       first, re.I)):
                     name = joined[i+1].split()[-1]
                     return (instruction + f"The problem already happens with {name} alone. "
@@ -77,4 +88,5 @@ def interaction_contract(text, previous=""):
                             "Paraphrase just that pattern. No diagnosis.")
         trials = f"{joined[2]}: {joined[1]}. {joined[4]}: {joined[3]}."
     return (instruction + "Compare with these single trials: " + trials
-            + " Did either alone ALSO show this symptom? State which if so. No diagnosis.")
+            + " Describe when the symptom appeared across these runs only. Include the "
+            "combined result. Say what happened, never why.")
