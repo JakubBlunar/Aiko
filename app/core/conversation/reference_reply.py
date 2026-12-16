@@ -169,6 +169,17 @@ def _reference_passage(source, messages, question):
     return False
 
 
+def _personal_request(question):
+    parts = re.split(r"(?<=\?)\s+|\s+and\s+(?=(?:what|which|where|when|who|how|did)\b)",
+                     question, flags=re.I)
+    if len(parts) > 1:
+        for part in parts:
+            if ("?" in part and not REFERENCE_QUESTION.search(part)
+                    and re.search(r"\b(?:I|me|my|mine|we|us|our|ours)\b", part, re.I)):
+                return part
+    return ""
+
+
 def _render(fields, messages, notes, question):
     source = fields.get("source_quote")
     reply = _GAP_REPLY
@@ -177,19 +188,18 @@ def _render(fields, messages, notes, question):
     request = fields.get("separate_request")
     # A model may restate "what did I use?" in the second person. Look for an
     # independent question in the user's own words before admitting a personal answer.
-    parts = re.split(r"(?<=\?)\s+|\s+and\s+(?=(?:what|which|where|when|who|how|did)\b)",
-                     question, flags=re.I)
-    separate = (isinstance(request, str) and bool(request.strip())
-                and len(parts) > 1 and any("?" in part and not REFERENCE_QUESTION.search(part)
-                                           for part in parts))
+    separate = isinstance(request, str) and bool(request.strip()) and _personal_request(question)
     lead = fields.get("lead_quote")
     version = scope(question)
-    if isinstance(lead, str) and (version.number or version.channel or version.ambiguous):
+    if isinstance(lead, str):
         named = re.search(r"\b" + _REFERENCE + r"\b", question, re.I)
         cited = scope(lead)
-        if not version.applies(cited) and (cited.number or cited.channel or cited.ambiguous
-                                          or not named
-                                          or named[0].casefold() not in lead.casefold()):
+        # A note mentioning what a reference doesn't say isn't a way to check it.
+        if (not named or not re.search(rf"\b{re.escape(named[0])}\b", lead, re.I)
+                or not re.search(r"\b(?:scan|copy|photo|photograph|page|printout|link|file|"
+                                 r"bookmarked|saved|kept|downloaded|screenshot)\b", lead, re.I)
+                or ((version.number or version.channel or version.ambiguous)
+                    and not version.applies(cited))):
             lead = None
     quotes = (fields.get("personal_quote") if separate else None, lead)
     for quote in quotes:
@@ -203,7 +213,12 @@ def _render(fields, messages, notes, question):
 
 def read_reference_reply(client, messages, notes, *, question, model, options, stop_event):
     head, *rest = messages
-    with_contract = {**head, "content": head["content"] + "\n\n" + _CONTRACT}
+    contract = _CONTRACT
+    if _personal_request(question):
+        contract += (" There are two questions. Even if the reference is unavailable, "
+                     "copy the personal question into separate_request and its whole "
+                     "answering note verbatim into personal_quote, preserving names.")
+    with_contract = {**head, "content": head["content"] + "\n\n" + contract}
     try:
         raw = "".join(client.chat_stream(
             [with_contract, *rest], model=model, options=options, format_json=True,

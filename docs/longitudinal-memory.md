@@ -250,6 +250,10 @@ missing or ambiguous match leaves the content unverified.
 
 On these turns the existing reply call selects passages. A personal detail
 must come from a visible, cited note and is attributed separately in the reply.
+A separate personal question can still be answered if the requested
+edition is missing. A lead needs an indication of access to the named
+reference and must match the requested version. A mention of what the
+visitor didn't learn from it supplies no such lead.
 A separate retrieved document or public finding stays available to the ordinary
 answer path. An explicit historical topic browse can still inspect older source records.
 

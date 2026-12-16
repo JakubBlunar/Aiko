@@ -74,7 +74,15 @@ def test_visit_and_unread_scan_cannot_answer_for_the_guide():
         f"{UNKNOWN} My note says, “{LEAD}”")
     other_edition = LEAD.replace("3.2", "3.20")
     assert reply({"lead_quote": other_edition}, notes=(other_edition,)) == UNKNOWN
+    for unrelated in (
+        "Mira gave no account of what was in the guide.",
+        "Mira saved a scan of the route page from the guide.",
+        "Mira saved a scan of the route page from edition 3.2 of the handbook.",
+    ):
+        assert reply({"lead_quote": unrelated}, notes=(unrelated,)) == UNKNOWN
     assert reply({"lead_quote": "Mira took a photo of the guide."}) == UNKNOWN
+    assert reply({"personal_quote": VISIT, "separate_request": "what did you do?"},
+                 question=QUESTION + " And what does the author say?") == UNKNOWN
     assert reply({"personal_quote": VISIT, "separate_request": "what did you do?"},
                  question=QUESTION + " And what did I do?").endswith(f"“{VISIT}”")
     qualified = "Mira considered the ridge path on her walk, then took the bus."

@@ -354,3 +354,24 @@ from the two explicitly supplied later reasons. Both unreported
 later reasons stayed open. Immediate chat still imagined a dark
 background or a failed design. 92 focused and 178 selected tests
 with reference handling, plus lint.
+
+## 36–37 · A credit, an experience and an edition
+
+36. music_discovery_replay, chat only, 15 synthetic catalogue
+histories. All five direct or indirect listening checks stayed at
+listing depth. Recording artist and composer stayed separate,
+including the same-title collision. No network catalogue, listening
+model or actual sound.
+
+37. Eight reading_access_replay turns separated a shelf item, a
+partial selection, end of selection, titles and firsthand reactions.
+topic_digest_replay --mixed-recall exposed three failures of 12.
+A visit note saying nothing about the guide was offered as a lead
+twice. The compound question missed the personal answer once.
+The checked route now looks for a named, version-compatible way
+to access that reference. A separate personal question prompts
+selection even if the manual is missing. Both 71 and 127 passed
+all 12 including 2.1 vs 2.10, both insertion orders and a supplied
+excerpt. No new call. A mention of a file is only a possible lead,
+never proof of its contents. 92 focused and 178 selected checks,
+345 subtests plus lint.
