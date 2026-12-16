@@ -117,6 +117,11 @@ it cannot bypass fidelity checks or retain a model-authored `event_time`. Such a
 refusal is a lost candidate, not evidence of successful semantic abstention.
 Inline provisional self notes retain their separate admission contract.
 
+For a single direct request, both memory writers can retain the original
+words when a condition comes after the action, as in “Please pause when
+I raise my hand.” This keeps the person doing each part clear. Appreciation
+of one response is separate from making such a request.
+
 For an explicit principle in Aiko's own words, the extractor can correct
 a misclassified proposal to a durable self note. The source must state
 what she values or cares about. A stated tradeoff can stay with it.

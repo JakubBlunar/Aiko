@@ -145,3 +145,26 @@ def test_scope_can_precede_the_speaker_in_a_paraphrase():
     note, outcome = write(source, source, "While cooking, Mira requests the ingredients first.",
                           "extractor")
     assert outcome.accepted and note["content"] == "Mira asked: " + source
+
+
+@pytest.mark.parametrize("writer", ["inline", "extractor"])
+@pytest.mark.parametrize("source", [
+    "Please slow down when I read aloud.",
+    "Please take notes while we practise.",
+])
+def test_requested_action_preserves_who_does_what_with_a_trailing_condition(writer, source):
+    note, outcome = write(source, source, "Mira prefers to slow down.", writer)
+    assert outcome.accepted and note["content"] == "Mira asked: " + source
+    assert outcome.metadata["source_note_fallback"] == "single_request"
+
+
+@pytest.mark.parametrize("source", [
+    "I'm glad you spoke up this time.",
+    "Please pause when I read and start again when I wave.",
+    "Please stop when I say so, unless we're rehearsing.",
+])
+def test_appreciation_and_compound_requests_do_not_become_a_single_rule(source):
+    from app.core.memory.request_wording import single_request
+
+    candidate = {"content": "Mira wants to pause.", "kind": "preference"}
+    assert single_request(candidate, source, source, "Mira") is None

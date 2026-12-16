@@ -35,6 +35,10 @@ _SCOPED = re.compile(
     r"(?:for|during) (?:our|my) [a-z -]{2,65}s),\s*"
     r"(?:please |I need )(?P<action>[\w ’'-]+)[.!]?)", re.I,
 )
+_TRAILING_SCOPE = re.compile(
+    r"(?P<body>please (?P<action>[\w ’'-]{2,70}?) (?:when|while|whenever) "
+    r"(?:we|I) [a-z ’'-]{2,70}[.!]?)", re.I,
+)
 _NON_SINGLE = re.compile(
     r"\b(?:and|or|but|then|also|too|this|that|next|last|once|just|only|instead|"
     r"never|not|no|perhaps|maybe|could|would|might|one|another|now|later)\b|\d", re.I,
@@ -55,7 +59,7 @@ def single_request(candidate, message, quote, user_name):
                             r"wants?|prefers?)\b",
                             candidate["content"], re.I)):
         return None
-    match = _SCOPED.fullmatch(message)
+    match = _SCOPED.fullmatch(message) or _TRAILING_SCOPE.fullmatch(message)
     if (not match or _NON_SINGLE.search(match["body"]) or CHANGE.search(message)
             or timephrase.has_relative_deictic(match["body"])
             or not (set(match["action"].casefold().split())
