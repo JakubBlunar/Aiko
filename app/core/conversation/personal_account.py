@@ -12,9 +12,13 @@ from app.core.memory.shared_trial import (
 )
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
-from app.core.conversation.recall_question import agreement_question, frequency_subject
+from app.core.conversation.recall_question import (
+    agreement_question, frequency_subject, joint_outcome,
+)
 from app.core.memory.actor_revision import corrected_actor
-from app.core.memory.activity_reports import activity_update, former_activity, regular_return
+from app.core.memory.activity_reports import (
+    activity_update, former_activity, regular_return, stopped,
+)
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
 from app.core.memory.reported_timing import shared_plan_kind
@@ -446,7 +450,8 @@ def _taste_answer(question, words):
 
 _DID = re.compile(
     r"did I (collect|pack|return|move|order|repair|deliver|finish|paint|mail|post|visit|"
-    r"clean|wash|pick up|drop off) ((?:the|my) [a-z-]+(?: [a-z-]+){0,3})\?", re.I)
+    r"clean|wash|pick up|drop off) ((?:the|my) [a-z-]+(?: [a-z-]+){0,3})\?"
+    r"( (?:when|what day) did (?:it|that) happen\??)?", re.I)
 
 
 def _past_confirmation(check, words):
@@ -457,14 +462,35 @@ def _past_confirmation(check, words):
         past = "dropped"
     if particle:
         past += " " + particle
-    expected = f"I {past} {check[2]}"
+    expected = re.escape(f"{past} {check[2]}")
     if (re.search(r"\b(?:or|if|and|yet|when|again|before|after|today|yesterday)\b",
                   check[2], re.I)
-            or not re.fullmatch(re.escape(expected) +
-                                r"(?: on (?:[A-Za-z]+ \d{1,2}, \d{4}|\d{4}-\d\d-\d\d))?[.!]?",
-                                words, re.I)):
+            or not (match := re.fullmatch(
+                r"I (?:actually )?" + expected + r"(?:( on (?:[A-Za-z]+ \d{1,2}, \d{4}|"
+                r"\d{4}-\d\d-\d\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day))|"
+                r"(\. I (?:forget|forgot|don['’]t remember) (?:which|what) day))?[.!]?",
+                words, re.I))):
         return ""
-    return f'You said, “{words}”'
+    missing = check[3] and not any(match.groups())
+    return f'You said, “{words}”' + (" I don't recall which day." if missing else "")
+
+
+def _joint_report(subject, accounts):
+    topic = _roots(subject)
+    if not topic or len(accounts) > 2:
+        return ""
+    plan = shared_plan_kind(accounts[0])
+    if not plan or not topic <= _roots(re.split(
+            r" (?:if|once|unless|provided that|as soon as) ", accounts[0], flags=re.I)[0]):
+        return ""
+    first = f'You {plan}. “{accounts[0]}”'
+    if len(accounts) == 1:
+        return first + " I don't know whether we went through with it."
+    last = accounts[1]
+    if (not topic <= _roots(last)
+            or not re.fullmatch(r"We \w+ed [\w '’-]{2,100}[.!]?", last, re.I)):
+        return ""
+    return first + f' Later you said, “{last}”'
 
 
 def personal_account(question, messages, visible, db, session, current_id):
@@ -472,9 +498,10 @@ def personal_account(question, messages, visible, db, session, current_id):
     taste = bool(question and _TASTE.fullmatch(question))
     completion = _DID.fullmatch(question or "")
     former = former_activity(question)
+    joint = joint_outcome(question)
     agreement = bool(question and agreement_question(question))
     if (not question or len(question) > 600 or not (
-            agreement or completion or taste or former or _RECALL.search(question)
+            agreement or joint or completion or taste or former or _RECALL.search(question)
             or question.lower().startswith("who "))
             or _OTHER.search(re.sub("^when exactly ", "when ", question, flags=re.I))
             or question.count("?") > 2
@@ -490,7 +517,7 @@ def personal_account(question, messages, visible, db, session, current_id):
         if len(parts) != 2 or not _CHOICE.search(parts[0]) or not _REASON.search(parts[1]):
             return None
         choice, question = parts[0] + "?", parts[1]
-    elif not (agreement or taste or completion or former) and not re.match(
+    elif not (agreement or joint or taste or completion or former) and not re.match(
             r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b", question, re.I):
         return None
     records = list(visible)
@@ -549,18 +576,40 @@ def personal_account(question, messages, visible, db, session, current_id):
     if report := name_question(question):
         answer = event_identity(report, accounts)
         return Account(answer) if answer else None
+    if joint:
+        answer = _joint_report(joint, accounts)
+        return Account(answer) if answer else None
     if completion:
+        if len(accounts) <= 2 and re.fullmatch(
+                r"I (?:plan|am planning|intend) to " +
+                re.escape(f"{completion[1]} {completion[2]}") +
+                r"(?: on (?:mon|tues|wednes|thurs|fri|satur|sun)day)?[.!]?", accounts[0], re.I):
+            if completion[3] and (len(accounts) == 1 or re.fullmatch(
+                    re.escape(completion[2]) + r" (?:is|are|was|were) ready[.!]?",
+                    accounts[1], re.I)):
+                return Account(f'You said, “{accounts[0]}” I don\'t know whether you did it.')
+            accounts = accounts[1:]
         answer = _past_confirmation(completion, accounts[0]) if len(accounts) == 1 else ""
         return Account(answer) if answer else None
     if taste and len(accounts) == 1:
         answer = _taste_answer(question, accounts[0])
         return Account(answer) if answer else None
-    if len(accounts) == 1 and (subject := frequency_subject(question)):
-        words = accounts[0]
+    if len(accounts) <= 2 and (subject := frequency_subject(question)):
+        words = accounts[-1]
         topic = _roots(subject)
-        if (stated_pattern(words) and topic and topic <= _roots(words)
-                and not _UNSAFE.search(words)):
-            return Account(f'You said, “{words}”')
+        if topic and all(topic <= _roots(line) for line in accounts):
+            if (len(accounts) == 2 and re.fullmatch(
+                    r"I meant (?:that|the) same [\w '’-]{2,135}[.!]?", words)
+                    and re.fullmatch(r"(?:I|My) [\w '’-]{3,160}[.!]?", accounts[0])):
+                return Account(f'You said, “{accounts[0]}” You clarified, “{words}” '
+                               "I don't know how typical that is for you.")
+            if (stated_pattern(words) or stopped(words)) and not _UNSAFE.search(words):
+                return Account(f'You said, “{words}”')
+            if (len(accounts) == 2 and re.fullmatch(r"(?:I|My) [\w '’-]{3,160}[.!]?", words)
+                    and re.sub(" another ", " a ", words) == accounts[0]
+                    and " another " in words):
+                return Account(f'You said, “{accounts[0]}” Then, “{words}” '
+                               "I don't know how typical that is for you.")
     if (re.search(r"\b(?:special|mattered|meaningful|felt)\b", question, re.I)
             and all(response_to_moment(line, "Speaker") for line in accounts)):
         # A shared occasion word can retrieve several interactions. Require

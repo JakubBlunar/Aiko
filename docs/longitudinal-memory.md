@@ -43,6 +43,14 @@ the next six stored IDs for a separately admitted update from the very next
 exchange in the same chat. Both receipts must still match. Recalling a
 schedule preserves its wording and leaves the group's identity open.
 
+On short factual checks the original reports also distinguish a retelling,
+another instance, a stated pattern and a later change. A plan, its trigger
+and its outcome are separate claims. A completed action can have an unknown
+day. For supported weekday reports the writer keeps the literal day and
+lets the existing evidence resolver anchor it in the past. The reader can
+quote a confirmed outcome even when the planned day differs. These checks
+use verified words available on the turn and leave other replies to Aiko.
+
 When long-term memory is off, both Settings → Memory and Diary offer Turn memory on. The switch saves the local preference. Restart Aiko to start extraction and embedding with the new setting. Find a setting in the drawer can jump to a memory subsection, a settings area, or a named control such as the search provider or microphone input.
 
 ## Topic evidence profiles

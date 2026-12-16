@@ -109,6 +109,40 @@ def _anticipated_part(source, quote, row, user_name, salience):
                 event_time_evidence={"message_id": row.id, "quote": match["day"]})
 
 
+_DONE_DAY = re.compile(
+    r"(?:I|We) (?:actually )?(?:collected|packed|returned|moved|repaired|delivered|finished|"
+    r"painted|mailed|posted|visited|cleaned|washed|took|bought|made|saw|won) "
+    r"(?:the|my|our|a|an) [\w ’'-]{2,64} on "
+    r"(?P<day>(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)[.!]?", re.I)
+
+
+def dated_action(candidate, rows, session, name):
+    """Keep weekday testimony intact even if a proposal calculated a different date."""
+    refs = candidate.get("evidence")
+    if (candidate.get("kind") not in {"fact", "event"}
+            or candidate.get("basis", "reported") != "reported"
+            or candidate.get("destination", "memory") != "memory"
+            or any(candidate.get(k) for k in ("observation", "item_context",
+                                               "supersedes_memory_id"))
+            or not isinstance(refs, list) or len(refs) != 1 or not isinstance(refs[0], dict)
+            or type(refs[0].get("message_id")) is not int):
+        return candidate
+    words = refs[0].get("quote")
+    if (not isinstance(words, str) or not (done := _DONE_DAY.fullmatch(words))
+            or re.search(r"\b(?:and|or|if|unless|until|after|before|for|that|to|was|when|"
+                         r"not|planned|wanted|hoped|scheduled|postponed|rescheduled)\b",
+                         words, re.I)
+            or timephrase.has_relative_deictic(words)):
+        return candidate
+    for row in rows:
+        if (row.id == refs[0]["message_id"] and row.session_id == session and row.role == "user"
+                and row.content == words):
+            return {**candidate, "content": f'{name} said, “{words}”',
+                    "temporal_type": "past_event", "event_time": None,
+                    "event_time_evidence": {"message_id": row.id, "quote": done["day"]}}
+    return candidate
+
+
 def anchored_note(candidate, rows, session_key, user_name):
     """Replace only a matching single citation with the speaker's own supported words."""
     evidence = candidate.get("evidence")

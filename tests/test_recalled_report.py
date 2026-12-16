@@ -59,6 +59,21 @@ def test_preserve_complete_attributed_reason_and_recheck_its_receipt(records, ki
     assert recalled_report(note, store) is STALE_REPORT
 
 
+@pytest.mark.parametrize(("words", "kind"), [
+    ("My knees no longer hurt after skating.", "durable"),
+    ("My knees hurt after skating another lap.", "durable"),
+    ("I packed the frame. I forgot what day.", "past_event"),
+    ("We'll visit the museum once the road reopens.", "future_plan"),
+])
+def test_original_qualifier_survives_until_its_receipt_changes(records, words, kind):
+    db, store = records
+    row = seed(db, store, "steps", words, f'Robin said, “{words}”', None)
+    note = replace(row, temporal_type=kind)
+    assert recalled_report(note, store).quote == words
+    db.delete_message_rows("steps", [row.source_message_id])
+    assert recalled_report(note, store) is STALE_REPORT
+
+
 @pytest.mark.parametrize(("quote", "open_owner"), [
     ("I borrowed a lamp from Nia.", True),
     ("I spotted a lamp at the market.", True),

@@ -59,7 +59,27 @@ def agreement_question(question):
         r"\??", question, re.I))
 
 
+_JOINT = re.compile(
+    r"did we (?:settle on|agree on|decide on|plan) ([\w '’-]{3,90})\? "
+    r"did we (?:actually |ever |end up )?(?:go|do it|go through with it|going)\??", re.I)
+
+
+def joint_outcome(question):
+    match = _JOINT.fullmatch(question or "")
+    return match[1] if match else ""
+
+
 def _scope(question, concepts, messages, recalled):
+    if joint_outcome(question):
+        return ("Recall their words about the plan, including any uncertainty or condition. "
+                "A suggestion leaves agreement open. Even confirmation of a prerequisite "
+                "leaves the outcome open. Only a separate report of going or cancelling "
+                "can answer that part. With no memory simply say you don't remember.")
+    if re.fullmatch(r"did I [\w '’-]{3,100}\? (?:when|what day) did (?:it|that) happen\??",
+                    question, re.I):
+        return ("Memory check. If you can't recall them reporting the completed action, "
+                "simply say you don't remember whether it happened. A plan or readiness "
+                "leaves that open. Give a day only from an actual completion report.")
     if (re.search(r"\b(?:do I still|am I (?:still|back)|have I (?:resumed|started|returned))\b",
                   question, re.I) and re.search(
             r"\b(?:plans?|remember|recall|did I (?:say|mention)|have I (?:said|told))\b",
@@ -136,7 +156,8 @@ def _scope(question, concepts, messages, recalled):
     if _FREQUENCY.search(question) and re.search(
             r"\b(?:remember|recall|did I (?:say|mention|tell you))\b", question, re.I):
         return ("Answer about this person's experience alone. If they described a pattern, "
-                "repeat its frequency and conditions. If they described one occasion, say "
+                "use the latest wording, including changes and limits. Retelling an event "
+                "adds no occurrence. Even two examples leave frequency open. If one, say "
                 "what happened and that you don't know how usual it is for them. If you have "
                 "no account, simply say you don't remember. Skip explanations, personality "
                 "guesses, dates and comparisons to other people.")

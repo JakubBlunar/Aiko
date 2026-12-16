@@ -7,18 +7,21 @@ import sqlite3
 
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
-from app.core.memory.activity_reports import activity_update
+from app.core.memory.activity_reports import activity_update, specific_instance, stopped
 from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
 from app.core.memory.participant_observation import attachment_perspective, participant_words
 from app.core.memory.observation_receipts import reference_sources_current
-from app.core.memory.reported_timing import plan_context
+from app.core.memory.reported_timing import plan_context, shared_plan_kind
 from app.core.memory.personal_response import response_to_moment
 
 
 STALE_REPORT = object()
 
 _WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+_UNKNOWN_DAY = re.compile(
+    r"I (?:actually )?\w+ed [\w '’-]{2,100}\. I (?:forget|forgot|don['’]t remember) "
+    r"(?:which|what) day[.!]?", re.I)
 _WHEN = re.compile(r"\b(?:when|what (?:day|date|time)|which (?:day|date)|how long ago|"
                    r"how recently|how long (?:has it been|since)|same (?:day|time)|before|after|"
                    r"today|yesterday|(?:this|last) (?:morning|afternoon|evening|night|week)|"
@@ -163,7 +166,7 @@ def recalled_report(memory, store):
             or fidelity.get("version") != 1):
         return None
     origin = memory_origin(memory)
-    if origin.domain != "conversation" or origin.mode not in {"observation", "declaration"}:
+    if origin.domain != "conversation":
         return None
     sources = fidelity.get("sources")
     if not isinstance(sources, list) or not sources or not isinstance(sources[0], dict):
@@ -177,11 +180,18 @@ def recalled_report(memory, store):
     personal = (src.get("role") == "user" and memory.temporal_type in {"durable", "preference"}
                 and (_personal_reason(quote) or stated_pattern(quote) or re.fullmatch(
                     r"I (?:prefer|like|love|dislike|enjoy) [\w '’-]{2,180}[.!]?", quote)))
-    if memory.kind == "preference" and not personal:
+    change = src.get("role") == "user" and stopped(quote)
+    if memory.kind == "preference" and not (personal or change):
         return None
     activity = src.get("role") == "user" and (
         activity_update(quote) or re.fullmatch(r"I used to [\w '’-]{3,110}[.!]?", quote, re.I))
-    if (not personal and not activity and getattr(memory, "temporal_type", "") != "past_event"
+    plan = src.get("role") == "user" and shared_plan_kind(quote)
+    if (origin.mode not in {"observation", "declaration"}
+            and not (plan and origin.mode == "intention" and origin.subject == "user")):
+        return None
+    instance = src.get("role") == "user" and specific_instance(quote)
+    if (not (personal or activity or change or plan or instance)
+            and getattr(memory, "temporal_type", "") != "past_event"
             and not participant_words(quote)):
         return None
     observation = meta.get("observation") or {}
@@ -205,6 +215,9 @@ def recalled_report(memory, store):
            for s in sources):
         return STALE_REPORT
     if row[2].strip().rstrip(".!") != quote.strip().rstrip(".!") or re.search(r"[.!?]\s+\S", quote):
+        if (row[0] == "user" and _UNKNOWN_DAY.fullmatch(row[2])
+                and row[2].startswith(quote) and not timephrase.has_relative_deictic(row[2])):
+            return RecalledReport("user", row[2], str(row[3]), "", None, {})
         if (row[0] == "user" and row[2] == quote
                 and (activity or response_to_moment(quote, "Speaker"))):
             return RecalledReport("user", quote, str(row[3]), "", None, {})

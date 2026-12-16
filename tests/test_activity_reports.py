@@ -13,6 +13,33 @@ def test_schedule_needs_an_assertion():
         assert not regular_return(f"We {modal} swim every week again.")
 
 
+@pytest.mark.parametrize("line", [
+    "My feet hurt after walking another mile.",
+    "I meant that same mile when I said my feet hurt.",
+])
+def test_another_instance_or_the_same_instance_keeps_its_qualifier(line):
+    row = NS(id=5, role="user", session_id="s", content=line,
+             created_at="2026-04-04T10:00:00+00:00")
+    note = dict(kind="fact", content="Jo's feet hurt after walking miles.",
+                evidence=[dict(message_id=5, quote=line)])
+    saved, verdict = admit_source_note(note, [row], session_key="s", writer="extractor",
+                                       user_name="Jo")
+    assert verdict.accepted and line in saved["content"]
+    assert saved["temporal_type"] == "past_event"
+
+
+def test_completed_weekday_drops_calculated_prose_and_keeps_shared_actor():
+    line = "We visited the museum on Tuesday."
+    row = NS(id=5, role="user", session_id="s", content=line,
+             created_at="2026-04-04T10:00:00+00:00")
+    note = dict(kind="event", content="Jo visited the museum on Tuesday, April 7, 2026.",
+                evidence=[dict(message_id=5, quote=line)])
+    saved, verdict = admit_source_note(note, [row], session_key="s", writer="extractor",
+                                       user_name="Jo")
+    assert verdict.accepted and saved["content"] == f'Jo said, “{line}”'
+    assert verdict.metadata["claim_fidelity"]["event_time"].startswith("2026-03-31")
+
+
 def test_a_step_and_an_aspiration_do_not_supply_a_reason_or_restart():
     rows = [NS(id=i, role="user", session_id="s", content=text,
                created_at="2026-04-04T10:00:00+00:00")

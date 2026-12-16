@@ -1,4 +1,4 @@
-"""Preserve an action alongside a separately expressed aspiration."""
+"""Preserve the scope of reported actions, recurrence and aspirations."""
 import re
 
 from app.core.infra import timephrase
@@ -19,6 +19,40 @@ _UNCERTAIN = re.compile(
 _STILL = re.compile(
     r"do I still ([\w '’-]{3,100})\?(?: What (?:have I (?:said|told you)|did I say) "
     r"about my plans\?)?", re.I)
+_CHANGE = re.compile(r"(?:I|My) [\w '’-]{0,80}\bno longer [\w '’-]{2,90}[.!]?", re.I)
+_INSTANCE = re.compile(r"(?:My [\w '’-]{2,100} after [\w '’-]+ another [\w '’-]{2,42}"
+                       r"|I meant (?:that|the) same [\w '’-]{2,135})[.!]?", re.I)
+
+
+def stopped(text):
+    return bool(_CHANGE.fullmatch(text))
+
+
+def specific_instance(text):
+    return len(text) <= 180 and bool(_INSTANCE.fullmatch(text))
+
+
+def literal_update(candidate, rows, session, name):
+    """Keep the original scope of an ordinary observation, then run normal admission."""
+    evidence = candidate.get("evidence")
+    if (candidate.get("kind") not in {"fact", "event"}
+            or candidate.get("destination", "memory") != "memory"
+            or candidate.get("basis", "reported") != "reported"
+            or any(candidate.get(k) is not None for k in (
+                "event_time", "event_time_evidence", "follow_through", "observation",
+                "item_context", "supersedes_memory_id", "contextual_relation"))
+            or not isinstance(evidence, list) or len(evidence) != 1
+            or not isinstance(evidence[0], dict) or type(evidence[0].get("message_id")) is not int):
+        return candidate
+    cite = evidence[0]
+    for row in rows:
+        if (row.id == cite["message_id"] and row.session_id == session and row.role == "user"
+                and row.content == cite.get("quote") and specific_instance(row.content)
+                and not timephrase.has_relative_deictic(row.content)):
+            return dict(kind="event", content=f'{name} said, “{row.content}”',
+                        temporal_type="past_event", salience=candidate.get("salience", .5),
+                        basis="reported", evidence=evidence, destination="memory")
+    return candidate
 
 
 def former_activity(question):

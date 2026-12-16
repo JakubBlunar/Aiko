@@ -312,6 +312,45 @@ def test_past_action_requires_matching_whole_report(db):
     assert answer(db, done, question="Did I deliver the painting and why?") is None
 
 
+def test_frequency_can_change_and_examples_dont_count_as_a_rule(db):
+    q = "What did I say about my feet after running? Is that typical for me?"
+    usual = remember(db, "My feet usually ache after running.")
+    update = remember(db, "My feet no longer ache after running.")
+    assert "no longer" in answer(db, update, usual, question=q).answer
+    one = remember(db, "My feet ached after running a race.")
+    two = remember(db, "My feet ached after running another race.")
+    assert "don't know how typical" in answer(db, one, two, question=q).answer
+    assert answer(db, usual, remember(db, "My feet ache after running."), question=q) is None
+
+
+def test_event_day_may_be_different_or_missing(db):
+    q = "Did I deliver the painting? When did that happen?"
+    plan = remember(db, "I plan to deliver the painting on Tuesday.")
+    assert "don't know" in answer(db, plan, question=q).answer
+    for ending in (" on Friday.", ". I forget which day.", "."):
+        event = remember(db, "I actually delivered the painting" + ending)
+        reply = answer(db, event, plan, question=q).answer
+        assert ("Friday" if "Friday" in ending else "which day") in reply
+        assert "Tuesday" not in reply
+    ready = remember(db, "The painting was ready.")
+    assert "don't know" in answer(db, plan, ready, question=q).answer
+
+
+def test_plan_trigger_does_not_confirm_a_shared_outcome(db):
+    q = "Did we agree on a gallery visit? Did we actually go?"
+    trigger = remember(db, "The weather cleared up.")
+    assert answer(db, trigger, question=q) is None
+    for lead, label in [("Maybe we could", "possibility"), ("We'll", "conditional plan")]:
+        plan = remember(db, f"{lead} visit the gallery if the weather clears.")
+        reply = answer(db, plan, trigger, question=q).answer
+        assert label in reply and "don't know" in reply
+        visit = remember(db, "We visited the gallery on Thursday.")
+        assert "on Thursday" in answer(db, plan, visit, question=q).answer
+        assert answer(db, plan, visit, question=q.replace("gallery", "library")) is None
+        assert answer(db, plan, remember(db, "We skipped the gallery visit."),
+                      question=q).answer.endswith("skipped the gallery visit.”")
+
+
 def test_identify_only_the_person_in_the_cited_event(db):
     q = "Who did I mean when I mentioned Pat bought a boat?"
     other = remember(db, "My neighbour Pat has been looking at boats.")

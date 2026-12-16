@@ -1696,3 +1696,26 @@ populated replies used the verified reader. It quotes the two reports
 without deciding that an unnamed group is the same one. Longer gaps and
 other phrasings still depend on ordinary retrieval and reasoning.
 Focused tests passed 257 and representative affected tests passed 364.
+
+### CN76, CN77 and CN87 · What changed and what followed
+
+Four frequency histories separated another instance from a retelling,
+a stated pattern and its cessation. Four errand histories separated
+confirmation with an unknown day, a stated weekday, readiness only and
+a completion with a different weekday. Four shared histories separated
+a pending condition, a fulfilled condition, a reported trip and an idea.
+Initially the notes arm could repeat a stale pattern and miss a completion.
+The full arm turned a ferry reopening into the trip. An intermediate
+prompt even invented a weekday for the empty store.
+
+Both populated arms now gave the supported distinctions in these twelve
+histories. All empty controls left them open. The factual checks used
+verified reports. Replayed the two instance histories after narrowing
+the storage fallback and the three completed weekday histories after
+finding a future date attached to a past Monday. The latter kept the
+speaker's actual weekday and collective wording. A regression test also
+checks the resolved past date. A collector can still omit a plan entirely
+as it did in one baseline. No rule forces a write. The initial conversation
+can still contain speculation, for example about what relieved the pain.
+These checks concern saved evidence and the later factual answer.
+Focused tests passed 267 and representative affected tests passed 420.
