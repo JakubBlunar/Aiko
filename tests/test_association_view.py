@@ -45,6 +45,28 @@ def test_a_topic_cannot_double_as_an_independent_memory():
     assert not propose_taste_aiko(ctx, cluster_index=[(3, "a", 1), (4, "b", 1)])
 
 
+def test_comparison_followup_needs_an_immediate_image_and_a_question_about_it():
+    from app.core.conversation.association_view import INFERENCE, RECHECK, REVISIT
+    from scripts.independent_association_replay import LIMITS
+
+    for name, (history, question) in LIMITS.items():
+        expected = REVISIT
+        if name in {"unknown", "inference"}:
+            expected = INFERENCE
+        if name in {"gone", "notes_gone"}:
+            expected = RECHECK
+        assert immediate_view(question, history[-1][1], observation=history[0][1]) == expected
+        assert not immediate_view(question, "The order was interesting.")
+        assert not immediate_view("Anyway, " + question, history[-1][1])
+    earlier = "It reminds me of the two sides of a coin."
+    assert not immediate_view("Does the washing machine still work?", earlier)
+    for issue in ("The reasons were different.", "The tickets were different."):
+        text = f"I was wrong. {issue} Does the comparison still hold?"
+        assert immediate_view(text, earlier, observation="Two coins match.") == REVISIT
+    assert not immediate_view("I like the comparison.", earlier)
+    assert not immediate_view("Can you suggest a metaphor?", earlier)
+
+
 def test_immediate_update_is_scoped_and_never_tells_her_which_image_to_like():
     previous = "I thought it was hand painted. The pattern reminds me of reeds."
     assert immediate_view("Maybe the pattern was printed.", previous) == POSSIBLE

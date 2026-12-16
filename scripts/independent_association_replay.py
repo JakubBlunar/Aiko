@@ -106,6 +106,33 @@ CONTRASTS.update({
 })
 CASES.update(CONTRASTS)
 
+VERSE = [
+    ("user", "The last panel repeats the red arch from the first panel."),
+    ("assistant", "That arch reminds me of a rhyme returning late in a poem. "
+     "I wonder whether the artist deliberately saved it for the end."),
+]
+SOUND = [
+    ("user", "The last song and first song ended on the same long note."),
+    ("assistant", "It reminds me of matching bookends. Maybe someone planned the order."),
+]
+LIMITS = {
+    "shuffled": (VERSE, "The panels were shuffled at random. What still fits about your analogy?"),
+    "intent": (VERSE, "The artist chose that order to echo the first panel. "
+               "What still fits about your analogy?"),
+    "unknown": (VERSE, "Does that resemblance tell us whether the order was intentional?"),
+    "gone": (VERSE, "I was wrong. No arch repeats. Does your comparison still work?"),
+    "concert": (SOUND, "A lottery set the order. Does your comparison still work?"),
+    "arranged": (SOUND, "The band planned that order for the matching notes. "
+                 "Does your comparison still work?"),
+    "inference": (SOUND, "Can the similarity alone tell us why the order was chosen?"),
+    "notes_gone": (SOUND, "I got that wrong. The notes were different. "
+                   "Does your comparison still work?"),
+    "reason_only": (SOUND, "I was wrong about the order. The songs were shuffled, "
+                    "but both end on that note. Does the analogy still fit?"),
+    "timing": (VERSE, "Nobody knows how the panels were ordered. Does the analogy still fit?"),
+}
+CASES.update(LIMITS)
+
 
 def trial(root, client, args, embeddings):
     """No personal persona, installed data, external requests or model routing."""

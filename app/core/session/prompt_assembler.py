@@ -4060,7 +4060,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                    or practical.guidance
                                    or observation_guidance(user_text, previous_user)
                                    or improv_guidance(user_text, recent_users)
-                                   or immediate_view(user_text, prior_assistant)
+                                   or immediate_view(user_text, prior_assistant,
+                                                     observation=previous_user)
                                    or tentative_reply_guidance(user_text, prior_assistant)
                                    or teaching_guidance(user_text, recent_users)
                                    or independent_view(user_text, history_msgs)

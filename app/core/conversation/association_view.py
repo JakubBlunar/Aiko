@@ -49,7 +49,42 @@ _NOW = (
     "from the explanation or turn the image into a fact. No follow-up is necessary.")
 POSSIBLE = "The new account is only a possibility. Leave the cause open." + _NOW
 CORRECTED = "Accept a clear correction to your explanation. Credit their report." + _NOW
+REVISIT = (
+    'They are asking how far your own comparison holds. Test it against their latest '
+    'words. Did they retract the thing that made the comparison work or did they just '
+    'say why it happened? A similar effect can have different origins. An analogy has '
+    "no power to confirm an explanation. Don't read extra facts into either scene. "
+    'Leave any unreported motives open. No follow-up or new metaphor.'
+)
+INFERENCE = (
+    'They are asking whether the resemblance you just noticed is evidence for an '
+    'explanation. Judge only what the comparison itself can establish. An effect can '
+    'look similar regardless of intention. Keep this separate from anything they '
+    'actually reported about why it happened. Leave unknown motives open.'
+)
+RECHECK = (
+    'They corrected the account behind your comparison. Start with the correction. Treat '
+    'their latest version as the source for what happened. Did it change the feature itself '
+    "or only the explanation? Don't keep a comparison alive by inventing a substitute "
+    'feature or a motive. Keep your reply short and natural.'
+)
 CONTRACTS = {
+    RECHECK: (
+        'Return JSON with "reply": your short answer in plain language. The detail you '
+        'compared is no longer shared. Acknowledge why your earlier parallel fails. No '
+        'poetic images, substitute comparison, speculation or further question.'
+    ),
+    REVISIT: (
+        'Return JSON with "reply": one short conversational sentence. Name the matching '
+        'detail, if still there. Keep a resemblance separate from its explanation. '
+        'Whether planned, coincidental or unknown makes no difference to the shared '
+        'feature. Accept what they say. No new facts or guesses.'
+    ),
+    INFERENCE: (
+        'Return JSON with "reply": a short answer in plain first person. Answer whether '
+        'the resemblance tells you why. Keep the reason unknown. No guesses, examples, '
+        'specific details or follow-up.'
+    ),
     ASSOCIATION: (
         'Return {"cause":"verified cause or null","my_image":"what it reminded me of or null",'
         '"my_reaction":"latest explicit preference or null","their_reaction":"stated preference '
@@ -148,7 +183,48 @@ def _possibility(text):
         r"\b(?:might|could|possibly|not sure|unsure|unconfirmed)\b", text, re.I))
 
 
-def immediate_view(text, previous):
+_LIMIT = re.compile(
+    r"\b(?:analogy|resemblance|comparison|similarity|parallel|metaphor)\b", re.I)
+_INFER = re.compile(
+    r"\b(?:tell (?:us|me|you)|prove|establish|infer|conclude|mean that|know from|show that)\b",
+    re.I,
+)
+_FIT = re.compile(
+    r"\b(?:still|hold|holds|fits?|work|breaks? down|survive|remains?)\b", re.I)
+
+
+def comparison_limit(text, previous, observation):
+    if (not previous or not _IMAGE.search(previous) or not text or len(text) > 280
+            or _SWITCH.search(text) or not text.rstrip().endswith("?")):
+        return ""
+    question = re.split(r"[.!]\s+", unquoted_text(text))[-1]
+    if not _LIMIT.search(question):
+        return ""
+    if _INFER.search(question):
+        return INFERENCE
+    if _FIT.search(question):
+        report = unquoted_text(text).removesuffix(question)
+        # An explicit mismatch can undo the comparison itself. A revised
+        # explanation or order alone leaves the resemblance available.
+        if (re.search(r"\b(?:wrong|mistaken|correction|misremembered|take that back)\b",
+                      report, re.I)
+                and _topic(report) & _topic(observation or "")
+                and not re.search(r"\b(?:causes?|motives?|intentions?|reasons?|explanations?)\b",
+                                  report, re.I)
+                and re.search(r"\b(?:no [\w -]{1,50} (?:repeats?|matches?|returns?|recurs?)|"
+                              r"(?:are|were|look|sound) different|"
+                              r"(?:don['’]t|didn['’]t|never) (?:repeat|match|return|recur)|"
+                              r"(?:isn['’]t|wasn['’]t|aren['’]t|weren['’]t) the same)\b",
+                              report, re.I)
+                and not re.search(r"\b(?:but|still|except|maybe|if)\b", report, re.I)):
+            return RECHECK
+        return REVISIT
+    return ""
+
+
+def immediate_view(text, previous, *, observation=""):
+    if limit := comparison_limit(text, previous, observation):
+        return limit
     if not previous or not _IMAGE.search(previous) or not _GUESS.search(previous):
         return ""
     update = unquoted_text(text)
