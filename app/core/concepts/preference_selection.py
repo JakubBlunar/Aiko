@@ -20,6 +20,31 @@ _ACTIVITY = re.compile(
     r"\b(?:during|while|when)\s+([\w -]{2,65}?)(?=[,.;!?]|\s+so (?:I|he|she|they)\b|$)", re.I,
 )
 _RECALL = re.compile(r"\b(?:what did I ask|what was my preference|how did I ask)\b", re.I)
+_LEAD = r"(?:^|[.!?,]\s+)(?:(?:could|would|can|will) you )?(?:please )?"
+_DETAIL = re.compile(
+    _LEAD + r"(?:walk me through|walking me through [\w ]{1,40} would (?:really )?help"
+    r"|(?:explain|describe|go over) [\w ]{1,48} in detail|go into detail"
+    r"|(?:take me through|show me) [\w ]{1,48} step by step)\b", re.I,
+)
+_BRIEF = re.compile(
+    _LEAD + r"(?:just (?:give me )?the answer|keep (?:it|this) (?:brief|short)"
+    r"|give me (?:the short version|a brief answer))(?=[.!?,]| this time\b|$)", re.I,
+)
+
+
+def _opposed_style(text):
+    """Only set aside a conflicting delivery hint for the current response."""
+    from app.core.conversation.implicit_need import unquoted_text
+
+    if not text or _RECALL.search(text):
+        return None
+    text = unquoted_text(text, replacement="[quote]")
+    detail, brief = bool(_DETAIL.search(text)), bool(_BRIEF.search(text))
+    if detail == brief:
+        return None
+    return {"brief", "short", "concise", "terse"} if detail else {
+        "long", "detailed", "thorough", "lengthy", "step-by-step",
+    }
 
 
 def _literal_scope(text):
@@ -57,6 +82,7 @@ class PreferenceSelection:
         self.keys = {}
         self.projections = {}
         self.excluded_styles = set()
+        self.opposed = _opposed_style(text or "")
         self.checked = set()
 
     def _check_exception(self, key, scope):
@@ -69,6 +95,10 @@ class PreferenceSelection:
         if not report or scope_key(report[1])[0] != scope_key(explicit)[0]:
             return None
         key, scope = report
+        if (self.opposed and key[1].partition(" ")[0] in self.opposed
+                and key[1].split()[-1] in {"answers", "replies", "responses", "explanations",
+                                          "instructions", "feedback", "summaries"}):
+            self.excluded_styles.add(key)
         self._check_exception(key, scope)
         if row.id in self.checked:
             return key

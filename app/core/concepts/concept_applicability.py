@@ -33,6 +33,10 @@ _NONASSERTION = re.compile(
     re.I,
 )
 _CONDITION = re.compile(r"\b(when|while|during|unless|except|for)\b", re.I)
+_TEMPORARY = re.compile(
+    r"\b(?:this (?:time|once|occasion)|for (?:now|the time being|this (?:reply|answer|"
+    r"session|conversation|one))|just once|temporarily)\b", re.I,
+)
 
 
 def _context_name(name: Any) -> bool:
@@ -115,6 +119,7 @@ def reported_preference_current(memory: Any, memories: Any, db: Any, user_id: st
     return all((row := db.get_message_row(source["message_id"])) is not None
                and row.role == "user" and row.session_id == session_id
                and owned(row.session_id, user_id) and asserted_style_source(row)
+               and not _TEMPORARY.search(row.content)
                for source in fidelity["sources"])
 
 

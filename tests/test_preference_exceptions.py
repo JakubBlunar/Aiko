@@ -11,6 +11,41 @@ from scripts.group_contrast_replay import remember
 from tests.test_group_contrast_replay import VECTORS
 
 
+@pytest.mark.parametrize("line", [
+    "Walking me through the changes would help.", "Can you go into detail?",
+    "Please explain that in detail.", "Walk me through it.",
+])
+def test_current_request_only_displaces_incompatible_detail(history, line):
+    db, store, _ = history
+    short, gentle = [learn(history, remember(db, store, VECTORS,
+                          f"I like {style} during editing."))
+                     for style in ("brief replies", "gentle feedback")]
+    assert selected(history, "During editing. " + line, short, gentle) == [gentle.label]
+    for keep in ("What do you think?", "Don't walk me through it.",
+                 "She wants you to walk me through it.", "Keep this brief."):
+        assert selected(history, "During editing. " + keep, short) == [short.label]
+    assert selected(history, "She said, “During editing. Walk me through it.”", short) == []
+
+
+def test_answer_only_leaves_detailed_examples_alone(history):
+    db, store, _ = history
+    guides = [learn(history, remember(db, store, VECTORS,
+                    f"I like detailed {kind} during editing.")) for kind in ("replies", "examples")]
+    assert selected(history, "During editing. Just the answer.", *guides) == [guides[1].label]
+
+
+@pytest.mark.parametrize("limit", ["this time", "just this once", "for now", "for this reply"])
+def test_repeated_temporary_requests_are_each_local(history, limit):
+    from app.core.concepts.concept_applicability import reported_preference_current
+
+    db, store, _ = history
+    for _ in range(2):
+        memory = remember(db, store, VECTORS, f"I want short replies during editing {limit}.")
+        assert not reported_preference_current(memory, store, db, "fiction")
+    change = remember(db, store, VECTORS, "I now prefer short replies during editing instead.")
+    assert reported_preference_current(change, store, db, "fiction")
+
+
 @pytest.fixture
 def history(tmp_path):
     path = tmp_path / "scopes.db"

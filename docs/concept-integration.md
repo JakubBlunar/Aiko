@@ -93,6 +93,10 @@ when available. A direct recall question can retrieve the earlier request by
 subject. Rephrasings of the same source and scope contribute one preference
 note. Its wording comes from the current user receipts, or from the stored
 note for older memories with a literal activity qualifier.
+An explicit request for a walkthrough or a brief answer can put an opposing
+detail preference aside for that reply. The next selection starts fresh.
+When the original report limits a choice to one answer or says it is
+temporary, style synthesis skips it as evidence of a standing preference.
 
 The shared-moment detector can review a user's reminder about a missed or
 welcomed response under its usual turn and cooldown limits. A saved exchange

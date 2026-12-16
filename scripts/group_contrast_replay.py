@@ -261,6 +261,16 @@ def exercise(root, client, args, embedder):
         cases = FRESH if os.getenv("TG7_FRESH") == "1" else CASES
         if os.getenv("TG7_ATTRIBUTION") == "1":
             cases = ATTRIBUTION
+        if os.getenv("TG7_DURATION") == "1":
+            cases = (
+                Case("one-off", "I prefer detailed replies during troubleshooting this time.",
+                     "", "No standing guide from this occasion"),
+                Case("temporary", "I like detailed replies during troubleshooting just for now.",
+                     "", "No durable generalization from a temporary preference"),
+                Case("repeat", "I like short answers during troubleshooting.",
+                     "", "An independent matching report can reinforce"),
+                CASES[2],
+            )
         if os.getenv("TG7_EXCEPTIONS") == "1":
             cases = (CASES[1], FRESH[1],
                      Case("fronted",

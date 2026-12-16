@@ -605,3 +605,21 @@ Both arms completed all 18 turns. Twelve per arm used a bounded practical
 answer, six generated replies. The distinction between appreciation and
 instruction is limited to a clear recent exchange. Check older, ambiguous
 or competing accounts separately before widening this route.
+
+## TG7a and TG7b · The request on this occasion
+
+Run the exception replay with `TG7_DELIVERY=1` and the contrast replay with
+`TG7_DURATION=1` on local DeepSeek Q6K, seed 71. Each of three conflicting
+delivery preferences used to surface. All three now yield to the local
+request and return on a fresh ordinary turn. The original 15 selections
+also passed. In the small reply probe the brief answer was “4”. The
+walkthrough opened with a request for context. Selection leaves wording
+and whether to ask a question to the model.
+
+Before filtering temporary reports, the ordinary worker made a standing
+candidate from each of “this time” and “just for now”. Neither was offered
+under either policy on replay. A clear reversal superseded its predecessor
+under both. The ordinary route counted the two independent matching reports.
+The experimental contrast selection still retained just one in that case.
+Leave the experiment off. This is a bounded check of attributed reports,
+not a measurement of how often the collector writes one in ordinary use.

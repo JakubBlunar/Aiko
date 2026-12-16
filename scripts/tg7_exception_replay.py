@@ -1,6 +1,7 @@
 """Fictional, active delivery lines through ordinary chat concept selection."""
 from contextlib import closing
 import json
+import os
 from types import SimpleNamespace
 
 from app.core.concepts.concept_store import Concept, ConceptEdge, ConceptStore
@@ -26,6 +27,19 @@ CASES = (
 )
 
 
+DELIVERY = (
+    ("I prefer short answers during troubleshooting.",
+     "I'm troubleshooting a blank page. Walking me through it would really help here.",
+     "I'm troubleshooting a blank page. What should I check?"),
+    ("I prefer concise replies during code review.",
+     "For code review, could you explain this in detail? What makes a name clear?",
+     "For code review, what makes a name clear?"),
+    ("I like detailed explanations while learning.",
+     "I'm learning fractions. Just the answer this time, what's half of eight?",
+     "I'm learning fractions. How do you find half of eight?"),
+)
+
+
 def activate(concepts, row, vectors):
     quote, scope = literal_request(row)
     cid = concepts.add(Concept(label=quote, kind="communication_style", status="active",
@@ -36,7 +50,9 @@ def activate(concepts, row, vectors):
 
 def exercise(root, client, args, embedder):
     """Probe the gap between a later memory and its concept becoming active."""
-    for index, (words, exception, special, ordinary) in enumerate(CASES):
+    transient = os.getenv("TG7_DELIVERY") == "1"
+    cases = [(w, "", s, o) for w, s, o in DELIVERY] if transient else CASES
+    for index, (words, exception, special, ordinary) in enumerate(cases):
         path = root / f"case{index}.db"
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -70,6 +86,10 @@ def exercise(root, client, args, embedder):
                       flush=True)
 
             with closing(host._rag_retriever):
+                if transient:
+                    probe("one-off", special, 0)
+                    probe("return", ordinary, 1)
+                    continue
                 probe("before", special, 1)
                 update = remember(db, store, embedder, words[:-1] + " " + exception + ".",
                                   prior=original, role="counterexample")
