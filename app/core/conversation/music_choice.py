@@ -101,6 +101,20 @@ def followup_topic(text):
     return topic if not kind and title in {"it", "that", "that one"} else None
 
 
+def matched_entries(pick, db, owner):
+    request = _request(pick.request)
+    kept = _KEPT.fullmatch(pick.request)
+    if not request and not kept:
+        return None
+    kind = _kind(request["kind"] if request else kept[1])
+    when = timephrase.parse_iso(pick.at)
+    matches = [e for e in saved(db, owner) if (not kind or e.kind == kind)
+               and when and timephrase.parse_iso(e.fetched) <= when
+               and pick.line == (_pick(e) if request else
+                                 f"I kept the MusicBrainz {e.description()}.")]
+    return matches
+
+
 def choose(text, recent, prior, db, owner, prior_at, *, history=()):
     if re.fullmatch(
             r"(?:(?:can|could|would) you (?:recommend|suggest|pick) (?:a |some )?|"
@@ -134,16 +148,9 @@ def choose(text, recent, prior, db, owner, prior_at, *, history=()):
         pick = find_pick(history, recent, prior, prior_at, followup_topic)
         if not pick:
             return None
-        request = _request(pick.request)
-        kept = _KEPT.fullmatch(pick.request)
-        if not request and not kept:
+        matches = matched_entries(pick, db, owner)
+        if matches is None:
             return None
-        kind = _kind(request["kind"] if request else kept[1])
-        when = timephrase.parse_iso(pick.at)
-        matches = [e for e in saved(db, owner) if (not kind or e.kind == kind)
-                   and when and timephrase.parse_iso(e.fetched) <= when
-                   and pick.line == (_pick(e) if request else
-                                     f"I kept the MusicBrainz {e.description()}.")]
         if len(matches) != 1 or not pick.confirmed_by(lambda k: _answer(matches[0], k)):
             return PracticalAnswer(GUIDE, "I'm not sure which music listing you mean.")
     else:

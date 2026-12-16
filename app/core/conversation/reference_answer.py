@@ -270,6 +270,17 @@ def _pick_kind(text):
     return music_choice.request_kind(text) or request_kind(text)
 
 
+def _listing_key(pick, db, owner):
+    works = work_choice.matching_works(pick)
+    if works is not None:
+        return works[0].url if len(works) == 1 else None
+    if scope := painting_choice.selection_scope(pick.request):
+        card = painting_choice.matched_card(pick, db, owner, scope)
+        return card.url if card else None
+    entries = music_choice.matched_entries(pick, db, owner)
+    return entries[0].url if entries and len(entries) == 1 else None
+
+
 def _is_followup(text):
     return (work_choice.followup_topic(text) or music_choice.followup_topic(text)
             or painting_choice.followup_topic(text))
@@ -286,7 +297,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     followup = _creative_followup(text, recent)
     if followup.guidance:
         return followup
-    resumed = resume(text, history, _pick_kind, _is_followup)
+    resumed = resume(text, history, _pick_kind, _is_followup,
+                     lambda pick: _listing_key(pick, db, owner))
     if resumed:
         text, history = resumed
         if not history:

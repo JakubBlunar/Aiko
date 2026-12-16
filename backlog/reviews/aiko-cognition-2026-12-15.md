@@ -883,3 +883,16 @@ publication year only, stable, beta, alpha and a decimal near miss.
 Forced equal similarity isolates applicability. This does not measure
 real retrieval ranking or provider coverage. Focused 43, selected
 affected 382, lint and links passed.
+
+## CN26 · Repeated recommendations, improved
+
+Previously every double request became ambiguous. In
+[returns after a kite detour](../../scripts/recommendation_return_replay.py)
+the existing five-exchange window now checks each pick against its
+listing before grouping by canonical URL. The two-seed run recovered
+both descriptions of one novel and repeated single recordings, including
+four actual model selections, for six correct returns. All 12 other
+histories stayed open across different novels, a pass, same-title
+performances, identical labels on different IDs, changed credit and
+withdrawal. No provider request, extra decision or new saved state.
+Focused 48, selected affected 252, lint and links passed.

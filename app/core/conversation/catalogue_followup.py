@@ -19,7 +19,7 @@ class _Question:
     role: str = "user"
 
 
-def resume(text, history, request_kind, is_followup):
+def resume(text, history, request_kind, is_followup, identity=None):
     """Only an explicit return can cross a detour in the last five exchanges.
 
     Preserve the original pick and all subsequent answers since the return
@@ -51,6 +51,13 @@ def resume(text, history, request_kind, is_followup):
             matches.append([user, assistant])
     if not anchor:
         return None
+    if len(matches) > 1 and identity:
+        # Distinct descriptions (including imagined images) can refer to
+        # the same work. Only collapse independently verified recommendations.
+        keys = {identity(Pick(u.content.strip(), a.content, a.created_at))
+                for u, a in matches}
+        if len(keys) == 1 and None not in keys:
+            matches = matches[:1]
     return question, matches[0] + tail if len(matches) == 1 else []
 
 

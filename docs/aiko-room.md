@@ -210,10 +210,11 @@ expiry in place. The away journal describes the listing she revisited.
 For both catalogues and the offline collection, a short follow-up stays
 with the current subject. A bare “it” after a detour doesn't reopen an old
 selection. An explicit return such as “Back to the recording you picked,
-who's the artist?” can recover one matching request in the last five
+who's the artist?” can recover a recommendation in the last five
 exchanges. Aiko checks the original reply and any answers since the return
-against the source. Multiple matching requests or changed records can leave
-the reference unclear. This uses the existing chat window and local records
+against the source. Repeated picks count as one when each resolves to
+the same verified listing. Competing identities, missing or changed records
+can leave the reference unclear. This uses the existing chat window and local records
 without a new model call or web request.
 
 A limited set of direct questions checks recent original exchanges for

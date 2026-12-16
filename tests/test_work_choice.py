@@ -31,7 +31,13 @@ def test_explicit_return_rechecks_the_pick_and_later_answers():
     assert "listing" in ask("About that novel you chose earlier - have you read it?",
                             pair, *([other] * 4))
     assert "not sure" in ask(question, pair, *([other] * 5))
-    assert "not sure" in ask(question, pair, pair, other)
+    assert card.credit in ask(question, pair, pair, other)
+    variation = request, pick.reply({"pick": card.title, "image": "a misty lane"}, [card])
+    assert card.credit in ask(question, pair, variation, other)
+    rival = pick.offer(request).cards[1]
+    rival_pair = request, pick.reply({"pick": rival.title}, [rival])
+    assert "not sure" in ask(question, pair, rival_pair, other)
+    assert "not sure" in ask(question, pair, (request, "An uncertain reply."), other)
     assert "not sure" in ask(question, (request, "I mentioned a book."), other)
     assert "not sure" in ask(question)
     assert "didn't pick" in ask(question, (request, pick.reply({}, [card])), other)

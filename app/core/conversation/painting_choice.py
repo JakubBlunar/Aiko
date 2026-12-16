@@ -128,6 +128,18 @@ def followup_topic(text):
     return match.lastgroup if match else None
 
 
+def matched_card(pick, db, owner, scope):
+    when = timephrase.parse_iso(pick.at)
+    cards, _ = _cards(db, owner, scope)
+    for card in cards:
+        if card.recorded_at and (not when or timephrase.parse_iso(card.recorded_at) > when):
+            continue
+        if (pick.line in {card.describe(k) for k in ("listing", "detail", "reaction")}
+                and pick.confirmed_by(card.answer)):
+            return card
+    return None
+
+
 def choose(text, recent, prior, db, owner, prior_at, *, history=()):
     scope = selection_scope(text)
     if not scope:
@@ -137,14 +149,8 @@ def choose(text, recent, prior, db, owner, prior_at, *, history=()):
         pick = find_pick(history, recent, prior, prior_at, followup_topic)
         if not pick or not (scope := selection_scope(pick.request)):
             return None
-        when = timephrase.parse_iso(pick.at)
-        cards, _ = _cards(db, owner, scope)
-        for card in cards:
-            if card.recorded_at and (not when or timephrase.parse_iso(card.recorded_at) > when):
-                continue
-            if (pick.line in {card.describe(k) for k in ("listing", "detail", "reaction")}
-                    and pick.confirmed_by(card.answer)):
-                return PracticalAnswer(GUIDE, card.answer(topic))
+        if card := matched_card(pick, db, owner, scope):
+            return PracticalAnswer(GUIDE, card.answer(topic))
         return PracticalAnswer(GUIDE, "I'm not sure which painting you mean.")
     cards, ambiguous = _cards(db, owner, scope)
     if not cards and ambiguous:

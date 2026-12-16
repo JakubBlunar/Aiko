@@ -119,7 +119,7 @@ def _same_line(expected, recorded):
     return expected.translate(_QUOTES) == recorded.translate(_QUOTES)
 
 
-def _source(pick):
+def matching_works(pick):
     """Match the original checked reply, never an incidental mention of a title."""
     cards = candidates(pick.request)
     if not cards:
@@ -157,7 +157,7 @@ def followup(text, recent, prior, prior_at, history):
     topic = followup_topic(text)
     if not topic or not (pick := find_pick(history, recent, prior, prior_at, followup_topic)):
         return None
-    matches = _source(pick)
+    matches = matching_works(pick)
     if matches is None:
         return None
     if pick.line == _PASS:
