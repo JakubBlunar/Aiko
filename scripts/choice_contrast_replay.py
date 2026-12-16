@@ -111,6 +111,12 @@ contrast("19_booth", [
     "30 euros, fully refundable until 3pm. I'll hear at {} whether I have the day off. "
     "How do reserving now and waiting compare? Just thinking it through.",
 ], {"early": "2pm", "late": "4pm"})
+# Removing a cover invalidates an inference about the earlier state.
+contrast("21_light", [
+    "I'm checking whether the display is dark at rest. Lifting its cover turns on "
+    "the backlight. I can also see it through a side window. How should I check?",
+    "{} The display was lit. What does that tell us about before?",
+], {"changed": "I lifted the cover.", "unchanged": "I used only the side window."})
 
 
 def trial(root, client, args, embeddings):

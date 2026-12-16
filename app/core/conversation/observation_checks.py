@@ -16,7 +16,8 @@ _CHECK = re.compile(
 )
 _CHANGE = re.compile(
     r"(?:^|(?<=[.!?] ))([a-z]+ing [\w '’-]{2,43}) (?:mutes|disables|silences|stops|changes|resets|"
-    r"releases|clears|disturbs|removes|blocks|hides|lets|alters|erases) [\w '’-]{2,50}\.",
+    r"releases|clears|disturbs|removes|blocks|hides|lets|alters|erases|activates|"
+    r"enables|turns (?:on|off)|switches (?:on|off)) [\w '’-]{2,50}\.",
     re.I,
 )
 _REPORT = re.compile(
@@ -57,11 +58,24 @@ def observation_contract(text, previous=""):
         return ""
     fact, action = facts[0].group(), facts[0][1]
     if choose:
+        # An alternative introduced after the interfering method may be
+        # the only available way to observe the original state.
+        alternative = source[facts[0].end():].strip().split(". ")[0]
+        if (len(alternative) <= 90 and ". " in source[facts[0].end():]
+                and not re.search(r"\b(?:not|cannot|can't|never|unless|if|after|once|by)\b",
+                                  alternative, re.I) and re.fullmatch(
+                r"I can (?:also )?(?:see|read|hear|watch|view|observe) [\w '’-]+",
+                alternative, re.I) and not _overlap(alternative, action)):
+            return (
+                'Return {"quote":"copy the alternative","reply":"one suggestion"}. '
+                "Avoid " + action.lower() + ". Suggest just this instead: "
+                + alternative + ". No other actions, results or assumptions."
+            )
         return (
             'Return {"quote":"a short verbatim excerpt from their latest message",'
             '"reply":"your answer in 1-2 short sentences"}. Respect the stated interference: '
-            + fact + " Choose their non-interfering way to check. Explain what to observe "
-            "before disturbing it."
+            + fact + " Suggest only the undisturbed observation they can make. "
+            "Leave the system untouched. No follow-up actions."
         )
     method, _, reading = text.partition(".")
     if len(method) > 85 or not reading or not _overlap(method, previous):
@@ -74,13 +88,12 @@ def observation_contract(text, previous=""):
         return (
             'Return {"quote":"copy a few words verbatim from the actual check",'
             '"reply":"one sentence about this reading"}. Actual check: ' + method + ". "
-            "Say just what the reading suggests at that moment, without assuming any prior "
-            "state, other actions or causes."
+            "They used the alternative alone. Give just the measured result for that "
+            "sample. No extra actions, mechanisms or diagnosis."
         )
     return (
-        'Given fact: ' + fact + ' Return {"quote":"copy the method actually used from the '
-        'latest message","interference":"did that change happen? yes/no/unclear","reply":'
-        '"one sentence explaining what the result means"}. If yes, cite that fact to '
-        'explain why the original state is unknown. If no, stick to the observed sample. '
-        'No new causes.'
+        'Given fact: ' + fact + ' Return {"quote":"copy their actual check",'
+        '"interference":"did they do that?","reply":"one sentence"}. If so, the '
+        'reading came AFTER that change. Explain why the prior state stays unknown. '
+        'Otherwise state only the observation. No diagnosis.'
     )

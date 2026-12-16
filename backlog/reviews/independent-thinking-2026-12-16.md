@@ -107,3 +107,14 @@ timings. Leave recommendations, extra requests and uncertain terms
 to conversation. Seat, room and booth, each before and after the
 cutoff, gave six correct comparisons with no model request or
 reservation. The open advice cases have routing tests only.
+
+## 8 · CN21 Separate observing a state from activating it
+
+Eight two-turn histories in choice_contrast_replay. The first
+display baseline asked what we wanted to achieve. An intermediate
+suggestion combined the side window with lifting the cover. The
+final four disturbed readings all distinguished the changed state.
+With just the side window or secondary display Aiko used that
+reading. Both speaker and box controls still sometimes added a
+mechanism or unnecessary step. Keep these open. An equipment list
+alone is insufficient evidence of an available observation.

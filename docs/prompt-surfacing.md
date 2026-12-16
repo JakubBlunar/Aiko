@@ -482,7 +482,9 @@ that the other choice would have worked.
 
 When someone asks how to check something and explicitly describes how
 a method interferes, the [observation guide](../app/core/conversation/observation_checks.py)
-can highlight a less disruptive alternative. On an immediate related
+can highlight a less disruptive alternative, including when a check
+activates something. An explicit way to see, read or hear the result
+can be compared with the action to avoid. On an immediate related
 report, Aiko compares the method actually used with the stated effect.
 An observation after a change can leave the original state unknown.
 The user's two turns supply the evidence. No test is run or stored.
