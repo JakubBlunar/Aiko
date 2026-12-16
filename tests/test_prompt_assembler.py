@@ -5159,6 +5159,9 @@ class SpeechGrammarAddendumTests(unittest.TestCase):
         addendum_lower = addendum.lower()
         self.assertIn("naturally", addendum_lower)
         self.assertIn("never quote the system line", addendum_lower)
+        self.assertIn("without evidence", addendum_lower)
+        self.assertNotIn("you sound wiped", addendum_lower)
+        self.assertNotIn("pumped", addendum_lower)
 
 
 class SensoryAnchorProviderTests(unittest.TestCase):

@@ -201,6 +201,10 @@ store, validation and provider boundary before it can influence the next turn.
 The assembler reads avatar capabilities and motion names only when the persona has text.
 With an empty persona, overlay, outfit and motion grammar each report zero rendered characters.
 
+The stable speech grammar names the optional vocal tone and user state cues.
+Only the actual turn supplies evidence for the speaker's state. The grammar
+leaves out example diagnoses that could be mistaken for observations.
+
 There are **125 names** in `_PROMPT_BLOCK_TIERS` in the audited checkout:
 11 T0, 9 T1, 3 T2, 1 T3, 10 T4, 11 T5 and 80 T6. Registration describes
 placement, not frequency, priority, permission, or a guarantee of rendering.

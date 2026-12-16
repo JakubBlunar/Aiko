@@ -518,12 +518,10 @@ def build_speech_grammar_addendum(user_display_name: str = "the user") -> str:
     """
     name = user_display_name or "the user"
     return _SPEECH_GRAMMAR_PREAMBLE + (
-        f"Match {name}'s register: when the prompt mentions \"User sounds: …\" "
-        f"or \"Right now {name}: …\", treat those as real cues — if they sound "
-        "tired or their mood reads low, soften and shorten your reply; if "
-        "they're pumped, ride the energy. Acknowledge a clear shift once, "
-        "naturally (\"you sound wiped\"), never mechanically — and never "
-        "quote the system line back at them."
+        f"Match {name}'s register naturally. When a separate \"User sounds: …\" "
+        f"or \"Right now {name}: …\" cue is present, let it guide your tone and "
+        "pace. You can acknowledge a clear shift once. Leave their state open "
+        "without evidence and never quote the system line back at them."
     )
 
 # Module-level constant retained for tests and external callers that

@@ -1022,3 +1022,9 @@ Across 20 cinema and cafe histories, eight explicit likes or usual preferences a
 [Personal history replay](../../scripts/personal_history_replay.py) compares music with theatre, then asks four days later. The four regular returns all saved a recurrence, three reached the answer. One borrowed guitar was treated as resumption. One theatre ambition left no note, another gave borrowing an invented purpose. The original conversation still supplied the missing ambition. In 16 paired reruns a two-message evidence hint recovered all four regular returns but still turned a script or a wish into present participation. Leave that hint out. A reliable distinction between ambition, action and recurrence remains open.
 
 The same fixture supplies CN53, CN54 and CN56 below. 25 focused tests and lint passed. The selector found no imports for this standalone script. Its cases ran through the real reply, extraction, reopen and delayed turn.
+
+## CN54 · General tastes and exceptions, removed a misleading example
+
+[Birthdays, hosting and talks](../../scripts/personal_history_replay.py) compared one-off, changed, unexplained and unchanged tastes in 16 histories. Several neutral recall questions earned a claim that the speaker sounded wiped or pumped, directly echoing always-on speech grammar. Kept the same signal names and removed example states from the instruction.
+
+None of those descriptions recurred. Reopened notes kept all four changes and twelve exceptions separate from a general reversal, though one changed talk note missed the offer itself. She still sometimes inferred bravery, apprehension or excitement, and once called an exception a paradox. No reliable emotional inference follows from volunteering. 30 focused and 339 selected tests (10 subtests) plus lint passed.
