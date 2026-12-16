@@ -182,5 +182,20 @@ class RenderTests(unittest.TestCase):
             self.assertTrue(out)
 
 
+def test_role_changes_are_local_and_the_last_explicit_request_wins():
+    assert n.classify("Just listen.").mode == n.MODE_WITNESS
+    step = n.classify("Just listen. Actually, help me choose one small step.")
+    assert step.mode == n.MODE_PROBLEM_SOLVE
+    assert "one small" in n.render_inner_life_block(step)
+    done = n.classify("I did want ideas. That's enough planning.")
+    assert done.mode == n.MODE_WITNESS
+    assert "stop here" in n.render_inner_life_block(done)
+    assert n.classify("No more advice. Actually, I do want ideas.").mode == n.MODE_PROBLEM_SOLVE
+    assert n.classify("Okay, no more advice. I'm still upset.").mode == n.MODE_WITNESS
+    for other in ('He said "No more advice."', "That's enough planning for the week ahead.",
+                  "Please don't help me pick one step.", "What am I, a magician?"):
+        assert not any(reason.startswith("scope:") for reason in n.classify(other).reasons)
+
+
 if __name__ == "__main__":
     unittest.main()

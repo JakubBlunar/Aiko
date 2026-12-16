@@ -55,6 +55,7 @@ from app.core.conversation.playful_reply import (
     CALLBACK_CONTRACT, CALLBACK_GUIDANCE, OFFER_CONTRACT, OFFER_GUIDANCE,
     hypothetical_offer, personal_callback_reply,
 )
+from app.core.conversation.implicit_need import ONE_STEP, STOP_PLANNING
 from app.core.conversation.consideration import (
     CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE, STATED_WISHES,
 )
@@ -168,6 +169,13 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     ONE_STEP: (
+                         'Return {"quote":"copy words describing their problem","reply":"one '
+                         'simple action to check what is known, under 18 words"}. Keep their '
+                         'nouns. Leave unknown status, reasons and urgency open. No questions.'),
+                     STOP_PLANNING: (
+                         'Return {"quote":"exact words asking to stop","reply":"a brief warm '
+                         'acknowledgment"} without advice, recap or questions.'),
                      decision_windows.WINDOW: decision_windows.CONTRACT,
                      observation_checks.GUIDE: "",
                      decision_windows.ESTIMATE: decision_windows.ESTIMATE_CONTRACT,
@@ -899,6 +907,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 or any(not isinstance(m.get("content"), str) or m.get("images") for m in exchange)):
             return ""
         context_turns = exchange[:-1]
+    if guidance in (ONE_STEP, STOP_PLANNING):
+        context_turns = ([m for m in context_turns if m["role"] == "user"][-1:]
+                         if guidance == ONE_STEP else [])
+        sources = [latest, *(m['content'] for m in context_turns)]
     if guidance in (STORY_PAUSE, STORY_GUESS, STORY_REVEAL):
         # A short invitation to guess can refer to the immediately preceding setup.
         # An older telling needn't supply the punchline to an unfinished story.

@@ -210,6 +210,15 @@ _NEGATED_PREFIX = _rx(
     r"\b(?:not|never|no|no longer|don't|do not|didn't|did not|isn't|wasn't)"
     r"(?:\s+\w+){0,3}\s*$"
 )
+_ONE_STEP = _rx(
+    r"\bhelp me (?:pick|choose|find|decide on) (?:just )?(?:one|a single) "
+    r"(?:(?:next|first|small|simple) )?(?:step|thing to (?:try|do)|action)\b"
+)
+_STOP_PLANNING = _rx(
+    r"(?:^|[,.!]\s+)(?:okay,? |thanks,? )?(?:(?:that(?:'s| is) )?enough "
+    r"(?:planning|advice|suggestions)|no more (?:advice|planning|suggestions))"
+    r"(?: for now)?(?:[.!]|$)"
+)
 _LISTEN_REQUEST = _rx(
     r"\b(?:just|please|only) (?:listen|hear me out)\b|"
     r"\b(?:can|could|would|will) you (?:just )?(?:listen|hear me out)\b|"
@@ -246,6 +255,8 @@ def explicit_reply_mode(text: str, *, vent_counts_as_listening: bool = False) ->
     ]
     matches.extend((match.start(), MODE_WITNESS)
                    for match in _asserted_matches(_LISTEN_REQUEST, text))
+    matches.extend((match.start(), MODE_WITNESS)
+                   for match in _asserted_matches(_STOP_PLANNING, text))
     if vent_counts_as_listening:
         matches.extend((match.start(), MODE_WITNESS)
                        for match in _asserted_matches(_VENT_REQUEST, text))
@@ -337,6 +348,10 @@ def classify(
     if requested is not None:
         scores[requested] = max(2.0, scores[requested])
         reasons.append(f"explicit:{requested}")
+        if requested == MODE_PROBLEM_SOLVE and _asserted_matches(_ONE_STEP, text):
+            reasons.append("scope:one_step")
+        if requested == MODE_WITNESS and _asserted_matches(_STOP_PLANNING, text):
+            reasons.append("scope:stop_planning")
         mode = requested if scores[requested] >= float(min_confidence) else MODE_NEUTRAL
         return NeedResult(mode, scores[requested], scores, tuple(reasons))
 
@@ -391,6 +406,17 @@ def _steer(mode: str, name: str) -> str:
     return ""
 
 
+ONE_STEP = (
+    "They want your help choosing just one next step now. Look at the problem they "
+    "just described. Pick one small practical action they can take about that problem. "
+    "Offer it in one sentence, without a list or another question. Stop there."
+)
+STOP_PLANNING = (
+    "Let the planning stop here. A brief acknowledgment is enough. Stay with any "
+    "feeling they expressed, without another step, recap or follow-up question."
+)
+
+
 def render_inner_life_block(
     result: NeedResult | None,
     *,
@@ -405,6 +431,10 @@ def render_inner_life_block(
     if result is None or result.mode == MODE_NEUTRAL:
         return ""
     name = (user_display_name or "them").strip() or "them"
+    if result.mode == MODE_PROBLEM_SOLVE and "scope:one_step" in result.reasons:
+        return ONE_STEP
+    if result.mode == MODE_WITNESS and "scope:stop_planning" in result.reasons:
+        return STOP_PLANNING
     return _steer(result.mode, name)
 
 

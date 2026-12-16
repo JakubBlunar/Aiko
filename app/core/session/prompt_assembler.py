@@ -97,6 +97,7 @@ from app.core.conversation.clarification_reply import (
     ordinary_reply_guidance, revised_choice,
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
+from app.core.conversation.implicit_need import ONE_STEP, STOP_PLANNING
 from app.core.conversation.opinion_read import OPINION_CONTRACTS, without_standalone_vote
 from app.core.conversation.social_understanding import PLAY_SHIFT, possible_play_shift
 from app.core.conversation.independent_view import independent_view
@@ -4148,6 +4149,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 # Preserve who asked and who answered, including a short selection.
                 current_reply_guidance = REFERENCE_FOLLOWUP
             elif (history_msgs and history_msgs[-1].role == "assistant"
+                    and implicit_need_block != STOP_PLANNING
                     and is_clarification_question(history_msgs[-1].content)):
                 prior = history_msgs[-1]
                 age = (timephrase.age_prefix(prior.created_at, timephrase.now())
@@ -4533,6 +4535,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         )
 
         opinion_guidance = current_reply_guidance
+        if (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+                and implicit_need_block in (ONE_STEP, STOP_PLANNING)
+                and implicit_need_block in system_prompt and previous_user):
+            opinion_guidance = implicit_need_block
         catalogue_cards = ()
         if (isinstance(practical, (painting_choice.PaintingOffer, music_choice.MusicOffer,
                                     work_choice.WorkOffer, EditionOffer))

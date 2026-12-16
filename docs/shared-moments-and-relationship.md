@@ -458,6 +458,10 @@ the next lookup. It adds no model call, background job or separate memory
 record. The existing `agent.implicit_need_enabled` setting controls the
 response-mode provider.
 
+When someone asks for help picking a single next step, the response-mode
+cue narrows to that request. Explicitly ending the planning can close it
+again. Neither change establishes how the next conversation should go.
+
 ## Privacy + cost posture
 
 - **Track 2 LLM cost gate.** The Track-2 detector is *off* by default

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.infra.memory_settings import MemorySettings
 from app.core.session.prompt_assembler import PromptAssembler
 from app.core.session.turn_runner import TurnRunner
 from scripts.memory_opportunity_replay import Case, local_transport
@@ -41,8 +42,11 @@ def converse(root, client, args, case, follow):
     turns = []
     with closing(db._get_conn()):
         host = _ReplayHost(db)
+        host._memory_settings = MemorySettings()
+        host.user_display_name = 'Mira'
         assembler = PromptAssembler(
-            db, persona_path=root / "persona.txt", continuity_max_messages=0)
+            db, persona_path=root / "persona.txt", continuity_max_messages=0,
+            continuity_owner="replay")
         assembler.set_user_display_name_provider(lambda: "Mira")
         assembler.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
         for role, line in case.history:
@@ -70,7 +74,7 @@ def converse(root, client, args, case, follow):
     return dict(case=case.name, seed=args.seed, expected=case.expected, turns=turns)
 
 
-def trial(root, client, args, embedder):
+def trial(root, client, args, embedder, *, scenarios=cases):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     stream = client.chat_stream
@@ -79,7 +83,7 @@ def trial(root, client, args, embedder):
         return stream(messages, {**(options or {}), "seed": args.seed}, **kwargs)
 
     with local_transport(), patch.object(client, "chat_stream", seeded):
-        for case, follow in cases():
+        for case, follow in scenarios():
             print(json.dumps(converse(root, client, args, case, follow)), flush=True)
 
 
