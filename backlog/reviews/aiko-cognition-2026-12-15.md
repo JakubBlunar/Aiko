@@ -1440,6 +1440,23 @@ error. No invented answer in four empty controls, though one overstates
 the absence of history. 215 focused together with CN49, 179 selected
 affected, lint and links passed.
 
+### CN72 · What did trying it together establish?
+
+Ran scripts.shared_habit_replay with AIKO_REPLAY_GROUP=CN72, local
+DeepSeek Q6_K seed 71. Initially the collector lost the joint endorsement,
+turned convenience into a preference and inferred two replacement routines
+from requests to stop. A single witnessed exchange can now preserve a
+user report of the trial with that speaker's assessment. Both source
+messages must still validate before using the pair for a direct answer.
+
+Across four reopened histories the notes retained the user side of all
+four trials with no inferred replacement. All four notes-only replies
+left the proposer open and all four full replies recovered credit and
+both reactions. The historical quotes can still sound mechanical. Four
+empty replies supplied no commitment but one claimed the tea was ready.
+This is evidence for bounded exchanges, not automatic habit adoption.
+174 focused, 247 representative affected, lint and links passed.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

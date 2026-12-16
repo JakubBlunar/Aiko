@@ -307,6 +307,20 @@ def test_identify_only_the_person_in_the_cited_event(db):
     assert answer(db, (named[0], named[1], "My brother Pat bought a boat!"), question=q) is None
 
 
+def test_trial_and_response_alone_cannot_prove_credit(db):
+    q = "Who suggested earlier walks? Did we try them, and do we both want to keep them?"
+    old = remember(db, "I used to organize Saturday meetings.")
+    tried = remember(db, "We tried earlier walks this week.")
+    remember(db, "Sounds nice.", role="assistant")
+    stop = remember(db, "I'd like us to stop doing earlier walks.")
+    reply = answer(db, tried, stop, question=q).answer
+    assert "don't remember who" in reply and "stop doing earlier walks" in reply
+    assert answer(db, old, tried, stop, question=q).answer == reply
+    assert answer(db, tried, stop, question=q.replace("walks", "games")) is None
+    later = remember(db, "I love earlier walks too. Let's keep doing that.")
+    assert answer(db, tried, later, question=q) is None
+
+
 def test_direct_taste_check_requires_a_scoped_account(db):
     source = remember(db, "I prefer hand tools only when carving.")
     assert answer(db, source, question="When exactly do I prefer hand tools?").answer == (

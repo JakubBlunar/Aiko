@@ -3,6 +3,7 @@ import re
 
 from app.core.conversation.namesake import name_question
 from app.core.conversation.separate_accounts import day_question
+from app.core.conversation.shared_influence import shared_trial_question
 
 _FREQUENCY = re.compile(
     r"\b(?:is (?:that|this|it) (?:normal|typical|usual) for me|"
@@ -27,6 +28,13 @@ def frequency_subject(question):
 
 
 def _scope(question):
+    if shared_trial_question(question):
+        return ("If there's no matching account, simply say you don't remember. Otherwise "
+                "start with what you know. 'We tried' confirms a trial. Say who suggested "
+                "it only with a record of the suggestion. Report their response as theirs. "
+                "A one-time success says nothing about continuing. A stop request rules out "
+                "mutual agreement. Leave your past wishes open without your own statement. "
+                "No new proposals. Address them as you.")
     if day_question(question):
         return ("Give the day and event in their own account, keeping any doubt about the "
                 "day. If missing, simply say you don't remember. A gap can't establish "

@@ -300,6 +300,11 @@ For a proposal followed by a question about trying or continuing it,
 only the proposal supplies the activity to look up. A single adjacent
 exchange can give the original offer, trial and both reactions.
 Convenience for one week doesn't establish a mutual commitment.
+When the user reports a trial and evaluates it, a note can keep those
+two statements together. A stop request leaves the replacement open.
+If only the user's two verified statements survive recall, Aiko can
+describe the trial and response while leaving her earlier wishes and
+the original suggestion unresolved.
 When asked for the day and story together, a single named event and
 adjacent weekday check can recover the speaker's short answer. For a
 source-cited event the collector can keep the topic and corrected or

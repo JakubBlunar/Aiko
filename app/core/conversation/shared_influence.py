@@ -489,6 +489,10 @@ _SHARED_TRIAL = re.compile(
     r"(?:both )?want to (?:keep|continue) (?:doing )?(?:it|them|that))?\?", re.I)
 
 
+def shared_trial_question(text):
+    return _SHARED_TRIAL.fullmatch(text.strip())
+
+
 def _shared_trial_report(rows, terms, credit):
     """Quote one proposal, reported trial and both reactions with their speakers."""
     proposals = [i for i, row in enumerate(rows)
@@ -549,7 +553,7 @@ def check_influence(text, history, db, owner, session_key, current_id):
     if family == _USE and not (general or _request(previous) or re.search(
             r"\b(?:idea|suggestion|method|approach|way)\b", text, re.I)):
         return PracticalAnswer()
-    shared = _SHARED_TRIAL.fullmatch(text.strip()) if family == _CREDIT else None
+    shared = shared_trial_question(text) if family == _CREDIT else None
     topic = shared["credit"] if shared else text
     terms = _terms(contribution["work"] if contribution else topic)
     if not terms and not contribution and previous and (not general or _request(previous)):
@@ -612,6 +616,8 @@ def check_influence(text, history, db, owner, session_key, current_id):
             selected.append(row)
     selected.sort(key=lambda r: (r["created_at"], r["message_id"]))
     if not selected:
+        if shared:
+            return PracticalAnswer()  # A verified note may still describe a trial.
         reply = "I can't trace that to a particular exchange between us."
         return PracticalAnswer(reply, reply)
     # Reserve room for both the earliest named exchange and later use/corrections.

@@ -781,6 +781,9 @@ class MemoryExtractor:
             candidates = align_name_receipts(candidates, rows)
         candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
         candidates = prepare_exchanges(candidates, rows, session_key, user_name)
+        from app.core.memory.shared_trial import prepare_trials
+
+        candidates = prepare_trials(candidates, rows, session_key, user_name)
         candidates = prepare_actor_changes(candidates, rows, session_key, user_name,
                                            recover=recover)
         from app.core.memory.personal_response import separate_moments

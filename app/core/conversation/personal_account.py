@@ -6,6 +6,8 @@ import sqlite3
 
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.namesake import event_identity, name_question
+from app.core.conversation.shared_influence import shared_trial_question
+from app.core.memory.shared_trial import partial_trial
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
 from app.core.conversation.recall_question import frequency_subject
@@ -134,7 +136,7 @@ def _roots(text):
             for word in anchors}
 
 
-def _verified_accounts(question, records, db, session, current_id, history):
+def _verified_accounts(question, records, db, session, current_id, history, *, include_pair=False):
     owner = session.partition(":")[0]
     topic = _roots(question)
     accounts = {}
@@ -142,7 +144,7 @@ def _verified_accounts(question, records, db, session, current_id, history):
     for mid, key, words in records:
         if not isinstance(words, str):
             return ()
-        if not topic.intersection(_roots(words)):
+        if not include_pair and not topic.intersection(_roots(words)):
             # An elliptical revision may point back at the topic but does not
             # identify the detail. Don't confidently repeat a stale answer.
             if _UNRESOLVED.match(words):
@@ -504,6 +506,21 @@ def personal_account(question, messages, visible, db, session, current_id):
             records.extend(items)
     else:
         return None
+    trial = shared_trial_question(question)
+    if trial:
+        if (len(visible) < 2 or records != list(visible)
+                or not all(type(v[0]) is int and isinstance(v[2], str) for v in visible)):
+            return None
+        subject = re.split(r"\b(?:suggested|was) ", trial["credit"], maxsplit=1, flags=re.I)[1]
+        # An earlier account of a different activity is not a competing trial.
+        pair = sorted(v for v in visible if not (
+            v[2].startswith("I used to ") and not _roots(subject).intersection(_roots(v[2]))))
+        if len(pair) != 2 or pair[0][1] != pair[1][1] or pair[1][0] != pair[0][0] + 2:
+            return None
+        accounts = _verified_accounts(question, pair, db, session, current_id, messages[:i],
+                                      include_pair=True)
+        reply = partial_trial(subject, accounts)
+        return Account(reply) if reply else None
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
         return None

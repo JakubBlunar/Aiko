@@ -464,8 +464,10 @@ def format_block(
                     continue
                 if isinstance(spans, RecallLayout):
                     from app.core.memory.actor_revision import correction_sources
+                    from app.core.memory.shared_trial import trial_sources
 
-                    pair = correction_sources(memory, memory_store, text)
+                    pair = (correction_sources(memory, memory_store, text)
+                            or trial_sources(memory, memory_store, text))
                     if pair:
                         spans.pairs[index] = pair
             if getattr(hit, "expansion", False):
