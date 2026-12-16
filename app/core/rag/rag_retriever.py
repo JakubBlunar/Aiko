@@ -900,6 +900,19 @@ class RagRetriever(RecallReadsMixin):
                             "rag retriever: get_many batch join raised",
                             exc_info=True,
                         )
+            from app.core.memory.activity_reports import adjacent_update, former_activity
+
+            if mem_by_id and (former := former_activity(query_text)):
+                try:
+                    pair = adjacent_update(former, mem_by_id, self._memory_store)
+                    if pair and pair[1].id not in mem_by_id:
+                        anchor, update = pair
+                        score = next(h.score for h in mem_hits
+                                     if str(h.record.id) == str(anchor.id))
+                        mem_hits.append(self._memory_to_hit(update, score=score, expansion=True))
+                        mem_by_id[update.id] = update
+                except Exception:
+                    log.debug("activity follow-up unavailable", exc_info=True)
             recall_now = timephrase.utcnow()
             for h in mem_hits:
                 is_digest = getattr(h.record, "kind", None) == "topic_digest"

@@ -1,0 +1,109 @@
+"""Preserve an action alongside a separately expressed aspiration."""
+import re
+
+from app.core.infra import timephrase
+
+
+_ACTION_WISH = re.compile(
+    r"(?:I|We) [a-z]+ed [\w '’-]{2,100}[.!] "
+    r"(?:I|We)(?:['’]d love| would (?:love|like)| hope| want) to [\w '’-]{2,90}[.!]?", re.I,
+)
+_EARLIER = re.compile(r"(?:I|We) used to [\w '’-]{2,100}[.!]?", re.I)
+_RETURN = re.compile(
+    r"(?:I|We) [a-z]+(?: [\w'-]+){0,6} every [a-z]+ again[.!]?", re.I,
+)
+_STEP = re.compile(r"(?:I|We) (?:borrowed|rented|tried|picked up) [\w '-]{2,90} again[.!]?", re.I)
+_UNCERTAIN = re.compile(
+    r"\b(?:not|never|might|may|could|would|should|can|will|hope|want|plan|if|unless|"
+    r"wish|pretend|imagine|don['’]t|won['’]t|used to|no longer|didn['’]t)\b", re.I)
+_STILL = re.compile(
+    r"do I still ([\w '’-]{3,100})\?(?: What (?:have I (?:said|told you)|did I say) "
+    r"about my plans\?)?", re.I)
+
+
+def former_activity(question):
+    match = _STILL.fullmatch(question or "")
+    return "i used to " + match[1].casefold() if match else ""
+
+
+def regular_return(text):
+    return bool(_RETURN.fullmatch(text) and not _UNCERTAIN.search(text))
+
+
+def activity_update(text):
+    return bool(regular_return(text) or _STEP.fullmatch(text) or _ACTION_WISH.fullmatch(text))
+
+
+def separate_aspirations(candidates, rows, session, name):
+    """Expand a proposed link only into the independent reports it actually cites."""
+    if not any(activity_update(r.content) for r in rows if r.role == "user"):
+        return candidates
+    available = {r.id: r.content for r in rows if r.role == "user" and r.session_id == session}
+    result = []
+    used = set()
+    for note in candidates:
+        evidence = note.get("evidence")
+        if (note.get("kind") not in {"event", "fact", "preference"}
+                or note.get("basis", "reported") != "reported"
+                or note.get("destination", "memory") != "memory"
+                or any(note.get(key) for key in ("supersedes_memory_id", "contextual_relation",
+                                                "observation", "follow_through", "item_context"))
+                or not isinstance(evidence, list) or not 1 <= len(evidence) <= 2):
+            result.append(note)
+            continue
+        direct = {}
+        for item in evidence:
+            if not isinstance(item, dict) or type(item.get("message_id")) is not int:
+                break
+            mid = item["message_id"]
+            text = available.get(mid)
+            quote = item.get("quote")
+            if (not text or not isinstance(quote, str) or len(quote) < 6 or quote not in text
+                    or timephrase.has_relative_deictic(text)
+                    or not (activity_update(text) or _EARLIER.fullmatch(text))):
+                break
+            direct[mid] = text
+        if len(direct) != len(evidence) or not any(map(activity_update, direct.values())):
+            result.append(note)
+            continue
+        for mid, text in direct.items():
+            if mid in used:
+                continue
+            used.add(mid)
+            result.append(dict(
+                kind="event", content=f'{name} said, “{text}”',
+                temporal_type="ongoing" if regular_return(text) else "past_event",
+                salience=note.get("salience", .5), basis="reported", event_time=None,
+                evidence=[{"message_id": mid, "quote": text}], destination="memory",
+            ))
+    return result
+
+
+def adjacent_update(former, matched, store):
+    """Nominate one admitted follow-up. Storage proximity alone supplies no link."""
+    from app.core.conversation.topic_memory_policy import topic_member_eligible
+    from app.core.memory.recalled_report import RecalledReport, recalled_report
+
+    def report(memory):
+        if not topic_member_eligible(memory):
+            return None
+        account = recalled_report(memory, store)
+        if isinstance(account, RecalledReport) and account.speaker == "user":
+            return account.quote
+
+    anchors = [m for m in matched.values() if "used to " in m.content.casefold()
+               and (report(m) or "").casefold().rstrip(".!") == former]
+    if len(anchors) != 1:
+        return None
+    anchor = anchors[0]
+    key = anchor.source_session
+    if not key or key.endswith(":noremember"):
+        return None
+    # Look only in a small range of the in-memory mirror, before normal
+    # relevance, temporal, deduplication and prompt-budget filtering.
+    for candidate in store.get_many(range(anchor.id + 1, anchor.id + 7)).values():
+        if (candidate.source_session == key
+                and candidate.source_message_id == anchor.source_message_id + 2
+                and activity_update(report(candidate) or "")):
+            return anchor, candidate
+    return None

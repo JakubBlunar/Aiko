@@ -37,6 +37,23 @@ def tool(name, **page):
     return {"role": "tool", "name": name, "content": json.dumps(page)}
 
 
+@pytest.mark.parametrize("line", [
+    "We swim together every week again.", "I rented a lane again.",
+    "I rented a lane. I hope to compete.",
+])
+def test_distinguish_attested_followup_from_a_conclusion(db, line):
+    q = "Do I still swim with the club? What have I said about my plans?"
+    old = remember(db, "I used to swim with the club.")
+    remember(db, "How was it?", role="assistant")
+    new = remember(db, line)
+    reply = answer(db, new, old, question=q).answer
+    assert line in reply and ("can't tell" in reply) == ("every" not in line)
+    assert answer(db, old, question=q) is None
+    assert answer(db, old, remember(db, line, "fiction:other"), question=q) is None
+    assert answer(db, old, remember(db, line), question=q) is None
+    assert answer(db, old, new, question="Do I still teach?") is None
+
+
 def test_guess_is_not_an_answer_and_personal_choice_is_separate(db):
     remember(db, "Do you take the ferry because traffic is bad?", role="assistant")
     report = remember(db)

@@ -60,6 +60,14 @@ def agreement_question(question):
 
 
 def _scope(question, concepts, messages, recalled):
+    if (re.search(r"\b(?:do I still|am I (?:still|back)|have I (?:resumed|started|returned))\b",
+                  question, re.I) and re.search(
+            r"\b(?:plans?|remember|recall|did I (?:say|mention)|have I (?:said|told))\b",
+            question, re.I)):
+        return ("Look for their later update. If they report doing it regularly again, "
+                "lead with their words about that schedule. Otherwise say you're unsure "
+                "whether they resumed. Quote any wish as a separate sentence, without "
+                "adding causes or intentions. With no memory simply say you don't recall.")
     if agreement_question(question):
         if re.search(r"\bor did we\b", question, re.I):
             return ("Check for an earlier account before choosing either option. "

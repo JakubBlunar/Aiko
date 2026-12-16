@@ -1669,3 +1669,30 @@ From CN76 onward the notes arm also excludes standalone archive scans.
 | CN88 | Let a correction beat an earlier tag. | fixed in replay | `75fa5852` |
 | CN89 | Learn what a thoughtful gesture meant. | still failing | `1201e08e` |
 | CN90 | Test whether the notebook earns its place. | baseline holds | `8af86951` |
+
+## Personal continuity across collection windows
+
+The following checks use scripts.continuity_days_replay with AIKO_REPLAY_GROUP
+set to the listed CN codes, loopback DeepSeek V4 Pro 9B Heretic Q6K and seed
+71. Each fictional history gets fresh app objects around separate collection
+windows on successive simulated dates. Four days later a fresh chat sees
+either the saved archive, notes with message searches disabled, or an empty
+store. Notes retain receipt validation against their original sources. The
+full arm *can* search messages. It need not actually do so. These runs
+exercise normal turns including the existing factual readers. They measure
+neither spontaneous use nor the frequency of a behavior in ordinary chats.
+
+### CN52 · An activity resumed, considered or simply remembered
+
+The baseline missed a saved weekly return, lost another to an unsupported
+interpretation, and embellished a borrowed item into practice. A wording
+change alone still missed a saved rehearsal. Adjacent cited updates now
+survive as independent reports and can accompany a matched former activity.
+In eight histories across music and theatre, both weekly returns came
+through in both populated arms. Four step or wish histories kept the words
+without inventing a purpose or a routine. Two recollections left resumption
+open. All eight empty controls withheld the history. Twelve of the sixteen
+populated replies used the verified reader. It quotes the two reports
+without deciding that an unnamed group is the same one. Longer gaps and
+other phrasings still depend on ordinary retrieval and reasoning.
+Focused tests passed 257 and representative affected tests passed 364.

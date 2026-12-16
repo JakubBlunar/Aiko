@@ -14,6 +14,7 @@ from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
 from app.core.conversation.recall_question import agreement_question, frequency_subject
 from app.core.memory.actor_revision import corrected_actor
+from app.core.memory.activity_reports import activity_update, former_activity, regular_return
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
 from app.core.memory.reported_timing import shared_plan_kind
@@ -470,9 +471,10 @@ def personal_account(question, messages, visible, db, session, current_id):
     """Resolve just the factual part. Keep Aiko's own decision in the normal model pass."""
     taste = bool(question and _TASTE.fullmatch(question))
     completion = _DID.fullmatch(question or "")
+    former = former_activity(question)
     agreement = bool(question and agreement_question(question))
     if (not question or len(question) > 600 or not (
-            agreement or completion or taste or _RECALL.search(question)
+            agreement or completion or taste or former or _RECALL.search(question)
             or question.lower().startswith("who "))
             or _OTHER.search(re.sub("^when exactly ", "when ", question, flags=re.I))
             or question.count("?") > 2
@@ -488,7 +490,7 @@ def personal_account(question, messages, visible, db, session, current_id):
         if len(parts) != 2 or not _CHOICE.search(parts[0]) or not _REASON.search(parts[1]):
             return None
         choice, question = parts[0] + "?", parts[1]
-    elif not (agreement or taste or completion) and not re.match(
+    elif not (agreement or taste or completion or former) and not re.match(
             r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b", question, re.I):
         return None
     records = list(visible)
@@ -505,6 +507,19 @@ def personal_account(question, messages, visible, db, session, current_id):
             records.extend(items)
     else:
         return None
+    if former:
+        accounts = _verified_accounts(question, records, db, session, current_id, messages[:i],
+                                      include_pair=True)
+        if (len(accounts) != 2 or accounts[0].casefold().rstrip(".!") != former
+                or not activity_update(accounts[1])):
+            return None
+        pair = sorted({(int(mid), key) for mid, key, words in records if words in accounts})
+        if len(pair) != 2 or pair[1] != (pair[0][0] + 2, pair[0][1]):
+            return None
+        update = accounts[1]
+        tail = (" I don't recall a further plan." if regular_return(update) else
+                " I can't tell if you took it back up regularly.")
+        return Account(f'You said, “{accounts[0]}” Then you told me, “{update}”' + tail)
     trial = shared_trial_question(question)
     if trial or agreement:
         if (len(visible) < 2 or records != list(visible)

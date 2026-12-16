@@ -7,6 +7,7 @@ import sqlite3
 
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
+from app.core.memory.activity_reports import activity_update
 from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
 from app.core.memory.participant_observation import attachment_perspective, participant_words
@@ -178,7 +179,9 @@ def recalled_report(memory, store):
                     r"I (?:prefer|like|love|dislike|enjoy) [\w '’-]{2,180}[.!]?", quote)))
     if memory.kind == "preference" and not personal:
         return None
-    if (not personal and getattr(memory, "temporal_type", "") != "past_event"
+    activity = src.get("role") == "user" and (
+        activity_update(quote) or re.fullmatch(r"I used to [\w '’-]{3,110}[.!]?", quote, re.I))
+    if (not personal and not activity and getattr(memory, "temporal_type", "") != "past_event"
             and not participant_words(quote)):
         return None
     observation = meta.get("observation") or {}
@@ -202,7 +205,8 @@ def recalled_report(memory, store):
            for s in sources):
         return STALE_REPORT
     if row[2].strip().rstrip(".!") != quote.strip().rstrip(".!") or re.search(r"[.!?]\s+\S", quote):
-        if (row[0] == "user" and row[2] == quote and response_to_moment(quote, "Speaker")):
+        if (row[0] == "user" and row[2] == quote
+                and (activity or response_to_moment(quote, "Speaker"))):
             return RecalledReport("user", quote, str(row[3]), "", None, {})
         if (meta.get("source_note_fallback") == "artifact_account" and len(row[2]) <= 240
                 and row[2].isprintable() and not re.search(r"[<>\[\]]", row[2])):

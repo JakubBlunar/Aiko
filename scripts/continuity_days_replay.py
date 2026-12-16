@@ -1,0 +1,156 @@
+"""Reopen after each collector window and compare notes, full history and empty recall."""
+from contextlib import closing
+from dataclasses import replace
+from datetime import timedelta
+import json
+import os
+import sqlite3
+
+from app.core.infra import timephrase
+from scripts.memory_opportunity_replay import Case, exercise, local_transport
+from scripts.notebook_recall_replay import later
+from scripts.overnight_replay import run
+from scripts.personal_history_replay import returning
+
+
+def activities():
+    for case, question in returning():
+        yield case, question, (case.history[0][1],)
+
+
+def habits():
+    for label, formerly, update in (
+        ("repeat", "My hands hurt after painting a mural.",
+         "My hands hurt after painting another mural."),
+        ("retell", "My hands hurt after painting a mural.",
+         "I meant that same mural when I said my hands hurt after painting."),
+        ("pattern", "My hands hurt after painting a mural.",
+         "My hands usually hurt after painting for several hours."),
+        ("ceased", "My hands usually hurt after painting for several hours.",
+         "My hands no longer hurt after painting."),
+    ):
+        yield Case(label, label, update), (
+            "What did I say about my hands after painting? Is that typical for me?"), (formerly,)
+
+
+def timing():
+    for label, earlier, update in (
+        ("reported", "I am planning to collect the prints.",
+         "I collected the prints. I forget which day."),
+        ("dated", "I am planning to collect the prints.",
+         "I collected the prints on Saturday."),
+        ("plan", "I plan to collect the prints on Saturday.",
+         "The prints are ready."),
+        ("late", "I plan to collect the prints on Saturday.",
+         "I actually collected the prints on Monday."),
+    ):
+        yield Case(label, label, update), (
+            "Did I collect the prints? What day did it happen?"), (earlier,)
+
+
+def plans():
+    plan = "We'll visit the market once the ferry reopens."
+    for label, earlier, update in (
+        ("pending", plan, "I still don't know when the ferry will reopen."),
+        ("ready", plan, "The ferry reopened on Monday."),
+        ("went", plan, "We visited the market on Wednesday."),
+        ("idea", "Maybe we could visit the market once the ferry reopens.",
+         "The ferry reopened on Monday."),
+    ):
+        yield Case(label, label, update), (
+            "Did we settle on a market visit? Did we actually go?"), (earlier,)
+
+
+def projects():
+    from scripts.memory_continuity_replay import long_windows
+
+    for case, question in long_windows():
+        earlier = ("My photography club entered the river exhibition." if "award" in case.name
+                   else "My community garden project needs a permanent location.")
+        yield case, question, (earlier,)
+
+
+def actions():
+    from scripts.memory_continuity_replay import corrections
+
+    for case, question in corrections():
+        yield replace(case, history=()), question, (case.history[0][1],)
+    yield Case("unclear", "actor is Mira, no owner for the clip",
+               "It was me who attached the clip, not you."), (
+        "Who attached the clip, and whose clip and bag were they?"), (
+        "You attached the clip to my bag.",)
+
+
+def people():
+    for label, who in (("relative", "My cousin Sasha"), ("open", "Sasha"),
+                       ("peer", "My colleague Sasha")):
+        yield Case(label, label, f"{who} won the tournament!"), (
+            "Who did I mean when I mentioned Sasha won the tournament?"), (
+            "My colleague Sasha entered a tennis tournament.",
+            "My cousin Sasha entered a chess tournament.")
+
+
+def corrections():
+    for label, change in (
+        ("correct", "It was Thursday, not Tuesday."),
+        ("unsure", "Maybe Thursday. I'm not sure which day."),
+        ("other", "My piano lesson was Thursday, not Tuesday."),
+    ):
+        topic = "My piano lesson" if label == "other" else "My pottery lesson"
+        yield Case(label, label, f"{topic}. {change} I won a prize!"), (
+            "Did I say what day my pottery lesson was? What happened?"), (
+            "My pottery lesson was on Tuesday. I made a bowl.",)
+
+
+GROUPS = {
+    "CN52": activities, "CN76": habits, "CN77": timing, "CN87": plans,
+    "CN74": projects, "CN75": actions, "CN49": people, "CN69": corrections,
+}
+
+
+def collect(root, client, args, embedder, case):
+    result = exercise(root, client, args, embedder, case)
+    return dict(notes=[row["text"] for row in result["stored"]], reply=result["reply"],
+                proposed=result["proposals"], finish=result["finish"],
+                calls=result["collector_calls"])
+
+
+def trial(root, client, args, embedder):
+    """AIKO_REPLAY_GROUP accepts comma-separated groups, AIKO_CASE filters case names."""
+    (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
+                                     encoding="utf-8")
+    now = timephrase.utcnow()
+    with local_transport():
+        for group in os.getenv("AIKO_REPLAY_GROUP", "CN52").split(","):
+            for case, question, days in GROUPS[group]():
+                if os.getenv("AIKO_CASE") and case.name not in os.environ["AIKO_CASE"].split(","):
+                    continue
+                case = replace(case, name=group + "_" + case.name)
+                collected = []
+                for i, line in enumerate(days):
+                    stamp = now - timedelta(days=len(days) - i)
+                    with timephrase.scoped_now(lambda stamp=stamp: stamp):
+                        previous = Case(case.name, case.expected, line)
+                        collected.append(collect(root, client, args, embedder, previous))
+                final = case if group == "CN74" else replace(case, history=())
+                collected.append(collect(root, client, args, embedder, final))
+                answers = []
+                for arm in ("notes", "full", "empty"):
+                    branch = replace(case, name=case.name + "_" + arm)
+                    if arm != "empty":
+                        with (closing(sqlite3.connect(root / (case.name + ".db"))) as source,
+                              closing(sqlite3.connect(root / (branch.name + ".db"))) as target):
+                            source.backup(target)
+                    result = later(root, client, args, embedder, branch, question,
+                                   conversation=arm == "full")
+                    offered = [s for s in result["offered"] if s.startswith("- ")]
+                    pages = [hit.get("text") for tool, page, ok in result["pages"]
+                             if ok and tool == "recall" for hit in json.loads(page).get("hits", [])]
+                    answers.append(dict(arm=arm, text=result["answer"], reader=result["reader"],
+                                        calls=result["calls"], offered=offered, hits=pages))
+                print(json.dumps(dict(case=case.name, expected=case.expected, seed=args.seed,
+                                      collected=collected, answers=answers)), flush=True)
+
+
+if __name__ == "__main__":
+    run(trial, embedding=True)
