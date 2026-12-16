@@ -44,6 +44,22 @@ def named_day(words):
     return details[0] if details else ""
 
 
+def unsupported_next_event(content, source):
+    """Uncertainty about an occasion's day does not introduce another occurrence."""
+    if not re.search(r"\b(?:next|upcoming|forthcoming|scheduled|planned|booked)\b", content, re.I):
+        return False
+    event = named_day(source)
+    if not event or re.search(
+            r"\b(?:next|upcoming|forthcoming|scheduled|planned|booked|will|going to|coming)\b"
+            r"|['’]ll\b", source, re.I):
+        return False
+    name = event.partition(" ")[2]
+    return bool(re.search(
+        rf"\b(?:next|upcoming|forthcoming) {re.escape(name)}\b"
+        rf"|\b{re.escape(name)} (?:is |has been )?(?:scheduled|planned|booked) for\b",
+        content, re.I))
+
+
 def day_parts(words):
     """Quote each span separately if the answer includes feedback about the mistake."""
     match = _ANSWER.fullmatch(words)
@@ -54,7 +70,7 @@ def day_parts(words):
 
 def day_note(item, rows, session_key, user_name):
     if (item.get("kind") not in {"event", "fact"}
-            or item.get("basis", "reported") not in {"reported", "stated"}
+            or item.get("basis", "reported") not in {"reported", "stated", "explicit correction"}
             or item.get("destination", "memory") != "memory"
             or item.get("temporal_type") not in {"past_event", "durable"}
             or any(item.get(k) is not None for k in (
@@ -70,14 +86,22 @@ def day_note(item, rows, session_key, user_name):
         if row.id != cite["message_id"]:
             continue
         quote = cite.get("quote")
+        # Salvage only an entire, literal date correction. Never use the
+        # model's label to infer a correction or admit its paraphrase.
+        correction = item.get("basis") == "explicit correction"
+        if correction:
+            if (item["temporal_type"] != "past_event" or not isinstance(quote, str)
+                    or quote != row.content or not (parts := day_details(quote))
+                    or not re.fullmatch(rf"It was {_DAY},? not {_DAY}[.!]", parts[1], re.I)):
+                return item
         if (row.role == "user" and row.session_id == session_key and named_day(row.content)
                 and isinstance(quote, str) and len(quote) >= 6 and quote in row.content
-                and item.get("basis", "reported") == "reported"):
+                and (correction or item.get("basis", "reported") == "reported")):
             return dict(content=f'{user_name} said, “{row.content}”', kind="event",
                         temporal_type="past_event", basis="reported",
                         salience=item.get("salience", .5),
                         evidence=[dict(message_id=row.id, quote=row.content)])
-        if i < 2 or item["temporal_type"] != "past_event":
+        if correction or i < 2 or item["temporal_type"] != "past_event":
             return item
         first, check = rows[i - 2:i]
         if ((first.role, check.role, row.role) != ("user", "assistant", "user")

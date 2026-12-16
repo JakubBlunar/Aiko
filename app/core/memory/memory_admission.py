@@ -532,8 +532,11 @@ def admit_memory(
         if (not refused and subject == "user" and basis == "reported" and len(validated) == 1
                 and candidate.get("kind") in {"fact", "preference", "self_tagged", "event"}):
             from app.core.memory.claim_fidelity import only_restates_action
+            from app.core.memory.day_account import unsupported_next_event
 
             source = source_rows[validated[0]["message_id"]]
+            if unsupported_next_event(content, source.content):
+                refused = "unsupported_next_event"
             prior = max((r for r in (*context_rows, *rows)
                          if r.session_id == session_key and r.id < source.id),
                         key=lambda r: r.id, default=None)

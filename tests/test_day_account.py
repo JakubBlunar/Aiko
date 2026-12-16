@@ -56,3 +56,38 @@ def test_explicit_subject_keeps_qualification_across_windows():
     item.update(kind="fact", temporal_type="durable")
     item["evidence"][0]["quote"] = "Maybe Wednesday. I'm not sure which day."
     assert day_note(item, rows[-1:], "s", "Robin") == note
+
+
+@pytest.mark.parametrize("event", ["running lesson", "choir rehearsal"])
+def test_uncertain_day_does_not_schedule_another_occasion(event):
+    date = "Maybe Wednesday. I'm not sure which day."
+    rows, item = story(f"My {event}. {date} I won a ribbon!")
+    item.update(temporal_type="ongoing", content=f"Robin's next {event} may be Wednesday.")
+    item["evidence"][0]["quote"] = date
+    _, outcome = admit_source_note(item, rows[-1:], writer="extractor", session_key="s")
+    assert not outcome.accepted
+    assert outcome.metadata["claim_fidelity_refusal"] == "unsupported_next_event"
+    item.update(content=f"Robin's {event} is scheduled for Wednesday.")
+    _, outcome = admit_source_note(item, rows[-1:], writer="extractor", session_key="s")
+    assert not outcome.accepted
+    assert outcome.metadata["claim_fidelity_refusal"] == "unsupported_next_event"
+
+    rows[-1].content = f"My next {event}. {date} I will be there!"
+    item["evidence"][0]["quote"] = rows[-1].content
+    _, outcome = admit_source_note(item, rows[-1:], writer="extractor", session_key="s")
+    assert outcome.accepted, outcome.metadata
+
+
+def test_nonstandard_correction_basis_requires_an_exact_report_and_replacement():
+    words = "My recital. It was Monday, not Friday. I played a duet."
+    rows, item = story(words)
+    item.update(content="Robin won a trophy.", basis="explicit correction")
+    note, outcome = admit_source_note(item, rows[-1:], writer="extractor", session_key="s",
+                                      user_name="Robin")
+    assert outcome.accepted and note["content"] == f'Robin said, “{words}”'
+    assert note["basis"] == "reported"
+    item["evidence"][0]["quote"] = "It was Monday, not Friday."
+    assert day_note(item, rows, "s", "Robin") is item
+    rows[-1].content = words.replace("It was Monday, not Friday.", "Maybe Monday.")
+    item["evidence"][0]["quote"] = rows[-1].content
+    assert day_note(item, rows, "s", "Robin") is item

@@ -525,3 +525,27 @@ the expected reason or uncertainty. Twice a paraphrase lost the
 usable evidence for quiet walks. Aiko chose the shorter route
 independently. No additional inference call. This covers the checked
 path, not arbitrary free replies to projected concepts.
+
+## 49 · What survived across separate chats
+
+continuity_days_replay with AIKO_SEPARATE_CHATS=1, groups CN87
+and CN69, seeds 71 and 127. Each history has two sessions, daily
+collection and a later check with notes, full history or neither.
+
+- The eight full ferry replies kept a conditional visit separate
+  from a suggestion, a reopened ferry and an actual visit. Only the
+  two explicit visit reports established going. Notes alone recovered
+  the two suggestions but missed the conditional plans. The empty
+  controls did not establish a visit. Keep plan capture open.
+- In the date controls the reader could answer correctly while the
+  collector stored an unsupported next lesson. A second seed used
+  “scheduled” and lost a real correction under a nonstandard basis.
+  Admission now rejects unsupported scheduling of the same named
+  occasion. Only an exact full past report with a literal replacement
+  can rescue that correction label. The model's paraphrase is discarded.
+  Both seeds now retained the uncertain day and prize without another
+  booking, applied the replacement, and left the other lesson separate.
+  All twelve populated replies matched those accounts. Some empty
+  replies still claimed the lesson had never come up. Positive tests
+  kept an actual next rehearsal or lesson. 140 focused and 273 selected
+  tests passed, plus lint. This concerns new writes only.

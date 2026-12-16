@@ -69,6 +69,10 @@ its corrected or uncertain weekday along with what happened. Later factual
 checks can lead with the corrected day when the correction identifies
 the earlier day. A tentative date stays tentative even if the story is
 certain. Both reports stay in order when the correction is unclear.
+An uncertain weekday for a named occasion cannot by itself support
+an additional booking or the next occurrence. A complete quoted
+day correction in a past-event proposal can survive an unfamiliar
+correction label. The original account supplies the wording.
 
 The merge check compares cited explanations even when the collector calls
 them facts. An added reason can coexist with the original. A correction can
