@@ -2373,6 +2373,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 getattr(self, "_hypothesis_store", None),
                 embedding,
                 k=max(hyp_cap * 3, 6),
+                memory_store=getattr(self, "_memory_store", None),
+                credence_step=max(0.0, float(getattr(ms, "hypothesis_credence_step", 0.2))),
             )
 
         record_graph_stage("hypotheses")

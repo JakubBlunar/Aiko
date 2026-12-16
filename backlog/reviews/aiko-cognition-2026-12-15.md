@@ -753,3 +753,21 @@ and quoted answers, with occasional shorter literal reason spans.
 The production resolver also formed both two-source concepts in the
 first retraction replay. Focused 133, selected affected 133, lint
 and links passed.
+
+## CN18 · Source loss reaches the conversation and the graph, fixed in replay
+
+[Reopened evidence](../../scripts/hunch_retraction_replay.py) had two gaps.
+Even with zero current answers, an open guess could still appear supported
+and a graduated concept remained untracked. Registering answer dependencies
+and checking current receipts fixed both. Across 24 histories, four sole
+edits removed the offer, four partial losses left one live answer at .75
+instead of .95, and four unchanged open controls retained their support.
+Of 12 graduated histories the four losing both sources became unavailable
+together with their downstream inference before lifecycle. Both returned
+to candidate on review, without declaring the claim false. Eight retained
+one or two alternatives and stayed active. Initial .8 did not numerically
+change at zero elapsed time. Each ask stayed spent. Tests simulate later
+activation, not spontaneous promotion, and use three as a replay-only
+threshold to inspect two answers while open. No old rows backfilled.
+A test relying on nonexistent answers now seeds real memories. Focused 23,
+selected affected 218, lint and links passed.

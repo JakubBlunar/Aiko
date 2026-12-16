@@ -53,7 +53,8 @@ class _Fixture(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
-        self.db = ChatDatabase(Path(tmp.name) / "test.db")
+        self.path = Path(tmp.name) / "test.db"
+        self.db = ChatDatabase(self.path)
         self.concepts = ConceptStore(self.db)
         self.hypotheses = HypothesisStore(self.db)
         self.events = ConceptEventStore(self.db)
@@ -544,8 +545,14 @@ class IsolationTests(_Fixture):
     ) -> None:
         """Graduation buys entry as a candidate, not a claim in the profile."""
         from app.core.concepts.concept_view import ConceptView
+        from app.core.memory.memory_store import MemoryStore
 
-        self._graduate(self._hypothesis())
+        memories = MemoryStore(self.path)
+        self.addCleanup(memories.close)
+        answers = tuple(memories.add(content=text, kind="fact", embedding=vec).id
+                        for text, vec in (("I edit code before decisions.", _NEAR_A),
+                                          ("Editing helps when a new choice comes up.", _FAR)))
+        self._graduate(self._hypothesis(answers=answers))
         self.concepts.load_all()
         view = ConceptView(self.concepts)
 

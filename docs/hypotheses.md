@@ -322,6 +322,15 @@ The corrected statement keeps the quoted limit. Its correction memory
 links the limit back to the question, without counting it as support
 for the original broader claim.
 
+The conversation checks answered hunches against their source messages
+before offering them. A lost receipt removes its contribution from the
+displayed count and credence. No surviving answer means no offer.
+Historical counters and the spent ask are preserved. New concepts from
+answers register their sources with the ordinary dependency ledger.
+Independent set evidence can survive on an alternative. A lone answer
+cannot replace a required combination of premises. This does not backfill
+old untracked concepts.
+
 [`answer_adjudicator.py`](../app/core/concepts/answer_adjudicator.py) is
 **target-agnostic** — "did they agree?" does not depend on what kind of
 row the belief lives in — and runs in two stages:

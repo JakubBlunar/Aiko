@@ -162,7 +162,9 @@ def _confirm(
     before: float,
 ) -> ResolutionResult:
     """L2 ``_reinforce``, with the answer as the new source."""
-    store.add_edge(
+    from app.core.concepts.hypothesis_graduation import register_answer_sources
+
+    attached = store.add_edge(
         ConceptEdge(
             src_type="memory",
             src_id=str(memory_id),
@@ -173,6 +175,8 @@ def _confirm(
             strength=1.0,
         )
     )
+    if attached:
+        register_answer_sources(store, concept, [memory_id])
     _recount(store, concept)
     concept.last_reinforced_at = _now_iso()
     # confidence / plasticity / status intentionally left to L3.

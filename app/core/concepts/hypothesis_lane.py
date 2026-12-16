@@ -33,7 +33,7 @@ be found by grep rather than by a surprising number in the prompt.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -100,6 +100,8 @@ def nearest_invented(
     *,
     k: int = 6,
     min_sim: float = 0.0,
+    memory_store: Any = None,
+    credence_step: float = 0.2,
 ) -> list[tuple[InventedRow, float]]:
     """Up to ``k`` ``(row, cosine)`` pairs for the lane, nearest first.
 
@@ -127,6 +129,22 @@ def nearest_invented(
         if float(sim) < float(min_sim):
             continue
         adapted = adapt(row)
+        if memory_store is not None and row.support_count and row.answer_memory_ids:
+            # Historical agreement is immutable. The conversation can only use
+            # answers still backed by the exact original speaker and message.
+            from app.core.memory.hypothesis_memory import confirmation_inputs
+
+            try:
+                current = len(confirmation_inputs(row, memory_store))
+            except Exception:
+                log.debug("invented answer receipts unavailable", exc_info=True)
+                continue
+            if not current:
+                continue
+            lost = max(0, adapted.support_count - current)
+            if lost:
+                adapted = replace(adapted, support_count=current,
+                                  credence=max(0.0, adapted.credence - lost * credence_step))
         if not adapted.label:
             continue
         out.append((adapted, float(sim)))

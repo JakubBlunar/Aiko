@@ -279,8 +279,12 @@ def _mint(
         origin_session=row.origin_session,
     )
     concept_id = concept_store.add(concept)
-    for memory_id in answer_memory_ids:
-        _attach(concept_store, concept, memory_id)
+    attached = [mid for mid in answer_memory_ids
+                if _attach(concept_store, concept, mid, creating=True)]
+    if len(attached) == len(answer_memory_ids):
+        register_answer_sources(concept_store, concept, attached, created=True)
+    else:
+        concept_store.dependencies.defer_untracked(concept_id)
     _recount(concept_store, concept)
     concept.last_reinforced_at = _now_iso()
     concept_store.update(concept)
@@ -368,14 +372,39 @@ def _live_answer_ids(
     return kept
 
 
+def register_answer_sources(store, concept, ids, *, created=False):
+    """Use L52 for new conclusions and independent reinforcement of ordinary sets."""
+    from app.core.concepts.concept_dependencies import independent_sources
+
+    ledger = store.dependencies
+    if not created and not independent_sources(concept):
+        # A lone answer can't replace an existing conjunction or sequence.
+        return
+    nodes = [("memory", str(mid)) for mid in ids]
+    try:
+        if created:
+            ledger.admit(concept, nodes)
+            ledger.defer_untracked(concept.concept_id)
+        elif concept.concept_id not in ledger.records:
+            # The evidence edge has already landed. Include earlier bases too.
+            ledger.capture_legacy(concept)
+        else:
+            ledger.admit(concept, nodes)
+    except (ValueError, RuntimeError):
+        if created:
+            ledger.defer_untracked(concept.concept_id)
+        log.debug("could not admit answer dependencies", exc_info=True)
+
+
 def _attach(
     concept_store: "ConceptStore", concept: "Concept", memory_id: int | None,
-) -> None:
-    """One answer memory as an ``evidence`` edge. Upsert, so re-safe."""
+    *, creating: bool = False,
+) -> bool:
+    """One answer memory as an evidence edge. Admit new sets only once complete."""
     if memory_id is None:
-        return
+        return False
     try:
-        concept_store.add_edge(
+        attached = concept_store.add_edge(
             ConceptEdge(
                 src_type="memory",
                 src_id=str(int(memory_id)),
@@ -386,8 +415,12 @@ def _attach(
                 strength=1.0,
             )
         )
+        if attached and not creating:
+            register_answer_sources(concept_store, concept, [memory_id])
+        return bool(attached)
     except Exception:
         log.debug("answer evidence edge failed", exc_info=True)
+        return False
 
 
 def _recount(concept_store: "ConceptStore", concept: "Concept") -> None:
