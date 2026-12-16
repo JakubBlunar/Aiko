@@ -20,22 +20,28 @@ _ANSWER = re.compile(
 _TOPIC = r"(?:my|our|the) [\w'-]+(?: [\w'-]+){0,5}"
 _UPDATE = re.compile(rf"(?P<event>{_TOPIC})\. (?P<body>.+)", re.I)
 _ORIGINAL = re.compile(
-    rf"(?P<event>{_TOPIC}) was (?:on )?{_DAY}\. [\w ’'-]{{4,110}}[.!]", re.I)
+    rf"(?P<event>{_TOPIC}) was (?:on )?(?P<day>{_DAY})\. (?P<story>[\w ’'-]{{4,110}}[.!])",
+    re.I)
 
 
-def named_day(words):
-    """Keep the occasion explicit in a later correction or uncertain recollection."""
+def day_details(words):
+    """Keep a whole date claim, including uncertainty, alongside its own story."""
     if len(words) > 225 or timephrase.has_relative_deictic(words):
-        return ""
+        return None
     if first := _ORIGINAL.fullmatch(words):
-        return first["event"]
+        return first["event"], first["day"], first["story"]
     if update := _UPDATE.fullmatch(words):
         topic, body = update["event"], update["body"]
         if body.startswith(topic + " was "):
             body = "It" + body[len(topic):]
         if (match := _ANSWER.fullmatch(body)) and not match["aside"]:
-            return topic
-    return ""
+            return topic, match["day"], match["story"]
+    return None
+
+
+def named_day(words):
+    details = day_details(words)
+    return details[0] if details else ""
 
 
 def day_parts(words):

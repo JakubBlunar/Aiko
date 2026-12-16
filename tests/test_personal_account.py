@@ -47,7 +47,12 @@ def test_distinguish_attested_followup_from_a_conclusion(db, line):
     remember(db, "How was it?", role="assistant")
     new = remember(db, line)
     reply = answer(db, new, old, question=q).answer
-    assert line in reply and ("can't tell" in reply) == ("every" not in line)
+    if line.startswith("We "):
+        assert line in reply and "can't tell" not in reply
+    else:
+        assert "You rented a lane" in reply and "can't tell" in reply
+        if "hope" in line:
+            assert "and you hope to compete." in reply
     assert answer(db, old, question=q) is None
     assert answer(db, old, remember(db, line, "fiction:other"), question=q) is None
     assert answer(db, old, remember(db, line), question=q) is None
@@ -295,7 +300,7 @@ def test_recurring_account_answers_only_about_that_pattern(db):
     phrase = "My hands usually shake after climbing."
     check = "What did I say about my hands after climbing? Is that typical for me?"
     source = remember(db, phrase)
-    assert phrase in answer(db, source, question=check).answer
+    assert answer(db, source, question=check).answer == "Your hands usually shake after climbing."
     assert answer(db, source, question=check.replace("climbing", "walking")) is None
     assert answer(db, source, question=check.replace("hands", "legs")) is None
     assert answer(db, source, question=check.replace("me?", "me and why?")) is None
@@ -325,7 +330,9 @@ def test_frequency_can_change_and_examples_dont_count_as_a_rule(db):
     assert "no longer" in answer(db, update, usual, question=q).answer
     one = remember(db, "My feet ached after running a race.")
     two = remember(db, "My feet ached after running another race.")
-    assert "don't know how typical" in answer(db, one, two, question=q).answer
+    assert answer(db, one, two, question=q).answer == (
+        "Your feet ached after running a race, and again after running another race. "
+        "I don't know how typical that is for you.")
     assert answer(db, usual, remember(db, "My feet ache after running."), question=q) is None
 
 
@@ -378,13 +385,62 @@ def test_keep_correction_local_to_its_occasion(db):
     assert answer(db, first, remember(db, "Actually it was Monday."), question=q) is None
 
 
+def test_direct_delivery_keeps_correction_and_stories_even_without_a_daily_summary(db):
+    q = "Did I say what day my driving lesson was? What happened?"
+    old = remember(db, "My driving lesson was on Monday. I practised turns.")
+    new = remember(db, "My driving lesson. It was Friday, not Monday. I parked my car!")
+    empty = tool("conversation_history", status="missing_overviews", overviews=[])
+    reply = answer(db, new, old, question=q, tools=(empty,)).answer
+    assert reply == "It was Friday, not Monday. You practised turns. You parked your car."
+    assert answer(db, question=q, tools=(empty,)) is None
+    failed = tool("conversation_history", status="stale_cursor")
+    assert answer(db, new, old, question=q, tools=(failed,)) is None
+    other = remember(db, "My driving lesson. Maybe Friday. I'm not sure which day. I parked!")
+    reply = answer(db, old, other, question=q).answer
+    assert reply == ("You first mentioned Monday, then thought it might have been Friday, "
+                     "but you weren't sure. You practised turns. You parked.")
+    # Don't combine unrelated day claims into a correction.
+    different = remember(db, "My driving lesson. It was Friday, not Sunday. I parked!")
+    assert old[2] in answer(db, old, different, question=q).answer
+
+
+def test_personal_delivery_preserves_scope_and_speaker(db):
+    q = "Did I pack my bag? When did that happen?"
+    plan = remember(db, "I plan to pack my bag on Monday.")
+    assert answer(db, plan, question=q).answer == (
+        "You planned to pack your bag on Monday, but I don't know whether you did it.")
+    done = remember(db, "I packed my bag on Sunday.")
+    assert answer(db, plan, done, question=q).answer == "You packed your bag on Sunday."
+    forgot = remember(db, "I packed my bag. I forgot which day.")
+    assert "you couldn't remember which day" in answer(db, forgot, question=q).answer
+    undated = remember(db, "I packed my bag.")
+    assert "I don't recall which day" in answer(db, undated, question=q).answer
+    assert answer(db, done, question="Can you quote exactly what I said?") is None
+
+
+def test_ready_alone_cannot_confirm_an_action_or_supply_a_day(db):
+    source = remember(db, "My boots are ready.")
+    result = answer(db, source, question="Did I pick up my boots? What day did it happen?")
+    assert result.answer == (
+        "I remember your boots were ready, but I don't know whether you picked them up.")
+    assert answer(db, source, question="Did I pick up my gloves? When did that happen?") is None
+
+
+def test_keep_complex_speakers_and_quoted_speech_intact(db):
+    q = "What did I say about my walks? Is that typical for me?"
+    for words in ("My walks usually take me past your house.",
+                  "I usually tell you about my walks.", "I usually say hello on my walks."):
+        assert words in answer(db, remember(db, words), question=q).answer
+
+
 def test_a_prior_hurdle_supplies_no_feeling(db):
     q = "Did I ever say how I felt about the diving board?"
     earlier = remember(db, "I've been avoiding the diving board for months.")
     tried = remember(db, "I finally tried the diving board.")
     assert "don't remember" in answer(db, tried, earlier, question=q).answer
     stated = remember(db, "I felt curious about the diving board.")
-    assert "curious" in answer(db, tried, stated, question=q).answer
+    result = answer(db, tried, stated, question=q)
+    assert result.answer == "You felt curious about the diving board."
     assert answer(db, stated, question=q.replace("diving", "surf")) is None
 
 

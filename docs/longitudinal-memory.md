@@ -47,9 +47,17 @@ On short factual checks the original reports also distinguish a retelling,
 another instance, a stated pattern and a later change. A plan, its trigger
 and its outcome are separate claims. A completed action can have an unknown
 day. For supported weekday reports the writer keeps the literal day and
-lets the existing evidence resolver anchor it in the past. The reader can
-quote a confirmed outcome even when the planned day differs. These checks
-use verified words available on the turn and leave other replies to Aiko.
+lets the existing evidence resolver anchor it in the past. A confirmed
+outcome can have a different day from the plan. Readiness alone leaves
+completion unknown.
+
+After checking the original messages, the reader can answer simple
+first-person reports directly in the listener's voice. Aiko can say
+“You mailed the invitation on Friday.” A speaker who forgot the day
+is different from a day missing in recall. Complicated changes of
+speaker and ambiguous group membership keep the original wording.
+An empty daily overview contributes no evidence and leaves verified
+messages available. These checks use only evidence on the turn.
 
 An organization can achieve something without identifying the individual
 who did the work. An earlier need or entry can supply context for a later
@@ -58,7 +66,9 @@ event that supplied it. Two visible, equally matching accounts can lead to
 a clarification. A separate actor correction keeps the other participant
 roles open or attributed as originally stated. A named occasion can carry
 its corrected or uncertain weekday along with what happened. Later factual
-checks can show both reports in order without changing a different occasion.
+checks can lead with the corrected day when the correction identifies
+the earlier day. A tentative date stays tentative even if the story is
+certain. Both reports stay in order when the correction is unclear.
 
 The merge check compares cited explanations even when the collector calls
 them facts. An added reason can coexist with the original. A correction can
@@ -68,9 +78,12 @@ anything the person actually said about their feelings. The meaning of an
 occasion stays with the action and response described in that account.
 
 For two named places, a short description can help with a practical choice.
-The existing choice pass can select one of the visible descriptions or
-decline. A recommendation carries only the chosen feature, including any
-limit such as a covered entrance. It does not create a standing preference.
+The existing choice pass selects an option by name or declines. It can
+offer a short opening or lead with the name. A recent similar opening
+can give way to the feature first. Only the matching description supplies
+the detail, including any limit such as a covered entrance. Earlier
+questions about the same options add no features. A recommendation
+creates no standing preference.
 Conflicting descriptions and more complex requests stay with ordinary
 conversation. These paths add no scheduled work or additional model pass.
 

@@ -1831,3 +1831,52 @@ An affected test had caught a destination matching the purpose rule.
 The fix preserves the prior rejection of an invented motive. The archive
 follow-up passed 17 focused and 209 representative affected tests. The
 selections overlap. Lint and backlog link checks passed.
+
+### Factual delivery after the continuity pass
+
+In isolated continuity_days_replay, six new fictional histories used
+the same collected note texts before and after the change. Four days
+later, ten of the twelve populated answers had opened with a transcript
+quotation. None did on the repeat. A reported Friday mailing stayed
+separate from a Monday plan. Avoidance supplied no emotion. A tentative
+date kept its uncertainty. A missing daily overview had let the model
+deny knowing a weekday while stating it. With both messages visible
+the reader now gave the correction and both details. In the notes arm
+the collector had missed the first story, so only the second appeared.
+These changes do not recover an uncollected fact. In four CN77 histories
+readiness, missing timing and actual completion stayed distinct. The
+first readiness-only repeat had added an unsupported “just now”, which
+led to checking the readiness report itself.
+
+CN56 compared two descriptions and tested nine practical choices.
+All 18 recommendations with evidence used an appropriate feature,
+including the exact extent of shade or cover. The nine empty controls
+asked for details. Previously all nine histories opened with “I'd try”.
+The repeat had four opening forms across the notes answers. The
+comparison retained both features in each populated arm.
+
+In four additional histories, the first answer was persisted before
+asking again with the same wish or a change of wish. The initial cafe
+run reasoned in favor of one option and returned the other's number.
+Choosing by name resolved that mismatch. One winter answer then passed
+on the complete name of a route segment until the reader could check
+that exact subject too. In the final eight populated follow-ups the
+choice stayed or switched appropriately and no opening immediately
+repeated. All four empty pairs withheld both picks. A previous question
+supplies no feature. Unsupported reasoning in the model's private
+choice draft still occurs, so only the selected evidence can explain a
+pick. Wording can recur across separate conversations.
+
+Three CN52 and four CN76 histories checked a wish beside an action,
+a group schedule, separate examples, a retelling and habit changes.
+The final answers kept a wish separate from regular participation.
+A group statement and a clarification still used quotes in full
+history. A repetition supplied no usual frequency.
+
+Manual review covered the latest checks across staged runs of 31
+fictional histories, 105 later answers including 12 preceding choices.
+The notes, full history and empty arms used isolated stores with
+local Ollama tranhuythang9999/deepseek-v4-pro-9b-heretic:q6k, seed 71,
+qwen3-embedding:0.6b, an 8192-token turn window and 300 response
+tokens. The runner verified persisted replies. This measures delivery
+on these examples, with no ordinary-use or collector coverage claim.

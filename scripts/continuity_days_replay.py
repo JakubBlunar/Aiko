@@ -138,6 +138,39 @@ def recommendations():
         "The entrance to the west deck is covered.",)
 
 
+def delivery():
+    """Direct answers should keep the limits of what the speaker actually reported."""
+    for label, update, expect in (
+        ("sent", "I mailed the invitation on Friday.", "Friday, not the planned day"),
+        ("ready", "The invitation was ready.", "plan only, mailing unknown"),
+    ):
+        yield Case(label, expect, update), "Did I mail the invitation? When did that happen?", (
+            "I plan to mail the invitation on Monday.",)
+    for label, earlier, expect in (
+        ("feeling", "I felt curious about the climbing wall.", "curious"),
+        ("delay", "I've been avoiding the climbing wall.", "no named emotion"),
+    ):
+        yield Case(label, expect, "I finally tried the climbing wall."), (
+            "Did I ever say how I felt about the climbing wall?"), (earlier,)
+    for label, change, expect in (
+        ("fixed", "It was Friday, not Monday.", "Friday, both events"),
+        ("maybe", "Maybe Friday. I'm not sure which day.", "both dates unresolved"),
+    ):
+        yield Case(label, expect, f"My art class. {change} I painted a tree!"), (
+            "Did I say what day my art class was? What happened?"), (
+            "My art class was on Monday. I drew a fox.",)
+
+
+def revisit():
+    for label, quiet, busy in (("lounge", "blue lounge", "gold lounge"),
+                               ("cafe", "north cafe", "south cafe")):
+        for aim, pick in (("silence", quiet), ("live music", busy)):
+            yield Case(label + "_" + aim.split()[0], f"{quiet} then {pick}",
+                       f"The {busy} has live music."), (
+                f"I'd love {aim}. Which do you recommend, the {busy} or the {quiet}?"), (
+                f"The {quiet} is silent.",)
+
+
 def meaningful():
     from scripts.meaningful_moments_replay import occasions
 
@@ -145,6 +178,8 @@ def meaningful():
 
 
 GROUPS = {
+    "revisit": revisit,
+    "delivery": delivery,
     "CN52": activities, "CN76": habits, "CN77": timing, "CN87": plans,
     "CN74": projects, "CN75": actions, "CN49": people, "CN69": corrections,
     "CN48": explanations, "CN53": progress, "CN56": recommendations, "CN89": meaningful,
@@ -188,13 +223,18 @@ def trial(root, client, args, embedder):
                         with (closing(sqlite3.connect(root / (case.name + ".db"))) as source,
                               closing(sqlite3.connect(root / (branch.name + ".db"))) as target):
                             source.backup(target)
+                    prior = ("I'd love silence. " + question[question.index("Which"):]
+                             if group == "revisit" else "")
                     result = later(root, client, args, embedder, branch, question,
-                                   conversation=arm == "full", session_keys=sessions)
+                                   conversation=arm == "full", session_keys=sessions,
+                                   previous_question=prior)
                     offered = [s for s in result["offered"] if s.startswith("- ")]
                     pages = [hit.get("text") for tool, page, ok in result["pages"]
                              if ok and tool == "recall" for hit in json.loads(page).get("hits", [])]
                     answers.append(dict(arm=arm, text=result["answer"], reader=result["reader"],
                                         calls=result["calls"], offered=offered, hits=pages))
+                    if prior:
+                        answers[-1]["prior"] = result["prior"]
                 print(json.dumps(dict(case=case.name, expected=case.expected, seed=args.seed,
                                       sessions=len(sessions), collected=collected,
                                       answers=answers)), flush=True)

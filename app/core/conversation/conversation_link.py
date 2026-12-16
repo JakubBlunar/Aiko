@@ -4,6 +4,7 @@ import re
 from app.core.conversation.archived_report import numbered_statements
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.shared_item import reports_encounter
+from app.core.memory.activity_reports import practical_feature
 from app.core.memory.recalled_report import REPORT_HEADER
 from app.core.services.history_metadata import strip_history_age_prefix
 
@@ -154,6 +155,12 @@ def report_reply(result, earlier, system):
             return ""
         if len(sources) == 1:
             return _attribute(sources[0])
+        if all(practical_feature(line) for line in sources):
+            subjects = {re.split(r" (?:has|is) ", line, maxsplit=1)[0].casefold()
+                        for line in sources}
+            if len(subjects) == 2:
+                details = ["t" + line[1:].rstrip(".!") for line in sources]
+                return f"You said {details[0]}, and {details[1]}."
         return f'You said, “{sources[0]}” Later you added, “{sources[1]}”'
     quote, value = result.get("quote"), result.get("value")
     if not isinstance(quote, str) or not isinstance(value, str) or not value.strip():

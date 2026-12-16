@@ -5,6 +5,9 @@ import re
 import sqlite3
 
 from app.core.conversation.perspective_sources import terms
+from app.core.conversation.recall_delivery import (
+    activity_report, occasion, personal_line, repeated_report,
+)
 from app.core.conversation.namesake import event_identity, name_question
 from app.core.conversation.shared_influence import shared_trial_question
 from app.core.memory.shared_trial import (
@@ -96,8 +99,12 @@ def _tool_words(message):
         return None
     if not isinstance(page, dict) or page.get("error"):
         return None
-    if name == "conversation_history" and page.get("status") == "no_topic_match":
-        return []  # An empty literal search cannot invalidate a visible report.
+    if name == "conversation_history" and (
+            page.get("status") == "no_topic_match"
+            or (page.get("status") in ("missing_overviews", "empty_range")
+                and page.get("overviews") == [] and not page.get("messages")
+                and not page.get("context"))):
+        return []  # An empty lookup cannot invalidate a visible report.
     if page.get("status", "ok") != "ok":
         return None
     keys = ("hits",) if name == "recall" else ("messages", "context")
@@ -455,15 +462,19 @@ _DID = re.compile(
     r"( (?:when|what day) did (?:it|that) happen\??)?", re.I)
 
 
-def _past_confirmation(check, words):
-    """A complete affirmative sentence can confirm the identical action and object."""
-    verb, _, particle = check[1].lower().partition(" ")
+def _past_action(action):
+    verb, _, particle = action.lower().partition(" ")
     past = verb + ("d" if verb.endswith("e") else "ed")
     if verb == "drop":
         past = "dropped"
     if particle:
         past += " " + particle
-    expected = re.escape(f"{past} {check[2]}")
+    return past
+
+
+def _past_confirmation(check, words):
+    """A complete affirmative sentence can confirm the identical action and object."""
+    expected = re.escape(f"{_past_action(check[1])} {check[2]}")
     if (re.search(r"\b(?:or|if|and|yet|when|again|before|after|today|yesterday)\b",
                   check[2], re.I)
             or not (match := re.fullmatch(
@@ -472,6 +483,13 @@ def _past_confirmation(check, words):
                 r"(\. I (?:forget|forgot|don['’]t remember) (?:which|what) day))?[.!]?",
                 words, re.I))):
         return ""
+    action = words[:match.start(2)] if match[2] else words
+    if direct := personal_line(action):
+        if match[2]:
+            return direct[:-1] + ", but you couldn't remember which day."
+        if check[3] and not match[1]:
+            return direct[:-1] + ", but I don't recall which day."
+        return direct
     missing = check[3] and not any(match.groups())
     return f'You said, “{words}”' + (" I don't recall which day." if missing else "")
 
@@ -554,6 +572,10 @@ def personal_account(question, messages, visible, db, session, current_id):
         update = accounts[1]
         tail = (" I don't recall a further plan." if regular_return(update) else
                 " I can't tell if you took it back up regularly.")
+        if reply := activity_report(*accounts):
+            return Account(reply + tail)
+        if regular_return(update) and (earlier := personal_line(accounts[0])):
+            return Account(f'{earlier} Later you told me, “{update}”' + tail)
         return Account(f'You said, “{accounts[0]}” Then you told me, “{update}”' + tail)
     trial = shared_trial_question(question)
     if trial or agreement:
@@ -591,7 +613,8 @@ def personal_account(question, messages, visible, db, session, current_id):
                  and subject.casefold() in line.casefold()]
         if len(prior) == 1 and all(line in prior or line.startswith("I finally ")
                                    for line in accounts):
-            reply = f'You said, “{prior[0]}”'
+            reply = personal_line(prior[0]) or f'You said, “{prior[0]}”'
+            reply = re.sub(r"^You(?:'ve| have) been ", "You'd been ", reply)
             if not prior[0].lower().startswith("i felt "):
                 reply += " I don't remember how you felt about it."
             return Account(reply)
@@ -604,6 +627,8 @@ def personal_account(question, messages, visible, db, session, current_id):
                 named_day(line).casefold().partition(" ")[2] == event for line in relevant)
                 and all(named_day(line).casefold() == named_day(relevant[0]).casefold()
                         for line in relevant)):
+            if reply := occasion(relevant):
+                return Account(reply)
             if len(relevant) == 1:
                 return Account(f'You said, “{relevant[0]}”')
             return Account(f'You first said, “{relevant[0]}” Later you said, “{relevant[1]}”')
@@ -612,6 +637,14 @@ def personal_account(question, messages, visible, db, session, current_id):
         answer = _joint_report(joint, accounts)
         return Account(answer) if answer else None
     if completion:
+        if (len(accounts) == 1 and completion[3] and re.fullmatch(
+                re.escape(completion[2]) + r" (?:is|are|was|were) ready[.!]?", accounts[0], re.I)):
+            subject = re.sub(r"^my ", "your ", completion[2], flags=re.I)
+            plural = re.search(r" (?:are|were) ready", accounts[0], re.I)
+            verb, obj = ("were", "them") if plural else ("was", "it")
+            action, space, particle = _past_action(completion[1]).partition(" ")
+            return Account(f"I remember {subject} {verb} ready, but I don't know "
+                           f"whether you {action} {obj}{space}{particle}.")
         if len(accounts) <= 2 and re.fullmatch(
                 r"I (?:plan|am planning|intend) to " +
                 re.escape(f"{completion[1]} {completion[2]}") +
@@ -619,6 +652,11 @@ def personal_account(question, messages, visible, db, session, current_id):
             if completion[3] and (len(accounts) == 1 or re.fullmatch(
                     re.escape(completion[2]) + r" (?:is|are|was|were) ready[.!]?",
                     accounts[1], re.I)):
+                if plan := personal_line(accounts[0]):
+                    past = re.sub(r"^You (plan|intend|are planning) to ", lambda m: "You " + {
+                        "plan": "planned", "intend": "intended", "are planning": "were planning",
+                    }[m[1]] + " to ", plan)
+                    return Account(past[:-1] + ", but I don't know whether you did it.")
                 return Account(f'You said, “{accounts[0]}” I don\'t know whether you did it.')
             accounts = accounts[1:]
         answer = _past_confirmation(completion, accounts[0]) if len(accounts) == 1 else ""
@@ -649,10 +687,12 @@ def personal_account(question, messages, visible, db, session, current_id):
                 return Account(f'You said, “{accounts[0]}” You clarified, “{words}” '
                                "I don't know how typical that is for you.")
             if (stated_pattern(words) or stopped(words)) and not _UNSAFE.search(words):
-                return Account(f'You said, “{words}”')
+                return Account(personal_line(words) or f'You said, “{words}”')
             if (len(accounts) == 2 and re.fullmatch(r"(?:I|My) [\w '’-]{3,160}[.!]?", words)
                     and re.sub(" another ", " a ", words) == accounts[0]
                     and " another " in words):
+                if reply := repeated_report(*accounts):
+                    return Account(reply + " I don't know how typical that is for you.")
                 return Account(f'You said, “{accounts[0]}” Then, “{words}” '
                                "I don't know how typical that is for you.")
     if (re.search(r"\b(?:special|mattered|meaningful|felt)\b", question, re.I)

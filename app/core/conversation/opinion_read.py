@@ -544,7 +544,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             prompt = [{**head, "content": before + after},
                       {**turns[-1], "content": pair.material(request)}]
             result = _read_json(client, prompt, model, options, stop_event)
-            return "" if stop_event.is_set() else pair.reply(result)
+            recent = [strip_history_age_prefix(m["content"]) for m in turns[-7:-1]
+                      if m.get("role") == "assistant" and isinstance(m.get("content"), str)]
+            return "" if stop_event.is_set() else pair.reply(result, recent)
     if guidance == passage_answer.GUIDE:
         def complete(content):
             return _read_json(client, [{**head, "content": before + guidance},

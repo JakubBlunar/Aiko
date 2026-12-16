@@ -47,7 +47,7 @@ ROLES = (
 
 
 def later(root, client, args, embedder, case, question, *, days=4, conversation=True,
-          session_keys=(KEY,)):
+          session_keys=(KEY,), previous_question=""):
     """Optionally isolate notes. Retain source rows for citation verification only."""
     path = root / (case.name + ".db")
     db = ChatDatabase(path)
@@ -81,10 +81,11 @@ def later(root, client, args, embedder, case, question, *, days=4, conversation=
             )) as rag:
                 return dict(fields=fields, **ask(
                     root, client, args, embedder, db, store, settings, rag, question,
-                    conversation=conversation))
+                    conversation=conversation, previous_question=previous_question))
 
 
-def ask(root, client, args, embedder, db, store, settings, rag, question, *, conversation=True):
+def ask(root, client, args, embedder, db, store, settings, rag, question, *, conversation=True,
+        previous_question=""):
     host = ReplayContext(db, store, rag, embedder, settings)
     host._user_id = "fiction"
     host.user_display_name = "Mira"
@@ -116,10 +117,18 @@ def ask(root, client, args, embedder, db, store, settings, rag, question, *, con
     history = nullcontext() if conversation else patch.object(db, "messages_in_range",
                                                              return_value=[])
     with patch.object(client, "chat_stream", seeded), history:
+        previous = {}
+        if previous_question:
+            prior = runner.run(key, previous_question)
+            assert prior.assistant_message_id and not prior.aborted
+            assert db.get_message_row(prior.assistant_message_id).content == prior.text
+            previous = {"prior": prior.text}
+            calls.clear()
+            pages.clear()
         result = runner.run(key, question)
     assert result.assistant_message_id and not result.aborted
     assert db.get_message_row(result.assistant_message_id).content == result.text
-    return dict(answer=result.text, calls=calls, pages=pages,
+    return dict(answer=result.text, calls=calls, pages=pages, **previous,
                 reader=result.telemetry.practical_reply_kind,
                 offered=[s for s in result.telemetry.system_prompt.splitlines()
                          if "Mira" in s or "days ago" in s])

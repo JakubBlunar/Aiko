@@ -1075,6 +1075,21 @@ def run_read(text, data, *, guidance=IMPRESSION_GUIDANCE, finish="stop", history
     return reply, client.messages[-1]["content"]
 
 
+def test_recent_own_choice_only_changes_delivery_not_the_decision_prompt():
+    from app.core.conversation.clarification_reply import PURPOSE_PICK
+
+    text = "I'd love silence. Which do you recommend, the rear hall or the front hall?"
+    history = [dict(role="user", content="The rear hall is quiet. The front hall has music.")]
+    choice = dict(pick="rear hall", suggest="How about")
+    first, prompt = run_read(text, choice, guidance=PURPOSE_PICK, history=history)
+    history.append(dict(role="user", content=text))
+    history.append(dict(role="assistant", content=first))
+    second, again = run_read(text, choice, guidance=PURPOSE_PICK, history=history)
+    assert first == "How about the rear hall? It’s quiet."
+    assert second == "The rear hall is quiet. That would be my pick."
+    assert prompt == again and len(prompt) <= len(text) + len(PURPOSE_PICK)
+
+
 def test_optional_activity_can_be_a_different_invitation():
     from app.core.conversation.shared_game import BOARD_OFFER
 

@@ -47,10 +47,13 @@ def read(db, subject="awning", *, key="r:new", hits=(), budget=450, limit=6):
 def test_comparison_keeps_both_property_forms(db):
     first = "The last stretch of the coast walk has no shade."
     second = "The garden path is shaded."
-    add(db, first)
-    add(db, second)
+    a = add(db, first)
+    b = add(db, second)
     add(db, "The sculpture is multishaded.")
-    assert set(statements(read(db, "shade on each walk")[0])) == {first, second}
+    system = read(db, "shade on each walk")[0]
+    assert set(statements(system)) == {first, second}
+    assert report_reply(dict(status="supported", ids=[b, a]), [], system) == (
+        "You said the last stretch of the coast walk has no shade, and the garden path is shaded.")
 
 
 def pointer(mid, kind="message"):
