@@ -159,6 +159,14 @@ was repaired without establishing that the speaker ever confused the owners.
 For explicit claims that the named user mixed up ownership, admission checks
 the cited user sentence for a first-person account of the mistake.
 
+For short reports of a group's achievement, a proposal from either writer
+can keep the full cited sentence. A possessive such as “my team” preserves
+the connection without assigning individual credit. A direct “who” question
+matching the action and details of a single verified report can use that
+subject. Ordinary undated events remain distinct across occasions. An exact
+repeat of one undated event with the same user citation can deduplicate
+during insertion under the existing provenance and compatibility checks.
+
 For a concrete resemblance or a proposal that assigns credit for making an
 object, the writers can store the speaker's cited words. The receipt keeps
 who described, handled or made which object, including any uncertainty about

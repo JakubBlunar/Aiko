@@ -155,9 +155,11 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                     and candidate.get("kind") in {"fact", "event", "self_tagged"}):
                 from app.core.memory.name_scope import preserve_name_report
                 from app.core.memory.participant_observation import attachment_action
+                from app.core.memory.reported_action import group_report
 
                 parts = attachment_action(source.content)
                 if ((parts and source.content[slice(*parts["item"])] in quote)
+                        or group_report(source.content, quote)
                         or preserve_name_report(source, quote, (*context_rows, *rows), candidate)):
                     # Preserve the report without guessing ownership or resolving
                     # a shared name from a different account.

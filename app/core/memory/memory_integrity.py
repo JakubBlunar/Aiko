@@ -120,7 +120,11 @@ def compatible_memories(first, second, *, consolidation=False):
         if (None in recorded or abs((recorded[0] - recorded[1]).total_seconds()) > 6 * 3600):
             return False
     if getattr(first, "temporal_type", "durable") in {"past_event", "ongoing"}:
-        if not first_time or not second_time:
+        # Two writers can quote the very same undated event. Never use this
+        # exception to merge identical words spoken on a different occasion.
+        same_report = (not consolidation and cited and first.temporal_type == "past_event"
+                       and _same_event_receipt(first, second))
+        if (not first_time or not second_time) and not same_report:
             return False
     if any(value and timephrase.parse_iso(value) is None for value in (first_time, second_time)):
         return False
@@ -135,6 +139,28 @@ def compatible_memories(first, second, *, consolidation=False):
                    == (getattr(second, "metadata", None) or {}).get(key)
                    for key in ("promise_who", "promise_status", "promise_deadline"))
     return True
+
+
+def _same_event_receipt(first, second):
+    if first.content != second.content:
+        return False
+    for row in (first, second):
+        fidelity = row.metadata.get("claim_fidelity")
+        if (row.kind not in {"event", "self_tagged", "fact"}
+                or not isinstance(fidelity, dict) or fidelity.get("basis") != "reported"
+                or any(row.metadata.get(k) for k in ("contextual_relation", "follow_through",
+                                                      "content_versions", "memory_repair"))):
+            return False
+        sources = fidelity.get("sources")
+        if (not isinstance(sources, list) or len(sources) != 1
+                or not isinstance(sources[0], dict) or not sources[0].get("revision")
+                or sources[0].get("role") != "user" or not sources[0].get("quote")
+                or not row.source_message_id or not row.source_session
+                or sources[0].get("message_id") != row.source_message_id
+                or sources[0].get("session_id") != row.source_session):
+            return False
+    return (first.metadata["claim_fidelity"]["sources"]
+            == second.metadata["claim_fidelity"]["sources"])
 
 
 def normalize_memory_time(content, temporal_type, event_time, recorded_at):

@@ -8,6 +8,7 @@ from app.core.conversation.perspective_sources import terms
 from app.core.infra import timephrase
 from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.participant_observation import attachment_action, attachment_words
+from app.core.memory.reported_action import who_acted
 
 # Restrict extractive replies to short factual checks. Other questions, including
 # requests for speculation, keep the full conversational reply.
@@ -368,7 +369,8 @@ def _revised_answer(question, accounts):
 
 def personal_account(question, messages, visible, db, session, current_id):
     """Resolve just the factual part. Keep Aiko's own decision in the normal model pass."""
-    if (not question or len(question) > 600 or not _RECALL.search(question)
+    if (not question or len(question) > 600 or not (
+            _RECALL.search(question) or question.lower().startswith("who "))
             or _OTHER.search(question) or question.count("?") > 2
             or ":" not in session or session.startswith(":") or session.endswith(":noremember")
             or not isinstance(current_id, int) or not isinstance(visible, tuple)
@@ -412,5 +414,12 @@ def personal_account(question, messages, visible, db, session, current_id):
         topic = _roots(question)
         if _REASON.search(question) and (len(topic) < 2 or not topic <= _roots(words)):
             return None
-        answer = _answer(question, words)
+        if not _RECALL.search(question):
+            topic = _roots(question)
+            if (len(topic) < 3 or not topic <= _roots(words) or question.count("?") > 1
+                    or re.search(r"\b(and|or|before|after|when|where|why|how)\b", question, re.I)):
+                return None
+            answer = who_acted(question, words)
+        else:
+            answer = _answer(question, words)
     return Account(answer, choice) if answer else None

@@ -1283,6 +1283,22 @@ These checks cover consecutive user statements in one batch, with an
 explicit actor contrast and matching action and item. Cross-window edits,
 indirect corrections and learning every unremarkable event remain open.
 
+### CN74 · Group credit inside a full collection window
+
+At seed 71, four 30-message histories in the continuity replay placed a
+project update first or last, compared direct personal credit and held out
+a club award. Before the change one stored note assigned the project work
+to Mira. Both full-history project answers gave her credit, one inventing
+paperwork. In the direct case the notes answer gave Aiko credit instead.
+
+In the repeat all four collector calls completed. The four saved notes
+and all eight full and notes-only answers preserved the subject. All
+four empty controls left the actor open. The natural runs produced no
+inline duplicate. A paired writer test submits the same user quote through
+both admission paths, then repeats the report with a new message ID.
+The first two share one note, the new occasion stays separate. This does
+not reconcile arbitrary paraphrases or resolve credit inside a group.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

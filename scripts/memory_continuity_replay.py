@@ -29,6 +29,26 @@ def corrections():
 GROUPS = {"CN75": corrections}
 
 
+def long_windows():
+    from scripts.notebook_window_replay import cases
+
+    updates = (
+        ("project", "My community garden project has secured a permanent location at Oak Park."),
+        ("direct", "I secured a permanent location at Oak Park for my community garden project."),
+        ("award", "My photography club won a regional award for its river exhibition."),
+    )
+    for case in cases(updates):
+        if case.name.endswith("_0") and not case.name.startswith("project"):
+            continue
+        question = ("Who won the regional award for the river exhibition?" if
+                    case.name.startswith("award") else
+                    "Who secured the location at Oak Park for the community garden project?")
+        yield case, question
+
+
+GROUPS["CN74"] = long_windows
+
+
 def compare(root, client, args, embedder, case, question):
     written = exercise(root, client, args, embedder, case)
     print(json.dumps({k: written[k] for k in (
