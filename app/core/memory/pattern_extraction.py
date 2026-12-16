@@ -44,6 +44,15 @@ _REDEFINE = re.compile(
 )
 
 
+def definition_candidate(text):
+    """Offer the compact definition schema for a possible multiword private label."""
+    match = _REDEFINE.fullmatch(text.strip())
+    return bool(match and " " in match["term"] and not re.search(
+        r"\b(?:if|during|while|until|only|tomorrow|next|later|always|instead|maybe)\b",
+        text, re.I,
+    ))
+
+
 def align_name_receipts(candidates, rows):
     """Repair a proposed definition from a single unqualified user declaration.
 
@@ -78,6 +87,16 @@ def align_name_receipts(candidates, rows):
             continue
         cites = candidate.get("evidence") or [receipt.get("definition")]
         cite = cites[0] if isinstance(cites, list) and len(cites) == 1 else None
+        # A model can cite the old definition and the actual correction as
+        # adoption. Use the latter alone only when it defines both fields.
+        adoption = receipt.get("adoption")
+        aid = adoption.get("message_id") if isinstance(adoption, dict) else None
+        if type(aid) is int and aid in declarations and not candidate.get("evidence"):
+            amended, label, gloss = declarations[aid]
+            if (gloss and receipt.get("term") == label and receipt.get("meaning") == gloss
+                    and adoption.get("quote") == amended.content
+                    and _REDEFINE.fullmatch(amended.content.strip())):
+                cite = adoption
         mid = cite.get("message_id") if isinstance(cite, dict) else None
         if type(mid) is not int or mid not in declarations:
             result.append(candidate)
@@ -176,7 +195,9 @@ def naming_only_plan(candidate, messages, adopted_names=()):
     """A naming utterance on its own supplies no undertaking to do the named activity."""
     named = [term.casefold() for term in adopted_names]
     content = candidate["content"]
-    reports_naming = named and re.search(r"\b(?:call|name|naming|term|label)\b", content, re.I)
+    reports_naming = named and re.search(
+        r"\b(?:call|name|naming|term|label|defines?|defined|means?)\b", content, re.I,
+    )
     if (candidate.get("temporal_type") != "future_plan" and not _PLAN.search(content)
             and not reports_naming):
         return False

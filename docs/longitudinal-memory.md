@@ -9,6 +9,18 @@ the same call as ordinary memories. The worker expands them using the messages
 in its packed transcript and checks adoption, speaker, goal, constraints and
 reported outcome before writing. A naming agreement alone supplies no booking.
 
+An explicit private definition can cite the same user message for both
+the definition and its adoption. If the proposed definition points back
+to an older meaning, the newer declaration has to supply the complete
+term and meaning itself before the reader can repair that citation.
+
+For an explicit question about who suggested a shared term, the shorthand
+reader checks the original naming and adoption messages separately from
+the current definition. It looks for one verified proposal in the same
+session and scope. A definition on its own can tell Aiko the meaning
+while leaving the origin open. A literal use of the same words does not
+trigger a naming history.
+
 Inline notes and ordinary extracted memories also check who supplied a nickname.
 For an explicit naming claim, the writer looks for the label in the cited
 speaker's naming or adoption statement. A plain inline tag can use the

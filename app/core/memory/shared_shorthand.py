@@ -29,7 +29,10 @@ preceding assistant definition. A suggestion, question, joke or silence is not
 adoption. Default to session scope. A relationship-wide meaning needs the user's
 explicit 'always' or 'from now on'; an activity scope must appear literally in
 the user's scope_quote. Omit dates without an exact stated ISO expiry date.
-For correction, record the new adopted meaning. For explicit retirement, set
+For correction, record the new adopted meaning. An explicit personal definition
+of a private label ("by X I mean Y") can establish its meaning in this chat
+even without an earlier definition. Cite that user line for both fields. Leave
+ordinary clarifications and guesses out. For explicit retirement, set
 meaning to '' and cite the user's 'stop calling' / 'don't call' statement as
 definition and adoption. Do not convert a declined name into a definition.
 Set optional revises_memory_id to a listed shared-term memory when correcting
@@ -202,6 +205,47 @@ def _reference(term, meaning, text):
     return ""
 
 
+_ORIGIN = re.compile(
+    r"\b(?:who (?:first |originally )?(?:suggested|proposed|named|coined|came up with)"
+    r"|whose (?:idea|name) was|did (?:I|you) (?:suggest|name|propose|come up with))\b", re.I,
+)
+
+
+def _naming_record(rows, db, current, key, owner):
+    """Find an explicit naming in this same scope, separate from a redefinition."""
+    unknown = "The record here doesn't establish who suggested the name. Leave that open."
+    found = {}
+    for row in rows:
+        value = (row.metadata or {}).get("shared_shorthand", {})
+        if (value.get("owner") != owner or row.source_session != current.source_session
+                or (value.get("term", "").casefold(), value.get("scope")) != key):
+            continue
+        if (value.get("retired") or not sources_current(value, db)
+                or (value.get("expires_on") or "9999-12-31") <= timephrase.now().date().isoformat()
+                or len(value["sources"]) != 2):
+            return unknown
+        definition, adoption = value["sources"]
+        if value.get("revises_memory_id"):
+            continue
+        original = db.get_message_row(definition["message_id"])
+        if (original is None or original.session_id != current.source_session
+                or original.role not in {"assistant", "user"}
+                or not re.match(r"^(?:let['’]s (?:always )?call|call (?:it|this|that))\b",
+                                original.content.strip(), re.I)
+                or key[0] not in definition["quote"].casefold()):
+            continue
+        accepted = db.get_message_row(adoption["message_id"])
+        if (accepted and accepted.id == row.source_message_id and accepted.role == "user"
+                and accepted.session_id == original.session_id):
+            found[original.id] = (original.role, row.id)
+    if len(found) != 1:
+        return unknown
+    role, mid = next(iter(found.values()))
+    speaker = ("You (Aiko) proposed the name and the user agreed" if role == "assistant"
+               else "The person you're talking to proposed the name")
+    return f"Naming record (memory:{mid}): {speaker}. Distinguish that from its meaning now."
+
+
 def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity=""):
     if memories is None or db is None or rag is None:
         return []
@@ -250,6 +294,10 @@ def shorthand_hits(memories, db, rag, *, user_text, session_key, owner, activity
             text = (f"Retired name (memory:{row.id}): {term!r}. They explicitly stopped "
                     "using this name. The only known fact is that the name fell out of use. "
                     "Answer briefly without adding a current meaning or sentiment.")
+        if not retired and _ORIGIN.search(user_text) and reference == term.casefold():
+            text = (f"Current agreed meaning ({scope}; memory:{row.id}): "
+                    f"{term!r} means {value['meaning']!r}. "
+                    + _naming_record(rows, db, row, key, owner))
         hit.record = replace(hit.record, content=text)
         hit.memory_provenance = "validated_pattern"
         hits.append(hit)

@@ -536,11 +536,13 @@ class MemoryExtractor:
         if offer_strategies:
             system_content += "\n" + STRATEGY_RULE
             count_intake(self._db, pattern_owner, strategy_schema_batches=1)
+        from app.core.memory.pattern_extraction import definition_candidate
+
         simple_name = offer_names and any(
-            row.role == "user" and re.search(
+            row.role == "user" and (definition_candidate(row.content) or re.search(
                 r"\b(?:let['’]s call|we(?:['’]ll| will) call|yes|agreed|let['’]s use)\b",
                 row.content, re.I,
-            ) for row in rows
+            )) for row in rows
         ) and not re.search(
             r"\b(?:always|from now on|until|only (?:when|during)|stop calling|rename|instead)\b",
             offered_text, re.I,

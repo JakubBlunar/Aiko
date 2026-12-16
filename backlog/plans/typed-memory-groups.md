@@ -691,3 +691,32 @@ The 79 focused checks include strategy scope, withdrawal and changed
 constraints. Leave the proposed group experimental. This evidence supports
 the existing readers, without granting credit for reuse or promoting a
 helpful outcome to a standing preference.
+
+## TG12 · A name can survive a change of meaning
+
+[Shorthand replay](../../scripts/shorthand_change_replay.py) reopens a
+fictional store after each collection pass. Run `TG12_ORIGIN` with
+`assistant`, `user`, `unknown` and `literal`. The chat probe uses the
+formatted pattern hits and a small fictional persona. Local DeepSeek
+Q6K, Qwen3 embeddings, seed 71.
+
+Both baseline histories credited Robin, even when Aiko proposed the name.
+After the source check, each of four questions correctly paired the
+speaker with the definition in force. A compact proposal had cited the
+old definition alongside the actual correction. The fix uses the cited
+correction alone when it independently states the proposed name and new
+meaning. The normal validator still decides admission. Retirement and
+literal furniture references stayed separate.
+
+With only a redefinition, the initial collector omitted the meaning and
+the reply invented both an origin and a meaning. Offering the compact
+schema for an unqualified multiword label recovered a single definition.
+The reply kept the origin open. A time clarification produced no shared
+term, although the ordinary collector saved a paraphrase and the minimal
+reply probe answered a vague time question too confidently. That probe
+doesn't contain the ordinary chat history.
+
+The existing reader can serve these explicit questions without a new
+group. It does not track every later use. A second naming, a retirement,
+an unavailable source or a different session can leave credit open.
+Keep cross-session attribution and natural reuse under observation.

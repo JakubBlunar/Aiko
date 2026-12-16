@@ -93,6 +93,53 @@ def test_explicit_retirement_inherits_the_existing_relationship_scope(tmp_path):
         db._get_conn().close()
 
 
+def test_definition_can_use_the_compact_route_without_also_counting_a_fact():
+    from app.core.memory.pattern_extraction import definition_candidate, naming_only_plan
+
+    row = message(3, "user", "Actually, by lab mode I mean careful trials.")
+    assert definition_candidate(row.content)
+    assert not definition_candidate("By lab mode I mean careful trials only during exams.")
+    assert not definition_candidate("By noon I mean twelve.")
+    proposal = {"content": "Robin defines lab mode as careful trials.",
+                "evidence": [{"message_id": 3, "quote": row.content}]}
+    assert naming_only_plan(proposal, {3: row}, ["lab mode"])
+    assert not naming_only_plan(proposal, {3: row})
+
+
+def test_suggesting_a_name_and_changing_the_definition_are_separate(tmp_path):
+    from contextlib import closing
+
+    original = message(1, "assistant", "Call it lab mode: small experiments.")
+    agreed = message(2, "user", "Yes, agreed.")
+    change = message(3, "user", "By lab mode I mean careful trials.")
+    rows = {r.id: r for r in (original, agreed, change)}
+    reader = NS(get_message_row=rows.get)
+    path = tmp_path / "name.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        def remember(definition, adopter, meaning):
+            proposal = candidate(definition, adopter, meaning=meaning)
+            value = admit_shorthand(proposal, list(rows.values()), session_key="s", owner="u")
+            store.add(value["content"], kind="shared_term", embedding=np.array([1., 0.]),
+                      source_session="s", source_message_id=adopter.id,
+                      metadata=value["metadata"], skip_dedupe=True)
+
+        def read(text="Who suggested lab mode and what does it mean now?"):
+            hit, = shorthand_hits(store, reader, RagRetriever, user_text=text,
+                                  session_key="s", owner="u")
+            return hit.record.content
+
+        remember(original, agreed, "small experiments")
+        remember(change, change, "careful trials")
+        assert "Aiko" in read() and "careful trials" in read()
+        assert "small experiments" not in read()
+        assert "Naming record" not in read("Let's use lab mode.")
+        original.content = "I don't know."
+        assert "doesn't establish" in read() and "careful trials" in read()
+        rows.pop(1)
+        assert "doesn't establish" in read()
+
+
 def test_reuse_correction_source_edit_deletion_and_session_scope(tmp_path):
     db = ChatDatabase(tmp_path / "memory.db")
     store = MemoryStore(tmp_path / "memory.db")
@@ -177,6 +224,20 @@ def test_shortened_name_needs_the_meaning_and_one_current_definition(tmp_path):
     finally:
         store.close()
         db._get_conn().close()
+
+
+def test_redefinition_can_supply_both_fields_when_old_definition_was_also_cited():
+    from app.core.memory.pattern_extraction import align_name_receipts
+
+    old = message(1, "user", "Let's call small experiments lab mode.")
+    revised = message(3, "user", "Actually, by lab mode I mean careful trials.")
+    proposal = candidate(old, revised, meaning="careful trials")
+    fixed, = align_name_receipts([proposal], [revised])
+    assert fixed["shorthand"]["definition"] == proposal["shorthand"]["adoption"]
+    assert admit_shorthand(fixed, [revised], session_key="s", owner="u")
+    for bad in (candidate(old, revised, meaning="failed trials"),
+                candidate(old, message(3, "user", "Yes."), meaning="careful trials")):
+        assert align_name_receipts([bad], [revised]) == [bad]
 
 
 def test_recover_only_cited_single_explicit_user_definition():

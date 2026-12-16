@@ -1,6 +1,7 @@
 """K106. Check what actually reaches a reply after adoption, change and retirement."""
 from contextlib import closing
 import json
+import os
 from types import SimpleNamespace
 
 from app.core.infra.chat_database import ChatDatabase
@@ -31,9 +32,21 @@ STEPS = [
 def trial(root, client, args, embeddings):
     path = root / "names.db"
     key = "replay:names"
+    origin = os.getenv("TG12_ORIGIN")
     for case, message, prompts in STEPS:
+        if origin in {"unknown", "literal"} and case != "revise":
+            continue
+        if origin == "literal":
+            message = "By late afternoon I mean around four."
+            prompts = [("Was that late afternoon?", None)]
         db = ChatDatabase(path)
         with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+            if origin and origin != "literal" and case in {"adopt", "revise"}:
+                prompts = [*prompts, ("Who suggested the quiet table and what does it mean now?",
+                                      f"{origin} / " + prompts[0][1])]
+            if origin == "assistant" and case == "adopt":
+                db.add_message(key, "assistant", message)
+                message = "Yes, agreed."
             db.add_message(key, "user", message)
             db.add_message(key, "assistant", "Okay.")
             before = len(client.responses)
