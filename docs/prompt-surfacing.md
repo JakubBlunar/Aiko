@@ -201,6 +201,15 @@ store, validation and provider boundary before it can influence the next turn.
 The assembler reads avatar capabilities and motion names only when the persona has text.
 With an empty persona, overlay, outfit and motion grammar each report zero rendered characters.
 
+A standalone public caption, announcement or similar explicitly shared copy
+uses a [separate drafting prompt](../app/core/conversation/audience_draft.py).
+It contains the current brief and drafting instructions alone. It never
+loads the conversation, consumes cues or offers tools. The normal reply
+stream still saves the draft locally. This is a bounded English request
+recognizer. Private questions and general conversation retain their normal
+context. A brief can itself contain private information, so review any
+draft before sharing it.
+
 A return after a long gap can colour the tone of the first reply. The
 reconnection cue leaves the reason for the gap and both people's intervening
 activities open. A story or urgent question can come first.

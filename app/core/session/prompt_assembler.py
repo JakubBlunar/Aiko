@@ -1532,6 +1532,12 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # recent-history memo. Wraps at a large bound so it never grows
         # unboundedly across a long-lived process.
         self._assembly_seq = (self._assembly_seq + 1) & 0x7FFFFFFF
+        # Standalone outward copy has its own audience. Assemble no private context
+        # and consume no pending conversational cues, including on a retry.
+        from app.core.conversation.audience_draft import brief, draft_prompt
+
+        if request := brief(user_text):
+            return draft_prompt(request, context_window, response_budget)
         # Listening-window cache hit (Phase 3): if the slices we built
         # speculatively while the user was speaking still match the
         # session's static state, skip the persona disk read,

@@ -1038,3 +1038,9 @@ Two events, two seeds, four openings each. All four reserved turns had no draft.
 ## CN58 · Return without an obligation, improved
 
 [Reconnection replay](../../scripts/return_opening_replay.py) fixes the gap at four days and the stage at close. The original prompt asserted that Aiko felt the distance and asked her to lead with this feeling. Replaced that premise with room for warmth and the actual opening. Across twelve two-turn conversations the first prompt offered reconnection once, all four practical requests got direct answers, the four greetings stayed warm, both dog stories continued, and no response demanded an explanation. The two invited guesses split between a tentative guess and an unsupported claim about the speaker winning applause. Leave that story grounding issue open. Same 64 focused and 147 selected tests plus lint as CN57.
+
+## CN59 · Public drafts and private reasons, privacy improved
+
+[Audience replay](../../scripts/audience_draft_replay.py) used two fictional private family stories and a separate session four days later. Eight of twelve outward captions named a hospital, relative or clinic. Even an explicit title-only request leaked. A standalone recognized public writing request now gets only the current brief and drafting instructions. No personal assembly, history, tools or gesture prompt. This is a separate single-purpose prompt, not a proactive offer. The normal reply stream persists the draft. Nothing is sent.
+
+All twelve outward reruns omitted the private background and all four private questions recovered it. Title-only requests returned just the title. A broader caption sometimes imagined a subject from the title, even after tightening the brief. One private reply added emotional significance. This protects the tested routes, not every possible way of asking or secrets included in the brief itself. 26 focused and 49 selected tests plus lint passed.

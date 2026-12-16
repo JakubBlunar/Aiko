@@ -807,7 +807,8 @@ class TurnRunner:
                 tool_usage = tool_usage.merge(usage)
             return pick
 
-        step_reply, repeated_step = walkthrough_turn(
+        drafting = getattr(telemetry, "practical_reply_kind", "") == "audience_draft"
+        step_reply, repeated_step = ("", False) if drafting else walkthrough_turn(
             self._db, session_key, outcome.user_message_id, cleaned_user)
         if repeated_step:
             prior = self._db.execute_fetchone(
@@ -818,7 +819,7 @@ class TurnRunner:
                 return TurnResult(text=prior[1], reaction="neutral", assistant_message_id=prior[0],
                                   telemetry=telemetry)
             on_tts_chunk = None
-        fixed_reply = step_reply or hidden_pick_reply(
+        fixed_reply = "" if drafting else step_reply or hidden_pick_reply(
             self._db, session_key, outcome.user_message_id, (user_text or "").strip(), messages,
             choose_private_ballot,
         )
@@ -828,7 +829,7 @@ class TurnRunner:
             if getattr(telemetry, "garden_receipt", False) is True:
                 decision_reason = "garden_receipt"
             checked = getattr(telemetry, "practical_reply_kind", "")
-            if checked == "private_reading":
+            if checked in ("private_reading", "audience_draft"):
                 decision_reason = checked
             if getattr(telemetry, "opinion_guidance", "") in (
                     painting_choice.GUIDE, music_choice.GUIDE, work_choice.GUIDE):
@@ -1058,7 +1059,7 @@ class TurnRunner:
                 stream = (decision_reply or assessment,)
             else:
                 reply_messages = messages
-                if on_touch is not None and not tool_calls:
+                if on_touch is not None and not tool_calls and not drafting:
                     reply_messages = expression_prompt(
                         messages, cleaned_user, blocked=telemetry.waiting_gestures,
                     )
@@ -1706,6 +1707,7 @@ class TurnRunner:
         """
         self._tool_gate_turns += 1
         if decision_reason in {
+            "audience_draft",
             "decision_unresolved", "garden_receipt", "fictional_scene", "temporary_comparison",
             "nickname_recall", "reaction_answer", "reference_answer", "private_reading",
         }:
