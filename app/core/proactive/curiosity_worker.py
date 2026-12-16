@@ -396,10 +396,14 @@ class CuriosityWorker:
         context = question_context_from(self._concept_view_provider, self._embedder,
             "conversation_curiosity", "\n".join((quiet_interest or "", user_text, assistant_text)))
         prompt_user += context.render()
-        from app.core.memory.relation_curiosity import opportunity, follow_up
+        from app.core.memory.relation_curiosity import subject_context, follow_up
 
-        offer = (opportunity(self._memory_store, user_text, assistant_text)
-                 if mode == MODE_SUBJECT and not quiet_interest else None)
+        offer = None
+        if mode == MODE_SUBJECT and not quiet_interest:
+            offer, spent = subject_context(self._memory_store, user_text, assistant_text)
+            if spent:
+                self._stats["skipped_no_topic"] += 1
+                return None
         if offer:
             # Keep her live thought last so the catalogue doesn't displace it.
             prompt_user = (

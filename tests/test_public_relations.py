@@ -267,6 +267,17 @@ def test_worker_opportunity_is_optional_single_use_and_stops(outcome):
                                  agenda_store=None, model="test")
         assert not weaver._collect_candidates("local")
         assert not opportunity(store, "Late Cinder", "")
+        from app.core.memory.relation_curiosity import subject_context
+
+        assert subject_context(store, "Late Cinder", "I like the title.") == (None, False)
+        assert subject_context(store, "", "Ida Lark composed Late Cinder.") == (None, True)
+        again, stub, _ = _make(ollama_output="Maybe bring up the music.", subject_quota=1.)
+        again._memory_store = store
+        again._embedder = world["embedder"]
+        again.maybe_run(session_key="s", user_text="Yes, that one.",
+                        assistant_text="Ida Lark composed Late Cinder.",
+                        arc_label="casual_check_in")
+        assert not stub.calls and again.stats()["skipped_no_topic"] == 1
         p.session._wikidata.lookup.reset_mock()
         if outcome == "deleted":
             store.delete(parent.id)

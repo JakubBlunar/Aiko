@@ -30,12 +30,23 @@ def _used(store, fact):
 
 
 def opportunity(store, user, assistant):
+    return subject_context(store, user, assistant)[0]
+
+
+def subject_context(store, user, assistant):
+    """Return a fresh offer or flag a repeated credit in the assistant's reply."""
     if not getattr(store, "iter_by_kind", None):
-        return None
+        return None, False
+    spent = False
     for row, fact in named(rows(store), user + "\n" + assistant):
         if not row.metadata.get("relation_parent") and not _used(store, fact):
-            return Opportunity(row, fact)
-    return None
+            return Opportunity(row, fact), False
+        # A title alone may be an ordinary conversation about the work.
+        # Repeating the catalogue pair must not reopen it as an ungrounded cue.
+        if mentions(assistant, fact.target) and any(
+                mentions(assistant, name) for name in (fact.subject, *fact.aliases)):
+            spent = True
+    return None, spent
 
 
 def _repeats_credit(fact, question):

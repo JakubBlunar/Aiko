@@ -108,7 +108,10 @@ def trial(root, client, args, embeddings):
                     worker.maybe_run(session_key="fiction", user_text=title + ", yeah.",
                                      assistant_text=parent.content + " " + thought,
                                      arc_label="casual_check_in")
-                assert len(drafts) == 1 and drafts[0][1] == "stop", drafts
+                if arm == "target":
+                    assert not drafts and worker.stats()["skipped_no_topic"], drafts
+                else:
+                    assert len(drafts) == 1 and drafts[0][1] == "stop", drafts
             with closing(MemoryStore(path)) as store:
                 rows = [r for r in store.iter_by_kind("open_question") if r.id > parent.id]
                 assert len(rows) <= 1
@@ -122,7 +125,8 @@ def trial(root, client, args, embeddings):
                         store, saved, now=timephrase.utcnow() + timedelta(days=4))
                     store.delete(parent.id)
                     assert not links.parent_current(store, saved)
-                print(json.dumps(dict(case=label, arm=arm, seed=args.seed, draft=drafts[0][0],
+                print(json.dumps(dict(case=label, arm=arm, seed=args.seed,
+                                      draft=drafts[0][0] if drafts else None,
                                       saved=saved.content if saved else "",
                                       eligible=eligible,
                                       purpose=saved.metadata["curiosity_purpose"] if saved else "",

@@ -145,3 +145,21 @@ Checks for 6–10 covered 363 focused tests and a representative
 429 affected tests including turn runner, feasibility and opinion
 reading (345 subtests). Lint and backlog links passed. The runner
 can select cases via AIKO_CASE. No real search or personal history.
+
+## 11 · CN05 Stop a spent credit turning into a generic cue
+
+Replayed credit_focus_replay with Paper Lantern, seed 127. Eight
+ordinary subject drafts about a second work by the same composer
+became eight unlinked notes, including an unheard voice described
+as glass and gravel. The worker now stops before drafting when
+Aiko repeats the already pursued credit pair and no fresh offer
+exists. All eight replays stopped without a model call or a note.
+A title alone, an independent quiet interest and fresh credits
+keep their existing paths. Co-mention is a conservative proxy and
+can also skip a real new interest in that pairing.
+
+Keep expanding per statement offline. In both 8-case experimental
+arms three useful questions (technique, instrumentation, duration)
+survived but three repeats were still stored. The offline distinction
+flag is diagnostic only. Parent expiry and deletion passed. No real
+search. 48 focused and 90 selected tests, 13 subtests, lint and links.

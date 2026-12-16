@@ -372,7 +372,10 @@ a personal concept either.
 In an existing subject-curiosity turn, a mentioned work can offer one
 related subject. The worker sees the catalogue entry before the exchange, so
 Aiko can decide what she still wants to know from her own last thought. She
-can pass or ask one public question. Ordinary conversational notes still
+can pass or ask one public question. Once the related subject has been
+pursued, repeating both work and credited name in the reply no longer
+starts a generic topic draft in its place. A title alone still allows
+ordinary conversation. Ordinary conversational notes still
 require an explicit `Research:` prefix to become research. Both routes check
 for a single direct English question. Fragments, multiple drafts and passes
 create no research job. There is no second generation to fill in missing
