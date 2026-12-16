@@ -5,6 +5,7 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import decision_windows, independent_association, observation_checks
+from app.core.conversation import trial_comparison
 from app.core.conversation import music_choice, painting_choice, personal_association, work_choice
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
@@ -165,9 +166,10 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
-    decision_windows.WINDOW: decision_windows.CONTRACT,
-    observation_checks.GUIDE: "",
-    decision_windows.ESTIMATE: decision_windows.ESTIMATE_CONTRACT,
+                     decision_windows.WINDOW: decision_windows.CONTRACT,
+                     observation_checks.GUIDE: "",
+                     decision_windows.ESTIMATE: decision_windows.ESTIMATE_CONTRACT,
+                     trial_comparison.GUIDE: "",
                      DATE_COMPARISON: (
                          'Return {"first":"copy first dated claim verbatim",'
                          '"quote":"copy second dated claim verbatim","same_event":true or false,'
@@ -572,9 +574,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                         'different actions. Return {"pick":1 or 2,"basis":"one exact I clause '
                         'that fits that difference, or null"}.')
     sources = [m["content"] for m in turns if m["role"] == "user"]
-    if guidance == observation_checks.GUIDE:
+    if guidance in (observation_checks.GUIDE, trial_comparison.GUIDE):
         prior_user = sources[-2] if len(sources) >= 2 else ""
-        contract = observation_checks.observation_contract(
+        make_contract = (observation_checks.observation_contract
+                         if guidance == observation_checks.GUIDE
+                         else trial_comparison.interaction_contract)
+        contract = make_contract(
             strip_history_age_prefix(latest), strip_history_age_prefix(prior_user))
         if not contract:
             return ""

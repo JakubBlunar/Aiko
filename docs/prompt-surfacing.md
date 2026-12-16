@@ -453,6 +453,12 @@ report, Aiko compares the method actually used with the stated effect.
 An observation after a change can leave the original state unknown.
 The user's two turns supply the evidence. No test is run or stored.
 
+For a baseline and two separate trials the [comparison](../app/core/conversation/trial_comparison.py)
+can identify a missing joint trial. When the same pair returns together,
+Aiko can compare that observation with the individual results. If one
+sentence gives different outcomes for the two settings, each outcome
+stays next to its setting. The comparison supplies no underlying cause.
+
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
 can use a stated aim and a constraint from this message or the preceding user
 turn. Aiko can keep a working plan, suggest another way to achieve the aim,

@@ -816,3 +816,18 @@ earlier hum. One proposal invented hissing and another suggested clearing
 the count after reading it. No actual action. Focused 201, selected
 affected 271, lint and links passed. A broader intermediate selection
 also passed 588 tests.
+
+## CN22 · Joint versus individual failures, improved
+
+The first [trial histories](../../scripts/choice_contrast_replay.py)
+invented mechanisms, reversed a valve observation and suggested an
+unrelated effect. The shared clause “clean with just A and glitchy with
+just B” was particularly fragile. The turn now preserves both label
+bindings and can recognize an explicitly repeated symptom. Fourteen
+two-turn histories at two seeds. 13/14 proposed the missing combination,
+one repeated green alone. All 14 final answers distinguished joint
+problems from ones already seen alone, including swapping the affected
+effect and held-out print filters. No tool requests or extra model
+calls. One used causal wording for the blue valve and some generalized
+beyond the sample. This is a bounded comparison of explicit observations.
+Focused 16, selected affected 280, lint and links passed.

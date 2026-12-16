@@ -64,6 +64,30 @@ contrast("21_counter", [
 ], {"cleared": "I opened the dashboard first.", "alone": "I only read the separate display."})
 
 
+contrast("22_audio", [
+    "My recording is clean with both effects off. It's clean with just reverb and {} "
+    "with just chorus. What would you try next?",
+    "With chorus and reverb together, it glitches. What's the pattern across those tests?",
+], {"pair": "clean", "single": "glitchy"})
+contrast("22_flow", [
+    "The fountain flows smoothly with both valves shut. With just the blue valve open "
+    "it {}. With just the green open, the flow is smooth. What should I compare next?",
+    "With both valves open the flow sputters. What do the four runs suggest?",
+], {"single": "sputters", "pair": "runs smoothly"})
+contrast("22_print", [
+    "With both filters disabled the print looks fine. With just grain enabled it looks "
+    "fine. With just bloom enabled it {}. What should I test next?",
+    "With both filters enabled the print smears. What does that suggest?",
+], {"pair": "looks fine", "single": "smears"})
+
+
+audio, combination = CASES["22_audio_single"]
+CASES["22_audio_flipped"] = [
+    audio.replace("clean with just reverb and glitchy", "glitchy with just reverb and clean"),
+    combination,
+]
+
+
 def trial(root, client, args, embeddings):
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting naturally and briefly with {user_name}.",

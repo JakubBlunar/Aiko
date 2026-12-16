@@ -1,6 +1,8 @@
 """Interpret a measurement in light of an explicitly stated disturbance."""
 import re
 
+from app.core.conversation import trial_comparison
+
 GUIDE = (
     "Use the observation that changes the situation least. Compare the state they wanted "
     "to check with the state actually measured. A quiet reading after a change that could "
@@ -24,6 +26,8 @@ _REPORT = re.compile(
 
 
 def observation_guidance(text, previous):
+    if trial_comparison.interaction_contract(text, previous):
+        return trial_comparison.GUIDE
     return GUIDE if observation_contract(text, previous) else ""
 
 
