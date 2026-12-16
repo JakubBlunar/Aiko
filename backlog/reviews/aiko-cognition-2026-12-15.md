@@ -711,3 +711,17 @@ retained the ordinal. Six single-target controls passed. Scenarios seed
 asks with the production span and position functions, not generated
 double questions. No encouragement to stack questions. Focused and
 selected affected 110 and 110, lint and links passed.
+
+## CN16 · Volunteered explanations, improved in replay
+
+[Two seeds, ten sequences](../../scripts/hunch_evidence_replay.py).
+Initially one of two quoted friend accounts became a confirmation.
+The echo check now discounts quoted passages and no verdict may rely
+on an evidence span found only inside one. Six later personal explanations
+including why walks began landed on the third turn, while six quoted
+controls supplied no support. Four expired at the normal three-turn
+boundary. A second-turn quote left room for both subsequent corrections.
+No ask or support on either never-asked control. Both earlier partial
+pairs still resolved correctly. The check is conservative for self-quotes
+and does not resolve every indirect report. Focused 112, selected
+affected 112, lint and links passed.

@@ -51,6 +51,11 @@ def subject_words(text: str) -> set[str]:
     return result
 
 
+def outside_quotes(text: str) -> str:
+    """Evidence must fit in the speaker's own text, without joining across a quote."""
+    return _QUOTED_PASSAGE.sub(_QUOTE_MARK, text)
+
+
 def direct_questions(reply: str) -> list[str]:
     """Direct question spans for distinguishing possible referents of a short reply."""
     masked = _QUOTED_PASSAGE.sub(_mark_passage, reply)

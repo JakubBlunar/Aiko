@@ -307,6 +307,11 @@ intervening turn. The same judge still tests the answer against the
 addressed question. The receipt retains the exact positional wording.
 A tie, quote, condition or missing position gets no such shortcut.
 
+A quoted passage alone cannot make a later message an answer. The
+resolver checks the remaining text without the full-message embedding.
+Even in a mixed reply, the judge's evidence must occur outside the
+quotation. A quotation can be left unresolved, including a self-quote.
+
 [`answer_adjudicator.py`](../app/core/concepts/answer_adjudicator.py) is
 **target-agnostic** — "did they agree?" does not depend on what kind of
 row the belief lives in — and runs in two stages:

@@ -328,6 +328,12 @@ def adjudicate(
     # even if the model overlooks it. Mixed/ambiguous observations may abstain.
     if not question and _FICTION_FRAME.search(body) and _SELF_DISCLAIMER.search(body):
         return AnswerVerdict(reason="off_subject")
+    from app.core.concepts.hypothesis_expression import outside_quotes
+
+    own_words = outside_quotes(body)
+    if own_words != body and not looks_like_an_answer(statement, own_words, question=question):
+        # The embedding includes someone else's words. Don't reuse it for the remainder.
+        return AnswerVerdict(reason="off_subject")
     if not looks_like_an_answer(
         statement,
         body,
@@ -350,7 +356,7 @@ def adjudicate(
         return AnswerVerdict(reason="unparsed", used_llm=True)
 
     verdict, restated, reason, evidence = parsed
-    if verdict != UNCLEAR and (not evidence or evidence not in body):
+    if verdict != UNCLEAR and (not evidence or evidence not in body or evidence not in own_words):
         return AnswerVerdict(reason="unsupported_evidence", used_llm=True)
     if (verdict != UNCLEAR and not question and _DIRECT_ANSWER.match(evidence)
             and len(evidence) <= _SHORT_REPLY_CHARS

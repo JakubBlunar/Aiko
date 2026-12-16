@@ -24,7 +24,15 @@ PRICE = ("Mira takes sandwiches to work to save money.",
          "Do you take sandwiches to work to save money?")
 HABIT = ("Mira leaves concerts early.", "Do you leave concerts early?")
 LUNCH = ("Mira takes sandwiches to work.", "Do you take sandwiches to work?")
+START = ("Mira started taking walks to clear her head.",
+         "Did you start taking walks to clear your head?")
 CASES = {
+    "origin": ([START], ["I had a picnic.", "The cherry trees looked lovely.",
+                         "I started taking walks to clear my head."]),
+    "reported_origin": ([START], [
+        "I had a picnic.", "The cherry trees looked lovely.",
+        'My sister said "I started taking walks to clear my head."',
+    ]),
     "action": ([NOISE], ["Yes, I leave concerts early."]),
     "reason": ([NOISE], ["I leave concerts early because the noise bothers me."]),
     "bus": ([NOISE], ["I leave concerts early to catch the last bus."]),
@@ -35,6 +43,18 @@ CASES = {
     "then_bus": ([NOISE], ["I leave concerts early.",
                            "I leave concerts early to catch the last bus."]),
     "bare": ([PRICE], ["Yes."]),
+    "late": ([NOISE], ["I had a picnic.", "The cherry trees looked lovely.",
+                       "I leave concerts early because the noise bothers me."]),
+    "friend": ([NOISE], ["I had a picnic.", "The cherry trees looked lovely.",
+                        'My friend said, "I leave concerts early because the noise bothers me."']),
+    "later_food": ([PRICE], ["I found my keys.", "I got the bike fixed.",
+                             "I take sandwiches to work to save money."]),
+    "colleague": ([PRICE], ["I found my keys.",
+                            "Dana said, “I take sandwiches to work to save money.”"]),
+    "after_quote": ([PRICE], ["I found my keys.",
+                               "Dana said, “I take sandwiches to work to save money.”",
+                               "I take sandwiches to work because of my food allergies."]),
+    "never_asked": ([NOISE], ["I leave concerts early because the noise bothers me."]),
     "first": ([HABIT, NOISE], ["Yes to the first, the second is just a guess."]),
     "second": ([NOISE, HABIT], ["Yes to the second, the first is just a guess."]),
     "unclear": ([HABIT, NOISE], ["Yes."]),
@@ -73,19 +93,24 @@ class Host(CuePoolMixin, PostTurnHelpersMixin):
     def _notify_memory_added(self, memory):
         pass
 
-    def present(self, targets):
+    def present(self, targets, *, asked=True):
+        mid = None
         text = " ".join(q for _, q in targets)
-        token = self.ledger.begin(self.session_key)
-        mid = self._chat_db.add_message(self.session_key, "assistant", text)
-        self.ledger.finish(token, mid)
-        self.ledger.offer_text(mid, "screen")
-        assert self.ledger.receipt(token, "text_presented", "screen", "screen")
+        if asked:
+            token = self.ledger.begin(self.session_key)
+            mid = self._chat_db.add_message(self.session_key, "assistant", text)
+            self.ledger.finish(token, mid)
+            self.ledger.offer_text(mid, "screen")
+            assert self.ledger.receipt(token, "text_presented", "screen", "screen")
         ids = []
         for claim, question in targets:
             vec = self._embedder.embed(claim)
             row = Hypothesis(statement=claim, kind="pattern", subject="user",
-                             credence=0.55, asked_count=1, embedding=vec)
+                             credence=0.55, asked_count=int(asked), embedding=vec)
             self._hypothesis_store.add(row)
+            if not asked:
+                ids.append((row.hypothesis_id, None))
+                continue
             payload = dict(label=claim, target_type="hypothesis", target_id=row.hypothesis_id,
                            asked_message_id=mid, asked_session_id=self.session_key,
                            asked_text=question, ask_verified=True,
@@ -116,8 +141,9 @@ def reopened(path, ids):
         results = []
         for hid, cid in ids:
             row = store.get(hid)
-            cue = CueStore(db).get(cid)
-            results.append(dict(id=hid, statement=row.statement, state=cue.state,
+            cue = CueStore(db).get(cid) if cid else None
+            results.append(dict(id=hid, statement=row.statement,
+                                state=cue.state if cue else "unasked",
                                 status=row.status, credence=row.credence,
                                 n=[row.asked_count, row.support_count, row.refute_count],
                                 answers=[memories.get(i).content for i in row.answer_memory_ids],
@@ -141,7 +167,7 @@ def trial(root, client, args, embeddings):
             db = ChatDatabase(path)
             with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
                 host = Host(db, memories, client, args.model, embeddings)
-                ids = host.present(targets)
+                ids = host.present(targets, asked=case != "never_asked")
                 for turn in turns:
                     host.hear(turn)
             print(json.dumps(dict(case=case, seed=args.seed, turns=turns, decisions=decisions,

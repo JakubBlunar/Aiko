@@ -99,6 +99,23 @@ class VerdictTests(unittest.TestCase):
                        reply=reply, ollama=client, model="m")
             self.assertEqual(len(client.calls), 1)
 
+    def test_reported_words_alone_cannot_confirm_after_subject_change(self):
+        for text in ('My friend said "Walking gives me thinking time."',
+                     "Ren said, “Walking gives me thinking time.”",
+                     "> Walking gives me thinking time."):
+            result, client = _run(_json("CONFIRM"), reply=text, question="")
+            self.assertEqual(result.reason, "off_subject")
+            self.assertFalse(client.calls)
+
+    def test_selector_must_quote_the_speaker_even_in_a_mixed_answer(self):
+        friend = "I use walking as thinking time."
+        own = "Walking never gives me thinking time."
+        body = f'My sister said "{friend}" {own}'
+        for quote, expected in ((friend, UNCLEAR), (own, DENY)):
+            answer = json.dumps(dict(verdict="DENY", evidence=quote))
+            result, _ = _run(answer, reply=body, question="")
+            self.assertEqual(result.verdict, expected)
+
     def test_correct_carries_the_better_wording(self) -> None:
         verdict, _ = _run(
             _json("CORRECT", restated="he walks to stop thinking"),
