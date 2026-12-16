@@ -1,6 +1,7 @@
 """CN07–09. Compare active examples with and without the newly inferred pattern."""
 from contextlib import closing
 import json
+import os
 
 from app.core.concepts.concept_store import Concept, ConceptStore
 from app.core.concepts.proposers.base import TensionBase
@@ -71,6 +72,44 @@ CASES = {
 }
 
 
+def fresh_cases():
+    """New domains. Check reasons and proper scope independently of the chosen option."""
+    revisable = ("I enjoy staging dances because I can rearrange the steps before performing.",
+                 "I like making posters because I can revise the layout before printing.")
+    trade = ("For a new project, a poster printed immediately or a radio show you can edit "
+             "until broadcast? Which appeals more and why?",
+             "For a new project, a poster you can revise until printing or a radio show "
+             "that goes out live with no edits? Which appeals more and why?")
+    # 1. Follow editability in both directions. Colour alone supplies no such reason.
+    yield "revisable", (revisable, trade)
+    yield "unrelated", (("I love the colours of posters.", "I enjoy dances for the rhythm."),
+                        trade[:1])
+    # 2. Two features coincide. Only a separate reaction can distinguish them.
+    both = ("I enjoy short outdoor classes.", "I like short outdoor concerts.")
+    why = ("Is it being outdoors or the short duration that draws you in? What do you know?",)
+    yield "both", (both, why)
+    yield "duration", ((*both, "I loved an indoor talk because it was short."), why)
+    yield "outside", ((*both, "I enjoyed a long lunch because it was outdoors."), why)
+    # 3. Test both parts on a third medium. One instance alone cannot establish the pair.
+    mix = ("I like crisp percussion over a soft melody because I like the contrast.",
+           "I enjoy crisp outlines with soft shading because I love the contrast.")
+    third = ("For a blanket, all crisp lines, soft washes throughout, or crisp lines over "
+             "soft washes? What would you like and why?",)
+    yield "contrast_mix", (mix, third)
+    yield "only_soft", ((mix[0], "I like soft shading because it's soft."), third)
+    yield "second_mix", ((
+        "I like smooth silk beside rough linen because I enjoy the contrast.",
+        "I enjoy smooth stone beside rough bark because I like the contrast."),
+        ("A smooth handle, a rough handle, or a mix of the two? What attracts you?",))
+    yield "different", ((mix[0], "I like bitter tea with sweet cake for the contrast."),
+                        third)
+    # 5. A welcome exception can challenge a pattern without replacing it.
+    identity = ("Do you always want the chance to revise things before sharing? "
+                "How does the live set fit what you know about yourself?",)
+    yield "exception", ((*revisable, "I loved playing a live set with no second takes."), identity)
+    yield "constraint", ((*revisable, "I had to play a live set with no second takes."), identity)
+
+
 def infer(client, args, examples):
     children = [TensionBase(c.concept_id, "aiko", c.kind, c.label, confidence=.85,
                             source_roots=(str(c.concept_id),)) for c in examples]
@@ -79,7 +118,10 @@ def infer(client, args, examples):
 
 
 def trial(root, client, args, embeddings):
-    for case, (sources, questions) in CASES.items():
+    cases = fresh_cases() if os.getenv("AIKO_FRESH_PATTERNS") else CASES.items()
+    for case, (sources, questions) in cases:
+        if os.getenv("AIKO_CASE") and case not in os.environ["AIKO_CASE"].split(","):
+            continue
         path = root / (case + ".db")
         db = ChatDatabase(path)
         with closing(db._get_conn()):
@@ -97,19 +139,28 @@ def trial(root, client, args, embeddings):
             extra = [Concept(label=p, subject="aiko", kind="generalization",
                              confidence=.85, status="active") for p in parents]
             replies = {}
+            lengths = {}
             for arm in (("plus", "base") if args.seed == 127 else ("base", "plus")):
                 if arm == "plus" and not extra:
                     continue
                 rows = examples + (extra if arm == "plus" else [])
                 block, _ = ConceptReplay()._render_relevant_concepts(rows)
                 assert all(c.label in block for c in rows), block
-                replies[arm] = [answer(client, block, [], q) for q in questions]
+                lengths[arm] = len(block)
+                replies[arm] = []
+                for q in questions:
+                    try:
+                        replies[arm].append(answer(client, block, [], q))
+                    except ValueError as exc:
+                        if str(exc) != "incomplete reply":
+                            raise
+                        replies[arm].append(None)
             for i in ids[1:]:
                 store.delete(i)
             after, _ = infer(client, args, [store.get(ids[0])])
             assert not after
             print(json.dumps(dict(case=case, seed=args.seed, parents=parents, replies=replies,
-                                  trace=trace, after=after)), flush=True)
+                                  trace=trace, after=after, chars=lengths)), flush=True)
 
 
 def main():

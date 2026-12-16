@@ -384,6 +384,31 @@ def test_direct_observations_can_preserve_a_combination_without_the_draft(unsupp
     assert [p.label for p in result] == expected
 
 
+@pytest.mark.parametrize("label,accepted", [
+    ("I like the contrast.", False),
+    ("I like bright light.", False),
+    ("I like bright accents against muted ones.", True),
+])
+def test_common_contrast_cannot_lose_either_quality(label, accepted):
+    import json
+
+    observations = ["I enjoy bright yarn with muted wool because I love the contrast.",
+                    "I like bright borders around muted paintings because I like the contrast."]
+    bases = [TensionBase(i, "aiko", "taste", text, source_roots=(str(i),))
+             for i, text in enumerate(observations, 1)]
+    calls = []
+
+    def respond(system, user):
+        calls.append(user)
+        if len(calls) == 1:
+            return [pattern([1, 2])]
+        return [{**PROBE, "relation": "same", "supports": [1, 2], "preference": label}]
+
+    result = SPEC.propose(ProposerContext(call_llm=respond), concepts=bases)
+    assert json.loads(calls[1])["1"]["shared_words"] == ["bright", "muted"]
+    assert [p.label for p in result] == ([label] if accepted else [])
+
+
 def test_partial_support_shows_both_reasons_and_their_full_context():
     import json
 

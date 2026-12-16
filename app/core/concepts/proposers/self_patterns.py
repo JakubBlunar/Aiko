@@ -333,6 +333,18 @@ def _appeal_views(observations):
     return observations if not subjects or set.intersection(*subjects) else reasons
 
 
+def _shared_contrast(observations):
+    """Keep the repeated qualities visible when the explanation points back to them."""
+    if not observations or not all(re.search(r"\bcontrast\b", s, re.I)
+                                   for s in observations.values()):
+        return []
+    common = set.intersection(*(set(re.findall(r"\b[a-z-]{3,}\b", s.lower()))
+                                for s in observations.values()))
+    common -= set("the and that because contrast balance combination mix like enjoy love "
+                  "with between for prefer their both its from over beside against".split())
+    return sorted(common) if len(common) == 2 else []
+
+
 def _separate_appeals(label, observations):
     """Reject lists stitched from different reasons, even after paraphrase."""
     parts = re.split(r"\band\b|[,;]", label.casefold())
@@ -392,6 +404,8 @@ def review_patterns(ctx, proposals, offered, existing):
                         if all(len(parts) == 2 for parts in reasons.values()):
                             checks[i]["reasons"] = {k: p[1] for k, p in reasons.items()}
                     checks[i]["observations"] = views
+                    if pair := _shared_contrast(views):
+                        checks[i]["shared_words"] = pair
             elif (specialized == VALUE and proposal.reinforces_id is None and all(
                     re.search(r"\b(?:even (?:if|when|with|at)|despite|at the cost of)\b",
                               row.label, re.I) for row in bases)):
@@ -451,6 +465,14 @@ def review_patterns(ctx, proposals, offered, existing):
                     "Keep only what each speaker statement gives as a reason. If one "
                     "supports a single part, leave the rest out or decline."
                 )
+            if any("shared_words" in group for group in preferences):
+                system += (
+                    "\nWhere shared_words are supplied, check whether these are actually "
+                    "the qualities whose combination appeals in BOTH settings. If so, "
+                    "write preference as 'I like the contrast between X and Y' with "
+                    "the two exact words in place of X and Y. No because clause. "
+                    "Otherwise omit."
+                )
             if any("claim" in group for group in preferences):
                 system += ("\nOnly derive a preference for groups without a claim. "
                            "Test a supplied claim as written.")
@@ -491,6 +513,9 @@ def review_patterns(ctx, proposals, offered, existing):
                         or _separate_appeals(label, observations)):
                     continue
                 label = label.strip()
+                if "shared_words" in check and not set(check["shared_words"]) <= set(
+                        re.findall(r"\b[a-z-]+\b", label.casefold())):
+                    continue
                 observations = {cid: offered[cid].label for cid in observations}
             if check.get("type") == "preference" and (
                 re.search(r"\bor\b", label, re.I) or _separate_appeals(label, observations)

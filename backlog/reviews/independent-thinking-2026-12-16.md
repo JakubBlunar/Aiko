@@ -27,3 +27,51 @@ hedged awkwardly about the conductor after correctly identifying the
 echo, one of them denying the reason was recorded. Keep the consistency
 of the final wording open. Sources and confidence were unchanged. This
 tests reading and persisted answers, not spontaneous evidence capture.
+
+## 1–3 and 5 · What Aiko likes, and why
+
+[Fresh preference contrasts](../../scripts/pattern_contrast_replay.py)
+run with `AIKO_FRESH_PATTERNS=1`. Reopen active fictional examples,
+compare the rendered examples alone and with any proposed parent, then
+remove support. These are isolated proposer and rendered-reply tests.
+A parent does not enter the store. A reply is a 170-token probe.
+
+1. With editable and fixed options swapped, both baseline choices
+followed editability. There was no parent at seed 71. A parent about
+sequence control at 127 stretched the evidence. A choice alone does
+not prove transfer. A general change to the taste heading even led
+Aiko to claim she could edit the already printed option. Discarded it.
+
+2. Two short outdoor events leave duration and setting confounded.
+An indoor talk or long outdoor lunch with an explicit reason can
+separate them. In the first three histories the model volunteered
+motives such as feeling safe. A broad heading sometimes helped with
+uncertainty but lost the distinguishing reason in other replies.
+One intermediate comparison hit the probe cap. No confidence or
+surfacing changes on this evidence.
+
+3. A proposed “I like the contrast” lost both recurring qualities.
+Asking for more specificity alone produced a purely visual preference
+from music and drawing. The reviewer now checks a shared word pair
+when the sources explicitly name a contrast. At 71 and 127 (reversed
+source order), both crisp/soft and a separate smooth/rough pair retained
+their two qualities. All four replies with the added parent chose the
+combination, as did the examples alone. Neither single-feature control
+produced a parent. Different contrasts shared no pair, though one
+proposal remained generic. Removing support left no proposals.
+This is a narrower improvement in what can be proposed, with no
+evidence for stronger ranking. 189 focused and 213 affected tests
+passed, each with four subtests.
+
+5. With a welcome live performance versus a compulsory one, the
+rendered examples alone sometimes elicited a love of pressure in both.
+That artificial fixture places even the obligation in a taste slot.
+The [extraction and lifecycle comparison](../../scripts/choice_pressure_replay.py)
+at 71 gave a different result. All 12 collector calls completed across
+rare, one and shift. The preference survived attending for someone
+else and one welcome exception, then changed after a second independent
+positive account. All three choices followed the surviving preference.
+The model still volunteered extra reasons. Preserve the lifecycle gates.
+
+The separate self-history check above passed 53 focused and 56 affected
+tests. The selections throughout this review overlap.

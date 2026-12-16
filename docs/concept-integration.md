@@ -1374,6 +1374,13 @@ Mixed first-level children use the same comparison without a new subtype.
 Higher levels keep ordinary generalization. A shared subject alone cannot
 establish one of these patterns.
 
+When multiple accounts explicitly describe a contrast, the taste reviewer
+can see a pair of words recurring across all of them. The words are a
+question for the reviewer. It still has to find the same appeal in every
+source, explain a rival reading and distinguish the two. For this narrow
+comparison a new label must keep both words. Overlap by itself earns no
+support, and the original observations remain the evidence.
+
 For a specialized or mixed proposal or reinforcement the review requires a pair
 of children with disjoint recorded source roots. The bounded check follows
 viable support sets, skips reflection as a vote and treats missing lineage
