@@ -809,6 +809,11 @@ detail that fits those reasons. A description of where something used
 to be doesn't establish that it is still visible. More involved requests
 go to ordinary chat with the relevant observations when available.
 
+If a completed reply disappears inside an unfinished correction tag, the
+existing plain-words retry can ask once for a fresh reply. It leaves out
+the discarded words, never repeats a tool pass and skips interrupted or
+truncated streams.
+
 For a brief report of finally doing an activity, the previous speaker turn
 can supply an actual obstacle. A matching report of putting it off gives
 Aiko room to notice a change. Otherwise a simple reaction can leave the

@@ -48,6 +48,31 @@ def test_silent_gesture_has_a_real_badge_and_no_speech(tmp_path, voice, tag, kin
         assert reopened.get_turn_outcomes(session)[-1]["assistant_message_id"] == row.id
 
 
+def test_empty_unfinished_correction_gets_one_fresh_reply_without_replaying_hidden_text():
+    runner = _build_runner(stream_tokens=[])
+    runner._ollama.chat_stream.side_effect = [
+        iter(["[[correct]]discard this [[touch:hug]]"]), iter(["Understood. [[touch:hug]]"]),
+    ]
+    events, visible = [], []
+    result = runner.run(session_key="test:quiet", user_text="Please stop.", on_token=visible.append,
+                        on_touch=lambda *args: events.append(args))
+    assert runner._ollama.chat_stream.call_count == 2
+    assert "discard this" not in str(runner._ollama.chat_stream.call_args_list[-1])
+    assert not events and "".join(visible) == result.text == "Understood."
+
+
+@pytest.mark.parametrize("text,reason", [
+    ("[[correct]]unfinished", "length"), ("[[correct]]unfinished", "cancelled"),
+    ("Keep this. [[correct]]unfinished", "stop"),
+    ("[[correct]]old[[/correct]]new", "stop"),
+])
+def test_word_retry_leaves_truncation_cancellation_and_visible_corrections_alone(text, reason):
+    runner = _build_runner(stream_tokens=[text])
+    runner._ollama.last_usage.done_reason = reason
+    runner.run(session_key="test:quiet", user_text="Please stop.")
+    assert runner._ollama.chat_stream.call_count == 1
+
+
 @pytest.mark.parametrize("text", ["Please give me physical space.", "Ready?"])
 def test_suppressed_gesture_can_recover_in_words_once(text):
     runner = _build_runner(stream_tokens=[])

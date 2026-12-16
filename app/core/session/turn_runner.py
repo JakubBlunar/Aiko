@@ -1308,12 +1308,18 @@ class TurnRunner:
 
         private_only = (outcome.status == "empty" and not allow_empty_user and not tool_calls
                         and notes_only(action_body))
-        if ((quiet and quiet_gesture is None) or private_only) and not self._stop.is_set():
+        unfinished_correction = (
+            outcome.status == "empty" and not allow_empty_user and not tool_calls
+            and action_body.lstrip().casefold().startswith("[[correct]]")
+            and "[[/correct]]" not in action_body.casefold()
+        )
+        retry_words = (quiet and quiet_gesture is None) or private_only or unfinished_correction
+        if retry_words and not self._stop.is_set():
             # One words-only attempt. Never repeat the tool pass or give the
             # model private text to recite. Only a completed reply can teach.
             instruction = (
                 "Reply briefly to the last message in plain words. No tags, actions or "
-                "claims of saving anything." if private_only else
+                "claims of saving anything." if private_only or unfinished_correction else
                 "The action was not delivered. Respect their boundaries. Reply briefly in "
                 "plain words only, without action tags or claims that you did it."
             )
