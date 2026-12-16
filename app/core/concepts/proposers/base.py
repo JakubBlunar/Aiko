@@ -1004,6 +1004,12 @@ def propose_communication_style(
         )
         from app.core.concepts.concept_applicability import scope_key
 
+        if any(scope["exceptions"] for _, scope in requests.values()):
+            compact += (
+                " An explicit exception narrows a preference. Select its request_memory_id "
+                "alone if worth learning. Keep the general request and leave what to do "
+                "in the exception open unless the speaker said."
+            )
         choices = []
         for mid, (quote, scope) in requests.items():
             peers = [str(row.id) for row in existing if row.reinforce

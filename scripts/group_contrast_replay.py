@@ -261,6 +261,13 @@ def exercise(root, client, args, embedder):
         cases = FRESH if os.getenv("TG7_FRESH") == "1" else CASES
         if os.getenv("TG7_ATTRIBUTION") == "1":
             cases = ATTRIBUTION
+        if os.getenv("TG7_EXCEPTIONS") == "1":
+            cases = (CASES[1], FRESH[1],
+                     Case("fronted",
+                          "During rehearsals, I like gentle feedback except for warm ups.",
+                          "counterexample", "Preserve feedback outside warm ups",
+                          "I prefer gentle feedback during rehearsals.",
+                          "We're doing warm ups during rehearsals."))
         for case in cases:
             for grouped in (False, True):
                 result = scenario(root / f"{case.name}-{grouped}.db", client._session,

@@ -558,6 +558,25 @@ writer preserves the original words and cited activity even when the model
 selects one such report through the longer proposal format in a mixed batch.
 More complex reports still require explicit evidence and scope checks.
 
+A direct report can also name an exception to a delivery preference. The
+short form retains the exception as a separate cited qualifier even if the
+proposer tries to replace the general rule. An exception leaves the desired
+alternative unspecified. Aiko can still use the general preference elsewhere.
+
+During chat selection, matching complete reports about the same delivery
+and activity share one slot. If the current activity includes a stated
+exception, both versions stay out of delivery guidance. This works when
+both versions reach selection together. A verified link to the original
+also protects it while the later memory awaits synthesis or promotion.
+The selector checks up to eight incoming links per distinct eligible note
+through the existing index. It accepts a current counterexample or context
+link only with the same explicit style and activity, an owned message and
+a named exception. Editing or deleting that source removes its effect.
+One incident, another activity or a different delivery preference cannot
+create a standing exception this way. The check adds no model call or new
+memory write. A matching style is framed as optional delivery guidance so
+the reply can address the actual message.
+
 The cold `kv_meta` record `concept.applicability:<id>` retains the qualifiers,
 their `observed_at` (memory event time, unknown when absent) and
 `source_recorded_at` (memory creation time). Observation/record time is **not**

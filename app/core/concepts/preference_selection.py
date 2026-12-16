@@ -5,10 +5,13 @@ from copy import copy
 import re
 
 from app.core.concepts.concept_applicability import (
-    applicability_state, current_contexts, reported_preference_current, scope_key,
+    NONCURRENT_SCOPE_STATES, applicability_state, current_contexts, reported_preference_current,
+    scope_key,
     scope_sources_valid,
 )
+from app.core.concepts.request_evidence import literal_request, style_report
 from app.core.memory.echo_detector import tokens
+from app.core.memory.memory_relations import incoming_relations, review_state
 from app.core.memory.recall_records import owned
 from app.core.memory.reflective_evidence import eligible
 
@@ -30,6 +33,18 @@ def _literal_scope(text):
     return {"version": 1, "contexts": [{"name": activity}]}
 
 
+def _style(row):
+    """Compare only complete requests with the same words for action and activity."""
+    request = literal_request(row)
+    if not request:
+        return None
+    quote, scope = request
+    report = style_report(quote)
+    if not report:
+        return None
+    return ("style", report["style"].casefold(), scope_key(scope)[0]), scope
+
+
 class PreferenceSelection:
     def __init__(self, store, memories, db, owner, text, situation):
         self.store = store
@@ -41,6 +56,43 @@ class PreferenceSelection:
         self.situation = situation
         self.keys = {}
         self.projections = {}
+        self.excluded_styles = set()
+        self.checked = set()
+
+    def _check_exception(self, key, scope):
+        names = scope_key(scope)[1]
+        if names and current_contexts(self.text, self.situation, scope=scope).intersection(names):
+            self.excluded_styles.add(key)
+
+    def _delivery_key(self, row, explicit):
+        report = _style(row)
+        if not report or scope_key(report[1])[0] != scope_key(explicit)[0]:
+            return None
+        key, scope = report
+        self._check_exception(key, scope)
+        if row.id in self.checked:
+            return key
+        self.checked.add(row.id)
+        # A later qualification can be waiting for synthesis or promotion.
+        # Check only indexed incoming links, never search the transcript by topic.
+        links, _ = incoming_relations(row, self.memories)
+        for link in links:
+            receipt = link["receipt"]
+            if not link["current"] or receipt["relation"] not in {
+                "counterexample", "different_context",
+            }:
+                continue
+            peer = self.memories.get(link["memory_id"])
+            if not reported_preference_current(peer, self.memories, self.db, self.owner):
+                continue
+            update = _style(peer)
+            citation = receipt.get("report")
+            if (update and update[0] == key and update[1]["exceptions"]
+                    and isinstance(citation, dict) and receipt.get("sources") == [citation]
+                    and citation.get("message_id") == peer.source_message_id
+                    and not review_state(peer, self.memories)["review_required"]):
+                self._check_exception(key, update[1])
+        return key
 
     def _prepare(self, concepts):
         candidates = {c.concept_id: c for c in concepts if getattr(c, "subject", "") == "user"
@@ -59,6 +111,11 @@ class PreferenceSelection:
             self.projections[cid] = concept
             scope = self.applicability.get(cid) if self.applicability is not None else None
             sources = {}
+            delivery = {}
+            if scope and (not self.memories or not scope_sources_valid(scope, self.memories)
+                          or applicability_state(scope, set()) in NONCURRENT_SCOPE_STATES):
+                self.projections[cid] = None
+                continue
             for edge in edges.get(cid, ()):
                 if edge.src_type != "memory" or edge.polarity <= 0 or self.memories is None:
                     continue
@@ -93,10 +150,10 @@ class PreferenceSelection:
                 explicit = scope or _literal_scope(source_text)
                 self.projections[cid] = None
                 if explicit:
-                    sources[(row.source_message_id or -row.id, source_text)] = explicit
-            if scope and (not self.memories or not scope_sources_valid(scope, self.memories)):
-                self.projections[cid] = None
-                continue
+                    source = (row.source_message_id or -row.id, source_text)
+                    sources[source] = explicit
+                    if receipt:
+                        delivery[source] = self._delivery_key(row, explicit)
             matching = []
             for source, explicit in sources.items():
                 quote = source[1]
@@ -113,7 +170,7 @@ class PreferenceSelection:
                 projected.label = source[1]
                 projected.rationale = ""
                 self.projections[cid] = projected
-                self.keys[cid] = (source, scope_key(explicit))
+                self.keys[cid] = delivery.get(source) or (source, scope_key(explicit))
             elif scope and applicability_state(scope, current_contexts(
                 self.text, self.situation, scope=scope,
             )) != "matched":
@@ -128,7 +185,8 @@ class PreferenceSelection:
             cid = getattr(concept, "concept_id", None)
             projected = self.projections.get(cid, concept)
             key = self.keys.get(cid)
-            if projected is None or (key is not None and key in seen):
+            if (projected is None or key in self.excluded_styles
+                    or (key is not None and key in seen)):
                 continue
             if key is not None:
                 seen.add(key)

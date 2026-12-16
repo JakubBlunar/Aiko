@@ -19,19 +19,28 @@ _STYLE = (
     r"feedback|questions|suggestions|instructions|hints|summaries|responses))"
 )
 _SCOPE = r"(?P<context>(?:during|while|when|for) (?P<activity>[a-z][a-z -]{1,55}?))"
+_END = (
+    r"(?:,? (?P<exception>except (?:during |while |when |for )?"
+    r"(?P<excluded>[a-z][a-z -]{1,55})))?[.!]?"
+)
 _REPORTS = (
-    re.compile(_STYLE + " " + _SCOPE + r"(?: instead)?[.!]?", re.I),
-    re.compile(_SCOPE + ", " + _STYLE + r"(?: instead)?[.!]?", re.I),
+    re.compile(_STYLE + " " + _SCOPE + r"(?: instead)?" + _END, re.I),
+    re.compile(_SCOPE + ", " + _STYLE + r"(?: instead)?" + _END, re.I),
 )
 
 
 def style_report(quote):
     if (len(quote) > 160 or timephrase.has_relative_deictic(quote)
-            or re.search(r"\b(?:except|unless|until|if|before|after|only|not|never|"
-                         r"this|next|last|instead of|and|or|but|sometimes|maybe)\b", quote, re.I)
-            or len(re.findall(r"\b(?:when|while|during|for)\b", quote, re.I)) != 1):
+            or re.search(r"\b(?:unless|until|if|before|after|only|not|never|"
+                         r"this|next|last|instead of|and|or|but|sometimes|maybe)\b", quote, re.I)):
         return None
-    return next((m for pattern in _REPORTS if (m := pattern.fullmatch(quote))), None)
+    match = next((m for pattern in _REPORTS if (m := pattern.fullmatch(quote))), None)
+    if not match or (match["exception"] and CHANGE.search(quote)):
+        return None
+    for part in (match["style"], match["activity"], match["excluded"] or ""):
+        if re.search(r"\b(?:when|while|during|for|except|instead)\b", part, re.I):
+            return None
+    return match
 
 
 def immediate_sources(memory):
@@ -68,7 +77,8 @@ def literal_request(memory):
     scoped_quote = (pair[0]["quote"].partition(",")[0] if pair and not request_activity(quote)
                     else quote)
     activity = request_activity(pair[0]["quote"] if pair else quote)
-    if not pair and (report := style_report(quote)):
+    report = None if pair else style_report(quote)
+    if report:
         activity = report["activity"].lower()
         scoped_quote = report["context"]
     if not activity:
@@ -77,7 +87,13 @@ def literal_request(memory):
     citation = {"memory_id": memory.id, "quote": scoped_quote,
                 "name": canonical.pop() if len(canonical) == 1 and len(activity.split()) == 1
                 else activity}
-    scope = parse_applicability({"contexts": [citation]}, {memory.id: memory})
+    qualifiers = {"contexts": [citation]}
+    if report and report["exception"]:
+        qualifiers["exceptions"] = [{"name": report["excluded"].lower(),
+                                     "quote": report["exception"], "memory_id": memory.id}]
+    scope = parse_applicability(qualifiers, {memory.id: memory})
+    if scope and scope_key(scope)[0] == scope_key(scope)[1]:
+        return None
     return (quote, scope) if scope else None
 
 
@@ -94,6 +110,9 @@ def request_item(item, requests, existing, user_name):
         return {}
     old = item.get("supersedes_id")
     change = CHANGE.search(quote)
+    if scope["exceptions"] and not change:
+        # A qualification can be selected as a report, never as a replacement.
+        old = None
     if old is not None and (type(old) is not int or old not in peers or not change):
         return {}
     if change and peers and old is None:
@@ -105,7 +124,7 @@ def request_item(item, requests, existing, user_name):
              f'{context["quote"]}, {user_name} asked: "{quote}"')
     proposal = {"label": label, "rationale": "Directly requested.",
                 "confidence": .9, "evidence_memory_ids": [ident],
-                "applicability": {"contexts": [context]}}
+                "applicability": {"contexts": [context], "exceptions": scope["exceptions"]}}
     if old is not None:
         proposal.update(supersedes_id=old, correction=citation)
     return proposal

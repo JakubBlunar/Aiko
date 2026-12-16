@@ -53,6 +53,11 @@ _REASON_FRAMINGS: dict[str, str] = {
 _REASON_FRAMING_SETTLED = "settled_belief"
 
 
+def _delivery_note(name):
+    return (f"How {name} likes you to reply. Address the actual message first. "
+            "Let this shape your delivery where helpful. Keep it out of the advice itself.")
+
+
 class InnerLifePart1Mixin(DebugOverridesHostMixin):
     """Inner-life prompt-block providers (part 1 of 4)."""
 
@@ -2119,6 +2124,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 if state not in {"matched", "unknown", "unknown_context"}:
                     return False
                 style_cost = estimate_tokens(scope_hint(scope)) + 8
+                if (cid in preferences.keys and state == "matched"
+                        and getattr(concept, "kind", "") == "communication_style"):
+                    style_cost += estimate_tokens(_delivery_note(self.user_display_name))
             kind = get_kind(getattr(concept, "kind", "") or "")
             weights = (
                 kind.surface_weights if kind is not None
@@ -3328,6 +3336,8 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             elif cid_int in preference_ids:
                 family = "reported_preference"
                 line = f"- {label}"
+                if kind == "communication_style" and state == "matched":
+                    line = f"- {_delivery_note(name)} {label}"
                 if (style_scopes or {}).get(cid_int):
                     line += f" ({hint})"
                 support = []

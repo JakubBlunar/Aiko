@@ -525,3 +525,37 @@ The mixed batch preserved the short reports and also stored the separate
 free-form preference. A separate extractor regression exercises both
 attribution formats, ownership and later source edits. These tests cover
 candidate learning with seeded inputs, without claiming ordinary-use rates.
+
+### TG7 follow-up · Keeping a preference and its exceptions
+
+With `TG7_EXCEPTIONS=1` the [worker replay](../../scripts/group_contrast_replay.py)
+compared the two existing selection policies on three histories using the
+same local model, embeddings and seed. All 12 worker calls completed.
+In all six updates the model asked to replace the earlier concept even
+with the exception guidance. The writer kept the selected report, ignored
+the replacement instruction and preserved the original. Each stored pair
+had an intact general preference and a separately cited exception. The
+older experimental `blocked` field covers only its original narrow grammar.
+
+Run `python -m scripts.tg7_exception_replay --model <local-model> --seed 71`
+for the [chat selection check](../../scripts/tg7_exception_replay.py).
+It seeds active lines from verified fictional reports and runs ordinary
+concept selection with memory search disabled. All 15 selections matched
+the expected counts. In troubleshooting, code review and rehearsals the
+original appeared before qualification, stayed out of the exception both
+before and after activating the narrower guide, appeared once outside the
+exception and returned when the update was withdrawn.
+
+The short reply probe used the selected region and a minimal fictional
+persona. A first pass turned a preference for pointed questions into advice
+for keeping tempo. Framing delivery as optional and keeping the message
+first removed that claim in the final 15 replies. The rehearsal answer
+discussed tempo directly without necessarily asking a question. This checks
+availability and a sample of replies, not the full running session or
+natural extraction rates. Tests also cover overlapping exceptions, source
+deletion, distinct activities and actions, and a one-time outcome.
+
+Limits remain. A short report needs a recognizable action, activity and
+explicit exclusion. Unlinked qualifications require both guides to reach
+selection together. Keep broader paraphrases and the frequency of missing
+links under observation before expanding the match.
