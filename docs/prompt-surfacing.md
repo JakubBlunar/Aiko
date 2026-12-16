@@ -1504,6 +1504,10 @@ Verified episode matches still use their resolved request. Other clarification
 questions can be supplied as context instead of a separate assistant turn.
 All remain in the conversation transcript.
 
+For a direct question about the speaker's own preference between options,
+the reply reader can use original statements already in view. A practical
+reason for one choice need not establish a taste or still hold.
+
 When someone pauses a story with “you'll never guess what happened,” the
 ordinary reply can give them the floor. An explicit invitation to guess
 lets Aiko play along. If the same message already gives the ending, she

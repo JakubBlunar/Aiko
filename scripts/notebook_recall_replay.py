@@ -46,12 +46,12 @@ ROLES = (
 )
 
 
-def later(root, client, args, embedder, case, question):
+def later(root, client, args, embedder, case, question, *, days=4):
     """Include actual conversation search even when neither writer saved a note."""
     path = root / (case.name + ".db")
     db = ChatDatabase(path)
     settings = SimpleNamespace(memory=MemorySettings())
-    clock = timephrase.utcnow() + timedelta(days=4)
+    clock = timephrase.utcnow() + timedelta(days=days)
     with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
           timephrase.scoped_now(lambda: clock)):
         rows = store.list_recent(limit=100)

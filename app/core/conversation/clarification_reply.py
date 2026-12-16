@@ -562,10 +562,24 @@ _SINGLE_PICK = re.compile(
 )
 
 
+PREFERENCE_CHECK = (
+    "They are asking whether you know which option they like. Use the speaker's own "
+    "statement. Separate a reported liking from a practical reason for one choice. "
+    "A different selection leaves a stated preference intact unless they revise it. "
+    "Say only what you know or leave it open. Avoid inferring their personality, "
+    "adding a reason, or assuming a past constraint still applies."
+)
+_PREFERENCE_QUESTION = re.compile(
+    r"\b(?:do you (?:know|remember) (?:if I have a preference|which (?:one )?I prefer)|"
+    r"have I (?:ever )?(?:said|told you) which (?:one )?I (?:like|prefer))\?\s*$", re.I)
+
+
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
     if asks_for_lookup(text):
         return LOOKUP_GUIDANCE
+    if _PREFERENCE_QUESTION.search(unquoted_text(text)) and re.search(r"\bor\b", text, re.I):
+        return PREFERENCE_CHECK
     if asks_for_personal_callback(text):
         return CALLBACK_GUIDANCE
     pivot = _END_BIT.match(text)

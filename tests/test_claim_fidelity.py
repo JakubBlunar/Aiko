@@ -220,3 +220,15 @@ def test_an_action_in_the_same_turn_is_not_a_second_request():
     assert admit("Please hold the screen and turn the dial.", claim).accepted
     assert admit("Hold the screen. I turn the dial.", "Mira turns the dial.").accepted
     assert admit("I turn the dial. You turn it next.", "Mira asks Aiko to turn it.").accepted
+
+
+@pytest.mark.parametrize("reason, expected", [
+    ("I used a notebook instead of the app.", False),
+    ("I always plan early. I used a notebook instead of the app.", False),
+    ("I did plan early like you suggested, but I used a notebook instead of the app.", False),
+    ("I prefer paper. I used a notebook instead of the app.", True),
+])
+def test_one_substitution_does_not_make_a_preference(reason, expected):
+    decision = admit(reason, "Mira prefers paper.", kind="preference", temporal_type="preference")
+    assert decision.accepted == expected
+    assert admit(reason, "Mira used a notebook instead of the app.").accepted

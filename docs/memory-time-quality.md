@@ -108,6 +108,10 @@ the action comparison so distinct commitments remain possible.
 
 ## Claim wording and event-time precision
 
+A report of using one option instead of another can support the action.
+Where the cited words lack a statement of taste, substituting an item
+alone cannot support a claim about what the speaker prefers.
+
 When a name occurs with more than one description in the same session
 window, a short eligible note can preserve the original report. An
 unqualified name stays unqualified. If the proposed note joined several

@@ -125,6 +125,11 @@ def unsupported_clock(content, quotes):
     return bool(clocks(content) - clocks(" ".join(quotes)))
 
 
+_SUBSTITUTION = re.compile(
+    r"\bI (?:used|took|tried|picked|chose|went with) [\w'’ -]{1,60} instead of "
+    r"[\w'’ -]{1,60}[.!]?(?:\s+It went [\w -]+[.!]?)?$", re.I)
+_TASTE_REPORT = re.compile(
+    r"\b(?:prefer\w*|lik(?:e|ed)|lov\w*|enjoy\w*|hate\w*|favou?rite|rather|better)\b", re.I)
 _INCIDENT = re.compile(
     r"I (?:[a-z]+ed|took|put|set|brought|gave|sat|stood|went|got) (?:[a-z]+ )?"
     r"(?:an?|the|my|your|some) [\w -]{1,70}[.!]?", re.I)
@@ -178,6 +183,11 @@ def action_refusal(content, quotes):
                               r"happy|relie\w*|nervous|afraid|anxious|scared|sad|"
                               r"embarrass\w*|joy\w*|disappoint\w*)\b", quotes[0], re.I)):
         return "added_feeling"
+    if (re.search(r"\b(?:prefers?|likes?|loves?|favou?rite)\b", content, re.I)
+            and any(_SUBSTITUTION.search(q) for q in quotes)
+            and not any(_TASTE_REPORT.search(re.sub(
+                r"\blike (?:you|they) suggested\b", "", q, flags=re.I)) for q in quotes)):
+        return "substitution_as_taste"
     if quotes and _ADDED_STANCE.search(content) and all(
             _INCIDENT.fullmatch(line.strip()) and not _STANCE.search(line) for line in quotes):
         return "added_stance"

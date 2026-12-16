@@ -78,6 +78,7 @@ from app.core.conversation.clarification_reply import (
     RESULT_ROLES, clarification_question, result_news, shared_result_detail, skip_news_details,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
+    PREFERENCE_CHECK,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance, telling_reply,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     ARGUMENT_PICK, requested_agreement,
@@ -170,6 +171,10 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     PREFERENCE_CHECK: (
+                         'Return {"quote":"copy previous evidence verbatim","reply":"which they '
+                         'like, or that you do not know"}. A practical choice alone leaves '
+                         'taste open. No reasons, guesses or questions.'),
                      NAMESAKE_NEWS: (
                          'Return {"quote":"copy the entire message verbatim","reply":"a '
                          'reaction in under ten words"}. Mention the person by the exact name '
@@ -913,6 +918,20 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 or any(not isinstance(m.get("content"), str) or m.get("images") for m in exchange)):
             return ""
         context_turns = exchange[:-1]
+    if guidance == PREFERENCE_CHECK:
+        sources = [line for role, line in personal_association.accounts(turns[:-1], before + after)
+                   if role == "user" and terms(line) & terms(latest)
+                   and re.search(r"\b(?:like|prefer|love|enjoy|picked|used|chose|took|"
+                                 r"selected|went with|favou?rite)\b", line, re.I)]
+        if not sources:
+            return ""
+        if not any(re.search(r"\b(?:like|prefer|love|enjoy|favou?rite|rather|better|hate|"
+                             r"dislike|fond of)\b", line, re.I) for line in sources):
+            contract = (
+                'Return {"quote":"copy previous evidence verbatim","reply":"briefly say you '
+                'do not know their preference"}. Only a choice was reported. No guesses.')
+        contract += "\nEarlier evidence: " + json.dumps(sources, ensure_ascii=False)
+        context_turns = []
     if guidance == NAMESAKE_NEWS:
         context_turns = []
         sources = [latest]

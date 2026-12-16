@@ -280,6 +280,17 @@ def test_a_story_already_in_progress_can_pause_invite_a_guess_or_reveal():
     assert ordinary_reply_guidance('Translate "Want to guess?"') != STORY_GUESS
 
 
+def test_only_a_request_to_recall_the_speakers_own_taste_checks_the_original():
+    from app.core.conversation.clarification_reply import PREFERENCE_CHECK
+
+    for ask in ("Red or blue? Do you remember which I prefer?",
+                "Tea or juice? Have I told you which one I like?"):
+        assert ordinary_reply_guidance(ask) == PREFERENCE_CHECK
+    for other in ("Red or blue? Which do you prefer?", 'Red or blue? "Which do I like?"',
+                  "Do I need to pick one?"):
+        assert ordinary_reply_guidance(other) != PREFERENCE_CHECK
+
+
 def test_recovery_question_has_a_specific_clarification_and_can_be_answered():
     for question in (DRAFT, MIX):
         assert "[[clarify:restore_copy]]" in choice_guidance(question)
