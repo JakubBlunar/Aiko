@@ -782,8 +782,10 @@ class MemoryExtractor:
         candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
         candidates = prepare_actor_changes(candidates, rows, session_key, user_name,
                                            recover=recover)
+        from app.core.memory.personal_response import separate_moments
+
         historical_ids = set()
-        for cand in candidates:
+        for cand in separate_moments(candidates, rows, session_key, user_name):
             # Rejected proposals do not spend the write allowance and hide a
             # later valid memory. The prompt/output budget still bounds reading.
             if len(admitted) >= self._max_new_per_run:

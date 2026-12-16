@@ -278,6 +278,17 @@ def test_choice_guidance_never_mutates_history_or_a_plain_preference():
     assert original[-1]["content"] == mixed
 
 
+def test_select_the_occasion_only_when_the_question_distinguishes_it(db):
+    a = remember(db, "I felt heard when you paused the music. That's why that visit was special.")
+    b = remember(db, "I felt welcome when you saved me a seat. That's why that visit was special.")
+    q = "What did I say made the visit with the music special?"
+    result = answer(db, b, a, question=q)
+    assert "You felt heard when I paused the music." in result.answer
+    assert "welcome" not in result.answer
+    assert answer(db, b, question=q) is None
+    assert answer(db, a, b, question="What did I say made that visit special?") is None
+
+
 def test_incompatible_preferences_need_more_than_recency(db):
     question = "What do you recall about which rooms I prefer in hotels?"
     old = remember(db, "I prefer quiet rooms in hotels.")

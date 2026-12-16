@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.memory.memory_admission import admit_source_note
-from app.core.memory.personal_response import response_to_moment
+from app.core.memory.personal_response import response_to_moment, separate_moments
 
 
 @pytest.mark.parametrize("line", [
@@ -40,3 +40,30 @@ def test_roles_are_preserved_inside_a_nested_clause():
     text = "The part that mattered was when you stayed until I finished. I felt valued."
     assert response_to_moment(text, "Sam").startswith(
         "Sam felt valued when Aiko stayed until Sam finished.")
+
+
+def test_split_only_independent_explanations_from_same_speaker():
+    rows = [SimpleNamespace(id=n, session_id="s", role="user", content=text,
+                            created_at="2026-10-10T12:00:00+00:00") for n, text in enumerate((
+        "I felt welcome when you saved me a seat.",
+        "I felt heard when you paused the music. That's why that visit was special.",
+    ), 1)]
+    items = [dict(message_id=row.id, quote=row.content) for row in rows]
+    mixed = dict(content="Sam felt heard when Aiko saved a seat.", evidence=items,
+                 kind="event", basis="reported")
+    first, second = separate_moments([mixed], rows, "s", "Sam")
+    assert first["content"] == "Sam felt welcome when Aiko saved Sam a seat."
+    assert second["content"] == (
+        "Sam felt heard when Aiko paused the music. That visit mattered to Sam.")
+    for i, note in enumerate((first, second)):
+        assert note["evidence"] == [items[i]]
+        _, decision = admit_source_note(note, rows, session_key="s", writer="extractor",
+                                        user_name="Sam")
+        assert decision.accepted
+        assert decision.metadata["admission"]["source_message_ids"] == [rows[i].id]
+    for changes in (dict(evidence=items[:1] * 2), dict(basis="inferred"),
+                    dict(destination="working"), dict(observation={})):
+        proposal = {**mixed, **changes}
+        assert list(separate_moments([proposal], rows, "s", "Sam")) == [proposal]
+    rows[1].role = "assistant"
+    assert list(separate_moments([mixed], rows, "s", "Sam")) == [mixed]

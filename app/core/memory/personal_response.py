@@ -55,3 +55,26 @@ def reported_moment(candidate, rows, session_key, user_name):
                         salience=candidate.get("salience", .5),
                         evidence=[{"message_id": row.id, "quote": row.content}])
     return candidate
+
+
+def separate_moments(candidates, rows, session_key, user_name):
+    """Split only when every citation independently supports a complete personal response."""
+    for candidate in candidates:
+        items = candidate.get("evidence")
+        if (not isinstance(items, list) or not 2 <= len(items) <= 4
+                or not all(isinstance(item, dict) for item in items)):
+            yield candidate
+            continue
+        parts = []
+        seen = set()
+        for item in items:
+            single = {**candidate, "evidence": [item]}
+            part = reported_moment(single, rows, session_key, user_name)
+            if part is single or item["message_id"] in seen:
+                break
+            seen.add(item["message_id"])
+            parts.append(part)
+        if len(parts) == len(items):
+            yield from parts
+        else:
+            yield candidate

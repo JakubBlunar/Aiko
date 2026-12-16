@@ -1316,6 +1316,20 @@ All five empty answers left the reason unknown. One still added that the
 topic hadn't come up. Keep that broader inference open. The factual part
 uses the checked reader when it has a match. No second choice call.
 
+### CN89 · Multiple meaningful occasions
+
+[Two occasions](../../scripts/meaningful_moments_replay.py) at seed 71
+varied the order of two goodbyes, a present limit, and a walk. Three of
+four baseline extractions blended feelings and actions. One notes-only
+answer moved an earlier wave onto the trail and invented a purpose.
+
+The four repeat collections produced eight distinct episodes. All six
+delayed answers with evidence attributed the requested action and feeling
+correctly. Three empty recall controls left them unknown. A quiet goodbye
+drew no rhyme or gesture in any arm, although reassurance about being here
+later could still sound like waiting. This is a distinction between accounts
+in one collection window. It does not measure spontaneous gestures.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

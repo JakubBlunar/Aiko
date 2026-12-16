@@ -436,6 +436,13 @@ doesn't trigger recovery. When a complete paired note surfaces, both
 verified quotes are available to the account reader even without a
 conversation search. Clipping the note withholds the pair.
 
+When a proposal combines separate accounts of personally meaningful
+interactions, the collector can separate them if every citation supports
+its own complete account. Each event competes for the usual write budget
+and goes through admission independently. A later question can distinguish
+the occasions by a specific detail. A feeling on one occasion creates no
+standing instruction to repeat an action.
+
 Run `python -m scripts.personal_account_replay` to compare controlled notes
 with ordinary capture and delayed chat in independent fictional stores.
 Run `python -m scripts.account_changes_replay` for delayed questions with

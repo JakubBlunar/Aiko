@@ -11,6 +11,7 @@ from app.core.concepts.concept_support import revision_hash
 from app.core.memory.participant_observation import attachment_perspective, participant_words
 from app.core.memory.observation_receipts import reference_sources_current
 from app.core.memory.reported_timing import plan_context
+from app.core.memory.personal_response import response_to_moment
 
 
 STALE_REPORT = object()
@@ -199,6 +200,8 @@ def recalled_report(memory, store):
            for s in sources):
         return STALE_REPORT
     if row[2].strip().rstrip(".!") != quote.strip().rstrip(".!") or re.search(r"[.!?]\s+\S", quote):
+        if (row[0] == "user" and row[2] == quote and response_to_moment(quote, "Speaker")):
+            return RecalledReport("user", quote, str(row[3]), "", None, {})
         if (meta.get("source_note_fallback") == "artifact_account" and len(row[2]) <= 240
                 and row[2].isprintable() and not re.search(r"[<>\[\]]", row[2])):
             # An action and its referent can occupy different sentences. Carry the

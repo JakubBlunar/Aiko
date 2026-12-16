@@ -9,6 +9,7 @@ from app.core.infra import timephrase
 from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
+from app.core.memory.personal_response import response_to_moment
 
 # Restrict extractive replies to short factual checks. Other questions, including
 # requests for speculation, keep the full conversational reply.
@@ -430,6 +431,15 @@ def personal_account(question, messages, visible, db, session, current_id):
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
         return None
+    if (re.search(r"\b(?:special|mattered|meaningful|felt)\b", question, re.I)
+            and all(response_to_moment(line, "Speaker") for line in accounts)):
+        # A shared occasion word can retrieve several interactions. Require
+        # the requested detail too, even when only one candidate surfaced.
+        subject = _roots(question) - {"matter", "meaningful", "felt"}
+        matches = [line for line in accounts if subject and subject <= _roots(line)]
+        if len(matches) != 1:
+            return None
+        accounts = matches
     if len(accounts) > 1:
         answer = _revised_answer(question, accounts)
     else:
