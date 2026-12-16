@@ -407,6 +407,13 @@ owned either object. These answers use the source words in reply perspective.
 They don't rewrite stored memories. Ambiguous references, more complicated
 updates and requests to speculate stay with the conversational model.
 
+When two consecutive user statements in one collection window describe an
+attachment and explicitly correct who acted on that same object, a proposed
+fact or event citing either statement in full can become one attributed
+account. Both original messages are checked on admission and each is cited.
+This preserves both owners even when only the actor changed. The rule creates
+no note on its own and leaves unrelated proposals and working context alone.
+
 Run `python -m scripts.personal_account_replay` to compare controlled notes
 with ordinary capture and delayed chat in independent fictional stores.
 Run `python -m scripts.account_changes_replay` for delayed questions with

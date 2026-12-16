@@ -1239,6 +1239,26 @@ still merged repeats of the same evidence. The check protects new writes and
 consolidation. It leaves the historical notes intact and makes no decision
 about their current relevance.
 
+### Follow-up on a corrected actor in the same collection window
+
+The last capture comparison used seven histories per seed. The collector
+completed all 14 calls and the optional inline notebook passed throughout.
+All 14 delayed answers met the checks. Thirteen histories had stored notes.
+For both scarf corrections and one of the two compass corrections the
+reopened store had one attributed account citing both original messages.
+The other compass run had no usable proposal. The reply used chat history.
+An earlier separate probe of that second object also missed capture in both
+seeds. This is a safeguard for proposed notes, not a guarantee of extraction.
+
+The collector only pairs a complete, explicitly cited event or fact with
+the matching actor correction in adjacent user reports. A different event,
+a question or an intervening user message keeps ordinary handling. Checks
+included duplicate proposals, different speakers, reversed actors, changed
+objects and invalidating either source after admission. The checks for
+replies, merge compatibility and capture passed their respective focused
+and affected selections, plus lint. The next open question is what happens
+when no proposal covers either report and chat history is unavailable.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one
@@ -1264,9 +1284,9 @@ history, background migration or additional periodic inference was needed.
 
 ### Where to resume
 
-1. **CN48, CN75 and CN89.** The single and paired account comparisons
-   passed above. Recheck corrections that only change the actor at capture
-   time and ambiguous references that need more than two reports.
+1. **CN48, CN75 and CN89.** Paired reports and proposed actor corrections
+   passed the bounded checks above. Revisit missing proposals without
+   conversation retrieval and references that span several occasions.
 2. **CN83, CN86 and CN87.** Recheck agreements when the two people supply
    different clauses or a later statement is narrower. A conditional plan
    should remain conditional after a reminder and after a restart.

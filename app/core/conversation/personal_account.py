@@ -6,6 +6,7 @@ import sqlite3
 
 from app.core.conversation.perspective_sources import terms
 from app.core.infra import timephrase
+from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.participant_observation import attachment_action, attachment_words
 
 # Restrict extractive replies to short factual checks. Other questions, including
@@ -229,12 +230,9 @@ def _attachment(original, updates):
         return ""
     for update in updates:
         clause = _LEAD.sub("", update).casefold()
-        who = re.fullmatch(rf"it was (you|me) who {re.escape(action)} the {re.escape(item)}"
-                           r"(?:, not (me|you))?", clause)
+        who = corrected_actor(clause, action, item)
         if who:
-            if who[1] == who[2]:
-                return ""
-            changes[tuple(roles["actor"])] = "You" if who[1] == "you" else "I"
+            changes[tuple(roles["actor"])] = who
             continue
         for noun, owner, obj in ((item, "owner", "item"), (target, "target_owner", "target")):
             name = re.escape(noun)

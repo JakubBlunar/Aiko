@@ -135,7 +135,7 @@ def trial(root, client, args, embeddings):
 
 def capture(root, client, args, embeddings):
     """Repeat a subset with an ordinary reply and both writers before reopening."""
-    names = {"changed", "exception", "withdraw", "owner", "open", "actor"}
+    names = {"changed", "exception", "withdraw", "owner", "open", "actor", "who"}
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
