@@ -49,3 +49,22 @@ def test_version_region_and_historical_qualification():
     old = row(2, claim_scope="dated", as_of="2005-05-01")
     assert not usable_for(old, "What is the latest timetable?")
     assert usable_for(old, "Which timetable applied on 2005-05-01?")
+
+
+def test_release_labels_apply_to_public_findings_and_never_just_number_substrings():
+    from app.core.memory.public_knowledge import usable_for
+    from scripts.release_scope_replay import CASES
+
+    for key, request, label, expected in CASES:
+        assert usable_for(row(1, version=label), f"What's in {request}?") == expected, key
+    assert usable_for(row(1, version="2nd edition"), "What's in the second edition?")
+    assert not usable_for(row(1, version="version 2"), "What's in edition 2?")
+    assert not usable_for(row(1, version="edition 2"), "What changed from edition 1 to edition 2?")
+    assert not usable_for(row(1, version="2.1 beta"), "What's in version 2.1?")
+    contradictory = row(3, version="edition 2")
+    contradictory.content = "The first edition lists a blue sign."
+    assert not usable_for(contradictory, "What does the second edition list?")
+    dated = row(4, as_of="2024-01-01")
+    dated.content = "This handbook was published in 2024."
+    assert not usable_for(dated, "What does the 2024 edition say?")
+    assert usable_for(dated, "What was published in 2024?")

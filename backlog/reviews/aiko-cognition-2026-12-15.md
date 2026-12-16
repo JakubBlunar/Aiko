@@ -863,3 +863,23 @@ or adjustment. None guaranteed a better backup outcome. Both early
 trip answers implied there had been just enough time to pause, which
 wasn't specified. Keep that caveat. Each used a single structured read.
 Focused 203, selected affected 221, lint and links passed.
+
+## CN25 · Editions and release channels, improved
+
+The old reader accepted a first edition for “second”, and a beta for
+stable. In [matched replay](../../scripts/release_scope_replay.py)
+filtering alone selected the right rows but the reply then invented a
+colour in 11/12 missing cases. The scope check now precedes ranking,
+with matching checks for quoted passages. A direct guide question can
+select a visible complete note by an unambiguous excerpt. Without
+evidence the bounded path leaves the contents unknown. Separate
+tools, supplied passages and document or digest contexts retain their
+own paths. No outbound traffic.
+
+Two seeds across 15 pairs of request and source including a second
+manual. All 14 applicable notes were quoted and 16 wrong or missing
+qualifiers abstained. This includes ordinal, numeric and year editions,
+publication year only, stable, beta, alpha and a decimal near miss.
+Forced equal similarity isolates applicability. This does not measure
+real retrieval ranking or provider coverage. Focused 43, selected
+affected 382, lint and links passed.

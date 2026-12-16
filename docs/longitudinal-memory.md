@@ -105,6 +105,15 @@ question or point to a way to check the source, such as a saved photo of the
 requested page. Knowing where the photo is gives her no evidence of what it
 says. If the person supplies the passage, she can quote it.
 
+A numbered request needs evidence for the same edition or version.
+Ordinal labels such as “second edition” match “edition 2”. An edition
+year needs an edition label in the evidence or its version metadata.
+Publication and retrieval dates alone do not qualify. A named beta or
+stable channel must match too. For a direct manual question with only
+public findings available, a selected phrase can identify one visible
+note. The reply quotes the whole finding with its qualifications. A
+missing or ambiguous match leaves the content unverified.
+
 On these turns the existing reply call selects passages. A personal detail
 must come from a visible, cited note and is attributed separately in the reply.
 A separate retrieved document or public finding stays available to the ordinary

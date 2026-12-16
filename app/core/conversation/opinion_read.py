@@ -12,7 +12,7 @@ from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play
 from app.core.conversation.improv import (
     CONTRACT as IMPROV_CONTRACT, DUET, DUET_CONTRACT, IMPROV, LEAVE, LEAVE_CONTRACT, improv_line,
 )
-from app.core.conversation import shared_creation
+from app.core.conversation import reference_reply, shared_creation
 from app.core.conversation.story_version import VERSION_CONTRACT, VERSION_GUIDE, continue_version
 from app.core.conversation.alternative import (
     ALTERNATIVE_CONTRACT, ALTERNATIVE_GUIDANCE, alternative_input, alternative_reply,
@@ -170,6 +170,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      observation_checks.GUIDE: "",
                      decision_windows.ESTIMATE: decision_windows.ESTIMATE_CONTRACT,
                      trial_comparison.GUIDE: "",
+                     reference_reply.EDITION_GUIDE: reference_reply.EDITION_CONTRACT,
                      decision_hindsight.WARNING_REVIEW: "",
                      DATE_COMPARISON: (
                          'Return {"first":"copy first dated claim verbatim",'
@@ -1142,6 +1143,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         context_turns = []
         latest = (f"Find a {current_clue[1]}-letter word for this crossword "
                   + current_clue[0])
+    if guidance == reference_reply.EDITION_GUIDE and found:
+        if any(marker in before + after for marker in (
+                reference_reply.REFERENCE_GAP, "From your notes:", "domain=external;")):
+            return ""
+        if not catalogue_cards:
+            return reference_reply.edition_reply(None, (), "")
     if len(contract) + 2 > len(found):
         return ""
     prompt = [{**head, "content": before + after}, *context_turns,
@@ -1149,6 +1156,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     result = _read_json(client, prompt, model, options, stop_event)
     if stop_event.is_set():
         return ""
+    if guidance == reference_reply.EDITION_GUIDE:
+        return reference_reply.edition_reply(result, catalogue_cards, before + after)
     if guidance == painting_choice.GUIDE:
         return painting_choice.reply(result, catalogue_cards)
     if guidance == work_choice.GUIDE:

@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from app.core.infra import timephrase
 from app.core.infra.text_query import compile_query
 from app.core.memory.reflective_evidence import eligible
+from app.core.memory.release_scope import matches_finding, scope
 from app.core.memory.research_evidence import supporting_urls
 
 KINDS = ("knowledge", "curiosity_finding")
@@ -53,19 +54,17 @@ def status(row, *, now=None):
 
 
 def requested_version(question):
-    match = re.search(r"\b(?:version|edition|v)\s*(\d+(?:\.\d+)*)\b", question, re.I)
-    return match[1] if match else None
+    return scope(question).number or None
 
 
-def usable_for(row, question, *, now=None):
+def usable_for(row, question, *, now=None, requested=None):
     meta = getattr(row, "metadata", None) or {}
     region = str(meta.get("region") or "").casefold()
     place = re.search(r"\b(?:in|within|across) (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)*)", question)
     if region and place and place[1].casefold() != region:
         return False
-    version = str(meta.get("version") or "")
-    requested = requested_version(question)
-    if version and requested and requested not in re.findall(r"\d+(?:\.\d+)*", version):
+    requested = requested or scope(question)
+    if not matches_finding(requested, meta.get("version"), getattr(row, "content", "")):
         return False
     state = status(row, now=now)
     if state == "current":

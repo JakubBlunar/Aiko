@@ -1,9 +1,11 @@
 """One reply decision when a recalled digest cannot answer for a requested reference."""
+from dataclasses import dataclass
 import json
 import logging
 import re
 
-from app.core.memory.public_knowledge import requested_version
+from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.memory.release_scope import scope
 
 log = logging.getLogger(__name__)
 
@@ -93,10 +95,60 @@ def _safe_quote(text, minimum):
             and "[[" not in text and "]]" not in text)
 
 
+EDITION_GUIDE = (
+    "Check the specific edition or release requested. A different edition or a publication "
+    "date cannot establish its contents. Use only a complete applicable finding about the "
+    "requested source. Leave the answer open if the right information is missing."
+)
+EDITION_CONTRACT = (
+    'Return {"quote":"copy the entire public finding that answers the question, without '
+    'its source label"}. Use null if no finding directly answers for this source and release.'
+)
+
+
+@dataclass(frozen=True)
+class EditionOffer(PracticalAnswer):
+    cards: tuple[str, ...] = ()
+
+
+def edition_offer(question, knowledge, recent):
+    """Offer only public bullets already selected by the scoped knowledge reader."""
+    if (question.count("?") != 1 or not REFERENCE_QUESTION.search(question)
+            or not question.endswith("?") or re.search(r"!|\.(?!\d)", question)
+            or re.search(r"\b(?:imagine|invent|story|translate|guess|remember)\b", question, re.I)
+            or any(_ATTRIBUTION.search(line) for line in (recent or ()) if isinstance(line, str))):
+        return None
+    requested = scope(question)
+    if not (requested.channel or requested.number or requested.ambiguous):
+        return None
+    name = re.search(r"\b(?:the|an?) ((?:[\w-]+ ){1,2}" + _REFERENCE + r")\b", question, re.I)
+    cards = []
+    for line in (knowledge or "").splitlines():
+        if line.startswith("- ") and " [" in line:
+            claim, _, label = line[2:].rpartition(" [")
+            if name and name[1].casefold() not in claim.casefold():
+                continue
+            if _safe_quote(claim, 8) and label.endswith("]") and "<" not in claim:
+                cards.append(claim)
+    return EditionOffer(EDITION_GUIDE, cards=tuple(cards))
+
+
+def edition_reply(fields, cards, prompt):
+    quote = fields.get("quote") if isinstance(fields, dict) else None
+    if _safe_quote(quote, 3):
+        # A selected fragment can identify a finding. Reproduce the entire
+        # finding so exceptions and negations survive the reader's selection.
+        matches = [line for line in cards if "- " + line + " [" in prompt
+                   and re.search(r"(?<!\w)" + re.escape(quote.strip()) + r"(?!\w)", line)]
+        if len(matches) == 1:
+            return f'My note says, “{matches[0]}”'
+    return _GAP_REPLY
+
+
 def _reference_passage(source, messages, question):
     if not _safe_quote(source, 4):
         return False
-    version = requested_version(question)
+    version = scope(question)
     for msg in messages:
         content = msg.get("content")
         if msg["role"] != "user" or not isinstance(content, str) or source not in content:
@@ -112,7 +164,7 @@ def _reference_passage(source, messages, question):
             delimiters = " \t:,.!?\"'“”‘’"
             if (attribution and source.strip(delimiters)
                     == part[attribution.end():].strip(delimiters)
-                    and (not version or requested_version(context) == version)):
+                    and version.applies(scope(context))):
                 return True
     return False
 
@@ -131,12 +183,13 @@ def _render(fields, messages, notes, question):
                 and len(parts) > 1 and any("?" in part and not REFERENCE_QUESTION.search(part)
                                            for part in parts))
     lead = fields.get("lead_quote")
-    version = requested_version(question)
-    if isinstance(lead, str) and version:
+    version = scope(question)
+    if isinstance(lead, str) and (version.number or version.channel or version.ambiguous):
         named = re.search(r"\b" + _REFERENCE + r"\b", question, re.I)
-        cited_version = requested_version(lead)
-        if cited_version != version and (cited_version or not named
-                                         or named[0].casefold() not in lead.casefold()):
+        cited = scope(lead)
+        if not version.applies(cited) and (cited.number or cited.channel or cited.ambiguous
+                                          or not named
+                                          or named[0].casefold() not in lead.casefold()):
             lead = None
     quotes = (fields.get("personal_quote") if separate else None, lead)
     for quote in quotes:

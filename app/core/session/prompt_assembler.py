@@ -104,7 +104,7 @@ from app.core.conversation.print_status import print_status
 from app.core.conversation.question_balance import (
     ORIGIN_GUIDANCE, forward_guidance,
 )
-from app.core.conversation.reference_reply import REFERENCE_GAP
+from app.core.conversation.reference_reply import REFERENCE_GAP, EditionOffer
 from app.core.memory.detail_repair import offered_question, tentative_reply_guidance
 from app.core.conversation.media_thread import (
     album_reply_guidance, album_reply_sources, bookmark_reply_guidance, check_media_completion,
@@ -4531,7 +4531,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         opinion_guidance = current_reply_guidance
         catalogue_cards = ()
         if (isinstance(practical, (painting_choice.PaintingOffer, music_choice.MusicOffer,
-                                    work_choice.WorkOffer))
+                                    work_choice.WorkOffer, EditionOffer))
                 and current_reply_guidance == practical.guidance
                 and practical.guidance in system_prompt):
             catalogue_cards = practical.cards

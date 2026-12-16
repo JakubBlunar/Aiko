@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 
 from app.core.memory.public_knowledge import usable_for
+from app.core.memory.release_scope import scope
 from app.llm.embedder import cosine_similarity
 
 
@@ -33,11 +34,12 @@ def lookup_knowledge(
     from app.core.memory.public_relations import select, structured
 
     catalogue = []
+    requested = scope(question)
     for order, memory in enumerate(rows):
+        if not usable_for(memory, question, requested=requested):
+            continue
         if structured(getattr(memory, "metadata", None) or {}):
             catalogue.append(memory)
-            continue
-        if not usable_for(memory, question):
             continue
         embedding = getattr(memory, "embedding", None)
         if embedding is None or getattr(embedding, "size", 0) == 0:
