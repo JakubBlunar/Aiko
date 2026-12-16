@@ -1092,7 +1092,10 @@ class TurnRunner:
                 if not drafting and not tool_calls:
                     reply_messages = choice_recall_prompt(reply_messages, cleaned_user)
                 if not drafting:
-                    reply_messages = with_recall_scope(reply_messages, cleaned_user)
+                    reply_messages = with_recall_scope(
+                        reply_messages, cleaned_user,
+                        concepts=getattr(telemetry, "concepts_surfaced", None),
+                    )
                 stream = self._ollama.chat_stream(
                     reply_messages,
                     options={

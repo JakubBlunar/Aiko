@@ -2,6 +2,7 @@
 import re
 
 from app.core.conversation.namesake import name_question
+from app.core.conversation.perspective_sources import terms
 from app.core.conversation.separate_accounts import day_question
 from app.core.conversation.shared_influence import shared_trial_question
 
@@ -27,7 +28,50 @@ def frequency_subject(question):
     return ""
 
 
-def _scope(question):
+def _matching_concept(question, concepts, messages):
+    """Only an already visible personal impression can prompt an optional connection."""
+    if not isinstance(concepts, dict) or not messages or messages[0].get("role") != "system":
+        return False
+    visible = messages[0].get("content")
+    topic = terms(question) - {"just", "really", "finally", "progress", "remember", "thinking"}
+    if not isinstance(visible, str) or not topic:
+        return False
+    rows = concepts.get("surfaced")
+    if not isinstance(rows, (list, tuple)):
+        return False
+    for row in rows:
+        if not isinstance(row, dict) or row.get("subject") not in {"user", "relationship"}:
+            continue
+        label = row.get("label")
+        if isinstance(label, str) and topic.intersection(terms(label)) and label in visible:
+            return True
+    return False
+
+
+def _scope(question, concepts, messages):
+    if ("?" in question and re.search(
+            r"\b(?:how far I['’]ve come|my progress|how I got here|how I started)\b",
+            question, re.I) and re.search(
+                r"\b(?:what do you remember\b|do you recall\b|"
+                r"what stands out(?: to you)?\s*\?)", question, re.I)):
+        if not _matching_concept(question, concepts, messages):
+            return ("Answer from an actual earlier account only. If missing, just say "
+                    "you don't recall a specific moment and stop there. One short sentence. "
+                    "No imagined scenes or general advice.")
+        return ("This is a memory check. Give a brief plain paraphrase of one relevant "
+                "account from your context. Keep it as limited as the original. If none "
+                "is available, simply say you don't remember and stop.")
+    if (concepts and "!" in question and "?" not in question
+            and re.search(r"(?:^|[.!]\s+)(?:I|we) (?!want |need |wish |hope |might )\w+ |"
+                          r"\b(?:my|our) \w+ (?:was|won|got|made|is)\b|"
+                          r"\b(?:so|really) (?:happy|excited|proud)\b", question, re.I)
+            and not re.search(r"\b(?:write|translate|please|imagine|pretend|remember|"
+                              r"recall|just the|tell me|help me|can you|could you)\b",
+                              question, re.I)
+            and _matching_concept(question, concepts, messages)):
+        return ("Stay with what they just shared. You can let an earlier impression "
+                "inform your reaction without mentioning it. Bring it up only if it "
+                "adds something here. Leave unstated dates, effort and feelings open.")
     if shared_trial_question(question):
         return ("If there's no matching account, simply say you don't remember. Otherwise "
                 "start with what you know. 'We tried' confirms a trial. Say who suggested "
@@ -64,9 +108,9 @@ def _scope(question):
     return ""
 
 
-def with_recall_scope(messages, question):
+def with_recall_scope(messages, question, *, concepts=None):
     """Keep the original transcript and tool results intact, including after local recall."""
-    if not question or len(question) > 400 or not (scope := _scope(question)):
+    if not question or len(question) > 400 or not (scope := _scope(question, concepts, messages)):
         return messages
     for i in range(len(messages) - 1, -1, -1):
         message = messages[i]

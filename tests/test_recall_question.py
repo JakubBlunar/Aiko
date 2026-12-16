@@ -47,3 +47,47 @@ def test_no_insert_in_a_different_turn_or_other_tool_flow():
     for messages in ([current, dict(role="tool", name="web_search")],
                      [dict(current, images=["x"])], [dict(current, content="another")]):
         assert with_recall_scope(messages, line) is messages
+
+
+@pytest.mark.parametrize(("subject", "label", "visible", "expected"), [
+    ("user", "Once tried gliding.", True, True),
+    ("relationship", "We discussed gliding.", True, True),
+    ("user", "Once tried gliding.", False, False),
+    ("user", "Once tried sailing.", True, False),
+    ("aiko", "Once tried gliding.", True, False),
+])
+def test_optional_callback_only_for_a_visible_personal_match(subject, label, visible, expected):
+    line = "I finally went gliding again!"
+    trace = {"surfaced": [{"subject": subject, "label": label}]}
+    system = dict(role="system", content=label if visible else "No context")
+    messages = [system, dict(role="user", content=line)]
+    result = with_recall_scope(messages, line, concepts=trace)
+    assert (result is not messages) == expected
+    assert result[0] is system and messages[1]["content"] == line
+    if expected:
+        assert "only if it adds" in result[1]["content"]
+
+
+@pytest.mark.parametrize("line", [
+    "I made four bowls! Add the other two, just the total!",
+    "I made four bowls! How many have I made?",
+    "Translate 'I made bowls!'",
+    "I've been thinking about my progress. What stands out on this map?",
+])
+def test_background_impression_leaves_direct_tasks_alone(line):
+    label = "A pair of bowls cracked."
+    messages = [dict(role="system", content=label), dict(role="user", content=line)]
+    trace = {"surfaced": [{"subject": "user", "label": label}]}
+    assert with_recall_scope(messages, line, concepts=trace) is messages
+
+
+def test_reflection_can_use_other_sources_without_a_matching_concept():
+    line = "What do you remember about my progress with weaving?"
+    messages = [dict(role="user", content=line), dict(role="tool", name="recall", content="{}")]
+    scoped = with_recall_scope(messages, line, concepts={"surfaced": []})
+    assert "actual earlier account" in scoped[0]["content"] and scoped[1] is messages[1]
+    label = "Learned weaving with neighbours."
+    trace = {"surfaced": [{"subject": "user", "label": label}]}
+    scoped = with_recall_scope([dict(role="system", content=label), *messages],
+                               line, concepts=trace)
+    assert "paraphrase" in scoped[1]["content"]

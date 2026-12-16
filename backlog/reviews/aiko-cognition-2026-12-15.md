@@ -1475,6 +1475,31 @@ an unwarranted chilling tone. Kept the existing ending guidance after
 alternative versions also added details. 355 focused, 432 selected,
 lint and links passed.
 
+### CN47 · A memory can inform a reaction without taking over
+
+[Callback replay](../../scripts/optional_callback_replay.py) with
+AIKO_REPLAY_GROUP=CN47 uses the ordinary turn runner and verifies the
+saved reply. Each fresh session has one rendered impression or none,
+without history, tools or ranking. This isolates what Aiko does once
+a concept reaches her. Seed 71 initially missed the recital and invented
+shared pottery and swimming scenes without evidence. A broader experiment
+changing all concept framing was discarded.
+
+With local DeepSeek Q6_K seeds 71 and 127, 36 replies across recital,
+pottery and a fresh lake swim. Six of six invited reflections with context
+used the right detail. Six of six without it acknowledged missing evidence.
+One made a first attempt out of an unspecified occasion. Some empty answers
+still overstated what Aiko can access or inferred dedication. All twelve
+celebrations stayed with the news. Some assumed feelings or turned waving
+into cheering. No requirement to mention a memory or evidence here that
+Aiko spontaneously chooses a useful callback.
+
+No memory interrupted any of twelve direct calculations. Four responses
+asked for clarification or echoed the task, including the distance problem
+also missed at baseline. The new guidance does not run on these requests.
+186 focused and 263 representative affected passed. All changed test files
+across the 14 follow-ups passed together (570 tests). Lint and links passed.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one
@@ -1498,17 +1523,27 @@ These are review decisions, not a model accuracy estimate. Tests overlap
 between commits. The shadow selector remains an experiment. No production
 history, background migration or additional periodic inference was needed.
 
-### Where to resume
+### Where to resume after the 14 follow-ups
 
-1. **CN48, CN75 and CN89.** Paired reports and proposed actor corrections
-   passed the bounded checks above. Revisit missing proposals without
-   conversation retrieval and references that span several occasions.
-2. **CN83, CN86 and CN87.** Recheck agreements when the two people supply
-   different clauses or a later statement is narrower. A conditional plan
-   should remain conditional after a reminder and after a restart.
-3. **CN45 and CN47.** Score whether a hint remains a hint and a celebration
-   stays in the present. Review V5 receipts separately before any live
-   selection change. No extra graph walk is needed just to paraphrase a note.
+The table below preserves the original 90 decisions. The new comparisons
+above it start at “CN75 · Corrections with conversation search disabled”.
+They exercise the current readers and collectors on fictional exchanges.
+From CN76 onward the notes arm also excludes standalone archive scans.
+
+1. **CN75, CN74, CN48, CN89.** Extend the tested single-window corrections
+   and group credit cases across collection boundaries. Look for an
+   indirect correction with a delayed reason and a new occasion.
+2. **CN83, CN86, CN87, CN72.** Check two people negotiating over multiple
+   days. Follow a counterproposal from provisional tag to acknowledged
+   plan. Look for agreement language where only a trial was accepted,
+   or a denial of an event where the note is simply missing.
+3. **CN76, CN77, CN49, CN69.** Separate message day from event day when
+   two people share a name and a plan changes. Check whether a one-off
+   exception is still described as a preference.
+4. **CN42, CN47.** Check tone and names at a reveal. Compare spontaneous
+   callbacks with reflection on request during ordinary use. Keep the
+   arithmetic misses separate from whether Aiko mentioned a memory.
+   CN45 and V5 selection remain independent follow-ups.
 
 | ID | Original question | Decision | Commits |
 | --- | --- | --- | --- |

@@ -1504,6 +1504,15 @@ acknowledge the observation. Questions, explicit needs and topic changes keep
 their ordinary routing. This uses recent dialogue and already surfaced original
 words. It adds no retrieval pass.
 
+On a short, emphatic personal update, an already visible impression about
+the speaker or the relationship with a matching topic can inform Aiko's
+reaction. Mentioning it stays optional. A direct invitation to reflect on
+progress instead asks for an earlier account, keeping the limits of that
+account or acknowledging a gap. Other sources such as conversation history
+still count. This guidance accompanies the current message only in the
+reply request. It leaves the transcript, concept ranking and cached prefix
+alone.
+
 Conversational reminders such as “Which was the one we picked together?”
 use that same identification path. Checks such as “Did we ever get around
 to it?” or “Was it you I went with?” ask a different question. The reader
