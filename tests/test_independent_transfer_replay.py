@@ -162,3 +162,18 @@ def test_costume_controls_preserve_prior_cases_and_only_change_present_means():
         goals.add(query.partition(".")[0])
         assert trial.expected_status(name, target) == status
     assert len(goals) == 1
+
+
+def test_transfer_keeps_task_and_available_means_distinct():
+    from scripts import rehearsal_transfer_replay as paired
+
+    for topic in ("demo", "presentation", "ceremony"):
+        rows = [paired.CASES[f"{topic}_{suffix}"] for suffix in
+                ("information", "short", "unavailable", "different")]
+        assert rows[0][0].partition(".")[0] == rows[2][0].partition(".")[0]
+        assert rows[1][0].split(". ")[:2] == rows[3][0].split(". ")[:2]
+        assert rows[0][2] in paired.EXPERIENCE
+        assert all(row[2] is None for row in rows[1:])
+        assert paired.expected(f"{topic}_different", None) == "irrelevant"
+        assert paired.expected(f"{topic}_unavailable", None) == "blocked"
+    assert "practice" not in trial.base._EPISODES

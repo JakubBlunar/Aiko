@@ -831,3 +831,22 @@ effect and held-out print filters. No tool requests or extra model
 calls. One used causal wording for the blue valve and some generalized
 beyond the sample. This is a bounded comparison of explicit observations.
 Focused 16, selected affected 280, lint and links passed.
+
+## CN23 · Transfer depends on the problem and the means, offline
+
+Ordinary same-turn probes sometimes rejected a useful trial because
+the missing detail was physical. Transferring directly from topic
+similarity also failed. In the [offline transfer comparison](../../scripts/rehearsal_transfer_replay.py)
+the older selector matched 3/12. The L56 means-first selector matched
+12/12 including the held-out ceremony. It picked the dated rehearsal
+only for the three information gaps with permission and time. Six
+unavailable trials were blocked. Unlimited prior practice did not solve
+any of three performance time limits. Separate equipment and permission
+from whether an approach would actually help.
+
+A shorter explanation probe named all three things the trial could
+reveal and removed an inverted speed calculation. One timing answer
+echoed the instruction and assumed fixed content. The same-guidance
+controls could solve the information gaps too. No demonstrated need
+for extra calls in live chat. No live transfer change. Focused 31,
+affected 24, lint and links passed.
