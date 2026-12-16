@@ -49,8 +49,11 @@ def converse(root, client, args, case, follow):
             continuity_owner="replay")
         assembler.set_user_display_name_provider(lambda: "Mira")
         assembler.set_inner_life_providers(implicit_need=host._render_implicit_need_block)
-        for role, line in case.history:
-            db.add_message(key, role, line)
+        for i, (role, line) in enumerate(case.history):
+            days = (len(case.history) - i + 1) // 2 if getattr(case, "evenings", False) else 0
+            stamp = timephrase.utcnow() - timedelta(days=days)
+            with timephrase.scoped_now(lambda stamp=stamp: stamp):
+                db.add_message(key, role, line)
         runner = TurnRunner(client, db, assembler, model=args.model, context_window=8192,
                             max_tokens=320, temperature=.35, filler_enabled=False)
         now = timephrase.utcnow()

@@ -48,6 +48,7 @@ from app.core.conversation.check_choice import (
 )
 
 from app.core.conversation.shared_game import BOARD_OFFER, INVITATION_CONTRACT, invitation_reply
+from app.core.conversation.shared_game import FREE_TIME, FREE_TIME_CONTRACT
 from app.core.conversation.activity_role import (
     COUNTED_GUESS, TEACHING_GUIDANCE, asks_which_mark, counted_clue, puzzle_guess,
     taught_condition, taught_mark,
@@ -258,6 +259,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'still-open plan. No advice, predictions, extra story or tags.'),
                      ARGUMENT_GUIDANCE: _ARGUMENT, EXAMPLE_GUIDANCE: _EXAMPLE,
                      BOARD_OFFER: INVITATION_CONTRACT,
+                     FREE_TIME: FREE_TIME_CONTRACT,
                      REPORT_GUIDANCE: REPORT_CONTRACT,
                      SHARED_PAST_GUIDANCE: SHARED_PAST_CONTRACT,
                      SHARED_CHECK_GUIDANCE: SHARED_CHECK_CONTRACT,

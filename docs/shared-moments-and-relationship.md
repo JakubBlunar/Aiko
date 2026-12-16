@@ -139,6 +139,11 @@ comes from the game rules. Both marks are saved together, and each window
 uses the board version it saw when you clicked. Reading the board and playing
 moves need no inference. Starting a new game clears the previous result.
 
+Mentioning a little free time can give Aiko room to suggest a variation
+on something she enjoyed or simply stay in the conversation. She can
+distinguish her past enjoyment from playing along at someone's request.
+This creates no game, reminder or scheduled retry.
+
 If you leave a shared activity up to Aiko, she can suggest the board, choose
 something else or just chat. This choice needs no board lookup. A short yes
 to a choice between activities leaves the selection open. When

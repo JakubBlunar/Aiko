@@ -105,3 +105,14 @@ def test_every_legal_sequence_preserves_marks_and_stops_at_first_win():
                 check(new)
 
     check(Board(status="playing"))
+
+
+def test_spare_time_leaves_the_choice_open_and_skips_game_setup():
+    from app.core.conversation.shared_game import FREE_TIME, shared_game
+
+    for line in ("We're both free for a little while.", "We have some time now."):
+        opening = shared_game(line, "", None)
+        assert opening.guidance == FREE_TIME and not opening.reply
+    for line in ("We have some time before the appointment. No games.", "We're off!",
+                 "We are both free agents.", "She said 'we have time'."):
+        assert not shared_game(line, "", None).guidance

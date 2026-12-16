@@ -80,6 +80,23 @@ INVITATION_CONTRACT = (
 )
 
 
+_FREE = re.compile(
+    r"(?:we(?:['’]re| are) (?:both )?free|we (?:both )?have (?:some )?time)"
+    r"(?: for (?:a (?:little )?while|a few minutes)| (?:now|this evening))?[.!]?", re.I)
+FREE_TIME = (
+    "There is time together. Consider what you enjoy doing yourself. Playing along "
+    "at their request alone says little about your taste. Even a mutual favourite is "
+    "only an option. You can offer a new twist, propose something else, or enjoy "
+    "a quiet moment. An opening isn't agreement to start."
+)
+FREE_TIME_CONTRACT = (
+    'Return {"quote":"copy words from their last message","reply":"what you feel '
+    'like saying or suggesting in a single sentence"}. If you enjoyed something '
+    'yourself, you can suggest a variation. A simple acknowledgment is fine. '
+    'Leave their choice open. No assignments, promises or tags.'
+)
+
+
 def invitation_reply(result):
     question = result.get("invitation")
     if (isinstance(question, str) and len(question) <= 150
@@ -93,6 +110,8 @@ def shared_game(user_text, prior_assistant, db):
     text = unquoted_text(user_text or "").casefold().replace("’", "'").strip()
     if not text:
         return PracticalAnswer()
+    if _FREE.fullmatch(text):
+        return PracticalAnswer(FREE_TIME)
     last_sentence = re.split(r"(?<=[.!?])\s+", text)[-1]
     open_choice = _CHOICE.fullmatch(last_sentence)
     if open_choice:

@@ -1074,3 +1074,9 @@ The head-pat plus project update exposed an unclosed correction span on seeds 12
 ## CN61 · Sharing a first, improved for text
 
 [First tomato and first rose](../../scripts/sharing_a_first_replay.py) contrast simply sharing, explicitly showing, asking for a visual assessment and requesting help. Baseline invented a bud, described redness and often questioned a small moment. One rejected prompt echoed private instructions. For brief text updates the existing reply reader now distinguishes an invitation to react from a question requiring more information. All eight sharing turns got a brief exclamation without advice or a question. Four status questions asked about appearance, all four requests for practical help got it. Some reactions repeated or implied beauty, one advice reply assumed a collection. No images or physical inspection in this test. 167 focused and 371 selected tests plus lint passed.
+
+## CN63 · Initiating play in spare time, improved
+
+[Three previous evenings](../../scripts/free_time_replay.py) in a single fictional history compared reciprocal and merely accommodating play, a busy turn and a direct invitation. A free opening previously often handed the first move back. The existing activity reader can now consider a twist, a different activity or simply talking. No new board read or action.
+
+In the 16 histories two of four mutual openings invented a variation (matching initials or colours) and two returned to a previous twist. Three polite histories were ready to play, one invented a morning activity. The direct invitation split between a board game and a word game. No attempted start on the four busy evenings or after any of twelve refusals, though two left an offer open and several suggested humming during quiet. This measures conversation with dated history, not long-term autonomous frequency. 221 focused and 427 selected tests plus lint passed.
