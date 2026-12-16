@@ -432,6 +432,56 @@ def _role_credit(request, rows):
     return _said(accounts[0])
 
 
+_PARTIAL_ASK = re.compile(
+    r"(?:which|what) (?:parts?|bits?) of your (?:suggestion|advice|idea) "
+    r"(?:for|about|on) (?:my |the |our )?(?P<topic>[\w' -]{3,48}?) did I "
+    r"(?:actually |ever )?(?:try|use|take up)\?(?:\s+what (?:actually |really )?helped\?)?",
+    re.I,
+)
+
+
+def _trial_history(topic, rows):
+    """Match the named request, her direct offer and the speaker's own adjacent report."""
+    terms = _terms(topic)
+    if not terms:
+        return None
+    trials = []
+    for index, row in enumerate(rows):
+        if row["role"] != "assistant" or not offered_directly("assistant", row["content"]):
+            continue
+        lead = rows[index - 1] if index else None
+        if not (terms <= _terms(row["content"]) or (
+                lead and lead["role"] == "user" and near(lead, row)
+                and terms <= _terms(lead["content"]) and "?" in lead["content"])):
+            continue
+        trials.append(index)
+    if len(trials) != 1:
+        return None
+    index, = trials
+    offer = rows[index]
+    if index + 1 >= len(rows):
+        return None
+    row = rows[index + 1]
+    words = row["content"].strip()
+    if (row["role"] != "user" or not near(offer, row)
+            or len(words) > 320 or re.search(r'[\n<>\[\]"“”?]', words)
+            or _SCENARIO.search(words) or _request(words)
+            or len(_terms(words) & _terms(offer["content"])) < 2):
+        return None
+    if not (re.match(r"^I (?:did|used|tried|tested|took|always|usually|already)\b", words, re.I)
+            or _DENIAL.search(words)):
+        return None
+    # Prefer the normal reader if another account might revise the report.
+    if any(r["role"] == "user" and (
+            terms <= _terms(r["content"])
+            or len(_terms(r["content"]) & _terms(offer["content"])) >= 2
+            or (near(row, r) and re.match(r"^(?:actually|correction|I meant)\b",
+                                          r["content"], re.I)))
+           for r in rows[index + 2:]):
+        return None
+    return _said(row)
+
+
 def check_influence(text, history, db, owner, session_key, current_id):
     contribution = _CONTRIBUTION.fullmatch(text.strip())
     if contribution and re.search(r"\b(?:and|or|then)\b", contribution["work"], re.I):
@@ -458,6 +508,9 @@ def check_influence(text, history, db, owner, session_key, current_id):
         return PracticalAnswer("The activity is unclear. Ask which idea the user means.")
     now = timephrase.now()
     rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=180), now)
+    if family == _USE and (question := _PARTIAL_ASK.fullmatch(text.strip())):
+        if report := _trial_history(question["topic"], rows):
+            return PracticalAnswer("Keep the full report including substitutions.", report)
     if family == _CREDIT and (feature := _FEATURE_ASK.fullmatch(text.strip())):
         if reply := _feature_credit(feature, rows):
             return PracticalAnswer("Quote the specific proposal without inferring authorship.",

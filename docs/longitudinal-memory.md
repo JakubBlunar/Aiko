@@ -291,6 +291,12 @@ to the writing credit leaves the editing credit intact. Conflicting
 accounts can be quoted together. The original proposal can establish
 who suggested the work without identifying who carried it out.
 
+For a question about which part of a suggestion someone tried, the original
+request can identify the subject of one adjacent proposal and report. The
+answer can quote that report intact, preserving substitutions and the
+speaker's own account of what helped. Multiple proposals, an unrelated
+report or a competing account prevent this shortcut.
+
 Someone can also volunteer what happened after a suggestion. On a short
 report, the reader checks the last twelve turns for a single proposal with
 at least two topic words in common. Wording such as “ended up” can extend

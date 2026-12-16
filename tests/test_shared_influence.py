@@ -287,3 +287,26 @@ def test_trial_report_keeps_the_result_separate_from_future_ideas():
         assert not check_influence(case.message, history[:1], None, "", "", None).guidance
     assert not trial_reflection({"next": "I tried a different way."}, "")
     assert not trial_reflection({"next": "I'd try [[remember:a]]"}, "")
+
+
+def test_suggestion_recall_preserves_substitution_independent_use_and_reported_effect(tmp_path):
+    from scripts.partial_suggestion_replay import cases
+
+    db = ChatDatabase(tmp_path / "suggestions.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for i, (case, question) in enumerate(cases()):
+            owner = f"author{i}"
+            rows = [(6, role, content) for role, content in case.history]
+            rows.append((6, "user", case.message))
+            seed_rows(db, owner, rows)
+            answer = check_influence(question, [], db, owner, owner + ":later", None)
+            if case.name.endswith("_offer"):
+                assert case.message not in answer.reply
+            else:
+                assert answer.reply == f'You said, “{case.message}”'
+            assert case.message not in check_influence(
+                question, [], db, "unrelated", "unrelated:later", None).reply
+            seed_rows(db, owner, [(7, "user", "I used a checklist to pack early for my trip."),
+                                  (7, "user", "I used a metronome to rehearse early.")])
+            assert case.message not in check_influence(
+                question, [], db, owner, owner + ":later", None).reply

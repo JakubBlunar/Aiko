@@ -82,7 +82,8 @@ def ask(root, client, args, embedder, db, store, settings, rag, question):
     host = ReplayContext(db, store, rag, embedder, settings)
     host._user_id = "fiction"
     host.user_display_name = "Mira"
-    prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+    prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0,
+                             continuity_owner="fiction")
     prompt.set_user_display_name_provider(lambda: "Mira")
     prompt.set_relevant_context_provider(host.build_relevant_context)
     host._prompt_assembler = prompt

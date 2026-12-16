@@ -150,7 +150,8 @@ def exercise(root, client, args, embedder, case, *, tools=None, mode="both"):
                       source_session="fiction:earlier", source_message_id=mid)
         for role, line in case.history:
             db.add_message(KEY, role, line)
-        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0)
+        prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0,
+                                 continuity_owner="fiction")
         prompt.set_user_display_name_provider(lambda: "Mira")
         prompt.set_memory_awareness_provider(
             lambda: inline_memory.memory_awareness(notebook, "Mira"))
