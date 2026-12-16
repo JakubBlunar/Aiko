@@ -50,6 +50,19 @@ def pointer(mid, kind="message"):
     return SimpleNamespace(source=kind, record=record, text="Stale summary with a guessed cause.")
 
 
+def test_matching_event_does_not_move_a_detail_between_people(db):
+    time = add(db, "Jun's exhibition opens at noon.")
+    place = add(db, "Noah’s exhibition is at the gallery.")
+    assert read(db, "where Jun's exhibition is", hits=[pointer(place)])[1] == [time]
+    assert read(db, "where Noah's exhibition is")[1] == [place]
+    archive = read(db, "where Jun's exhibition is")[0]
+    memory = 'Snippets you remembered from past chats:\n- Robin said: "Jun opens at noon."'
+    assert report_reply({"value": None}, [], archive + "\n" + memory) == (
+        "I don't see that detail in the messages I found.")
+    assert set(read(db, "where Jun's and Noah's exhibitions are",
+                    hits=[pointer(place), pointer(time)])[1]) == {time, place}
+
+
 def test_old_report_and_immediate_correction_without_an_index(db):
     old = add(db, "The awning was blue.")
     add(db, "Was it striped?", role="assistant")
@@ -66,6 +79,7 @@ def test_old_report_and_immediate_correction_without_an_index(db):
     assert estimate_tokens(text) <= 450
     assert len(archive_contract("x" * 120)) + 2 <= len(REPORT_GUIDANCE)
     assert len(archive_contract("x" * 120, pair=True)) + 2 <= len(REPORT_GUIDANCE)
+    assert len(archive_contract("where " + "x" * 114, pair=True)) + 2 <= len(REPORT_GUIDANCE)
 
 
 @pytest.mark.parametrize("request_text,version", [

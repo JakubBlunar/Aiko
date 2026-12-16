@@ -376,6 +376,10 @@ Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on
 the same turn. A subject-directed seed can also settle from Aiko's answer.
+Time and place are separate details. A time alone leaves a venue open.
+For a combined question such as “when and where”, one statement needs
+to support both parts before the seed can settle. A partial reply does
+not trigger a follow-up. Separately keyed seeds can settle independently.
 When the speaker explicitly asks for a connection, the reply reader can
 compare an open “why” question that survived surfacing with an observed
 change in their account. The initial state and result can occupy adjacent

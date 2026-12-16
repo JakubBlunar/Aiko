@@ -15,6 +15,25 @@ _REVISION = re.compile(
 )
 
 
+def _single_detail(subject):
+    return (re.match(r"^(?:when|where|what time|what day|what date)\b", subject, re.I)
+            and not re.search(r"\b(?:and|or|both|either)\b", subject, re.I))
+
+
+def _different_owner(subject, statement):
+    """Keep a different person's identically named activity out of a single-detail lookup."""
+    if not _single_detail(subject):
+        return False
+    names = re.findall(r"\b([\w-]+)['’]s\s+([\w-]+)", subject.casefold())
+    if len(names) != 1:
+        return False
+    wanted, item = names[0]
+    people = set(re.findall(r"\b([\w-]+)['’]s\s+" + re.escape(item) + r"\b",
+                            statement.casefold()))
+    return bool(people and wanted not in people and not re.search(
+        r"\b" + re.escape(wanted) + r"\b", statement, re.I))
+
+
 def archive_contract(subject, *, pair=False, version=""):
     if version:
         select = ("the earliest report before correction" if version == "first"
@@ -24,6 +43,14 @@ def archive_contract(subject, *, pair=False, version=""):
             'Check that the subject and property match. Return {"status":"supported, '
             'ambiguous or missing","ids":[one matching message number]}. '
             'A different object cannot revise this one. If missing, use empty ids.'
+        )
+    if _single_detail(subject):
+        return (
+            f'Find the specific answer to "{subject}". Check each speaker, owner AND '
+            'requested detail. One person’s location cannot answer for another. A time '
+            'cannot answer where. Return {"answer":"exact detail or null",'
+            '"status":"supported or missing","ids":[only the answering message ID]}. '
+            'Prefer an explicit correction. Missing means empty ids.'
         )
     if pair:
         return (
@@ -122,6 +149,8 @@ def _matches(db, rows, hits, owner, subject, now, window):
         previous = prior.pop(row["session_id"], None)
         if (not text or len(text) > 500 or "?" in text
                 or not text.isprintable() or re.search(r"[\[\]<>]", text) or report_subject(text)):
+            continue
+        if _different_owner(subject, text):
             continue
         overlap = len(terms & _terms(text))
         stamp = timephrase.parse_iso(row["created_at"])

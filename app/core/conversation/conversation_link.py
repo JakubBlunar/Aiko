@@ -135,6 +135,8 @@ def _attribute(passage):
 def report_reply(result, earlier, system):
     """Aiko's own guesses and the current request cannot establish a prior report."""
     def missing():
+        if any(numbered_statements(system)):
+            return "I don't see that detail in the messages I found."
         # A summary can still inform ordinary recall, but isn't a verbatim quotation.
         return ("" if any(_personal_rows(system, user_only=True))
                 else "I don't see that detail in what you told me here.")

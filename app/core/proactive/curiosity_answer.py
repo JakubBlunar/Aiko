@@ -37,6 +37,7 @@ _GENERIC = {"what", "which", "when", "where", "does", "made", "from", "material"
 _TIME_QUESTION = re.compile(r"\b(?:when|what (?:time|day|date))\b", re.I)
 _TIME = re.compile(
     r"\b(?:\d{1,2}(?::\d{2}|\s*(?:am|pm))|(?:at|on) \d{1,2}|noon|midnight|"
+    r"at (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)|"
     r"tomorrow|yesterday|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day|"
     r"(?:january|february|march|april|may|june|july|august|september|october|november|"
     r"december) \d{1,2})\b", re.I,
@@ -56,6 +57,21 @@ _REQUESTS = (
 
 def _property(text):
     return next((kind for kind, pattern in _REQUESTS if pattern.search(text)), None)
+
+
+_COMPOUND = re.compile(
+    r"\b(when|where|why|what time|how many|what colou?r)\s+(?:and|&)\s+"
+    r"(when|where|why|what time|how many|what colou?r)\b", re.I,
+)
+_LOCATION = re.compile(
+    r"\b(?:at|in|near|inside|outside|beside|behind)\s+(?:(?:the|a|an)\s+)?"
+    r"(?!(?:the|a|an|morning|afternoon|evening|night|midday|dawn|dusk|and|or)\b)[a-z]", re.I,
+)
+
+
+def _has_location(sentence):
+    # A clock time or calendar anchor is not a venue.
+    return bool(_LOCATION.search(_TIME.sub("#", sentence)))
 
 
 def competing_question(asked, reply, *, hunch=False):
@@ -88,6 +104,16 @@ def volunteered_answer(subject, question, text, verdict):
     """Evaluate one speaker at a time so an object's name cannot certify another's answer."""
     if not verdict.echoed or not text:
         return False
+    pair = _COMPOUND.search(question)
+    if pair:
+        # A cue has just one settlement state. Leave it available if a
+        # speaker supplied only one of the requested details.
+        return all(_answered(subject, question[:pair.start()] + word + question[pair.end():],
+                             text, verdict) for word in pair.groups())
+    return _answered(subject, question, text, verdict)
+
+
+def _answered(subject, question, text, verdict):
     # Scope uncertainty to its sentence. "Maybe, it's lined with silk" is
     # uncertain throughout; a later "I wonder who made it" is independent.
     sentences = []
@@ -102,7 +128,8 @@ def volunteered_answer(subject, question, text, verdict):
                 sentences.clear()
             sentences.append("")  # Prevent anaphora across an unresolved statement.
         else:
-            clauses = re.split(r"[,;]|\band (?=(?:my|our|the|their)\b)", part, flags=re.I)
+            clauses = re.split(r"[,;]|\b(?:and|but) (?=(?:my|our|the|their|\w+['’]s)\b)",
+                               part, flags=re.I)
             sentences.extend(clause.strip() for clause in clauses if clause.strip())
     entity = tokens(subject.split(" of ")[-1]) - _GENERIC
     for index, sentence in enumerate(sentences):
@@ -167,8 +194,7 @@ def volunteered_answer(subject, question, text, verdict):
                     return True
                 continue
             if requested == "place":
-                if re.search(r"\b(?:at|in|near|inside|outside|beside|behind)\s+\w+",
-                             sentence, re.I):
+                if _has_location(sentence):
                     return True
                 continue
             # For an unclassified question a copula and the subject alone
@@ -184,6 +210,8 @@ def volunteered_answer(subject, question, text, verdict):
 
 def short_answer(question, text):
     """Allow short elliptical replies only after a verified ask of the same question."""
+    if _COMPOUND.search(question):
+        return False
     # A compact answer can precede an explicit change of subject in the same turn.
     parts = re.split(r"[.!]\s+|[,;]\s*", text.strip(), maxsplit=1)
     if len(parts) == 2 and (yields_curiosity(parts[1]) or re.match(

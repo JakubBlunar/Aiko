@@ -79,6 +79,27 @@ def test_time_question_requires_a_time_and_specific_ask():
     assert not short_answer("Why did you move the capo?", "Because I don't know.")
 
 
+def test_time_and_place_keep_separate_answers_per_person():
+    verdict = NS(echoed=True, kind="lexical")
+    subject = "Alex's class"
+
+    def answers(ask, report):
+        return volunteered_answer(subject, f"{ask} is {subject}?", report, verdict)
+
+    for when in ("at noon", "at 14:30", "on Monday", "at 7pm", "at seven"):
+        line = f"Alex's class starts {when}."
+        assert answers("When", line)
+        assert not answers("Where", line)
+        assert not answers("When and where", line)
+    mixed = "Alex's class is at noon and Blair's class is at the park."
+    assert answers("When", mixed)
+    assert not answers("Where", mixed)
+    assert not answers("Where and when", mixed)
+    assert not short_answer("When and where is the class?", "Noon.")
+    assert answers("When and where", "Alex's class is at the library at 18:30.")
+    assert not answers("When and where", "Maybe Alex's class is at the library at noon.")
+
+
 def test_different_property_of_the_same_object_cannot_close_the_question():
     verdict = NS(echoed=True, kind="lexical")
     question = "What color is the scarf?"

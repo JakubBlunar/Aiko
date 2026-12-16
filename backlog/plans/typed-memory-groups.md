@@ -641,3 +641,29 @@ The advice can be generic. A coverage gap remains for less direct phrasing
 and questions that mix genuine requests with exasperation. The shared
 checks passed 123 focused and 616 selected tests including the prompt
 ladder and reply reader. No new prompt block or stored preference.
+
+## TG9 and CN42 · What has actually been answered
+
+[Question parts replay](../../scripts/question_parts_replay.py) used local
+Qwen3 embeddings and a real disposable cue store. In 14 histories, six
+initial settlements were wrong. Time expressions counted as venues or
+another person's detail crossed a clause boundary. All 14 sets of used
+seeds matched after the change. The three seeds for a single person had
+distinct subject keys because the store supersedes a live duplicate key.
+A combined question stays pending after a partial answer. It has no new
+per-part state and cannot accumulate fragments across separate turns.
+
+With `TG9_LATER=1`, local DeepSeek Q6K at seed 71 ran the ordinary
+collector and a new chat four days later. The initial six answers each
+quoted both statements, even a different person's venue. A more focused
+model read alone still picked one wrong venue. The final six answers
+returned both corrected times, both matching venues, and two explicit
+limits on what the retrieved messages showed. Source chat mattered. The
+collector did not consistently save a separate event for every correction.
+
+In [story replay](../../scripts/story_answer_replay.py) at the same seed,
+all three unfinished explanations and all three pauses got a small sign
+of attention. Three invitations got guesses. Three direct reveals got
+reactions. None repeated the question. The reactions could be generic,
+and this set does not establish reliability on real stories. Keep the
+group pilot open until it adds something beyond the existing readers.
