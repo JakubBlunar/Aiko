@@ -36,6 +36,22 @@ def run(desk, context, key="art_search_rainy_day"):
     return desk.apply(key, context, lambda: False)
 
 
+def test_search_refreshes_only_a_newer_label_for_the_same_saved_work(setup):
+    desk, context, fetch = setup
+    now = timephrase.utcnow()
+    records = [w.record() for w in art.parse(payload(), now - timedelta(days=3))]
+    records[0].update(attribution="Older credit",
+                      revision=(timephrase.parse_iso(records[0]["revision"])
+                                - timedelta(days=1)).isoformat())
+    records[1].update(attribution="Unchanged credit")
+    desk._save({"saved": records})
+    assert run(desk, context)
+    _, saved, _ = museum.catalogue(desk.db, "mira")
+    assert saved[71].attribution == "Attributed to Ava Merle"
+    assert saved[72].attribution == "Unchanged credit"
+    assert fetch.call_count == 1
+
+
 def test_select_restart_and_recall(setup):
     desk, context, fetch = setup
     now = timephrase.utcnow()

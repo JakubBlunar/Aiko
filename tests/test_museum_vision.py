@@ -205,3 +205,47 @@ def test_withdrawn_taste_is_not_given_to_vision(setup, monkeypatch):
     message, = s.client.chat_json.call_args.args[0]
     assert TASTE not in message["content"]
     assert "self-interpretations" not in message["content"]
+
+
+def test_relabel_does_not_restart_the_view_clock_or_replace_its_source(setup):
+    s = setup
+    s.client.chat_json.side_effect = [response("I like it."), response("I find it harsh.")]
+    assert s.run()
+    state = json.loads(s.db.kv_get(s.desk.key))
+    original = state["views"][0]
+    now = timephrase.utcnow()
+    refresh = now + timedelta(days=2)
+    state["saved"][0].update(attribution="New artist", revision=refresh.isoformat(),
+                             fetched=refresh.isoformat())
+    s.desk._save(state)
+    with timephrase.scoped_now(lambda: refresh):
+        assert "New artist" in s.ask("Who painted Rain on a Window?")
+        assert DETAIL in s.ask(QUESTION)
+        assert not s.run()
+    with timephrase.scoped_now(lambda: now + timedelta(days=8)):
+        assert "again" in s.options()["art_view_71"]
+        assert s.run()
+        assert "I like it." not in str(s.client.chat_json.call_args)
+        assert original == json.loads(s.db.kv_get(s.desk.key))["views"][0]["earlier"]
+        first = s.ask("What was your first impression of Rain on a Window?")
+        assert original["at"][:10] in first and "I like it." in first
+        assert "harsh" in s.ask("Has your impression of Rain on a Window changed?")
+    with timephrase.scoped_now(lambda: now + timedelta(days=31)):
+        assert "reliably" in s.ask("What was your first impression of Rain on a Window?")
+
+
+@pytest.mark.parametrize("change", ["title", "image", "revision", "fetched"])
+def test_conflicting_listing_cannot_take_a_reaction(setup, change):
+    s = setup
+    s.client.chat_json.return_value = response("I like it.")
+    assert s.run()
+    state = json.loads(s.db.kv_get(s.desk.key))
+    row = state["saved"][0]
+    later = timephrase.utcnow() + timedelta(days=1)
+    old = row.copy()
+    row.update(attribution="New artist", revision=later.isoformat(), fetched=later.isoformat())
+    row[change] = {"title": "New title", "image": "0" * 8 + row["image"][8:]}.get(
+        change, old[change])
+    s.desk._save(state)
+    with timephrase.scoped_now(lambda: later):
+        assert not museum.catalogue(s.db, "mira")[2]

@@ -916,3 +916,9 @@ passed.
 In [the two-turn replay](../../scripts/credit_comparison_replay.py) the original answer promoted a performer to composer and lyricist in all 12 music trials, including absent and conflicting credits. The follow-up now resolves the preceding visible credit and the requested role against current evidence for the same work and revision. Names alone cannot join people. No extra lookup or personal write.
 
 Two seeds across seven fictional histories produced six supported confirmations (including aliases and film), two distinct namesakes, two different people and four open answers for missing or withdrawn evidence. Inspected both replies through the ordinary turn with local catalogue fixtures. An unlinked recording cannot bridge providers by name. 52 focused and 74 selected tests passed, plus lint. No live catalogue traffic.
+
+## CN29 · Keep the dated look through a corrected attribution, fixed in replay
+
+[Painting picks](../../scripts/painting_pick_replay.py), seeds 71 and 127. Baseline lost all four supported reactions and details after relabelling. Ordinary turns on reopened fictional shelves now returned the updated credit in 6/6, the original dated reaction and detail in 4/4 and only the listing for both replacements. Four voluntary recommendations stayed inside the receipts, with two appropriate abstentions on replacement. All 24 replies matched SQLite. Simulated museum metadata and viewing receipts, no new image download.
+
+An already chosen search can refresh a saved record on a later revision. Reuse requires matching work, title and image identity. A second look checks the bytes, keeps the earlier record unchanged and cannot extend its original lifetime. Covered conflicting timestamps, expired comparisons, two-look timing and source isolation. 65 focused and 116 selected tests passed, plus lint.

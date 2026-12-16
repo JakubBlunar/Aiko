@@ -165,6 +165,12 @@ can retain both reactions within the existing six viewing records and
 30-day catalogue lifetime. You can ask what her first impression was or
 whether it changed. Different words alone don't establish a change of mind.
 
+When another search returns a newer museum revision for a saved work under
+the same title, the listing can pick up the corrected attribution. The
+original viewing record keeps its own date and label. Only the same image
+identifier carries the impression forward. A second look also checks the
+image bytes. A replacement needs its own look.
+
 **What lasts.** A self note can preserve a mental picture or an impression
 without turning it into something Aiko did. A digest can quote her reaction
 as her own. A separate statement of what she likes can still support a taste.

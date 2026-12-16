@@ -1,6 +1,7 @@
 """Try painting recommendations and pronoun follow-ups from fictional, reopened shelves."""
 from contextlib import closing
 from dataclasses import replace
+from datetime import timedelta
 import json
 from unittest.mock import patch
 
@@ -63,6 +64,23 @@ def shelf(case):
     return dict(saved=[music.record(), rain.record()], views=views)
 
 
+def labelled_shelf(case):
+    now = timephrase.utcnow()
+    with timephrase.scoped_now(lambda: now - timedelta(days=8)):
+        state = shelf("two" if case == "other" else "detail")
+    original = state["views"][-1]
+    row = next(w for w in state["saved"] if w["id"] == original["work"]["id"])
+    row.update(attribution="Workshop of Bella Wren", fetched=now.isoformat(),
+               revision=(now - timedelta(days=1)).isoformat())
+    if case == "replacement":
+        row["image"] = state["saved"][0]["image"]
+    title = row["title"]
+    return state, (
+        f"Who painted {title}?", f"What was your first impression of {title}?",
+        f"What did you notice in {title}?", SEEN,
+    )
+
+
 def trial(root, client, args, embeddings):
     """Use a fictional persona and receipts. No search, image download or vision call."""
     persona = root / "persona.txt"
@@ -74,11 +92,15 @@ def trial(root, client, args, embeddings):
         payload = {**json, "options": {**json.get("options", {}), "seed": args.seed}}
         return client._post_structured_chat(url, json=payload, **kwargs)
 
-    for case, questions in CASES.items():
+    for case in (*CASES, "label", "replacement", "other"):
+        if case in CASES:
+            state, questions = shelf(case), CASES[case]
+        else:
+            state, questions = labelled_shelf(case)
         path = root / (case + ".db")
         db = ChatDatabase(path)
         with closing(db._get_conn()):
-            MuseumDesk(session(db, None))._save(shelf(case))
+            MuseumDesk(session(db, None))._save(state)
         db = ChatDatabase(path)
         key = "mira:" + case
         with closing(db._get_conn()), patch("app.llm.ollama_client.model_post", post):

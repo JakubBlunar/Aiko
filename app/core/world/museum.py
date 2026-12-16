@@ -62,13 +62,24 @@ def _seen(state, now):
     return views
 
 
+def _new_revision(old, new):
+    return (old.id == new.id and old.title == new.title
+            and timephrase.parse_iso(old.revision) < timephrase.parse_iso(new.revision)
+            <= timephrase.parse_iso(new.fetched)
+            and timephrase.parse_iso(old.fetched) < timephrase.parse_iso(new.fetched))
+
+
+def _same_reproduction(old, new):
+    return old == new or (old.image == new.image and _new_revision(old, new))
+
+
 def _viewable(state, seen, now):
     """First looks retain priority. A kept work can get one independent second look."""
     pending = _pending(state, now)
     fresh, again = {}, {}
     for work in (pending or _saved(state, now)).values():
         prior = seen.get(work.id)
-        if not prior or prior[0] != work:
+        if not prior or not _same_reproduction(prior[0], work):
             fresh[work.id] = (work, None)
         elif (not pending and "earlier" not in prior[1]
               and now - timephrase.parse_iso(prior[1]["at"]) >= timedelta(days=7)):
@@ -77,17 +88,20 @@ def _viewable(state, seen, now):
 
 
 def _impressions(note, work, first_only):
-    from app.core.vision.museum_vision import matches
-
     prior = note.get("earlier")
+    earlier = (_seen({"views": [prior]}, timephrase.utcnow()).get(work.id)
+               if prior is not None else None)
     if prior is not None and not (
-        matches(prior, work, timephrase.parse_iso(note["at"]))
+        earlier and _same_reproduction(earlier[0], work)
         and prior["sha256"] == note["sha256"] and "earlier" not in prior
         and timephrase.parse_iso(prior["at"]) < timephrase.parse_iso(note["at"])
     ):
         return "I can't reliably compare those impressions."
     first = (prior or note)["reaction"] or "I left my reaction open."
     if first_only:
+        if (prior or note)["work"] != work.record():
+            day = timephrase.parse_iso((prior or note)["at"]).date().isoformat()
+            return f"From my look on {day}: {first}"
         return first
     if not prior:
         return "I only have one look to go on. " + first
@@ -227,6 +241,11 @@ class MuseumDesk(DiscoveryDesk):
         if cancelled() or not self._current(context):
             return None
         state.setdefault("topics", {})[topic] = now.isoformat()
+        # Refresh a kept listing only on a later provider revision. Never rewrite a view.
+        for work in found:
+            if work.id in saved and _new_revision(saved[work.id], work):
+                saved[work.id] = work
+                state["saved"] = [w.record() for w in saved.values()]
         state["pending"] = [w.record() for w in found if w.id not in saved][:3]
         self._save(state)
         if not state["pending"]:
@@ -264,7 +283,7 @@ def prompt(options):
 
 
 def catalogue(db, owner):
-    """One local snapshot. A view follows its exact record, even if it wasn't kept."""
+    """Join dated views only to the same reproduction, including newer credits."""
     if not callable(getattr(db, "kv_get", None)) or not owner:
         return {}, {}, {}
     try:
@@ -274,7 +293,7 @@ def catalogue(db, owner):
         return {}, {}, {}
     works = {**{i: w for i, (w, _) in seen.items()}, **pending, **saved}
     notes = {i: note for i, (work, note) in seen.items()
-             if work == works[i] and pending.get(i, work) == work}
+             if _same_reproduction(work, works[i]) and pending.get(i, works[i]) == works[i]}
     return works, saved, notes
 
 
