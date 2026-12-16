@@ -529,3 +529,20 @@ on both seeds. Ten histories including studying music and separate
 subjects yielded 24 correct dispatch probes, eight supported searches
 and twelve other choices. This scopes online suggestions only. Focused
 80, representative affected 169 plus 12 subtests, lint and links passed.
+
+## CN05 · Second question about the same creator, offline only
+
+[Three-way replay](../../scripts/credit_focus_replay.py) compared 48 real
+worker decisions. The current target guard blocked every second link.
+Fifteen of sixteen turns still stored ordinary conversation suggestions,
+including invented sonic impressions. That fallback needs separate review.
+Switching to one attempt per statement preserved six new questions but
+also admitted five repeats. Adding the previous question to the prompt
+still admitted six repeats. A separate offline check requiring a named
+second work and rejecting confirmations of its known credit kept all
+twelve new drafts across the experimental arms and rejected eleven
+repeats. Reopened links failed closed on expiry and source removal.
+Five additional film checks passed. No traffic or change to the live
+one-hop limit. This comparison cannot establish arbitrary paraphrase
+coverage or safe policy expansion. Focused 84 plus 13 subtests, affected
+5, lint and links passed.
