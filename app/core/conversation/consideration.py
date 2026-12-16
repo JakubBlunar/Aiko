@@ -18,7 +18,9 @@ _EXPLANATION = re.compile(
 )
 _OFFER = re.compile(
     r"(?:^|,\s+but\s+|[.!]\s+)(?:we (?:can|could)|i(?:'m| am) happy to|let's)\b[^.!?\n]{0,100}"
-    r"\bif you(?:'re| are| want| would|'d| need| feel| prefer)\b|"
+    r"\bif (?:you(?:'re| are| want| would|'d| need| feel| prefer)|"
+    r"(?:that|it|this) (?:(?:suits|helps) you|works for you)|"
+    r"(?:that|it|this)(?:'s| is) (?:easier|better|more convenient) for you)\b|"
     r"\bi (?:only |just )?(?:suggested|offered) [^.!?\n]{1,60}for your sake\b", re.I,
 )
 _LOOK_BACK = re.compile(
@@ -247,10 +249,53 @@ def _archived_choices(lookup, db, owner, key, current_id):
     return found
 
 
+STATED_WISHES = "Both have now stated a preference. Work from those two wishes alone."
+
+
+def _present_wish(message, wishes):
+    """Retire a courtesy option only when both speakers have stated a clear wish."""
+    first, separator, last = message.partition(". ")
+    if (len(wishes) != 1 or not separator or not _EXPLANATION.match(first)
+            or not _WISH.match(last)
+            or re.search(r"\b(?:but|need|must|can't|have to|cannot|unless|except)\b", first, re.I)):
+        return ""
+    if any(not re.fullmatch(r"[\w'’ -]{4,100}[.!]?", line)
+           or re.search(r"\b(?:if|unless|but|or|that|it|either|instead|need|must|can't|"
+                        r"only|except|have to|cannot|then|one)\b", line, re.I)
+           for line in (last, wishes[0])):
+        return ""
+    return last
+
+
+_MY_PICK = re.compile(
+    r"(?:that works[.!] )?(?:what (?:suits|works for) you|"
+    r"(?:what|which)(?: time| one| option)? (?:would|do) you prefer(?: yourself)?)\?", re.I)
+
+
+def _own_followup(message, history):
+    if (len(history) < 4 or history[-1].role != "assistant" or history[-2].role != "user"
+            or not _MY_PICK.fullmatch(message.strip())):
+        return ""
+    last = history[-1]
+    if re.search(r"\b(?:actually|changed my mind|instead|now I|rather|no longer)\b",
+                 last.content, re.I):
+        return ""
+    previous = _exchange(history, len(history) - 2, history[-2].content)
+    if not previous or not _present_wish(previous[3], previous[1]):
+        return ""
+    started = timephrase.parse_iso(history[-3].created_at)
+    ended = timephrase.parse_iso(last.created_at)
+    if not started or not ended or not timedelta() <= ended - started <= timedelta(minutes=15):
+        return ""
+    return previous[1][0]
+
+
 def check_consideration(text, history, *, db=None, owner="", key="", current_id=None):
     if not text or len(text) > 400:
         return PracticalAnswer()
     body = unquoted_text(text)
+    if wish := _own_followup(text, history):
+        return PracticalAnswer("Give your stated wish for this choice.", wish)
     recalling = False
     if _EXPLANATION.search(body) or _BARE_EITHER.fullmatch(body) or _LIMIT.match(body):
         exchange = _exchange(history, len(history), text)
@@ -310,6 +355,10 @@ def check_consideration(text, history, *, db=None, owner="", key="", current_id=
         instruction = ("Compare the time needed with the time available first. If it won't "
                        "fit, respect their deadline even if you wish you could stay. "
                        "If it fits, decide for yourself. Don't invent another arrangement.")
+    elif current := _present_wish(explanation, wishes):
+        facts = {"your earlier personal preference": wishes, "their clarification": current}
+        return PracticalAnswer(CHOICE_GUIDANCE + "\n" + STATED_WISHES + "\n"
+                               + json.dumps(facts, ensure_ascii=False))
     elif _FLEXIBLE.search(body):
         instruction = ("They are fine with either option. Speak for yourself and make your own "
                        "choice if you want to. Leave their private leanings open.")

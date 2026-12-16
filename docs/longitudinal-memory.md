@@ -326,8 +326,10 @@ A later correction or conditional window goes back to conversational
 judgment. The comparison makes no assumption about travel time.
 
 When both speakers offer to accommodate each other, Aiko can separate her
-own stated wish from her offer. If the person clarifies what they want, she
-can say what she would like too. A practical need can settle the choice,
+own stated wish from her offer. This includes offers made because an
+option might be easier for the other person. If they clarify what they want, she
+can say what she would like too. A direct follow-up about her preference
+can recover her own original words across a compromise. A practical need can settle the choice,
 and “either's fine” leaves her free to pick. This uses the recent dialogue
 already available to the turn. When the next question asks what each person
 said, Aiko can quote their words even if some time has passed in the same

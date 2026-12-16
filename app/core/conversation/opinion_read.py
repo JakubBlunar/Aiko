@@ -56,7 +56,7 @@ from app.core.conversation.playful_reply import (
     hypothetical_offer, personal_callback_reply,
 )
 from app.core.conversation.consideration import (
-    CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE,
+    CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE, STATED_WISHES,
 )
 from app.core.conversation.word_finding import HINT_CONTRACT, HINT_GUIDANCE, first_letter
 from app.core.conversation.noticing_walk import (
@@ -880,6 +880,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 return ""
     if guidance in (CHOICE_GUIDANCE, LIMIT_GUIDANCE):
         # The turn-local evidence already distinguishes Aiko's wish from her offer.
+        if guidance == CHOICE_GUIDANCE and after.lstrip().startswith(STATED_WISHES):
+            latest = strip_history_age_prefix(latest).partition(". ")[2]
         context_turns = []
         sources = [latest]
     if guidance == CONSTRAINED_CHOICE_GUIDANCE and context_turns:

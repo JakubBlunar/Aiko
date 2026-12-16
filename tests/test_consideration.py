@@ -177,3 +177,38 @@ def test_agreement_without_length_is_only_missing_one_piece():
             assert "full 6 seconds" in check_consideration(shortened, history).reply
             no_unit = ask.replace("8 minutes", "8")
             assert "full 8" not in check_consideration(no_unit, history).reply
+
+
+@pytest.mark.parametrize("offer", [
+    "Let's try the aisle if that works for you.",
+    "We could take the aisle if this suits you.",
+    "I'm happy to take the aisle if it's easier for you.",
+])
+def test_an_offer_for_convenience_is_not_a_personal_wish(offer):
+    history = HISTORY[:-1] + [Message("assistant", offer)]
+    closing = WHY + " I'd love the window."
+    assert check_consideration(closing, history).guidance.startswith(CHOICE_GUIDANCE)
+    rows = history + [Message("user", closing), Message("assistant", "Okay.")]
+    assert WISH in check_consideration(RECALL, rows).reply
+    history[-1] = Message("assistant", "Let's take the aisle if the window is broken.")
+    assert not check_consideration(closing, history).guidance
+
+
+def test_two_fresh_wishes_displace_the_courtesy_option_for_this_read_only():
+    from app.core.conversation.consideration import STATED_WISHES
+
+    line = WHY + " I'd love the window."
+    guide = check_consideration(line, HISTORY).guidance
+    assert STATED_WISHES in guide and "aisle" not in guide and WISH in guide
+    for extra in (" if it's warm.", " unless it's taken.", " But I need to leave soon."):
+        text = line[:-1] + extra
+        assert STATED_WISHES not in check_consideration(text, HISTORY).guidance
+
+
+def test_a_direct_question_can_return_to_the_wish_without_overriding_limits():
+    rows = HISTORY + [Message("user", WHY + " I'd love the window."),
+                      Message("assistant", "I'm happy to take the aisle for you.")]
+    assert check_consideration("What would you prefer yourself?", rows).reply == WISH
+    assert not check_consideration("I need the aisle.", rows).reply
+    rows[-1] = Message("assistant", "I've changed my mind.")
+    assert not check_consideration("What suits you?", rows).reply
