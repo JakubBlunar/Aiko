@@ -2,6 +2,7 @@
 from decimal import Decimal
 import re
 
+from app.core.conversation import decision_windows
 from app.core.conversation.practical_answer import PracticalAnswer
 
 
@@ -251,6 +252,8 @@ def _time_span(text, durations):
 
 
 def check_feasibility(text, recent_user_turns=()):
+    if text and "refund" in text.lower() and decision_windows.window_facts(text):
+        return PracticalAnswer(decision_windows.WINDOW)
     if not text or not _ASK.search(text):
         return PracticalAnswer()
     source = text

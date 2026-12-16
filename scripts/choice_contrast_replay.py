@@ -1,0 +1,79 @@
+"""CN19–24. Branch fictional decisions through normal turns with an intercepted search."""
+from contextlib import closing
+import json
+from unittest.mock import patch
+
+from app.core.infra.chat_database import ChatDatabase
+from app.core.session.prompt_assembler import PromptAssembler
+from app.core.session.turn_runner import TurnRunner
+from app.llm.tools.base import ToolRegistry
+from app.llm.tools.builtins import WebSearchTool
+from scripts.memory_opportunity_replay import local_transport
+from scripts.overnight_replay import run
+
+
+CASES = {}
+
+
+def contrast(case, turns, variants):
+    for name, value in variants.items():
+        CASES[case + "_" + name] = [line.replace("{}", value) for line in turns]
+
+
+contrast("19_seat", [
+    "It's 9am in this example. The last seat costs 40 euros and may sell out. "
+    "I can book now and cancel for a full refund before noon. Otherwise I lose the "
+    "40 euros if I can't go. I'll know for sure at {}. "
+    "How do reserving now and waiting compare? Just thinking it through.",
+], {"early": "11am", "late": "1pm"})
+contrast("19_room", [
+    "I get my rota at {}. The last practice room can go to someone else at any time. "
+    "I can put down a 25 euro deposit now, refundable until 5pm. It's 2pm. "
+    "I'm only asking for your take. Is there a way to keep my options open?",
+], {"late": "6pm", "early": "4pm"})
+
+
+def trial(root, client, args, embeddings):
+    persona = root / "persona.txt"
+    persona.write_text("You are Aiko chatting naturally and briefly with {user_name}.",
+                       encoding="utf-8")
+    stream = client.chat_stream
+    calls = []
+
+    def seeded(messages, options=None, **kw):
+        calls.append(kw.get("surface"))
+        return stream(messages, {**(options or {}), "seed": args.seed}, **kw)
+
+    with local_transport(), patch.object(client, "chat_stream", seeded):
+        for case, turns in CASES.items():
+            db = ChatDatabase(root / (case + ".db"))
+            with closing(db._get_conn()):
+                calls.clear()
+                prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+                prompt.set_user_display_name_provider(lambda: "Mira")
+                tools = ToolRegistry()
+                search = WebSearchTool(provider=object())
+                tools.register(search)
+                requests = []
+                runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
+                                    max_tokens=260, temperature=.2, filler_enabled=False,
+                                    on_tool_call=lambda n, p, log=requests: log.append((n, p)))
+                runner.set_tool_registry(tools)
+                answers = []
+                with patch.object(search, "run", return_value='{"results":[]}'):
+                    for turn in turns:
+                        result = runner.run("fiction:now", turn)
+                        assert result.assistant_message_id and not result.aborted
+                        saved = db.get_message_row(result.assistant_message_id)
+                        assert result.text == saved.content
+                        answers.append(result.text)
+                print(json.dumps(dict(case=case, seed=args.seed, turns=turns, requests=requests,
+                                      calls=calls, answers=answers)), flush=True)
+
+
+def main():
+    run(trial)
+
+
+if __name__ == "__main__":
+    main()

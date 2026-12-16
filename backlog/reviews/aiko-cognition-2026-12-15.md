@@ -771,3 +771,18 @@ activation, not spontaneous promotion, and use three as a replay-only
 threshold to inspect two answers while open. No old rows backfilled.
 A test relying on nonexistent answers now seeds real memories. Focused 23,
 selected affected 218, lint and links passed.
+
+## CN19 · Decisions before a refund cutoff, improved with residual imprecision
+
+Before, the [two seat histories](../../scripts/choice_contrast_replay.py)
+invented prices and a guaranteed loss. A prompt alone still reversed
+the risks, sometimes truncating at 260. For explicit same-day comparisons
+the existing feasibility and opinion path now compares the two clocks,
+retaining free phrasing and the choice. Eight final turns including
+reversed-order room deposits used one structured call each, no searches,
+no claimed action or new prices. Both late seat answers recognized risk
+and all early cases kept cancellation possible. The late room replies
+were less precise. One described the rota changing rather than arriving
+and one blurred waiting with holding a deposit. Keep that distinction
+open. Multiple, tied, cross-day or uncertain clocks abstain in the
+fixture controls. Focused 31, selected affected 225, lint and links passed.

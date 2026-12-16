@@ -4,7 +4,7 @@ import logging
 import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
-from app.core.conversation import independent_association
+from app.core.conversation import decision_windows, independent_association
 from app.core.conversation import music_choice, painting_choice, personal_association, work_choice
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
@@ -165,6 +165,7 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     decision_windows.WINDOW: decision_windows.CONTRACT,
                      DATE_COMPARISON: (
                          'Return {"first":"copy first dated claim verbatim",'
                          '"quote":"copy second dated claim verbatim","same_event":true or false,'
@@ -478,6 +479,11 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == decision_windows.WINDOW:
+        facts = decision_windows.window_facts(strip_history_age_prefix(latest))
+        if not facts:
+            return ""
+        contract += " " + facts
     if guidance == shared_creation.JOINT_LINES and found:
         latest, after = shared_creation.joint_input(latest, after)
     if guidance == SEPARATE_FEELING:

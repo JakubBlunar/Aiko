@@ -435,6 +435,11 @@ increases the minimum. An allowance already included in the length counts
 once. For an extra length from the same material, compare the total stock
 while preserving the continuous minimum for the original piece. A separate
 material needs its own supply.
+On a question comparing a refundable commitment with waiting, explicit
+same-day clocks can establish whether the answer arrives before the
+refund expires. Aiko gets the ordering and the difference between
+risking availability and committing money. The choice remains hers
+to discuss. Nothing is booked.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
