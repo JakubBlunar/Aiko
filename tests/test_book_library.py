@@ -74,6 +74,22 @@ def test_explicit_import_preview_check_and_no_snapshot_copy(home):
         assert store.get_item(item["id"]).state["progress"] == 0
 
 
+def test_embedded_private_phrases_in_both_search_paths(home):
+    session, _, shelf = home
+    store = session._world_store
+    store.import_book(dict(book(), passages=["A quiet station held",
+                                             "a violet sundial beyond the gate."]), shelf)
+    provider = Mock()
+    search = protect_reading(provider, session)
+    for send in (search.search, search.search_public):
+        for phrase in ("VIOLET, sundial beyond", "held a violet", "beyond the gate"):
+            with pytest.raises(ValueError, match="privacy"):
+                send(f"where is {phrase} described in fiction", 2)
+        send("where is the bronze sundial displayed", 2)
+    assert provider.search.call_count == 2
+    assert all("bronze" in c.args[0] for c in provider.search.call_args_list)
+
+
 def test_private_index_includes_unread_pages_and_follows_deletion(home):
     session, db, shelf = home
     store = session._world_store

@@ -265,7 +265,10 @@ their own places. Files with different bytes are separate editions.
 
 The [local library](../app/core/world/book_library.py) stores extracted text
 by passage in SQLite. An FTS5 index checks outgoing public searches against
-the whole text, including unread passages. The room holds the title, credit,
+the whole text, including unread passages. Both selections and full books
+check for runs of three words anywhere in a longer query, ignoring punctuation
+and case. Shorter queries are checked as a whole. Common phrases can also
+block an unrelated search. The room holds the title, credit,
 position and up to one current and one bookmarked passage. Whole books show
 progress in place of the passage editor. Deleting the book removes its pages
 and search index entry. Past conversations, saved memories and backups have

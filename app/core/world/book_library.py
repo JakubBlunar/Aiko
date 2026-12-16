@@ -3,7 +3,7 @@ import hashlib
 import json
 
 from app.core.infra import timephrase
-from app.core.world.reading_privacy import _words
+from app.core.world.reading_privacy import PRIVATE_PHRASE_WORDS, _words
 
 
 def receipt_hash(state):
@@ -96,7 +96,7 @@ class BookLibraryMixin:
             return True
         labels = ['credits : "' + w + '"' for w in set(words) if len(w) >= 5]
         # FTS only receives pre-tokenized words inside quoted phrases.
-        width = min(len(words), 5)
+        width = min(len(words), PRIVATE_PHRASE_WORDS)
         phrases = ['"' + " ".join(words[i:i + width]) + '"'
                    for i in range(len(words) - width + 1)] + labels
         return any(conn.execute(

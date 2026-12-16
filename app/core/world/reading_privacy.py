@@ -2,6 +2,9 @@
 import re
 import unicodedata
 
+# Keep the same phrase boundary for shelf selections and the full-book FTS index.
+PRIVATE_PHRASE_WORDS = 3
+
 
 def _words(text):
     return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).casefold())
@@ -19,7 +22,7 @@ def _private(query, item):
             return True
     # Cover copied phrases even when punctuation, case or whitespace changed.
     text = " " + " ".join(_words(" ".join(state.get("chapters", ())))) + " "
-    width = min(3, len(query))
+    width = min(PRIVATE_PHRASE_WORDS, len(query))
     return any(" " + " ".join(query[i:i + width]) + " " in text
                for i in range(len(query) - width + 1))
 
