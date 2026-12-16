@@ -63,6 +63,11 @@ between gestures or accepting another offer does not lift a standing
 restriction. Custom action labels are checked too, including recognizable
 descriptions of embracing someone or patting their hair.
 
+A request to stop teasing or a short upset after banter can focus the
+reply reader on what the speaker says now. This keeps the earlier punchline
+out of the recent turns used for that reading. The shared joke remains
+available for a different occasion.
+
 ## Returning to mixed feelings
 
 When asked how she feels about a named subject, Aiko can revisit her own

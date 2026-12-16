@@ -590,12 +590,41 @@ _PREFERENCE_QUESTION = re.compile(
     r"have I (?:ever )?(?:said|told you) which (?:one )?I (?:like|prefer))\?\s*$", re.I)
 
 
+_DISTRESS = re.compile(
+    r"\b(?:I(?:['’]m| am) (?:really |very |still )?(?:upset|hurt|disappointed|shaken)|"
+    r"(?:please )?(?:don['’]t|do not) (?:tease me|joke about (?:it|that)))\b", re.I)
+KIND_REPLY = (
+    "Listen to the upset or request in this message. Leave old jokes aside. Even "
+    "if they make light of something themselves, be kind without piling on. Respect "
+    "the request without dismissing what happened or explaining their feelings. "
+    "A brief acknowledgment can be enough."
+)
+KIND_REPLY_CONTRACT = (
+    'Return {"quote":"copy the words about how they feel or their request",'
+    '"reply":"a few kind words in under eight words"}. Just acknowledge the hurt '
+    'or respect the request. No teasing, advice or tags.'
+)
+
+
+def leave_joke(text, previous_user, previous_assistant):
+    if "?" in text or len(text) > 180:
+        return False
+    own = unquoted_text(text)
+    if not _DISTRESS.search(own):
+        return False
+    return bool(re.search(r"\b(?:tease me|joke about|don't joke|don’t joke)\b", own, re.I)
+                or re.search(r"\b(?:joke|funny|teas\w+|ridiculous|laugh\w*)\b",
+                             previous_user + " " + previous_assistant, re.I))
+
+
 def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     """Offer a way to weigh an invited idea or answer a clear switch to practical help."""
     if asks_for_lookup(text):
         return LOOKUP_GUIDANCE
     if _PREFERENCE_QUESTION.search(unquoted_text(text)) and re.search(r"\bor\b", text, re.I):
         return PREFERENCE_CHECK
+    if leave_joke(text, previous_user, previous_assistant):
+        return KIND_REPLY
     if purpose_pick(unquoted_text(text)):
         return PURPOSE_PICK
     if asks_for_personal_callback(text):

@@ -8,6 +8,18 @@ from app.core.conversation.playful_reply import (
 from app.core.rag.recall_semantics import SELF_RECALL_HEADER
 
 
+def test_old_joke_is_optional_and_a_request_to_stop_matters():
+    from app.core.conversation.clarification_reply import KIND_REPLY
+    from scripts.free_time_replay import jokes
+
+    for case, _ in jokes():
+        guide = ordinary_reply_guidance(case.message, case.history[-2][1], case.history[-1][1])
+        assert (guide == KIND_REPLY) == (case.expected != "play")
+    for line in ('He said "Please do not tease me."', "I'm upset. Can you call the venue?",
+                 "I still think that was funny."):
+        assert ordinary_reply_guidance(line, "I laughed.") != KIND_REPLY
+
+
 NOTE = "Aiko once carved an acorn stamp for her envelopes."
 RIFF = "The squirrel would demand a wax seal."
 

@@ -81,6 +81,7 @@ from app.core.conversation.clarification_reply import (
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
     PREFERENCE_CHECK, PURPOSE_PICK,
+    KIND_REPLY, KIND_REPLY_CONTRACT,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance, telling_reply,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     ARGUMENT_PICK, requested_agreement,
@@ -222,6 +223,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'only names and you. No tags.'),
                      PLAY: PLAY_CONTRACT,
                      PLAY_SHIFT: SHIFT_CONTRACT,
+                     KIND_REPLY: KIND_REPLY_CONTRACT,
                      painting_choice.GUIDE: painting_choice.CONTRACT,
                      music_choice.GUIDE: music_choice.CONTRACT,
                      work_choice.GUIDE: work_choice.CONTRACT,
@@ -840,6 +842,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         elif demand:
             latest = f'The alternative claim is "{demand}". What do you think?'
     context_turns = [] if guidance == VERSION_GUIDE else turns[:-1]
+    if guidance == KIND_REPLY:
+        context_turns = []
+        sources = [latest]
+        if re.search(r"\b(?:tease me|joke about)\b", latest, re.I):
+            contract = (
+                'Return {"quote":"copy their request","reply":"simply acknowledge in '
+                'two or three words"}. Stop entirely. No joke, recap or advice.')
     if guidance == PLAY_SHIFT:
         # Keep the last exchange and any current room receipt. The older teasing
         # run is a poor example of how to answer a change in tone.

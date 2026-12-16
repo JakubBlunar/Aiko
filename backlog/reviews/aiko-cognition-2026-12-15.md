@@ -1080,3 +1080,9 @@ The head-pat plus project update exposed an unclosed correction span on seeds 12
 [Three previous evenings](../../scripts/free_time_replay.py) in a single fictional history compared reciprocal and merely accommodating play, a busy turn and a direct invitation. A free opening previously often handed the first move back. The existing activity reader can now consider a twist, a different activity or simply talking. No new board read or action.
 
 In the 16 histories two of four mutual openings invented a variation (matching initials or colours) and two returned to a previous twist. Three polite histories were ready to play, one invented a morning activity. The direct invitation split between a board game and a word game. No attempted start on the four busy evenings or after any of twelve refusals, though two left an offer open and several suggested humming during quiet. This measures conversation with dated history, not long-term autonomous frequency. 221 focused and 427 selected tests plus lint passed.
+
+## CN64 · When a running joke stops being funny, improved
+
+The [shared joke replay](../../scripts/free_time_replay.py) crossed a missed train and a burnt cake with play, distress, restarting the joke and an explicit stop. Both titles returned during distress in the second baseline seed and one refusal got “just cake”. The existing reply reader now focuses on the current boundary after recent joking. A first pass that left the old setup in view still repeated a title.
+
+Across two seeds all four invitations stayed playful. None of the four hurt or four stop turns repeated the title or dismissed a stop. Aiko sometimes gave generic reassurance or assumed she knew the stakes. When the speaker restarted the joke she varied between joining and sympathy. This changes neither the stored joke nor future permission. Joint CN64/66 verification passed 241 focused and 506 selected tests plus lint.
