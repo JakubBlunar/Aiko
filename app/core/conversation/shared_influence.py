@@ -522,6 +522,28 @@ def shared_trial_question(text):
     return _SHARED_TRIAL.fullmatch(text.strip())
 
 
+def _later_trial(rows, index, topic, terms):
+    """Bridge only a directly named offer and a single later report of the same trial."""
+    trial = re.compile(
+        rf"We (?:tried|used|tested) {re.escape(topic)}"
+        r"(?: (?:once|today|yesterday|(?:this|last) (?:week|weekend|month)))?[.!]?", re.I)
+    if not terms:
+        return None
+    for i in range(index + 1, len(rows)):
+        text = rows[i]["content"]
+        if trial.fullmatch(text):
+            return i
+        acknowledged = (rows[i]["role"] == rows[index]["role"]
+                        and near(rows[index], rows[i])
+                        and re.search(r"\b(?:I['’]ll|we['’]ll|looking forward to)\b", text, re.I))
+        if (terms <= _terms(text) and not acknowledged) or re.search(
+                r"\b(?:actually|correction|instead|changed my mind|forget that|"
+                r"never mind|cancel\w*|scrap\w*|tried|tested|used|skip|stop|"
+                r"not|never|won['’]t)\b", text, re.I):
+            break
+    return None
+
+
 def _shared_trial_report(rows, terms, credit):
     """Quote one proposal, reported trial and both reactions with their speakers."""
     proposals = [i for i, row in enumerate(rows)
@@ -529,11 +551,23 @@ def _shared_trial_report(rows, terms, credit):
     if len(proposals) != 1:
         return ""
     index, = proposals
-    exchange = rows[index:index + 4]
+    offer = rows[index]
+    topic = re.split(r"\b(?:suggested|was) ", credit, maxsplit=1, flags=re.I)[1]
+    direct = re.fullmatch(rf"How about {re.escape(topic)}(?: instead)?\?",
+                          offer["content"], re.I)
+    start = index + 1
+    if direct and (later := _later_trial(rows, index, topic, terms)) is not None:
+        start = later
+    elif (start >= len(rows) or not near(offer, rows[start])
+          or rows[start]["message_id"] != offer["message_id"] + 1):
+        return ""
+    exchange = [offer, *rows[start:start + 3]]
     if len(exchange) != 4 or any(
             len(r["content"]) > 130 or re.search(r'[\n<>\[\]"“”]', r["content"])
-            or not near(exchange[0], r) or r["message_id"] != exchange[0]["message_id"] + i
-            for i, r in enumerate(exchange)):
+            for r in exchange):
+        return ""
+    if any(not near(exchange[1], r) or r["message_id"] != exchange[1]["message_id"] + i
+           for i, r in enumerate(exchange[1:])):
         return ""
     offer, trial, first, second = exchange
     if (offer["role"] == trial["role"] or first["role"] != offer["role"]
@@ -546,12 +580,9 @@ def _shared_trial_report(rows, terms, credit):
     if any((terms <= _terms(r["content"]) or near(second, r))
            and (r["role"] == second["role"] or re.search(
                r"\b(?:actually|correction|changed my mind)\b", r["content"], re.I))
-           for r in rows[index + 4:]):
+           for r in rows[start + 3:]):
         return ""
     speaker = "I" if offer["role"] == "assistant" else "You"
-    topic = re.split(r"\b(?:suggested|was) ", credit, maxsplit=1, flags=re.I)[1]
-    direct = re.fullmatch(rf"How about {re.escape(topic)}(?: instead)?\?",
-                          offer["content"], re.I)
     origin = f"{speaker} suggested it." if direct else _said(offer)
     return (f'{origin} {_said(trial)} '
             f'{_said(first)} {_said(second)}')

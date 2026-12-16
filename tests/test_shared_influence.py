@@ -387,6 +387,32 @@ def test_two_views_retain_original_speakers_and_require_shared_subject(tmp_path)
         assert not check_influence(ask, [], db, "ria", "ria:later", None).reply
 
 
+def test_direct_offer_and_later_named_trial_need_separate_evidence(tmp_path):
+    question = "Who suggested early walks? Did we try them, and do we both want to keep them?"
+    for label, between, report, valid in (
+        ("named", "Let's try that once.", "We tried early walks this week.", True),
+        ("pronoun", "Let's try that once.", "We tried them this week.", False),
+        ("different", "Let's try that once.", "We tried early walks with Jo.", False),
+        ("retracted", "Actually, forget that.", "We tried early walks this week.", False),
+        ("competing", "How about early walks?", "We tried early walks this week.", False),
+    ):
+        db = ChatDatabase(tmp_path / (label + ".db"))
+        with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+            seed_rows(db, "sam", [(4, "assistant", "How about early walks instead?"),
+                                  (4, "user", between),
+                                  (4, "assistant", "I'll be ready for early walks."),
+                                  (7, "user", report),
+                                  (7, "assistant", "I liked early walks."),
+                                  (7, "user", "That was convenient once.")])
+            seed_rows(db, "other", [(3, "user", "How about early walks?")])
+            reply = check_influence(question, [], db, "sam", "sam:later", None).reply
+            assert reply.startswith("I suggested it.") == valid
+            if valid:
+                assert "convenient once" in reply and "keep" not in reply
+                seed_rows(db, "sam", [(8, "user", "I changed my mind about early walks.")])
+                assert not check_influence(question, [], db, "sam", "sam:later", None).reply
+
+
 def test_shared_trial_distinguishes_proposal_experiment_and_two_reactions(tmp_path):
     ask = "Who suggested early walks? Did we try them, and do we want to keep them?"
     db = ChatDatabase(tmp_path / "practice.db")

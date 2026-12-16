@@ -244,3 +244,25 @@ including the eight previous controls, correct speaker, known
 failure, unknown effect, work and home. Cross-chat notes without
 that reader still have the original limit. 83 focused and 83
 selected checks plus lint passed.
+
+## 21–22 · Gratitude and trying things together
+
+21. disagreement_feedback_replay. Ten histories. All four unrelated
+choices stayed ordinary after appreciation or a standing invitation.
+Both rushed decisions received pushback. Both requests could be
+recalled, and appreciation alone supplied no standing rule. One
+negative answer invented a previous question, and a rushed choice
+blurred who was rushing.
+
+22. CN72 in continuity_days_replay with AIKO_SEPARATE_CHATS=1,
+seed 127. Six histories, two activities, mutual acceptance vs
+convenience vs stopping. The direct full-history question credited
+the wrong speaker five times across chats. The earlier reader
+required four adjacent messages. A later explicitly named trial
+can now use one direct proposal plus the three adjacent reports
+of the trial and reactions. A first pass missed all three check-ins
+because a readiness acknowledgment repeated the name. The final
+six answers all used the correct offer and both actual reactions.
+The 12 notes-only and empty controls did not use this route.
+Missing evidence still sometimes became a denial. No new inferred
+habit. 183 focused and 268 selected checks with J14, plus lint.

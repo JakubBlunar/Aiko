@@ -177,7 +177,16 @@ def meaningful():
     yield from separate_days(occasions())
 
 
+def proposals():
+    from scripts.individual_accounts_replay import routines
+
+    for case, question in routines():
+        proposal = Case(case.name, case.expected, "Let's try that once.", history=case.history[:2])
+        yield replace(case, history=case.history[2:]), question, (proposal,)
+
+
 GROUPS = {
+    "CN72": proposals,
     "revisit": revisit,
     "delivery": delivery,
     "CN52": activities, "CN76": habits, "CN77": timing, "CN87": plans,
@@ -209,12 +218,13 @@ def trial(root, client, args, embedder):
                 for i, line in enumerate(days):
                     stamp = now - timedelta(days=len(days) - i)
                     with timephrase.scoped_now(lambda stamp=stamp: stamp):
-                        previous = Case(case.name, case.expected, line)
+                        previous = (replace(line, name=case.name) if isinstance(line, Case)
+                                    else Case(case.name, case.expected, line))
                         if os.getenv("AIKO_SEPARATE_CHATS") == "1":
                             sessions.append(f"fiction:earlier{i}")
                         collected.append(collect(root, client, args, embedder, previous,
                                                  sessions[-1]))
-                final = case if group == "CN74" else replace(case, history=())
+                final = case if group in {"CN72", "CN74"} else replace(case, history=())
                 collected.append(collect(root, client, args, embedder, final))
                 answers = []
                 for arm in ("notes", "full", "empty"):
