@@ -1144,3 +1144,13 @@ Both print replies used the exposure strip. Both choir replies mentioned consent
 - All eight calculations were right. No memory intrusion. Two with memory and one without added unnecessary wording.
 
 Keep the memory available without a mandatory mention. No measured justification for a general recall increase. Joint CN46 checks passed 133 focused and 13 affected tests plus lint. The selector only reached the graph tests.
+
+## CN48 · From a partial answer to a later choice, storage improved, expression still failing
+
+[Evolving belief replay](../../scripts/evolving_belief_replay.py) extracted two dated personal tastes, projected controlled child concepts and ran the CN07 proposer offline. One seed proposed a pattern. A seeded but genuinely delivered CN13 question asked about leaving concerts early because of noise. The first divergence came before any later correction. Both baseline extractions attributed noise to Mira from a reply confirming only the action, while the hypothesis judge correctly withheld support.
+
+Both memory paths now share the judge's literal partial-answer check. An otherwise admitted reported claim borrowing the question's reason can keep the cited action as a fact, without retaining preference or observation fields. Both final extractions kept the action alone. In six held-out cycling turns neither partial gained the suggested motive (one action missed), and both traffic explanations and both exercise alternatives kept their reasons. “Primarily” still overstates the latter.
+
+Forking the same SQLite history at the partial answer produced six histories. After restart, both partial verdicts had zero support, both bus corrections preserved the new reason without confirming noise and both confirmations got one vote. The independent action survived dependency review and the deliberately misleading digest projected nothing throughout. CN44 separately checks removal of an already supported claim. These are controlled interventions, not spontaneous concept promotion or autonomous retrieval.
+
+Swapping adjustable sound between early and late shows and comparing a minimal concept reply with an offline source reminder gave 24 complete replies. Among the four partials without the reminder, one left why open, two guessed and one repeated the question. With it three left why open, one inferred the bus and several replies treated Mira as a third person. The eight explicit reminder replies mentioned the supplied reason, sometimes adding an explanation or expressing doubt. Flexible layout still appeared as an argument for fixed sound. Keep the extra reminder offline. No per-turn inference added. 162 focused and 286 selected tests with seven subtests plus lint passed.

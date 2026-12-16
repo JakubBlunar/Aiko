@@ -232,3 +232,31 @@ def test_one_substitution_does_not_make_a_preference(reason, expected):
     decision = admit(reason, "Mira prefers paper.", kind="preference", temporal_type="preference")
     assert decision.accepted == expected
     assert admit(reason, "Mira used a notebook instead of the app.").accepted
+
+
+@pytest.mark.parametrize("writer", ["inline", "extractor"])
+@pytest.mark.parametrize("context_only", [True, False])
+def test_action_echo_cannot_import_the_questioners_motive(writer, context_only):
+    def row(mid, role, content):
+        return SimpleNamespace(id=mid, role=role, session_id="s", content=content,
+                               created_at="2026-10-01T12:00:00+00:00")
+
+    question = row(1, "assistant", "Do you cycle to work because you dislike traffic?")
+    reply = row(2, "user", "Yes, I cycle to work.")
+    candidate = {"kind": "preference", "content": "Robin cycles to work to avoid traffic.",
+                 "temporal_type": "preference",
+                 "evidence": [{"message_id": 2, "quote": reply.content}]}
+    rows, context = ([reply], [question]) if context_only else ([question, reply], [])
+    kw = dict(session_key="s", writer=writer, context_rows=context)
+    note, decision = admit_source_note(candidate, rows, user_name="Robin", **kw)
+    assert decision.accepted and decision.metadata["source_note_fallback"] == "borrowed_reason"
+    assert note["content"] == 'Robin said, “Yes, I cycle to work.”'
+    assert note["kind"] == "fact" and note["temporal_type"] == "durable"
+    assert decision.metadata["admission"]["source_message_ids"] == [2]
+    action = dict(candidate, kind="fact", content="Robin cycles to work.")
+    assert admit_source_note(action, rows, **kw)[0] == action
+    for reason in ("because I dislike traffic", "because I love the exercise"):
+        reply.content = f"I cycle to work {reason}."
+        full = dict(candidate, kind="fact", content=reply.content,
+                    evidence=[{"message_id": 2, "quote": reply.content}])
+        assert admit_memory(full, rows, **kw).accepted

@@ -127,6 +127,12 @@ it cannot bypass fidelity checks or retain a model-authored `event_time`. Such a
 refusal is a lost candidate, not evidence of successful semantic abstention.
 Inline provisional self notes retain their separate admission contract.
 
+When a reply repeats just the action in Aiko's question, the hypothesis
+judge leaves the proposed reason open. If a reported note imports that
+reason from the question, source admission can keep the speaker's literal
+account of the action. The question supplies context only. A reply giving
+its own explanation still follows the ordinary evidence checks.
+
 For a single direct request, both memory writers can retain the original
 words when a condition comes after the action, as in “Please pause when
 I raise my hand.” This keeps the person doing each part clear. Appreciation

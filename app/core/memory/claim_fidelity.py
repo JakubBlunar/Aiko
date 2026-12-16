@@ -337,3 +337,35 @@ def event_support(candidate, sources):
     result.update(event_time=when.isoformat(), precision=precision,
                   message_id=row.id, quote=quote, source_recorded_at=str(row.created_at))
     return result
+
+
+def only_restates_action(belief: str, question: str, reply: str) -> bool:
+    """An affirmative echo stopping before a stated reason cannot settle it.
+
+    Only abstain on a literal match. Let the judge handle paraphrases, denials
+    and qualifications, including replies that add a different purpose.
+    """
+    if not question:
+        return False
+    words = re.findall(r"[\w']+", reply.casefold())
+    if words and words[0] in {"yes", "yeah", "yep", "yup"}:
+        words = words[1:]
+    if words[:1] == ["i"]:
+        words = words[1:]
+    if words[:1] == ["do"]:
+        words = words[1:]
+    if len(words) < 2:
+        return False
+    asked = re.findall(r"[\w']+", question.casefold())
+    if asked[:2] == ["do", "you"]:
+        asked = asked[2:]
+    if asked[:len(words)] != words:
+        return False
+    rest = asked[len(words):]
+    if not rest or rest[0] not in {"because", "to", "so", "for", "since"}:
+        return False
+    from app.core.concepts.hypothesis_expression import subject_words
+
+    # A question can itself go beyond the belief under test.
+    detail = subject_words(" ".join(rest[1:])) - subject_words(" ".join(words))
+    return bool(detail & subject_words(belief))

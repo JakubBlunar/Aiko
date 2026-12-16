@@ -322,7 +322,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         if cited_correction(candidate, rows, session_key):
             reason = "reported_correction"
     if reason not in {"lost_condition", "relayed_lookup_source", "artifact_account",
-                      "lost_reading", "lost_first", "reported_correction"}:
+                      "lost_reading", "lost_first", "reported_correction", "borrowed_reason"}:
         return candidate, admission
     from app.core.infra import timephrase
     from app.core.memory.promise_evidence import source_clause
@@ -356,7 +356,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
             citations.append({"message_id": row.id, "quote": match[0]})
     if not clauses:
         return candidate, admission
-    if reason in {"artifact_account", "lost_first", "reported_correction"}:
+    if reason in {"artifact_account", "lost_first", "reported_correction", "borrowed_reason"}:
         speaker = user_name if user_name != "the user" else "They"
         text = f'{speaker} said, “' + "” “".join(clauses) + "”"
     else:
@@ -377,6 +377,8 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         if writer == "extractor":
             fallback["kind"] = "event"
         fallback["temporal_type"] = "past_event"
+    elif reason == "borrowed_reason":
+        fallback.update(kind="fact", temporal_type="durable")
     elif reason == "reported_correction":
         fallback["kind"] = "fact"
     elif candidate.get("observation") is not None:
@@ -520,6 +522,17 @@ def admit_memory(
         from app.core.memory.request_actor import assigns_speaker_action
 
         refused = refusal(content, clauses, basis)
+        if (not refused and subject == "user" and basis == "reported" and len(validated) == 1
+                and candidate.get("kind") in {"fact", "preference", "self_tagged", "event"}):
+            from app.core.memory.claim_fidelity import only_restates_action
+
+            source = source_rows[validated[0]["message_id"]]
+            prior = max((r for r in (*context_rows, *rows)
+                         if r.session_id == session_key and r.id < source.id),
+                        key=lambda r: r.id, default=None)
+            if (prior and prior.role == "assistant" and prior.content.strip().endswith("?")
+                    and only_restates_action(content, prior.content, source.content)):
+                refused = "borrowed_reason"
         if (not refused and subject == "user" and basis == "reported"
                 and candidate.get("kind") in {"fact", "event", "preference", "self_tagged"}):
             refused = action_refusal(content, clauses)
