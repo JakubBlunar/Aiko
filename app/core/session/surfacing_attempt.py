@@ -26,6 +26,7 @@ class SurfaceAttempt:
     identity: str = field(default_factory=lambda: uuid4().hex)
     completed_exchange: bool = False
     preview: bool = False
+    current_user_message_id: int | None = None
     claims: dict[tuple[int, int], SurfaceClaim] = field(default_factory=dict)
     declines: dict[str, str] = field(default_factory=dict)
     decision: dict[str, str] = field(default_factory=dict)
@@ -163,6 +164,7 @@ def trace_assembly(assemble):
         attempt = SurfaceAttempt(
             user_text=user_text or "",
             preview=preview,
+            current_user_message_id=kwargs.get("current_user_message_id"),
             completed_exchange=brief_reply_kind(user_text) == "completion",
             context_exposure=getattr(self, "_empty_context_exposure", None),
         )

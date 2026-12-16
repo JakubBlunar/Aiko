@@ -1408,6 +1408,7 @@ class SpeakingWorkersInitMixin:
                                 ),
                             )
                             self._idle_fact_checker = IdleFactChecker(
+                                protects_plot=self._protect_show_plot,
                                 queue=self._fact_check_queue,
                                 memory_store=self._memory_store,
                                 agent_settings=settings.agent,
@@ -1519,6 +1520,7 @@ class SpeakingWorkersInitMixin:
                             from app.core.world.shelf_credit import shelf_credit
 
                             self._idle_curiosity = IdleCuriosityWorker(
+                                protects_plot=self._protect_show_plot,
                                 shelf_lookup=lambda question: shelf_credit(
                                     self._chat_db, self._user_id, question
                                 ),

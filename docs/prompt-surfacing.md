@@ -1188,6 +1188,67 @@ the practical-answer path can confirm a reported finish, give the last partial
 position, or acknowledge that Aiko has no confirmation. If the bookmark has
 no matching entry, a recent explicit user report about that work can supply it.
 
+### Following an episode
+
+“We're watching episode four of Paper Comet”, “I'm on Paper Comet S02E04”
+and “We paused twelve minutes into episode four” use the same local bookmark
+in typed chat and finalized speech. A title in the preceding turn can carry
+into an episode answer. An implicit update needs a recent local reference.
+Name the show again after a topic or session change. The viewer can say
+“Stop following this show.” A per-user record keeps up to six displaced
+shows in addition to the active media thread. Each has up to four exchanges
+and twelve completion reports. Changing seasons resets that show's evidence.
+
+The numeric ceiling retained for compatibility isn't proof of viewing.
+Starting episode 5 leaves episode 4 open. Finishing 5 confirms that one
+episode. “We're caught up through episode five” confirms a run. Rewinding
+or correcting a position retires later evidence, including during a lookup.
+Older records without a completion source cannot authorize a lookup.
+Repeated episode numbers, unusual editions and informal language can be
+ambiguous. Check the displayed bookmark before connecting a source.
+
+On a recognized show discussion, the media provider supplies a bounded
+context with the persona, reported position and attributable conversation.
+The ordinary history, general search tools, recall and optional offers sit
+out that turn. For interpretation the prompt substitutes “the show” for the
+title to reduce spoilers from model knowledge. The original chat and bookmark
+keep their wording. Aiko can offer a theory, reconsider it or respond just to
+the moment. A show's events, the viewer's observations and Aiko's guesses
+carry different weight. A chat report gives her no video or audio access.
+
+#### Optional sources
+
+1. Tell Aiko the title and episode. Open **Settings → Memory → Knowledge → Shows and
+   episode sources**. The series ID field may offer a local suggestion.
+   Verify the exact adaptation and its numbering before allowing a season.
+   Any supported TVmaze series ID can be entered. Keep specials, split
+   seasons and absolute numbering unlinked if they don't match.
+2. With conversation web search enabled, a relevant question about a
+   confirmed finish can use the free [TVmaze episode API](https://www.tvmaze.com/api#episode-by-number).
+   Requests send the public show ID, season and episode number. These can
+   reveal a viewing interest. No search string, chat, tracking account,
+   key or background polling is involved. A request may add latency.
+   Disconnect a series or clear all permissions in the same panel.
+3. For a precise pause, optionally supply a matching UTF-8 SRT or WebVTT
+   file under 500 KB. Confirm the cut and timing yourself. The Aiko server
+   accepts plain numbered or unnumbered cues with full hour timestamps.
+   It keeps at most two lines from cues entirely within the last 30 seconds
+   ending at or before that minute. A cue straddling the pause stays hidden.
+   The reader stores one excerpt per viewer outside the document index.
+   Advancing the bookmark makes it ineligible. Forget it in the panel.
+   Neither speaker identity nor silent action follows from the subtitle.
+
+TVmaze data is credited under [CC BY-SA](https://www.tvmaze.com/api#licensing).
+The isolated SQLite public episode cache keeps an eligible opening sentence,
+source URL, lookup coordinates, retrieval time and response hash. Reuse lasts
+one day for hits and five minutes for misses. Requests back off on 429/503.
+Source text can reach the configured chat model. Direct excerpt replies remain
+in chat but are excluded from worker transcript formatting. Disconnecting a
+source doesn't delete chat or previously cached public entries. Idle searches
+skip recognizable plot questions for tracked titles. A provider synopsis
+may be incomplete, and recognition and model behavior cannot guarantee that
+every spoiler or unsupported inference is caught.
+
 ## Gates, arbitration and assembly effects
 
 The per-topic expertise estimate learns from the person's own wording.

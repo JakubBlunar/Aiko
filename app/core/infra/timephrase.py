@@ -42,6 +42,8 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable, Sequence
 
+from app.core.infra.episode_quotes import quoted_answer
+
 HOUR_SECONDS: float = 3600.0
 DAY_SECONDS: float = 86400.0
 
@@ -989,6 +991,10 @@ def format_transcript(
         if not text:
             continue
         role_raw = _row_attr(row, "role") or _row_attr(row, "speaker") or ""
+        if role_raw == "assistant" and quoted_answer(text):
+            # Keep the original in chat. This excerpt has a separate spoiler
+            # boundary and cannot support personal memories or worker summaries.
+            continue
         speaker = labels.get(str(role_raw).strip().lower(), str(role_raw) or "?")
         prefix = ""
         if with_age:

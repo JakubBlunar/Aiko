@@ -3,6 +3,7 @@ import { api } from "../../../api";
 import type { AssistantSettings } from "../../../types";
 import { MuseumSettings } from "./MuseumSettings";
 import { MusicSettings } from "./MusicSettings";
+import { ShowSettings } from "./ShowSettings";
 
 export function KnowledgePanel() {
   const [query, setQuery] = useState("");
@@ -77,6 +78,7 @@ export function KnowledgePanel() {
         saving={saving} onChange={enabled => void changeSaving(enabled, "art_enabled")} />}
       {search && <MusicSettings enabled={search.musicbrainz_enabled === true}
         saving={saving} onChange={contact => void changeMusic(contact)} />}
+      <ShowSettings />
       {search?.provider === "langsearch" && usage && <p className="text-xs">
         LangSearch · {usage.observed_tokens.toLocaleString()} tokens observed by Aiko this UTC day
         {usage.retry_at && ` · ${usage.limit_reason} until ${new Date(usage.retry_at * 1000).toLocaleString()}`}

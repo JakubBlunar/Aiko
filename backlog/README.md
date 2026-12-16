@@ -15,6 +15,9 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
+- [Following an anime from conversation](plans/anime-viewing.md).
+  Spoken progress, episode evidence, spoiler boundaries and Aiko's own interpretations.
+
 - [90 cognition, relationship and memory investigations](plans/aiko-cognition-2026-12-15.md).
   Includes 24 relationship checks and 18 on background extraction and Aiko's own notes.
 

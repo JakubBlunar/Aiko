@@ -830,7 +830,7 @@ class TurnRunner:
             if getattr(telemetry, "garden_receipt", False) is True:
                 decision_reason = "garden_receipt"
             checked = getattr(telemetry, "practical_reply_kind", "")
-            if checked in ("private_reading", "audience_draft"):
+            if checked in ("private_reading", "audience_draft", "episode_discussion"):
                 decision_reason = checked
             if getattr(telemetry, "opinion_guidance", "") in (
                     painting_choice.GUIDE, music_choice.GUIDE, work_choice.GUIDE):
@@ -1738,6 +1738,7 @@ class TurnRunner:
         """
         self._tool_gate_turns += 1
         if decision_reason in {
+            "episode_discussion",
             "audience_draft",
             "decision_unresolved", "garden_receipt", "fictional_scene", "temporary_comparison",
             "nickname_recall", "reaction_answer", "reference_answer", "private_reading",

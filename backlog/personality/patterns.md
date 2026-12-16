@@ -131,6 +131,13 @@ metadata; test responsiveness without forced delay on urgent practical replies.
 
 ## K62. Co-experience companion — follow a show/album/book with the user
 
+**16 December, episode support.** Conversation and final speech can set,
+correct and revisit a show bookmark. An optional TVmaze season link and
+pause-specific subtitles supply narrow evidence. See [current behavior](../../docs/prompt-surfacing.md#following-an-episode)
+and [replay and coverage](../plans/anime-viewing.md). Observe ordinary
+show changes, ambiguous progress and spontaneous interpretations before
+expanding the scope of external material.
+
 **13 December, second overnight replay.** In `album_pair_cases CASES` at 71 and 193,
 switching to another album lost the first artist. One answer invented
 Aiko as the performer. With the previous title available, eight checks
@@ -152,8 +159,9 @@ sampled track. Direct listening questions now use source-checked answers.
 Replay controls cover a confirmed stopping point, an explicit artist credit,
 guesses from either speaker, and a credit belonging to another album.
 
-**Remaining:** Canonical prefix-limited retrieval, concurrent titles, implicit progress, UI
-and real-model spoiler tests remain; IM3 owns the shared reader.
+**Remaining:** Other media still need their own source and progress
+boundaries. IM3 owns the shared reader. For shows, observe unusual
+numbering and longer conversations before broadening automatic matches.
 
 [Implemented slice](shipped/audit-2026-10-24.md#patterns-k62).
 

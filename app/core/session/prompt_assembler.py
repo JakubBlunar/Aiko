@@ -1539,6 +1539,26 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if request := brief(user_text, self._db, self._continuity_owner, session_key,
                             current_user_message_id):
             return draft_prompt(request, context_window, response_budget)
+        media_context_block = ""
+        if self._media_context_provider is not None:
+            with _timed_phase(provider_ms, "media_context"):
+                try:
+                    media_context_block = self._media_context_provider(user_text) or ""
+                except Exception as exc:
+                    provider_ms.failed("media_context", exc)
+        from app.core.conversation.show_progress import EpisodeContext, viewing_prompt
+
+        if isinstance(media_context_block, EpisodeContext):
+            # Use only the scoped exchanges. General recall, unfiltered recent
+            # history and proactive offers could restore a retracted spoiler.
+            image = ""
+            if self._seen_image_provider is not None:
+                try:
+                    image = self._seen_image_provider() or ""
+                except Exception as exc:
+                    provider_ms.failed("seen_image", exc)
+            return viewing_prompt(self._load_persona(), media_context_block, user_text,
+                                  context_window, response_budget, image=image)
         # Listening-window cache hit (Phase 3): if the slices we built
         # speculatively while the user was speaking still match the
         # session's static state, skip the persona disk read,
@@ -2469,14 +2489,6 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 delivery_provenance_block = self._delivery_provenance_provider() or ""
             except Exception:
                 log.debug("delivery_provenance provider raised", exc_info=True)
-
-        media_context_block = ""
-        if self._media_context_provider is not None:
-            with _timed_phase(provider_ms, "media_context"):
-                try:
-                    media_context_block = self._media_context_provider(user_text) or ""
-                except Exception as exc:
-                    provider_ms.failed("media_context", exc)
 
         interest_continuation_block = ""
         calendar_anticipation_block = ""

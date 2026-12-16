@@ -139,8 +139,10 @@ class IdleFactChecker:
         query_reformulator: Any | None = None,
         arm_reversal: Any | None = None,
         was_surfaced: Any | None = None,
+        protects_plot: Any | None = None,
     ) -> None:
         self._queue = queue
+        self._protects_plot = protects_plot
         self._memory_store = memory_store
         self._agent_settings = agent_settings
         self._memory_settings = memory_settings
@@ -286,7 +288,11 @@ class IdleFactChecker:
         # outcome from the worker's perspective so timing context is
         # preserved.
         count_research("fact_checker", "candidate")
+        if self._protects_plot and self._protects_plot(row.content + " " + claim.claim_text):
+            return {"checked": 0, "reason": "episode_boundary"}
         safe_query = self._scrub_claim(claim)
+        if safe_query and self._protects_plot and self._protects_plot(safe_query):
+            return {"checked": 0, "reason": "episode_boundary"}
         if safe_query is None:
             count_research("fact_checker", "privacy_refusal")
             log.info(

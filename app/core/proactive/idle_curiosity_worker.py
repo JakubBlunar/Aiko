@@ -194,6 +194,7 @@ class IdleCuriosityWorker:
         query_reformulator: Callable[[str], str | None] | None = None,
         private_client_provider: Callable | None = None,
         shelf_lookup: Callable[[str], dict | None] | None = None,
+        protects_plot: Callable[[str], bool] | None = None,
     ) -> None:
         self._memory_store = memory_store
         self._embedder = embedder
@@ -212,6 +213,7 @@ class IdleCuriosityWorker:
         self._clock = clock or _utcnow
         self._query_reformulator = query_reformulator
         self._shelf_lookup = shelf_lookup
+        self._protects_plot = protects_plot
 
     # ── IdleWorker protocol ──────────────────────────────────────────
 
@@ -314,6 +316,9 @@ class IdleCuriosityWorker:
         )
 
         count_research("curiosity", "candidate")
+        if self._protects_plot and self._protects_plot(question.content):
+            self._mark_skipped(question, reason="episode_boundary", when=now)
+            return {"skipped": True, "reason": "episode_boundary"}
         if (self._shelf_lookup and question.metadata.get("curiosity_purpose") == "research"
                 and "research_project" not in question.metadata
                 and "relation_parent" not in question.metadata):
@@ -327,6 +332,9 @@ class IdleCuriosityWorker:
         safe_query = self._scrub(
             question.content, already_neutral=bool(question.metadata.get("already_neutral")),
         )
+        if safe_query and self._protects_plot and self._protects_plot(safe_query):
+            self._mark_skipped(question, reason="episode_boundary", when=now)
+            return {"skipped": True, "reason": "episode_boundary"}
         if "relation_parent" in question.metadata and safe_query:
             from app.core.memory.public_relations import mentions
 

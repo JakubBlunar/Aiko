@@ -763,13 +763,30 @@ class ConversationSituationMixin:
             return ""
         return row.text
 
-    def _render_media_context_block(self, user_text: str) -> str:
+    def _protect_show_plot(self, text: str) -> bool:
         from app.core.conversation.media_thread import MediaThreadStore
 
-        db = getattr(self, "_chat_db", None)
         return MediaThreadStore(
-            db, self.session_key, user_id=getattr(self, "_user_id", None),
-        ).render(user_text) if db is not None else ""
+            self._chat_db, self.session_key, user_id=self._user_id,
+        ).protects_plot(text)
+
+    def _render_media_context_block(self, user_text: str) -> str:
+        from app.core.conversation.media_thread import MediaThreadStore
+        from app.core.conversation.show_sources import ShowSources, network_allowed
+        from app.core.session.surfacing_attempt import current_attempt
+
+        db = getattr(self, "_chat_db", None)
+        if (db is None or self.session_key.endswith(":noremember")
+                or not getattr(self, "_remember_history", True)):
+            return ""
+        owner = getattr(self, "_user_id", None)
+        store = MediaThreadStore(db, self.session_key, user_id=owner)
+        attempt = current_attempt.get()
+        mid = attempt.current_user_message_id if attempt and not attempt.preview else None
+        sources = ShowSources(
+            store, lambda: self.session_key == store.session_id and network_allowed(self, owner),
+        )
+        return store.render(user_text, sources=sources, current_id=mid)
 
     def _record_media_exchange(
         self, user_message_id: int | None, assistant_message_id: int | None,
@@ -777,7 +794,9 @@ class ConversationSituationMixin:
         from app.core.conversation.media_thread import MediaThreadStore
 
         db = getattr(self, "_chat_db", None)
-        if db is not None and user_message_id is not None:
+        if (db is not None and user_message_id is not None
+                and getattr(self, "_remember_history", True)
+                and not self.session_key.endswith(":noremember")):
             MediaThreadStore(
                 db, self.session_key, user_id=getattr(self, "_user_id", None),
             ).record(user_message_id, assistant_message_id)
