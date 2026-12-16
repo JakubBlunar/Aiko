@@ -60,6 +60,13 @@ ACTIVITY = (
     ("making", "I enjoy sketching waves.", "art", (), ("seascape",)),
     ("learning", "I love learning about seascape paintings.", "art", ("seascape",), ()),
     ("play", "I like playing jazz but not browsing jazz records.", "music", (), ("jazz",)),
+    ("playing", "I enjoy playing blues.", "music", (), ("blues",)),
+    ("study", "I like studying jazz but avoid performing jazz.", "music", ("jazz",), ()),
+    ("other_subject", "I enjoy creating portraits but I love viewing winter scenes.",
+     "art", ("winter landscape",), ("self portrait",)),
+    ("boring", "I love playing rock but find browsing folk boring.", "music", (), ("folk",)),
+    ("mixed_scope", "I love sketching mountains and like looking at trees.",
+     "art", ("woodland",), ("winter landscape",)),
 )
 CASES = MIXED + TIMING + RANK + ACTIVITY
 

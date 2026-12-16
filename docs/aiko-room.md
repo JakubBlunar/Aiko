@@ -79,6 +79,9 @@ eligible again.
 A comparison gives the preferred direction priority. The alternative
 needs support of its own, such as enjoying both. Aiko can still choose
 either supported topic or skip the search.
+Enjoying or disliking making something alone doesn't decide whether she
+wants to browse it. A separate interest in looking or learning can still
+support catalogue exploration.
 
 Up to three public-domain painting listings are available for a day. She can
 keep one, dismiss them or do something else. Up to twelve kept records are

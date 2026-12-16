@@ -517,3 +517,15 @@ transfer gave 14 ordered menus and 28 matching dispatch probes. Three idle
 turns searched eligible topics and eleven took other paths. Independent
 support and a separate veto also held across ten shuffles. Focused 69,
 representative affected 158 plus 12 subtests, lint and links passed.
+
+## CN04 · Activity-specific interests, fixed in replay
+
+In the [idle comparison](../../scripts/catalogue_interest_replay.py),
+enjoying drawing initially opened a woodland search even with explicit
+disinterest in browsing. The reverse lost the viewing interest. Making
+and performing alone now neither authorize nor block catalogue searches.
+The two tree cases produced sketching and a woodland search respectively
+on both seeds. Ten histories including studying music and separate
+subjects yielded 24 correct dispatch probes, eight supported searches
+and twelve other choices. This scopes online suggestions only. Focused
+80, representative affected 169 plus 12 subtests, lint and links passed.

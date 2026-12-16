@@ -10,7 +10,7 @@ from app.core.world.idle_shop import preference_refs
 
 _NEGATIVE = re.compile(
     r"\b(?:dislikes?|hates?|avoids?|never|not|no longer|don['’]t|doesn['’]t|stopped|"
-    r"neither|nor|isn['’]t|aren['’]t)\b", re.I,
+    r"neither|nor|isn['’]t|aren['’]t|dull|boring|tedious|uninteresting)\b", re.I,
 )
 _LIKING = re.compile(r"\b(?:likes?|loves?|enjoys?|prefers?|fond of|drawn to|into)\b", re.I)
 _CONTRAST = re.compile(
@@ -27,6 +27,20 @@ _RESUMED = re.compile(
     r"\b(?:back into|returned to|interested in .+ again|(?:like|love|enjoy)s? .+ again)\b", re.I)
 
 
+_MAKING = re.compile(
+    r"\b(?:drawing|painting|sketching|creating|making|writing|composing|"
+    r"performing|playing|taking pictures of|photographing)\b"
+    r"(?=\s+\w)", re.I)
+_EXPLORING = re.compile(
+    r"\b(?:looking|browsing|viewing|reading|studying|exploring|learning|researching|"
+    r"collecting|discovering|searching)\b", re.I)
+
+
+def _making_only(part):
+    """Making or performing on its own says nothing about catalogue interest."""
+    return _MAKING.search(part) and not _EXPLORING.search(part)
+
+
 def _directions_in(label):
     """Separate opposing tastes without treating a bare contrast as permission."""
     parts = _CONTRAST.split(label)
@@ -36,6 +50,8 @@ def _directions_in(label):
         yield label, False
         return
     for i, part in enumerate(parts):
+        if _making_only(part):
+            continue
         if _PAUSED.search(part) and not _NEGATIVE.search(part):
             if (i + 1 < len(parts) and _RESUMED.search(parts[i + 1])
                     and not _NEGATIVE.search(parts[i + 1])):
