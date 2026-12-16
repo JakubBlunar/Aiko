@@ -1533,6 +1533,10 @@ Verified episode matches still use their resolved request. Other clarification
 questions can be supplied as context instead of a separate assistant turn.
 All remain in the conversation transcript.
 
+When a request for a recommendation names two alternatives and a current
+wish, the reply reader can weigh a supplied feature against that wish.
+It spends the same reply budget and adds no ongoing preference.
+
 For a direct question about the speaker's own preference between options,
 the reply reader can use original statements already in view. A practical
 reason for one choice need not establish a taste or still hold.

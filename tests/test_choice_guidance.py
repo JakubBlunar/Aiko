@@ -280,6 +280,17 @@ def test_a_story_already_in_progress_can_pause_invite_a_guess_or_reveal():
     assert ordinary_reply_guidance('Translate "Want to guess?"') != STORY_GUESS
 
 
+def test_practical_pick_is_for_this_goal_and_these_alternatives():
+    from app.core.conversation.clarification_reply import PURPOSE_PICK
+    from scripts.personal_history_replay import routes, seating
+
+    for case, question in [*routes(), *seating()]:
+        assert (ordinary_reply_guidance(question) == PURPOSE_PICK) == (case.expected != "direct")
+    question = "Which do you recommend, the blue desk or the oak desk?"
+    assert ordinary_reply_guidance(question) != PURPOSE_PICK
+    assert ordinary_reply_guidance("I'd love that. Which one do you own?") != PURPOSE_PICK
+
+
 def test_finally_can_report_progress_or_just_an_ordinary_activity():
     from app.core.conversation.personal_milestone import EARLIER_BARRIER, ORDINARY_STEP
 

@@ -1054,3 +1054,9 @@ All twelve unrevealed drafts stayed quiet in the final rerun. All four confirmed
 ## CN53 · Finally doing something, improved
 
 [A bridge and a phone call](../../scripts/personal_history_replay.py) tested earlier avoidance, routine and no prior hurdle. Six of eight controls initially got a victory or milestone framing. One positive assumed pride. Short reports can now use a matching previous account of putting it off. A first pilot still assumed courage. In the final twelve the four changes got acknowledgements, with no attributed fear or bravery. The other eight got ordinary interest without an achievement label. All four prior obstacles survived storage. Three controls left no new note. Later answers sometimes speculated about comfort or relief and one repeated a stronger claim of success. Keep those distinct from immediate reaction quality. 165 focused and 369 selected tests plus lint passed.
+
+## CN56 · Apply practical information to the present wish, improved
+
+[Practical choices](../../scripts/personal_history_replay.py) included swapped shade, a flat stretch of unknown exposure, a reversed seasonal aim and held-out music versus silence. All four initial winter suggestions chose the shaded route, sometimes inventing a windbreak. The existing choice reader now weighs the stated feature against the speaker's current wish.
+
+Final four-day answers recovered all four direct descriptions and chose appropriately on eight hot routes with known contrast, three of four winter reversals, three of four partial descriptions and eight of eight room choices. No extra tool call or enduring aversion to sun. One winter reply still chose shade and one equated flatness with shade. The collector sometimes concatenated alternatives into one route or asserted a switch. Leave that separate storage error open. Combined CN56 and CN65 checks passed with 228 focused tests, 487 selected and lint.

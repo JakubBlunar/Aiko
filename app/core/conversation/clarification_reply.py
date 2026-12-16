@@ -563,6 +563,21 @@ _SINGLE_PICK = re.compile(
 )
 
 
+PURPOSE_PICK = (
+    "They have given a goal for this choice. Weigh their present wish against the "
+    "reported features of each option. Which option fits the goal they just stated? "
+    "Keep each detail with its option. A part can differ from the whole. Use only a "
+    "feature they actually described. Don't assume extra benefits, guarantees or a "
+    "lasting preference. If there's too little to go on, leave the reason open."
+)
+
+
+def purpose_pick(text):
+    return bool(re.search(
+        r"\bI(?:['’]d| would) (?:love|like|prefer) [^?.!]{1,60}[.!] "
+        r"Which (?:would|do) you (?:suggest|recommend|choose|pick)(?: for [\w -]{1,35})?,? "
+        r"[\w '-]{2,45} or [\w '-]{2,45}\?\s*$", text, re.I))
+
 PREFERENCE_CHECK = (
     "They are asking whether you know which option they like. Use the speaker's own "
     "statement. Separate a reported liking from a practical reason for one choice. "
@@ -581,6 +596,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return LOOKUP_GUIDANCE
     if _PREFERENCE_QUESTION.search(unquoted_text(text)) and re.search(r"\bor\b", text, re.I):
         return PREFERENCE_CHECK
+    if purpose_pick(unquoted_text(text)):
+        return PURPOSE_PICK
     if asks_for_personal_callback(text):
         return CALLBACK_GUIDANCE
     pivot = _END_BIT.match(text)

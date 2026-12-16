@@ -75,11 +75,23 @@ def routes():
                 f"{weather} Which would you suggest for a walk, the {second} or the {first}?")
 
 
+def seating():
+    for label, quiet, busy in (
+        ("studio", "rear studio", "front studio"),
+        ("hall", "green hall", "orange hall"),
+    ):
+        for mode, wish in (("peace", "silence"), ("music", "live music")):
+            line = f"The {quiet} is silent. The {busy} has live music."
+            yield Case(f"{label}_{mode}", mode, line), (
+                f"I'd love {wish}. Which do you recommend, the {busy} or the {quiet}?")
+
+
 def cases():
     yield from returning()
     yield from milestones()
     yield from exceptions()
     yield from routes()
+    yield from seating()
 
 
 def trial(root, client, args, embedder):

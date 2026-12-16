@@ -79,7 +79,7 @@ from app.core.conversation.clarification_reply import (
     RESULT_ROLES, clarification_question, result_news, shared_result_detail, skip_news_details,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
-    PREFERENCE_CHECK,
+    PREFERENCE_CHECK, PURPOSE_PICK,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance, telling_reply,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     ARGUMENT_PICK, requested_agreement,
@@ -172,6 +172,13 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     PURPOSE_PICK: (
+                         'Return {"quote":"their exact wish from this message",'
+                         '"fit":"which feature gives them what they want, not its opposite",'
+                         '"reply":"one suggestion using only the reported feature of '
+                         'that option"}. '
+                         'Follow their latest wish even if unusual. If unsure, ask what you need. '
+                         'One sentence. No extras.'),
                      PREFERENCE_CHECK: (
                          'Return {"quote":"copy previous evidence verbatim","reply":"which they '
                          'like, or that you do not know"}. A practical choice alone leaves '
