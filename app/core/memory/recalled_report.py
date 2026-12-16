@@ -6,6 +6,7 @@ import re
 import sqlite3
 
 from app.core.infra import timephrase
+from app.core.memory.claim_fidelity import stated_pattern
 from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
 from app.core.memory.participant_observation import attachment_perspective, participant_words
@@ -173,7 +174,7 @@ def recalled_report(memory, store):
             or any(not isinstance(s, dict) or s.get("message_id") != mid for s in sources)):
         return None
     personal = (src.get("role") == "user" and memory.temporal_type in {"durable", "preference"}
-                and (_personal_reason(quote) or re.fullmatch(
+                and (_personal_reason(quote) or stated_pattern(quote) or re.fullmatch(
                     r"I (?:prefer|like|love|dislike|enjoy) [\w '’-]{2,180}[.!]?", quote)))
     if memory.kind == "preference" and not personal:
         return None

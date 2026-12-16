@@ -42,6 +42,12 @@ about an explicitly single occasion can retain the complete account as
 an event. Neither a similar notebook entry nor an isolated choice
 establishes a broader preference.
 
+When a personal recall question also asks about frequency, the reply can
+quote a single verified statement that explicitly describes recurrence,
+including the circumstances. An isolated event leaves recurrence open.
+This guidance also reaches replies after local recall or a conversation
+lookup, without altering the saved user turn or the tool response.
+
 Memory tags, including JSON with brackets or newlines, share one grammar across
 capture, transcript/stream cleanup and vulnerability accounting. Self-disclosure
 accounting sees the note's content rather than its supporting quote or JSON keys.

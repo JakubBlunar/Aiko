@@ -6,6 +6,8 @@ import sqlite3
 
 from app.core.conversation.perspective_sources import terms
 from app.core.infra import timephrase
+from app.core.memory.claim_fidelity import stated_pattern
+from app.core.conversation.recall_question import frequency_subject
 from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
@@ -483,6 +485,12 @@ def personal_account(question, messages, visible, db, session, current_id):
     if taste and len(accounts) == 1:
         answer = _taste_answer(question, accounts[0])
         return Account(answer) if answer else None
+    if len(accounts) == 1 and (subject := frequency_subject(question)):
+        words = accounts[0]
+        topic = _roots(subject)
+        if (stated_pattern(words) and topic and topic <= _roots(words)
+                and not _UNSAFE.search(words)):
+            return Account(f'You said, “{words}”')
     if (re.search(r"\b(?:special|mattered|meaningful|felt)\b", question, re.I)
             and all(response_to_moment(line, "Speaker") for line in accounts)):
         # A shared occasion word can retrieve several interactions. Require

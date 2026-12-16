@@ -148,11 +148,15 @@ _CAUSE = re.compile(
     r"\b(?:because|due to|caused by|as a result of|owing to|on account of|thanks to)\b", re.I)
 
 
+def stated_pattern(report):
+    return (re.fullmatch(r"(?:I|My) [\w ’'-]{3,180}[.!]?", report, re.I)
+            and _RECUR.search(report)
+            and not timephrase.has_relative_deictic(report))
+
+
 def unexplained_pattern(report, content):
     """A recurring association is worth retaining even when the proposed cause isn't."""
-    return (re.fullmatch(r"(?:I|My) [\w ’'-]{3,180}[.!]?", report, re.I)
-            and _RECUR.search(report) and _CAUSE.search(content) and not _CAUSE.search(report)
-            and not timephrase.has_relative_deictic(report))
+    return stated_pattern(report) and _CAUSE.search(content) and not _CAUSE.search(report)
 
 
 def cited_correction(candidate, rows, session_key):

@@ -1,5 +1,5 @@
 """CN75–77. Compare reopened notes and actual delayed recall in fresh sessions."""
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import timedelta
 import json
 from types import SimpleNamespace
@@ -109,11 +109,16 @@ def ask(root, client, args, embedder, db, store, settings, rag, question, *, con
     def seeded(messages, options=None, **kwargs):
         return stream(messages, {**(options or {}), "seed": args.seed}, **kwargs)
 
-    with patch.object(client, "chat_stream", seeded):
+    # Standalone retrospective readers can bypass RAG via an archive scan.
+    # Keep get_message_row for validating an already retrieved citation.
+    history = nullcontext() if conversation else patch.object(db, "messages_in_range",
+                                                             return_value=[])
+    with patch.object(client, "chat_stream", seeded), history:
         result = runner.run(key, question)
     assert result.assistant_message_id and not result.aborted
     assert db.get_message_row(result.assistant_message_id).content == result.text
     return dict(answer=result.text, calls=calls, pages=pages,
+                reader=result.telemetry.practical_reply_kind,
                 offered=[s for s in result.telemetry.system_prompt.splitlines()
                          if "Mira" in s or "days ago" in s])
 

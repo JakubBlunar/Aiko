@@ -64,6 +64,7 @@ def compare(root, client, args, embedder, case, question, *, writer=exercise):
                          conversation=arm == "full")
         print(json.dumps(dict(case=case.name, arm=arm, question=question,
                               answer=recalled["answer"], calls=recalled["calls"],
+                              reader=recalled["reader"],
                               offered=recalled["offered"])), flush=True)
 
 

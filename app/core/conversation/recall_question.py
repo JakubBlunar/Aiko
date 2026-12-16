@@ -1,0 +1,53 @@
+"""Turn-local guidance for questions about what a past account establishes."""
+import re
+
+_FREQUENCY = re.compile(
+    r"\b(?:is (?:that|this|it) (?:normal|typical|usual) for me|"
+    r"(?:is (?:that|this) something|do) I (?:always|usually|normally|often)|"
+    r"does (?:this|that|it) (?:usually|often|normally) happen to me)\b", re.I)
+
+
+def frequency_subject(question):
+    """Only a standalone check following a request for the speaker's own words."""
+    first, _, follow = question.partition("?")
+    if not re.fullmatch(r"(?:is (?:that|this|it) (?:normal|typical|usual) for me|"
+                        r"is (?:that|this) something I (?:usually|often|normally) do|"
+                        r"does (?:this|that|it) (?:usually|often|normally) happen to me)\??",
+                        follow.strip(), re.I):
+        return ""
+    match = re.fullmatch(r"what (?:did I (?:say|mention|tell you)|do you remember) about "
+                         r"([\w '’-]{2,90})", first, re.I)
+    if match and not re.search(
+            r"\b(?:and|or|why|because|explain|how)\b", question, re.I):
+        return match[1]
+    return ""
+
+
+def _scope(question):
+    if _FREQUENCY.search(question) and re.search(
+            r"\b(?:remember|recall|did I (?:say|mention|tell you))\b", question, re.I):
+        return ("Answer about this person's experience alone. If they described a pattern, "
+                "repeat its frequency and conditions. If they described one occasion, say "
+                "what happened and that you don't know how usual it is for them. If you have "
+                "no account, simply say you don't remember. Skip explanations, personality "
+                "guesses, dates and comparisons to other people.")
+    return ""
+
+
+def with_recall_scope(messages, question):
+    """Keep the original transcript and tool results intact, including after local recall."""
+    if not question or len(question) > 400 or not (scope := _scope(question)):
+        return messages
+    for i in range(len(messages) - 1, -1, -1):
+        message = messages[i]
+        role = message.get("role")
+        if role == "user":
+            if message.get("images") or message.get("content") != question:
+                break
+            return [*messages[:i], {**message, "content": question + "\n\n[" + scope + "]"},
+                    *messages[i + 1:]]
+        if role == "tool" and message.get("name") in {"recall", "conversation_history"}:
+            continue
+        if role != "assistant" or not message.get("tool_calls"):
+            break
+    return messages

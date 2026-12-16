@@ -1,5 +1,6 @@
 """CN76, CN77, CN83 and CN89. Recall patterns, plans, agreements and personal meaning."""
 import json
+import os
 
 from scripts.memory_opportunity_replay import Case, exercise, local_transport
 from scripts.notebook_recall_replay import later
@@ -100,6 +101,24 @@ def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
+        group = os.environ.get("AIKO_REPLAY_GROUP")
+        if group in {"CN76", "CN77"}:
+            from scripts.memory_continuity_replay import compare
+
+            if group == "CN76":
+                cases = (*PATTERNS[2:4], PATTERNS[5], (
+                    Case("paint", "single event", "My hands were tired after painting a mural."),
+                    "What did I say about my hands after painting? Is that typical for me?"))
+            else:
+                cases = (*TIMING[:4], (
+                    Case("drums", "no date or outcome", "I'm collecting the drums later."),
+                    "What day did I plan to collect the drums? Did I manage to do it?"), (
+                    Case("done", "completed",
+                         "I collected the drums on November 21, 2026."),
+                    "Did I collect the drums?"))
+            for case, question in cases:
+                compare(root, client, args, embedder, case, question)
+            return
         for case, question in PATTERNS + TIMING + AGREEMENTS + GOODBYES:
             result = exercise(root, client, args, embedder, case)
             recalled = later(root, client, args, embedder, case, question)

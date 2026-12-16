@@ -1378,6 +1378,24 @@ the short-quote guard is verified separately by the regression test.
 153 focused and 271 representative affected passed before adding the
 fixed-transcript control. No live reminder or worker was touched.
 
+### CN76 · Does this happen to me regularly?
+
+Ran scripts.notebook_patterns_replay with AIKO_REPLAY_GROUP=CN76, local
+DeepSeek Q6_K seed 71. Baseline attributed personality to one joke and
+answered from general experience about singers and painters. A stronger
+wording trial overgeneralized both single events. Use the speaker's own
+statement for unambiguous frequency questions and an ordinary reply
+otherwise. The two recurring conditions survived in 4/4 delayed answers,
+including notes alone. Neither single event became a habit. One joke had
+no note and required chat history. No empty control supplied a frequency.
+Both full one-off replies still attached the message day to the event.
+
+The notes-only harness now disables range scans too. A separate namesake
+reader had bypassed direct and vector search settings. Earlier comparisons
+should be read as disabling those search routes only. The final CN76
+comparison includes the extra isolation. 193 focused with namesake controls
+and 204 selected affected passed. The same script includes the CN77 controls.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

@@ -268,6 +268,21 @@ def test_distinct_qualifications_are_not_bare_repetitions(db):
     assert answer(db, *sources) is None
 
 
+def test_recurring_account_answers_only_about_that_pattern(db):
+    phrase = "My hands usually shake after climbing."
+    check = "What did I say about my hands after climbing? Is that typical for me?"
+    source = remember(db, phrase)
+    assert phrase in answer(db, source, question=check).answer
+    assert answer(db, source, question=check.replace("climbing", "walking")) is None
+    assert answer(db, source, question=check.replace("hands", "legs")) is None
+    assert answer(db, source, question=check.replace("me?", "me and why?")) is None
+    single = remember(db, "My hands shook after climbing.")
+    assert answer(db, single, question=check) is None
+    game = remember(db, "I always bow after a match.")
+    question = "What did I say about the bow? Is that something I usually do?"
+    assert "always bow" in answer(db, game, question=question).answer
+
+
 def test_direct_taste_check_requires_a_scoped_account(db):
     source = remember(db, "I prefer hand tools only when carving.")
     assert answer(db, source, question="When exactly do I prefer hand tools?").answer == (
