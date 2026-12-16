@@ -578,3 +578,20 @@ gave no parent on either seed, but also yielded the flexible option,
 so the choice alone cannot show transfer. No evidence to turn up
 confidence or change surfacing. 115 focused plus four subtests, seven
 affected, lint and links passed. CN08–09 below examine the same harness.
+
+## CN08 · Competing explanations, improved proposal with remaining misses
+
+[Reopened examples](../../scripts/pattern_contrast_replay.py) first
+produced unsupported solitude or concentration or no parent. The existing
+comparison now re-derives a new direct positive taste from the full
+observations without seeing the initial claim. No extra call. Both
+initial pairs kept quiet and self-paced together. Both replies kept
+both possibilities. In six follow-ups with an explicit contrasting
+reaction, three recovered the supported feature and three abstained
+on the reversed input order and second seed. No invented motives in
+those five proposals, versus invented motives in both quiet-recital
+histories initially. The replies still sometimes favored quiet even
+after the pace evidence. Removing all but one source suppressed every
+proposal. Keep conversational surfacing and confidence unchanged.
+Focused 117 plus four subtests, representative affected 194 plus four
+subtests, lint and links passed.

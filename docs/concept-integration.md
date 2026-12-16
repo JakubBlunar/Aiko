@@ -1250,10 +1250,13 @@ the inferred principle still need a semantic review.
 
 For a new preference, the existing batch review can compare explicit
 reasons for liking different things without seeing the draft label.
-It can name the shared appeal or decline the comparison. When the
-subjects overlap, a qualification matters or a reason is missing, the
-reviewer sees the full statements and tests the proposed wording against
-each one. A feature that stands out against its surroundings needs
+It can name the shared appeal or decline the comparison. For direct
+positive tastes, even when reasons cannot be safely separated from
+their context, the reviewer can derive the shared quality from the
+full observations without seeing the proposed label. Features that
+always occur together can stay together until her own reactions help
+distinguish them. Other claims are checked against the full statements.
+A feature that stands out against its surroundings needs
 that surrounding context in the comparison. Reinforcement always tests
 the existing label. For a value, the same review considers who chooses,
 what the choice costs, and whether each source supports restrictions on

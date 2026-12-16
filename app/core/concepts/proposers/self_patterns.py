@@ -353,6 +353,7 @@ def review_patterns(ctx, proposals, offered, existing):
     known = {row.id: row.label for row in existing}
     checks = {}
     methods = set()
+    whole_preferences = False
     accepted = set()
     for i, proposal in enumerate(proposals, 1):
         bases = [offered[int(cid)] for _, cid in proposal.evidence]
@@ -376,10 +377,15 @@ def review_patterns(ctx, proposals, offered, existing):
             elif specialized == PREFERENCE:
                 views = _appeal_views(checks[i]["observations"])
                 checks[i]["type"] = "preference"
-                if proposal.reinforces_id is not None or views == checks[i]["observations"]:
+                direct = all(re.match(
+                    r"(?:I|you) (?:like[ds]?|love[ds]?|enjoy(?:ed)?|prefer(?:red)?)\b", s, re.I,
+                ) for s in views.values())
+                if (proposal.reinforces_id is not None
+                        or (views == checks[i]["observations"] and not direct)):
                     checks[i]["claim"] = label
                 else:
                     # Recover the preference without the first label's setting.
+                    whole_preferences |= views == checks[i]["observations"]
                     checks[i]["observations"] = views
             elif (specialized == VALUE and proposal.reinforces_id is None and all(
                     re.search(r"\b(?:even (?:if|when|with|at)|despite|at the cost of)\b",
@@ -422,6 +428,17 @@ def review_patterns(ctx, proposals, offered, existing):
             )
         if any("claim" not in group for group in preferences):
             system += "\n" + _PREFERENCE_CHECK
+            if whole_preferences:
+                system += (
+                    "\nTreat all IDs within an index as ONE set. Find the smallest "
+                    "description that is still specific and true of EVERY member. "
+                    "Look for a contrast: if a feature varies across these enjoyed "
+                    "examples it is not required. If two features always go together, "
+                    "keep the pair without guessing which matters more. Reuse shared "
+                    "terms. Check each descriptive word independently. Remove anything "
+                    "only one source mentions, including settings, motives and effects. "
+                    "Use all IDs together or decline."
+                )
             if any("claim" in group for group in preferences):
                 system += ("\nOnly derive a preference for groups without a claim. "
                            "Test a supplied claim as written.")

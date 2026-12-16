@@ -209,6 +209,7 @@ def test_worker_tracks_origins_through_storage_and_invalidation(shared, kind):
         if "Check proposed common ground" in system:
             return {"concepts": [{**PROBE, "index": 1, "relation": "same", "supports": ids,
                                   "method": "I make backups.",
+                                  "preference": "I like hints of life beyond the frame.",
                                   "actions": dict(zip(map(str, ids), labels, strict=True))}]}
         if kind == "pursuit":
             return {"concepts": [{**pattern(ids), "label": "I make backups to save time.",
@@ -360,6 +361,27 @@ def test_declared_tastes_compare_appeal_across_media(case):
     assert proposal.label == claim
     assert proposal.rationale == " / ".join(labels)
     assert proposal.evidence == [("concept", str(i)) for i in ids]
+
+
+@pytest.mark.parametrize("unsupported", [[], ["imagined benefit"]])
+def test_direct_observations_can_preserve_a_combination_without_the_draft(unsupported):
+    observations = ["I enjoy dim self-paced exhibits.", "I like dim self-paced workshops."]
+    children = [TensionBase(i, "aiko", "taste", text, source_roots=(str(i),))
+                for i, text in enumerate(observations, 1)]
+    calls = []
+
+    def respond(system, user):
+        calls.append((system, user))
+        if len(calls) == 1:
+            return [{**pattern([1, 2]), "label": "I cultivate solitude to concentrate."}]
+        return [{**PROBE, "relation": "same", "supports": [1, 2],
+                 "preference": "I like dim self-paced activities.", "unsupported": unsupported}]
+
+    result = SPEC.propose(ProposerContext(call_llm=respond), concepts=children)
+    assert len(calls) == 2 and "solitude" not in calls[1][1]
+    assert all(line in calls[1][1] for line in observations)
+    expected = [] if unsupported else ["I like dim self-paced activities."]
+    assert [p.label for p in result] == expected
 
 
 def test_comparison_views_preserve_conditions_and_shared_specifics():
