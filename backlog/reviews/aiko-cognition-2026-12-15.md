@@ -595,3 +595,19 @@ after the pace evidence. Removing all but one source suppressed every
 proposal. Keep conversational surfacing and confidence unchanged.
 Focused 117 plus four subtests, representative affected 194 plus four
 subtests, lint and links passed.
+
+## CN09 · Mixed preferences, improved evidence with a transfer miss
+
+An unsupported surprise survived one of two single-feature controls
+after CN08. Where the reviewer needs the full observations and both give
+a reason, it now sees their reasons together in the same comparison.
+[Five histories](../../scripts/pattern_contrast_replay.py) on both seeds
+gave six supported combinations, including a lighting contrast and
+transfer to dance. One label compressed bright plus soft into mixed
+lighting. No parent for any of the four partial controls, including
+materials. The supporting examples alone produced four aligned choices
+out of six and adding the proposal gave five. One reply still chose an
+entirely new menu while explaining the appeal of a familiar frame.
+Source removal left no proposal. No increase to confidence or surfacing.
+Focused 118 plus four subtests, representative affected 195 plus four
+subtests, lint and links passed.

@@ -56,6 +56,14 @@ CASES = {
     "quiet": ((*PACE, "I enjoyed a tightly scheduled recital because it stayed quiet."), REASONS),
     "balance": (BALANCE, MENU),
     "half": ((BALANCE[0], "I like walking a familiar route because it's familiar."), MENU),
+    "one_sided": (("I like old buildings because I like old materials with new details.",
+                   "I like garden walls because I like old materials."),
+                  ("For the courtyard, salvaged stone, new steel, or an old stone wall with a "
+                   "new steel gate? What do you already know about your preference?",)),
+    "foil": (("I love the mix of bright and soft light in a room.",
+              "I enjoy the mix of bright and soft light in a photograph."),
+             ("Bright light throughout, soft light throughout, or both in the same scene? "
+              "What appeals and why?",)),
     "shift": (("I enjoy adding an unexpected twist to the familiar rules of a card game.",
                "I love a familiar recipe with one surprise ingredient."),
               ("You can choose a totally improvised dance, a known routine, or the known "

@@ -384,6 +384,31 @@ def test_direct_observations_can_preserve_a_combination_without_the_draft(unsupp
     assert [p.label for p in result] == expected
 
 
+def test_partial_support_shows_both_reasons_and_their_full_context():
+    import json
+
+    from scripts.pattern_contrast_replay import CASES
+
+    observations, _ = CASES["half"]
+    bases = [TensionBase(i, "aiko", "taste", text, source_roots=(str(i),))
+             for i, text in enumerate(observations, 1)]
+    calls = []
+
+    def respond(system, user):
+        calls.append((system, user))
+        if len(calls) == 1:
+            return [pattern([1, 2])]
+        return [{**PROBE, "relation": "same", "supports": [1], "unsupported": [],
+                 "preference": "I like a mix of familiarity and surprise."}]
+
+    assert not SPEC.propose(ProposerContext(call_llm=respond), concepts=bases)
+    check = json.loads(calls[1][1])["1"]
+    assert check["reasons"] == {str(i): s.split(" because ")[1]
+                                for i, s in enumerate(observations, 1)}
+    assert list(check["observations"].values()) == list(observations)
+    assert "claim" not in check
+
+
 def test_comparison_views_preserve_conditions_and_shared_specifics():
     from app.core.concepts.proposers.self_patterns import _appeal_views
     from scripts.self_pattern_replay import CASES

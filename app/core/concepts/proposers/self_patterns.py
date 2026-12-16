@@ -386,6 +386,11 @@ def review_patterns(ctx, proposals, offered, existing):
                 else:
                     # Recover the preference without the first label's setting.
                     whole_preferences |= views == checks[i]["observations"]
+                    if views == checks[i]["observations"]:
+                        reasons = {k: re.split(r"\bbecause\s+", v, maxsplit=1, flags=re.I)
+                                   for k, v in views.items()}
+                        if all(len(parts) == 2 for parts in reasons.values()):
+                            checks[i]["reasons"] = {k: p[1] for k, p in reasons.items()}
                     checks[i]["observations"] = views
             elif (specialized == VALUE and proposal.reinforces_id is None and all(
                     re.search(r"\b(?:even (?:if|when|with|at)|despite|at the cost of)\b",
@@ -438,6 +443,13 @@ def review_patterns(ctx, proposals, offered, existing):
                     "terms. Check each descriptive word independently. Remove anything "
                     "only one source mentions, including settings, motives and effects. "
                     "Use all IDs together or decline."
+                )
+            if any("reasons" in group for group in preferences):
+                system += (
+                    "\nWhere reasons are given compare the shortest reason first. "
+                    "Does it independently support both sides of a proposed combination? "
+                    "Keep only what each speaker statement gives as a reason. If one "
+                    "supports a single part, leave the rest out or decline."
                 )
             if any("claim" in group for group in preferences):
                 system += ("\nOnly derive a preference for groups without a claim. "

@@ -1255,7 +1255,10 @@ positive tastes, even when reasons cannot be safely separated from
 their context, the reviewer can derive the shared quality from the
 full observations without seeing the proposed label. Features that
 always occur together can stay together until her own reactions help
-distinguish them. Other claims are checked against the full statements.
+distinguish them. When each of those statements gives an explicit
+reason, the reviewer can compare those reasons side by side while
+keeping the full context. Every part of a proposed combination needs
+support. Other claims are checked against the full statements.
 A feature that stands out against its surroundings needs
 that surrounding context in the comparison. Reinforcement always tests
 the existing label. For a value, the same review considers who chooses,
