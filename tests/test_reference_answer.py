@@ -48,6 +48,36 @@ def test_invented_event_cannot_be_promoted_from_cropped_evidence():
     assert claim_source_refusal(memory, subject="user", kind="narrative") == "hypothetical"
 
 
+def test_explicit_invention_scopes_the_scene_without_inventing_the_title():
+    from app.core.memory.memory_origin import memory_origin
+
+    for scope in ("my invented ending", "our imagined extra verse", "our made-up sequel"):
+        line = f"In {scope} for Silver Seed, I sailed to Tarn."
+        row = SimpleNamespace(role="assistant", id=2, session_id="m:1", content=line,
+                              created_at="2026-01-10")
+        decision = admit_memory({"kind": "self", "content": line}, [row],
+                                session_key=row.session_id, writer="inline")
+        assert decision.accepted
+        memory = SimpleNamespace(metadata=decision.metadata, kind="self", content=line)
+        assert memory_origin(memory).mode == "hypothetical"
+        assert not invented_name(line, "Silver Seed")
+        crop = {"kind": "self", "content": "I sailed to Tarn.", "evidence": [
+            {"message_id": row.id, "quote": "I sailed to Tarn."}]}
+        assert not admit_memory(crop, [row], session_key=row.session_id,
+                                writer="extractor").accepted
+
+
+def test_supplied_edition_and_separate_authorship_claim_are_not_inventions():
+    from app.core.memory.reference_scope import creative_source
+
+    for line in ("In my printed edition, the bell rings.",
+                 "In my current draft, I plan to change the title.",
+                 "The bell rings. In my invented scene, the door opens."):
+        row = SimpleNamespace(id=1, role="user", session_id="m:1", content=line)
+        source = [{"message_id": 1, "quote": line.split(".")[0] + "."}]
+        assert not creative_source(source, {1: row}, [row], "user", "m:1", inline=False)
+
+
 def test_generated_fiction_does_not_make_an_inline_self_memory():
     prompt = SimpleNamespace(role="user", id=1, session_id="m:1",
                              content="Imagine an evening at a market.")

@@ -78,7 +78,10 @@ the inline and batch writers check the sentence around the cited words.
 A cropped quote can be restored to the original sentence. A legacy self tag
 that loses the frame without a citation is refused. The `personal_reading`
 field distinguishes images, comparisons and impressions. Imagined scenes
-carry hypothetical origin. Comparisons and feelings carry Aiko's
+carry hypothetical origin. This includes an explicitly invented contribution
+to a real work. A personal ending can be recalled as an invention while the
+title and public credit stay separate. A topic digest skips that hypothetical
+source. Comparisons and feelings carry Aiko's
 interpretation. A digest can quote the latter as her interpretation.
 A passing response alone cannot establish a lasting concept or supply a
 premise for a higher-level pattern. A separate direct preference keeps

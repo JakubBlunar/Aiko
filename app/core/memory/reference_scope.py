@@ -103,9 +103,21 @@ def imported_reading(content, evidence, rows, session_key):
         habit + r"|\bI (?:notice|pay attention to|tend to)\b", report, re.I))
 
 
+# An explicitly invented contribution to a work can be imaginary while its
+# title and public credit are genuine. Keep it out of title identification.
+_STORY_FRAME = re.compile(
+    r"\bin (?:my|our) (?:made[- ]up|imagined|invented|fictional|imaginary) "
+    r"(?:[\w-]+ ){0,2}(?:ending|scene|chapter|verse|version|story|retelling|draft|"
+    r"sequel|epilogue|adaptation)\b", re.I)
+
+
+def _creative_frame(text):
+    return CREATION.search(text) or _STORY_FRAME.search(text)
+
+
 def scoped_note(content):
-    return bool(CREATION.search(content) or re.search(
-        r"\b(?:made up|invented|imagined|fictional|imaginary|in (?:their|her|his) story)\b",
+    return bool(_creative_frame(content) or re.search(
+        r"\b(?:made[- ]up|invented|imagined|fictional|imaginary|in (?:their|her|his) story)\b",
         content, re.I))
 
 
@@ -115,12 +127,12 @@ def creative_source(evidence, sources, rows, subject, session_key, *, inline):
     if inline and not cited:
         cited = list(sources.values())[-1:]
     for row in cited:
-        if CREATION.search(row.content):
-            if evidence and not CREATION.match(row.content):
+        if frame := _creative_frame(row.content):
+            if evidence and frame.start() != 0:
                 from app.core.memory.promise_evidence import source_clause
 
                 quotes = [e["quote"] for e in evidence if e["message_id"] == row.id]
-                if all(not CREATION.search(source_clause(q, row.content) or q) for q in quotes):
+                if all(not _creative_frame(source_clause(q, row.content) or q) for q in quotes):
                     continue
             return True
         if subject == "assistant":
