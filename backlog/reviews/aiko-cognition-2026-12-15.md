@@ -679,3 +679,20 @@ still worked. Two allergy corrections kept only the reason phrase,
 a scope issue for CN17. No claim for all paraphrases. Focused 137,
 selected affected 137 and lint passed. A wider run exposed the separate
 clipping fixture investigated alongside CN14.
+
+## CN14 · Distinguishing checks, keep the hint offline
+
+[Two settings](../../scripts/hunch_question_replay.py), two seeds,
+28 assembled replies. Both topics could pass when the poem took over
+(4/4). Ordinary relevance offered the guess in four of eight related
+turns. With equal explicit invitations and both possibilities present,
+the experimental hint produced direct checks such as comparing attendance
+logs or timing orders. It also suggested weather, contradicted unchanged
+attendance once and treated behavior as the only possible explanation
+once. Two earlier hint variants had similar trade-offs. Keep the existing
+policy and leave this open. Forced availability measures reasoning only.
+Two older clipping tests were actually dropping the candidate in selection.
+Reserving a test slot restored the intended omitted-line and available-cue
+assertions (22 focused and affected) without changing runtime budget.
+Expression and ask tests 87 passed, selector found no script importers,
+lint and links passed.
