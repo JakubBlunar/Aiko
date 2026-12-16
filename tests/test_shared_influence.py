@@ -332,3 +332,22 @@ def test_only_the_two_original_first_person_favourites_can_settle_the_pair(tmp_p
         seed_rows(db, "mira", [(7, "user", "I like jazz."),
                                (7, "assistant", "My favourite is folk.")])
         assert not read("mira", "mira:later")
+
+
+def test_day_report_keeps_qualifiers_and_does_not_bridge_other_sessions(tmp_path):
+    ask = "Did I mention which day our boat ride was? And what happened?"
+    report = "Maybe Sunday. I spotted some seals!"
+    pair = [(7, "user", "About our boat ride last week..."), (7, "assistant", "Was it Friday?")]
+    db = ChatDatabase(tmp_path / "report.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def answer(owner):
+            return check_influence(ask, [], db, owner, owner + ":later", None).reply
+
+        seed_rows(db, "sam", [*pair, (7, "user", report)])
+        assert answer("sam") == f'You said, “{report}”'
+        seed_rows(db, "sam", [(7, "user", "Wait, I'm mixing two days up.")])
+        assert not answer("sam")
+        seed_rows(db, "pat", [*pair, (8, "user", report)])
+        assert not answer("pat")
+        seed_rows(db, "rae", [*pair, (7, "user", "Maybe Sunday?")])
+        assert not answer("rae")

@@ -1092,3 +1092,9 @@ Across two seeds all four invitations stayed playful. None of the four hurt or f
 In [independent accounts](../../scripts/individual_accounts_replay.py), twelve choices crossed film and record nights with picking for Mira, Aiko or both. Three later replies switched the favourites. An explicit two-option retrospective can now use both original, adjacent first-person preferences when unambiguous. A weak liking, revision, missing speaker or private history cannot settle the pair.
 
 After four fictional days all 12/12 named both favourites correctly. All twelve stores kept Mira's preference. The immediate choice stayed voluntary, including jazz for a folk fan once and mysteries for herself despite preferring animation. These are separate from recall and do not establish changed preferences. The date control places a correction after the original exchange. 241 focused and 506 selected tests plus lint passed with CN64.
+
+## CN69 · Correct a day without losing the story, improved with limits
+
+In the [visit and lesson histories](../../scripts/individual_accounts_replay.py), ordinary replies usually went straight on to the news. One invented warm clay and one baseline extraction generalized hurt to a preference for accuracy. After four days 7/8 definite dates survived but two of four tentative answers lost the candidate and one included Aiko's guess.
+
+A short date check in one uniquely anchored exchange can now supply the full user report on an explicit day-and-event question. All eight definite and four uncertain replies preserved both parts. This worked even with no extracted fact. The quote can repeat the hurt clause. It doesn't fix every spontaneous reply or extraction, and ambiguous exchanges still take the general path. 28 focused and 53 selected tests plus lint passed.

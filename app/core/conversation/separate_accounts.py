@@ -41,3 +41,34 @@ def separate_tastes(text, db, owner, key, current_id):
     if near(theirs, mine) and abs(theirs["message_id"] - mine["message_id"]) == 1:
         return f"Your favourite was {yours}. Mine was {own}."
     return ""
+
+
+_DAY_REPORT = re.compile(
+    r"did I (?:say|mention|tell you) (?:what|which) day (?:my|the|our) "
+    r"(?P<event>[\w'-]+(?: [\w'-]+){0,6}) was\? (?:and )?what happened\?", re.I)
+_DAY = re.compile(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
+
+
+def day_report(text, db, owner, key, current_id):
+    """Quote a uniquely anchored, short answer to a date check, including its uncertainty."""
+    if not (ask := _DAY_REPORT.fullmatch(text.strip())):
+        return ""
+    anchor = re.compile(rf"\b(?:my|the|our) {re.escape(ask['event'])}\b", re.I)
+    rows = remarks(db, owner, key, current_id)
+    starts = [i for i, row in enumerate(rows)
+              if row["role"] == "user" and anchor.search(row["content"])]
+    if len(starts) != 1 or starts[0] + 2 >= len(rows):
+        return ""
+    index, = starts
+    start, check, report = rows[index:index + 3]
+    words = report["content"].strip()
+    if (check["role"] != "assistant" or report["role"] != "user"
+            or not near(start, report) or not near(check, report)
+            or report["message_id"] != start["message_id"] + 2
+            or not check["content"].strip().endswith("?") or not _DAY.search(check["content"])
+            or len(check["content"]) > 70 or len(words) > 230 or "?" in words
+            or not _DAY.match(re.sub(r"^(?:(?:no|yes|maybe|actually|I think|it was)[, ]+)*",
+                                     "", words, flags=re.I))
+            or any(r["role"] == "user" and near(report, r) for r in rows[index + 3:])):
+        return ""
+    return f'You said, “{words}”'

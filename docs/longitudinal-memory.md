@@ -292,6 +292,9 @@ A question naming two alternatives and asking for both favourites can
 use a pair of adjacent, explicit first-person preferences. A later choice
 for the evening needn't revise either one. Competing declarations and
 a simple liking leave this shortcut unavailable.
+When asked for the day and story together, a single named event and
+adjacent weekday check can recover the speaker's full short answer.
+This preserves a tentative day without treating the question as testimony.
 
 Questions about how a shared activity started, who suggested an idea or who
 tried it can retrieve the original, speaker-labelled exchange and later
