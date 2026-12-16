@@ -26,6 +26,11 @@ _ASK_FOR_IDEAS = r"i (?:actually |do )?(?:want|prefer) (?:ideas|advice|suggestio
 _PREFERENCE = re.compile(
     rf"(?:actually, )?{_WHEN_VENT},? (?P<response>{_LISTEN}|{_ASK_FOR_IDEAS})",
 )
+_RESPONSE_FIRST = re.compile(
+    rf"(?:from now on,? )?(?P<response>{_LISTEN}|(?:please )?(?:offer|suggest|give me) "
+    rf"(?:ideas|options|advice|suggestions)) {_WHEN_VENT}",
+)
+_FEEDBACK_ONLY = re.compile(r"(?:just )?listening first (?:helped|didn't help|did not help)")
 _WORK_PREFERENCE = re.compile(
     rf"(?:actually, )?for work(?: (?:things|stuff|problems|issues))?,? {_ASK_FOR_IDEAS}",
 )
@@ -139,12 +144,13 @@ def _read_candidates(rows: list[dict]):
             # A report and a separately stated request can arrive in the same message.
             parts = re.split(r"(?<=[.!])\s+", statement, maxsplit=1)
             feedback = parts[0].rstrip(".!") if len(parts) == 2 else statement
-            if (len(parts) == 2 and _OCCASION.fullmatch(feedback)
-                    and _PREFERENCE.fullmatch(parts[1])):
+            if (len(parts) == 2 and (_OCCASION.fullmatch(feedback)
+                                     or _FEEDBACK_ONLY.fullmatch(feedback))
+                    and (_PREFERENCE.fullmatch(parts[1]) or _RESPONSE_FIRST.fullmatch(parts[1]))):
                 statement = parts[1]
             else:
                 feedback = statement
-            stated = _PREFERENCE.fullmatch(statement)
+            stated = _PREFERENCE.fullmatch(statement) or _RESPONSE_FIRST.fullmatch(statement)
             if stated:
                 mode = MODE_WITNESS if re.fullmatch(_LISTEN, stated["response"]) else (
                     MODE_PROBLEM_SOLVE

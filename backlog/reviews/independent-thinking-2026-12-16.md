@@ -266,3 +266,29 @@ six answers all used the correct offer and both actual reactions.
 The 12 notes-only and empty controls did not use this route.
 Missing evidence still sometimes became a denial. No new inferred
 habit. 183 focused and 268 selected checks with J14, plus lint.
+
+## 23–25 · Agreement, welcome and changing course
+
+23. notebook_patterns_replay AGREEMENTS, six branches. Both silent
+endings stayed open. Two direct acceptances and both actual responses
+to counterproposals survived. Aiko can accept the alternative in the
+generated reply, so a counterproposal by itself is not a negative
+control for the entire history.
+
+24. nickname_recall_replay checked arm. Across 13 nickname questions
+and one unrelated pivot the replies kept the speaker, withdrawal,
+new name, shared use, refusal, unanswered suggestion and limited
+permission separate. No unrelated nickname in the greeting.
+
+25. Separate conversations for a request, positive feedback, then
+a miss, change or repeat success. Nine retrieval branches showed
+overclaiming when asked both what was requested and what happened.
+Even empty history invented details. In the actual response-mode
+provider, two explicit changes after disappointing feedback were
+ignored. Allow the requested action first, with the work condition
+after it. Ten new vent turns across work and personal contexts
+used listening in all ten before, then eight listening and two
+optional suggestions in exactly the requested setting. A one-time
+failure did not switch either setting. The combined historical
+question still needs work. 183 focused and 268 selected checks
+(345 subtests), including shared influence, plus lint.

@@ -44,6 +44,24 @@ def test_trial_and_appraisal_are_different_evidence(replay, line, effect):
     assert support_context(db, host.session_key, _WORK_VENT).mode == "witness"
 
 
+@pytest.mark.parametrize("line,mode", [
+    ("Listening first didn't help this time.", "witness"),
+    ("Listening first didn't help. From now on, offer ideas when I vent about work.",
+     "problem_solve"),
+    ("That didn't help this time. Please suggest options when I vent about work.",
+     "problem_solve"),
+    ("What if you offer ideas when I vent about work?", "witness"),
+    ("Offer ideas when I vent about work just this once.", "witness"),
+    ("Don't give me advice when I vent about work.", "witness"),
+])
+def test_new_scoped_request_can_follow_a_disappointing_trial(replay, line, mode):
+    db, host = replay
+    _append(db, ("user", "When I vent, please listen first."))
+    _append(db, ("user", _WORK_VENT), _LISTENED, ("user", line), session="replay:later")
+    assert support_context(db, host.session_key, _WORK_VENT).mode == mode
+    assert support_context(db, host.session_key, _PERSONAL_VENT).mode == "witness"
+
+
 _WORK_EXCEPTION = (
     ("assistant", "When you vent about work, do you want me to listen first?"),
     ("user", "For work things I actually want ideas."),

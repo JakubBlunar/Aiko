@@ -427,7 +427,10 @@ For a direct question about whether listening first helped, Aiko can answer
 from the latest explicit report for each named setting. Work and home can have
 different outcomes. If the person gave a reason, Aiko can quote their words.
 An unresolved setting stays open, and feedback on one occasion creates no
-standing preference. Compound questions use the same evidence in the normal
+standing preference. A separate request can change what to do next
+even when it follows feedback in the same message. A request to
+offer ideas during work vents leaves other contexts alone.
+Compound questions use the same evidence in the normal
 generated reply. A short “that didn't help this time” can refer back to the
 same exchange when the person opened a vent and Aiko explicitly listened.
 The lookup rechecks all three messages. A general “did it help?” following
