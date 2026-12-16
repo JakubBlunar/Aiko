@@ -52,7 +52,8 @@ def collect(history, text, *, content="Mira finished the wooden stand.", kind="e
     return store.list_recent()[0] if count else None
 
 
-@pytest.mark.parametrize("text", ["I finished the wooden bridge.", "Tia finished the wooden stand.",
+@pytest.mark.parametrize("text", ["I finished it.", "I heard Tia finished the wooden stand.",
+                                  "I finished the wooden bridge.", "Tia finished the wooden stand.",
                                   "I never finished the wooden stand."])
 def test_object_person_and_denial_survive_biased_paraphrase(history, text):
     prior(history, "I plan to finish the wooden stand.")
@@ -88,3 +89,63 @@ def test_only_independent_testimony_survives_invalid_or_stale_link(history, chan
 def test_bad_basis_cannot_be_rescued(history):
     assert collect(history, "I prefer long replies during debugging.", kind="preference",
                    basis="stated", relation=999) is None
+
+
+@pytest.mark.parametrize(("original", "text", "role"), [
+    ("I plan to finish the blue bookcase.", "I finished the blue bookcase.", "reported_completed"),
+    ("I plan to submit the award proposal.", "I submitted the award proposal.",
+     "reported_completed"),
+    ("I plan to complete the garden mural.", "I started the garden mural.", "reported_action"),
+    ("I plan a garden tour on Friday.", "I rescheduled the garden tour to Sunday.", "changed_plan"),
+    ("I plan a painting lesson.", "I cancelled the painting lesson.", "cancelled"),
+    ("I prefer warm light during dinner.", "I prefer cool light while reading.",
+     "different_context"),
+    ("I like taking long walks.", "I like taking long walks except in rain.", "counterexample"),
+    ("I prefer the upstairs office.", "I now prefer the lobby instead of the upstairs office.",
+     "changed_preference"),
+])
+def test_unique_target_and_direct_report(history, original, text, role):
+    first = prior(history, original)
+    choice = original.startswith(("I prefer", "I like"))
+    saved = collect(history, text, kind="preference" if choice else "event")
+    link = saved.metadata["contextual_relation" if choice else "follow_through"]
+    assert link["prior_memory_id"] == first.id
+    assert link["relation" if choice else "status"] == role
+    assert link["report"]["quote"] == text
+    assert saved.metadata["admission"]["temporal_scope"] == saved.temporal_type
+    assert history[1].get(first.id).use_count == 0
+
+
+@pytest.mark.parametrize("reason", ["ambiguous", "other_verb", "other_owner", "edited", "wrong"])
+def test_same_words_are_insufficient(history, reason):
+    db, store = history
+    action = "buy" if reason == "other_verb" else "finish"
+    text = f"I plan to {action} the wooden stand."
+    first = prior(history, text)
+    if reason == "ambiguous":
+        prior(history, text)
+    if reason == "edited":
+        db._get_conn().execute("UPDATE messages SET content='edited' WHERE id=?",
+                               (first.source_message_id,))
+        db._get_conn().commit()
+    if reason == "other_owner":
+        store._get_conn().execute("UPDATE memories SET source_session='other:early' WHERE id=?",
+                                  (first.id,))
+        store._get_conn().commit()
+        store._reload_mirror()
+    fields = {"follow_through": {"prior_memory_id": 999}} if reason == "wrong" else {}
+    saved = collect(history, "I finished the wooden stand.", **fields)
+    assert not saved.metadata.get("follow_through")
+
+
+def test_competing_contexts_do_not_gain_an_arbitrary_link(history):
+    prior(history, "I prefer short answers when tired.")
+    prior(history, "I prefer detailed answers while coding.")
+    saved = collect(history, "I prefer precise answers during reviews.", kind="preference")
+    assert not saved.metadata.get("contextual_relation")
+
+
+def test_common_head_noun_is_not_a_contextual_preference(history):
+    prior(history, "I prefer toy trains while playing.")
+    saved = collect(history, "I prefer night trains while travelling.", kind="preference")
+    assert not saved.metadata.get("contextual_relation")

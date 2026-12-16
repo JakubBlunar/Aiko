@@ -296,3 +296,37 @@ gone. Link coverage held at zero and five respectively. Missing proposals
 and the invalid basis still abstained. The experimental format stays off.
 Run [group capture](../../scripts/group_capture_replay.py) with
 `TG_MODE=ordinary` or `compact` for the stage trace.
+
+## TG2a and TG3 · From ordinary collector to shadow comparison
+
+The collector now tests a unique offered target for a short literal report.
+It uses existing optional links and admission, with no change to the model
+request. The [matcher](../../app/core/memory/linked_updates.py) is limited to
+explicit English constructions. Repeated or competing matches abstain.
+The compact format remains off. The scope of TG2a stays open for broader
+language and for verification against ordinary use.
+
+One first-pass negative preserved the absence of a link but turned “it”
+into a named project in prose. The possible old project was visible in the
+recent notes even when the intention shortlist was empty. Both paths now
+protect this report. A separate control found the word “complete” inside
+a literal intention could trigger the completion guard.
+
+Local DeepSeek Q6K and Qwen3 embeddings, seeds 71 and 127. Each run used
+28 separate fictional histories. Earlier notes were seeded from cited
+reports. All 28 later notes were produced by the ordinary collector in one
+call each. Per run:
+
+| Check | Result |
+| --- | --- |
+| Original positives | 11 of 13 linked, up from zero at seed 71 |
+| Additional positives | 5 of 5 linked |
+| Negative controls | 0 of 10 linked. All kept the actual words |
+| Shadow at one strong anchor, one slot and 400 spare tokens | 15 would add the intended counterpart, one pair already visible, 12 with no link |
+
+The held-out inputs are now regression cases. Reordered ferry wording and
+a change of verb from sewing to finishing curtains remained unlinked. Both
+observations survived. The probe fixes the anchor and topic split, reuses
+the first report as the query where a fixture has no question and only
+measures the next selection. It does not measure natural top-k, actual
+answers or the value of enabling expansion. No live retrieval change.

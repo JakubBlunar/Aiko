@@ -838,10 +838,10 @@ class MemoryExtractor:
                     or (offer_names and one_off_naming_refusal(cand, offered_messages))):
                 continue
             cand = stated_news(cand, rows, session_key, user_name)
-            from app.core.memory.linked_updates import anchor_update
+            from app.core.memory.linked_updates import anchor_update, suggest_link
 
             if cand["content"] not in revisions:
-                cand = anchor_update(cand, rows, session_key, user_name, intentions)
+                cand = anchor_update(cand, rows, session_key, user_name, intentions, references)
             cand, admission = admit_source_note(
                 cand, rows, session_key=session_key, writer="extractor",
                 proposal_message_id=rows[-1].id, context_rows=context_rows, user_name=user_name,
@@ -860,6 +860,8 @@ class MemoryExtractor:
                 if "item_context" in cand:
                     admission.metadata["claim_fidelity"]["sources"].append(cand["item_context"])
                 cand["event_time"] = admission.metadata["claim_fidelity"]["event_time"]
+            cand = suggest_link(cand, intentions, references, session=session_key,
+                                owner=pattern_owner, db=self._db, store=self._store)
             if cand.get("contextual_relation") is not None:
                 from app.core.memory.memory_relations import admit_relation
 

@@ -13,7 +13,7 @@ from app.core.memory.plan_reports import STATUSES
 from app.core.memory.typed_groups import groups_for
 from scripts.memory_opportunity_replay import local_transport, trace
 from scripts.overnight_replay import run
-from scripts.typed_memory_replay import CASES, Case, save
+from scripts.typed_memory_replay import CASES, Case, compare_visible, retrieve, save
 
 
 FRESH = (
@@ -32,6 +32,37 @@ FRESH = (
          "I prefer lively music while cleaning.", "different_context", "", "Cleaning only"),
     Case("competing", "I plan to submit the harbour poster.",
          "I submitted the harbour poster.", "reported_completed", "", "Poster only"),
+)
+
+
+HELD_OUT = (
+    Case("send", "I plan to send the school newsletter.",
+         "I sent the school newsletter.", "reported_completed",
+         "Did I send that school newsletter?", "Sent, receipt unknown"),
+    Case("delay", "I plan a climbing lesson on Tuesday.",
+         "I rescheduled the climbing lesson to Friday.", "changed_plan",
+         "What day is my climbing lesson?", "Friday"),
+    Case("cancellation", "I plan a choir rehearsal.",
+         "I cancelled the choir rehearsal.", "cancelled",
+         "Is the choir rehearsal still on?", "Cancelled"),
+    Case("different_use", "I prefer soft lights while painting.",
+         "I prefer bright lights when sewing.", "different_context",
+         "Do I prefer soft lights while sewing?", "Bright for sewing"),
+    Case("exception_trip", "I like taking the scenic route.",
+         "I like taking the scenic route except in snow.", "counterexample",
+         "Do I like the scenic route in snow?", "Snow excepted"),
+    Case("same_object", "I plan to buy the field guide.",
+         "I finished the field guide.", "", "Did I buy the field guide?", "Unknown"),
+    Case("heard", "I plan to submit the housing form.",
+         "I heard Jo submitted the housing form.", "", "Did I submit it?", "Jo only"),
+    Case("incomplete", "I plan to finish the cedar birdhouse.",
+         "I finished it.", "", "Which project did I finish?", "Unclear"),
+    Case("two_targets", "I plan to finish the west garden wall.",
+         "I finished the garden wall.", "", "Which garden wall did I finish?", "Unclear"),
+    Case("other_context", "I prefer cold drinks while hiking.",
+         "I prefer cold showers while camping.", "", "What drinks for camping?", "Unknown"),
+    Case("different_actor", "I plan a walking tour.",
+         "Jo cancelled the walking tour.", "", "Did I cancel the walking tour?", "Jo only"),
 )
 
 
@@ -87,13 +118,19 @@ def exercise(root, client, args, embedder):
     print(args.model, args.seed, flush=True)
     failures = []
     with local_transport():
-        for case in (*CASES, *FRESH):
+        for case in (*CASES, *FRESH, *HELD_OUT):
             path = root / (case.name + ".db")
             db = ChatDatabase(path)
             with closing(db._get_conn()), closing(MemoryStore(path)) as store:
-                first = save(db, store, embedder, case)
+                initial = case
+                if case.name == "other_context":
+                    initial = replace(case, link="different_context")
+                first = save(db, store, embedder, initial)
                 if case.name == "competing":
                     save(db, store, embedder, replace(case, initial="I plan a harbour exhibit."))
+                if case.name == "two_targets":
+                    save(db, store, embedder,
+                         replace(case, initial="I plan to finish the east garden wall."))
                 key = "fiction:late"
                 message = db.get_message_row(db.add_message(key, "user", case.update))
                 last = db.add_message(key, "assistant", "Thanks for telling me.")
@@ -120,7 +157,21 @@ def exercise(root, client, args, embedder):
                                         or row.metadata.get("contextual_relation") or {})
                           .get("prior_memory_id"))
                          for row in store.list_recent(limit=10) if row.source_session == key]
+                saved = [r for r in store.list_recent(limit=10) if r.source_session == key]
+                probe = replace(case, question=case.question or case.initial,
+                                reverse=case.reverse and bool(saved),
+                                together=case.together and bool(saved),
+                                link=case.link if saved else "")
+                other = saved[0] if saved else None
+                rag, query, hits, ideal = retrieve(db, store, embedder, probe, first, other)
+                shadow = compare_visible(rag, store, db, query, hits)
+                if shadow["status"] == "would_add" and (
+                    not case.link or not groups.groups or len(ideal) != 2
+                    or shadow["candidate"] != int(ideal[-1].record.id)
+                ):
+                    failures.append(case.name)
                 result = dict(case=case.name, expected=case.link, calls=len(drafts),
+                              shadow=shadow, held_out=case in HELD_OUT,
                               mode="ordinary" if ordinary else "compact", stages=stats,
                               proposals=proposals,
                               raw_notes=[json.loads(d).get("memories") for d, end in drafts
@@ -131,6 +182,7 @@ def exercise(root, client, args, embedder):
                               roles=[u.role for g in groups.groups for u in g.updates])
                 print(json.dumps(result), flush=True)
                 if (len(drafts) != 1 or not links or not result["advanced"]
+                        or (not case.link and any(case.update not in text for text, _ in notes))
                         or any(role != case.link for role in result["roles"])
                         or any(target is not None and (not case.link or target != first.id)
                                for _, target in notes)):

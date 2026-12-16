@@ -240,6 +240,17 @@ attributed notes still pass ordinary admission and source checks. Losing an
 optional contextual link can leave the literal note intact, with no authority
 to retire the earlier memory. An edit to the new testimony invalidates the note.
 
+For these short observations, the ordinary collector can propose a missing
+link using the two complete source messages. It considers only the earlier
+IDs offered in this call, within one account. A named action needs a
+compatible verb and the same specific object. A preference needs an explicit
+correction, change, exception or two distinct contexts with comparable
+descriptions of the same thing. More than one match leaves the link open.
+The usual admission and revision checks still apply. The matcher cannot
+generate a memory on a turn the model skipped. Its narrow English forms can
+miss paraphrases and the offered set may omit a competing earlier memory.
+The separate structured link format remains a replay experiment.
+
 Original intentions are retained unchanged. The latest valid source-backed report
 is a read model over indexed links; an edited report becomes unknown. These are
 reports, not independent verification of execution or causal progress.
