@@ -226,6 +226,12 @@ is marked as unknown rather than supplying an invented chronology.
 States distinguish planned, reported action, reported completion, cancellation,
 changed plan and explicitly unknown. Started/tried cannot become completion;
 predictions, negated completion and an ambiguous "did it" cannot close a plan.
+When admitting and rechecking an action or completion report, the worker
+looks for first-person wording tied to the action. Reporting someone else's
+success cannot complete the speaker's plan. For simple named targets it also
+compares the object of completion with the planned object. These English
+checks can miss indirect phrasing and paraphrases. A refused link leaves
+the plan unsettled and the new observation eligible on its own merits.
 Original intentions are retained unchanged. The latest valid source-backed report
 is a read model over indexed links; an edited report becomes unknown. These are
 reports, not independent verification of execution or causal progress.

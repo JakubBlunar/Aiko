@@ -44,6 +44,43 @@ _PLAN_WORDS = frozenset(
 )
 
 
+_REPORTER = re.compile(
+    r"\b(?:I|we)(?:['’](?:ve|m|re|d))?"
+    r"(?:\s+(?:have|had|am|are|just|finally|already|also|actually|recently|successfully))*\s*$",
+    re.I,
+)
+_PLAN_OBJECT = re.compile(
+    r"\b(?:plans?|intends?|planning|going|wants?)\s+(?:to [\w-]+ )?"
+    r"(?:an?|the|my|our|his|her|their) (.+)", re.I,
+)
+_DONE_OBJECT = re.compile(
+    r"(?:finished|completed|submitted|sent) (?:an?|the|my|our|his|her|their) (.+)", re.I,
+)
+
+
+def _object_terms(phrase):
+    head = re.split(r"[,.;!?“”]|\s+(?:for|by|on|at|in|from|with|to|during|before|after|"
+                    r"because|while|then|and|last|yesterday|today|this|next|until)\b",
+                    phrase, maxsplit=1, flags=re.I)[0]
+    return head.casefold().split()
+
+
+def _supported_action(prior, quote, status):
+    """The speaker can report another person's work or a similarly named object."""
+    if status not in {"reported_completed", "reported_action"}:
+        return True
+    marker = re.search(_PATTERNS[status], quote, re.I)
+    if not marker or not _REPORTER.search(quote[:marker.start()]):
+        return False
+    if status == "reported_completed":
+        planned = _PLAN_OBJECT.search(prior.content)
+        done = _DONE_OBJECT.match(quote[marker.start():])
+        if planned and done:
+            target = _object_terms(planned[1])
+            return bool(target and target == _object_terms(done[1]))
+    return True
+
+
 def _action_words(text):
     from app.core.memory.learned_strategies import words
 
@@ -150,6 +187,8 @@ def admit_report(value, rows, offered, store, *, session_key, subject, temporal_
         )[0]
     if len(terms & _action_words(action)) < 2:
         raise ValueError("ambiguous action reference")
+    if not _supported_action(prior, quote, status):
+        raise ValueError("unconfirmed plan actor or target")
     if (status in {"reported_completed", "cancelled"} and temporal_type != "past_event"
             or status in {"planned", "changed_plan"} and temporal_type != "future_plan"):
         raise ValueError("plan report time scope")
@@ -174,7 +213,12 @@ def report_current(value, store, _seen=None):
             or type(value.get("prior_memory_id")) is not int
             or not isinstance(value.get("status"), str) or value["status"] not in STATUSES):
         return False
-    return linked_source_current(value, store, _seen)
+    report = value.get("report")
+    if (not isinstance(report, dict) or not isinstance(report.get("quote"), str)
+            or value.get("sources") != [report] or not linked_source_current(value, store, _seen)):
+        return False
+    prior = store.get(value["prior_memory_id"])
+    return prior is not None and _supported_action(prior, report["quote"], value["status"])
 
 
 def plan_progress(prior, store):

@@ -82,6 +82,53 @@ def test_prediction_wrong_actor_ambiguous_action_and_unoffered_plan_are_refused(
         admit(setup, **kwargs)
 
 
+@pytest.mark.parametrize("text", [
+    "Mina completed the mountain walk.",
+    "My sister finished the mountain walk.",
+    "I heard Mina finished the mountain walk.",
+    "I finished the mountain walk poster.",
+    "I finished a different mountain walk.",
+])
+def test_speaker_and_shared_words_are_not_enough_to_close_a_plan(setup, text):
+    with pytest.raises(ValueError):
+        admit(setup, text)
+
+
+@pytest.mark.parametrize("text", [
+    "I finally completed the mountain walk.",
+    "On Friday I finished the mountain walk.",
+    "I've finished the mountain walk with Mina.",
+])
+def test_reporter_can_include_time_or_company(setup, text):
+    assert admit(setup, text)["status"] == "reported_completed"
+
+
+def test_target_identity_rechecked_for_prior_reports(setup):
+    db, store, plan = setup
+    store.update(plan.id, content="Noah plans to finish the blue tile mural.")
+    valid = admit(setup, "I finished the blue tile mural.")
+    assert report_current(valid, store)
+    text = "I finished the blue tile tray."
+    with pytest.raises(ValueError):
+        admit(setup, text)
+    from app.core.memory.shared_shorthand import source_receipt
+
+    mid = db.add_message("s", "user", text)
+    report = source_receipt(db.get_message_row(mid), text)
+    legacy = dict(valid, report=report, sources=[report])
+    assert not report_current(legacy, store)
+    save(setup, legacy)
+    assert plan_progress(plan, store)["status"] == "unknown"
+
+
+def test_different_object_with_the_same_modifiers_cannot_close_a_plan(setup):
+    _, store, plan = setup
+    store.update(plan.id, content="Noah plans to restore the carved oak frame.")
+    assert admit(setup, "I finished the carved oak frame on Saturday.")
+    with pytest.raises(ValueError):
+        admit(setup, "I finished the carved oak door on Saturday.")
+
+
 def test_edited_or_deleted_report_does_not_keep_a_plan_closed(setup):
     db, store, plan = setup
     value = admit(setup)

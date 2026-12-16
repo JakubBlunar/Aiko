@@ -161,6 +161,31 @@ losing those controls. Block rollout on wrong-person joins, invented agreement,
 unsupported recurrence, stale evidence or privacy leaks. Evaluate ordinary
 use separately before changing concept confidence or proactive behavior.
 
+## Additional kinds to investigate
+
+These are candidates for the same read-only interface. Pilot them only if
+they recover evidence beyond the existing specialized readers.
+
+- [ ] **TG9 · Question and answer.** Bring the original doubt, answer,
+  correction and any still-open part together. Test two similar questions
+  about different people. A partial reply should retire only its own part.
+- [ ] **TG10 · Method and result.** Compare trials of a way of doing something
+  across different undertakings. Preserve the aim, constraint, action and
+  reported result separately. A silent listener helping once does not make
+  listening the preferred response to every stressful day.
+- [ ] **TG11 · Versions of a creation.** Let Aiko follow an abandoned draft,
+  a branch and a revision she returns to. Use actual artifact or revision
+  references. A name match cannot make two independent drawings versions
+  of one another. Keep her current taste separate from historical choices.
+- [ ] **TG12 · Shared language.** Connect the first suggestion, adoption,
+  uses and a later redefinition of a private expression. Replay both who
+  suggested the term and what it means now. Keep the existing shorthand
+  validator authoritative.
+- [ ] **TG13 · Encounter with a work.** Connect a catalogue discovery,
+  seeing an image, discussing a description and Aiko's own interpretation.
+  Keep access per person, medium and edition. A shared title cannot let
+  Aiko claim she heard a recording, read a book or saw a later episode.
+
 ## TG1 replay findings
 
 [Paired replay](../../scripts/typed_memory_replay.py) fixes the strong hit,
@@ -210,6 +235,28 @@ within the proposed note fared worse. Neither prompt ships.
   multiple shared words, and no matching plan. A rejected link must
   leave no invented outcome in prose. Require independent examples
   before enabling a new writer. Report coverage separately from TG3.
+
+The [compact choice trial](../../scripts/group_capture_replay.py) adds
+a structured list of links alongside the ordinary notes in one local
+collector call. It pairs a link only to a single exact whole-message citation
+and lets ordinary admission decide. The format is confined to replay.
+The ten histories above and seven additional histories include two similar
+objects, a different actor, a denial and a competing plan.
+
+The initial trial accepted the wrong actor and completed a mural from
+finishing a tray with the same modifiers. Six targeted regressions failed.
+Plan reports now recheck the first-person action and simple named targets
+on admission and read. This can withhold indirect English reports. The
+checks do not identify every paraphrase or fix unsupported free text.
+There is no rewrite of earlier notes.
+
+With the same local model at seeds 71 and 127 all 34 calls completed.
+The view recovered 5/13 and 6/13 expected links respectively. None of the
+four negative cases in either run gained an unsupported link. Only nine
+and eight of the 17 exchanges respectively produced a stored note, including
+unlinked observations. These failures rule out enabling the format. Next
+measure which stage loses the independent observation before adjusting
+link selection. Include heard speech, multiple actors and incomplete targets.
 
 ## TG3 completed-turn comparison
 
