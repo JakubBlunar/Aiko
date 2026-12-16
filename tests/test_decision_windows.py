@@ -6,14 +6,20 @@ from app.core.conversation.feasibility import check_feasibility
 from scripts.choice_contrast_replay import CASES
 
 
-@pytest.mark.parametrize("topic", ["seat", "room"])
+@pytest.mark.parametrize("topic", ["seat", "room", "booth"])
 def test_choice_is_left_open_with_ordered_cutoff(topic):
     for arm, relation in (("early", "before"), ("late", "after")):
         text = CASES[f"19_{topic}_{arm}"][0]
         result = check_feasibility(text)
         facts = windows.window_facts(text)
         assert relation + " the refund cutoff" in facts
-        assert result.guidance == windows.WINDOW and not result.reply
+        assert result.guidance == windows.WINDOW and result.reply == facts
+        assert "losing the spot" in result.reply
+        assert ("payment at risk" in result.reply) == (arm == "late")
+        asking = text.partition("?")[0].rsplit(". ", 1)[0] + ". Should I wait?"
+        assert not check_feasibility(asking).reply
+        assert not check_feasibility(text + " Tell me what you would do.").reply
+        assert not check_feasibility("I can pay later. " + text).reply
         assert len(windows.CONTRACT) + len(facts) + 3 <= len(result.guidance)
 
 
@@ -21,6 +27,13 @@ def test_choice_is_left_open_with_ordered_cutoff(topic):
 def test_no_certainty_for_ambiguous_information_time(update):
     text = "Last spot. Refundable until noon. I'll know at " + update + ". Should I wait?"
     assert not check_feasibility(text).guidance
+
+
+def test_time_must_belong_to_receiving_news():
+    request = "Last spot. Refundable until noon. Should I wait? "
+    assert windows.window_facts(request + "We will learn at 11am whether the permit cleared.")
+    assert not windows.window_facts(request + "I'll hear whether the class is at 11am.")
+    assert not windows.window_facts(request + "I'll hear at 11am tomorrow whether it's open.")
 
 
 def test_partial_refund_and_multiple_cutoffs_are_not_interchangeable():

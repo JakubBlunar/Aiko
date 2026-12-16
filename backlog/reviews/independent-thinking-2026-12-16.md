@@ -95,3 +95,15 @@ pivots tried to keep measuring. All nine completed, so these are
 interpretation failures. Keep both approaches offline. The replay now
 reads the committed handling section from Git and uses a synthetic
 persona. No changes to the question budget, worker or live guidance.
+
+## 7 · CN19 Keep the cost of waiting with the right choice
+
+In choice_contrast_replay, the booth control originally promised a
+refund whichever time the news came. Moving the clock beside the
+verb of learning removed an ambiguity but free generation still
+sometimes swapped the risks. For direct comparisons with explicit
+payment terms, use the existing checked answer slot for the two
+timings. Leave recommendations, extra requests and uncertain terms
+to conversation. Seat, room and booth, each before and after the
+cutoff, gave six correct comparisons with no model request or
+reservation. The open advice cases have routing tests only.

@@ -13,9 +13,8 @@ WINDOW = (
     "Answer the comparison in two brief sentences."
 )
 CONTRACT = (
-    "Return {\"quote\":\"copy the refund deadline from the "
-    "message\",\"reply\":\"explain just this comparison in two "
-    "sentences\"}."
+    'Return {"quote":"copy refund deadline","reply":"Compare in two sentences. '
+    'Keep both times and both risks."}.'
 )
 
 
@@ -59,7 +58,9 @@ def window_facts(text):
         prefix = text[max(0, mark.start() - 70):mark.start()]
         if _REFUND.search(prefix):
             cutoffs.append(mark.group())
-        elif _NEWS.search(prefix):
+        elif (_NEWS.search(prefix)
+              or (re.search(r"\b(?:I|we)(?:['’]ll| will) (?:hear|learn) at $", prefix, re.I)
+                  and re.match(r" (?:whether|if) ", text[mark.end():], re.I))):
             news.append(mark.group())
         elif re.search(r"\b(?:it['’]s|it is|now|time is) $", prefix, re.I):
             now.append(mark.group())
@@ -74,16 +75,25 @@ def window_facts(text):
     if not gap:
         return ""
     timeline = (
-        f"Learning the answer at {update} comes before the refund cutoff at {cutoff}, "
-        "so if you reserve now there's still time to cancel and recover your payment."
+        f"You'll know at {update}, before the refund cutoff at {cutoff}, "
+        "so if you reserve now you can still cancel in time to get your money back."
         if gap > 0 else
-        f"Learning the answer at {update} comes after the refund cutoff at {cutoff}, "
-        "so holding until you know puts your payment at risk if it doesn't work out."
+        f"You'll know at {update}, after the refund cutoff at {cutoff}, "
+        "so holding a reservation until then puts your payment at risk."
     )
-    return (
-        "In your own words give just this comparison, no extra advice. "
-        + timeline + " If you wait to reserve you risk availability but no money."
-    )
+    return timeline + " Waiting avoids paying up front, but you risk losing the spot."
+
+
+def direct_comparison(text):
+    """Keep the two known risks intact for comparisons. Leave advice to Aiko."""
+    if (text.count("?") != 1
+            or not re.search(r"\b(costs?|deposit|pay|euros?|dollars?|pounds?)\b|[$€£]", text, re.I)
+            or re.search(r"\b(?:free|pay later|no charge|nothing|without paying)\b", text, re.I)):
+        return False
+    return bool(re.search(
+        r"(?:^|[.!]\s+)(?:how (?:do|would) (?:reserving|booking|paying)(?: now)? and waiting "
+        r"compare|(?:is there a way to|how (?:can|could) I) keep my options open)\?"
+        r"(?:\s+just thinking it through\.)?\s*$", text, re.I))
 
 
 ESTIMATE = (

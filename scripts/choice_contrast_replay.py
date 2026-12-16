@@ -1,6 +1,7 @@
 """CN19–24. Branch fictional decisions through normal turns with an intercepted search."""
 from contextlib import closing
 import json
+import os
 from unittest.mock import patch
 
 from app.core.infra.chat_database import ChatDatabase
@@ -104,6 +105,14 @@ contrast("24_hall", [
 ], {"early": "before", "late": "only after"})
 
 
+# A reversible hold preserves a slot until information arrives only in the first case.
+contrast("19_booth", [
+    "It's 10am. The last craft booth could go at any time. I can reserve it now for "
+    "30 euros, fully refundable until 3pm. I'll hear at {} whether I have the day off. "
+    "How do reserving now and waiting compare? Just thinking it through.",
+], {"early": "2pm", "late": "4pm"})
+
+
 def trial(root, client, args, embeddings):
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting naturally and briefly with {user_name}.",
@@ -117,6 +126,8 @@ def trial(root, client, args, embeddings):
 
     with local_transport(), patch.object(client, "chat_stream", seeded):
         for case, turns in CASES.items():
+            if os.getenv("AIKO_CASE") and case not in os.environ["AIKO_CASE"].split(","):
+                continue
             db = ChatDatabase(root / (case + ".db"))
             with closing(db._get_conn()):
                 calls.clear()
