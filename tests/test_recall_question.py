@@ -142,6 +142,30 @@ def test_general_stance_and_one_action_leave_reasons_open():
     assert with_recall_scope(messages, line) is messages
 
 
+def test_identifier_scope_preserves_siblings_and_fallback():
+    q = "Which box had my blue pencils? Just the code, or UNKNOWN."
+    header = "- [subject=user; source=observation; domain=conversation] "
+    other = header + "My red pencils were in box PEN-761."
+    right = header + "My blue pencils were in box ART-472."
+
+    def scope(block, line=q, prior=()):
+        messages = [dict(role="system", content=block), *prior, dict(role="user", content=line)]
+        return with_recall_scope(messages, line)[-1]["content"]
+
+    for pair in ((right, other), (other, right)):
+        assert "blue, box, pencils" in scope("\n".join(pair))
+    assert "Please say UNKNOWN" in scope(other)
+    assert "Please say UNSURE" in scope(other, q.replace("UNKNOWN", "UNSURE"))
+    assert scope(other + "\nThe document says ART-472.") == q
+    assert scope(other, prior=[dict(role="user", content=right)]) == q
+    assert scope(other, "Where are the pencils?") == "Where are the pencils?"
+    negated = q.replace("or UNKNOWN", "don't say UNKNOWN")
+    assert scope(other, negated) == negated
+    alternate = q.replace("or UNKNOWN", "or 'no idea'")
+    assert "requested fallback" in scope(other.replace("PEN-", "PEN/"), alternate)
+    assert "UNKNOWN" not in scope(other, alternate)
+
+
 def test_earlier_favourite_and_trying_an_alternative():
     for q in ("What was my favorite part at first? Has it changed?",
               "Which of the tunes did I like best originally?"):

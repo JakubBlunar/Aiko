@@ -76,7 +76,46 @@ def feeling_subject(question):
     return match[1] if match else ""
 
 
+def _identifier_scope(question, messages):
+    """Keep neighbouring identifiers apart on explicit short-answer requests."""
+    target, _, instructions = question.partition("?")
+    if (len(messages) != 2 or messages[0].get("role") != "system"
+            or not re.search(r"\b(?:just the (?:code|number|identifier|ID)|"
+                             r"(?:code|number|identifier|ID) alone)\b", instructions, re.I)
+            or re.search(r"\b(?:don['’]t|do not|never)\s+(?:say|reply|use)\b", instructions, re.I)
+            or not re.match(r"(?:what|which|where)\b", target, re.I)):
+        return ""
+    system = messages[0].get("content")
+    if not isinstance(system, str):
+        return ""
+    entries = [line for line in system.splitlines()
+               if line.startswith("- [subject=user;") and "domain=conversation]" in line]
+    codes = re.compile(r"\b[A-Z]{2,8}[-/]\d+\b")
+    if not entries or not codes.search(system) or any(
+            codes.search(line) and line not in entries for line in system.splitlines()):
+        return ""
+    terms = set(re.findall("[a-z]{3,}", target.lower())) - {
+        "what", "which", "the", "did", "was", "had", "put", "where", "how", "number", "for",
+    }
+    if len(terms) < 2:
+        return ""
+    words = [set(re.findall("[a-z]{3,}", line.partition("] ")[2].lower())) for line in entries]
+    fallback = re.search(r"\b(?:or|say|reply) ([A-Z]{2,14})\b", instructions)
+    if fallback and not re.fullmatch(r"UNKNOWN|UNSURE|MISSING|NONE", fallback[1]):
+        return ""
+    missing = ("say " + fallback[1] if fallback
+               else "use the requested fallback if given, or say you don't know")
+    if not any(terms <= row for row in words):
+        if any(len(terms - row) == 1 and len(terms & row) >= 2 for row in words):
+            return "No single retrieved entry matches all those details. Please " + missing + "."
+        return ""
+    return ("Use only the entry containing all these words: " + ", ".join(sorted(terms))
+            + ". If its code isn't visible " + missing + ". Ignore other codes.")
+
+
 def _scope(question, concepts, messages, recalled):
+    if focus := _identifier_scope(question, messages):
+        return focus
     if practical_feature(question):
         return ("This describes a particular place. Leave other features and any shared "
                 "experience there open. Respond briefly without imagining you're on site.")

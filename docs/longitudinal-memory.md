@@ -87,6 +87,13 @@ creates no standing preference.
 Conflicting descriptions and more complex requests stay with ordinary
 conversation. These paths add no scheduled work or additional model pass.
 
+For short identifier lookups in a fresh conversation, the reply can
+receive a reminder to match all the requested details in one visible
+user memory. With a close but incomplete match it can use the requested
+fallback. This narrow check covers letter and number codes separated by
+a hyphen or slash. Other evidence, including earlier turns and tools,
+keeps the usual reply path.
+
 When long-term memory is off, both Settings → Memory and Diary offer Turn memory on. The switch saves the local preference. Restart Aiko to start extraction and embedding with the new setting. Find a setting in the drawer can jump to a memory subsection, a settings area, or a named control such as the search provider or microphone input.
 
 ## Topic evidence profiles

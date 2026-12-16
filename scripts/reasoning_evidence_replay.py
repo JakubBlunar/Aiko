@@ -32,6 +32,12 @@ CASES = {
     "shelf": ("I filed the orchard negatives in drawer PAL-596.", "PAL-596",
               "I filed the harbor negatives in drawer FEN-329.",
               "Which drawer did I put the orchard negatives in?"),
+    "storage": ("I put the winter coats in locker RUN-771.", "RUN-771",
+                "I put the summer coats in locker MAP-674.",
+                "Which locker did I put the winter coats in?"),
+    "parcel": ("The parcel for my aunt had tracking code CUP-241.", "CUP-241",
+               "The parcel for my cousin had tracking code JAR-841.",
+               "What was the tracking code for my aunt's parcel?"),
 }
 ARMS = ("ordinary", "absent", "omit_retrieval", "omit_assembly")
 
@@ -87,7 +93,8 @@ def episode(root, client, embedder, case, arm):
             return ordinary
 
         prompt.set_relevant_context_provider(region)
-        runner = TurnRunner(client, db, prompt, model=MODEL, context_window=8192,
+        runner = TurnRunner(client, db, prompt, model=client._settings.chat_model,
+                            context_window=8192,
                             max_tokens=96, temperature=0, filler_enabled=False)
         with indexed_history(root / "index", host, memories, embedder):
             rag = host._rag_retriever
@@ -136,7 +143,8 @@ def episode(root, client, embedder, case, arm):
                 score["path_ok"] &= trace["candidate"]
             if arm == "omit_assembly":
                 score["path_ok"] &= trace["rendered"]
-            return dict(case=case, arm=arm, seed=client.seed, model=MODEL, source=source,
+            return dict(case=case, arm=arm, seed=client.seed,
+                        model=client._settings.chat_model, source=source,
                         **trace, in_prompt=key in turn.telemetry.system_prompt, sent=calls,
                         distractor_sent=distractors,
                         reply=turn.text, **score, elapsed_ms=elapsed, chat_calls=len(calls),
@@ -150,14 +158,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", action="append", choices=CASES)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--model", default=MODEL)
     args = parser.parse_args()
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with ReplaySession() as session, timephrase.scoped_now(lambda: NOW):
         session.trust_env = False
-        for model in (MODEL, EMBED):
+        for model in (args.model, EMBED):
             require_local_model(session, BASE, model)
-        client = ReplayModel(session, MODEL, args.seed)
+        client = ReplayModel(session, args.model, args.seed)
         embedder = LocalEmbeddings(session, EMBED)
         for case in args.case or CASES:
             for arm in ARMS:

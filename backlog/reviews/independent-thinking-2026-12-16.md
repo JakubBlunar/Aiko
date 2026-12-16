@@ -429,3 +429,16 @@ the lyrics, also reproduced with the earlier schema description.
 Inspect admission and plural lookup separately before broadening
 the tool hint. 505 focused checks and 43 subtests across recall,
 dependencies, shadow selection and prompt assembly.
+
+## 43 · Distinguishing very similar records
+
+reasoning_evidence_replay sent five requests for an exact code with
+a near neighbour. For each, the source was available, absent, withheld
+during retrieval or withheld at assembly. Check the actual outbound
+prompt before scoring the answer. At seed 127 the original reply got
+16/20, substituting a sibling drawer or locker. A general reminder got
+17. Guiding the reply to use one matching entry and respect the
+requested fallback got all 20 at both 127 and 71, with the expected
+evidence path. No new retrieval. This covers explicit terse requests
+and literal terms in an otherwise fresh chat. Synonyms, multiple
+codes in one note and long conversations need separate tests.
