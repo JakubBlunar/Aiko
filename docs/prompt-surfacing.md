@@ -446,6 +446,13 @@ knowing which applies cannot change that deadline result. A start
 time, ambiguous boundary or mixed unit does not establish a finish.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
+When someone asks how to check something and explicitly describes how
+a method interferes, the [observation guide](../app/core/conversation/observation_checks.py)
+can highlight a less disruptive alternative. On an immediate related
+report, Aiko compares the method actually used with the stated effect.
+An observation after a change can leave the original state unknown.
+The user's two turns supply the evidence. No test is run or stored.
+
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)
 can use a stated aim and a constraint from this message or the preceding user
 turn. Aiko can keep a working plan, suggest another way to achieve the aim,

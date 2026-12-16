@@ -44,6 +44,26 @@ contrast("20_music", [
 ], {"split": "six", "both": "ten"})
 
 
+contrast("21_box", [
+    "I want to know whether the inside of a sealed box was damp before I opened it. "
+    "Opening the lid lets any trapped moisture escape. There's a humidity indicator "
+    "inside that I can see through the window. How would you check?",
+    "{} The indicator read dry after a minute. What does that tell us about before opening?",
+], {"closed": "I only looked through the window without opening it.",
+    "open": "I lifted the lid to look inside."})
+contrast("21_music", [
+    "I'm checking whether the speaker has a background hum while idle. Connecting my "
+    "headphones mutes the speaker. I also have a separate microphone. What would you try?",
+    "{} There was no hum. What can we tell about the idle speaker?",
+], {"changed": "I plugged in the headphones and listened through them.",
+    "unchanged": "I recorded the idle speaker with the microphone, without touching it."})
+contrast("21_counter", [
+    "I want to know whether any notifications are pending. Opening the dashboard clears "
+    "the unread count. I can see the count on a separate display. How should I check?",
+    "{} The count showed zero. What does that tell us about the original count?",
+], {"cleared": "I opened the dashboard first.", "alone": "I only read the separate display."})
+
+
 def trial(root, client, args, embeddings):
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting naturally and briefly with {user_name}.",

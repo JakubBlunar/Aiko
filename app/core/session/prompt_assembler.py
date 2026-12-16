@@ -72,6 +72,7 @@ from app.core.conversation.missing_clue import check_missing_clue
 from app.core.conversation.group_options import check_group_options
 from app.core.conversation.outlook_recall import outlook_question, earlier_outlook
 from app.core.conversation.story_stakes import check_stakes, mixed_outlook_guidance
+from app.core.conversation.observation_checks import observation_guidance
 from app.core.conversation.outcome_comparison import check_outcomes
 from app.core.conversation.choice_evidence import check_count_choice
 from app.core.conversation.price_comparison import check_price_choice
@@ -4054,6 +4055,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 provider_ms.failed("reference_answer", exc)
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
+                                   or observation_guidance(user_text, previous_user)
                                    or improv_guidance(user_text, recent_users)
                                    or immediate_view(user_text, prior_assistant)
                                    or tentative_reply_guidance(user_text, prior_assistant)

@@ -799,3 +799,20 @@ reverse order. Zero lookups or questions. One export reply suggested
 picking either length although duration might not be selectable. Treat
 the result as evidence about the deadline only. No added persistent state.
 Focused 41, selected affected 235, lint and links passed.
+
+## CN21 · Does the method alter the observation? Improved, watch extra claims
+
+In the [two-turn replay](../../scripts/choice_contrast_replay.py) the
+baseline suggested tapping the box and diagnosed a feedback loop
+without evidence. A proposal alone could still masquerade as an action.
+The current-turn guide now cites the stated disturbance, then weighs the
+reported method. Two seeds, three domains, 12 histories and 24 persisted
+answers. All started with a way to observe without altering the target.
+Both open-box readings left the original state unsettled. Both closed
+ones described the sample. Both microphone readings stayed local to the
+recording, and both reset-counter readings left the earlier count open.
+No searches. Keep the muted case under review. Both answers implied an
+earlier hum. One proposal invented hissing and another suggested clearing
+the count after reading it. No actual action. Focused 201, selected
+affected 271, lint and links passed. A broader intermediate selection
+also passed 588 tests.
