@@ -1134,3 +1134,13 @@ With full style wording and cost, 4/4 active exceptions led in shadow versus 0/4
 [Print and choir histories](../../scripts/scope_graph_replay.py) give the live selector one slot. Only the four missing-condition turns took another walk. Each added an independent message root at 34 or 35 of 51 estimated tokens. All four paraphrases already had the same evidence, and all four unrelated turns had no qualifying match. Zero extra walks or new roots there. Local comparisons took 0.52–0.85 ms with a walk and 0.29–0.60 ms without, excluding embeddings and generation. These are tiny synthetic pools.
 
 Both print replies used the exposure strip. Both choir replies mentioned consent but one started by saying nothing needed checking. Two empty-context answers to the same unrelated question invented a prior request. This is a minimal rendered-answer probe, not the full recall path. A fixed-vector regression pins the budget and walk decisions. 133 focused and 13 affected tests plus lint passed with CN47.
+
+## CN47 · When a callback helps, leave mention optional
+
+[Recital and pottery pairs](../../scripts/optional_callback_replay.py) changed only one concept. Shuffled and rated 24 replies with condition and seed hidden before unmasking. This is one reviewer and the content can give the condition away.
+
+- Four reflective invitations with memory got four specific answers, two adding broad character interpretations. Without it all four missed, including two unsupported accounts of practice or listening.
+- Among four celebrations with memory, one callback deepened the moment and one interrupted it by asking about freezing again. Both pottery wins stayed in the present. No such interruption in four controls. Each arm once assumed effort.
+- All eight calculations were right. No memory intrusion. Two with memory and one without added unnecessary wording.
+
+Keep the memory available without a mandatory mention. No measured justification for a general recall increase. Joint CN46 checks passed 133 focused and 13 affected tests plus lint. The selector only reached the graph tests.
