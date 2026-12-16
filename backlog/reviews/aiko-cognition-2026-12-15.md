@@ -1259,6 +1259,30 @@ replies, merge compatibility and capture passed their respective focused
 and affected selections, plus lint. The next open question is what happens
 when no proposal covers either report and chat history is unavailable.
 
+### CN75 · Corrections with conversation search disabled
+
+[Continuity replay](../../scripts/memory_continuity_replay.py) forks the
+fictional database before asking four days later. The notes arm excludes
+chat embeddings, direct exchange lookup and the history tool. Original
+rows remain available for validating receipts. The empty arm starts with
+a new database. Unless specified, this series uses the local DeepSeek Q6_K
+and qwen3-embedding:0.6b models with the same budgets in each arm.
+
+At seed 71 the compass correction had only an unrelated, rejected proposal.
+History rescued it. With a badge correction instead, history produced the
+wrong compass actor. The held-out charm answer from notes missed one owner.
+After the changes both actor swaps at seeds 71 and 127 gave one cited note
+each and all eight delayed answers with evidence kept the actor and both
+owners. An explicit correction about a different item left the compass
+alone in both full histories. One of those two had no compass note and
+asked for clarification in the notes arm. None of six empty controls
+invented roles. All six final collector calls completed. The empty-list
+recovery test uses a scripted collector result. No extra inference call.
+
+These checks cover consecutive user statements in one batch, with an
+explicit actor contrast and matching action and item. Cross-window edits,
+indirect corrections and learning every unremarkable event remain open.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

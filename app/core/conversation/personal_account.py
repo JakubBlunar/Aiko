@@ -234,6 +234,12 @@ def _attachment(original, updates):
         if who:
             changes[tuple(roles["actor"])] = who
             continue
+        # A contrast explicitly naming another object doesn't change this one.
+        other = re.fullmatch(
+            rf"it was (you|me) who {re.escape(action)} the ([a-z-]+), not (me|you)", clause)
+        if (other and other[1] != other[3] and other[2] not in item.split()
+                and other[2] not in target.split()):
+            continue
         for noun, owner, obj in ((item, "owner", "item"), (target, "target_owner", "target")):
             name = re.escape(noun)
             claim = re.fullmatch(rf"(?:the |that ){name} (?:was|is) (mine|yours)", clause)

@@ -149,6 +149,13 @@ OBJECTS = "Who pinned the patch and whose patch and jacket were they?"
 ORIGINAL = "I pinned my patch to your jacket."
 
 
+def test_change_to_another_object_does_not_change_this_actor(db):
+    other = remember(db, ORIGINAL)
+    update = remember(db, "It was you who pinned the badge, not me.")
+    result = answer(db, other, update, question=OBJECTS)
+    assert result.answer == "You pinned your patch to my jacket."
+
+
 def chat_hit(db, source):
     mid, key, words = source
     row = db.get_message_row(mid)

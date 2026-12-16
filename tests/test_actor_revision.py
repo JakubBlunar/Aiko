@@ -1,11 +1,15 @@
 """An actor correction and the original statement must survive the same collection pass."""
 from contextlib import closing
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
 from app.core.infra.chat_database import ChatDatabase
-from app.core.memory.actor_revision import prepare_actor_changes
+from app.core.memory.actor_revision import correction_sources, prepare_actor_changes
+from app.core.rag.recall_format import RecallLayout
 from app.core.memory.memory_admission import admit_source_note
+from app.core.memory.memory_extractor import MemoryExtractor
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.observation_receipts import receipt_sources_current
 
@@ -82,3 +86,48 @@ def test_no_crossing_a_speaker_session_or_a_new_topic(records):
         protected = [{**candidate(first), **changes}]
         assert prepare_actor_changes(protected, [first, last], KEY, "Robin") == protected
     assert not prepare_actor_changes([], [first, last], KEY, "Robin")
+
+
+@pytest.mark.parametrize(("response", "update", "expected"), [
+    ('{"memories":[]}', UPDATE, 1),
+    ('{"memories":[]}', "It was me who clipped the badge, not you.", 0),
+    ('{"memories":[]}', "It was me who clipped the compass, not you?", 0),
+    ('{"memories":[]}', "It was me who clipped the compass, not me.", 0),
+    ('{"memories":', UPDATE, 0),
+    ('{"memories":[{}]}', UPDATE, 0),
+])
+def test_missing_pair_only_after_a_complete_empty_result(tmp_path, response, update, expected):
+    path = tmp_path / "chat.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        first = message(db, ORIGINAL)
+        message(db, "Okay.", "assistant")
+        last = message(db, update)
+        message(db, "All right.", "assistant")
+        model = Mock(spec=["chat_json"])
+        model.chat_json.return_value = (response, SimpleNamespace(
+            prompt_tokens=123, completion_tokens=5, done_reason="stop"))
+        embedder = Mock()
+        embedder.embed.return_value = [0.0, 1.0]
+        worker = MemoryExtractor(db, store, embedder, model, model="test",
+                                 think=False, min_window_messages=2, context_window=lambda: 8192,
+                                 user_display_name_provider=lambda: "Robin")
+        assert worker.extract_for_session(KEY) == expected
+        if expected:
+            assert worker.extract_for_session(KEY) == 0
+        assert model.chat_json.call_count == 1
+    with closing(MemoryStore(path)) as reopened:
+        rows = reopened.list_recent(limit=10)
+        assert len(rows) == expected
+        if expected:
+            assert rows[0].metadata["admission"]["source_message_ids"] == [first.id, last.id]
+            assert ORIGINAL in rows[0].content and UPDATE in rows[0].content
+            row = rows[0]
+            assert not correction_sources(row, reopened, row.content[:-1])
+            pair = correction_sources(row, reopened, row.content)
+            assert pair == ((first.id, KEY, ORIGINAL), (last.id, KEY, UPDATE))
+            layout = RecallLayout()
+            layout[0] = (1, 200)
+            layout.pairs[0] = pair
+            assert not layout.visible(0, [(0, 199)])
+            assert layout.visible(0, [(0, 200)]) == pair

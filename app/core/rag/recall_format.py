@@ -22,10 +22,14 @@ class RecallLayout(GroupLayout):
     def __init__(self):
         super().__init__()
         self.accounts = {}
+        self.pairs = {}
 
     def visible(self, offset, retained):
-        return tuple(account for i, account in self.accounts.items()
-                     if row_visibility(self.get(i), offset, retained) == "full")
+        single = (account for i, account in self.accounts.items()
+                  if row_visibility(self.get(i), offset, retained) == "full")
+        paired = (account for i, pair in self.pairs.items()
+                  if row_visibility(self.get(i), offset, retained) == "full" for account in pair)
+        return (*single, *paired)
 
 
 # F16 (v30) — the memory kinds that carry the visible ``(inferred)``
@@ -458,6 +462,12 @@ def format_block(
                     lines = expansion_lines if getattr(hit, "expansion", False) else report_lines
                     lines.append((index, f"- {text}{suffix}"))
                     continue
+                if isinstance(spans, RecallLayout):
+                    from app.core.memory.actor_revision import correction_sources
+
+                    pair = correction_sources(memory, memory_store, text)
+                    if pair:
+                        spans.pairs[index] = pair
             if getattr(hit, "expansion", False):
                 # Keep qualifications intact; the context selector can
                 # omit a whole oversized record rather than cutting it.

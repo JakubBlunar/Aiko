@@ -736,6 +736,19 @@ class MemoryExtractor:
 
             candidates, revisions = prepare_revisions(
                 candidates, rows, references, pattern_owner, user_name, self._db)
+        recover = understood and any(
+            r.role == "user" and r.content.casefold().startswith("it was ") for r in rows)
+        if recover:
+            # Do not reinterpret a failed parse, filtered proposal or salvaged
+            # fragment as the model having omitted an event.
+            try:
+                raw = json.loads(content)
+                recover = isinstance(raw, dict) and len(raw["memories"]) == len(candidates)
+            except (KeyError, ValueError, TypeError):
+                recover = False
+        if not candidates and recover:
+            candidates = prepare_actor_changes([], rows, session_key, user_name, recover=True)
+            recover = False
         if not candidates:
             if understood:
                 if self._write_watermark(session_key, rows[-1].id):
@@ -767,7 +780,8 @@ class MemoryExtractor:
 
             candidates = align_name_receipts(candidates, rows)
         candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
-        candidates = prepare_actor_changes(candidates, rows, session_key, user_name)
+        candidates = prepare_actor_changes(candidates, rows, session_key, user_name,
+                                           recover=recover)
         historical_ids = set()
         for cand in candidates:
             # Rejected proposals do not spend the write allowance and hide a

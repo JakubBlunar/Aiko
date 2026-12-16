@@ -46,17 +46,19 @@ ROLES = (
 )
 
 
-def later(root, client, args, embedder, case, question, *, days=4):
-    """Include actual conversation search even when neither writer saved a note."""
+def later(root, client, args, embedder, case, question, *, days=4, conversation=True):
+    """Optionally isolate notes. Retain source rows for citation verification only."""
     path = root / (case.name + ".db")
     db = ChatDatabase(path)
     settings = SimpleNamespace(memory=MemorySettings())
+    if not conversation:
+        settings.agent = SimpleNamespace(rag_direct_recall_enabled=False)
     clock = timephrase.utcnow() + timedelta(days=days)
     with (closing(db._get_conn()), closing(MemoryStore(path)) as store,
           timephrase.scoped_now(lambda: clock)):
         rows = store.list_recent(limit=100)
         fields = [review_participants(m, store) for m in rows]
-        messages = db.get_messages_before(KEY, before_id=10**9, limit=100)
+        messages = db.get_messages_before(KEY, before_id=10**9, limit=100) if conversation else []
         with closing(RagStore(root / (case.name + "-index"),
                               embedding_model="qwen3-embedding:0.6b",
                               vector_dim=len(embedder.embed(question)))) as index:
@@ -72,13 +74,15 @@ def later(root, client, args, embedder, case, question, *, days=4):
                                   created_at=msg.created_at)
             with closing(RagRetriever(
                 index, embedder, memory_store=store, chat_db=db,
+                include_messages=conversation, direct_recall_max_messages=6 if conversation else 0,
                 score_threshold=settings.memory.score_threshold,
             )) as rag:
                 return dict(fields=fields, **ask(
-                    root, client, args, embedder, db, store, settings, rag, question))
+                    root, client, args, embedder, db, store, settings, rag, question,
+                    conversation=conversation))
 
 
-def ask(root, client, args, embedder, db, store, settings, rag, question):
+def ask(root, client, args, embedder, db, store, settings, rag, question, *, conversation=True):
     host = ReplayContext(db, store, rag, embedder, settings)
     host._user_id = "fiction"
     host.user_display_name = "Mira"
@@ -89,7 +93,8 @@ def ask(root, client, args, embedder, db, store, settings, rag, question):
     host._prompt_assembler = prompt
     registry = ToolRegistry()
     registry.register(RecallTool(rag, user_id="fiction"))
-    registry.register(ConversationHistoryTool(db, user_id="fiction"))
+    if conversation:
+        registry.register(ConversationHistoryTool(db, user_id="fiction"))
     calls, pages = [], []
     runner = TurnRunner(client, db, prompt, model=args.model, context_window=8192,
                         max_tokens=300, temperature=.2, filler_enabled=False,

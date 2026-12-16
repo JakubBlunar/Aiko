@@ -411,8 +411,14 @@ When two consecutive user statements in one collection window describe an
 attachment and explicitly correct who acted on that same object, a proposed
 fact or event citing either statement in full can become one attributed
 account. Both original messages are checked on admission and each is cited.
-This preserves both owners even when only the actor changed. The rule creates
-no note on its own and leaves unrelated proposals and working context alone.
+This preserves both owners even when only the actor changed. A complete
+collector response that overlooked both statements can recover one such
+pair if the second report explicitly contrasts the two actors. Recovery
+comes after the model's proposals, within the same admission and write
+limits. A malformed response, partial citation of the pair or question
+doesn't trigger recovery. When a complete paired note surfaces, both
+verified quotes are available to the account reader even without a
+conversation search. Clipping the note withholds the pair.
 
 Run `python -m scripts.personal_account_replay` to compare controlled notes
 with ordinary capture and delayed chat in independent fictional stores.
