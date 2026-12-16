@@ -577,6 +577,22 @@ create a standing exception this way. The check adds no model call or new
 memory write. A matching style is framed as optional delivery guidance so
 the reply can address the actual message.
 
+An unconfirmed user concept yields for one turn when a direct contrast
+clarifies the same subject. This filter runs before the open-question
+budget. It leaves the candidate, its evidence, unrelated ideas and
+Aiko's own perspective intact. An unexpected choice alone does not remove
+the hypothesis or prompt a request for justification.
+
+For direct questions about what can be learned from the immediate exchange,
+the [personal reading](../app/core/conversation/personal_expectations.py)
+checks up to ten recent messages. It can identify constrained choices,
+brief replies to open questions and a stated obstacle. A question about a
+recent request can recover the user's actual wording and distinguish a
+thank-you from a scoped instruction. These narrow answers use the existing
+practical reply path. Ordinary reactions and suggestions remain generative.
+There is no new background worker, recall call or change of belief from
+this turn-local check.
+
 The cold `kv_meta` record `concept.applicability:<id>` retains the qualifiers,
 their `observed_at` (memory event time, unknown when absent) and
 `source_recorded_at` (memory creation time). Observation/record time is **not**

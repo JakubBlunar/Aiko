@@ -572,3 +572,36 @@ gave 18 intended links and ten correct abstentions. Each later observation
 was collected in one completed call. The earlier plans were seeded.
 A known recipient on a plan supplies context only. Completion need not
 mean delivery. TG2a remains open for ordinary-use coverage.
+
+## TG14 · Knowing someone without assuming
+
+The [personal expectation replay](../../scripts/personal_expectation_replay.py)
+runs the ordinary turn with synthetic history, without and with a seeded
+tentative user concept. Use the same local setup as TG7, then repeat with
+`TG14_FRESH=1`. Seed 71, 12 original and six additional histories, two
+arms each. The replay supplies the rendered hypothesis region. The selector
+itself is checked separately in a regression test.
+
+The baseline mistook a cancelled bus for a preference for solitude, read
+a quick decision into a one-word response and asked what the user wanted
+to achieve when asked to recall an instruction. General prompt changes and
+an experimental model reading still confused speakers or invented motives.
+The final checks cover three related items.
+
+- TG14. In the nine histories about preferences, Aiko could suggest a quiet
+  evening and welcome a different choice. The transport constraints left
+  comparative taste open. A related tentative reading yielded to both
+  explicit distinctions. The replay tests use of an existing hunch. They
+  do not establish how frequently one forms or changes over months.
+- CN37. In five histories, choices constrained by Aiko's own questions
+  remained weak evidence, open questions supported a description of the
+  brief answers and an explicit preference for longer conversation stood.
+- CN38. In four histories a thank-you stayed local. Both concrete requests
+  retained their conditions. These answers preserve the user's own words,
+  including references such as “do that”, rather than reconstructing an
+  implied standing rule.
+
+Both arms completed all 18 turns. Twelve per arm used a bounded practical
+answer, six generated replies. The distinction between appreciation and
+instruction is limited to a clear recent exchange. Check older, ambiguous
+or competing accounts separately before widening this route.

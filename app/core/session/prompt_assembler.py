@@ -99,6 +99,7 @@ from app.core.conversation.clarification_reply import (
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
 from app.core.conversation.implicit_need import ONE_STEP, STOP_PLANNING
+from app.core.conversation.personal_expectations import personal_reading
 from app.core.conversation.opinion_read import OPINION_CONTRACTS, without_standalone_vote
 from app.core.conversation.social_understanding import PLAY_SHIFT, possible_play_shift
 from app.core.conversation.independent_view import independent_view
@@ -4081,6 +4082,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 practical_kind = "reference_answer"
             except Exception as exc:
                 provider_ms.failed("reference_answer", exc)
+        if not practical.guidance and not pursuit_guidance and user_text:
+            practical = personal_reading(user_text, history_msgs)
+            practical_kind = "personal_reading"
         current_reply_guidance = ((pursuit_guidance
                                    or practical.guidance
                                    or observation_guidance(user_text, previous_user)

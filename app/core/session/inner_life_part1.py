@@ -2431,11 +2431,15 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         hyp_cands: list[ContextCandidate] = []
         hyp_components: dict[int, dict] = {}
         if hyp_pairs:
+            from app.core.conversation.personal_expectations import resolved_hunch
+
             scored_hyp: list[tuple[float, int, object, str, float, dict]] = []
             for concept, cos in hyp_pairs:
                 cid = int(getattr(concept, "concept_id", 0))
                 label = (getattr(concept, "label", "") or "").strip()
                 if not label or cid in claimed_ids or cid in seen_concept_ids:
+                    continue
+                if resolved_hunch(user_text, getattr(concept, "subject", ""), label):
                     continue
                 # Same registry carve-out as the confident lane: a kind that
                 # opts out of the static block opts out of this one too.
@@ -3633,9 +3637,11 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 f"questions, not conclusions; {follow_up}:"
             )
         return (
-            f"Open questions you're holding about {name} — things you've "
-            "started to suspect but genuinely don't know yet. Hold them as "
-            f"questions, not conclusions; {follow_up}:"
+            f"Open questions about {name}. Hold these as questions, not conclusions. "
+            "Their own account comes first. Consider what the situation or your own "
+            "questions left them free to choose. A pattern alone cannot tell you why. "
+            "Enjoy their news without making them explain a surprise. "
+            f"If useful, {follow_up}."
         )
 
     @staticmethod
