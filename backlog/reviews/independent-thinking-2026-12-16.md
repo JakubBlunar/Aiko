@@ -75,3 +75,23 @@ The model still volunteered extra reasons. Preserve the lifecycle gates.
 
 The separate self-history check above passed 53 focused and 56 affected
 tests. The selections throughout this review overlap.
+
+## 6 · A question that separates live explanations (CN14)
+
+[Hunch replay](../../scripts/hunch_question_replay.py) adds a club
+finishing earlier to the quieter workshop and faster queue. Compare a
+known unchanged condition, a missing answer and a pivot to a poem.
+With ordinary routing only three of six related turns offered the
+hunch. All three ordinary pivots left it out. Supplying the opportunity
+is a separate test. Moving a short hint to the end of the system
+context helped with comparing service speed and open registers, but
+still produced unrelated stories and sometimes stopped at uncertainty.
+All three forced pivots still followed the poem.
+
+In a second 24-turn matrix, `AIKO_CHECK_DRAFT=1` tried a structured
+request on the nine hint turns. Five of six investigation replies
+copied instructions. One suggested comparing durations. Two of three
+pivots tried to keep measuring. All nine completed, so these are
+interpretation failures. Keep both approaches offline. The replay now
+reads the committed handling section from Git and uses a synthetic
+persona. No changes to the question budget, worker or live guidance.

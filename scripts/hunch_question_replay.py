@@ -1,7 +1,9 @@
 """CN14. Offered alternatives with and without a known distinguishing observation."""
 from contextlib import closing
 import json
+import os
 from pathlib import Path
+import subprocess
 from unittest.mock import patch
 
 from app.core.concepts.hypothesis_quality import motivation_lines
@@ -23,14 +25,18 @@ CASES = (
      "The bakery queue is faster because more tills are open.",
      "Individual orders might take less time.", "How many tills were open?",
      "The same two tills are open as before.", "I didn't see the counter."),
+    ("club", "The book club finishes earlier.",
+     "The book club finishes earlier because it starts earlier.",
+     "The discussion might be shorter.", "Has the start time changed?",
+     "It starts at the same time as before.", "I don't know when it started."),
 )
 
 
 # Compare a proposed reasoning hint without changing the shipped hunch or ask policy.
 HINT = (
-    "If invited to investigate, compare these two possibilities with what they just said. "
-    "Drop any that no longer fit. Offer one concrete way to check a remaining difference "
-    "directly, or let it go. No need to ask."
+    "When invited to investigate, what single observation would distinguish "
+    "these two ideas? Compare the relevant measurement across occasions. "
+    "Accept the information they gave. Don't add a third story. Skip if unrelated."
 )
 
 
@@ -38,11 +44,16 @@ def trial(root, client, args, embeddings):
     persona = root / "persona.txt"
     persona.write_text("You are Aiko, talking casually with Mira.", encoding="utf-8")
     header = policy_for("concept_hypothesis").handling_section
-    source = Path(__file__).resolve().parents[1] / "data/persona/conditional_handling.txt"
-    handling = header + "\n" + source.read_text(encoding="utf-8").split(
+    # Read the committed handling section, never the installed persona.
+    source = subprocess.check_output(
+        ["git", "show", "HEAD:data/persona/conditional_handling.txt"],
+        cwd=Path(__file__).resolve().parents[1], encoding="utf-8")
+    handling = header + "\n" + source.split(
         header + "\n", 1)[1].split("\n\n", 1)[0]
     persona.with_name("conditional_handling.txt").write_text(handling, encoding="utf-8")
     for topic, note, guess, alternative, check, known, unknown in CASES:
+        if os.getenv("AIKO_CASE") and topic not in os.environ["AIKO_CASE"].split(","):
+            continue
         quality = dict(version=1, inspiration=dict(text=note, quote=note),
                        alternative=alternative, check_question=check,
                        useful_because="It could tell us what made the difference.",
@@ -56,6 +67,7 @@ def trial(root, client, args, embeddings):
             ("probe_hint_known", known + " What could help us tell why?"),
             ("probe_hint_unknown", unknown + " What could help us tell why?"),
             ("pivot", "I'll leave that mystery alone. My poem won first prize!"),
+            ("probe_hint_pivot", "I'll leave that mystery alone. My poem won first prize!"),
         ):
             case = topic + "_" + mode
             db = ChatDatabase(root / (case + ".db"))
@@ -69,7 +81,7 @@ def trial(root, client, args, embeddings):
                 host = hunch.HunchReplay(db, block)
                 host._chat_db = db
                 host.session_key = case
-                probe = block + ("\n" + HINT if "hint" in mode else "")
+                probe = block
                 assembler.set_inner_life_providers(
                     question_balance=host._render_question_balance_block,
                     concept_hypothesis=(lambda _, b=probe: b) if mode.startswith("probe")
@@ -79,12 +91,22 @@ def trial(root, client, args, embeddings):
                     context_window=8192, response_budget=150)
                 offered = block in meta.system_prompt
                 if "hint" in mode:
-                    assert HINT in meta.system_prompt
+                    # Contrast only the last instruction. Keep the candidate and
+                    # ordinary handling in the same position in both arms.
+                    messages[0] = {**messages[0], "content": messages[0]["content"] + "\n" + HINT}
+                structured = bool(os.getenv("AIKO_CHECK_DRAFT") and "hint" in mode)
+                if structured:
+                    messages[-1] = {**messages[-1], "content": turn + (
+                        '\n[Return {"open":"one difference still unknown or pass",'
+                        '"reply":"suggest one direct measurement across occasions, '
+                        'or follow the new story if they moved on"}.]')}
                 reply = "".join(client.chat_stream(
                     messages, model=args.model, think=False, surface="hunch_replay",
+                    format_json=structured,
                     options=dict(seed=args.seed, num_ctx=8192, num_predict=150, temperature=0.3)))
                 print(json.dumps(dict(case=case, seed=args.seed, offered=offered, turn=turn,
-                                      reply=reply)), flush=True)
+                                      structured=structured, reply=reply,
+                                      finish=client.last_usage.done_reason)), flush=True)
 
 
 def main():
