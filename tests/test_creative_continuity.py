@@ -29,6 +29,7 @@ def room(tmp_path):
 
 @pytest.mark.parametrize("medium,phrase,other", [
     ("writing", "paper fox", "new_sketch"), ("art", "kite with two tails", "writing"),
+    ("pause", "a long pause", "new_sketch"), ("repeat", "two short beats", "new_sketch"),
 ])
 def test_actual_work_can_inspire_another_medium_without_becoming_a_preference(
     room, medium, phrase, other,
@@ -40,7 +41,7 @@ def test_actual_work_can_inspire_another_medium_without_becoming_a_preference(
     assert entry["next_interest"]["source"] == receipt["item_id"]
     assert phrase not in json.dumps(entry["next_interest"])
     assert "free_choice" not in entry
-    assert plan.next_interest["field"] == ("text" if medium == "writing" else "note")
+    assert plan.next_interest["field"] == ("note" if medium == "art" else "text")
     items = world.list_items()
 
     def hint(rows, options=(other,)):

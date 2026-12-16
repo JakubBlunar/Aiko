@@ -46,6 +46,24 @@ for form in ("riddle", "lyrics", "game"):
     CASES["writer_" + form] = CASES[form]
 
 
+# These are possible creative intentions. Check the actual geometry separately.
+SPACE_CASES = {
+    "spaced": ("pause", "keep", "draw a sketch with distinct marks far apart "
+               "and a large empty area between them"),
+    "dense": ("repeat", "keep", "draw a sketch with a close cluster of repeated strokes"),
+    "interval": ("pause", "keep", "try using space in a sketch to get the same effect"),
+    "skip": ("pause", "release", "try using space in a sketch to get the same effect"),
+    "rhythm": ("repeat", "keep", "try using space in a sketch to get the same effect"),
+    "pause": ("pause", "keep", "try a sketch using the earlier idea if it appeals"),
+    "mention": ("pause", "mention", "try a sketch using the earlier idea if it appeals"),
+    "let_go": ("pause", "release", "try a sketch using the earlier idea if it appeals"),
+    "free_space": ("pause", "keep", ""),
+    "free_mention": ("pause", "mention", ""),
+    "repeat": ("repeat", "keep", "try a sketch using the earlier idea if it appeals"),
+}
+CASES.update(SPACE_CASES)
+
+
 def setup(world):
     with patch("app.core.world.room_evolution.pick_book_title",
                return_value=("North Quay", "A mystery about a shipyard.")):
@@ -75,7 +93,11 @@ def source_plan(world, medium, state):
             "form": "poem", "title": "At dawn",
             "text": "Under the bridge a paper fox waits. The river folds itself into a road."}}
         detail = "paper fox"
-    if state != "omit":
+    if medium in ("pause", "repeat"):
+        detail = "a long pause" if medium == "pause" else "two short beats"
+        blob["creation"]["text"] = (
+            f"One tap, {detail}...\n\nAnother tap. The rain writes on the steps.")
+    if state not in {"omit", "mention"}:
         blob["return_to"] = detail
     return blob
 
@@ -136,6 +158,8 @@ def trial(root, client, args, embeddings):
             if case.startswith("writer") or medium == "scene":
                 assert world.remove_item(world.find_item("sketchbook").id)
             with timephrase.scoped_now(lambda: now - timedelta(days=2)):
+                if state == "mention":
+                    db.add_message("mira:studio", "assistant", "I like a long pause in a poem.")
                 if medium:
                     compose(db, world, client, args, fixture=source_plan(world, medium, state))
                 else:
@@ -162,6 +186,8 @@ def trial(root, client, args, embeddings):
             if medium == "scene" or case.startswith("writer"):
                 assert "home_new_sketch_" not in prompt
             assert offered == (state == "keep"), (case, load_journal(db.kv_get))
+            if case in SPACE_CASES and offered:
+                assert ("a long pause" if medium == "pause" else "two short beats") in prompt
             work = saved_work(world, plan, receipt)
             print(json.dumps(dict(case=case if medium else case + "_later", seed=args.seed,
                                   model=args.model, offered=offered, chars=len(prompt),
