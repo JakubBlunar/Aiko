@@ -200,6 +200,14 @@ from your saved listings?” Follow up with “Who composed it?”,
 cannot identify the composer. Matching titles don't establish a link.
 Aiko gets no audio, listening history or automatic preference from a listing.
 
+For a direct follow-up such as “Is that the composer too?”, the local
+knowledge reader can compare two verified Wikidata credits on the same
+work revision. It rechecks the previous answer. A shared person ID can
+support both roles even under different names. Matching names with
+different IDs stay separate. A missing credit, changed evidence or a
+MusicBrainz artist label alone leaves the second role open. This comparison
+makes no new request and stores no inferred connection.
+
 With discovery enabled, Aiko can also return to a saved listing at her
 desk after a day from retrieval. When there are no pending suggestions,
 each catalogue can offer one local reread. Words in the title may echo a

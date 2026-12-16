@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.core.infra import timephrase
+from app.core.memory import credit_comparison
 from app.core.proactive.cue_accounting import (
     REASON_CADENCE_BLOCK,
     REASON_CROSS_LANE,
@@ -166,7 +167,8 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
         try:
             from app.core.conversation.dialogue_act_tagger import tag_regex
 
-            if tag_regex(text).act != "question":
+            if (not isinstance(user_text, credit_comparison.CreditQuestion)
+                    and tag_regex(text).act != "question"):
                 return ""
         except Exception:
             log.debug("knowledge-grounding: dialogue-act tag failed", exc_info=True)
@@ -184,6 +186,9 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             return ""
         if not knowledge and not findings:
             return ""
+        if isinstance(user_text, credit_comparison.CreditQuestion):
+            limit = int(getattr(self._memory_settings, "knowledge_grounding_max_items", 2))
+            return credit_comparison.compare(user_text, chain(knowledge, findings), limit)
         try:
             qvec = embedder.embed(text)
         except Exception:

@@ -910,3 +910,9 @@ cancelled histories left the reference open. The detours still used
 normal chat, with repetitive enthusiastic openings on this fixed
 good-news prompt. Focused 49, selected affected 253, lint and links
 passed.
+
+## CN28 · Recheck the person behind each credit
+
+In [the two-turn replay](../../scripts/credit_comparison_replay.py) the original answer promoted a performer to composer and lyricist in all 12 music trials, including absent and conflicting credits. The follow-up now resolves the preceding visible credit and the requested role against current evidence for the same work and revision. Names alone cannot join people. No extra lookup or personal write.
+
+Two seeds across seven fictional histories produced six supported confirmations (including aliases and film), two distinct namesakes, two different people and four open answers for missing or withdrawn evidence. Inspected both replies through the ordinary turn with local catalogue fixtures. An unlinked recording cannot bridge providers by name. 52 focused and 74 selected tests passed, plus lint. No live catalogue traffic.

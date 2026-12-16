@@ -12,6 +12,7 @@ from app.core.conversation.public_geography import geography_answer
 from app.core.conversation.reference_reply import edition_offer
 from app.core.conversation.public_works import find_work, request_kind, shared_credit
 from app.core.world.book_library import receipt_hash
+from app.core.memory import credit_comparison
 from app.core.memory.reference_scope import CREATION, invented_name, named_in_reply
 
 _QUESTION = re.compile(
@@ -292,6 +293,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
     text = (text or "").strip()
     if not text or len(text) > 250 or "?" not in text or asks_for_lookup(text):
         return PracticalAnswer()
+    if credit := credit_comparison.followup(text, knowledge, recent, prior_assistant):
+        return _answer(credit)
     if offer := edition_offer(text, knowledge, recent):
         return offer
     followup = _creative_followup(text, recent)

@@ -111,6 +111,7 @@ from app.core.conversation.media_thread import (
 )
 from app.core.infra import timephrase
 from app.core.infra.chat_database import ChatDatabase
+from app.core.memory import credit_comparison
 from app.core.memory.public_knowledge import without_rendered_claims
 from app.core.session.prompt_prefix_telemetry import (
     PrefixDivergence,
@@ -1940,7 +1941,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             with _timed_phase(provider_ms, "knowledge_grounding"):
                 try:
                     knowledge_grounding_block = (
-                        self._knowledge_grounding_provider(user_text) or ""
+                        self._knowledge_grounding_provider(
+                            credit_comparison.with_previous(user_text, history_msgs)) or ""
                     )
                 except Exception as exc:
                     provider_ms.failed("knowledge_grounding", exc)

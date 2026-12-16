@@ -137,6 +137,41 @@ def test_brain_receipt_promotion_preserves_source_and_never_uses_an_unanswered_r
         store.close()
 
 
+def test_comparison_rechecks_role_work_identity_revision_and_current_source():
+    from app.core.memory.credit_comparison import CreditQuestion, compare
+    from scripts.credit_comparison_replay import credit
+
+    first = credit(1, "P175")
+    follow = "Is that the composer too?"
+    previous = first.metadata["source_query"]
+    request = CreditQuestion(follow, previous, first.content)
+    same = credit(2, "P86")
+    assert compare(request, [first, same], 2).startswith("Yes,")
+    alias = credit(3, "P86", person="I. Lark")
+    assert compare(request, [first, alias], 2).startswith("Yes,")
+    namesake = credit(4, "P86", target="Q888")
+    assert "separate entries" in compare(request, [first, namesake], 2)
+    assert not compare(request, [first, same, namesake], 2)
+    assert not compare(request, [first, same], 1)
+    assert not compare(request, [first, credit(5, "P86", work="Q404")], 2)
+    assert not compare(request, [first, credit(6, "P86", revision=56)], 2)
+    assert not compare(CreditQuestion(follow, previous, "Maybe " + first.content),
+                       [first, same], 2)
+    same.metadata["flags"] = {"conflict": True}
+    assert not compare(request, [first, same], 2)
+
+
+def test_music_listing_without_a_work_link_keeps_composer_open():
+    from app.core.memory.credit_comparison import followup, with_previous
+
+    request = "Is that the composer too?"
+    artist = 'MusicBrainz lists "Ida Lark" as the artist credit.'
+    assert "confirm" in followup(request, "", ["Who's the artist?"], artist)
+    assert not followup(request, "", ["Can you recommend a film?"], "Maybe!")
+    assert not followup("Were they excited too?", "", ["Who composed Amber?"], artist)
+    assert type(with_previous(request, [])) is str
+
+
 def test_comparison_is_local_and_never_a_new_claim_or_a_join_by_name():
     a, b = record(101, "Late Cinder"), record(102, "River Glass")
     question = "What do Late Cinder and River Glass have in common?"
