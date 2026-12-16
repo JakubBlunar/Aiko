@@ -1,4 +1,4 @@
-"""Ground explicit causal and chronological wording in the cited account."""
+"""Ground explicit causes, sequences and agreements in the cited account."""
 import re
 
 from app.core.memory.memory_origin import memory_origin
@@ -18,6 +18,15 @@ _RELATION = re.compile(
     r"afterwards?)\b|[,;]\s*so\b",
     re.I,
 )
+# A decision carries its participants and terms. A separate account of
+# enjoying the activity cannot supply missing consent or a longer term.
+_DECISION = re.compile(
+    r"\b(?:agreed (?:to|on)|(?:agreed|decided) (?:that )?(?:we|they)(?:['’]d| would)|"
+    r"(?:decided|committed|pledged) to (?:keep|continue|repeat|make)|"
+    r"(?:standing|ongoing|mutual) agreement|agreement to|"
+    r"(?:made|turned) [^.!?]{1,80}? (?:into )?(?:a|their|our) "
+    r"(?:(?:regular|daily|weekly|monthly|shared) )?(?:habit|ritual|routine|tradition))\b", re.I,
+)
 _DEPENDENT_START = re.compile(
     r"^(?:and\s+)?(?:then|later|subsequently|afterwards?|as a result(?! of\b)|because of that|"
     r"(?:following|after|before) (?:this|that)|(?:that|this) (?:led to|caused))\b", re.I,
@@ -30,6 +39,15 @@ _PLANNED_DEADLINE = re.compile(
 
 def has_explicit_relation(text):
     return bool(_RELATION.search(text))
+
+
+def reported_exchange(text):
+    return bool(_DECISION.search(text) or re.search(r"\b(?:suggested|proposed|offered)\b",
+                                                    text, re.I))
+
+
+def needs_grounding(text):
+    return has_explicit_relation(text) or bool(_DECISION.search(text))
 
 
 def _wording(value):
@@ -67,13 +85,15 @@ def grounded_relation(claim, sources):
     sentence in the same source. Recording timestamps are never consulted.
     """
     text = claim["text"]
-    if not claim.get("relation") and not has_explicit_relation(text):
+    if not claim.get("relation") and not needs_grounding(text):
         return True
     if _DEPENDENT_START.match(text.strip()):
         return False
 
     if any(_wording(text) == _wording(source.content) for source in sources):
         return True
+    if _DECISION.search(text):
+        return False
     # An attributed offer or promise can keep its stated deadline. The speech
     # act checks still run, and the deadline cannot license any other bridge.
     if claim["scope"] == "intention" and len(sources) == 1 and not claim.get("relation"):

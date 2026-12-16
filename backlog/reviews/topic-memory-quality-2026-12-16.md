@@ -45,3 +45,27 @@ This tests the worker and recall projection, not embedding quality, generated
 titles or the final chat reply. No additional inference on the second pass.
 
 113 focused tests also passed via the affected selector, plus lint.
+
+## Shared decisions in topic digests
+
+In eight initial model cases about rehearsal warmups and postcard swaps,
+the drafts preserved the distinction in words. Five were rejected because
+a report of a proposal or agreement was classified as an active intention.
+Separately, seven deliberately unsupported drafts and one previously stored
+digest exposed a validation gap. The worker could carry an unrelated
+agreement across activities or lose the limits of an actual agreement.
+
+The worker now gives shared decisions specific scope guidance. It can retain
+a verbatim report as history when the source is an observation or declaration.
+An actual intention keeps its scope. Common decision phrases need the terms
+of a cited account. For unsupported historical links, independently supported
+observations can survive. An old unsupported clause is withheld on read
+and its digest can refresh in the ordinary queue. This is a conservative
+wording check for common constructions, not a general entailment model.
+
+Two held-out cases included walking only if the path was dry and enjoying
+a harmony alongside a separate agreement about keeping rehearsal notes.
+All 14 cases including the four correction controls passed at seeds 71
+and 127. All 28 generations stopped normally, were reused on the second
+pass and retained the expected meaning two simulated weeks later.
+151 focused tests and 247 representative affected tests passed, plus lint.

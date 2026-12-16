@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from app.core.concepts.concept_support import memory_revision, revision_hash
 from app.core.conversation.digest_fidelity import claim_fields_valid, current_state_fresh
-from app.core.conversation.digest_relations import grounded_relation, has_explicit_relation
+from app.core.conversation.digest_relations import grounded_relation, needs_grounding
 from app.core.conversation.reference_reply import REFERENCE_GAP, REFERENCE_QUESTION
 from app.core.conversation.topic_memory_policy import topic_member_eligible
 from app.core.infra import timephrase
@@ -162,7 +162,7 @@ def digest_relations_current(memory, sources):
     """Revisit just cached digests with unsupported links on normal worker runs."""
     receipt = (getattr(memory, "metadata", None) or {}).get("summary_claims") or {}
     claims = receipt.get("claims") if isinstance(receipt, dict) else None
-    if not has_explicit_relation(memory.content) and not (
+    if not needs_grounding(memory.content) and not (
         isinstance(claims, list) and any(isinstance(c, dict) and c.get("relation") for c in claims)
     ):
         return True

@@ -603,6 +603,8 @@ class TopicDigestWorker:
 
     def _call_llm(self, sources):
         from app.core.conversation.digest_fidelity import RULE, parse_claims
+        from app.core.conversation.digest_relations import reported_exchange
+        from app.core.memory.memory_origin import memory_origin
 
         max_tokens = max(512, int(getattr(self._agent_settings, "topic_digest_max_tokens", 768)))
         # Anchor resolved per call, not at module import: ``_SYSTEM_PROMPT``
@@ -626,6 +628,14 @@ class TopicDigestWorker:
         context = "\n".join(line for _, line in related)
         packet = _USER_TEMPLATE.format(anchor=anchor, context=context or "(none)",
                                        focus_id=sources.rows[0].id)
+        if any(memory_origin(r).subject == "relationship" or reported_exchange(r.content)
+               for r in sources.rows):
+            packet += (
+                " Suggesting, trying or enjoying something leaves agreement to continue open. "
+                "Keep decisions in the source's words, including who agreed and for how long. "
+                "Use history for a report that someone suggested or agreed to something. "
+                "Reserve intention for source=intention or a future plan."
+            )
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": packet},

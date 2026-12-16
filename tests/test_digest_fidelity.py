@@ -93,6 +93,66 @@ def test_digest_preserves_the_account_when_a_draft_changes_the_link(claim, accou
     assert value["claims"][0]["source_ids"] == [1]
 
 
+@pytest.mark.parametrize(("account", "claim"), [
+    ("Noah and Aiko tried playing duets.", "Noah and Aiko agreed to keep playing duets."),
+    ("Aiko suggested another session.", "Noah and Aiko decided to continue the sessions."),
+    ("Noah enjoyed the puzzle.", "Noah and Aiko made puzzles a weekly ritual."),
+    ("Noah and Aiko agreed to go skating one more time.",
+     "Noah and Aiko agreed to go skating every week."),
+    ("Noah never agreed to more walks.", "Noah agreed to more walks."),
+    ("Noah agreed to lend a guitar.", "Noah and Aiko agreed to lend a guitar."),
+])
+def test_digest_keeps_the_account_instead_of_an_inferred_agreement(account, claim):
+    value = parse_claims(draft(text=claim, subject="relationship"),
+                         [row(text=account)], timephrase.utcnow())
+    assert value["text"] == account
+    assert value["claims"][0]["source_ids"] == [1]
+
+
+@pytest.mark.parametrize(("text", "kind", "subject"), [
+    ("Noah and Aiko agreed to try swimming one more time.", "shared_moment", "relationship"),
+    ("Aiko suggested trying a different route.", "self", "aiko"),
+])
+def test_verbatim_decision_or_offer_is_history_unless_source_is_a_plan(text, kind, subject):
+    source = row(text=text, kind=kind)
+    raw = draft("intention", text=text, subject=subject)
+    value = parse_claims(raw, [source], timephrase.utcnow())
+    assert value["text"] == text
+    assert value["claims"][0]["scope"] == "history"
+    source.temporal_type = "future_plan"
+    assert parse_claims(raw, [source], timephrase.utcnow())["claims"][0]["scope"] == "intention"
+
+
+def test_scope_repair_requires_the_actual_report():
+    source = row(text="Noah suggested signing up for a trial.")
+    for words in ("Noah suggested signing up.", "Noah agreed to sign up."):
+        assert parse_claims(draft("intention", text=words), [source], timephrase.utcnow()) is None
+
+
+def test_agreement_cannot_transfer_between_cited_activities():
+    accounts = ["Noah and Aiko tried folding paper.", "Noah and Aiko agreed to keep a journal."]
+    payload = json.loads(draft(text="Noah and Aiko agreed to keep folding paper.",
+                               subject="relationship", source_ids=[1, 2]))
+    payload["connection"] = {"source_id": 2, "adds": "an agreement"}
+    value = parse_claims(json.dumps(payload), [row(1, accounts[0]), row(2, accounts[1])],
+                         timephrase.utcnow())
+    assert [(c["text"], c["source_ids"]) for c in value["claims"]] == [
+        (accounts[0], [1]), (accounts[1], [2]),
+    ]
+
+
+@pytest.mark.parametrize("account", [
+    "Noah and Aiko agreed to give duets one more try.",
+    "Noah and Aiko decided to keep playing duets together.",
+    "Noah and Aiko agreed to go walking if the path was dry.",
+])
+def test_digest_preserves_an_explicit_decision_in_its_original_scope(account):
+    result = parse_claims(draft(text=account, subject="relationship"),
+                          [row(text=account, kind="shared_moment")], timephrase.utcnow())
+    assert result["text"] == account
+    assert result["claims"][0]["subject"] == "relationship"
+
+
 def test_recording_order_does_not_turn_two_events_into_one_sequence():
     accounts = ["Noah posted a letter at the station.", "Noah bought a map at the station."]
     sources = [row(1, accounts[0], age=600), row(2, accounts[1], age=1)]

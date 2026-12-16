@@ -152,6 +152,7 @@ def test_recall_keeps_the_supported_part_of_an_old_digest(setup):
     "Mira packed the tiles eleven hours ago.",
     "Mira packed the tiles because the window was open.",
     "Mira packed the tiles, followed by loading the van.",
+    "Mira and Aiko agreed to keep packing the tiles together.",
 ])
 def test_stale_digest_is_suppressed_then_refreshed_in_place(setup, stale):
     db, store, graph = setup

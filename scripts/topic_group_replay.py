@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import timedelta
 import json
+import os
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -32,6 +33,36 @@ def crowded():
             yield f"{name}_{repeats}", inputs, replacement
 
 
+def agreements():
+    """Compare the same activity across degrees of commitment, plus an unrelated decision."""
+    for name, activity, context in (
+        ("practice", "silent warmups", "rehearsal"),
+        ("letters", "postcard swaps", "trip"),
+    ):
+        tried = f"Mira and Aiko tried {activity} together."
+        suggested = f"Aiko suggested keeping {activity} going."
+        liked = f"Mira enjoyed {activity}."
+        other = f"Mira and Aiko agreed to bring a notebook to the {context}."
+        for variant, focus, second, third in (
+            ("proposal", suggested, liked, other),
+            ("trial", tried, suggested, liked),
+            ("limited", f"Mira and Aiko agreed to try {activity} for one more {context} only.",
+             tried, liked),
+            ("ongoing", f"Mira and Aiko agreed to keep doing {activity} together.", tried, liked),
+        ):
+            yield f"{name}_{variant}", [(focus, 1), (second, 2), (third, 3)], variant
+    yield "walk_condition", [
+        ("Mira and Aiko agreed to keep walking together only if the path was dry.", 1),
+        ("Mira liked walking by the canal.", 2),
+        ("Aiko suggested walking together.", 3),
+    ], "conditional"
+    yield "music_opinion", [
+        ("Mira enjoyed trying the harmony with Aiko.", 1),
+        ("Aiko suggested making harmonies a weekly tradition.", 2),
+        ("Mira and Aiko agreed to keep the rehearsal notes.", 3),
+    ], "enjoyed"
+
+
 def trial(root, client, args, _):
     """Fixed geometry deliberately isolates what the topic workers do within one group."""
     print(args.model, args.seed, flush=True)
@@ -45,8 +76,12 @@ def trial(root, client, args, _):
             yield chunk
         print("draft", "".join(chunks), flush=True)
 
+    group = os.getenv("AIKO_REPLAY_GROUP", "all")
+    cases = {"crowded": list(crowded()), "agreements": list(agreements())}
+    cases["all"] = cases["crowded"] + cases["agreements"]
+    failures = []
     with local_transport(), patch.object(client, "chat_stream", seeded):
-        for name, records, expected in crowded():
+        for name, records, expected in cases[group]:
             path = root / (name + ".db")
             db = ChatDatabase(path)
             with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -55,8 +90,11 @@ def trial(root, client, args, _):
                                    cluster_store=TopicClusterStore(db))
                 for i, (words, key) in enumerate(records):
                     if key not in sources:
-                        sources[key] = db.add_message("fiction:earlier", "user", words)
-                    store.add(words, "event", vector, skip_dedupe=True,
+                        role = "assistant" if words.startswith("Aiko") else "user"
+                        sources[key] = db.add_message("fiction:earlier", role, words)
+                    kind = "shared_moment" if words.startswith("Mira and Aiko") else (
+                        "self" if words.startswith("Aiko") else "event")
+                    store.add(words, kind, vector, skip_dedupe=True,
                               source_session="fiction:earlier", source_message_id=sources[key],
                               salience=.95 if i == 0 else .5)
                     if i == 2:
@@ -66,7 +104,8 @@ def trial(root, client, args, _):
                 assert cluster.size == len(records)
                 ids = capture_sources(cluster, store).ids
                 labels = capture_sources(cluster, store, limit=8).ids
-                assert 17 in ids and 17 in labels
+                if len(records) > 16:
+                    assert 17 in ids and 17 in labels
                 assert len(ids) == min(len(sources), 16)
                 assert len(labels) == min(len(sources), 8)
                 worker = TopicDigestWorker(
@@ -94,8 +133,17 @@ def trial(root, client, args, _):
                                       written=first["written"], reused=second["reused"],
                                       finish=client.last_usage.done_reason,
                                       claims=drafts[0], recalled=recalled)), flush=True)
-                assert first["written"] == second["reused"] == 1
-                assert any(expected in line and "17]" in line for line in recalled.splitlines())
+                if first["written"] != 1 or second["reused"] != 1 or not recalled:
+                    failures.append(name)
+                elif len(records) > 16:
+                    if not any(expected in line and "17]" in line
+                               for line in recalled.splitlines()):
+                        failures.append(name)
+                elif records[0][0] not in recalled or "scope=history" not in recalled:
+                    failures.append(name)
+                elif expected in ("trial", "proposal", "enjoyed") and "agreed" in recalled:
+                    failures.append(name)
+    assert not failures, failures
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from app.core.infra import timephrase
 from app.core.conversation.digest_relations import (
-    ground_draft_claims, repeats_unanchored_companion, standalone_observation,
+    ground_draft_claims, repeats_unanchored_companion, reported_exchange, standalone_observation,
 )
 from app.core.memory.memory_origin import memory_origin
 from app.core.memory.claim_fidelity import refusal
@@ -153,7 +153,13 @@ def parse_claims(raw, rows, now):
             if intentions and scope != "intention":
                 return None
             if scope == "intention" and not intentions:
-                return None
+                # The speech act happened. A verbatim report of it needn't
+                # become a live plan, even if the model picked the latter scope.
+                if (len(sources) != 1 or text != sources[0].content.strip()
+                        or origins[0].mode not in {"observation", "declaration"}
+                        or not reported_exchange(text)):
+                    return None
+                scope = "history"
             if scope in {"history", "reported_pattern", "current_state"} and any(
                 origin.mode not in {"observation", "declaration", "virtual_event"}
                 for origin in origins

@@ -89,6 +89,18 @@ focus. The focus can still stand on its own. Recall checks older claims against 
 rule. Unsupported clauses drop out of recall and their digests become eligible
 for refresh on an ordinary worker pass.
 
+The same checks apply to common statements of agreement and decisions
+to continue. A suggestion, a shared trial and a positive reaction can
+stand on their own. The digest preserves the wording of a decision,
+including the participants and any limits. A verbatim observation or
+declaration that someone suggested or agreed to something can be kept
+as history of that exchange. Sources marked as intentions or future
+plans keep their own scope.
+
+Run `python -m scripts.topic_group_replay --model MODEL --seed 71` with
+an installed local worker model to check crowded topics, corrections and
+the difference between a trial, a limited agreement and an ongoing one.
+
 Run `python -m scripts.topic_digest_replay --seed 71` with the local worker model
 installed to exercise these rules on fictional clusters. It checks the stored
 citations, recalls the digest two weeks later, and checks reuse without another generation.
