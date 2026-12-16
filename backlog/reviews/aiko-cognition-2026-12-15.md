@@ -1016,3 +1016,9 @@ Short updates with competing descriptions can now use a focused reaction. Eligib
 [A week later](../../scripts/practical_preference_replay.py) the original reader sometimes supplied a reason for a liking or carried a constraint into the new outing. An initial shorter contract was worse, treating seven of twelve practical selections as tastes. The existing reader now checks the earlier account when a choice asks specifically about their taste, distinguishing a selection alone. No extra lookup or new always-on text.
 
 Across 20 cinema and cafe histories, eight explicit likes or usual preferences and twelve open ones survived both storage and the later answer, with no attributed personality. Immediate reactions can still speculate about advantages. Replaying eight CN40 substitutions also exposed and checked a separate admission guard against storing a one-off replacement as a preference. No such preference remained. 199 focused and 419 selected tests and lint passed.
+
+## CN52 · Earlier activity and a possible return, mixed
+
+[Personal history replay](../../scripts/personal_history_replay.py) compares music with theatre, then asks four days later. The four regular returns all saved a recurrence, three reached the answer. One borrowed guitar was treated as resumption. One theatre ambition left no note, another gave borrowing an invented purpose. The original conversation still supplied the missing ambition. In 16 paired reruns a two-message evidence hint recovered all four regular returns but still turned a script or a wish into present participation. Leave that hint out. A reliable distinction between ambition, action and recurrence remains open.
+
+The same fixture supplies CN53, CN54 and CN56 below. 25 focused tests and lint passed. The selector found no imports for this standalone script. Its cases ran through the real reply, extraction, reopen and delayed turn.
