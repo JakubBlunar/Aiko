@@ -645,6 +645,10 @@ because a lookup does not establish which context is active in the conversation.
 
 When a scoped user concept explicitly replaces an earlier request in the same
 context, `recall_concept` can follow the link back from the current concept.
+The proposer sees candidate IDs beside each request and a reminder to link a
+replacement when change language and same-activity candidates coincide.
+The tool description suggests the activity name for questions about the
+original request. The model still decides whether to look it up.
 Its `previous_request` field pairs the original user message with the correction,
 including message IDs, timestamps and supporting memory revisions. Each side
 needs its own surviving source. A missing source, competing predecessors or a

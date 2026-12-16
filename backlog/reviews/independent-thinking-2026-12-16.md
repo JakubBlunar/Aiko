@@ -375,3 +375,57 @@ all 12 including 2.1 vs 2.10, both insertion orders and a supplied
 excerpt. No new call. A mention of a file is only a possible lead,
 never proof of its contents. 92 focused and 178 selected checks,
 345 subtests plus lint.
+
+## 38–40 · What a work suggests and what she has experienced
+
+38. independent_association_replay, six histories at seed 127.
+The same clean lines could feel calm to one person and unsettling
+to the other. The pauses in a song invited another interpretation.
+An undecided listener could stay undecided. Neither fresh control
+needed an invented shared story.
+
+39. painting_pick_replay, seed 127. Nine listing, reaction, chain
+and label histories saved successfully, including a changed label,
+a replacement and an unrelated item. Five further scripted openings
+with an unsettling first expectation allowed a calmer reaction, an
+unchanged one, no decision, a listing alone and a revised image.
+All five saved. The latter setup was scoped to those five histories.
+These are fictional viewing receipts, not an assessment of vision.
+
+40. independent_association_replay LIMITS, ten turns. Removing the
+point in common broke the analogy twice. Intent stayed unknown in
+both intent checks. One response gave two songs the same beginning
+when only their endings matched. In association_correction_replay
+(current arm), four sound and glaze examples kept the supported
+association after a proposed explanation was invalidated. Removing
+the enjoyment evidence retired support. Two neutral controls
+produced no proposal. Both runs used seed 127.
+
+## 41–42 · Selecting and explaining an exception
+
+41. scope_graph_replay, seed 127. The shadow selection put the
+exception first in both active cases against zero for current.
+Expired and unrelated exceptions stayed out. In six print and
+choir controls only the two missing links triggered graph search.
+No live ranking change or ordinary-use conclusion.
+
+42. concept_replacement_replay, seed 127. With independently
+processed requests, two of four histories originally passed both
+link and lookup checks. Choir reversed the actions and a separate
+activity used raw recall. Suggesting the matching predecessor at
+proposal time fixed formation in all four but only two used the
+intended lookup. With the tool description too, all four passed.
+In six seeded lookups (previous, current and missing across two
+activities), calls rose from five to six. Both supplied pairs
+were in order. With the earlier source removed neither supplied
+a specific old action, though the language can still imply a
+previous discussion.
+
+Immediate changes in one extraction batch remain weaker. One
+of four passed both formation and recall checks. The choir and
+reading replies recovered both actions despite missing the durable
+pair. Two additive requests stayed separate but the reply missed
+the lyrics, also reproduced with the earlier schema description.
+Inspect admission and plural lookup separately before broadening
+the tool hint. 505 focused checks and 43 subtests across recall,
+dependencies, shadow selection and prompt assembly.

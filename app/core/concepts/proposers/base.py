@@ -1014,8 +1014,12 @@ def propose_communication_style(
         for mid, (quote, scope) in requests.items():
             peers = [str(row.id) for row in existing if row.reinforce
                      and scope_key(row.applicability)[:2] == scope_key(scope)[:2]]
-            choices.append(f"Memory {mid}: {quote}  Known concept IDs for this activity: "
-                           + (", ".join(peers) or "none"))
+            line = (f"Memory {mid}: {quote}  Known concept IDs for this activity: "
+                    + (", ".join(peers) or "none"))
+            if peers and CHANGE.search(quote):
+                line += (" If this replaces a known request, include supersedes_id from "
+                         "that list alongside request_memory_id. Otherwise omit this entry.")
+            choices.append(line)
         request_lines = "\n".join(choices)
         sections.append(compact + "\nRequest memory IDs:\n" + request_lines)
         if only_requests:

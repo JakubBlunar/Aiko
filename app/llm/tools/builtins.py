@@ -253,6 +253,8 @@ class RecallConceptTool:
         return ToolSchema(
             name="recall_concept",
             description=(
+                "For 'how did I ask you to ...' or 'what did I originally ask you to do', "
+                "prefer this over raw recall. Look up the activity by name. "
                 "Recall what the user originally wanted or later changed for an activity, "
                 "with the two source messages when linked. Also explain WHY Aiko "
                 "thinks/feels/believes something -- pull up "
