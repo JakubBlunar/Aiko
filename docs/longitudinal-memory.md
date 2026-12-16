@@ -632,6 +632,14 @@ person used it for. Sending something leaves arrival and use open. Someone
 else's success or use of a different item leaves the original aim open.
 Multiple reports and mixed purposes need the surrounding context.
 
+The retrospective looks for the named item in the user's own reports.
+A shared noun, another person's copy or the name of a component can
+otherwise import an unrelated result. A single explicit rename after the
+original aim lets a question under either title find later reports. The
+route reads the declaration again each time and asks for clarification
+when names collide. It does not create permanent aliases. Transfers, loans
+and design changes can inform the answer while actual use stays open.
+
 When the user asks whether a project served its purpose, the reply can draw
 on their original account of why they began and their reports of what
 happened. A named project in the preceding turn can resolve a short follow-up.

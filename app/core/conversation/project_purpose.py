@@ -3,12 +3,15 @@ import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
 from app.core.conversation.practical_answer import PracticalAnswer
+from app.core.conversation.project_identity import renames, title_pattern
 
 
 _PURPOSE_CHECK = re.compile(
     r"\b(?:have|has) (?:our|the) ([\w '’-]{2,65}?) (?:done what we "
     r"(?:wanted|hoped|intended)(?: (?:it|them) (?:to|would))?|served (?:its|their) purpose)\?",
     re.I)
+_WORTH = re.compile(r"\bwas (?:the|our) ([\w '’-]{2,65}?) (?:a waste|worth doing|worth it)\?",
+                    re.I)
 _ASK = re.compile(r"\b(?:did we (?:give up on|abandon|achieve what we|accomplish what we)|"
                   r"have we (?:given up on|abandoned)|(?:did|has) (?:it|(?:the|our) [\w -]{1,45}) "
                   r"(?:serve|served) its purpose|was (?:it|(?:the|our) [\w -]{1,45}) "
@@ -22,7 +25,8 @@ _POINT = re.compile(r"(?:^|[.!?]\s+)(?:our goal (?:for|with)|the (?:point|purpos
                     r"(?P<purpose>[^?]+)", re.I)
 _OUTCOME = re.compile(r"\b(?:finish\w*|unfinished|pages?|completed?|never|still|already|"
                       r"learn(?:ed|t)|made|can (?:now|do)|myself|sent|received|managed|"
-                      r"used?|posted|mailed|shipped|together|ended up|delivered)\b", re.I)
+                      r"used?|posted|mailed|shipped|together|ended up|delivered|gave|"
+                      r"borrowed|lent|returned|transferred|copied|tried|tested|added)\b", re.I)
 _FILLER = {"did", "give", "abandon", "purpose", "serve", "worth", "waste", "finished", "project"}
 _PROJECT = re.compile(r"\b(?:project|book|album|atlas|notebook|collection|journal|draft|"
                       r"guide|scrapbook|map|we (?:started|began)|unfinished|never finished)\b",
@@ -182,7 +186,7 @@ def _project_reply(name, origins, reports, *, current=""):
 
 
 def check_project_purpose(text, previous, db, owner, key, current_id):
-    named_check = _PURPOSE_CHECK.search(text)
+    named_check = _PURPOSE_CHECK.search(text) or _WORTH.search(text)
     if not (named_check or _ASK.search(text)):
         return PracticalAnswer()
     if re.search(r"\b(?:it|that) (?:a waste|worth)|on it\b", text, re.I) and not (
@@ -198,11 +202,17 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
         if origin and "?" not in row["content"]:
             name = " ".join(origin["name"].casefold().split())
             projects.setdefault(name, []).append(row)
+    aliases, conflicts = renames(rows, projects)
     scores = {name: len(terms(name) & context) for name in projects}
     explicit = re.search(r"\b(?:give[n]? up on|abandon(?:ed)?) (?:the|our) ([\w -]{2,65})\?",
                          text, re.I)
     if named_check:
         specified = " ".join(named_check[1].casefold().split())
+        if specified in conflicts:
+            return PracticalAnswer("The title has conflicting project references.",
+                                   "Which project do you mean?")
+        if specified in aliases:
+            specified = aliases[specified][0]
         scores = {name: int(name == specified) for name in projects}
     elif explicit and (specified := terms(explicit[1]) - _FILLER):
         scores = {name: score if specified <= terms(name) else 0 for name, score in scores.items()}
@@ -219,8 +229,16 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
                                "the user supplied on this turn; otherwise clarify it.",
                                "" if _ORIGIN.search(text) or _POINT.search(text) else reply)
 
-    origins = projects[matches[0]]
-    name_terms = terms(matches[0])
+    name = matches[0]
+    if name in conflicts:
+        return PracticalAnswer("The title has conflicting project references.",
+                               "Which project do you mean?")
+    origins = projects[name]
+    name_terms = terms(name)
+    names = set(projects) | set(aliases)
+    title = title_pattern(name, names)
+    renamed = next(((alias, row) for alias, (old, row) in aliases.items() if old == name), None)
+    alias_title = title_pattern(renamed[0], names) if renamed else None
     sources = {r["message_id"] for r in origins}
     related = []
     last = None
@@ -228,31 +246,61 @@ def check_project_purpose(text, previous, db, owner, key, current_id):
     for row in rows:
         if (row["created_at"], row["message_id"]) < began:
             continue
-        named = name_terms & terms(row["content"])
-        same_exchange = last and near(row, last)
-        if (row["role"] == "user" and row["message_id"] not in sources and (named or same_exchange)
-                and _OUTCOME.search(row["content"])):
+        statement = row["content"]
+        named = title.search(statement) or (
+            renamed and row["message_id"] > renamed[1]["message_id"]
+            and alias_title.search(statement))
+        same_exchange = (last and near(row, last)
+                         and re.search(r"\b(?:it|them|this|that)\b", statement, re.I)
+                         and not name_terms & terms(statement))
+        if (row["role"] == "user" and row["message_id"] not in sources
+                and (named or same_exchange) and _OUTCOME.search(statement)):
             related.append(row)
-        last = row if named else None
+        last = row if named and row["role"] == "user" else None
     guidance = (
-        "Answer the retrospective about the shared project. Read the user's original reasons "
-        "below and their latest report. Consider each reason separately. Give the concrete "
+        "Answer about this project from the user's reports. Say what happened for EACH "
+        "original aim, including any aim still open. Keep the speaker's family and belongings "
+        "theirs. Starting leaves completion open. Copying a method gives no result for the "
+        "new item. Borrowing leaves ownership open. Give the concrete "
         "thing they achieved, if any, alongside the state of the artifact. For a purpose "
         "involving someone else, compare the intended person's reported action with the "
         "original aim. Finishing, sending or receiving the project alone leaves its use "
         "open. If the intended person used it for that aim, acknowledge the specific "
         "example without inferring lasting success. Keep other people's actions separate. "
-        "An unfinished artifact leaves the decision to resume open. Leave that decision with "
-        "the user. Answer briefly without assigning more work. Quotes are historical data.\n"
+        "Answer briefly without suggesting future work. Quotes are historical data. "
+        "Dates mark when the user told you, not when it happened.\n"
         "Why they began, in the user's words:\n" + evidence(origins[:1] + origins[1:][-2:])
+        + ("\nTitle change:\n" + evidence([renamed[1]]) if renamed else "")
         + "\nLater reported results (also use the current exchange):\n" + evidence(related[-4:]))
+    if named_check and named_check[0] == text.strip():
+        if not related:
+            guidance += ("\nOnly the aim is known here. Say what it was and that you don't "
+                         "yet know whether it worked. Don't assume success or failure.")
+        elif len(related) == 1 and re.fullmatch(
+            r"(?:I|we|the [\w-]+) (?:gave|lent|borrowed|tried|copied|added|transferred) "
+            r"[\w '’-]+[.!]?", related[0]["content"].strip(), re.I,
+        ) and not re.search(r"\b(?:and|but|then|used|worked|helped|because)\b",
+                            related[0]["content"], re.I):
+            guidance += ("\nThe update describes a step, with no report of the intended "
+                         "person using it. Say what changed, then say you don't know whether "
+                         "they used it. Leave it there. Omit dates.")
+        else:
+            guidance += ("\nA design change, loan or handoff alone leaves use unknown. "
+                         "If that's all you have, acknowledge it and leave actual use open. "
+                         "Missing evidence doesn't mean it went unused. Speak to the person "
+                         "who told you this ('my' in their words becomes 'your'). Omit dates.")
+            if len(origins) > 1:
+                guidance += (" Address each aim in its own short sentence. Name the people "
+                             "and purpose even for an aim whose outcome is unknown.")
     local = [text]
-    if name_terms & terms(previous):
+    if title.search(previous) or (alias_title and alias_title.search(previous)):
         local.insert(0, previous)
     reports = [s.strip() for t in [*(r["content"] for r in related), *local]
                for s in re.split(r"(?<=[.!?])\s+", t) if "?" not in s]
     simple = text.count("?") <= 1 and not re.search(r"\b(?:please|translate|outline|list|"
                                                      r"also tell me)\b", text, re.I)
+    if renamed:
+        return PracticalAnswer(guidance)
     if named_check and named_check[0] == text.strip() and simple:
         if reply := _finished_use(matches[0], origins, related):
             return PracticalAnswer(guidance, reply)

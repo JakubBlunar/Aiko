@@ -117,3 +117,42 @@ def test_finished_project_tracks_later_attributed_use_and_corrections(tmp_path):
                                 "The volunteers didn't use the Street Index.")).reply
         assert "one way they used" not in check("conditional", (9, "user",
             "The volunteers used the Studio Index to find paint if they needed it.")).reply
+
+
+def test_project_identity_sources_and_removal(tmp_path):
+    from scripts.project_group_replay import CASES, seed, select
+
+    for case in CASES:
+        db = ChatDatabase(tmp_path / (case.name + ".db"))
+        with closing(db._get_conn()):
+            ids = seed(db, case)
+            answer, indices = select(db, case)
+            assert indices == case.sources, case.name
+            if case.name == "collision":
+                assert "Which project" in answer.reply
+            if case.name == "garden":
+                wrong = check_project_purpose("Was the harbour map worth it?", "", db,
+                                              "fiction", "fiction:now", None)
+                assert "grandmother" not in wrong.guidance
+            if case.name == "new title":
+                assert db.delete_message_rows("fiction:1", [ids[1]]) == [ids[1]]
+                assert select(db, case)[1] == ()
+            if case.name == "old title":
+                assert db.update_message_content(ids[1], "We considered a name change.")
+                assert select(db, case)[1] == (0,)
+
+
+def test_private_tentative_or_earlier_alias_cannot_join_projects(tmp_path):
+    from scripts.project_group_replay import Case, END, NAME, START, seed, select
+
+    db = ChatDatabase(tmp_path / "rename.db")
+    with closing(db._get_conn()):
+        case = Case("alias", "trail guide", (START, END, "We might rename the trail guide "
+                    "to the Ridge Atlas."), "unknown", (0,))
+        seed(db, case)
+        for key in ("fiction:private:noremember", "other:session"):
+            db.add_message(key, "user", NAME)
+        db.add_message("fiction:now", "assistant", NAME)
+        assert select(db, case)[1] == (0,)
+        db.add_message("fiction:now", "user", NAME)
+        assert END not in select(db, case)[0].guidance

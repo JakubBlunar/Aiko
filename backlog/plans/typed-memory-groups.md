@@ -139,7 +139,7 @@ independent support for itself through a group.
 - [ ] **TG5 · Durable membership if needed.** Test reload, cluster rebuild,
   pinning and renaming, merge, split, source correction, account isolation
   and removal. Measure index size and incremental maintenance cost.
-- [ ] **TG6 · Projects and object identity.** Replay the maps, similar objects
+- [x] **TG6 · Projects and object identity.** Replay the maps, similar objects
   with different owners, a renamed project, two goals for one artifact and
   an actual transfer. Check that results do not leak across projects.
 - [ ] **TG7 · Learning from contrasts.** Compare the current concept proposer
@@ -363,3 +363,26 @@ regressions. A topic merge, repeated source, reversed order and a different
 account could not reuse it either. Tests also checked zero exposure credit
 and a read-only comparison. Future work should test naturally retrieved
 pairs and three or more reports before extending the window.
+
+## TG6 · Retrospectives on named projects
+
+[Project replay](../../scripts/project_group_replay.py), local DeepSeek Q6K,
+seed 71, through the existing project-purpose route. The initial 13 fictional
+histories supplied exactly the expected original remarks in 2 cases. The
+greenhouse map inherited the garden map's result. Jo's copy of a guide
+counted as ours. A shared noun also joined a cover and an unrelated plan.
+
+The revised route selected the expected original remarks in 13/13 plus
+4/4 additional histories. Two direct responses and 15 completed model
+answers. The garden gate result stayed with the garden. Copying dots to the
+greenhouse established no use. Reports under a new name answered questions
+about both names. A conflicting title prompted clarification. A separate
+goal about tools stayed open. Deleting or editing the rename withdrew the
+connection. Giving or lending something left the intended use open.
+
+The replay measures this answer path in isolation, without other prompt
+providers. Selection doesn't guarantee exact wording. One reply assumed a
+loan meant the manual remained in the riders' hands. A report that someone
+used an item to find something can also turn into a claim that they found
+it. Keep those distinctions for follow-up. The title check is deliberately
+narrow and can miss indirect references or more than one rename.
