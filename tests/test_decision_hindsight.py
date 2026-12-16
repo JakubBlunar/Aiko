@@ -118,3 +118,28 @@ def test_time_references_do_not_compete_with_the_choice(tmp_path):
                 assert "expect" in result.reply and "muddy" not in result.guidance
             if label == "two":
                 assert "could fit" in result.reply
+
+
+def test_advance_warning_and_later_update_depend_on_stated_order():
+    from app.core.conversation.decision_hindsight import WARNING_REVIEW, warning_review
+    from scripts.choice_contrast_replay import CASES
+
+    for topic in ("trip", "print", "hall"):
+        for when in ("early", "late"):
+            text = CASES[f"24_{topic}_{when}"][0]
+            contract = warning_review(text)
+            assert contract and len(contract) + 2 <= len(WARNING_REVIEW)
+            assert ("advance warning" in contract) == (when == "early")
+            assert check_hindsight(text, "", None, "", "", None).guidance == WARNING_REVIEW
+            assert not warning_review(text.replace("next time", "now"))
+            assert not warning_review(text.replace("warning", "false warning"))
+            assert not warning_review(text + " We also saw another warning.")
+
+
+def test_reference_to_a_choice_is_not_itself_a_decision_or_a_warning_date():
+    from app.core.conversation.decision_hindsight import warning_review
+
+    line = "We got a warning about weather after we chose. "
+    question = "Was that a bad call? What would you do next time?"
+    assert not warning_review(line + question)
+    assert not warning_review("We chose the park. " + line.replace("after", "when") + question)

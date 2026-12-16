@@ -850,3 +850,16 @@ echoed the instruction and assumed fixed content. The same-guidance
 controls could solve the information gaps too. No demonstrated need
 for extra calls in live chat. No live transfer change. Focused 31,
 affected 24, lint and links passed.
+
+## CN24 · What was knowable when choosing, improved
+
+An early closure warning initially became a late one. The existing
+hindsight check now recognizes an explicitly timed warning in a
+two-part review, including choices reported in a shared clause.
+Across 12 [bookings, trips and print jobs](../../scripts/choice_contrast_replay.py)
+all six advance warnings prompted weighing the risk, all six later
+warnings left the original choice defensible. All described a check
+or adjustment. None guaranteed a better backup outcome. Both early
+trip answers implied there had been just enough time to pause, which
+wasn't specified. Keep that caveat. Each used a single structured read.
+Focused 203, selected affected 221, lint and links passed.

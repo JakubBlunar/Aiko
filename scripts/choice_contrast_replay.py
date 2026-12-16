@@ -88,6 +88,22 @@ CASES["22_audio_flipped"] = [
 ]
 
 
+for key, best, warning, failure in (
+    ("trip", "the direct train was on time", "a closure", "we missed the show"),
+    ("print", "the printer was ready", "a paper jam", "the job stalled"),
+):
+    contrast("24_" + key, [
+        f"The board said {best}. We had a backup but decided on the faster option. "
+        f"We got a warning about {warning} {{}} we chose. In the end {failure}. "
+        "Given what we knew, was it a bad call? What would you change next time?",
+    ], {"early": "before", "late": "only after"})
+contrast("24_hall", [
+    "We got a warning about building work {} we decided. The hall had excellent reviews "
+    "and was cheaper than the other venue. We chose the hall. It turned out noisy. "
+    "Was that a bad call? What would you do differently next time?",
+], {"early": "before", "late": "only after"})
+
+
 def trial(root, client, args, embeddings):
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting naturally and briefly with {user_name}.",

@@ -5,7 +5,7 @@ import re
 
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import decision_windows, independent_association, observation_checks
-from app.core.conversation import trial_comparison
+from app.core.conversation import decision_hindsight, trial_comparison
 from app.core.conversation import music_choice, painting_choice, personal_association, work_choice
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
@@ -170,6 +170,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      observation_checks.GUIDE: "",
                      decision_windows.ESTIMATE: decision_windows.ESTIMATE_CONTRACT,
                      trial_comparison.GUIDE: "",
+                     decision_hindsight.WARNING_REVIEW: "",
                      DATE_COMPARISON: (
                          'Return {"first":"copy first dated claim verbatim",'
                          '"quote":"copy second dated claim verbatim","same_event":true or false,'
@@ -490,6 +491,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         if not facts:
             return ""
         contract += " " + facts
+    if guidance == decision_hindsight.WARNING_REVIEW:
+        contract = decision_hindsight.warning_review(strip_history_age_prefix(latest))
+        if not contract:
+            return ""
     if guidance == shared_creation.JOINT_LINES and found:
         latest, after = shared_creation.joint_input(latest, after)
     if guidance == SEPARATE_FEELING:

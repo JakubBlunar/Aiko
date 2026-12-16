@@ -1,4 +1,5 @@
 """Separate the basis of a past decision from what was learned afterward."""
+import json
 import re
 
 from app.core.conversation.perspective_sources import evidence, near, remarks, terms
@@ -177,7 +178,51 @@ def _rule_review(text, decision):
             f"the {expected} at the time.")
 
 
+WARNING_REVIEW = (
+    "Separate what they knew at the point they chose from what came later. A warning "
+    "before the choice was part of the evidence then. Later information could change the "
+    "next attempt but cannot be used to judge them for missing it then. Evaluate the "
+    "original decision using only what was already knowable. Mention a reasonable "
+    "adjustment without inventing a better outcome for the alternative."
+)
+_WARNING = re.compile(
+    r"(?:we|I) (?:got|received|saw|heard) (?:a|the) (?:warning|alert) (?:about|of) "
+    r"[\w -]{2,52}? (?:only )?(before|after) (?:we|I) (?:chose|decided|committed)\.", re.I,
+)
+
+
+def warning_review(text):
+    """Time the one warning relative to a reported choice, never by its message order."""
+    if not text or not _THEN.search(text):
+        return ""
+    if (not _reports_choice(text) and not re.search(
+            r"\b(?:we|I) [^.!?]{1,60} (?:but|and) (?:decided on|chose|opted for) ", text, re.I)):
+        return ""
+    if ("?" not in text
+            or not re.search(r"\bnext time\b", text, re.I)
+            or len(re.findall(r"\b(?:warning|alert)s?\b", text, re.I)) != 1
+            or re.search(r"\b(?:not|except|unless|never|instead|if|correction|actually|"
+                         r"before and after|no longer|mistaken|false)\b", text, re.I)):
+        return ""
+    for line in re.split(r"(?<=[.!?])\s+", text):
+        match = _WARNING.fullmatch(line)
+        if not match or len(line) > 102:
+            continue
+        relation = (
+            "Weigh the advance warning as a reason to pause before choosing. "
+            if match[1].lower() == "before" else
+            "Weigh the original reasons without the warning that came later. "
+        )
+        return ('Return {"quote":' + json.dumps(line, ensure_ascii=False)
+                + ',"reply":"two sentences"}. ' + relation
+                + "Consider checking that risk next time. Leave the cause and any other "
+                "outcome open.")
+    return ""
+
+
 def check_hindsight(text, previous, db, owner, key, current_id):
+    if warning_review(text):
+        return PracticalAnswer(WARNING_REVIEW)
     then, hindsight = _THEN.search(text), _NOW.search(text)
     if not (then or hindsight) or ("?" not in text and not re.search(
             r"\b(?:would|was|were|do you think|tell me)\b", text, re.I)):
