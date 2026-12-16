@@ -140,3 +140,15 @@ def test_general_stance_and_one_action_leave_reasons_open():
     line = "How do you generally feel about concerts?"
     messages = [dict(role="user", content=line)]
     assert with_recall_scope(messages, line) is messages
+
+
+def test_earlier_favourite_and_trying_an_alternative():
+    for q in ("What was my favorite part at first? Has it changed?",
+              "Which of the tunes did I like best originally?"):
+        messages = [dict(role="user", content=q)]
+        for recalled in (True, False):
+            assert "Trying an option" in with_recall_scope(
+                messages, q, recalled=recalled)[-1]["content"]
+    q = "I tried my favorite tea again."
+    messages = [dict(role="user", content=q)]
+    assert with_recall_scope(messages, q) is messages

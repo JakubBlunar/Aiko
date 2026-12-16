@@ -292,3 +292,65 @@ optional suggestions in exactly the requested setting. A one-time
 failure did not switch either setting. The combined historical
 question still needs work. 183 focused and 268 selected checks
 (345 subtests), including shared influence, plus lint.
+
+## 26–30 · Two writers and a delayed reader
+
+26. memory_opportunity_replay, ten histories. Both firsts and both
+standing requests survived. The correction superseded Elm, walking
+past Brook did not. The known reminder of Elm added no duplicate.
+Two incidental actions and one temporary request made no standing
+notes. Five inline proposals. One response invented a brass rim,
+which neither writer preserved.
+
+27. notebook_window_replay. Four significant details placed first
+or last among 30 messages survived in all eight windows. The late
+venue move generated two rows with identical text and citation 29
+but different time classes, preference vs past event. Keep this
+discrepancy open. The retrieval paths already deduplicate wording.
+Do not merge across a temporal boundary to improve row counts.
+
+28. notebook_evidence_replay. Six of six delayed answers used the
+new evidence. The identical durable coffee claim earned its source.
+The matching study preference remained two rows because the
+collector produced a quoted preference. All five separate rows
+kept the provisional claim uncited. No unsupported upgrade.
+
+29. topic_digest_replay, two orders for each of four synthetic
+clusters. Conditional hosting with a working lift versus actually
+hosting, and a one-delivery exception versus every delivery. All
+eight kept the distinction with only source 1, survived 14 days
+and reused the digest. Fixed vectors isolate digest quality.
+
+30. notebook_deadline_replay. Four explicit corrections retained
+both dates in order. Editing the original left only the surviving
+date. A different project preserved the old date. Only the unrelated
+change left the original concept viable. These are isolated receipts,
+not an ordinary-use cohort.
+
+## 31–35 · Versions, choices and intentions
+
+31. sketch_history_replay. Without the saved comparison, four of
+four reports about changes were wrong. With it, one added stroke,
+a moved stroke, a title change and a lone first version were all
+correct. Snapshots stayed unchanged.
+32. story_version_cases. In 12 continuations after a detour, two
+discarded scenes stayed dropped, eight retained the requested
+sound or setting and two used the whole idea.
+33. draft_passage_replay. Thirteen saved histories including a
+restored opening distinguished changed, unchanged, absent and
+single versions. Repeating three changes as independent items of
+the same name instead produced three clarification questions.
+These checks do not establish a general TG11 grouping mechanism.
+34. individual_accounts_replay with AIKO_REPLAY_GROUP=favourites.
+A poster and a cover, each with a retained favorite, a new favorite
+or an experiment on another copy. Baseline missed the earlier
+lettering and added a lost purpose. Intermediate wording inferred
+continuity after both experiments. The final six answers recalled
+the first choice and distinguished all three outcomes. “Haven't
+mentioned” is stronger than “I don't recall”, especially outside
+the replay archive. Keep watching that wording.
+35. Four reason contrasts kept the original intention separate
+from the two explicitly supplied later reasons. Both unreported
+later reasons stayed open. Immediate chat still imagined a dark
+background or a failed design. 92 focused and 178 selected tests
+with reference handling, plus lint.

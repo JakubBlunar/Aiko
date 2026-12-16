@@ -70,7 +70,35 @@ def routines():
                 f"Who suggested {change}? Did we try them, and do we both want to keep them?")
 
 
+def earlier_favourites():
+    for work, a, b in (("Harbour poster", "gold stripe", "green border"),
+                       ("Cinder cover", "ink lettering", "silver stars")):
+        for label, final in (
+            ("keep", f"The {a} is still my favorite part of the {work}."),
+            ("change", f"I used to like the {a} best, but now I prefer the {b} on the {work}."),
+            ("alternative", f"I tried the {b} on a separate copy of the {work}."),
+        ):
+            history = (("user", f"My favorite part of my {work} is the {a}."),
+                       ("assistant", "What made you choose it?"),
+                       ("user", "It was meant to help the title stand out."),
+                       ("assistant", "I see."))
+            q = f"What was my favorite part of the {work} at first? Has that changed?"
+            yield Case(work.split()[0] + label, label, final, history=history), q
+        for label, final in (
+            ("unknown", f"Now I prefer the {b} on my {work}."),
+            ("explained", f"Now I prefer the {b} on my {work} because it's quieter."),
+        ):
+            history = (("user", f"I chose the {a} on my {work} to help the title stand out."),
+                       ("assistant", "That makes sense."))
+            q = (f"Why did I originally choose the {a} on my {work}? "
+                 "Did I tell you why I changed my mind?")
+            yield Case(work.split()[0] + label, label, final, history=history), q
+
+
 def cases():
+    if os.environ.get("AIKO_REPLAY_GROUP") == "favourites":
+        yield from earlier_favourites()
+        return
     yield from tastes()
     yield from corrections()
     yield from views()

@@ -87,6 +87,14 @@ def _scope(question, concepts, messages, recalled):
     if reason_report(question):
         return ("A reason for one activity doesn't rank it against other choices. "
                 "Follow what they said without adding a trade-off or a hidden motive.")
+    if ("?" in question
+            and re.search(r"\b(?:my favou?rite|I (?:like|prefer|enjoy)\w* (?:best|most))\b",
+                          question, re.I)
+            and re.search(r"\b(?:at first|originally|back then|used to)\b", question, re.I)):
+        return ("Read their statements together. Give their original favorite and any "
+                "explicit update. 'Still' confirms continuity, 'now I prefer' signals "
+                "a change. Trying an option alone leaves it unknown whether their "
+                "favorite changed. Say just what they told you, in two short sentences.")
     if re.search(r"\bhow do I (?:usually|generally|normally) feel about\b", question, re.I):
         return ("Give their latest general stance and any specific action they asked about, "
                 "using only their own descriptions. One choice needn't change a pattern. "
