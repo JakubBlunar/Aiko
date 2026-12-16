@@ -24,6 +24,7 @@ from app.core.conversation.curiosity_connection import (
 )
 from app.core.conversation.personal_milestone import (
     MILESTONE, MILESTONE_CONTRACT, OCCASION, OCCASION_CONTRACT, activity_reply,
+    STEP_CONTRACTS,
     PREPARATION, QUIET_OUTCOME, REVISED_EFFECT, preparation_reply, quiet_outcome_reply,
 )
 from app.core.conversation.group_options import (
@@ -221,6 +222,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      LEAVE: LEAVE_CONTRACT,
                      VERSION_GUIDE: VERSION_CONTRACT,
                      shared_creation.JOINT_LINES: shared_creation.JOINT_CONTRACT,
+                     **STEP_CONTRACTS,
                      MILESTONE: MILESTONE_CONTRACT,
                      OCCASION: OCCASION_CONTRACT,
                      ALTERNATIVE_GUIDANCE: ALTERNATIVE_CONTRACT,

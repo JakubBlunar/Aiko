@@ -280,6 +280,19 @@ def test_a_story_already_in_progress_can_pause_invite_a_guess_or_reveal():
     assert ordinary_reply_guidance('Translate "Want to guess?"') != STORY_GUESS
 
 
+def test_finally_can_report_progress_or_just_an_ordinary_activity():
+    from app.core.conversation.personal_milestone import EARLIER_BARRIER, ORDINARY_STEP
+
+    news = "I finally visited the gallery."
+    for earlier in ("I have been avoiding the gallery.", "I've been putting off gallery visits."):
+        assert ordinary_reply_guidance(news, earlier) == EARLIER_BARRIER
+    for earlier in ("I've been avoiding errands.", "I usually go to the gallery.", ""):
+        assert ordinary_reply_guidance(news, earlier) == ORDINARY_STEP
+    for other in ("I finally visited the gallery. What's next?", "I finally visited but left.",
+                  "I finally got bad news.", 'She said "I finally visited the gallery."'):
+        assert ordinary_reply_guidance(other) not in (ORDINARY_STEP, EARLIER_BARRIER)
+
+
 def test_only_a_request_to_recall_the_speakers_own_taste_checks_the_original():
     from app.core.conversation.clarification_reply import PREFERENCE_CHECK
 

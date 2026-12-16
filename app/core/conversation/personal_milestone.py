@@ -279,6 +279,44 @@ def activity_reply(reading, text, *, goal):
     return " ".join(filter(None, (news, claim, response)))
 
 
+_DONE = re.compile(
+    r"I finally (?:drove|took|made|wrote|went|rode|ran|read|met|called|visited|tried|walked) "
+    r"[\w '’-]{3,88}[.!]?", re.I)
+
+
+def personal_step(text, previous):
+    """Distinguish a reported change from the word 'finally' on its own."""
+    if (not _DONE.fullmatch(text.strip())
+            or re.search(r"\b(?:not|but|instead|although|except|because)\b", text, re.I)):
+        return ""
+    if (re.match(r"I(?:['’]ve| have) been (?:avoiding|putting off) ", previous, re.I)
+            and (terms(previous) & terms(text)) - {"finally", "made", "been", "have"}):
+        return EARLIER_BARRIER
+    return ORDINARY_STEP
+
+
+EARLIER_BARRIER = (
+    "Notice the action they had been putting off. Respond briefly. You can acknowledge "
+    "the change without assigning them a feeling, a motive or a breakthrough. Leave "
+    "the difficulty, outcome and what comes next open."
+)
+ORDINARY_STEP = (
+    "They reported doing something. Finally can mean it took a while to get around to. "
+    "React briefly without assuming a victory, assigning a feeling, or guessing how "
+    "it went. A familiar activity can be ordinary."
+)
+
+STEP_CONTRACTS = {
+    EARLIER_BARRIER: (
+        'Return {"quote":"copy words from the latest message","reply":"notice that they '
+        'did it this time in five words or less"}. No character judgments, praise, guesses or '
+        'tags.'),
+    ORDINARY_STEP: (
+        'Return {"quote":"copy words from the latest message","reply":"show interest in five '
+        'words or less, perhaps ask how it went"}. No judgement, achievements, guesses or tags.'),
+}
+
+
 def occasion_guidance(text):
     """Keep an ordinary report with its actor even when there is no personal goal to recall."""
     if _activity(text):

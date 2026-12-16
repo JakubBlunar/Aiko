@@ -809,6 +809,11 @@ detail that fits those reasons. A description of where something used
 to be doesn't establish that it is still visible. More involved requests
 go to ordinary chat with the relevant observations when available.
 
+For a brief report of finally doing an activity, the previous speaker turn
+can supply an actual obstacle. A matching report of putting it off gives
+Aiko room to notice a change. Otherwise a simple reaction can leave the
+significance and feelings open. The existing reply reader owns this choice.
+
 A personal goal can still matter after a partial attempt. The milestone check
 compares each reported action with the speaker's own goal, including how they
 wanted to do it. An earlier success can retire that connection. A condition
