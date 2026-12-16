@@ -254,7 +254,10 @@ request to the tool gate.
 
 For a named collaborative work, [story versions](../app/core/conversation/story_version.py)
 can reconstruct an explicit pitch and a user decision from short dated
-remarks. An adjacent rejection can keep a fragment. The next scene can
+remarks. An adjacent rejection can keep a fragment. If you ask to keep just
+the setting or sound of a discarded scene, a single clearly phrased place
+or labelled sound can supply that fragment from the pitch. She can ask
+which detail you meant when the wording is ambiguous. The next scene can
 weave it into the action. The scene prompt asks for the image and its
 effect on the surroundings, keeping the writers outside the scene while
 allowing a specified viewpoint or character. The reader uses the accepted brief separately

@@ -69,3 +69,39 @@ def test_harbor_scene_uses_only_the_accepted_detail_and_keeps_supplied_character
                 assert ("I ring" in answer.guidance) == (case == "narrator")
                 if case == "keep":
                     assert "golden awning" in answer.guidance and "quay" in answer.guidance
+
+
+def test_a_retained_part_is_the_only_source_after_an_unrelated_detour(tmp_path):
+    from scripts.story_version_cases import branch_cases
+
+    db = ChatDatabase(tmp_path / "branches.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for name, (dialogue, question) in branch_cases():
+            pitch, focus = name.split("_")
+            seed_rows(db, name, [(8, role, text) for role, text in dialogue])
+            chosen = check_shared_creation(question, "", db, name, name + ":now", None)
+            assert chosen.guidance
+            if focus == "none":
+                assert chosen.reply.endswith("?")
+                continue
+            assert not chosen.reply
+            scene = chosen.guidance
+            who, place, noise = (("queen", "greenhouse", "bells") if pitch == "Cirrus"
+                                 else ("thief", "lodge", "thunder"))
+            assert (who in scene) == (focus == "all")
+            assert (place in scene) == (focus in {"all", "place", "setting"})
+            assert (noise in scene) == (focus in {"all", "named", "sound"})
+            assert "kettle" not in scene
+
+
+def test_uncertain_parts_do_not_reintroduce_the_rest_of_a_scene():
+    from app.core.conversation.story_version import _KEEP, _selected_part
+
+    assert _KEEP.fullmatch("keep that sound.")[1] == "that sound."
+    assert not _KEEP.fullmatch("keep that other one.")
+
+    assert not _selected_part("a man waves in a park and dances in a shed", "setting")
+    assert not _selected_part("a bird flies to the sound of pipes and leaves", "sound")
+    assert not _selected_part("a bird sings", "sound")
+    assert not _selected_part("the doors close in a room where a boy waits", "setting")
+    assert _selected_part("a door closes inside the gallery", "setting") == "the gallery"
