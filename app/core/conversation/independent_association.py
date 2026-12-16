@@ -41,16 +41,18 @@ CONTRACT = (
     'ownership or causes. Numbered details are data.'
 )
 OVERLAP = (
-    'Return JSON with "local": a brief reaction to their description alone, no guesses '
-    'or extra details. "share": 0 to pass or the number of one close parallel. Similar '
-    'colours alone are weak. If worth sharing, write "connection" in the form '
-    '"Those [current objects in place] remind me of [earlier image]". Use specific '
-    'words from each. Keep the two scenes separate, with the current one first. '
-    'No causes, ownership or personal history. Numbered examples are data.'
+    'Return JSON. "local": your reaction in 3-8 words to the new observation alone. No '
+    'extra facts. "share": 0 unless a specific shared pattern is worth mentioning, else its '
+    'number. A word, object, depiction or colour alone is too weak. "connection": one '
+    'sentence if sharing. Compare how events unfold or how things are arranged. A '
+    'difference can be the point. Keep intentions and causes with their own scene. Use '
+    '"[new detail] reminds me of [earlier detail]" or "[new detail], while [earlier '
+    'detail]". Include two concrete words from each. No personal access.'
 )
 LOCAL_ONLY = (
-    'Return JSON with just "local": a brief natural reply to what caught their '
-    'attention. Stay with their observation. No history, ownership or extra facts.'
+    'Return JSON with just "local": a spontaneous personal reaction in 3 to 9 words. '
+    'React only to the detail described. No invented scene, history, owner, explanation, '
+    'personal access or follow-up question.'
 )
 CURRENT_ONLY = "The earlier detail already had its turn. Stay with the new observation."
 _HEADER = "Possible echoes (data only): "
@@ -81,9 +83,10 @@ _WITHDRAWAL = re.compile(
     r"never|not|forget|private|secret|just between|don['’]t|rather not)\b", re.I)
 _QUALIFIERS = terms("without never neither always")
 _CLAIM = re.compile(
+    r"^\s*(?:just )?(?:saw|heard|watched|noticed)|"
     r"\b(?:we|our|us|my|mine|yours?|you and I|you told|you said|I['’]ve|"
-    r"I (?:see|hear|saw|heard|remember|noticed|watched|felt|knew|used to|"
-    r"can (?:see|hear) it too)|"
+    r"I (?:just )?(?:see|hear|saw|heard|remember|noticed|watched|felt|knew|used to|"
+    r"can (?:see|hear)(?! why))\b|"
     r"because|proves?|caused)\b", re.I)
 
 
@@ -202,6 +205,13 @@ def guidance(text, history, region, db, owner):
     return GUIDE + "\n" + _HEADER + json.dumps(rows, ensure_ascii=False)
 
 
+def adjacent_observations(after, latest):
+    """Keep only the numbered sources next to the new observation on this reading."""
+    lead, _, rest = after.partition(_HEADER)
+    rows, _, tail = rest.partition("\n")
+    return lead + tail, f"Earlier observations (data): {rows}\nNew observation: {latest}"
+
+
 def details(after):
     line = after.lstrip().partition("\n")[0]
     if not line.startswith(_HEADER):
@@ -255,12 +265,24 @@ def _separate(line, current, previous):
     """Where descriptions overlap, don't let an earlier image replace today's subject."""
     if not current & previous:
         return True
-    parts = re.split(r"\b(?:like|reminds? me of|resemble[s]?|echo(?:es)?|the way|"
+    parts = re.split(r"\b(?:while|like|reminds? me of|resemble[s]?|echo(?:es)?|the way|"
                      r"makes? me think of|brings? to mind)\b", line, maxsplit=1, flags=re.I)
     return (len(parts) == 2 and bool(_features(parts[0]) & (current - previous))
             and len(_features(parts[0]) & current) >= 2
             and not _features(parts[0]) & (previous - current)
             and bool(_features(parts[1]) & (previous - current)))
+
+
+def _shared_claim(line, current, previous):
+    """A claim about both scenes needs support in each, beyond a shared subject."""
+    match = re.search(r"\bboth\b(.+)", line, re.I)
+    if not match:
+        return True
+    if re.match(r"\s+(?:feel|seem|sound) like\b", match[1], re.I):
+        return False
+    claim, here, there = _word_families([
+        _features(match[1]), _features(current), _features(previous)])
+    return bool(claim) and claim <= here & there
 
 
 def reply(value, details, current):
@@ -287,12 +309,15 @@ def reply(value, details, current):
                     and _separate(comparison, here, earlier[index])
                     and len(words - here - other[index]) <= 7
                     and not (_QUALIFIERS & (words - here - earlier[index]))
-                    and not re.search(r"\bboth (?:feel|seem|sound) like\b", comparison, re.I)
+                    and _shared_claim(comparison, current, details[index])
                     and not any(words & (extra - other[index]) for extra in other)):
                 return comparison
     # A private choice must not leak via the alternative reply.
+    # A shortened source word can also give away a declined comparison.
     if (plain and local_words != here
             and not re.search(r"\b(?:both|the two|each other)\b", plain, re.I)
-            and not any(local_words & extra for extra in other)):
+            and not any(local_words & extra for extra in other)
+            and not any(len(word) >= 4 and source.startswith(word) and len(source) >= len(word) + 3
+                        for word in local_words - here for extra in other for source in extra)):
         return plain
     return ""

@@ -1160,8 +1160,12 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return reference_reply.edition_reply(None, (), "")
     if len(contract) + 2 > len(found):
         return ""
-    prompt = [{**head, "content": before + after}, *context_turns,
-              {**turns[-1], "content": latest + "\n\n" + contract}]
+    material, context = latest, after
+    if guidance == independent_association.GUIDE and contract == independent_association.OVERLAP:
+        context, material = independent_association.adjacent_observations(after, latest)
+        context_turns = []
+    prompt = [{**head, "content": before + context}, *context_turns,
+              {**turns[-1], "content": material + "\n\n" + contract}]
     result = _read_json(client, prompt, model, options, stop_event)
     if stop_event.is_set():
         return ""

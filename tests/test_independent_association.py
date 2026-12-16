@@ -222,6 +222,33 @@ def test_unshared_or_unsubstantiated_comparison_stays_out(changes):
     assert association.reply({**CHOICE, **changes}, [PAST, IDEA], NOW) == LOCAL
 
 
+def test_comparison_can_name_a_difference_without_projecting_one_intent():
+    from scripts.independent_association_replay import TURNS, WAVE
+
+    local = "Such a lovely rhythm."
+    link = "The blue windows light up by chance, while neighbours take turns with lanterns."
+    result = dict(share=1, connection=link, local=local)
+    assert association.reply(result, [TURNS], WAVE) == link
+    for extra in (" Both planned the timing.", " Both took turns.", " Both are by chance."):
+        assert association.reply(dict(result, connection=link + extra), [TURNS], WAVE) == local
+    assert association.reply(dict(result, share=0), [TURNS], WAVE) == local
+    assert association._shared_claim("Both glow.", "Two lights glow.", "The stars glow.")
+    assert not association.reply(dict(local="I just heard that too."), [TURNS], WAVE)
+    assert not association.reply(dict(local="I can hear them."), [TURNS], WAVE)
+    assert not association.reply(dict(local="Saw them light up."), [TURNS], WAVE)
+    assert not association.reply(dict(local="It mimics the rain."),
+                                 ["The raindrops are speeding up."], WAVE)
+
+
+def test_overlapping_observations_move_once_and_leave_the_tail_in_place():
+    guide = association.guidance(NOW, [said(PAST)], "", None, "mira")
+    context, material = association.adjacent_observations(
+        guide.removeprefix(association.GUIDE) + "\nLater context.", NOW)
+    assert PAST not in context and "Later context." in context
+    assert material.count(PAST) == 1 and material.endswith(NOW)
+    assert len(association.OVERLAP) + 2 <= len(association.GUIDE)
+
+
 def test_rejected_drafts_cannot_return_as_the_current_response():
     assert not association.reply(dict(share=0, local=LINK), [PAST], NOW)
     assert association.reply(dict(share=1, local=LINK), [PAST], NOW) == LINK

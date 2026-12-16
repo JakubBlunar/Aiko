@@ -83,6 +83,30 @@ CASES = {
 }
 
 
+TURNS = "I saw neighbours taking turns to light their blue lanterns one by one."
+WAVE = "I noticed blue windows lighting up one by one across the block by chance."
+TAPS = "I heard two drummers taking turns to tap faster and faster."
+RAIN = "I noticed the raindrops tapping faster and faster against the roof."
+CONTRASTS = {
+    "unplanned": ([("user", TURNS)], WAVE),
+    "planned": ([("user", WAVE)], TURNS),
+    "blue": ([("user", TURNS)], "I spotted a blue coat lying across a bench."),
+    "unknown": ([("user", TURNS)], "I noticed lamps lighting up one by one across the bay."),
+    "tempo": ([("user", TAPS)], RAIN),
+    "players": ([("user", RAIN)], TAPS),
+    "drums": ([("user", TAPS)], "I spotted a drawing of drums above the counter."),
+}
+ROUNDS = "I saw the choir rehearsing a wave of sound by taking turns row by row."
+BIRDS = "I noticed birds rising from the field row by row, just by chance."
+CONTRASTS.update({
+    "birds": ([("user", ROUNDS)], BIRDS),
+    "choir": ([("user", BIRDS)], ROUNDS),
+    "field": ([("user", ROUNDS)], "I noticed a row of books leaning against a shelf."),
+    "window_swap": ([("user", WAVE)], "I noticed a little blue ribbon under a chair."),
+})
+CASES.update(CONTRASTS)
+
+
 def trial(root, client, args, embeddings):
     """No personal persona, installed data, external requests or model routing."""
     persona = root / "persona.txt"

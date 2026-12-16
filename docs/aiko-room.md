@@ -133,6 +133,9 @@ fetch. Ask “Which painting did you look at?”, “Have you seen …?” or
 such as “The lanterns along the canal are lighting up one at a time.”
 You can describe a scene directly, without saying “I noticed” or asking
 for a comparison. She decides whether a resemblance is worth sharing.
+When descriptions overlap, she can compare how things happen or how they
+are arranged. Chance in one scene and coordination in another can be what
+makes the comparison interesting. A shared word or colour may mean little.
 She can draw on earlier remarks from either of you, original chat excerpts
 already recalled, or a recent observation from a reproduction she viewed.
 A saved title alone supplies no visual details. She can also stay with
