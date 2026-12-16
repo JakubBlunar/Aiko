@@ -186,6 +186,7 @@ class HypothesisResolveMixin:
                 reply_vec=reply_vec,
                 min_cosine=min_cosine,
                 question=question,
+                speaker=getattr(self, "user_display_name", ""),
                 cancel_event=getattr(self, "_fact_check_cancel", None),
             )
             if self._expire_stale_ask(store, row, event):
@@ -414,6 +415,7 @@ class HypothesisResolveMixin:
             belief_vec=getattr(hit, "embedding", None),
             reply_vec=reply_vec,
             min_cosine=min_cosine,
+            speaker=getattr(self, "user_display_name", ""),
             cancel_event=getattr(self, "_fact_check_cancel", None),
         )
         if not verdict.settles:

@@ -321,6 +321,7 @@ def adjudicate(
     question: str = "",
     question_vec: Any = None,
     cancel_event: "threading.Event | None" = None,
+    speaker: str = "",
 ) -> AnswerVerdict:
     """Classify what ``reply`` says about ``belief``.
 
@@ -368,7 +369,7 @@ def adjudicate(
 
     parsed = _ask(
         statement, body, question=question, ollama=ollama, model=model,
-        cancel_event=cancel_event,
+        cancel_event=cancel_event, speaker=speaker,
     )
     if parsed is None:
         return AnswerVerdict(reason="unparsed", used_llm=True)
@@ -418,6 +419,7 @@ def _ask(
     ollama: "OllamaClient",
     model: str,
     cancel_event: "threading.Event | None",
+    speaker: str = "",
 ) -> tuple[str, str, str, str] | None:
     exchange = [{"role": "user", "content": reply}]
     if question:
@@ -427,6 +429,9 @@ def _ask(
     system = _SYSTEM_PROMPT.replace("{judgment_rule}", rule)
     if question and _SCOPE_REPLY.match(reply):
         system = _SCOPE_PROMPT
+    # Resolve first person against the same name used in the belief.
+    name = " ".join(str(speaker or "").split())[:80]
+    labels = {"user": name, "assistant": "Aiko"} if name else None
     messages = [
         {"role": "system", "content": system + "\n" + timephrase.today_anchor()
          + "\n" + timephrase.STORED_TEXT_TIME_RULE},
@@ -434,7 +439,7 @@ def _ask(
             "role": "user",
             "content": (
                 "MODE: " + ("DIRECT ANSWER" if question else "UNPROMPTED OBSERVATION")
-                + "\nEXCHANGE:\n" + timephrase.format_transcript(exchange)
+                + "\nEXCHANGE:\n" + timephrase.format_transcript(exchange, role_labels=labels)
                 + "\n" + _USER_TEMPLATE.format(belief=belief, reply=reply)
             ),
         },

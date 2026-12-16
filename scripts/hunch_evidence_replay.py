@@ -43,6 +43,10 @@ CASES = {
     "then_bus": ([NOISE], ["I leave concerts early.",
                            "I leave concerts early to catch the last bus."]),
     "bare": ([PRICE], ["Yes."]),
+    "train": ([("Mira prefers quiet trains.", "Do you prefer quiet trains?")],
+              ["Yes, I prefer quiet trains.", "I prefer quiet trains."]),
+    "taste": ([("Mira likes dark chocolate.", "Do you like dark chocolate?")],
+              ["Yes, I like dark chocolate.", "I like dark chocolate."]),
     "rehearsal": ([HABIT], ["Only on rehearsal days."]),
     "weekends": ([("Mira cycles to the market.", "Do you cycle to the market?")],
                  ["Just on weekends."]),
@@ -78,6 +82,7 @@ CASES = {
 class Host(CuePoolMixin, PostTurnHelpersMixin):
     session_key = "fiction:earlier"
     _user_id = "fiction"
+    user_display_name = "Mira"
 
     def __init__(self, db, memories, client, model, embedder):
         self._chat_db = db

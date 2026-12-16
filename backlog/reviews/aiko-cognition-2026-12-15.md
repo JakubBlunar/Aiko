@@ -740,3 +740,16 @@ remain open with reduced credence, zero confirmation and the literal
 qualifier. Read the linked question with fragments like “Only on
 rehearsal days.” No inferred restatement or renewed ask. Focused 132,
 selected affected 132, lint and links passed.
+
+## CN18 preliminary · Name the respondent, fixed in replay
+
+During setup a judge treated Mira and the speaker as different people.
+One train preference expired despite explicit agreement. The other seed
+lost its second source. With the actual speaker label on the same
+age-tagged exchange, [both transfer cases](../../scripts/hunch_evidence_replay.py)
+reached two supports on both seeds. The 30 companion runs retained
+the intended outcomes for direct, delayed, conditional, positional
+and quoted answers, with occasional shorter literal reason spans.
+The production resolver also formed both two-source concepts in the
+first retraction replay. Focused 133, selected affected 133, lint
+and links passed.

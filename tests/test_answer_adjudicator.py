@@ -125,6 +125,14 @@ class VerdictTests(unittest.TestCase):
         result, _ = _run(json.dumps({"evidence": "every week", "verdict": "CORRECT"}), reply)
         self.assertFalse(result.settles)
 
+    def test_direct_and_volunteered_replies_name_the_actual_speaker(self):
+        for question in ("Does walking help you think?", ""):
+            _, client = _run(_json("CONFIRM"), "Walking is my thinking time.",
+                             question=question, speaker="Mira\nRose")
+            prompt = client.calls[0][-1]["content"]
+            self.assertIn("Mira Rose: Walking is my thinking time.", prompt)
+            self.assertNotIn("Mira\nRose", prompt)
+
     def test_correct_carries_the_better_wording(self) -> None:
         verdict, _ = _run(
             _json("CORRECT", restated="he walks to stop thinking"),

@@ -300,6 +300,10 @@ question, a bare agreement also leaves the hunch open. A substantive reply
 such as “Walking gives me thinking time” can supply its own evidence even
 after a restart or without a receipt.
 
+The judge sees the configured speaker name on direct and volunteered
+answers. This helps connect “I” to a named guess. Role labels do not
+supply any supporting evidence on their own.
+
 When two verified hunches share a message, the original question order
 can disambiguate a short explicit answer such as “yes to the second”.
 Both questions need delivery receipts and distinct positions, with no
