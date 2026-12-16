@@ -28,3 +28,28 @@ def test_partial_refund_and_multiple_cutoffs_are_not_interchangeable():
     for terms in ("Partially refundable until noon.", "Non-refundable until noon.",
                   "Refundable until noon. Another is refundable until 11pm."):
         assert not check_feasibility(text + terms).guidance
+
+
+@pytest.mark.parametrize("topic", ["delivery", "music"])
+def test_choice_value_tracks_the_limit_and_the_order_of_the_estimates(topic):
+    for arm, expected in (("both", "Either fits"), ("split", "Only ")):
+        result = check_feasibility(CASES[f"20_{topic}_{arm}"][0])
+        facts = windows.estimate_facts(CASES[f"20_{topic}_{arm}"][0])
+        assert expected in facts and not result.reply
+        assert result.guidance == windows.ESTIMATE
+        assert len(windows.ESTIMATE_CONTRACT) + len(facts) + 3 <= len(result.guidance)
+    assert "Neither fits" in windows.estimate_facts(CASES["20_delivery_neither"][0])
+
+
+@pytest.mark.parametrize("facts", [
+    "It arrives at 3pm or 5pm. I need it by 3pm.",
+    "It arrives at 3pm or 5pm. I need it by 4pm. The price also changes.",
+    "It arrives at 3pm or 5pm. I need it by 4pm. Does it matter?",
+    "It arrives at 2pm or 5pm tomorrow. I need it by 3pm.",
+    "It starts at 2pm or 4pm. I need it done by 5pm.",
+    "I have 5 minutes left. It takes 3 minutes or 6 hours.",
+    "It arrives at 1pm or 4pm. We'll meet at 6pm.",
+    "I have 5 minutes left. It takes 3 minutes or 6 minutes plus 5 minutes.",
+])
+def test_mixed_or_unrelated_time_limits_do_not_get_a_verdict(facts):
+    assert not check_feasibility(facts + " Does it matter?").guidance

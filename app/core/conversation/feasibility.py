@@ -254,6 +254,8 @@ def _time_span(text, durations):
 def check_feasibility(text, recent_user_turns=()):
     if text and "refund" in text.lower() and decision_windows.window_facts(text):
         return PracticalAnswer(decision_windows.WINDOW)
+    if text and " or " in text.lower() and decision_windows.estimate_facts(text):
+        return PracticalAnswer(decision_windows.ESTIMATE)
     if not text or not _ASK.search(text):
         return PracticalAnswer()
     source = text

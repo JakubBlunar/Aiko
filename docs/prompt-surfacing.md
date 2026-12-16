@@ -440,6 +440,10 @@ same-day clocks can establish whether the answer arrives before the
 refund expires. Aiko gets the ordering and the difference between
 risking availability and committing money. The choice remains hers
 to discuss. Nothing is booked.
+For questions about checking two time estimates, the same turn can
+compare both against one explicit upper limit. If both fit or both miss,
+knowing which applies cannot change that deadline result. A start
+time, ambiguous boundary or mixed unit does not establish a finish.
 See the [feasibility checks](../app/core/conversation/feasibility.py).
 
 When the user invites alternatives, the [choice reader](../app/core/conversation/alternative.py)

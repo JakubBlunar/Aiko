@@ -166,6 +166,7 @@ _TEACHING = (
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      decision_windows.WINDOW: decision_windows.CONTRACT,
+    decision_windows.ESTIMATE: decision_windows.ESTIMATE_CONTRACT,
                      DATE_COMPARISON: (
                          'Return {"first":"copy first dated claim verbatim",'
                          '"quote":"copy second dated claim verbatim","same_event":true or false,'
@@ -479,8 +480,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
-    if guidance == decision_windows.WINDOW:
-        facts = decision_windows.window_facts(strip_history_age_prefix(latest))
+    if guidance in (decision_windows.WINDOW, decision_windows.ESTIMATE):
+        compare = (decision_windows.window_facts if guidance == decision_windows.WINDOW
+                   else decision_windows.estimate_facts)
+        facts = compare(strip_history_age_prefix(latest))
         if not facts:
             return ""
         contract += " " + facts

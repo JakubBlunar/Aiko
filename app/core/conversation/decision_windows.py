@@ -1,6 +1,9 @@
 """Small, turn-local comparisons of a decision window and the information available."""
 import re
 
+from app.core.conversation.outcome_comparison import _COUNT, _count
+
+
 WINDOW = (
     "Consider what the timing actually permits. Compare when the missing information "
     "arrives with the last point when a decision can still be reversed. If payment is "
@@ -80,4 +83,79 @@ def window_facts(text):
     return (
         "In your own words give just this comparison, no extra advice. "
         + timeline + " If you wait to reserve you risk availability but no money."
+    )
+
+
+ESTIMATE = (
+    "Focus on the one comparison they asked about. Assess each estimate against their "
+    "stated time limit. If both would meet it or both would miss it, the difference "
+    "between them cannot affect that result. If one would meet it and one would miss it, "
+    "the uncertainty matters for this deadline. Do not treat either estimate as certain. "
+    "Say what each means for their stated aim without inventing costs, extra steps or new "
+    "priorities."
+)
+ESTIMATE_CONTRACT = (
+    "Return {\"quote\":\"copy the time limit from the message\",\"reply\":\"explain just this "
+    "comparison in two sentences\"}."
+)
+_LENGTH = re.compile(rf"(?<![\w.-])({_COUNT}) (minutes?|hours?|seconds?)\b", re.I)
+_ESTIMATES = re.compile(
+    r"\b(?:matter|make (?:a|any) difference|worth (?:checking|finding out)|need to know)\b",
+    re.I,
+)
+
+
+def estimate_facts(text):
+    """Compare two explicit alternatives on the same axis against one upper limit."""
+    question = re.split(r"(?<=[.!])\s+", text.strip())[-1]
+    if (text.count("?") != 1 or not question.endswith("?") or not _ESTIMATES.search(question)
+            or not re.search(r"\b(?:which|difference|matter|time|estimate|duration)\b", question,
+                             re.I)
+            or _OTHER_DAY.search(text)
+            or re.search(r"\b(?:fees?|costs?|price|traffic|why|where|how much|starts?|begins?|"
+                         r"before that|earlier|later|subtract|won['’]t)\b", text, re.I)
+            or re.search(r"\b(?:except|unless|at least|after|plus|extra|another|not|earliest)\b",
+                         text, re.I)):
+        return ""
+    clocks, durations = list(_TIME.finditer(text)), list(_LENGTH.finditer(text))
+    if (len(clocks), len(durations)) not in {(3, 0), (0, 3)}:
+        return ""
+    readings = clocks or durations
+    if durations and len({m[2].lower().rstrip("s") for m in readings}) != 1:
+        return ""
+    pairs = [i for i in (0, 1)
+             if re.fullmatch(r"\s+or\s+(?:at )?", text[readings[i].end():readings[i+1].start()],
+                             re.I)]
+    if len(pairs) != 1:
+        return ""
+    i = pairs[0]
+    left, right = readings[i:i + 2]
+    limit = readings[2 if i == 0 else 0]
+    before = text[:limit.start()]
+    if clocks:
+        if not re.search(r"\b(?:by|deadline (?:is|of)) $", before, re.I):
+            return ""
+        if not re.search(r"\b(?:arriv\w*|finish\w*|deliver\w*|ready|done|here|end\w*)\b",
+                         text[max(0, left.start() - 70):left.start()], re.I):
+            return ""
+    elif not (re.match(r" (?:left|available|remaining)\b", text[limit.end():], re.I)
+              or re.search(r"\b(?:within|limit (?:is|of)) $", before, re.I)):
+        return ""
+
+    def value(match):
+        return minutes(match.group()) if clocks else _count(match[1])
+
+    if value(limit) in (value(left), value(right)):
+        return ""  # Equality may require a strict cutoff.
+    if value(left) > value(right):
+        left, right = right, left
+    if value(left) == value(right):
+        return ""
+    early, late = value(left) <= value(limit), value(right) <= value(limit)
+    verdict = "Yes, it matters." if early != late else "It makes no difference."
+    fit = ("Either fits." if late else "Neither fits." if not early else
+           f"Only {left.group()} fits. {right.group()} is over the limit.")
+    return (
+        f"For the time limit alone: {verdict} The limit is {limit.group()}. {fit} "
+        "Briefly compare both estimates against this limit. No lookup or follow-up needed."
     )

@@ -33,6 +33,17 @@ contrast("19_room", [
 ], {"late": "6pm", "early": "4pm"})
 
 
+contrast("20_delivery", [
+    "The parcel will arrive either at 2pm or 4pm, guaranteed. I just need it by {}. "
+    "Does which estimate is right matter for my deadline?",
+], {"both": "5pm", "split": "3pm", "neither": "1pm"})
+contrast("20_music", [
+    "There are {} minutes left before the studio closes. The export takes either "
+    "eight minutes or four minutes. All I care about is finishing in time. "
+    "Is it worth checking which duration applies?",
+], {"split": "six", "both": "ten"})
+
+
 def trial(root, client, args, embeddings):
     persona = root / "persona.txt"
     persona.write_text("You are Aiko chatting naturally and briefly with {user_name}.",

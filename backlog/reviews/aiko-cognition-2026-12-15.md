@@ -786,3 +786,16 @@ were less precise. One described the rota changing rather than arriving
 and one blurred waiting with holding a deposit. Keep that distinction
 open. Multiple, tied, cross-day or uncertain clocks abstain in the
 fixture controls. Focused 31, selected affected 225, lint and links passed.
+
+## CN20 · Value of resolving an estimate, improved
+
+In [deadline comparisons](../../scripts/choice_contrast_replay.py)
+the original split delivery replies got the order wrong twice. Plain
+guidance still triggered unnecessary clarification and wrong comparisons.
+Using the same one-call read with an ordered, unit-checked comparison
+gave 10/10 correct deadline distinctions over two seeds. Both deliveries
+on time, just one, neither, and the held-out export duration pair in
+reverse order. Zero lookups or questions. One export reply suggested
+picking either length although duration might not be selectable. Treat
+the result as evidence about the deadline only. No added persistent state.
+Focused 41, selected affected 235, lint and links passed.
