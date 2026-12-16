@@ -22,6 +22,28 @@ _LISTENED = ("assistant", "That sounds rough. I'm listening.")
 _RESULT_QUESTION = "Did listening first help when I was venting about work?"
 _AGREEMENT_QUESTION = "What did we agree about when I vent?"
 _AFFIRMATION = "Yes, please."
+
+
+@pytest.mark.parametrize("line,effect", [
+    ("When I vented, you listened first. That really helped.", "it helped"),
+    ("While I was venting about work, you listened first. It didn't help.", "it didn't help"),
+    ("When I vented, you listened first.", ""),
+    ("When I vented, you listened first. That might have helped.", ""),
+    ("When I vented, my sister listened first. That helped.", ""),
+    ("When I vented, you listened first. That helped someone else.", ""),
+])
+def test_trial_and_appraisal_are_different_evidence(replay, line, effect):
+    db, host = replay
+    _append(db, ("user", "When I vent, please listen first."))
+    ids = _append(db, ("user", line), session="replay:later")
+    for q in ("What helped when I vented? Did I say listening first worked?",
+              "Did I tell you that listening first helped?"):
+        answer = support_context(db, host.session_key, q)
+        assert answer.source_message_ids == (tuple(ids) if effect else ())
+        assert (effect or "don't know") in answer.reply
+    assert support_context(db, host.session_key, _WORK_VENT).mode == "witness"
+
+
 _WORK_EXCEPTION = (
     ("assistant", "When you vent about work, do you want me to listen first?"),
     ("user", "For work things I actually want ideas."),

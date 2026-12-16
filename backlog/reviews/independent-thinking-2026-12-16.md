@@ -214,3 +214,33 @@ choice invented a reason. Still imperfect. One answer inferred
 effort from decorations, another paraphrased liking talks as being
 more comfortable. Keep the distinction under observation. 131
 focused and 237 selected checks with shared influence, plus lint.
+
+## 17–20 · What actually changed between us
+
+17–18. repair_meaning_replay with equal mood recovery. Of six
+endings only two explicit resolutions created a repair. Of six
+target swaps only two directed at Aiko triggered the dip and
+repair after explicit reassurance. No invented relationship event
+from a third party, a quote or unclear annoyance. Later replies
+still invented a stray cat or hallway noise and reversed who
+asked permission. Keep the durable detector, leave the conversational
+gap open. This used controlled affect and the moment store, not an
+ordinary-use concept cohort.
+
+19. individual_accounts_replay views. In six of six histories,
+including liking the debate, wanting to stop and being hurt, the
+later opinion question retained both actual views. The question
+tested ownership, not a desire to resume the debate.
+
+20. J14. Three multi-day trials with separate chats for wanting
+company, requesting listening and reporting benefit, a trial or
+a cheerful diversion. Notes alone overclaimed help in both
+controls. Full recall also did so for a trial. In the actual
+response-mode path, all five new phrasings gave the same positive
+story before the change, even a report about a brother. Added
+two-sentence reports and indirect outcome questions to the existing
+support reader. All 13 support_outcome_replay branches passed,
+including the eight previous controls, correct speaker, known
+failure, unknown effect, work and home. Cross-chat notes without
+that reader still have the original limit. 83 focused and 83
+selected checks plus lint passed.

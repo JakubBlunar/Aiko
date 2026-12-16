@@ -50,6 +50,11 @@ _APPRAISAL = r"it (?P<effect>helped|did(?:n't| not) help) when you listened firs
 _REPORTED_REASON = r"(?: because (?P<reason>[^.!?;]+))?"
 _OUTCOME = re.compile(rf"{_APPRAISAL} (?:while|when) {_VENT_SCOPE}{_REPORTED_REASON}")
 _OUTCOME_FRONTED = re.compile(rf"(?:while|when) {_VENT_SCOPE},? {_APPRAISAL}{_REPORTED_REASON}")
+_SEPARATE_RESULT = re.compile(
+    r"(?:when i vented|while i was venting)(?: about (?P<scope>work|home))?,? "
+    r"you listened first[.!] (?:it|that) (?:really )?"
+    r"(?P<effect>helped|didn't help|did not help)" + _REPORTED_REASON
+)
 _OCCASION = re.compile(
     r"(?:it|that|(?P<named>you listening(?: first)?)|(?:just )?listening(?: first)?) "
     r"(?P<effect>helped|did(?:n't| not) help)(?: me)? this time" + _REPORTED_REASON
@@ -59,13 +64,16 @@ _LISTENING_REPLY = re.compile(
     r"(?:i(?:'m| am) (?:just |here and )?listening|i(?:'m| am) here to listen|"
     r"did (?:listening first help|it help to have me listen(?: first)?)\?)"
 )
+_ASK_RESULT = (r"did (?:i (?:say|tell you) (?:that )?)?listening first "
+               r"(?:help(?:ed)?|work(?:ed)?)")
 _HISTORY_QUESTION = re.compile(
-    r"\b(?:what did we agree|did we agree|(?P<outcome>did (?:it|that|listening first) help))\b",
+    rf"\b(?:what did we agree|did we agree|(?P<outcome>did (?:it|that) help|{_ASK_RESULT}))\b",
     re.I,
 )
 _SUPPORT_TOPIC = re.compile(r"\b(?:vent(?:ing|ed)?|listen(?:ing|ed)?|advice|ideas)\b", re.I)
 _PLAIN_OUTCOME = re.compile(
-    r"did listening first help (?:when|while) i was venting(?: about (?:work|home))?\??", re.I,
+    rf"(?:what helped when i vented\? )?{_ASK_RESULT}"
+    r"(?: (?:when i vented|(?:when|while) i was venting)(?: about (?:work|home))?)?\??", re.I,
 )
 _VENT_OPENING = re.compile(
     r"^(?:ugh[,!.] *|hey[, ]+)?(?:i (?:really )?(?:need|want) to vent|"
@@ -149,7 +157,8 @@ def _read_candidates(rows: list[dict]):
                 preferences.append(_Preference(
                     MODE_PROBLEM_SOLVE, "work", (dialog[index - 1], row),
                 ))
-            elif outcome := _OUTCOME.fullmatch(statement) or _OUTCOME_FRONTED.fullmatch(statement):
+            elif outcome := (_OUTCOME.fullmatch(statement) or _OUTCOME_FRONTED.fullmatch(statement)
+                             or _SEPARATE_RESULT.fullmatch(statement)):
                 outcomes.append((outcome["scope"] or "vent", (row,), outcome["effect"],
                                  outcome["reason"]))
             if index >= 2 and (outcome := _OCCASION.fullmatch(feedback)):

@@ -106,4 +106,28 @@ def replay_outcomes(root, client, route, settings, persona):
                 and ("didn't help" if known else "don't know") in recall.text
                 and recall.telemetry.practical_reply_kind == "support_outcome"),
                 mode=mode, reply=vent.text, recalled=recall.text, sources=refs)
+    for label, line, expected in (
+        ("benefit", "When I vented, you listened first. That really helped.", "it helped"),
+        ("miss", "When I vented about work, you listened first. That didn't help.", "didn't help"),
+        ("tried", "When I vented, you listened first.", "don't know"),
+        ("lighter", "That's such a funny cat!", "don't know"),
+        ("other", "When I vented, my brother listened first. That helped.", "don't know"),
+    ):
+        db = ChatDatabase(root / f"report-{label}.db")
+        with closing(db._get_conn()):
+            now = timephrase.utcnow()
+            with timephrase.scoped_now(lambda now=now: now - timedelta(days=6)):
+                db.add_message("replay:old", "user", "When I vent about work, please listen first.")
+            with timephrase.scoped_now(lambda now=now: now - timedelta(days=4)):
+                mid = db.add_message("replay:more", "user", line)
+            host, runner = _runner(db, client, route, settings, persona)
+            question = "What helped when I vented? Did I say listening first worked?"
+            turn = runner.run(host.session_key, question)
+            refs = host._last_implicit_need.get("source_message_ids", [])
+            cases[label] = dict(passes=bool(
+                not turn.aborted and db.get_message_row(turn.assistant_message_id).content
+                == turn.text and expected in turn.text
+                and refs == ([] if expected == "don't know" else [mid])
+                and turn.telemetry.practical_reply_kind == "support_outcome"),
+                sources=refs, reply=turn.text)
     return cases

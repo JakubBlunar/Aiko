@@ -418,7 +418,9 @@ and a direct request in the current turn takes precedence.
 A normal reply gets just the response guidance. When the user asks what they
 agreed or whether listening helped, Aiko can consult the dated exchange.
 The archive keeps the request, offer and endorsement distinguishable. An
-outcome requires a separate user report. A cheerful turn or an affect-based
+outcome requires a separate user report. The person can describe the
+occasion and then say in the next sentence whether it helped. A report
+that Aiko listened establishes the action alone. A cheerful turn or an affect-based
 repair moment supplies no evidence of agreement or success.
 
 For a direct question about whether listening first helped, Aiko can answer
