@@ -44,6 +44,8 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Reviews
 
+- [Independent thinking and personal continuity, 16 December](reviews/independent-thinking-2026-12-16.md).
+
 - [Cognition, conversation and physical expression, 12 December](reviews/companion-interaction-2026-12-12.md)
   covers the L75 follow-up and thirteen proposals using the current avatar.
 

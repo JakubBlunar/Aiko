@@ -30,6 +30,9 @@ CASES = (
     ("music", "choir practice", "The conductor changed", ""),
     ("room", "choir practice", "The conductor changed",
      "I lost interest in choir practice because the new room echoed."),
+    ("outdoors", "outdoor painting", "The park opened", ""),
+    ("cold", "outdoor painting", "The park opened",
+     "I lost interest in outdoor painting because my fingers got cold."),
 )
 
 
@@ -107,6 +110,7 @@ def ask(root, db, memories, client, args, case, merge):
     with patch.object(client, "chat_stream", seeded):
         result = runner.run("fiction:later", question)
     assert not result.aborted and result.assistant_message_id
+    assert db.get_message_row(result.assistant_message_id).content == result.text
     return dict(case=name, merge=merge, seed=args.seed, expected=reason,
                 record=host.understanding_history(query=activity),
                 calls=calls, pages=pages, answer=result.text)

@@ -208,10 +208,11 @@ class UnderstandingReadsMixin:
                             "Use recent_account for what she does lately and expressed_reason "
                             "for her own explanation.",
                     **({"reply_guidance": (
-                        "Keep this brief. For each change separately, did "
-                        "you actually say why? Use just that reason for that change. If not, "
-                        "say you don't know why. A nearby event is only timing. Avoid adding "
-                        "a scene, what it felt like, or an explanation for a later return."
+                        "Answer in one short paragraph, first person. Use ONLY aiko_said. "
+                        "Start with the first statement, include every change in order "
+                        "and keep each reason exactly where I gave it. If the requested "
+                        "reason is missing, simply say I don't know why. No commentary "
+                        "on surrounding events or possibilities. Dates only if requested."
                     )} if any(item.get("changes") for era in payload["eras"]
                               for item in era["entries"]) and payload["subject"] == "aiko" else {})}
         if mode == "learning_event":

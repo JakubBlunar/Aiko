@@ -40,6 +40,12 @@ def test_historical_statements_follow_their_sources(tmp_path, merge, change):
         result = json.loads(tool.run(args))
         assert args == {"concept_id": former, "limit": 4}
         item = result["eras"][0]["entries"][0]
+        assert "aiko_said" in result["reply_guidance"]
+        if change == "kept":
+            first, loss, return_ = item["changes"]
+            assert loss["aiko_said"] == CASES[1][3]
+            assert first["cause"] == return_["cause"] == "not established by this statement"
+            assert "cause" not in loss
         assert item["concept_id"] == current
         assert item["change"] == "revived"
         assert [c["shape"] for c in item["changes"]] == ["emergence", "loss", "revival"]
