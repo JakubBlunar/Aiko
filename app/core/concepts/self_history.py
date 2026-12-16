@@ -94,6 +94,7 @@ class HistoryEntry:
     prior_label: str = ""
     learning_event_ids: tuple[int, ...] = ()
     absorbed_labels: tuple[str, ...] = ()
+    changes: tuple[tuple[int, str, str], ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -113,6 +114,9 @@ class HistoryEntry:
             out["prior_label"] = self.prior_label
         if self.learning_event_ids:
             out["learning_event_ids"] = list(self.learning_event_ids)
+        if self.changes:
+            out["changes"] = [{"id": i, "shape": shape, "at": stamp}
+                              for i, shape, stamp in self.changes]
         if self.absorbed_labels:
             out["absorbed_labels"] = list(self.absorbed_labels)
         return out
@@ -271,7 +275,9 @@ def build_self_history(
         return SelfHistoryArc(subject=subject)
 
     events_by_concept = _group_events(learning_store, subject, event_limit, strict=strict)
-    absorbed_by_concept = _group_aliases(learning_store, concepts, strict=strict)
+    absorbed_by_concept = _group_aliases(
+        learning_store, concepts, events_by_concept, strict=strict,
+    )
 
     entries: list[tuple[datetime, HistoryEntry]] = []
     for concept in concepts:
@@ -308,9 +314,9 @@ def build_self_history(
                     at=at.isoformat(),
                     because=because,
                     prior_label=prior,
-                    learning_event_ids=tuple(
-                        int(e.event_id) for e in events
-                    )[:6],
+                    learning_event_ids=tuple(int(e.event_id) for e in events[-6:]),
+                    changes=tuple((int(e.event_id), e.shape, e.created_at) for e in events[-6:])
+                    if len(events) > 1 else (),
                     absorbed_labels=tuple(absorbed_by_concept.get(cid, ()))[
                         :4
                     ],
@@ -385,10 +391,11 @@ def _group_events(
 def _group_aliases(
     learning_store: "ConceptLearningEventStore",
     concepts: "list[Concept]",
+    events_by_concept: dict[int, list],
     *, strict: bool = False,
 ) -> dict[int, list[str]]:
-    """Labels of beliefs that were folded into each surviving concept."""
-    live = {int(c.concept_id) for c in concepts}
+    """Join absorbed event streams to their live endpoint in one bounded read."""
+    live = {int(c.concept_id): c for c in concepts}
     try:
         aliases = learning_store.list_aliases(**({"strict": True} if strict else {}))
     except Exception:
@@ -396,10 +403,26 @@ def _group_aliases(
             raise
         return {}
     grouped: dict[int, list[str]] = defaultdict(list)
+    by_id = {a.absorbed_id: a for a in aliases}
     for alias in aliases:
-        canonical = int(alias.canonical_id)
-        if canonical in live and alias.absorbed_label:
+        canonical = alias.canonical_id
+        for _ in range(16):
+            if canonical in live or canonical not in by_id:
+                break
+            canonical = by_id[canonical].canonical_id
+        target = live.get(canonical)
+        if (not target or alias.absorbed_id in live
+                or alias.subject and alias.subject != target.subject
+                or alias.kind and alias.kind != target.kind):
+            continue
+        if alias.absorbed_label:
             grouped[canonical].append(str(alias.absorbed_label))
+        old = events_by_concept.get(alias.absorbed_id, ())
+        if old:
+            events = events_by_concept.setdefault(canonical, [])
+            seen = {e.event_id for e in events}
+            events.extend(e for e in old if e.event_id not in seen and e.kind == target.kind)
+            events.sort(key=lambda e: (e.created_at, e.event_id))
     return dict(grouped)
 
 

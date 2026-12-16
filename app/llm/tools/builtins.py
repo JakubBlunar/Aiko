@@ -443,6 +443,9 @@ class RecallSelfHistoryTool:
 
     def run(self, arguments: dict[str, Any]) -> str:
         mode = arguments.get("mode", "timeline")
+        if mode == "timeline" and "limit" in arguments and "eras" not in arguments:
+            arguments = dict(arguments)
+            arguments["eras"] = arguments.pop("limit")
         allowed = {
             "timeline": {"subject", "eras", "query", "concept_id"},
             "diary": {"subject", "query", "concept_id", "limit", "before_id"},

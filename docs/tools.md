@@ -342,7 +342,15 @@ question, including terminal tasks. Long JSON details use the same revision-boun
 continuation fields. Reading a result never starts or restarts work. Missing or
 unavailable work is not a successful completion.
 
-`recall_self_history` defaults to its timeline mode. `mode=diary` lists the separate
+`recall_self_history` defaults to its timeline mode. Here `limit` can
+stand in for `eras` if the latter is absent. A concept with several
+changes includes its six most recent dated events in order, following
+recorded merges. For Aiko's own history a small number of matching self
+notes can supply her words when the original assistant message still
+matches the recorded source. The lifecycle's reason for classifying a
+change doesn't explain why Aiko felt differently.
+
+`mode=diary` lists the separate
 evolution diary with period/event links; use `diary_entry` plus `entry_id` to open
 one and `learning_event` plus `event_id` to inspect its recorded basis. This change
 log is separate from the subjective journal returned by `read_diary`. A change in

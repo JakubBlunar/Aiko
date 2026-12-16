@@ -648,3 +648,19 @@ still enjoy the energy. Individual impressions and conflicting settings
 made no durable generalization. A no-concept reply still invented a
 usual jacket taste. Focused 115, selected affected 230, lint and links
 passed.
+
+## CN12 · Changes across a merge, retrieval fixed and narration still open
+
+[Fictional self history](../../scripts/returning_preference_replay.py)
+used seeded learning events, saved reports and real merges. Before,
+five of 16 turns failed on the timeline argument, no successful read
+returned the actual words and all eight merged histories lost earlier
+IDs. Both seeds now recovered the three changes and speaker-checked
+reports in all 16 normal turns. No inference or confidence write.
+All four move-only replies left the cause unknown. All eight explicit
+cases mentioned noise or echo, although one later questioned the echo.
+The conductor-only controls still produced speculative explanations,
+including one “final straw”, and some replies omitted a stage or added
+a feeling. Keep narrative fidelity open. This checks reading, not how
+often the worker creates a sufficient receipt. Focused 92, selected
+affected 92, lint and links passed.
