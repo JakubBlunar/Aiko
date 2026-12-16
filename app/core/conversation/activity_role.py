@@ -32,14 +32,19 @@ _NAMES = {"try": "try it myself", "edit": "help edit it", "hint": "give you a hi
 _PUZZLE_TURN = re.compile(
     r"\s*(?:(?:ok(?:ay)?|actually|please|no spoilers)[,!. ]+)*(?:just\s+)?"
     r"(?:(?P<hint>(?:(?:(?:can|could) I (?:get|have) |(?:(?:can|could) you )?give me )?"
-    r"(?:a (?:little )?)?(?:hint|nudge)(?: (?:for|on|about) (?:it|this|that)(?: one)?)?|"
+    r"(?:(?:just )?(?:a|one) (?:little |small )?)?(?:hint|nudge)"
+    r"(?: (?:for|on|about) (?:it|this|that)(?: one)?)?|"
     r"(?:walk|talk) me through (?:it|this)(?: one)?))|"
     r"(?P<solve>what['’]s your guess|(?:now )?(?:(?:give|tell) me )?your (?:best |first )?guess|"
     r"(?:tell me|what['’]s) the answer|(?:can you )?solve (?:it|this one))|"
-    r"(?P<wait>let me think(?: (?:for )?a (?:second|minute|moment))?|give me a (?:moment|minute)"
+    r"(?P<wait>let me think(?: out loud|(?: for)? a (?:second|minute|moment))?|"
+    r"give me a (?:moment|minute)"
     r"|let me (?:try|work it out)(?: myself)?))"
     r"(?:[, ]+please)?[.!?]*\s*", re.I)
 
+_QUESTION_CLUE = re.compile(
+    r"(?:(?:a |one )?(?:new |different |another )?(?:puzzle|riddle)[.!:]\s+)"
+    r"(?P<body>(?:what|which|who) [\w ’',-]{3,145})\?\s*(?P<request>[^?!\n]{0,80}[!?]?)", re.I)
 _CLUE_TEXT = re.compile(
     r"\b(?:clue|riddle)\b[^.!?\n\"“'‘]{0,24}?"
     r"(?:[\"“](?P<double>[^\"”\n]{3,160})[\"”]|['‘](?P<single>[^\n]{3,160}?)['’](?!\w))"
@@ -157,16 +162,24 @@ def _clue_hint(text):
         body = clue["double"] or clue["single"]
     else:
         clue = _UNQUOTED_CLUE.search(text)
-        body = clue["body"] if clue else ""
-    if not clue:
-        return ""
+        if not clue:
+            question = _QUESTION_CLUE.fullmatch(text.strip())
+            if not question:
+                return ""
+            ask = question["request"]
+            request = _PUZZLE_TURN.fullmatch(ask)
+            if ask and (not request or not request["hint"]):
+                return ""
+            body = question["body"]
+        else:
+            body = clue["body"]
     crossword = bool(re.search(r"\bcrossword\b", text, re.I))
     parts = [body] if crossword else re.split(r"\s+(?:but|yet)\s+", body, maxsplit=1, flags=re.I)
     words = [w for w in re.findall(r"\b[^\W\d_]{3,}\b", parts[0]) if w.casefold() not in
              {"and", "with", "the", "for", "this", "that", "your", "who", "has", "its"}]
     if not words:
         return ""
-    length = f" with {clue['length']} letters" if clue["length"] else ""
+    length = f" with {clue['length']} letters" if clue and clue["length"] else ""
     if crossword:
         return (f"Start with “{words[-1]}”. What could that word describe{length}? "
                 "Try one possibility against your crossing letters.")
@@ -177,6 +190,36 @@ def _clue_hint(text):
     return f"Start with “{words[-1]}”. What else could fit that detail{length}?"
 
 
+SOLVING_ALOUD = (
+    "This is their turn to solve. Reply with a short, friendly bit of company while they "
+    "think. Keep every guess, clue and solution private, even as a question or joke. "
+    "Skip any explanation of the rules or what happened before."
+)
+_QUIET_PUZZLE = re.compile(
+    r"(?P<opening>I(?:'m|’m| am) (?:working on|trying|solving|doing) "
+    r"(?:a |the |my )?(?:new |different )?(?P<kind>riddle|crossword|puzzle)[.!:]) "
+    r"(?:what|which|who) [\w ’',-]{3,145}\?(?P<aside> (?:h+m+|let me think)[.!]*)?", re.I)
+_QUIET_REQUEST = re.compile(
+    r"\b(?:when (?:we|I) (?:do|solve)|during|for) (?P<kind>puzzle|riddle|crossword)s, "
+    r"(?:please )?(?:let me (?:finish|try|solve it) without hints|"
+    r"(?:don't|do not) give me (?:any )?hints|no hints)"
+    r"(?: unless I ask(?: for (?:one|them))?)?[.!](?: \(|$)", re.I)
+
+
+def puzzle_opening(text, context):
+    """In a reply to thinking aloud, keep the clue out of the generation prompt only."""
+    match = _QUIET_PUZZLE.fullmatch(text)
+    if not match:
+        return text
+    for line in context.splitlines():
+        if (line.startswith("- [subject=user; source=observation; domain=conversation] ")
+                and (request := re.search(r"\basked: (.+)", line))
+                and (scope := _QUIET_REQUEST.match(request[1]))
+                and scope["kind"].casefold() in {"puzzle", match["kind"].casefold()}):
+            return match["opening"] + (match["aside"] or "")
+    return text
+
+
 def check_activity_role(text, previous, db, owner, key, current_id, *, older_users=()):
     review = _REVIEW.search(text)
     roles = _roles(text)
@@ -184,8 +227,10 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
     source = text
     if activity == "puzzle" and not roles:
         request = _PUZZLE_TURN.fullmatch(re.split(r"[.!?]\s+", text)[-1])
-        if request and request["solve"]:
-            roles = ["try"]
+        if request:
+            if request["wait"]:
+                return PracticalAnswer("Let them take their turn.", "Take your time.")
+            roles = ["try" if request["solve"] else "hint"]
     turn = _PUZZLE_TURN.fullmatch(text)
     if turn:
         # A player can ask her to guess immediately after asking for a nudge.
@@ -196,6 +241,9 @@ def check_activity_role(text, previous, db, owner, key, current_id, *, older_use
                 return PracticalAnswer("Let them take their turn.", "Take your time.")
             roles = ["hint" if turn["hint"] else "try"]
     if not (review or roles or _INTRO.search(text)):
+        if (activity == "puzzle" and _QUIET_PUZZLE.fullmatch(text)
+                and not re.search(r"\b(?:you|help|please|tell me|answer)\b", text, re.I)):
+            return PracticalAnswer(SOLVING_ALOUD)
         return PracticalAnswer()
     points_back = re.search(r"\b(?:it|this|one|these|another)\b", text, re.I)
     if not activity and (review or (points_back and (roles != ["hint"] or turn))):

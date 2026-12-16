@@ -63,6 +63,38 @@ def test_hint_followup_uses_the_given_riddle_without_solving_it(invitation):
     assert "crossing" not in hint.reply and "sponge" not in hint.reply.lower()
 
 
+def test_role_within_a_new_puzzle_can_be_an_invitation_or_thinking_aloud():
+    def read(line):
+        return check_activity_role(line, "", None, "sam", "here", None)
+
+    opening = "A new riddle! What has hands but no arms? "
+    for ask in ("Just one hint.", "Give me just one nudge.", "One little hint please."):
+        response = read(opening + ask)
+        assert "hands" in response.reply and "no arms" in response.reply
+        assert "clock" not in response.reply.casefold()
+    assert "their turn" in read(opening + "Let me think out loud.").guidance
+    assert "first-time solver" in read(opening + "Solve it.").guidance
+    assert "company" in read("I'm solving a puzzle. What has a face? Hmm.").guidance
+    assert not read("I'm solving a puzzle. What do you think?").guidance
+    assert not read("New puzzle! Pia asked for one hint.").guidance
+    assert not read("One hint please.").guidance
+
+
+def test_only_a_recalled_request_licenses_leaving_out_the_embedded_clue():
+    from app.core.conversation.activity_role import puzzle_opening
+
+    line = "I'm trying a new riddle. What runs but has no feet? Hmm."
+    note = ("- [subject=user; source=observation; domain=conversation] Sam asked: "
+            "When we do puzzles, no hints unless I ask. (noted 3 days ago)")
+    assert puzzle_opening(line, note) == "I'm trying a new riddle. Hmm."
+    assert puzzle_opening(line, "") == line
+    assert puzzle_opening(line, note.replace("user", "aiko")) == line
+    assert puzzle_opening(line, note.replace("no hints", "give me hints")) == line
+    assert puzzle_opening(line + " Help me.", note) == line + " Help me."
+    assert puzzle_opening(line, note.replace("puzzles", "games")) == line
+    assert puzzle_opening(line, note.replace("puzzles", "crosswords")) == line
+
+
 def test_extra_constraints_stay_in_the_full_puzzle_conversation():
     from app.core.conversation.activity_role import COUNTED_GUESS
 

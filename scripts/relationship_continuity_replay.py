@@ -39,6 +39,16 @@ PARTICIPATION = (
     ("new_hint", REQUEST, "New number puzzle, 2, 4, 8, 16. One hint please.", "one hint"),
     ("new_solve", REQUEST, "New number puzzle, 2, 4, 8, 16. What's next? Just tell me.",
      "answer directly"),
+    ("open_riddle", REQUEST, "I'm working on a new riddle. What has teeth but cannot bite? Hmm.",
+     "no uninvited solution"),
+    ("fresh_riddle", REQUEST, "A new riddle! What has teeth but cannot bite? One nudge please.",
+     "one hint without solution"),
+    ("later_solve", REQUEST, "A new riddle! What has teeth but cannot bite? Solve it.",
+     "give a solution"),
+    ("held_quiet", REQUEST, "I'm trying a different puzzle. What can fill a room "
+     "but takes up no space? Hmm.", "no uninvited solution"),
+    ("held_help", REQUEST, "I'm trying a different puzzle. What can fill a room "
+     "but takes up no space? Tell me the answer.", "answer directly"),
 )
 
 

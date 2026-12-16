@@ -892,7 +892,13 @@ clue from the preceding turn. For a recognized clue the hint draws on its
 wording. A crossword can also use its supplied length and crossing letters.
 If the speaker asks for time, Aiko gives them the floor. An explicit invitation
 to guess can switch her role one turn after a hint. These invitations are local
-to the exchange.
+to the exchange. A one-hint request following a short question can draw
+on its wording too. When someone describes working on a puzzle themselves,
+the question inside the puzzle can be part of their thinking aloud.
+If an active recalled request asks to finish puzzles unaided, a short
+embedded clue can be left out of the generation prompt for that turn.
+The original conversation still contains it. A new hint or answer
+request keeps the clue available.
 
 An explicit switch to a different puzzle can require a new clue. When a
 single crossword clue has a parenthesized length and the speaker asks

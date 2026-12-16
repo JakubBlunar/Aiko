@@ -461,3 +461,21 @@ on any turn. One decline reply mentioned saving cuddles for another time.
 This tests opportunity and restraint, not natural initiation frequency
 or automatic promotion. Focused 125, representative affected 212, lint
 and links passed.
+
+## CN70 · After a spoiler, leave room to solve
+
+[Reopened puzzle sessions](../../scripts/relationship_continuity_replay.py)
+retained the request to finish unaided unless help was invited. In
+baseline replies two hint requests got solutions, one got a false clue
+and both thinking-aloud replies gave the game away. Even explicit
+company guidance alone failed. In this narrow case the assembler can
+leave the embedded question out of the reply prompt when the recalled
+user request applies. Quotes and stored dialogue stay intact.
+Across two seeds the four explicit waits and four thinking-aloud
+replies left the solution open. Six requests for a hint got a clue
+derived from the puzzle, and eight requests for a solution got one
+guess or number. No apology recital. These counts combine the first
+role checks with a targeted rerun of both hands-off examples and the
+held-out direct request. The final guesses included two interpretations
+of the light riddle. The checks concern Aiko's role, not uniqueness of
+a solution. Focused 232, representative affected 218, lint and links passed.

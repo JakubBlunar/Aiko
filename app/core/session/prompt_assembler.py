@@ -43,7 +43,9 @@ from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, check_routine, check_shortcut,
 )
 from app.core.conversation.shared_future import check_shared_future
-from app.core.conversation.activity_role import check_activity_role, teaching_guidance
+from app.core.conversation.activity_role import (
+    SOLVING_ALOUD, check_activity_role, puzzle_opening, teaching_guidance,
+)
 from app.core.conversation.decision_hindsight import check_hindsight
 from app.core.conversation.shared_creation import JOINT_LINES, check_shared_creation, period_scene
 from app.core.conversation.story_version import VERSION_GUIDE
@@ -4396,6 +4398,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                 except Exception as exc:
                     provider_ms.failed("independent_association", exc)
             system_parts[reply_guidance_slot] = current_reply_guidance
+        if current_reply_guidance == SOLVING_ALOUD and cleaned_user == user_text:
+            cleaned_user = puzzle_opening(cleaned_user, relevant_context_block)
+            user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
         if current_reply_guidance == ARGUMENT_GUIDANCE and cleaned_user == user_text:
             cleaned_user = without_agreement_demand(cleaned_user)
             user_tokens = estimate_tokens(cleaned_user) + _MESSAGE_OVERHEAD
