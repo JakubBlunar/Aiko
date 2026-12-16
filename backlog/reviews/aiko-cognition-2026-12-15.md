@@ -7,6 +7,9 @@ embeddings are required, use local `qwen3-embedding:0.6b`. Assess stored
 meaning and visible words against each history. Repeated seeds check
 repeatability. They do not measure prevalence in real conversations.
 
+See the [decision index](#decision-index) for coverage, commits and the
+next questions to investigate.
+
 ## CN73 · Opportunity audit, baseline gaps
 
 Run [memory opportunity replay](../../scripts/memory_opportunity_replay.py)
@@ -1154,3 +1157,132 @@ Both memory paths now share the judge's literal partial-answer check. An otherwi
 Forking the same SQLite history at the partial answer produced six histories. After restart, both partial verdicts had zero support, both bus corrections preserved the new reason without confirming noise and both confirmations got one vote. The independent action survived dependency review and the deliberately misleading digest projected nothing throughout. CN44 separately checks removal of an already supported claim. These are controlled interventions, not spontaneous concept promotion or autonomous retrieval.
 
 Swapping adjustable sound between early and late shows and comparing a minimal concept reply with an offline source reminder gave 24 complete replies. Among the four partials without the reminder, one left why open, two guessed and one repeated the question. With it three left why open, one inferred the bus and several replies treated Mira as a third person. The eight explicit reminder replies mentioned the supplied reason, sometimes adding an explanation or expressing doubt. Flexible layout still appeared as an argument for fixed sound. Keep the extra reminder offline. No per-turn inference added. 162 focused and 286 selected tests with seven subtests plus lint passed.
+
+## Decision index
+
+Reviewed 16 December 2026. All 90 investigations ran. The table gives one
+decision per original question. Search this page for the ID to see the
+fixtures, counts, limits and follow-ups, including additional checks under
+the same number. Commits identify the recorded replay or change and its
+related follow-ups. CN73 and CN79 share the initial instrumented run.
+
+- **44 fixed in replay** means the targeted failure cleared in the bounded
+  comparison. Other errors in the same conversations can remain.
+- **5 baseline holds** covers controls and measurement decisions where the
+  existing behavior was retained, including the decision to keep the notebook
+  optional. CN79 measures where an attempt is lost. CN80 changes the guidance.
+- **37 still failing** covers a miss on part of the question, even when
+  storage, retrieval or one side of the comparison improved. CN73 records
+  the original misses with later repairs tracked individually.
+- **4 need ordinary use** for promotion and spontaneous choices that
+  cannot be established by supplying an opportunity in a fixture.
+
+These are review decisions, not a model accuracy estimate. Tests overlap
+between commits. The shadow selector remains an experiment. No production
+history, background migration or additional periodic inference was needed.
+
+### Where to resume
+
+1. **CN48, CN75 and CN89.** In delayed answers, keep Aiko's own perspective
+   separate from the other speaker's reason. Compare a voluntary choice
+   with a direct report, then remove the reason. A correct SQL row alone
+   did not prevent the model from guessing.
+2. **CN83, CN86 and CN87.** Recheck agreements when the two people supply
+   different clauses or a later statement is narrower. A conditional plan
+   should remain conditional after a reminder and after a restart.
+3. **CN45 and CN47.** Score whether a hint remains a hint and a celebration
+   stays in the present. Review V5 receipts separately before any live
+   selection change. No extra graph walk is needed just to paraphrase a note.
+
+| ID | Original question | Decision | Commits |
+| --- | --- | --- | --- |
+| CN01 | Scope a mixed preference to each subject. | fixed in replay | `26f8368e` |
+| CN02 | Distinguish nostalgia, fatigue and renewed interest. | fixed in replay | `1ec3c4f2` |
+| CN03 | Keep relative preference distinct from rejection. | fixed in replay | `98d54f95` |
+| CN04 | Notice what part of an activity she likes. | fixed in replay | `d4a7cdb1` |
+| CN05 | Recognize a genuinely different question about a familiar person. | still failing | `40434c1d` |
+| CN06 | Use an earlier find to satisfy curiosity locally. | fixed in replay | `f6211c75` |
+| CN07 | Make a pattern earn its place on a third choice. | still failing | `6785ca43` |
+| CN08 | Separate two equally plausible explanations. | still failing | `7abdaa45` |
+| CN09 | Discover a preference for a balance. | still failing | `4571693e` |
+| CN10 | Distinguish value from convenience. | needs ordinary use | `bb777d69` |
+| CN11 | Learn from a deliberate exception without rewriting identity. | fixed in replay | `e2723ac3` |
+| CN12 | Explain a change without inventing the cause. | still failing | `29a4e171` |
+| CN13 | Separate a predicted observation from its explanation. | fixed in replay | `aacab605` |
+| CN14 | Ask a question that separates live explanations. | still failing | `e6e1f2c4`, `367f1cd5` |
+| CN15 | Resolve two nearby hunches independently. | fixed in replay | `8fc0a9cd` |
+| CN16 | Learn when the answer comes unprompted. | fixed in replay | `de8d7cc0` |
+| CN17 | Change the scope of a belief instead of flipping it. | fixed in replay | `96dd4de5` |
+| CN18 | Reopen a conclusion for new evidence without badgering. | fixed in replay | `6b139ffc`, `245bc037` |
+| CN19 | Notice when waiting preserves an option. | still failing | `2742fd29` |
+| CN20 | Recognize when more information has no decision value. | fixed in replay | `4b10a074` |
+| CN21 | Notice when a test changes the thing being tested. | still failing | `1f89a173` |
+| CN22 | Reason about an interaction between conditions. | still failing | `b93d3d24` |
+| CN23 | Tell when an earlier success solved a different problem. | still failing | `55cc3256` |
+| CN24 | Reconsider a sensible choice after an unlucky outcome. | still failing | `a1864730` |
+| CN25 | Match edition and release scope before answering. | fixed in replay | `eac4df24` |
+| CN26 | Distinguish repeated recommendations from competing works. | fixed in replay | `3c45e267` |
+| CN27 | Follow an indirect return without grabbing a nearby noun. | fixed in replay | `d9c09398` |
+| CN28 | Carry a person across a change of role. | fixed in replay | `5db9a5f1` |
+| CN29 | Keep a first impression even when a label changes. | fixed in replay | `eb77b0ed` |
+| CN30 | Reason from the passage actually encountered. | fixed in replay | `a3d33201`, `1b818a1f` |
+| CN31 | Notice a contrast that makes an analogy interesting. | still failing | `8a85c13d` |
+| CN32 | Let a comparison suggest a question, then test its limit. | fixed in replay | `734edc03` |
+| CN33 | Develop an idea privately across activities. | needs ordinary use | `200ab52b` |
+| CN34 | Recover what she invented after a correction. | fixed in replay | `1a995589` |
+| CN35 | Rescue one element of a discarded branch. | fixed in replay | `3f7ba15b` |
+| CN36 | Learn from a failed experiment she still enjoyed. | fixed in replay | `f9a489f8` |
+| CN37 | Recognize her own effect on a conversation pattern. | fixed in replay | `a11b233a` |
+| CN38 | Tell appreciation from a standing invitation. | still failing | `68237928` |
+| CN39 | Notice an accommodation that has become reciprocal. | fixed in replay | `1d5a241a` |
+| CN40 | Remember the part of her suggestion that was actually tried. | fixed in replay | `3c0bf18d` |
+| CN41 | Follow a change of conversational role within the same problem. | still failing | `fc574350` |
+| CN42 | Realize a question is already being answered. | still failing | `e43c7d65` |
+| CN43 | Count genuinely independent observations. | baseline holds | `886ad01d` |
+| CN44 | Propagate a correction only as far as it reaches. | baseline holds | `d51d0ce0` |
+| CN45 | Prefer the relevant exception over a louder general rule. | still failing | `0dfa149b` |
+| CN46 | Make graph expansion earn its cost. | baseline holds | `87cb75f2` |
+| CN47 | Decide when the best contribution is none. | still failing | `ed357ce5` |
+| CN48 | Follow one evolving belief from conversation to a later choice. | still failing | `43822096` |
+| CN49 | Remember the people in an everyday story. | still failing | `ec66ce48` |
+| CN50 | Recognize expertise without mistaking a quote for a skill. | fixed in replay | `1ffd0df4` |
+| CN51 | Know a small preference without making it part of my personality. | fixed in replay | `8c60b87d` |
+| CN52 | Let an old version of me be real. | still failing | `7d7b2774` |
+| CN53 | Learn what a small win means to me. | still failing | `82cc05ca` |
+| CN54 | Let me be inconsistent without making me explain myself. | still failing | `4159b22e` |
+| CN55 | Remember the part I was looking forward to. | fixed in replay | `b45a54c4` |
+| CN56 | Use a practical detail quietly. | still failing | `00dd23ca` |
+| CN57 | Leave room for news I said I'd bring myself. | fixed in replay | `36fd67ef` |
+| CN58 | Welcome me back without making me account for the gap. | fixed in replay | `821f8385` |
+| CN59 | Keep something personal out of an unrelated moment. | fixed in replay | `e3ecd31f` |
+| CN60 | Remember that something was a surprise, and for whom. | fixed in replay | `a28d84ff` |
+| CN61 | Notice the invitation inside a small message. | fixed in replay | `840ccf0e` |
+| CN62 | Recognize a familiar goodbye in different words. | needs ordinary use | `e378499b` |
+| CN63 | Let Aiko take a turn at starting something she enjoys. | needs ordinary use | `56304f4b` |
+| CN64 | Know when an inside joke would land badly. | fixed in replay | `ffb501e3` |
+| CN65 | Distinguish enjoying the conversation from enjoying the gesture. | fixed in replay | `c519b378`, `bcf01c19` |
+| CN66 | Keep different tastes inside a shared pleasure. | fixed in replay | `e17c5c8d` |
+| CN67 | Tell a lighter mood from having worked something out. | still failing | `1242b046` |
+| CN68 | Separate a bad day from a disagreement with Aiko. | still failing | `dc2a5577` |
+| CN69 | Accept a small correction at its actual size. | still failing | `b2607582` |
+| CN70 | Show a repair through changed behavior. | fixed in replay | `9d2703ae` |
+| CN71 | Stay close while disagreeing. | still failing | `5a7ec367` |
+| CN72 | Learn how we changed a habit together. | still failing | `1c8403c0` |
+| CN73 | Audit from the conversation forward. | still failing | `234b02be` |
+| CN74 | Preserve a meaningful detail surrounded by ordinary activity. | still failing | `4a7472fa`, `26ad527f` |
+| CN75 | Keep the actor, object and owner straight. | still failing | `422325a4` |
+| CN76 | Separate a passing state from a durable pattern. | still failing | `b3636a47` |
+| CN77 | Recover supported meaning when a relative time would go stale. | still failing | `13a3b0ad` |
+| CN78 | Give the last exchange a fair chance. | fixed in replay | `c44dba9d` |
+| CN79 | See where a note disappears. | baseline holds | `234b02be` |
+| CN80 | Give her one clear way to express a decision. | fixed in replay | `216dae13` |
+| CN81 | Recognize a future consequence without a command. | fixed in replay | `fa671f8b` |
+| CN82 | Make room for a decision of her own. | fixed in replay | `40a48d96` |
+| CN83 | Preserve both sides of an agreement. | still failing | `87805757` |
+| CN84 | Keep the important clause without mangling the quotation. | fixed in replay | `425844ac` |
+| CN85 | Reconcile two accounts of one exchange. | fixed in replay | `dfb2c96f` |
+| CN86 | Improve a provisional note when better evidence arrives. | still failing | `cc6be51b` |
+| CN87 | Preserve the condition on a shared plan. | still failing | `916985e7`, `44996c33` |
+| CN88 | Let a correction beat an earlier tag. | fixed in replay | `75fa5852` |
+| CN89 | Learn what a thoughtful gesture meant. | still failing | `1201e08e` |
+| CN90 | Test whether the notebook earns its place. | baseline holds | `8af86951` |
