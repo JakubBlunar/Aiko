@@ -201,6 +201,10 @@ store, validation and provider boundary before it can influence the next turn.
 The assembler reads avatar capabilities and motion names only when the persona has text.
 With an empty persona, overlay, outfit and motion grammar each report zero rendered characters.
 
+A return after a long gap can colour the tone of the first reply. The
+reconnection cue leaves the reason for the gap and both people's intervening
+activities open. A story or urgent question can come first.
+
 The stable speech grammar names the optional vocal tone and user state cues.
 Only the actual turn supplies evidence for the speaker's state. The grammar
 leaves out example diagnoses that could be mistaken for observations.

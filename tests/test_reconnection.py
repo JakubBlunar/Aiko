@@ -148,6 +148,8 @@ class ReconnectionProviderTests(unittest.TestCase):
         host = _Host(gap_info=(3 * 24 * 3600, "t0"), stage="close")
         block = host._render_reconnection_block().lower()
         self.assertIn("warmth show", block)
+        self.assertIn("follow their opening", block)
+        self.assertNotIn("felt the distance", block)
 
     def test_new_stage_light_tone(self) -> None:
         host = _Host(gap_info=(3 * 24 * 3600, "t0"), stage="new")

@@ -652,7 +652,7 @@ class InnerLifePart4Mixin(DebugOverridesHostMixin):
         except Exception:
             stage = "new"
         if stage in ("close", "intimate"):
-            tone = "You felt the distance — it's okay to let that warmth show a little."
+            tone = "It's okay to let your warmth show a little."
         else:
             tone = "Keep it light and genuine."
         log.info(
@@ -660,10 +660,12 @@ class InnerLifePart4Mixin(DebugOverridesHostMixin):
             duration, stage, closeness,
         )
         return (
-            f"Reconnection: {name} is back after {duration} away. Lead warm "
-            f"— it's genuinely good to see them — and let that land before "
-            f"diving into whatever they said. {tone} Never guilt-trip about "
-            "the gap or make them explain where they were."
+            f"Reconnection: {name} is back after {duration}. It can feel good to see "
+            f"them again. {tone} Follow their opening. A practical question can go "
+            "straight to the answer, a story can pick up where they are. Let them "
+            "supply the details. Stay in this exchange. Keep any guesses clearly "
+            "tentative. Leave what either of you did while apart open. No need "
+            "to mention the gap. Never guilt-trip or ask for an explanation."
         )
 
     def _render_session_clock_block(self) -> str:
