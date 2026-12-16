@@ -295,6 +295,10 @@ a simple liking leave this shortcut unavailable.
 A request for each person's view can recover two adjacent, explicit
 first-person opinions on the same named subject. Quoting the exchange
 leaves both present opinions open.
+For a proposal followed by a question about trying or continuing it,
+only the proposal supplies the activity to look up. A single adjacent
+exchange can give the original offer, trial and both reactions.
+Convenience for one week doesn't establish a mutual commitment.
 When asked for the day and story together, a single named event and
 adjacent weekday check can recover the speaker's full short answer.
 This preserves a tentative day without treating the question as testimony.

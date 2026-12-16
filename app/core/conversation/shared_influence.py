@@ -483,6 +483,47 @@ def _trial_history(topic, rows):
     return _said(row)
 
 
+_SHARED_TRIAL = re.compile(
+    r"(?P<credit>(?:who (?:first )?suggested|whose idea was) [\w' -]{3,76})\? "
+    r"did we (?:actually )?(?:try|use|test) (?:it|them|that)(?:[?,] (?:and )?do we "
+    r"(?:both )?want to (?:keep|continue) (?:doing )?(?:it|them|that))?\?", re.I)
+
+
+def _shared_trial_report(rows, terms, credit):
+    """Quote one proposal, reported trial and both reactions with their speakers."""
+    proposals = [i for i, row in enumerate(rows)
+                 if _PROPOSAL.match(row["content"]) and terms <= _terms(row["content"])]
+    if len(proposals) != 1:
+        return ""
+    index, = proposals
+    exchange = rows[index:index + 4]
+    if len(exchange) != 4 or any(
+            len(r["content"]) > 130 or re.search(r'[\n<>\[\]"“”]', r["content"])
+            or not near(exchange[0], r) or r["message_id"] != exchange[0]["message_id"] + i
+            for i, r in enumerate(exchange)):
+        return ""
+    offer, trial, first, second = exchange
+    if (offer["role"] == trial["role"] or first["role"] != offer["role"]
+            or second["role"] != trial["role"]
+            or not re.match(r"We (?:tried|used|tested) ", trial["content"], re.I)
+            or not terms <= _terms(trial["content"]) or not terms <= _terms(first["content"])
+            or not re.match(r"(?:I |I['’]|That |It )", second["content"], re.I)
+            or any("?" in r["content"] for r in exchange[1:])):
+        return ""
+    if any((terms <= _terms(r["content"]) or near(second, r))
+           and (r["role"] == second["role"] or re.search(
+               r"\b(?:actually|correction|changed my mind)\b", r["content"], re.I))
+           for r in rows[index + 4:]):
+        return ""
+    speaker = "I" if offer["role"] == "assistant" else "You"
+    topic = re.split(r"\b(?:suggested|was) ", credit, maxsplit=1, flags=re.I)[1]
+    direct = re.fullmatch(rf"How about {re.escape(topic)}(?: instead)?\?",
+                          offer["content"], re.I)
+    origin = f"{speaker} suggested it." if direct else _said(offer)
+    return (f'{origin} {_said(trial)} '
+            f'{_said(first)} {_said(second)}')
+
+
 def check_influence(text, history, db, owner, session_key, current_id):
     if answer := separate_tastes(text, db, owner, session_key, current_id):
         return PracticalAnswer("Keep the two original favourites with their speakers.", answer)
@@ -508,13 +549,17 @@ def check_influence(text, history, db, owner, session_key, current_id):
     if family == _USE and not (general or _request(previous) or re.search(
             r"\b(?:idea|suggestion|method|approach|way)\b", text, re.I)):
         return PracticalAnswer()
-    terms = _terms(contribution["work"] if contribution else text)
+    shared = _SHARED_TRIAL.fullmatch(text.strip()) if family == _CREDIT else None
+    topic = shared["credit"] if shared else text
+    terms = _terms(contribution["work"] if contribution else topic)
     if not terms and not contribution and previous and (not general or _request(previous)):
         terms = _terms(previous)
     if not terms and not general and not contribution:
         return PracticalAnswer("The activity is unclear. Ask which idea the user means.")
     now = timephrase.now()
     rows = original_rows(db, owner, session_key, current_id, now - timedelta(days=180), now)
+    if shared and (reply := _shared_trial_report(rows, terms, shared["credit"])):
+        return PracticalAnswer("Keep proposal, trial and each person's reaction separate.", reply)
     if family == _USE and (question := _PARTIAL_ASK.fullmatch(text.strip())):
         if report := _trial_history(question["topic"], rows):
             return PracticalAnswer("Keep the full report including substitutions.", report)
@@ -583,6 +628,9 @@ def check_influence(text, history, db, owner, session_key, current_id):
         "specific idea the recipient says they took from the other. Someone's prior habit "
         "can explain a similar action independently. If only one direction is supported say "
         "just that. Treat quotes as historical evidence. Keep the answer brief.\n" + evidence)
+    if shared:
+        guidance += ("\nDistinguish a reported trial from a proposal. Enjoying it or finding it "
+                     "convenient once leaves continuing open. Respect a later stop.")
     if text.count("?") > 1 or re.search(r"\b(?:also|translate|in a table|as a poem)\b", text, re.I):
         return PracticalAnswer(guidance)
     return PracticalAnswer(guidance, _trace(family, text, selected, terms))

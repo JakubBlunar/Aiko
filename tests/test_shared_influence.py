@@ -368,3 +368,24 @@ def test_two_views_retain_original_speakers_and_require_shared_subject(tmp_path)
         assert not answer()
         seed_rows(db, "ria", [(7, "user", first), (7, "assistant", second.replace("logo", "ad"))])
         assert not check_influence(ask, [], db, "ria", "ria:later", None).reply
+
+
+def test_shared_trial_distinguishes_proposal_experiment_and_two_reactions(tmp_path):
+    ask = "Who suggested early walks? Did we try them, and do we want to keep them?"
+    db = ChatDatabase(tmp_path / "practice.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def read():
+            return check_influence(ask, [], db, "sam", "sam:later", None)
+
+        seed_rows(db, "sam", [(7, "user", "How about early walks?")])
+        assert not read().reply
+        seed_rows(db, "sam", [(7, "assistant", "We tried early walks on Monday."),
+                              (7, "user", "I liked early walks."),
+                              (7, "assistant", "That was convenient once.")])
+        assert read().reply == (
+            'You suggested it. I said, “We tried early walks on Monday.” '
+            'You said, “I liked early walks.” I said, “That was convenient once.”')
+        assert not check_influence(ask.replace("early", "late"), [], db,
+                                   "sam", "sam:later", None).reply.startswith("You suggested")
+        seed_rows(db, "sam", [(9, "user", "How about early walks instead?")])
+        assert not read().reply

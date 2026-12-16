@@ -63,7 +63,8 @@ def routines():
             history = (("user", f"I used to start our {activity}."),
                        ("assistant", f"How about {change} instead?"),
                        ("user", f"We tried {change} this week."),
-                       ("assistant", f"I really enjoyed {change}."))
+                       ("assistant", f"I really enjoyed {change}." + (
+                           " I'd like to keep doing that." if mode == "both" else "")))
             yield Case(f"{label}_{mode}", mode, line, history=history), (
                 f"Who suggested {change}? Did we try them, and do we both want to keep them?")
 

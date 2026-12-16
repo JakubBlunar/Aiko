@@ -1104,3 +1104,9 @@ A short date check in one uniquely anchored exchange can now supply the full use
 In [debate histories](../../scripts/individual_accounts_replay.py) one later answer swapped speakers, two omitted the user's opinion and one gave conflicting accounts. A request for each original view can now quote both adjacent first-person assessments of the named subject. Competing accounts, changed minds, different subjects and non-adjacent speakers leave the normal route in place.
 
 Across two seeds the original two opinions survived 12/12 after four days. Four stop requests ended the argument, though two replies called this a compromise. Aiko can still concede when someone is hurt. Some extractions overstated mutual enjoyment or a general taste for debate. The quotes describe the exchange, not a standing position. 29 focused and 54 selected tests plus lint passed.
+
+## CN72 · Proposal, trial and habit, improved with limits
+
+The [routine replay](../../scripts/individual_accounts_replay.py) got 12 empty traces because the credit search required terms from later questions too. Searching with the first question alone found the exchange but reversed credit in 5/6 and twice promoted convenience to mutual intent. The original positive only showed enjoyment on Aiko's side. The final positive now supplies explicit continuation on both sides.
+
+For a linked question, use the activity in the first part, attribute one direct proposal and preserve trial and reactions as historical quotes. Both histories across both seeds distinguished all four mutual endorsements, four convenient weeks and four stops. Ten finished together and the last two were rerun after an extractor repetition hit the token limit. This is a conservative, sometimes mechanical trace. Stored summaries still occasionally inferred a preference for longer rounds from a stop, or missed mutual endorsement, so this is not a new habit learner. 30 focused and 55 selected tests plus lint passed.
