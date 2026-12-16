@@ -27,6 +27,7 @@ from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.improv import DUET, IMPROV
 from app.core.conversation.temporary_comparison import PLAY
 from app.core.conversation.shared_item import RECALLED_CREDIT
+from app.core.conversation.personal_account import personal_account
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
 from app.llm.turn_outcome import TurnOutcome
@@ -958,6 +959,16 @@ class TurnRunner:
         if report_lookup and not report_lookup.sources:
             decision_reply = report_lookup.unresolved
             telemetry.practical_reply_kind = "lookup_unresolved"
+        account = None
+        if not (decision_reply or report_lookup or drafting or lookup_requested
+                or getattr(telemetry, "practical_reply_kind", "")):
+            account = personal_account(
+                cleaned_user, messages, getattr(telemetry, "recalled_accounts", ()),
+                self._db, session_key, outcome.user_message_id,
+            )
+            if account and not account.choice:
+                decision_reply = account.answer
+                telemetry.practical_reply_kind = "personal_account"
         full = body = ""
         mood: str | None = "neutral" if decision_reply else None
         ui_sent_chars = 0       # chars of meta-stripped body already sent to UI
@@ -1049,6 +1060,20 @@ class TurnRunner:
                 )
                 aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
                 mood = "neutral"
+            if account and account.choice and not (decision_reply or assessment or aborted):
+                end = max(i for i, m in enumerate(messages) if m.get("role") == "user")
+                preference = {**messages[end], "content": account.choice +
+                              " Just name your own pick in a few words."}
+                pick = "".join(self._ollama.chat_stream(
+                    [*messages[:end], preference], model=self._model, stop_event=self._stop,
+                    surface="turn_stream",
+                    options={"temperature": self._temperature, "num_ctx": self._context_window,
+                             "num_predict": min(self._max_tokens, 160)
+                             if self._max_tokens > 0 else 160, "prompt_cache_key": session_key},
+                )).strip()
+                aborted = self._stop.is_set() or self._is_stop_requested(stop_requested)
+                assessment = (pick + " " + account.answer).strip()
+                telemetry.practical_reply_kind = "personal_account_choice"
             receipts = active_searches.get()
             if report_lookup and receipts is not None:
                 source = report_lookup.answer_source

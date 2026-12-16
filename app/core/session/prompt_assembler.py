@@ -4668,6 +4668,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                           if media_context_block and album_reply_guidance(media_context_block)
                           == current_reply_guidance else ()),
             comparison_report=comparison_report,
+            recalled_accounts=(getattr(region, "recalled_accounts", ())
+                               if relevant_context_block and relevant_context_block in system_prompt
+                               else ()),
             story_read=(conversation_situation_block.startswith(STORY_HEADER + "\n")
                         and story_question(user_text)
                         and prompt_tokens_estimate + estimate_tokens(story_contract(user_text)) + 2

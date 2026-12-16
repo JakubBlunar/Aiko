@@ -2569,7 +2569,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             selection.source("memory").chosen, key=lambda c: c.order,
         )
         chosen_hits = [c.payload for c in chosen_mem]
-        memory_spans = GroupLayout()
+        from app.core.rag.recall_format import RecallLayout
+
+        memory_spans = RecallLayout()
         mem_block = ""
         memory_offset = sum(len(s) + 2 for s in sections)
         if chosen_hits and rag is not None:
@@ -2765,6 +2767,7 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
             ),
             comparison_report=report_provider(user_text) if callable(report_provider) else None,
             reply_guidance=reply_guidance,
+            recalled_accounts=memory_spans.visible(memory_offset, retained),
             episode_question_resolved=bool(episode_question and reply_guidance),
             selection=selection,
             concept_trace=concept_trace,

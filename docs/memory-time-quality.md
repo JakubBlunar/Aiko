@@ -372,6 +372,25 @@ constructions retain their ordinary handling. The replay
 `python -m scripts.reported_action_recall_replay` compares responses to
 fictional everyday questions using the same selected memories.
 
+For a direct question about one short personal account, Aiko can answer from
+the complete words that reached the prompt or a conversation lookup. The
+reply checks the source again in SQLite and switches speaker perspective
+once. This keeps the person who acted separate from each object's owner,
+the person who waited separate from the person who went first, and a
+reported action separate from any suggested reason. Aiko can say what she
+remembers even if another part of the question is unresolved.
+
+When the question also asks which option Aiko prefers, the normal reply
+model makes that choice. The verified part about the speaker is composed
+separately. No extra inference, search, or memory write is scheduled.
+This direct rendering covers a limited set of short English statements.
+Conflicting accounts, speculation, conditions and more complicated wording
+stay with the conversational model. An empty literal search alone doesn't
+cancel a complete account already in context.
+
+Run `python -m scripts.personal_account_replay` to compare controlled notes
+with ordinary capture and delayed chat in independent fictional stores.
+
 ## Historical review
 
 `scripts/review_memory_quality.py --output <private-report.json>` opens SQLite

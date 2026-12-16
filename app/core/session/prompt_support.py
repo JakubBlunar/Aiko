@@ -1030,6 +1030,7 @@ class PromptTelemetry:
     recalled_reference_gap: bool = field(default=False, repr=False)
     repair_question: str = field(default="", repr=False)
     comparison_report: ComparisonReport | None = field(default=None, repr=False)
+    recalled_accounts: tuple = field(default=(), repr=False)
     comparison_assessed: bool = False
     story_read: bool = False
     coactivation_surfaced: dict[str, Any] = field(default_factory=dict)

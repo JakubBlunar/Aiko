@@ -9,11 +9,23 @@ from app.core.infra import timephrase
 from app.core.memory.recalled_report import (
     REPORT_GUIDANCE, REPORT_HEADER, STALE_REPORT, recalled_message, recalled_report,
 )
-from app.core.infra.text_layout import render_groups
+from app.core.infra.text_layout import GroupLayout, render_groups, row_visibility
 from app.core.rag.recall_semantics import recall_groups, recall_origin, recall_scope
 
 if TYPE_CHECKING:
     from app.core.rag.rag_store import RagHit
+
+
+class RecallLayout(GroupLayout):
+    """Keep source identities alongside spans, through selection and clipping."""
+
+    def __init__(self):
+        super().__init__()
+        self.accounts = {}
+
+    def visible(self, offset, retained):
+        return tuple(account for i, account in self.accounts.items()
+                     if row_visibility(self.get(i), offset, retained) == "full")
 
 
 # F16 (v30) — the memory kinds that carry the visible ``(inferred)``
@@ -440,6 +452,9 @@ def format_block(
                     continue
                 if report is not None:
                     text = report.render(user_display_name, hit.report_time_focus)
+                    if isinstance(spans, RecallLayout) and report.speaker == "user":
+                        spans.accounts[index] = (memory.source_message_id, memory.source_session,
+                                                 report.quote)
                     lines = expansion_lines if getattr(hit, "expansion", False) else report_lines
                     lines.append((index, f"- {text}{suffix}"))
                     continue
@@ -457,6 +472,10 @@ def format_block(
                 )
         elif hit.source == "message":
             report = recalled_message(hit.record, chat_db, hit.report_time_focus)
+            if (isinstance(spans, RecallLayout) and getattr(hit.record, "role", "") == "user"
+                    and getattr(hit.record, "content", None) == text and len(text) <= 200):
+                spans.accounts[index] = (getattr(hit.record, "message_id", None),
+                                         getattr(hit.record, "session_id", None), text)
             if report is STALE_REPORT:
                 continue
             if report is not None:
@@ -482,6 +501,8 @@ def format_block(
             image = recalled_comparison(text, chat_db, *key) if role == "user" else ""
             if image:
                 comparisons.add(index)
+                if isinstance(spans, RecallLayout):
+                    spans.accounts.pop(index, None)
                 line = (f'- {stamp}{speaker} in a temporary comparison: "{_truncate(image, 200)}"'
                         " (figurative only, actual ownership unknown)")
                 if remainder := text[len(image):].strip():

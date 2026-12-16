@@ -185,6 +185,7 @@ class RelevantContext:
     episode_question_resolved: bool = False
     decision_reply: str = ""
     comparison_report: ComparisonReport | None = None
+    recalled_accounts: tuple = field(default=(), repr=False)
     recalled_public_bullets: dict[str, str] = field(default_factory=dict, repr=False)
     concept_shadow: Any = field(default=None, repr=False)
     graph_stage_ms: dict[str, float] = field(default_factory=dict)

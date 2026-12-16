@@ -1158,6 +1158,41 @@ Forking the same SQLite history at the partial answer produced six histories. Af
 
 Swapping adjustable sound between early and late shows and comparing a minimal concept reply with an offline source reminder gave 24 complete replies. Among the four partials without the reminder, one left why open, two guessed and one repeated the question. With it three left why open, one inferred the bus and several replies treated Mira as a third person. The eight explicit reminder replies mentioned the supplied reason, sometimes adding an explanation or expressing doubt. Flexible layout still appeared as an argument for fixed sound. Keep the extra reminder offline. No per-turn inference added. 162 focused and 286 selected tests with seven subtests plus lint passed.
 
+## CN48, CN75 and CN89 follow-up · From a verified account to an answer
+
+[Personal account replay](../../scripts/personal_account_replay.py) uses a fresh
+chat four fictional days later. The same local DeepSeek Q6_K model ran seeds
+71 and 127. The comparisons below check the saved reply, including who spoke
+and which parts of the question the speaker actually answered.
+
+Before this change four of six mixed choice questions with no reason supplied
+produced a claim that the person had given one. In one case a question about
+fear of lifts became the other person's explanation. A correct quotation could
+also be followed by the opposite conclusion about who moved first. Asking the
+model to restate all the pronouns again was unreliable.
+
+The first 42 controlled replies kept the requested evidence intact. This includes
+all six mixed choices with no motive supplied and ten where there was one.
+The choice stayed with Aiko. Moving adjustable sound to the other show could
+change her pick. The earlier reason stayed the same. In the 32 ordinary
+writer replays, 24 histories contained a saved note and 14 turns used a
+lookup. All 18 attachment answers kept the roles straight, all four goodbyes
+preserved who did what and how it felt, and all ten mixed answers respected
+the speaker's reason or its absence. An empty literal search no longer
+overrides an intact report already shown.
+
+Eight further free replies distinguished borrowing a camera from taking
+photos and having a ticket from attending. Both seeds recalled the number
+of photos and the balcony when supplied. These examples exercise ordinary
+model reasoning and serve as controls.
+
+The short factual clauses in the first two comparisons are rendered from a checked source. These
+counts measure the whole reply path, including the final wording. They
+do not establish that the model by itself always infers roles correctly.
+The original decision index below records the earlier audit. This follow-up
+addresses its first group for single reports. Multiple sources, corrections
+and spontaneous references remain separate questions.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one
@@ -1183,10 +1218,9 @@ history, background migration or additional periodic inference was needed.
 
 ### Where to resume
 
-1. **CN48, CN75 and CN89.** In delayed answers, keep Aiko's own perspective
-   separate from the other speaker's reason. Compare a voluntary choice
-   with a direct report, then remove the reason. A correct SQL row alone
-   did not prevent the model from guessing.
+1. **CN48, CN75 and CN89.** The single-account comparison passed in the
+   follow-up above. Next compare a direct report with a later qualification
+   when the two arrive via different recall paths.
 2. **CN83, CN86 and CN87.** Recheck agreements when the two people supply
    different clauses or a later statement is narrower. A conditional plan
    should remain conditional after a reminder and after a restart.

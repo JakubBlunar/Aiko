@@ -101,8 +101,12 @@ def _stamp(value):
 
 
 REPORT_HEADER = "My recollection as Aiko, in my own perspective:"
-REPORT_GUIDANCE = ("Use the supported details. If asked to choose among possible owners "
-                   "or dates, acknowledge when the report leaves the answer open.")
+REPORT_GUIDANCE = (
+    "Keep each action, feeling and possession with its speaker. Check each part of the "
+    "question separately. An action can be known while its reason, owner or order stays "
+    "open. My guesses, questions and preferences are not their testimony. Use a reason "
+    "they actually gave. Leave unsupported details and dates open."
+)
 
 
 def report_section(lines):

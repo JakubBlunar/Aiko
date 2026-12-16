@@ -94,7 +94,7 @@ def attachment_action(quote):
     return spans
 
 
-def _reply_roles(quote, speaker, spans):
+def attachment_words(quote, speaker, spans):
     """Tool data has the original speaker but no display name. Shift pronouns once."""
     words = quote
     if speaker == "user":
@@ -104,8 +104,12 @@ def _reply_roles(quote, speaker, spans):
                 start, end = spans[key]
                 value = quote[start:end]
                 words = words[:start] + converted.get(value, value) + words[end:]
+    return words.rstrip(".! ") + "."
+
+
+def _reply_roles(quote, speaker, spans):
     lines = ["Reading for Aiko's reply, with the pronouns already switched:",
-             words.rstrip(".! ") + "."]
+             attachment_words(quote, speaker, spans)]
     missing = []
     for owner, item in (("owner", "item"), ("target_owner", "target")):
         noun = quote[slice(*spans[item])]
