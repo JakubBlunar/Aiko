@@ -108,6 +108,87 @@ def request_activity(quote):
     return match[1].lower().strip()
 
 
+def signal_exchange(request, suggestion, response):
+    """Recognize a bounded request and its immediate reply, without inferring assent."""
+    if (not re.fullmatch(r"Please [\w ’'-]{3,80} (?:before|when|whenever|during) "
+                         r"[\w ’'-]{2,90}[.!](?: I [\w ’'-]{2,70}[.!])?", request, re.I)
+            or not re.fullmatch(r"(?:How about I |I could |Would you like me to |What if I )"
+                                r"[\w ’'-]{3,100}[.?!]", suggestion, re.I)
+            or timephrase.has_relative_deictic(request)):
+        return ""
+    if (re.fullmatch(r"Yes, [\w ’'-]{4,80}[.!](?: [\w ’'-]{3,48}[.!])?", response, re.I)
+            and not re.search(r"\b(?:not|but|unless|if|except|never|instead|maybe)\b",
+                              response, re.I)
+            and re.search(r"\b(?:perfect|works|do that|let's|let’s|sounds good)\b",
+                          response, re.I)):
+        def subjects(words):
+            return {word.removesuffix("es").removesuffix("s")
+                    for word in re.findall("[a-z]{3,}", words.lower())} - {
+                        "how", "about", "first", "would", "you", "could", "like", "what",
+                        "that", "and", "then", "before", "after", "the", "with", "for"}
+
+        if subjects(suggestion) & subjects(response):
+            return "accepted"
+    if re.fullmatch(r"(?:Could you|How about) [\w ’'-]{2,80} instead[\w ’'-]*\?", response, re.I):
+        return "alternative"
+    return "open"
+
+
+def prepare_exchanges(candidates, rows, session_key, user_name):
+    """Keep the request and response together when the collector separated the two.
+
+    Only the viewer's own words become testimony. Aiko's reply can locate
+    the exchange but is never evidence of what the viewer agreed to.
+    """
+    result = list(candidates)
+    for i in range(len(rows) - 2):
+        block = rows[i:i + 4]
+        if (any(r.session_id != session_key for r in block)
+                or [r.role for r in block[:3]] != ["user", "assistant", "user"]):
+            continue
+        first, offer, reply = block[:3]
+        state = signal_exchange(first.content, offer.content, reply.content)
+        if (state not in {"accepted", "alternative"}
+                or timephrase.has_relative_deictic(reply.content)):
+            continue
+        # Reconstruct only from two actual, consecutive user reports. A single
+        # unrelated note, working context or a partial assistant quote cannot trigger it.
+        eligible = []
+        answer = None
+        for n, note in enumerate(result):
+            sources = note.get("evidence")
+            if (note.get("basis") != "reported" or note.get("kind") not in
+                    {"event", "fact", "preference"} or note.get("destination", "memory") != "memory"
+                    or any(note.get(k) is not None for k in ("observation", "follow_through",
+                           "supersedes_memory_id", "contextual_relation"))
+                    or not isinstance(sources, list) or not sources):
+                continue
+            if all(isinstance(s, dict) and any(
+                type(s.get("message_id")) is int and s["message_id"] == r.id
+                and s.get("quote") == r.content for r in block[:3]
+            ) for s in sources) and any(s["message_id"] in (first.id, reply.id) for s in sources):
+                eligible.append(n)
+            elif (state == "alternative" and len(block) == 4 and block[3].role == "assistant"
+                  and re.match(r"^(?:Sure|Yes|Okay|Of course)\b", block[3].content)
+                  and sources == [{"message_id": block[3].id, "quote": block[3].content}]):
+                answer = n
+        if not eligible and answer is not None:
+            # Recover the two requests, never the claim that Aiko agreed.
+            eligible.append(answer)
+        if not eligible:
+            continue
+        note = result[eligible[0]]
+        act = "proposed an alternative" if state == "alternative" else "accepted the suggestion"
+        result[eligible[0]] = dict(
+            content=f'{user_name} asked, “{first.content}” {user_name} {act}, “{reply.content}”',
+            kind="preference", basis="reported", temporal_type="preference",
+            salience=note.get("salience", .5),
+            evidence=[{"message_id": r.id, "quote": r.content} for r in (first, reply)])
+        for n in reversed(eligible[1:]):
+            result.pop(n)
+    return result
+
+
 def request_exchange(candidate, rows, session_key, user_name):
     """Recover the speaker's side of a cited exchange without claiming mutual consent."""
     items = candidate.get("evidence")

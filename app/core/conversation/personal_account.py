@@ -36,15 +36,24 @@ class Account:
 
 def choice_recall_prompt(messages, question):
     """Keep Aiko's own reasoning separate when no checked account resolved the question."""
-    if (not question or not messages or not _CHOICE.search(question)
-            or not _RECALL.search(question) or not _REASON.search(question)
+    if (not question or not messages
             or messages[-1].get("role") != "user" or messages[-1].get("images")
             or not isinstance(messages[-1].get("content"), str)):
         return messages
-    note = ("\n\n[Give your own choice separately. Attribute a reason to the speaker only "
-            "if they supplied it. If you can't recall one, say you don't remember why. "
-            "A gap in recall can't establish what they never said. Skip guesses and "
-            "unrelated details.]")
+    if re.fullmatch(r"what did we (?:agree|decide) about [\w '-]{2,80}\??", question, re.I):
+        note = ("\n\n[If you can't recall a relevant request, just say you don't remember "
+                "an agreement and stop there. Missing evidence says nothing about whether "
+                "you discussed it. Otherwise report their request and any specific method "
+                "they accepted. For a counterproposal, say what they asked for instead "
+                "and leave acceptance open unless you have the other person's response. "
+                "Use only their stated reason. No extra explanation. Address them as you.]")
+    elif _CHOICE.search(question) and _RECALL.search(question) and _REASON.search(question):
+        note = ("\n\n[Give your own choice separately. Attribute a reason to the speaker only "
+                "if they supplied it. If you can't recall one, say you don't remember why. "
+                "A gap in recall can't establish what they never said. Skip guesses and "
+                "unrelated details.]")
+    else:
+        return messages
     return [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + note}]
 
 

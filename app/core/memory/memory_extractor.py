@@ -64,7 +64,7 @@ from app.core.proactive.worker_prompt_budget import (
 from app.core.memory.actor_revision import prepare_actor_changes
 from app.core.memory.item_reference import prepare_item_references
 from app.core.memory.memory_admission import admit_source_note
-from app.core.memory.request_wording import immediate_changes, prepare_changes
+from app.core.memory.request_wording import immediate_changes, prepare_changes, prepare_exchanges
 from app.core.memory.self_taste import taste_reminder
 
 
@@ -780,6 +780,7 @@ class MemoryExtractor:
 
             candidates = align_name_receipts(candidates, rows)
         candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
+        candidates = prepare_exchanges(candidates, rows, session_key, user_name)
         candidates = prepare_actor_changes(candidates, rows, session_key, user_name,
                                            recover=recover)
         from app.core.memory.personal_response import separate_moments

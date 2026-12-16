@@ -1330,6 +1330,20 @@ drew no rhyme or gesture in any arm, although reassurance about being here
 later could still sound like waiting. This is a distinction between accounts
 in one collection window. It does not measure spontaneous gestures.
 
+### CN83 · What did we actually agree to?
+
+Ran scripts.agreement_memory_replay with AIKO_REPLAY_GROUP=CN83, local
+DeepSeek Q6_K seed 71, four fictional exchanges and three independent delayed
+turns each. Baseline invented agreements in all four empty arms, including a
+reason for recording. The extractor also lost a counterproposal when it cited
+only Aiko's acknowledgment. After the change the reopened notes retain both
+acceptances (including the fresh light signal), the changed request, and the
+unanswered need separately. All four full turns distinguish the responses and
+all four empty turns acknowledge missing evidence. Notes alone preserve the
+alternative as unresolved, though the model still says "we decided" about
+the general signal and can overstate missing agreement as "never". Full
+history is stronger here. No evidence of everyday frequency from this run.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

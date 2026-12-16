@@ -81,9 +81,13 @@ def decision_request(text):
     # Match on the original text so the caller's topic slice keeps its offsets.
     start = _CASUAL_OPENING.match(text).end()
     request = _PAST_DECISION.match(text, start)
+    clause = text[start:]
+    if request and re.fullmatch(
+            r"what did we (?:agree|decide) about [\w '-]{2,60} and why\??", clause, re.I):
+        clause = clause[:clause.lower().rfind(" and why")]
     if request and re.search(
         r"[.!?]\s*\S|\b(?:and|then) (?:can|could|would|will|please|tell|help|remind|set|add|"
-        r"book|check|look up|what|why|how|when|where|did)\b", text[start:], re.I,
+        r"book|check|look up|what|why|how|when|where|did)\b", clause, re.I,
     ):
         return None
     return request
@@ -135,6 +139,47 @@ def _quoted_decision(rows):
             lead = "I said" if row["role"] == "assistant" else "You said"
         parts.append(f"{lead} “{content}”")
     return " ".join(parts)
+
+
+def _request_reply(history, terms):
+    """The topic can occur only in the initial request, before the actual proposal."""
+    from app.core.memory.request_wording import signal_exchange
+
+    matches = []
+    for dialog in history.values():
+        for i, (row, stamp, shared) in enumerate(dialog):
+            if not shared or row["role"] != "user":
+                continue
+            if not terms <= shared or not row["content"].startswith("Please "):
+                return None
+            block = dialog[i:i + 4]
+            if (len(block) < 3 or block[1][0]["role"] != "assistant"
+                    or block[2][0]["role"] != "user"
+                    or block[2][1] - stamp > timedelta(minutes=10)):
+                return None
+            request, offer, response = (item[0]["content"] for item in block[:3])
+            state = signal_exchange(request, offer, response)
+            if not state:
+                return None
+            reply = f'You asked, “{request}” I suggested, “{offer}”'
+            take = 2
+            if state == "accepted":
+                reply += f' You said, “{response}”'
+                take = 3
+            elif state == "alternative":
+                reply += f' You suggested an alternative, “{response}”'
+                take = 3
+                if (len(block) == 4 and block[3][0]["role"] == "assistant"
+                        and block[3][1] - stamp <= timedelta(minutes=10)
+                        and re.match(r"^(?:Sure|Yes|Okay|Of course)\b", block[3][0]["content"])
+                        and len(block[3][0]["content"]) <= 140
+                        and _safe_quote(block[3][0]["content"])):
+                    reply += f' I replied, “{block[3][0]["content"]}”'
+                    take = 4
+            else:
+                reply += " I can't confirm what we settled on."
+            matches.append((reply, [(r, t) for r, t, _ in block[:take]]))
+    return matches[0] if len(matches) == 1 else None
 
 
 def _decision_evidence(history, speaker, zone, budget, estimate_tokens, *, open_question,
@@ -452,6 +497,15 @@ def lookup_exchange(
 
     if decision:
         plain = not _RECAP_QUALIFIER.search(user_text)
+        if plain and re.fullmatch(r"what did we (?:agree|decide) about [\w '-]{2,80}\??",
+                                  user_text, re.I):
+            matched = _request_reply(history, terms)
+            if matched:
+                reply, sources = matched
+                text, ids = _render_sources(sources, speaker, zone, budget, estimate_tokens,
+                                            DECISION_GUIDANCE, complete=True)
+                if ids and estimate_tokens(reply) <= budget:
+                    return ExchangeLookup(text, ids, reply, "decision_exchange")
         open_question = bool(decision.group("open") or previous_reply)
         return _decision_evidence(history, speaker, zone, budget, estimate_tokens,
                                   open_question=plain and open_question, plain_reply=plain,

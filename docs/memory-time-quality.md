@@ -229,6 +229,14 @@ supply a clock time. An explicitly supported midnight retains minute precision.
 
 ## Original exchanges and reported outcomes
 
+For short exchanges about a request, the collector can retain the original
+request and the user's acceptance or counterproposal together. An assistant
+acknowledgment can locate that exchange but cannot stand in for the user's
+words. On a matching agreement question, direct history can supply the
+intervening offer and reply. A suggestion alone leaves acceptance open.
+Without that history, a saved counterproposal still only shows what was
+requested. Missing evidence cannot establish what either person agreed to.
+
 On recognizable questions or corrections about a past conversation, the
 relevant-context builder first checks retained messages in SQLite. It reads at
 most 400 rows from the user's own sessions, within the referenced date window
