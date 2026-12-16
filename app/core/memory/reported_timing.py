@@ -22,16 +22,24 @@ _SHARED = re.compile(
     r"(?:, maybe)?[.!]?", re.I)
 
 
-def _shared_note(source, user_name, evidence, salience):
-    """Keep collective plans collective and conditional, including tentative suggestions."""
+def shared_plan_kind(source):
+    """Keep the same distinction when responding, saving and reading a plan."""
     match = _SHARED.fullmatch(source)
-    if not match or timephrase.has_relative_deictic(source):
-        return None
+    if not match:
+        return ""
     tentative = (match["opening"].casefold() not in {"we'll", "we’ll", "we will"}
                  or re.search(r"\b(?:maybe|possibly|probably|perhaps)\b", source, re.I))
-    label = "suggested a possibility" if tentative else "described a conditional plan"
+    return "suggested a possibility" if tentative else "described a conditional plan"
+
+
+def _shared_note(source, user_name, evidence, salience):
+    """Keep collective plans collective and conditional, including tentative suggestions."""
+    label = shared_plan_kind(source)
+    if not label or timephrase.has_relative_deictic(source):
+        return None
     return dict(content=f'{user_name} {label}: “{source}”', kind="event",
-                temporal_type="past_event" if tentative else "future_plan", basis="reported",
+                temporal_type="past_event" if label == "suggested a possibility" else "future_plan",
+                basis="reported",
                 evidence=evidence, salience=salience)
 
 

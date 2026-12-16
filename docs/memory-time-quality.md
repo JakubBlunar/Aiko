@@ -73,6 +73,12 @@ A possible experiment such as “I'd try going by bike” alone cannot support
 a reported decision to do it. The source check distinguishes that suggestion
 from an explicit intention such as “I'll try going by bike”.
 
+For short shared plans with a condition, the reply and collector use the
+same distinction between an idea and an intention. Aiko can be interested
+without promising to monitor the condition. A later question about whether
+a plan was settled can also ask for a date. A reminder to check something
+establishes neither a decision to go nor a time for the outing.
+
 Elapsed plans keep `future_plan`: this denotes the source's intention, not a
 prediction that the planned date is still ahead. Maintenance records a bounded
 `plan_retirement` receipt with outcome unknown, preserves the original intended

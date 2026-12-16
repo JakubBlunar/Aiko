@@ -9,6 +9,7 @@ from app.core.infra import timephrase
 from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
+from app.core.memory.reported_timing import shared_plan_kind
 from app.core.memory.personal_response import response_to_moment
 
 # Restrict extractive replies to short factual checks. Other questions, including
@@ -50,6 +51,18 @@ def choice_recall_prompt(messages, question):
                 "they accepted. For a counterproposal, say what they asked for instead "
                 "and leave acceptance open unless you have the other person's response. "
                 "Use only their stated reason. No extra explanation. Address them as you.]")
+    elif re.fullmatch(r"did we (?:ever )?(?:agree(?: on)?|decide(?: on)?|settle on|plan)"
+                      r" [\w '’-]{2,100}\?(?: (?:do we have|did we (?:pick|set)|what(?:'s| is))"
+                      r" (?:a |the )?(?:time|date|day)\??)?", question, re.I):
+        note = ("\n\n[Check the original words. Without a matching plan or suggestion just say "
+                "you don't remember an arrangement. A reminder to check something says nothing "
+                "about agreeing to go. If they floated an idea, call it a possibility, even if "
+                "you liked it. For a conditional plan include the condition. Give a date only "
+                "if someone actually set one for this event. Keep it brief.]")
+    elif kind := shared_plan_kind(question):
+        note = (f"\n\n[They {kind}. React freely to the idea while keeping its condition "
+                "open. You can show interest without promising to monitor anything or "
+                "treating a suggestion as a decision.]")
     elif _TASTE.fullmatch(question):
         note = ("\n\n[Use the speaker's own words about their taste, including any limits. "
                 "A single choice or an unverified impression leaves a general preference "

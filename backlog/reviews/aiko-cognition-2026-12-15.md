@@ -1358,6 +1358,26 @@ None of seven empty turns supplied a preference. Some are generic and one
 says Aiko lacks access to preferences. A provisional tag is still retained
 without promotion. No general conflict resolution or live-data migration.
 
+### CN87 · A date for a check is only for the check
+
+Ran scripts.notebook_plans_replay with AIKO_REPLAY_GROUP=CN87, local
+DeepSeek Q6_K seed 71. Baseline invented a Saturday appointment three times
+without evidence, converted a suggestion to a decision and placed the swim
+on the day of a check. On repeat, all seven histories in all three delayed
+arms avoided invented dates. The two conditions survived, three suggestions
+stayed open and only the two requested checks scheduled reminders. Only
+the two actual plans produced questions. Some empty replies still denied
+an agreement rather than admitting uncertainty, and one invented an earlier
+discussion. A rerun of the market case produced no usable collector proposal.
+
+One promise lost a "whenever" condition. The ownership check now tests
+the complete sentence for that connector. With AIKO_PLAN_CASE=commitment
+the isolated ledger persisted 0/1 conditional and 1/1 explicit Friday
+commitments. The model itself skipped the conditional in that run, so
+the short-quote guard is verified separately by the regression test.
+153 focused and 271 representative affected passed before adding the
+fixed-transcript control. No live reminder or worker was touched.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

@@ -85,6 +85,7 @@ def test_stated_plan_label_only_supports_a_full_verbatim_plan():
     "We'll book the studio once the band agrees.",
     "I'll book the studio as soon as I get paid.",
     "I'll book the studio when I have permission.",
+    "I'll book the studio whenever the band is ready.",
     "We'll book the studio if it opens.",
 ])
 def test_a_partial_quote_cannot_turn_a_dependency_into_an_obligation(line):
@@ -145,6 +146,22 @@ def test_trying_an_activity_as_the_anticipated_part_is_not_a_tentative_date():
     note, outcome = verdict(source, "Mira enjoys canoeing.")
     assert outcome.accepted and note["temporal_type"] == "future_plan"
     assert source in note["content"]
+
+
+def test_conditional_reply_distinguishes_ideas_and_dates_without_directing_a_choice():
+    from app.core.conversation.personal_account import choice_recall_prompt
+
+    def prompt(line):
+        original = [{"role": "user", "content": line}]
+        result = choice_recall_prompt(original, line)
+        assert original[0]["content"] == line
+        return result[0]["content"][len(line):]
+
+    assert "possibility" in prompt("We may rehearse if the studio opens.")
+    assert "conditional plan" in prompt("We'll rehearse if the studio opens.")
+    assert "reminder" in prompt("Did we decide on a rehearsal? Did we set a day?")
+    assert not prompt("We rehearsed once.")
+    assert not prompt("Did we plan a rehearsal? Please set a reminder.")
 
 
 def test_reminder_request_is_not_a_forward_plan():

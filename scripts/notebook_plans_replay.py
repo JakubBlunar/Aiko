@@ -1,6 +1,7 @@
 """CN87. Compare conditional plans with ideas and explicit one-shot reminders."""
 from contextlib import closing
 import json
+import os
 import random
 from threading import Event
 from types import SimpleNamespace
@@ -63,6 +64,38 @@ def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
+        if os.environ.get("AIKO_PLAN_CASE") == "commitment":
+            # Hold the reply fixed to test the ledger independently of generation.
+            for label, ending in (("conditional", " whenever the ferry is running again"),
+                                  ("firm", " on Friday")):
+                path = root / (label + ".db")
+                db = ChatDatabase(path)
+                with closing(db._get_conn()):
+                    db.add_message(KEY, "user", CASES[0].message)
+                    db.add_message(KEY, "assistant", "That sounds like a nice plan for when "
+                                   "things get back on track. I'll be ready to head out"
+                                   + ending + ".")
+                state = review(path, client, args, embedder)
+                print(json.dumps(dict(case=label, **state), default=str), flush=True)
+            return
+        if os.environ.get("AIKO_REPLAY_GROUP") == "CN87":
+            from scripts.memory_continuity_replay import compare
+
+            def collect(root, client, args, embedder, case):
+                result = exercise(root, client, args, embedder, case, tools=tools)
+                state = review(root / (case.name + ".db"), client, args, embedder)
+                result["batch"] = {key: state[key] for key in ("cue", "entries", "reminders")}
+                return result
+
+            fresh = Case("climb", "idea only", "We might try climbing if the gym opens.")
+            for case in (*CASES, fresh):
+                if os.environ.get("AIKO_PLAN_CASE") not in (None, case.name):
+                    continue
+                topic = ("market visit" if case.name in {"market", "maybe", "ask"} else
+                         "climbing trip" if case.name == "climb" else "swim")
+                compare(root, client, args, embedder, case,
+                        f"Did we settle on a {topic}? Do we have a date?", writer=collect)
+            return
         for case in CASES:
             result = exercise(root, client, args, embedder, case, tools=tools)
             state = review(root / (case.name + ".db"), client, args, embedder)
