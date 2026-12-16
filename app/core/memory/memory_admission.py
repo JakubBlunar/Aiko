@@ -138,6 +138,12 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
 
         citations = ((candidate.get("evidence") or []) if lost_condition
                      else admission.metadata["admission"]["evidence"])
+        if (admission.accepted and len(citations) > 1
+                and candidate.get("basis", "reported") == "reported"
+                and candidate.get("kind") in {"fact", "event", "self_tagged"}):
+            from app.core.memory.name_scope import separate_reports
+
+            citations = separate_reports(citations, (*context_rows, *rows), session_key, candidate)
         if len(citations) == 1:
             source = next(row for row in rows if row.id == citations[0]["message_id"]
                           and row.session_id == session_key and row.role == "user")
@@ -147,12 +153,14 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                                                    {"claim_fidelity_refusal": "quoted_speaker"})
             if (admission.accepted and candidate.get("basis", "reported") == "reported"
                     and candidate.get("kind") in {"fact", "event", "self_tagged"}):
+                from app.core.memory.name_scope import preserve_name_report
                 from app.core.memory.participant_observation import attachment_action
 
                 parts = attachment_action(source.content)
-                if parts and source.content[slice(*parts["item"])] in quote:
-                    # An item's owner needn't own what it was attached to. Cite
-                    # the complete report instead of inheriting either guess.
+                if ((parts and source.content[slice(*parts["item"])] in quote)
+                        or preserve_name_report(source, quote, (*context_rows, *rows), candidate)):
+                    # Preserve the report without guessing ownership or resolving
+                    # a shared name from a different account.
                     report = {
                         "content": f'{user_name} said, “{source.content}”',
                         "kind": "event" if writer == "extractor" else candidate["kind"],

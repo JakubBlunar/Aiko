@@ -270,6 +270,15 @@ Only the speaker can establish how much an experience meant to them. The scan
 uses up to 1,500 recent messages in the requested window, or the last 30 days
 for an unspecified recent period. The answer is assembled on request.
 
+## When two descriptions share a name
+
+A short update can refer to a name used with different descriptions in
+recent messages. The reply can react to what the speaker says without
+choosing a role from another story. A question repeating the event can
+find the speaker's words over 180 days in the same owner's saved chats.
+An omitted role stays open. This does not assume the descriptions identify
+two separate people or create a directory of acquaintances.
+
 ## Tracing a shared idea
 
 When the question names a feature and its project, a short proposal

@@ -95,6 +95,7 @@ from app.core.conversation.shared_influence import (
     outcome_endpoint, preceding_observation, reported_trial_sentences, separate_trial_result,
 )
 from app.core.conversation.perspective_sources import terms
+from app.core.conversation.namesake import NEWS as NAMESAKE_NEWS
 from app.core.conversation.shared_item import (
     CREDIT_RECALL_CONTRACT, PLANNED_ITEM, RECALLED_CREDIT, SHARED_CREDIT, SHARED_NEWS,
     credit_accounts, credit_tool_sources, handoff_without_credit, has_possible_credit,
@@ -169,6 +170,11 @@ _TEACHING = (
     'exact words if you use a fact they told you about themselves. No tags.'
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
+                     NAMESAKE_NEWS: (
+                         'Return {"quote":"copy the entire message verbatim","reply":"a '
+                         'reaction in under ten words"}. Mention the person by the exact name '
+                         'in the message, in third person. Match the tone of the actual news. '
+                         'No extra details, predictions or questions.'),
                      ONE_STEP: (
                          'Return {"quote":"copy words describing their problem","reply":"one '
                          'simple action to check what is known, under 18 words"}. Keep their '
@@ -907,6 +913,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 or any(not isinstance(m.get("content"), str) or m.get("images") for m in exchange)):
             return ""
         context_turns = exchange[:-1]
+    if guidance == NAMESAKE_NEWS:
+        context_turns = []
+        sources = [latest]
     if guidance in (ONE_STEP, STOP_PLANNING):
         context_turns = ([m for m in context_turns if m["role"] == "user"][-1:]
                          if guidance == ONE_STEP else [])

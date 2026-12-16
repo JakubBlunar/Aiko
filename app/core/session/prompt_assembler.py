@@ -43,6 +43,7 @@ from app.core.conversation.routine_continuity import (
     RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, check_routine, check_shortcut,
 )
 from app.core.conversation.shared_future import check_shared_future
+from app.core.conversation.namesake import check_name
 from app.core.conversation.activity_role import (
     SOLVING_ALOUD, check_activity_role, puzzle_opening, teaching_guidance,
 )
@@ -3940,6 +3941,10 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                                             self._continuity_owner, session_key,
                                             current_user_message_id, older_users=recent_users[1:2])
             practical_kind = "activity_role"
+        if not practical.guidance:
+            practical = check_name(user_text, history_msgs, self._db, self._continuity_owner,
+                                   session_key, current_user_message_id)
+            practical_kind = "namesake"
         if not practical.guidance and not period_scene(user_text):
             practical = check_hindsight(user_text, previous_user, self._db, self._continuity_owner,
                                         session_key, current_user_message_id)

@@ -108,6 +108,12 @@ the action comparison so distinct commitments remain possible.
 
 ## Claim wording and event-time precision
 
+When a name occurs with more than one description in the same session
+window, a short eligible note can preserve the original report. An
+unqualified name stays unqualified. If the proposed note joined several
+such reports on the same name, the latest cited report can stand on its
+own. The other messages do not become evidence for the event.
+
 The ordinary extractor now distinguishes a reported paraphrase from a tentative
 inference. Lexical backstops reject invented completion, unsupported frequency
 and dropped situational conditions. Every batch candidate, including an inferred
