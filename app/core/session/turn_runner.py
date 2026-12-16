@@ -27,7 +27,7 @@ from app.core.conversation.opinion_read import read_opinion
 from app.core.conversation.improv import DUET, IMPROV
 from app.core.conversation.temporary_comparison import PLAY
 from app.core.conversation.shared_item import RECALLED_CREDIT
-from app.core.conversation.personal_account import personal_account
+from app.core.conversation.personal_account import choice_recall_prompt, personal_account
 from app.core.conversation.reference_reply import read_reference_reply, reference_notes
 
 from app.llm.turn_outcome import TurnOutcome
@@ -1088,6 +1088,8 @@ class TurnRunner:
                     reply_messages = expression_prompt(
                         messages, cleaned_user, blocked=telemetry.waiting_gestures,
                     )
+                if not drafting and not tool_calls:
+                    reply_messages = choice_recall_prompt(reply_messages, cleaned_user)
                 stream = self._ollama.chat_stream(
                     reply_messages,
                     options={

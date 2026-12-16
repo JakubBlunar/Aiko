@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from app.core.conversation.personal_account import personal_account
+from app.core.conversation.personal_account import choice_recall_prompt, personal_account
 from app.core.infra.chat_database import ChatDatabase
 from app.core.rag.rag_store import MessageRecord, RagHit
 from app.core.rag.recall_format import RecallLayout, format_block
@@ -231,7 +231,7 @@ def test_open_reason_can_be_grounded_but_repeat_does_not_cancel_it(db):
     old = remember(db, FACT)
     full = remember(db, "I take the ferry because I enjoy the breeze.")
     repeat = remember(db)
-    for pair in [(old, full), (full, repeat)]:
+    for pair in [(old, full), (full, repeat), (repeat, full, old)]:
         assert answer(db, *pair).answer == (
             "You told me you take the ferry because you enjoy the breeze.")
 
@@ -251,11 +251,31 @@ def test_mixed_choice_does_not_reinstate_a_retracted_explanation(db):
     ("Actually I take the ferry to save time.", "You said you take the ferry to save time."),
 ])
 def test_addition_condition_and_replacement_are_distinct(db, update, expect):
+    bare = remember(db)
     old = remember(db, "I take the ferry because I enjoy the breeze.")
-    reply = answer(db, old, remember(db, update)).answer
+    change = remember(db, update)
+    reply = answer(db, old, change).answer
+    assert answer(db, change, bare, old).answer == reply
     assert expect in reply
     assert ("breeze" in reply) == ("also" in update)
     assert ("Mondays" in reply) == ("only" in update)
+
+
+def test_distinct_qualifications_are_not_bare_repetitions(db):
+    sources = [remember(db, text) for text in (
+        "I take the ferry only in winter.", "I take the ferry because I enjoy the breeze.",
+        "Actually I take the ferry to save time.")]
+    assert answer(db, *sources) is None
+
+
+def test_choice_guidance_never_mutates_history_or_a_plain_preference():
+    choice = "Which would you pick?"
+    mixed = choice + " And " + WHY
+    original = [{"role": "user", "content": mixed}]
+    assert choice_recall_prompt(original, choice) is original
+    assert choice_recall_prompt(original, WHY) is original
+    assert "don't remember" in choice_recall_prompt(original, mixed)[-1]["content"]
+    assert original[-1]["content"] == mixed
 
 
 def test_incompatible_preferences_need_more_than_recency(db):

@@ -415,6 +415,14 @@ owned either object. These answers use the source words in reply perspective.
 They don't rewrite stored memories. Ambiguous references, more complicated
 updates and requests to speculate stay with the conversational model.
 
+For short explanations attached to a durable fact or preference, the
+reader can use the verified original sentence to distinguish a correction
+from an additional reason. Repeating the same bare action before or after
+the explanation adds no motive and doesn't withdraw one. Aiko still makes
+her own choice when asked to pick an option alongside the recall question.
+If the evidence doesn't resolve it, the conversational reply gets a reminder
+to separate her choice from what the speaker actually said.
+
 When two consecutive user statements in one collection window describe an
 attachment and explicitly correct who acted on that same object, a proposed
 fact or event citing either statement in full can become one attributed

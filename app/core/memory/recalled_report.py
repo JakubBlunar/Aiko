@@ -137,12 +137,20 @@ def has_report_receipt(memory):
     return isinstance(fidelity, dict) and fidelity.get("basis") == "reported"
 
 
+def _personal_reason(quote):
+    """Keep the difference between a correction and an additional reason visible."""
+    return bool(isinstance(quote, str) and len(quote) <= 200
+                and re.fullmatch(r"(?:Actually |Correction, )?I [A-Za-z -]{2,100}"
+                                 r"(?: because | so | to )[A-Za-z -]{2,100}[.!]?", quote)
+                and not timephrase.has_relative_deictic(quote))
+
+
 def recalled_report(memory, store):
     """None keeps the ordinary rendering. A changed source withholds the old hit."""
     meta = getattr(memory, "metadata", None) or {}
     if not reference_sources_current(meta, store):
         return STALE_REPORT
-    if (getattr(memory, "kind", "") not in {"event", "fact", "self", "self_tagged"}
+    if (getattr(memory, "kind", "") not in {"event", "fact", "self", "self_tagged", "preference"}
             or meta.get("content_versions") or meta.get("follow_through")
             or meta.get("contextual_relation") or meta.get("pursuit_evidence")
             or meta.get("hypothesis_answer") or meta.get("memory_repair_ask")):
@@ -163,7 +171,12 @@ def recalled_report(memory, store):
             or type(mid) is not int or mid != getattr(memory, "source_message_id", None)
             or any(not isinstance(s, dict) or s.get("message_id") != mid for s in sources)):
         return None
-    if getattr(memory, "temporal_type", "") != "past_event" and not participant_words(quote):
+    reason = (src.get("role") == "user" and memory.temporal_type in {"durable", "preference"}
+              and _personal_reason(quote))
+    if memory.kind == "preference" and not reason:
+        return None
+    if (not reason and getattr(memory, "temporal_type", "") != "past_event"
+            and not participant_words(quote)):
         return None
     observation = meta.get("observation") or {}
     if observation and (not isinstance(observation, dict) or observation.get("earlier_context")

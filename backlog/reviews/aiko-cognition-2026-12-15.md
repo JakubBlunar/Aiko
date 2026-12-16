@@ -1299,6 +1299,23 @@ both admission paths, then repeats the report with a new message ID.
 The first two share one note, the new occasion stays separate. This does
 not reconcile arbitrary paraphrases or resolve credit inside a group.
 
+### CN48 · Evolving explanations while making an independent choice
+
+[Three reports](../../scripts/evolving_memory_replay.py) at seed 71 first
+gave an action, then a reason, then a correction, repeat or unrelated
+explanation. The held-out walking history combined the old and corrected
+reasons in both delayed paths. The original ferry replies with no evidence
+treated a memory gap as proof the speaker had never given a reason.
+
+The final five histories added an explicit additional reason. All five
+collector calls completed. All ten full and notes-only answers kept the
+right reason or reasons. Aiko could pick cycling in one and walking in the
+other while reporting the same explanation. Only the new reason was saved
+in the last walking run, so separate tests exercise both intact reports.
+All five empty answers left the reason unknown. One still added that the
+topic hadn't come up. Keep that broader inference open. The factual part
+uses the checked reader when it has a match. No second choice call.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

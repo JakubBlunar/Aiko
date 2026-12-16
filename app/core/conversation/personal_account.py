@@ -33,6 +33,20 @@ class Account:
     choice: str = ""
 
 
+def choice_recall_prompt(messages, question):
+    """Keep Aiko's own reasoning separate when no checked account resolved the question."""
+    if (not question or not messages or not _CHOICE.search(question)
+            or not _RECALL.search(question) or not _REASON.search(question)
+            or messages[-1].get("role") != "user" or messages[-1].get("images")
+            or not isinstance(messages[-1].get("content"), str)):
+        return messages
+    note = ("\n\n[Give your own choice separately. Attribute a reason to the speaker only "
+            "if they supplied it. If you can't recall one, say you don't remember why. "
+            "A gap in recall can't establish what they never said. Skip guesses and "
+            "unrelated details.]")
+    return [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + note}]
+
+
 def _tool_words(message):
     """Only original complete messages, never the tool's synthesis or a memory label."""
     name = message.get("name")
@@ -355,6 +369,18 @@ def _revised_answer(question, accounts):
     old, *updates = [line.rstrip(".!") for line in accounts]
     if re.search(r"\bwhose\b", question, re.I) and not reason_question:
         return _answer(question, _attachment(old, updates))
+    if reason_question and len(updates) > 1:
+        # A bare occurrence before the explanation or repeated afterwards
+        # contributes no reason. Never collapse a qualification or a denial.
+        lines = [old, *updates]
+        action = next((line.partition(" because ")[0] for line in lines
+                       if " because " in line), "")
+        topic = _roots(question)
+        if (action.startswith("I ") and len(topic) >= 2 and topic <= _roots(action)
+                and not _QUALIFIER.search(action) and " only " not in action):
+            old, *updates = [line for line in lines if line != action]
+            if not updates:
+                return _answer(question, old)
     if len(updates) != 1:
         return ""
     new = updates[0]
