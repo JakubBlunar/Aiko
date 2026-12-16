@@ -15,3 +15,15 @@ between tracked and assigned IDs under the same lock. All four passed,
 including reset on a full build. This measures the pressure input to the
 worker. It does not measure scheduler frequency or GPU usage.
 85 focused and 153 representative affected tests passed, plus lint.
+
+## Topic titles
+
+Before the change an edited, deleted or absorbed title source still
+appeared in the interest map. Both drafts in a simulated worker race
+overwrote a changed topic or a concurrent rename. Four regressions now
+pass. The same SQLite store was reopened in a second graph, including
+the case where someone deliberately chose the placeholder as a name.
+Existing persisted nonempty names have no origin flag. They are left
+alone until relabeling or a normal rebuild. The worker rechecks the
+displayed name and members when applying a draft. No added model call.
+106 focused and 158 representative affected tests passed, plus lint.

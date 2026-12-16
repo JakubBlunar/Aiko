@@ -276,3 +276,57 @@ def test_restored_graph_also_preserves_membership_on_metadata_update(setup):
     store.get(1).salience = .7
     graph.on_memory_updated(store.get(1))
     assert graph.cluster_id_for(1) == cid
+
+
+@pytest.mark.parametrize("change", ["edit", "delete", "merge"])
+def test_automatic_topic_title_tracks_its_source_across_restart(setup, change):
+    db, store, graph = setup
+    old = store.get(1).content
+    cid = graph.cluster_id_for(1)
+    assert old in {entry.label for entry in graph.interest_map()}
+    if change == "edit":
+        store.update(1, content="Mira corrected the subject.")
+    elif change == "delete":
+        store.delete(1)
+    else:
+        store.update(1, metadata={"consolidated_into": 2}, metadata_merge=True)
+    restored = TopicGraph(store, similarity=.7, min_cluster_size=2,
+                          cluster_store=TopicClusterStore(db))
+    for candidate in (graph, restored):
+        labels = {entry.label for entry in candidate.interest_map()}
+        cluster = next(c for c in candidate.topic_clusters() if c.cluster_id == cid)
+        assert old not in labels
+        assert cluster.summary in labels
+        assert cluster.summary in {store.get(mid).content for mid in cluster.member_ids}
+
+
+def test_label_draft_cannot_overwrite_a_rename_or_a_changed_group(setup, monkeypatch):
+    db, store, graph = setup
+    worker = ClusterLabelWorker(
+        topic_graph=graph, memory_store=store, ollama=LabelModel(), chat_model="test",
+        cancel_event=threading.Event(), agent_settings=label_settings(),
+        kv_get=db.kv_get, kv_set=db.kv_set)
+    original = graph.cluster_id_for(1)
+
+    def generate(snippets):
+        if store.get(1).content in snippets:
+            graph.set_cluster_label(original, "My own topic")
+        else:
+            store.add("A fresh observation", "fact", np.array([0., 1.]), skip_dedupe=True)
+        return "Obsolete name"
+
+    monkeypatch.setattr(worker, "_call_llm", generate)
+    assert worker.run()["labeled"] == 0
+    labels = {entry.label for entry in graph.interest_map()}
+    assert "My own topic" in labels and "Obsolete name" not in labels
+
+
+def test_choosing_the_placeholder_as_a_name_makes_it_sticky(setup):
+    db, store, graph = setup
+    title = store.get(1).content
+    assert graph.set_cluster_label(graph.cluster_id_for(1), title)
+    store.update(1, content="Edited source text")
+    restored = TopicGraph(store, similarity=.7, min_cluster_size=2,
+                          cluster_store=TopicClusterStore(db))
+    for candidate in (graph, restored):
+        assert title in {entry.label for entry in candidate.interest_map()}

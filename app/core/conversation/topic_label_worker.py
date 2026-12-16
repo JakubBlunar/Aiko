@@ -206,7 +206,7 @@ class ClusterLabelWorker:
                 label = str(cached.get("label") or "").strip()
                 if label and label != (cluster.summary or ""):
                     if self._topic_graph.set_cluster_label(
-                        int(cluster.cluster_id), label
+                        int(cluster.cluster_id), label, expected=cluster
                     ):
                         reapplied += 1
                 continue
@@ -229,7 +229,8 @@ class ClusterLabelWorker:
                     or capture_sources(cluster, self._memory_store).fingerprint
                     != sources.fingerprint):
                 continue
-            if self._topic_graph.set_cluster_label(int(cluster.cluster_id), label):
+            if self._topic_graph.set_cluster_label(int(cluster.cluster_id), label,
+                                                   expected=cluster):
                 self._write_cache(
                     int(cluster.representative_id), label, int(cluster.size),
                     fingerprint=sources.fingerprint,

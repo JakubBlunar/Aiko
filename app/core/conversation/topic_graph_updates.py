@@ -31,6 +31,10 @@ class TopicGraphUpdatesMixin:
         key = self._vector_key(memory)
         with self._lock:
             previous = self._member_vectors.get(int(memory.id))
+            if previous == key:
+                cluster = self._live.get(self._assignment.get(int(memory.id)))
+                if cluster is not None and cluster.label_source_id == int(memory.id):
+                    cluster.use_member_title([memory])
         if previous == key:
             # Source roles/labels are read from current rows. Metadata, use,
             # confidence or salience changes must not move the same point or
@@ -56,6 +60,8 @@ class TopicGraphUpdatesMixin:
             if cluster is None or set(cluster.member_ids) != member_ids:
                 return
             cluster.centroid = centroid
+            if cluster.label_source_id is not None and cluster.label_source_id not in member_ids:
+                cluster.use_member_title(members)
             row = _LiveClusterToRow(cluster)
         try:
             self._cluster_store.upsert_cluster(row)

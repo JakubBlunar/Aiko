@@ -901,6 +901,14 @@ class _LiveCluster:
     centroid: np.ndarray
     member_ids: set[int]
     label: str = ""
+    # A placeholder copied from a memory should track that memory, whereas
+    # an explicitly assigned topic name has its own lifetime.
+    label_source_id: int | None = None
+
+    def use_member_title(self, members):
+        source = max(members, key=lambda m: (m.salience, m.use_count, -int(m.id)))
+        self.label_source_id = int(source.id)
+        self.label = _trim_summary(source.content or "")
 
 
 @dataclass(slots=True)
@@ -1901,8 +1909,10 @@ class TopicGraph(TopicGraphUpdatesMixin):
                     assign[int(mid)] = cid
             live = {cid: c for cid, c in live.items() if c.member_ids}
             for cluster in live.values():
-                cluster.centroid = self._compute_centroid(
-                    [eligible[mid] for mid in cluster.member_ids])
+                members = [eligible[mid] for mid in cluster.member_ids]
+                cluster.centroid = self._compute_centroid(members)
+                if not cluster.label:
+                    cluster.use_member_title(members)
             if assign != assignments:
                 try:
                     self._cluster_store.replace_all(
@@ -1963,24 +1973,17 @@ class TopicGraph(TopicGraphUpdatesMixin):
         live: dict[int, _LiveCluster] = {}
         assignment: dict[int, int] = {}
         rows: list = []
-        from app.core.conversation.topic_cluster_store import ClusterRow
-
         for idx, group in enumerate(clusters_raw, start=1):
             member_ids = {int(m.id) for m in group}
             centroid = self._compute_centroid(group)
-            label = _trim_summary((group[0].content or "")) if group else ""
             live[idx] = _LiveCluster(
                 cluster_id=idx, centroid=centroid,
-                member_ids=member_ids, label=label,
+                member_ids=member_ids,
             )
+            live[idx].use_member_title(group)
             for mid in member_ids:
                 assignment[mid] = idx
-            rows.append(
-                ClusterRow(
-                    cluster_id=idx, label=label,
-                    centroid=centroid, size=len(member_ids),
-                )
-            )
+            rows.append(_LiveClusterToRow(live[idx]))
         try:
             self._cluster_store.replace_all(rows, assignment)  # type: ignore[union-attr]
         except Exception:
@@ -2140,7 +2143,8 @@ class TopicGraph(TopicGraphUpdatesMixin):
             cid = self._assignment.get(mid)
         return int(cid) if cid is not None else None
 
-    def set_cluster_label(self, cluster_id: int, label: str) -> bool:
+    def set_cluster_label(self, cluster_id: int, label: str, *,
+                          expected: TopicCluster | None = None) -> bool:
         """Set an (LLM-generated) label on a live cluster and persist it.
 
         Used by the F10a :class:`ClusterLabelWorker` to replace the
@@ -2160,9 +2164,13 @@ class TopicGraph(TopicGraphUpdatesMixin):
             cluster = self._live.get(int(cluster_id))
             if cluster is None:
                 return False
-            if cluster.label == clean:
+            if expected is not None and (cluster.member_ids != set(expected.member_ids)
+                                         or cluster.label != expected.summary):
+                return False
+            if cluster.label == clean and cluster.label_source_id is None:
                 return True
             cluster.label = clean
+            cluster.label_source_id = None
             row = _LiveClusterToRow(cluster)
         store = self._cluster_store
         if store is not None and row is not None:
@@ -2215,7 +2223,7 @@ def _LiveClusterToRow(cluster: "_LiveCluster"):
 
     return ClusterRow(
         cluster_id=cluster.cluster_id,
-        label=cluster.label,
+        label=cluster.label if cluster.label_source_id is None else "",
         centroid=cluster.centroid,
         size=len(cluster.member_ids),
     )

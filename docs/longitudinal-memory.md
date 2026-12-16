@@ -55,6 +55,12 @@ await grouping since the last build. Edits to one waiting memory count
 once. Deleting, superseding or placing it releases its slot. A scheduled
 rebuild still considers older isolated memories as well.
 
+Until a topic is named, the graph uses a member's first sentence. It
+refreshes that title on an edit or removal and derives it again on
+restart. Only assigned names persist as labels. A label worker checks
+that the same members and displayed title still belong to the topic
+before applying a draft, so a newer rename takes precedence.
+
 ## Topic digest recall
 
 The digest starts with a representative memory. A related source can supply a reason,
