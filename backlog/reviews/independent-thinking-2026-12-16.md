@@ -494,3 +494,34 @@ Alternate prompts recovered some details but lost the independent
 song or failed coverage, so were discarded. No claim that these
 guesses are worth asking aloud. 201 focused tests including the
 readers and 83 selected worker checks, 19 subtests and lint passed.
+
+## 47–48 · Combining a decision with something remembered
+
+47. combined_reasoning_replay, seed 127. In four mixed stories
+the ablated routes either asked for clarification or missed the
+earlier evidence. The combined route used the red flare for danger
+or safety as appropriate. A later revelation and a clue from a
+different story stayed out. Five controls separated a story, a
+judgment, arithmetic and a fallback with or without availability.
+The judgment still asked which ending was chosen. The setup only
+said that an ending had been chosen. No broader arbitration change.
+
+48. In evolving_belief_replay (127) a bare confirmation supported
+the action only, a correction changed the explanation and an explicit
+confirmation counted as support. The misleading digest failed closed
+after reopening. With a projected self-concept and a choice between
+shows, even a scoped prompt borrowed the bus from the options once.
+
+The real delayed reader exposed the same error. With just the action,
+notes supplied the bus and full history supplied noise from Aiko's
+question. Even the empty control invented a reason. In
+evolving_memory_replay with AIKO_REPLAY_GROUP=leading the factual
+reader now handles a first-person restatement and can keep the
+motivation unknown while Aiko chooses. The walking control caught
+a destination mistaken for a reason. At 127 and 71 all ten full
+answers respected the reported action or reason. All ten empty
+answers left the reason unknown. Eight of ten notes answers gave
+the expected reason or uncertainty. Twice a paraphrase lost the
+usable evidence for quiet walks. Aiko chose the shorter route
+independently. No additional inference call. This covers the checked
+path, not arbitrary free replies to projected concepts.

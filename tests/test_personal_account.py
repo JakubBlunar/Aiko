@@ -59,6 +59,28 @@ def test_distinguish_attested_followup_from_a_conclusion(db, line):
     assert answer(db, old, new, question="Do I still teach?") is None
 
 
+def test_current_options_and_an_affirmed_action_do_not_supply_a_motive(db):
+    q = ("Early or late? Which appeals to you, and what do you actually know "
+         "about my reason for leaving shows early?")
+    assert answer(db, question=q).answer == "I don't remember your reason."
+    remember(db, "Do you leave shows early because of the crowds?", role="assistant")
+    report = remember(db, "Yes, I leave shows early.")
+    result = answer(db, report, question=q)
+    assert result.choice == "Early or late? Which appeals to you?"
+    assert result.answer == "I remember you leave shows early, but not why."
+    assert answer(db, remember(db, "Yes."), question=q) is None
+    assert answer(db, remember(db, "Yes, I leave work early."), question=q) is None
+    assert answer(db, question=q[:-1] + " and who came?") is None
+    assert answer(db, question=q, history=[dict(role="user", content=report[2])]) is None
+    reason = remember(db, "Yes, I leave shows early because I get tired.")
+    assert "because you get tired" in answer(db, reason, question=q).answer
+    trip = q.replace("leaving shows early", "walking to the library")
+    bare = remember(db, "Yes, I walk to the library.")
+    assert answer(db, bare, question=trip).answer.endswith("library, but not why.")
+    given = remember(db, "I walk to the library because it is close.")
+    assert "because it is close" in answer(db, given, question=trip).answer
+
+
 def test_guess_is_not_an_answer_and_personal_choice_is_separate(db):
     remember(db, "Do you take the ferry because traffic is bad?", role="assistant")
     report = remember(db)

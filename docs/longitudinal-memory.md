@@ -77,6 +77,13 @@ routine familiarity and completing a step can be recalled separately from
 anything the person actually said about their feelings. The meaning of an
 occasion stays with the action and response described in that account.
 
+When a question combines Aiko's own choice with a check on the user's
+motivation, the model can make its choice independently. A verified
+first-person restatement following “Yes” can confirm the action alone.
+Neither a possible explanation in Aiko's question nor a feature of the
+new options counts as the user's reason. Without a verified report or
+relevant recent turn the reader can leave the reason unknown.
+
 For two named places, a short description can help with a practical choice.
 The existing choice pass selects an option by name or declines. It can
 offer a short opening or lead with the name. A recent similar opening

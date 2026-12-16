@@ -242,10 +242,21 @@ def _answer(question, words):
             if owner not in spans:
                 reply += f" I don't know whose {noun} it was."
         return reply
+    if _REASON.search(question) and words.startswith("Yes, I "):
+        # A restated action after a leading question does not confirm its premise.
+        words = words.removeprefix("Yes, ")
     reply = _perspective(words)
     if not reply:
         return ""
     if _REASON.search(question) and words.startswith("I ") and ". " not in words:
+        # A destination in the question ("my reason for going to the ...")
+        # is part of the action. It cannot itself supply the missing reason.
+        activity = re.search(r"\b(?:reason|motivation) for ([a-z]+ing) (.+?)\?$", question, re.I)
+        verb, _, rest = words[2:].rstrip(".!").partition(" ")
+        if (activity and rest.casefold() == activity[2].casefold()
+                and activity[1].casefold() in {verb.lower() + "ing",
+                                               verb.lower().removesuffix("e") + "ing"}):
+            return "I remember " + reply[0].lower() + reply[1:-1] + ", but not why."
         if _CAUSE.search(words):
             return "You told me " + reply[0].lower() + reply[1:]
         # A destination can be part of the very action under discussion.
@@ -557,8 +568,10 @@ def personal_account(question, messages, visible, db, session, current_id):
             and not any(m.get("role") == "user" and (
                 _roots(question) & _roots(str(m.get("content")))
                 or _CAUSE.search(str(m.get("content")))) for m in messages[:i])
-            and re.fullmatch(r"did I (?:ever )?(?:say|mention|tell you) why I [\w '’-]+\?",
-                             question, re.I)):
+            and re.fullmatch(r"(?:did I (?:ever )?(?:say|mention|tell you) why I |"
+                             r"what do you (?:actually )?know about my (?:reason|motivation) "
+                             r"for )[\w '’-]+\?", question, re.I)
+            and not re.search(r"\b(?:and|or|but)\b", question, re.I)):
         return Account("I don't remember your reason.", choice)
     if former:
         accounts = _verified_accounts(question, records, db, session, current_id, messages[:i],
