@@ -2794,6 +2794,14 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
                 embedding=embedding,
                 memory_text="\n".join(mem_block[slice(*memory_spans[i])] for i, status
                                       in memory_visibility.items() if status == "full"),
+                group_candidates=tuple(chosen_mem[i] for i, status in memory_visibility.items()
+                                       if status == "full"
+                                       and str(chosen_hits[i].record.id).isdecimal()),
+                group_user_name=name,
+                group_slot=sum(not c.pinned for c in chosen_mem) < int(
+                    getattr(ms, "context_budget_memory_cap", 8)),
+                group_spare=max(0, selection.budget_tokens - selection.used_tokens),
+                group_minimum=float(getattr(ms, "context_budget_memory_min_relevance", 0.0)),
             )
         publish_context_on_accept(publish_exposure)
         return region

@@ -64,6 +64,20 @@ and eight candidate links. Unavailable evidence or overflow marks a
 partial view. An empty view says nothing about whether an outcome occurred.
 No new memory, cluster assignment or concept evidence is created.
 
+On completed turns covered by the [concept selection pilot](concept-integration.md#reviewing-the-t3-concept-selection-pilot),
+the same local diagnostic can evaluate one additional linked memory.
+It uses the highest scoring fully visible direct hit above the expansion
+threshold and the existing query embedding. A candidate needs room within
+the estimated token and sibling limits or a weaker unpinned sibling it can
+replace. Incomplete views abstain. No live prompt, ranking or usage counters
+change. The comparison records IDs, roles, costs and outcomes in the existing
+512-turn history. It measures opportunities after the reply, so changes
+between assembly and review can affect eligibility.
+
+Run `python -m scripts.review_concept_shadow --examples 0` for aggregate
+counts under `memory_groups`. A missing link is different from a withheld
+or incomplete view. Neither tells us whether an unlinked update exists.
+
 ## Topic graph maintenance
 
 The idle rebuild worker measures how many new embedded memories still

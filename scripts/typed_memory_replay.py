@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from app.core.conversation.group_shadow import compare_groups
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_admission import admit_memory
 from app.core.memory.memory_relations import KINDS, admit_relation, reference_revision
@@ -14,6 +15,8 @@ from app.core.memory.memory_store import MemoryStore
 from app.core.memory.plan_reports import admit_report, offer_intentions
 from app.core.memory.typed_groups import groups_for
 from app.core.rag.rag_retriever import RagRetriever
+from app.core.session.context_budget_selector import ContextCandidate
+from app.llm.token_utils import estimate_tokens
 from scripts.memory_opportunity_replay import local_transport
 from scripts.overnight_replay import run
 
@@ -143,6 +146,18 @@ def extraction(db, store, client, args, embedder, case):
                           drafts=responses, written=count, notes=notes)), flush=True)
 
 
+def compare_visible(rag, store, db, query, hits, *, spare=400, slot=True):
+    """Same completed-turn comparison as shadow telemetry, one sibling slot."""
+    candidates = tuple(ContextCandidate(
+        "memory", h.score, estimate_tokens(rag.format_hits([h], user_display_name="Mira")) + 3,
+        i, h) for i, h in enumerate(hits))
+    sample = SimpleNamespace(
+        owner="fiction", session="fiction:chat", embedding=query, group_candidates=candidates,
+        memory_ids={int(h.record.id) for h in hits}, group_spare=spare, group_slot=slot,
+        group_minimum=0., group_user_name="Mira")
+    return compare_groups(sample, rag=rag, store=store, db=db)
+
+
 def replay(root, client, args, embedder):
     """Test group retrieval against ordinary expansion with a fixed strong anchor."""
     print(args.model, args.seed, flush=True)
@@ -167,7 +182,14 @@ def replay(root, client, args, embedder):
                                 row, score=float(np.dot(row.embedding, query)), expansion=True))
                 assert not view.partial and [h.record.id for h in ideal] == [
                     h.record.id for h in linked], (case.name, view)
-                results = {}
+                shadow = compare_visible(rag, store, db, query, hits)
+                if case.together:
+                    assert shadow["status"] == "already_visible_or_unscored", shadow
+                elif not case.link:
+                    assert shadow["status"] == "no_link", shadow
+                elif shadow["status"] == "would_add":
+                    assert shadow["candidate"] == int(ideal[-1].record.id)
+                results = {"shadow": shadow}
                 replies = {}
                 for arm, selected in (("current", hits), ("reviewed", ideal), ("direct", linked)):
                     ids = [int(h.record.id) for h in selected]

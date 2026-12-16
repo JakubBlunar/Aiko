@@ -130,7 +130,7 @@ independent support for itself through a group.
   Test a rescheduled plan, an abandoned method with a surviving aim,
   a changed request and a context-specific exception. Include unrelated
   agreements that use the same words. Verify both lookup directions.
-- [ ] **TG3 · Recall in shadow.** Compare the chosen sources and what would
+- [x] **TG3 · Recall in shadow.** Compare the chosen sources and what would
   have been displaced at equal budgets. Keep actual replies, retrieval
   credit, learned state, cue scheduling and cache prefixes unchanged.
 - [ ] **TG4 · Occasions across topics.** Extend the [L49 pilot](../personality/concepts.md#l49-follow-up-recognize-a-retelling-across-topic-clusters)
@@ -210,3 +210,24 @@ within the proposed note fared worse. Neither prompt ships.
   multiple shared words, and no matching plan. A rejected link must
   leave no invented outcome in prose. Require independent examples
   before enabling a new writer. Report coverage separately from TG3.
+
+## TG3 completed-turn comparison
+
+The [comparison](../../app/core/conversation/group_shadow.py) runs after
+the reply on eligible turns of the concept pilot with long-term memory on.
+The [review tool](../../scripts/review_concept_shadow.py) counts additions,
+replacements, ineligible anchors, missing links and incomplete views.
+It reports the candidate and any displaced sibling without repeating memory
+text in the new fields. No additional inference, embedding or exposure.
+
+With one spare sibling slot and 400 spare tokens, all eight split cases
+would add the intended note. The other two cases stayed unchanged. At seed
+127 the measured prompt increase for the eight pairs was 54–180 tokens.
+The slowest of the ten comparisons was under 1 ms in tiny isolated stores.
+This is not a production latency estimate. 47 focused and 169 representative
+affected tests passed, including disabled/preview paths, an unchanged
+assembled prompt, protected pins and direct hits, and unchanged exposure.
+
+**Open observation.** Review the proportion of eligible comparisons and
+missed links in ordinary use. Check actual relevance, any displaced detail
+and the tail of the latency distribution before considering activation.

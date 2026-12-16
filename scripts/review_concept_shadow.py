@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from contextlib import closing
 import json
+import math
 from pathlib import Path
 import sqlite3
 from statistics import median
@@ -30,9 +31,20 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
     versions = Counter()
     outcomes = Counter()
     walk_reasons = Counter()
+    group_results = Counter()
+    group_kinds = Counter()
+    group_ms = []
+    group_examples = []
     for aid, raw, uid, question, reply, stamp in rows:
         rec = json.loads(raw)
         versions[rec["version"]] += 1
+        if group := rec.get("memory_groups"):
+            group_results[group["status"]] += 1
+            group_kinds.update(group.get("kinds", []))
+            if "elapsed_ms" in group:
+                group_ms.append(group["elapsed_ms"])
+            if group["status"] in {"would_add", "would_replace"} and len(group_examples) < examples:
+                group_examples.append({"messages": [uid, aid], **group})
         if "skipped" in rec:
             skipped[rec["skipped"]] += 1
             continue
@@ -73,6 +85,9 @@ def review(db, *, limit=100, examples=5, session=None, version=None):
             "compatible_followups": compatible, "followups_with_reusable_concepts": retained,
             "adjacent_turn_leading_flex_ids_vs_live": dict(prefix_comparison),
             "median_shadow_ms": median(elapsed) if elapsed else None,
+            "memory_groups": {"outcomes": dict(group_results), "kinds": dict(group_kinds),
+                              "p95_ms": sorted(group_ms)[math.ceil(len(group_ms) * .95) - 1]
+                              if group_ms else None, "examples": group_examples},
             "examples": cases, "unchanged_control": unchanged}
 
 

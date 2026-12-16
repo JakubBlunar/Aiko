@@ -76,6 +76,11 @@ class ShadowPool:
     minimum: float
     embedding: object = None
     memory_text: str = ""
+    group_candidates: tuple = ()
+    group_user_name: str = ""
+    group_spare: int = 0
+    group_slot: bool = False
+    group_minimum: float = 0.0
 
 
 def _roots(edges):
@@ -391,6 +396,16 @@ def record_completed(host, telemetry, user_id, assistant_id, text):
     start = time.perf_counter()
     receipt = compare(host, sample, text, previous)
     receipt["elapsed_ms"] = round((time.perf_counter() - start) * 1000, 2)
+    if getattr(getattr(host, "_memory_settings", None), "enabled", False) is True:
+        try:
+            from app.core.conversation.group_shadow import compare_groups
+
+            receipt["memory_groups"] = compare_groups(
+                sample, rag=getattr(host, "_rag_retriever", None),
+                store=getattr(host, "_memory_store", None), db=db)
+        except Exception:
+            # A diagnostic failure must not discard the concept comparison.
+            receipt["memory_groups"] = {"version": 1, "status": "error"}
     receipt["practical_reply_kind"] = getattr(telemetry, "practical_reply_kind", "")
     receipt["live_prefix_changed_by_tier"] = getattr(telemetry, "prefix_changed_by_tier", {})
     _save(db, assistant_id, user_id, receipt)
