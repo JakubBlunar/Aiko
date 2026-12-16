@@ -280,6 +280,21 @@ def test_story_read_uses_the_current_telling_and_checks_the_quote():
         assert history[3] in client.messages and history[1] not in client.messages
 
 
+def test_guess_gets_the_question_but_cannot_cite_it_as_the_answer():
+    from app.core.conversation.clarification_reply import STORY_GUESS
+
+    history = [{"role": "system", "content": STORY_GUESS},
+               {"role": "user", "content": "I figured out who sent the postcard."},
+               {"role": "assistant", "content": "Who sent it?"},
+               {"role": "user", "content": "I checked the stamp. Want to guess?"}]
+    for quote, expected in (("the stamp", True), ("Who sent it?", False)):
+        client = Client({"quote": quote, "reply": "Your aunt?"}, "stop")
+        result = read_opinion(client, history, STORY_GUESS, model="fake", options={},
+                              stop_event=Event())
+        assert bool(result) == expected
+        assert history[1] in client.messages and history[2] not in client.messages
+
+
 def test_volunteered_outcome_checks_the_news_and_preserves_the_original_speaker():
     from app.core.conversation.shared_influence import OUTCOME_GUIDANCE
     from scripts.opinion_replay import PROGRAMME

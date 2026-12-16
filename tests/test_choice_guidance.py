@@ -266,6 +266,13 @@ def test_storyteller_keeps_the_floor_until_they_guess_or_reveal(previous, curren
     assert ordinary_reply_guidance(current, previous) == expected
 
 
+def test_story_contracts_fit_their_reserved_prompt_space():
+    from app.core.conversation.opinion_read import OPINION_CONTRACTS
+
+    for guidance in (STORY_PAUSE, STORY_GUESS, STORY_REVEAL):
+        assert len(OPINION_CONTRACTS[guidance]) + 2 <= len(guidance)
+
+
 def test_a_story_already_in_progress_can_pause_invite_a_guess_or_reveal():
     from scripts.story_answer_replay import cases
 

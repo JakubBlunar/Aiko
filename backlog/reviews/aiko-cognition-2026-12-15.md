@@ -1457,6 +1457,24 @@ empty replies supplied no commitment but one claimed the tea was ready.
 This is evidence for bounded exchanges, not automatic habit adoption.
 174 focused, 247 representative affected, lint and links passed.
 
+### CN42 · Let the speaker finish and keep the setup for a guess
+
+[Story replay](../../scripts/story_answer_replay.py) adds tapping on a roof
+to the dent and humming cases. Seed 71 already left space on six pauses
+but offered an elevator to answer who was humming. The earlier review
+found one interruption in eight. A short listening response now anchors
+to the last phrase. A guess can use the immediately preceding discovery
+setup without treating Aiko's question as a source.
+
+Local DeepSeek Q6_K seeds 71 and 127, 24 histories and 42 saved turns.
+All 12 pauses left room, six invitations drew guesses and no ending
+prompted another request for the answer. Guess quality remains uneven.
+One janitor was polishing rather than humming. Reactions can sound
+generic, one used Aiko's name for the speaker and two gave the caretaker
+an unwarranted chilling tone. Kept the existing ending guidance after
+alternative versions also added details. 355 focused, 432 selected,
+lint and links passed.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

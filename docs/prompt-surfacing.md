@@ -1639,6 +1639,8 @@ setup. “Guess what” alone supplies no evidence that the news is good.
 
 When the speaker starts answering Aiko's question about a discovery and
 breaks off mid-story, a small listening response can leave room to finish.
+When they invite a guess after a discovery question, their immediately
+preceding setup can help Aiko tell what kind of answer would fit.
 An invitation to guess or an ending already supplied changes that response.
 
 Short invitations such as “Have a guess!” can accompany the setup or

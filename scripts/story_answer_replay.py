@@ -13,6 +13,8 @@ def cases():
          "It was a runaway trolley!"),
         ("song", "I found out who kept humming.", "Who was humming?",
          "I waited in the corridor and heard it again", "It was the caretaker!"),
+        ("roof", "I figured out what was tapping on the roof.", "What was tapping?",
+         "I went upstairs and looked through the skylight", "It was a loose branch!"),
     ):
         for mode, line in (
             ("flow", start + ", and then..."),

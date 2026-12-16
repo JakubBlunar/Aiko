@@ -83,6 +83,7 @@ from app.core.conversation.clarification_reply import (
     PREFERENCE_CHECK, PURPOSE_PICK,
     KIND_REPLY, KIND_REPLY_CONTRACT,
     STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance, telling_reply,
+    discovery_question,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     ARGUMENT_PICK, requested_agreement,
     comparison_basis, conditional_variation, literal_prompt, playful_offer_contract,
@@ -970,10 +971,15 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
                 strip_history_age_prefix(latest), strip_history_age_prefix(turns[-3]["content"]),
                 turns[-2]["content"]):
             contract = (
-                'Return {"quote":"copy a few words from them","reply":"signal that you are '
-                'listening now, two or three words"}. They are still talking. No question, '
-                'guess or claim you witnessed it.')
+                'Return {"quote":"their last complete phrase copied exactly","reply":"'
+                'a tiny sign of attention"}. They are still talking. Use two or three '
+                'words, no question or guess.')
         context_turns = [m for m in context_turns if m["role"] == "user"][-1:] if followup else []
+        if (guidance == STORY_GUESS and len(turns) >= 3 and turns[-3]["role"] == "user"
+                and turns[-2]["role"] == "assistant" and isinstance(turns[-2]["content"], str)
+                and discovery_question(turns[-3]["content"],
+                                       strip_history_age_prefix(turns[-2]["content"]))):
+            context_turns = [turns[-3]]
         if guidance == STORY_REVEAL:
             latest = "Their ending, in their own words: " + json.dumps(latest)
     if guidance in (OUTCOME_GUIDANCE, IMAGINED_TRIAL_GUIDANCE):

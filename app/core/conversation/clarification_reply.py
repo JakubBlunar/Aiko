@@ -387,6 +387,14 @@ _STORY_LEAD = re.compile(
     r"(?:who|what|where|why|how|which)\b", re.I)
 
 
+def discovery_question(earlier, question):
+    """Keep the original question with an invitation to guess the answer."""
+    return bool(isinstance(earlier, str) and isinstance(question, str)
+                and _STORY_LEAD.search(unquoted_text(earlier))
+                and re.fullmatch(r"(?:who|what|where|why|how|which) [\w '’-]{2,90}\?",
+                                 question.strip(), re.I))
+
+
 def telling_reply(text, earlier, question):
     """The speaker may already be answering our last question."""
     if not earlier or not question:
