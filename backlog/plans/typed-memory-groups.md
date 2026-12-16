@@ -559,3 +559,16 @@ Limits remain. A short report needs a recognizable action, activity and
 explicit exclusion. Unlinked qualifications require both guides to reach
 selection together. Keep broader paraphrases and the frequency of missing
 links under observation before expanding the match.
+
+## TG2a follow-up · A shorter report about an earlier plan
+
+Run the [ordinary collector replay](../../scripts/group_capture_replay.py)
+with `TG_MODE=ordinary`, `TG_NATURAL=1` and seed 71. With local DeepSeek
+Q6K and Qwen3 embeddings, the baseline missed four links and kept five
+controls separate. After allowing a transport modifier to move and the
+named work to stand for a making plan, six of six linked, including two
+new histories. None of the five controls linked. The original 28 histories
+gave 18 intended links and ten correct abstentions. Each later observation
+was collected in one completed call. The earlier plans were seeded.
+A known recipient on a plan supplies context only. Completion need not
+mean delivery. TG2a remains open for ordinary-use coverage.

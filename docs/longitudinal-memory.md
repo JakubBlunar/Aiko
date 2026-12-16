@@ -56,6 +56,14 @@ It distinguishes plans and their updates, revisions of a claim, and
 contrasts such as exceptions or different contexts. A memory can belong to
 more than one group. An exception leaves the original claim in context.
 
+The collector can link a short completion report to a unique plan to
+make the named object even if the report omits its intended recipient.
+The link establishes reported completion. Delivery and the recipient's
+reaction remain open. It also recognizes a transport modifier moving
+before the same named journey. Another mode, a different object, a
+purchase plan or competing recipient matches do not support that inference.
+The original user words and existing admission checks still govern the link.
+
 The view starts with an owner and memory ID. It uses existing SQLite
 indexes and checks source quotes, message roles, revisions and eligibility.
 Only one hop is returned. An update does not establish a link to every

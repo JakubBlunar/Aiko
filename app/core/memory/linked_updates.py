@@ -57,6 +57,9 @@ def anchor_update(candidate, rows, session_key, user_name, intentions, reference
 # verifies the report and target. Never resolve a pronoun or infer a synonym.
 _PLAN = re.compile(r"I (?:plan|intend) (?:to (\w+) )?(a|an|the|my) (.+)")
 _REPORT = re.compile(r"I (\w+) (the|my) (.+)")
+_MAKING = {"make", "sew", "knit", "build", "draw", "paint", "weave", "craft", "design"}
+_RECIPIENT = re.compile(r"(.+) for (?:my [a-z]+|[A-Z][a-z]+)")
+_TRANSPORT = re.compile(r"(.+) by (train|rail|bus|coach|car|bike|bicycle|boat|ferry|plane)")
 _STATUS = {
     "finished": ("reported_completed", {"finish", "complete"}),
     "completed": ("reported_completed", {"finish", "complete"}),
@@ -80,12 +83,21 @@ def plan_role(original, update):
             or _UNCLEAR.search(original) or _UNCLEAR.search(update)):
         return None
     status, verbs = _STATUS[action[1]]
-    if plan[1] not in verbs or (plan[2] == "my") != (action[2] == "my"):
+    making = plan[1] in _MAKING and action[1] in {"finished", "completed"}
+    if (not making and plan[1] not in verbs) or (plan[2] == "my") != (action[2] == "my"):
         return None
     target, actual = plan[3], action[3]
+    if making and (gift := _RECIPIENT.fullmatch(target)) and " for " not in actual:
+        # Completion of the named work says nothing about delivery to its recipient.
+        target = gift[1]
     if plan[1] is None:
         target = re.split(r" on (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$",
                           target)[0]
+        # Allow a mode of travel to move before an otherwise identical trip.
+        # Never sort arbitrary words, which can reverse roles and destinations.
+        travel = _TRANSPORT.fullmatch(target)
+        if travel and actual.startswith(travel[2] + " "):
+            target = f"{travel[2]} {travel[1]}"
     if status == "changed_plan":
         moved = re.fullmatch(r"(.+) (?:until|to) ([A-Z]\w+|\d[\d-]*)", actual)
         if not moved:

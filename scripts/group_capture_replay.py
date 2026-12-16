@@ -66,6 +66,29 @@ HELD_OUT = (
 )
 
 
+NATURAL = (
+    CASES[1], CASES[3],
+    Case("travel", "I plan a coast tour by train.", "I cancelled the train coast tour.",
+         "cancelled", "", "Cancelled tour only"),
+    Case("holdout", "I plan a journey by coach.", "I cancelled the coach journey.",
+         "cancelled", "", "Cancelled journey only"),
+    Case("recipient", "I plan to knit the cream scarf for Ellis.",
+         "I finished the cream scarf.", "reported_completed", "", "Delivery unknown"),
+    Case("creative", "I plan to paint the garden mural for my sister.",
+         "I completed the garden mural.", "reported_completed", "", "Completion only"),
+    Case("competing_gifts", "I plan to make the silver pendant for my brother.",
+         "I finished the silver pendant.", "", "", "Recipient unclear"),
+    Case("different_target", "I plan to knit the blue blanket for my nephew.",
+         "I finished the blue scarf.", "", "", "Scarf only"),
+    Case("purchase", "I plan to order the wool coat for my father.",
+         "I finished the wool coat.", "", "", "Purchase unknown"),
+    Case("other_mode", "I plan a city tour by bicycle.", "I cancelled the bus city tour.",
+         "", "", "Different tour"),
+    Case("other_gift", "I plan to draw the harbour map for my uncle.",
+         "I finished the harbour map for my sister.", "", "", "Recipient changed"),
+)
+
+
 def schema():
     link = {"type": "object", "properties": {
         "prior_memory_id": {"type": "integer"},
@@ -118,7 +141,8 @@ def exercise(root, client, args, embedder):
     print(args.model, args.seed, flush=True)
     failures = []
     with local_transport():
-        for case in (*CASES, *FRESH, *HELD_OUT):
+        cases = NATURAL if os.getenv("TG_NATURAL") == "1" else (*CASES, *FRESH, *HELD_OUT)
+        for case in cases:
             path = root / (case.name + ".db")
             db = ChatDatabase(path)
             with closing(db._get_conn()), closing(MemoryStore(path)) as store:
@@ -126,6 +150,9 @@ def exercise(root, client, args, embedder):
                 if case.name == "other_context":
                     initial = replace(case, link="different_context")
                 first = save(db, store, embedder, initial)
+                if case.name == "competing_gifts":
+                    save(db, store, embedder,
+                         replace(case, initial="I plan to make the silver pendant for my aunt."))
                 if case.name == "competing":
                     save(db, store, embedder, replace(case, initial="I plan a harbour exhibit."))
                 if case.name == "two_targets":

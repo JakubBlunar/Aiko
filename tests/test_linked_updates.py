@@ -98,6 +98,11 @@ def test_bad_basis_cannot_be_rescued(history):
     ("I plan to complete the garden mural.", "I started the garden mural.", "reported_action"),
     ("I plan a garden tour on Friday.", "I rescheduled the garden tour to Sunday.", "changed_plan"),
     ("I plan a painting lesson.", "I cancelled the painting lesson.", "cancelled"),
+    ("I plan a journey by coach.", "I cancelled the coach journey.", "cancelled"),
+    ("I plan to draw the station map for my uncle.", "I finished the station map.",
+     "reported_completed"),
+    ("I plan to knit the cream scarf for Ellis.", "I completed the cream scarf.",
+     "reported_completed"),
     ("I prefer warm light during dinner.", "I prefer cool light while reading.",
      "different_context"),
     ("I like taking long walks.", "I like taking long walks except in rain.", "counterexample"),
@@ -143,6 +148,24 @@ def test_competing_contexts_do_not_gain_an_arbitrary_link(history):
     prior(history, "I prefer detailed answers while coding.")
     saved = collect(history, "I prefer precise answers during reviews.", kind="preference")
     assert not saved.metadata.get("contextual_relation")
+
+
+@pytest.mark.parametrize("plan", [
+    "I plan a city tour by bicycle.", "I plan the bus tour of the city.",
+    "I plan a city tour by a bus company.",
+])
+def test_mode_change_or_shared_words_do_not_cancel_a_trip(history, plan):
+    prior(history, plan)
+    row = collect(history, "I cancelled the bus city tour.")
+    assert not row.metadata.get("follow_through")
+
+
+def test_finishing_a_gift_does_not_identify_its_recipient(history):
+    for who in ("brother", "sister"):
+        prior(history, f"I plan to make the silver pendant for my {who}.")
+    row = collect(history, "I finished the silver pendant.")
+    assert not row.metadata.get("follow_through")
+    assert row.content == "Mira said, “I finished the silver pendant.”"
 
 
 def test_common_head_noun_is_not_a_contextual_preference(history):
