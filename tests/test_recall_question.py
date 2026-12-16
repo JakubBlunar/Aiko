@@ -33,6 +33,7 @@ def test_unrelated_questions_keep_normal_reply(line):
 
 @pytest.mark.parametrize(("line", "expected"), [
     ("What day was the plan? Did it happen?", "outcome"),
+    ("Did I say what day my class was? What happened?", "doubt"),
     ("Do you remember the fabric? Do I generally prefer one kind?", "that choice"),
 ])
 def test_followup_interpretation_even_after_a_lookup(line, expected):

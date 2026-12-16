@@ -100,6 +100,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
         candidate = aligned
     if writer == "extractor":
         from app.core.memory.claim_fidelity import cited_due_day
+        from app.core.memory.day_account import day_note
         from app.core.memory.personal_response import reported_moment
         from app.core.memory.reported_timing import anchored_note
         from app.core.memory.request_wording import (
@@ -124,6 +125,7 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                          + later.content, "evidence": [
                              {"message_id": row.id, "quote": row.content} for row in pair]}
         candidate = request_exchange(candidate, rows, session_key, user_name)
+        candidate = day_note(candidate, rows, session_key, user_name)
         candidate = anchored_note(candidate, rows, session_key, user_name)
         candidate = reported_moment(candidate, rows, session_key, user_name)
         candidate = cited_due_day(candidate, rows, session_key, user_name)

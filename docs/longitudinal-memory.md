@@ -301,7 +301,11 @@ only the proposal supplies the activity to look up. A single adjacent
 exchange can give the original offer, trial and both reactions.
 Convenience for one week doesn't establish a mutual commitment.
 When asked for the day and story together, a single named event and
-adjacent weekday check can recover the speaker's full short answer.
+adjacent weekday check can recover the speaker's short answer. For a
+source-cited event the collector can keep the topic and corrected or
+tentative weekday together with the story. A separate comment about the
+date mistake can stay in the source without becoming a general preference
+or getting repeated in the answer.
 This preserves a tentative day without treating the question as testimony.
 
 Questions about how a shared activity started, who suggested an idea or who

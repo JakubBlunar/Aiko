@@ -2,6 +2,7 @@
 import re
 
 from app.core.conversation.perspective_sources import near, remarks
+from app.core.memory.day_account import day_parts
 
 
 _PAIR = re.compile(
@@ -49,9 +50,13 @@ _DAY_REPORT = re.compile(
 _DAY = re.compile(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
 
 
+def day_question(text):
+    return _DAY_REPORT.fullmatch(text.strip())
+
+
 def day_report(text, db, owner, key, current_id):
     """Quote a uniquely anchored, short answer to a date check, including its uncertainty."""
-    if not (ask := _DAY_REPORT.fullmatch(text.strip())):
+    if not (ask := day_question(text)):
         return ""
     anchor = re.compile(rf"\b(?:my|the|our) {re.escape(ask['event'])}\b", re.I)
     rows = remarks(db, owner, key, current_id)
@@ -71,6 +76,9 @@ def day_report(text, db, owner, key, current_id):
                                      "", words, flags=re.I))
             or any(r["role"] == "user" and near(report, r) for r in rows[index + 3:])):
         return ""
+    parts = day_parts(words)
+    if len(parts) == 2:
+        return f'You said, “{parts[0]}” And you told me, “{parts[1]}”'
     return f'You said, “{words}”'
 
 

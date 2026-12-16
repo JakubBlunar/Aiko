@@ -1,0 +1,65 @@
+"""Retain the day answer with the named occasion, independent of the assistant's guess."""
+from datetime import timedelta
+import re
+
+from app.core.infra import timephrase
+
+_DAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+_OPEN = re.compile(
+    r"about ((?:my|our|the) [\w'-]+(?: [\w'-]+){0,6}?) (?:last|this) week(?:\.{1,3}|…)", re.I)
+_CHECK = re.compile(
+    rf"(?:was (?:it|that) {_DAY}|(?:it|that) was {_DAY},? wasn['’]t it|{_DAY})\?", re.I)
+_ANSWER = re.compile(
+    rf"(?P<day>(?:it was |maybe |I think it was ){_DAY}(?:, not {_DAY})?[.!]"
+    r"(?: I['’]m not sure (?:which|what) day\.)?) "
+    r"(?:(?P<aside>It (?:hurts|bothers me|upsets me) that you (?:keep )?"
+    r"(?:getting it wrong|got it wrong|forgetting)\.) )?"
+    r"(?P<story>[\w ’'-]{5,130}[.!])", re.I)
+
+
+def day_parts(words):
+    """Quote each span separately if the answer includes feedback about the mistake."""
+    match = _ANSWER.fullmatch(words)
+    if not match:
+        return ()
+    return (match["day"], match["story"]) if match["aside"] else (words,)
+
+
+def day_note(item, rows, session_key, user_name):
+    if (item.get("kind") not in {"event", "fact"}
+            or item.get("basis", "reported") not in {"reported", "stated"}
+            or item.get("destination", "memory") != "memory"
+            or item.get("temporal_type") != "past_event"
+            or any(item.get(k) is not None for k in (
+                "supersedes_memory_id", "contextual_relation", "follow_through",
+                "observation", "event_time", "event_time_evidence", "item_context"))):
+        return item
+    evidence = item.get("evidence")
+    if (not isinstance(evidence, list) or len(evidence) != 1
+            or not isinstance(evidence[0], dict) or type(evidence[0].get("message_id")) is not int):
+        return item
+    cite = evidence[0]
+    for i, row in enumerate(rows):
+        if row.id != cite["message_id"] or i < 2:
+            continue
+        first, check = rows[i - 2:i]
+        if ((first.role, check.role, row.role) != ("user", "assistant", "user")
+                or any(r.session_id != session_key for r in (first, check, row))
+                or first.id + 1 != check.id or check.id + 1 != row.id
+                or not (start := _OPEN.fullmatch(first.content))
+                or not _CHECK.fullmatch(check.content)
+                or not (answer := _ANSWER.fullmatch(row.content))
+                or cite.get("quote") not in (row.content, answer["story"])
+                or timephrase.has_relative_deictic(row.content + " " + start[1])):
+            return item
+        times = [timephrase.parse_iso(getattr(r, "created_at", None)) for r in (first, check, row)]
+        if (not all(times) or not times[0] <= times[1] <= times[2]
+                or times[2] - times[0] > timedelta(minutes=15)):
+            return item
+        wording = " Then ".join(f'“{span}”' for span in day_parts(row.content))
+        return dict(content=f'{user_name} mentioned “{start[1]}” and said {wording}',
+                    kind="event", temporal_type="past_event", basis="reported",
+                    salience=item.get("salience", .5),
+                    evidence=[dict(message_id=first.id, quote=start[1]),
+                              dict(message_id=row.id, quote=row.content)])
+    return item

@@ -1426,6 +1426,20 @@ avoided the earlier unsupported freedom and luck claims but stayed
 generic. 215 focused together with the day controls and 338 representative
 affected passed. Normal retrieval settings are unchanged.
 
+### CN69 · Correct a day and keep the news
+
+Ran scripts.individual_accounts_replay with AIKO_REPLAY_GROUP=CN69, local
+DeepSeek Q6_K seed 71. Initially all four history answers worked and all
+four reopened stores lacked the event. Three proposals copied relative
+time and one used an unsupported basis. A short anchored date check now
+retains the two user sources, never the assistant's guess. The named
+occasion and written weekday survive without inventing a calendar date.
+Full and memory-only answers kept the news and three definite days plus
+one tentative day in 8/8. Neither repeated a separate complaint about the
+error. No invented answer in four empty controls, though one overstates
+the absence of history. 215 focused together with CN49, 179 selected
+affected, lint and links passed.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

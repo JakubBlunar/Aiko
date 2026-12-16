@@ -2,6 +2,7 @@
 import re
 
 from app.core.conversation.namesake import name_question
+from app.core.conversation.separate_accounts import day_question
 
 _FREQUENCY = re.compile(
     r"\b(?:is (?:that|this|it) (?:normal|typical|usual) for me|"
@@ -26,6 +27,10 @@ def frequency_subject(question):
 
 
 def _scope(question):
+    if day_question(question):
+        return ("Give the day and event in their own account, keeping any doubt about the "
+                "day. If missing, simply say you don't remember. A gap can't establish "
+                "what they never mentioned. Omit your own earlier guesses.")
     if name_question(question):
         return ("Use only a description supplied with that event. If you can't recover one, "
                 "just say you can't tell who they meant. A first name alone leaves it open.")

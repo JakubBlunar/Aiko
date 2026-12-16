@@ -1,5 +1,6 @@
 """CN66, CN69, CN71–72. Keep separate accounts through agreement and disagreement."""
 import json
+import os
 
 from scripts.memory_opportunity_replay import Case, exercise, local_transport
 from scripts.notebook_recall_replay import later
@@ -80,6 +81,17 @@ def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
+        if os.environ.get("AIKO_REPLAY_GROUP") == "CN69":
+            from scripts.memory_continuity_replay import compare
+
+            fresh = Case("show", "correct the date, retain first prize",
+                         "It was Friday, not Monday. My orchids won first prize!",
+                         history=(("user", "About my flower show last week..."),
+                                  ("assistant", "That was Monday, wasn't it?")))
+            for case, question in (*list(corrections())[:3], (
+                    fresh, "Did I say what day my flower show was? What happened?")):
+                compare(root, client, args, embedder, case, question)
+            return
         for case, question in cases():
             result = exercise(root, client, args, embedder, case)
             recalled = later(root, client, args, embedder, case, question)
