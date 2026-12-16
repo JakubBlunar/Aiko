@@ -131,5 +131,55 @@ class ForceNextTests(unittest.TestCase):
         self.assertFalse(host.debug_overrides.peek("follow_up_force_next"))
 
 
+def test_lookahead_draft_waits_for_the_scheduled_time():
+    from datetime import timedelta
+
+    from app.core.infra import timephrase
+
+    now = timephrase.utcnow()
+    cue = dict(_cue(), event_time=(now + timedelta(minutes=20)).isoformat())
+    host = _Host(cues=[cue])
+    assert not host._render_follow_up_block()
+    assert not host._chat_db.kv_get("follow_up.last_surfaced_at")
+    with timephrase.scoped_now(lambda: now + timedelta(hours=1)):
+        assert "ask how it went" in host._render_follow_up_block()
+        assert not host._render_follow_up_block()
+
+
+def test_plan_boundary_and_intervening_news_are_checked_at_delivery(tmp_path):
+    from contextlib import closing
+
+    import numpy as np
+
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.memory.memory_store import MemoryStore
+    from app.core.proactive.event_invitation import invitation, invitation_open, offer_still_open
+    from scripts.event_invitation_replay import Host
+
+    path = tmp_path / "events.db"
+    db = ChatDatabase(path)
+    with closing(db._get_conn()), closing(MemoryStore(path)) as store:
+        host = Host(db, store)
+        for i, (extra, expected) in enumerate((
+            ("I'll tell you when I'm ready.", False),
+            ("Please don't ask how it went.", False),
+            ("I will let you know in my own time.", False),
+            ('My friend said "I will tell you when I am ready."', True),
+            ("Ask me how it went.", True),
+        )):
+            mid = db.add_message("fiction:earlier", "user", f"I have a reading. {extra}")
+            memory = store.add(f"Mira has a reading at {i + 1} pm.", "event",
+                               np.ones(4), source_session="fiction:earlier",
+                               source_message_id=mid, skip_dedupe=True)
+            assert invitation_open(memory, store, "fiction") is expected
+            assert (invitation(memory, store, "fiction") == "asked") == extra.startswith("Ask")
+            assert not invitation_open(memory, store, "other")
+            cue = {"source_id": str(memory.id)}
+            assert offer_still_open(cue, store, db, host.session_key, "fiction") is expected
+        db.add_message(host.session_key, "user", "The reading went well!")
+        assert not offer_still_open(cue, store, db, host.session_key, "fiction")
+        assert not offer_still_open({"source_id": "999"}, store, db, host.session_key, "fiction")
+
+
 if __name__ == "__main__":
     unittest.main()

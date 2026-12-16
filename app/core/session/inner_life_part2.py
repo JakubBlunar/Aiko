@@ -2164,20 +2164,31 @@ class InnerLifePart2Mixin(DebugOverridesHostMixin):
             if last_surfaced and str(last_surfaced) == at:
                 return ""
 
+        scheduled = _parse_dt_utc(newest.get("event_time"))
+        if scheduled and scheduled > timephrase.utcnow():
+            return ""
+
         # Advance the watermark so this cue doesn't resurface.
         try:
             chat_db.kv_set(watermark_key, at)
         except Exception:
             log.debug("follow_up watermark write failed", exc_info=True)
 
+        from app.core.proactive.event_invitation import offer_still_open
+
+        if not offer_still_open(newest, getattr(self, "_memory_store", None), chat_db,
+                                getattr(self, "session_key", ""), getattr(self, "_user_id", "")):
+            return ""
         clock = str(newest.get("clock") or "").strip()
         question = str(newest.get("question") or "").strip()
         when = f" (around {clock})" if clock else ""
         line = (
-            f"Earlier{when} {plan} — that time has passed now. If it fits "
-            "the flow, you can gently ask how it went; no need to open with "
-            "it, and let it go if the moment isn't right."
+            f"Earlier{when} {plan}. The planned time has passed. Whether it happened "
+            "is open. You can ask how it went if that fits, or leave it alone. "
+            "They owe no update. If they bring it up, follow their news."
         )
+        if newest.get("invited") is True:
+            line += " They specifically invited a check-in about this."
         if question:
             line += f' Something like: "{question}"'
         log.info(

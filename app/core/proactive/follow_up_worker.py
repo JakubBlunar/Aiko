@@ -52,11 +52,14 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.core.proactive.idle_worker import WorkSignal, pressure_from_count
 from app.core.infra import timephrase
+from app.core.proactive.event_invitation import invitation, invitation_open
 
 if TYPE_CHECKING:
     from app.core.memory.memory_store import Memory, MemoryStore
@@ -358,12 +361,8 @@ class FollowUpWorker:
 
             if historical_plan(mem, now):
                 continue
-            from app.core.memory.plan_reports import plan_progress, CLOSED
-
-            if plan_progress(mem, self._memory_store)["status"] in CLOSED:
-                continue
             if forced is not None and str(mem.id) == forced:
-                due += 1
+                due += int(invitation_open(mem, self._memory_store, self._resolve_user_id()))
                 continue
             metadata = mem.metadata or {}
             if metadata.get("followup_fired_at"):
@@ -377,7 +376,7 @@ class FollowUpWorker:
             if delta < -self._lookback:
                 stale += 1
                 continue
-            due += 1
+            due += int(invitation_open(mem, self._memory_store, self._resolve_user_id()))
         return due, stale
 
     def run(self) -> dict[str, Any]:
@@ -416,11 +415,6 @@ class FollowUpWorker:
             if fired >= self._max_per_run:
                 break
             considered += 1
-            from app.core.memory.plan_reports import plan_progress, CLOSED
-
-            if plan_progress(mem, self._memory_store)["status"] in CLOSED:
-                skipped_already_fired += 1
-                continue
             is_forced = forced is not None and str(mem.id) == forced
             metadata = mem.metadata or {}
             if not is_forced and metadata.get("followup_fired_at"):
@@ -447,6 +441,10 @@ class FollowUpWorker:
                     # Mark it fired-equivalent so we stop scanning it.
                     self._mark_fired(mem, when=now, dropped=True)
                     continue
+            opening = invitation(mem, self._memory_store, user_id)
+            if not opening:
+                skipped_already_fired += 1
+                continue
 
             try:
                 # K-time10: resolved once, against the note's own write
@@ -458,13 +456,15 @@ class FollowUpWorker:
                 )
                 plan = _plan_summary(grounded, user_name)
                 clock = _humanize_clock(event_dt)
-                question = self._draft_question(user_name, grounded, clock)
+                question = self._draft_question(
+                    user_name, grounded, clock, getattr(mem, "created_at", None))
                 append_follow_up_cue(
                     self._kv_get,
                     self._kv_set,
                     {
                         "at": now.isoformat(timespec="seconds"),
                         "plan": plan,
+                        "invited": opening == "asked",
                         "clock": clock,
                         "question": question,
                         "source_id": str(mem.id),
@@ -498,7 +498,7 @@ class FollowUpWorker:
 
     # ── question composition ─────────────────────────────────────────
 
-    def _draft_question(self, user_name: str, content: str, clock: str) -> str:
+    def _draft_question(self, user_name: str, content: str, clock: str, created=None) -> str:
         """Draft a natural retrospective question on the local worker LLM.
 
         Returns ``""`` on any failure / no client — the consumer renders
@@ -512,12 +512,13 @@ class FollowUpWorker:
             snippet = snippet[:197].rsplit(" ", 1)[0] + "…"
         if not snippet:
             return ""
+        report = SimpleNamespace(content=snippet, created_at=created)
         prompt = (
-            f"You are Aiko. Earlier {user_name} mentioned: \"{snippet}\" "
-            f"(around {clock}). That time has now passed. Draft the gist of "
-            "ONE warm, natural follow-up question you'd ask to check how it "
-            "went — first person, no greeting, no preamble, ONE short "
-            "question, no emoji."
+            f"Earlier plan reported by {user_name}, scheduled for {clock}: "
+            f"{timephrase.format_memory_block([report])}\n"
+            f"You are asking {user_name} directly. Address them as you. Draft one short, "
+            "open question about how things went, if they went ahead. Timing is for "
+            "scheduling only. Omit dates, times and punctuality. Use everyday language."
         )
         try:
             content_out, _usage = self._ollama.chat_json(
@@ -526,11 +527,9 @@ class FollowUpWorker:
                         "role": "system",
                         "content": (
                             timephrase.today_anchor()
-                            + " The question sits in a queue before it is "
-                            "asked, so keep 'today' / 'tonight' out of "
-                            "it.\n\n"
+                            + " " + timephrase.STORED_TEXT_TIME_RULE + "\n\n"
                             'Reply with JSON only: {"question": "<one '
-                            'short first-person question>"}.'
+                            'short question to the speaker>"}.'
                         ),
                     },
                     {"role": "user", "content": prompt},
@@ -548,6 +547,9 @@ class FollowUpWorker:
             line = str(blob.get("question") or "").strip()
         except Exception:
             line = ""
+        # A dated draft can add an invented timezone or turn a check-in into a deadline.
+        if re.search(r"\d|\b(?:UTC|GMT|on time|late|early)\b", line, re.I):
+            return ""
         return line
 
     # ── helpers ──────────────────────────────────────────────────────

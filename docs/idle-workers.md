@@ -842,6 +842,14 @@ summary when no worker model is wired, `topic_label` and `topic_digest`
 re-apply cached labels without a generation. A static per-worker flag
 would charge all four to the LLM lane on every run.
 
+For a dated plan, the [follow-up worker](../app/core/proactive/follow_up_worker.py)
+checks the original user messages cited by the memory for an explicit request
+to let the speaker bring back the news. It skips those drafts and rechecks
+queued cues at delivery, including a linked outcome, a removed source or
+a new message already discussing that event. A draft can be prepared half
+an hour in advance. It waits for the scheduled time. An optional question
+creates no obligation to report back, and elapsed time leaves the outcome open.
+
 ## Writing or migrating a worker
 
 Implement `demand()`, and split the existing `is_ready()` in two. Hard
