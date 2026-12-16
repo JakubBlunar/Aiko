@@ -331,3 +331,23 @@ def test_matched_scope_with_turn_overlap_leads_without_displacing_a_boundary():
     pool = [broad, short, guard]
     assert _select(pool, [guard], 36, {"study"}, {}, set(), {2: "matched"}, set(),
                    similarity=scores)[0] == [4]
+
+
+def test_extra_walk_must_contribute_a_new_observation_in_the_replay(tmp_path):
+    from scripts import scope_graph_replay as replay
+
+    model = SimpleNamespace(embed=lambda _: np.array([1., 0.], dtype=np.float32))
+    args = SimpleNamespace(seed=71)
+    seen = []
+    for case in replay.examples():
+        label, mode = case[:2]
+        if mode not in {"missing", "echo", "unrelated"}:
+            continue
+        db = ChatDatabase(tmp_path / f"{label}-{mode}.db")
+        with closing(db._get_conn()), patch.object(replay, "answer", return_value=""):
+            result = replay.evaluate(db, None, args, model, *case)
+        seen.append((label, mode))
+        assert result["walk"] == (mode == "missing")
+        assert result["added"] == int(mode == "missing")
+        assert result["cost"][0] >= result["cost"][1]
+    assert len(set(seen)) == 6

@@ -115,7 +115,10 @@ def examples():
             general = ("Robin has a long-running collection of postcards from different "
                        "places and likes to keep them in matching illustrated albums.")
             if mode == "echo":
-                general = detail + " That's the rule Robin has for this project."
+                general = ("Before rinsing a cyanotype print Robin checks the exposure strip "
+                           "as part of the printing process." if label == "print" else
+                           "Before recording the choir rehearsal Robin checks that everyone "
+                           "in the choir has consented.")
             if mode == "unrelated":
                 question = "What did I ask about sorting the laundry?"
             yield label, mode, general, detail, question, None, seed
