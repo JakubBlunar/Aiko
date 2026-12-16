@@ -183,6 +183,67 @@ def test_reading_options_and_corrupt_receipts(home):
     assert options("Which book would you pick from your shelf to continue?").reply
 
 
+def test_content_answer_is_bound_to_the_actual_passage():
+    from app.core.conversation import passage_answer as evidence
+
+    data = evidence.guidance("Fall", "I was in Porto. We met at six.", 2, 4)
+    after = data.removeprefix(evidence.GUIDE)
+
+    def answer(value, source=after):
+        return evidence.read(source, "Where did she go in Fall?", lambda _: value)
+
+    result = {"evidence": "direct", "line": 1}
+    assert "“I was in Porto.”" in answer(result)
+    assert answer(result, "") == evidence.OPEN
+    for invalid in (None, {}, {**result, "evidence": "hint"}, {**result, "line": True},
+                    {**result, "line": 0}, {**result, "line": 3}, {**result, "line": "1"}):
+        assert answer(invalid) == evidence.OPEN
+
+
+def test_content_explanation_needs_both_sides_in_one_sentence():
+    from app.core.conversation import passage_answer as evidence
+
+    data = evidence.guidance("Fall", "Jules nodded. The gust scattered the cards.", 1, 2)
+    after = data.removeprefix(evidence.GUIDE)
+
+    def answer(cause):
+        return evidence.read(after, "Why were the cards scattered in Fall?", lambda _: {
+            "evidence": "direct", "line": 2, "cause": cause, "effect": "cards scattered"})
+
+    assert "gust" in answer("the gust")
+    assert answer("Jules nodded") == answer("cards scattered") == evidence.OPEN
+
+
+def test_content_questions_use_only_the_verified_position_in_a_single_copy(home):
+    from app.core.conversation.reference_answer import ReadingAnswer
+    from scripts.passage_evidence_replay import ANSWER, CASES, HINT, prepare
+
+    session, db, shelf = home
+    world = session._world_store
+    ident = prepare(world, "hint", 1)
+
+    def consult(text=CASES[0][2]):
+        return reference_answer(text, (), db, "m", "m:test", 8, items=world.list_items)
+
+    for question in (CASES[0][2], 'In the book "Glass Current", who sings?'):
+        result = consult(question)
+        assert isinstance(result, ReadingAnswer)
+        assert HINT in result.guidance and ANSWER not in result.guidance
+    for other in ("Who sings in a concert?", "Search online for the singer in Glass Current?",
+                  "What is in Glass?", "What happened in Glass Current yesterday?"):
+        assert HINT not in consult(other).guidance
+    current = world.get_item(ident)
+    assert current.state["progress"] == 1
+    current = world.advance_library_book(current)
+    assert ANSWER in consult().guidance and HINT not in consult().guidance
+    edition = current.state["edition"]
+    current.state["edition"] = "different"
+    assert ANSWER not in consult().guidance
+    current.state["edition"] = edition
+    world.import_book(dict(book(), title="Glass Current"), shelf)
+    assert "Which" in consult().reply and ANSWER not in consult().guidance
+
+
 def test_failed_index_write_rolls_back_shelf_and_text(home):
     session, db, shelf = home
     store = session._world_store

@@ -6,6 +6,7 @@ import re
 from app.core.conversation.choice_evidence import clock_comparison, only_arrival_goal
 from app.core.conversation import decision_windows, independent_association, observation_checks
 from app.core.conversation import decision_hindsight, trial_comparison
+from app.core.conversation import passage_answer
 from app.core.conversation import music_choice, painting_choice, personal_association, work_choice
 from app.core.conversation.social_understanding import PLAY_SHIFT, SHIFT_CONTRACT
 from app.core.conversation.temporary_comparison import PLAY, PLAY_CONTRACT, play_task
@@ -374,6 +375,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      independent_association.GUIDE: independent_association.CONTRACT,
+                     passage_answer.GUIDE: passage_answer.CONTRACT,
                      independent_association.NOTICE: independent_association.NOTICE_CONTRACT,
                      REVISED_EFFECT: (
                          'Return {"quote":"copy their discovery verbatim","reply":"your '
@@ -485,6 +487,13 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == passage_answer.GUIDE:
+        def complete(content):
+            return _read_json(client, [{**head, "content": before + guidance},
+                                       {**turns[-1], "content": content}],
+                              model, options, stop_event)
+
+        return passage_answer.read(after, strip_history_age_prefix(latest), complete)
     if guidance in (decision_windows.WINDOW, decision_windows.ESTIMATE):
         compare = (decision_windows.window_facts if guidance == decision_windows.WINDOW
                    else decision_windows.estimate_facts)

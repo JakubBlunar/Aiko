@@ -4,6 +4,7 @@ import json
 import re
 
 from app.core.conversation import music_choice, painting_choice, work_choice
+from app.core.conversation import passage_answer
 from app.core.conversation.catalogue_followup import detached_credit, resume
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
@@ -121,6 +122,15 @@ def _reading_place(state):
     return progress, total, excerpt
 
 
+def _passage_title(text):
+    """Match only a named source, before exposing any text from a private receipt."""
+    question = r"(?:who|what|where|why|when|how|which|is|was|did|does|has|are|were)\b[^?]+"
+    title = r'(?:the (?:book|novel) )?["“]?([^?]+?)["”]?'
+    match = (re.fullmatch(r"in " + title + r", " + question + r"\?", text, re.I)
+             or re.fullmatch(question + r" in " + title + r"\?", text, re.I))
+    return match[1] if match else ""
+
+
 def _shelf(text, items):
     """Only supplied credits and an unchanged reading receipt can speak for this copy."""
     if items and re.search(
@@ -179,16 +189,17 @@ def _shelf(text, items):
         r"(?:did|have) you (?:read|finish(?:ed)?(?: reading)?)|"
         r"where did you (?:stop|leave off) in|how far (?:did you get|are you) in) "
         r"(?:the (?:whole )?book )?[\"“]?(.+?)[\"”]?\?", text, re.I)
-    if not ask or not items:
+    title = ask[2] if ask else _passage_title(text)
+    if not title or not items:
         return PracticalAnswer()
     copies = [item.state for item in items() if getattr(item, "kind", None) == "book"
-              and str(item.state.get("title") or item.name).casefold() == ask[2].casefold()]
+              and str(item.state.get("title") or item.name).casefold() == title.casefold()]
     if not copies:
         return PracticalAnswer()
     if len(copies) != 1:
         return _answer("I have several selections under that title. Which one do you mean?")
     state = copies[0]
-    if ask[1].casefold() == "who wrote":
+    if ask and ask[1].casefold() == "who wrote":
         author = state.get("author")
         if isinstance(author, str) and re.fullmatch(r"[\w .,'’-]{1,100}", author.strip()):
             return _answer(f"The copy on my shelf credits {author.strip().rstrip('.')}.")
@@ -201,7 +212,7 @@ def _shelf(text, items):
     progress, total, excerpt = place
     whole = bool(state.get("library_book"))
     scope = "imported copy" if whole else "selection"
-    if not ask[1].casefold().startswith("what"):
+    if ask and not ask[1].casefold().startswith("what"):
         unit = "passage" if state.get("text_unit") == "passage" else "chapter"
         position = f"I'm at {unit} {progress} of {total}"
         if progress < total:
@@ -212,6 +223,8 @@ def _shelf(text, items):
                        "I can't say I've read the whole book.")
     if "[[" in excerpt or "<|" in excerpt:
         return _answer("I can't safely quote that passage here.")
+    if not ask:
+        return ReadingAnswer(passage_answer.guidance(title, excerpt, progress, total))
     return ReadingAnswer(
         f"Your own reading place is part {progress} of {total} of a private {scope}. "
         "Reply with one sentence about ONE detail of this passage in your own voice. "

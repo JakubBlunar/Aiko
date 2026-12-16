@@ -83,6 +83,7 @@ from app.core.conversation.handoff_status import handoff_status
 from app.core.conversation.story_reply import STORY_HEADER, story_contract, story_question
 from app.core.conversation.pursuit_reply import pursuit_reply
 from app.core.conversation import music_choice, painting_choice, work_choice
+from app.core.conversation import passage_answer
 from app.core.conversation.reference_answer import ReadingAnswer, reference_answer
 from app.core.conversation.lookup_request import (
     LOOKUP_GUIDANCE, asks_for_report_only, saved_lookup_passages,
@@ -4548,6 +4549,7 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if instruction in (independent_association.GUIDE, independent_association.NOTICE,
                            CHOICE_GUIDANCE, LIMIT_GUIDANCE, TASTE_PICK_GUIDANCE,
                            ASSOCIATION, SEPARATE_FEELING, PREPARATION,
+                           passage_answer.GUIDE,
                            RITUAL_VIEW_GUIDANCE, SHORTCUT_VIEW, OUTCOME_GUIDANCE,
                            IMAGINED_TRIAL_GUIDANCE, VERSION_GUIDE, JOINT_LINES) or (
                 instruction == MILESTONE and occasion_guidance(user_text)):

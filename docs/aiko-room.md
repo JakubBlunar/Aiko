@@ -285,6 +285,12 @@ and completed texts, up to six options. Reading a passage gives no evidence
 about a later scene or how she felt about it. At the last passage she can distinguish
 finishing the supplied selection from reaching the end of an imported copy.
 A response to the writing can be a new impression of the verified passage.
+For questions about what happened in a named book, Aiko can use the current
+verified passage from that copy. She can select a short sentence as direct
+evidence or say she can't tell. Only a sentence from the passage itself
+can be quoted in this step. She gets up to 2,000 characters, with no
+page advance or search tool pass. A clue might be all she has. Two copies
+under the same title call for clarification.
 
 **Privacy.** Anyone with access to this installation's world can see saved
 passages. The configured model can receive excerpts and normal conversations
