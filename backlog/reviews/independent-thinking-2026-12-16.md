@@ -163,3 +163,41 @@ arms three useful questions (technique, instrumentation, duration)
 survived but three repeats were still stored. The offline distinction
 flag is diagnostic only. Parent expiry and deletion passed. No real
 search. 48 focused and 90 selected tests, 13 subtests, lint and links.
+
+## 12–15 · Contrasts, practical transfer and curiosity
+
+12. CN31, independent_association_replay CONTRASTS, seed 127. All
+11 saved the actual reply. Two explicitly linked deliberate and
+incidental sequences (lanterns and choir), four loose matches added
+no fictional earlier event, the unknown case left coordination
+open. Other replies include fragments such as “a tiny spark of
+curiosity.” Preserve optionality, keep natural delivery open.
+
+13. CN23 / L56, rehearsal_transfer_replay. Three settings crossed
+with useful, prohibited, insufficient time and a different problem.
+All 12 selected the correct case or abstained with the expected
+status. The earlier selection alone matched three. Practice can
+reveal a control but cannot fit five minutes of material into
+three. This is the offline comparison, including the cost of
+several model reads. No promotion or per-turn cost change.
+
+14. Personal and subject curiosity. At ordinary limits, three
+longer stories with three endings and two modes made zero calls
+as expected. Repeated with eight words or fewer, casual_check_in,
+seed 127, “Ah, I see.” as the reply. Lamp after power off, Monday
+club on Tuesday, same edition at different prices. Each had
+unexplained, explained and ordinary versions. All 18 produced
+notes. Two offline prompt alternatives still invented context or
+dates. Keep them out. One personal draft invented a skipped
+Wednesday. Reject new numeric details and weekdays in unanchored
+personal questions. Retesting preserved 17 notes and dropped that
+draft before storage. Counts are not quality scores. Re-asking
+about the battery and inventing regional prices remain gaps.
+49 focused and 49 selected tests passed with 18 subtests.
+
+15. L87–88. In nine independent_association_replay turns only the
+matching view and matching view plus a 14-day-old image from chat
+offered a connection. Paired listing and revised records did not,
+nor did a new topic, a task or a pivot. Neither opportunity became
+an explicit shared story. An unsupported inference about patience
+on the puzzle pivot remains. No change to discovery frequency.

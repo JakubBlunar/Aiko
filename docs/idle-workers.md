@@ -369,6 +369,11 @@ a sound. The credit supplies no evidence of hearing a recording, having a
 favorite or how two pieces sound. A research reflection alone cannot establish
 a personal concept either.
 
+A short personal question anchored to the current exchange is dropped
+if it introduces a new weekday or numeric detail. Clock labels in the
+prompt supply no evidence. This check cannot prove the interpretation
+of a detail. It leaves independent subjects and older interests alone.
+
 In an existing subject-curiosity turn, a mentioned work can offer one
 related subject. The worker sees the catalogue entry before the exchange, so
 Aiko can decide what she still wants to know from her own last thought. She

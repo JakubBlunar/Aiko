@@ -171,6 +171,20 @@ class CleanCuriosityOutputTests(unittest.TestCase):
 
 
 class CuriosityWorkerTests(unittest.TestCase):
+    def test_follow_up_must_not_add_a_weekday_or_number(self):
+        for line, detail, saved in (
+            ("Monday club met Tuesday.", "why they skipped Wednesday", False),
+            ("Monday club met Tuesday.", "what changed on Tuesday", True),
+            ("I finished 12 pages.", "how page 2 went", False),
+            ("I finished 12 pages.", "what those 12 pages covered", True),
+            ("The meeting moved.", "how 3:15 worked out", False),
+        ):
+            with self.subTest(detail=detail):
+                worker, _, memory = _make(ollama_output=f"Maybe ask Jacob {detail}.")
+                worker.maybe_run(session_key="s1", user_text=line, assistant_text="Ah, I see.",
+                                 arc_label="casual_check_in")
+                self.assertEqual(bool(memory.adds), saved)
+
     def test_writes_open_question_on_shallow_short_turn(self) -> None:
         worker, ollama, memory = _make()
         result = worker.maybe_run(

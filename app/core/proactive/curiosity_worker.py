@@ -202,6 +202,12 @@ _SHALLOW_ARC_LABELS: frozenset[str] = frozenset({
 })
 
 
+_DETAIL = re.compile(
+    r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d+(?:[.:/-]\d+)*(?:am|pm|%)?)\b",
+    re.I,
+)
+
+
 def _word_count(text: str) -> int:
     return len(_WORD_RE.findall(text or ""))
 
@@ -454,6 +460,13 @@ class CuriosityWorker:
         if timephrase.has_relative_deictic(cleaned):
             self._stats["skipped_relative_time"] += 1
             return None
+        if mode == MODE_PERSON and not quiet_interest:
+            # A question about their words can quietly presuppose a new date
+            # or quantity. The prompt's clock and age labels aren't evidence.
+            source = "\n".join((user_text, assistant_text or "", user_name))
+            if set(_DETAIL.findall(cleaned.lower())) - set(_DETAIL.findall(source.lower())):
+                self._stats["skipped_no_topic"] += 1
+                return None
         if not context.is_current():
             self._stats["skipped_context_changed"] += 1
             return None
