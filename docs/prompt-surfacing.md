@@ -210,6 +210,13 @@ recognizer. Private questions and general conversation retain their normal
 context. A brief can itself contain private information, so review any
 draft before sharing it.
 
+For a note to someone else the same drafting prompt leaves out remembered
+details by default. A request to mention a gift if they know about it can
+supply just the item and recipient when one original account identifies
+the gift and the next speaker update explicitly confirms the reveal.
+Competing purchases, an intervening question, uncertainty or a later
+correction can keep it out. A proposed date alone authorizes nothing.
+
 A return after a long gap can colour the tone of the first reply. The
 reconnection cue leaves the reason for the gap and both people's intervening
 activities open. A story or urgent question can come first.

@@ -39,3 +39,39 @@ def test_public_copy_is_a_writing_request_and_does_not_cut_a_brief_in_half():
     assert not brief("What did I say about the public announcement?")
     messages, _ = draft_prompt("lengthy " * 2048, 1024, 256)
     assert "shorter brief" in messages[-1]["content"]
+
+
+def test_release_only_the_detail_the_recipient_is_reported_to_have_seen(tmp_path):
+    db = ChatDatabase(tmp_path / "draft.db")
+    ask = ("Draft a note to Dana about the trip. You can mention the gift "
+           "if they know about it. Just the note.")
+    with closing(db._get_conn()):
+        def prompt(text=ask, key="fiction:return"):
+            return brief(text, db, "fiction", key)
+
+        source = "I made a red journal for Dana. It's a surprise."
+        reveal = "I gave it to Dana and she unwrapped it."
+        db.add_message("other:earlier", "user", source)
+        db.add_message("other:earlier", "user", reveal)
+        assert "journal" not in prompt()
+        db.add_message("fiction:earlier", "user", source)
+        db.add_message("fiction:earlier", "assistant", "Nice!")
+        assert "journal" not in prompt() and "gift" not in prompt()
+        db.add_message("fiction:earlier", "user", reveal)
+        assert "red journal" in prompt()
+        assert "surprise" not in prompt()
+        assert "journal" not in prompt(key="fiction:x:noremember")
+        assert "journal" not in prompt(ask.replace("they know", "Jon knows"))
+        assert "journal" not in prompt("Write a letter to Dana.")
+        db.add_message("fiction:earlier", "user", "Correction, Dana hasn't opened it.")
+        assert "journal" not in prompt()
+
+
+def test_proximity_alone_is_not_a_reveal():
+    from scripts.audience_draft_replay import surprises
+
+    for _case, question in surprises():
+        assert "present" not in brief(question)
+        assert "surprise" not in brief(question)
+        assert "atlas" not in brief(question)
+        assert "scarf" not in brief(question)

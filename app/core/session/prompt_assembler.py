@@ -1536,7 +1536,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         # and consume no pending conversational cues, including on a retry.
         from app.core.conversation.audience_draft import brief, draft_prompt
 
-        if request := brief(user_text):
+        if request := brief(user_text, self._db, self._continuity_owner, session_key,
+                            current_user_message_id):
             return draft_prompt(request, context_window, response_budget)
         # Listening-window cache hit (Phase 3): if the slices we built
         # speculatively while the user was speaking still match the
