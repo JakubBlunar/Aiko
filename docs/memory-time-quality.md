@@ -113,6 +113,15 @@ it cannot bypass fidelity checks or retain a model-authored `event_time`. Such a
 refusal is a lost candidate, not evidence of successful semantic abstention.
 Inline provisional self notes retain their separate admission contract.
 
+For an explicit principle in Aiko's own words, the extractor can correct
+a misclassified proposal to a durable self note. The source must state
+what she values or cares about. A stated tradeoff can stay with it.
+An uncertain remark, a dictated line or a choice made in a hurry cannot
+supply this evidence. The usual value proposer and lifecycle still decide
+whether there is a recurring principle. Ordinary declarations of taste
+without a stated principle stay out of the value proposer's individual
+memory inputs. This leaves its thematic evidence available.
+
 When someone corrects Aiko, the extractor reads possessives from the speaker's
 perspective and preserves who acted. A correction can establish whose object
 was repaired without establishing that the speaker ever confused the owners.

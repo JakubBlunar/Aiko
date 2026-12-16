@@ -611,3 +611,22 @@ entirely new menu while explaining the appeal of a familiar frame.
 Source removal left no proposal. No increase to confidence or surfacing.
 Focused 118 plus four subtests, representative affected 195 plus four
 subtests, lint and links passed.
+
+## CN10 · Convenience, taste and values, fixed capture with promotion left gated
+
+[Choice-pressure replay](../../scripts/choice_pressure_replay.py)
+runs extraction, synthesis, an unchanged repeat, lifecycle and a reopened
+concept reply. Explicit principles in two domains were misclassified as
+preferences and rejected. A dictated value was attributed to the user.
+The writer now keeps a cited first-person declaration and its explicit
+tradeoff. Bare taste notes alone no longer feed the value proposer.
+On two seeds all 44 dated extraction windows completed without a repeat
+synthesis call. Neither rushed transport nor quick meals taught a value.
+The lateness condition survived both times, as did explicit leisure
+preferences. All eight direct statements survived in four histories as
+self notes and yielded four value candidates. Dictation, roleplay and
+tentative controls left no value. No value promoted on this evidence.
+Both direct-value replies chose the scenic route without an active
+value. Active leisure-taste replies split. This doesn't establish future
+adherence, and the normal promotion threshold remains. 104 focused,
+219 representative affected, lint and links passed.

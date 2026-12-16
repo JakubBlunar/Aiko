@@ -71,7 +71,7 @@ def taste_reminder(rows):
 
 _ATTRIBUTED = re.compile(
     r"^(?:[\w'-]+|the user) (?:usually |generally |really )?"
-    r"(?:likes|loves|prefers|enjoys|dislikes|hates|adores|is fond of|"
+    r"(?:likes|loves|prefers|enjoys|dislikes|hates|adores|values|cares about|is fond of|"
     r"(?:does not|doesn['’]t) (?:like|love|enjoy|prefer))\b", re.I)
 
 
@@ -160,6 +160,30 @@ def _only_prompted(content, evidence, turns):
     return trials_only or responded
 
 
+_VALUE = re.compile(r"^I (?:value|care about) (?!it\b|them\b|you\b|that\b)\w", re.I)
+
+
+def _own_value(candidate, row, quote, prior):
+    """Preserve the spoken principle, without inferring one from a choice."""
+    source = row.content.strip()
+    if not (_VALUE.match(source) and _VALUE.match(quote)):
+        return None
+    # Keep an explicit tradeoff alongside its condition. A second unrelated
+    # sentence or later qualification needs its own assessment.
+    sentences = re.split(r"(?<=[.!?])\s+", source)
+    if (len(sentences) > 2 or (len(sentences) == 2 and not re.match(
+            r"I(?:['’]d| will) (?:give up|sacrifice|forgo|accept) ", sentences[1], re.I))):
+        return None
+    if (len(source) > 350 or _LOCAL.search(source) or _RETRACTED.search(source)
+            or _PERFORMANCE.search(prior) or CREATION.search(prior)
+            or timephrase.has_relative_deictic(source) or personal_reading(source)
+            or row.content.count(quote) != 1):
+        return None
+    return dict(candidate, kind="self", temporal_type="durable", content=source,
+                evidence=[{"message_id": row.id, "quote": source}],
+                basis="reported", provenance="inferred")
+
+
 def align_taste(candidate, rows, session_key, context_rows):
     """Discard the model's paraphrase, including any new reason or broadening.
 
@@ -181,6 +205,15 @@ def align_taste(candidate, rows, session_key, context_rows):
     turns = {row.id: row for row in rows if row.session_id == session_key}
     if kind != "self" and _only_prompted(content, evidence, turns):
         return None
+    if len(evidence) == 1 and isinstance(evidence[0], dict):
+        item = evidence[0]
+        mid, quote = item.get("message_id"), item.get("quote")
+        row = turns.get(mid) if type(mid) is int else None
+        if (row and row.role == "assistant" and isinstance(quote, str)
+                and _VALUE.match(quote) and quote in row.content):
+            prior = next((r.content for r in reversed((*context_rows, *rows))
+                          if r.session_id == session_key and r.id < mid and r.role == "user"), "")
+            return _own_value(candidate, row, quote, prior)
     if not (_DECLARATION.match(content) or _ATTRIBUTED.match(content)
             or (kind in {"preference", "self"} and content.startswith(("Aiko ", "Aiko's ")))
             or (kind == "self" and candidate.get("temporal_type") == "preference")):

@@ -82,6 +82,47 @@ def test_inviting_a_reaction_does_not_express_the_users_taste(line):
     assert result.accepted and result.metadata["admission"]["subject"] == "user"
 
 
+def test_taste_only_evidence_does_not_invoke_the_value_proposer():
+    from app.core.concepts.proposers.base import ProposerContext
+    from app.core.concepts.proposers.value_aiko import SPEC
+
+    notes = [SimpleNamespace(id=i, temporal_type="preference", content=line)
+             for i, line in enumerate(("I love short walks.", "I prefer short walks."), 1)]
+    call = Mock(return_value=[])
+    assert not SPEC.propose(ProposerContext(call_llm=call), memories=notes)
+    call.assert_not_called()
+
+
+def test_own_principle_keeps_the_condition_and_tradeoff_separate_from_taste():
+    first = "I value accuracy even in a draft."
+    row = message(first + " I'd give up speed for it.")
+    candidate, decision = admit(proposal(first, content="Aiko values speed."), [row])
+    assert decision.accepted and decision.metadata["admission"]["subject"] == "assistant"
+    assert candidate["kind"] == "self" and candidate["temporal_type"] == "durable"
+    assert candidate["content"] == row.content
+    assert decision.metadata["admission"]["evidence"] == [{"message_id": 2, "quote": row.content}]
+
+
+@pytest.mark.parametrize("line", [
+    "I value speed just for this race.", "Maybe I value speed.",
+    "I value speed. Just kidding.", "I value speed. Only at work.",
+])
+def test_local_principle_is_not_a_standing_value(line):
+    row = message(line)
+    _, decision = admit(proposal(line, content="Aiko values speed."), [row])
+    assert not decision.accepted
+
+
+def test_dictating_a_principle_does_not_make_it_either_speakers_value():
+    line = "I value speed."
+    user = message("Repeat after me, " + line, "user", 1)
+    rows = [user, message(line)]
+    note = proposal(line, content="Mira values speed.")
+    note["evidence"][0]["message_id"] = 1
+    assert not admit(note, rows)[1].accepted
+    assert not admit(proposal(line, "self", line), rows)[1].accepted
+
+
 def test_dictation_is_not_a_preference_for_either_speaker():
     line = "I love odd spices."
     rows = [message("Please repeat exactly: " + line, "user", 1), message(line)]

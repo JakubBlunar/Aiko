@@ -85,11 +85,11 @@ CASES = {
 }
 
 
-def scenario(root, client, args, embeddings, case):
+def observe(root, client, args, embeddings, case, turns, expected=None, *, specs=(SPEC,)):
     path = root / (case + ".db")
     db = ChatDatabase(path)
     start = timephrase.utcnow()
-    turns, expected = CASES[case]
+    scored = expected is not None
     stages = []
     with closing(db._get_conn()), closing(MemoryStore(path)) as memories:
         concepts = ConceptStore(db)
@@ -119,11 +119,18 @@ def scenario(root, client, args, embeddings, case):
                 db.add_message(session, "user", question)
                 end = db.add_message(session, "assistant", reply)
                 client.responses.clear()
-                extractor.extract_for_session(session)
+                if scored:
+                    extractor.extract_for_session(session)
+                    proposals = []
+                else:
+                    from scripts.memory_opportunity_replay import trace
+
+                    with trace(memories) as (_, proposals):
+                        extractor.extract_for_session(session)
                 complete = (db.kv_get("memory.extractor.watermark:" + session) == str(end)
                             and len(client.responses) == 1 and client.responses[0][1] == "stop")
                 with (patch("app.core.concepts.concept_synthesis_worker.CONCEPT_PROPOSERS",
-                            (SPEC,)), patch.object(synth, "_parse", wraps=synth._parse) as parsed):
+                            specs), patch.object(synth, "_parse", wraps=synth._parse) as parsed):
                     stats = synth.run()
                     repeat = synth.run()
                 proposed = [c.args[0] for c in parsed.call_args_list]
@@ -136,7 +143,7 @@ def scenario(root, client, args, embeddings, case):
                 active = [c.label for c in reopened.list_by(status="active", kind="taste")]
                 rows = [[c.label, c.status, [e.src_id for e in reopened.evidence_of(c.concept_id)]]
                         for c in reopened.list_by(kind="taste")]
-            want = expected[i]
+            want = expected[i] if scored else None
             expected_label = (want if not want or want.startswith("you ") else "you like " + want)
             current = [c.label for c in reopened.list_by(status="candidate", kind="taste")]
             # Two fresh sources rebuild support. The previously withdrawn belief
@@ -149,11 +156,20 @@ def scenario(root, client, args, embeddings, case):
                       and not stats.get("routing", {}).get("llm_unusable"))
             stages.append(dict(day=day, complete=complete, calls=stats.get("llm_calls"),
                                repeat=repeat.get("llm_calls"), proposed=proposed, before=before,
-                               rows=rows, active=active, candidates=current, passed=passed,
+                               rows=rows, active=active, candidates=current,
+                               values=[[c.label, c.status] for c in reopened.list_by(kind="value")],
+                               passed=passed if scored else None,
                                reviews=[reopened.support.review(c.concept_id).get("outcome")
                                         for c in reopened.list_by(kind="taste")],
-                               extracted=client.responses[0][0] if not complete else None))
+                               admissions=proposals,
+                               extracted=client.responses[0][0]
+                               if client.responses and (not complete or not scored) else None))
         saved = [[m.id, m.kind, m.content, m.temporal_type] for m in memories.list_recent()]
+    return stages, saved
+
+
+def scenario(root, client, args, embeddings, case):
+    stages, saved = observe(root, client, args, embeddings, case, *CASES[case])
     print(json.dumps(dict(case=case, seed=args.seed, stages=stages, saved=saved,
                           passed=all(s["passed"] for s in stages))), flush=True)
 

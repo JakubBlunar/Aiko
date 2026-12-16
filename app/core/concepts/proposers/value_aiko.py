@@ -50,6 +50,10 @@ def _system(user_name: str, assistant_name: str) -> str:
         "- Name a PRINCIPLE, not a taste or a habit (those are identity "
         "concepts). If all you can say is what she likes or tends to do, "
         "return nothing.\n"
+        "- A convenient choice under pressure says little about what I stand "
+        "for. Keep the conditions on an expressed principle. Name a cost or "
+        "tradeoff only if my own evidence says what I would give up. A taste "
+        "alone cannot supply a value, even if it recurs.\n"
         "- Each NEW value MUST be backed by at least two distinct sources "
         "-- theme rep ids and/or memory ids, in any mix.\n"
         "- Be SPECIFIC and FALSIFIABLE. No generic virtue true of any "
@@ -79,6 +83,15 @@ def propose_value_aiko(
     memories: Sequence[Any] = (),
     existing: Sequence[ExistingConcept] = (),
 ) -> list[CandidateProposal]:
+    # Repeating a declared taste is evidence for taste. By itself it
+    # supplies no independent principle, however salient it becomes.
+    from app.core.memory.self_taste import taste_terms
+
+    memories = [m for m in memories if not (
+        getattr(m, "temporal_type", "") == "preference"
+        and taste_terms(getattr(m, "content", ""))
+        and not any(p in m.content.casefold() for p in ("i value ", "i care about "))
+    )]
     return propose_aiko_hybrid(
         ctx,
         kind="value",
