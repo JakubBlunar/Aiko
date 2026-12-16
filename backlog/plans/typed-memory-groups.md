@@ -136,7 +136,7 @@ independent support for itself through a group.
 - [x] **TG4 · Occasions across topics.** Extend the [L49 pilot](../personality/concepts.md#l49-follow-up-recognize-a-retelling-across-topic-clusters)
   with delayed retellings, distinct repeats and unresolved identity. Test
   revised and deleted linking messages. Count no new occurrence from a retelling.
-- [ ] **TG5 · Durable membership if needed.** Test reload, cluster rebuild,
+- [x] **TG5 · Durable membership if needed.** Test reload, cluster rebuild,
   pinning and renaming, merge, split, source correction, account isolation
   and removal. Measure index size and incremental maintenance cost.
 - [x] **TG6 · Projects and object identity.** Replay the maps, similar objects
@@ -386,3 +386,21 @@ loan meant the manual remained in the riders' hands. A report that someone
 used an item to find something can also turn into a claim that they found
 it. Keep those distinctions for follow-up. The title check is deliberately
 narrow and can miss indirect references or more than one rename.
+
+## TG5 · Keep deriving membership from evidence
+
+[Lifecycle checks](../../tests/test_group_lifecycle.py) exercised both
+indexed link types across a SQLite reopen, persistent TopicGraph rebuild,
+label change, pin and unpin. Replacing persisted assignments to simulate
+a split and merge kept both lookup directions intact. A different owner
+could not see the group and deleting its root removed the link. Existing
+typed-group tests cover edited sources and withdrawn reports.
+
+On 128 synthetic rows with fixed two-dimensional vectors the two existing
+reverse indexes occupied 8 KiB combined both before and after the inserts,
+measured by pages freed on a disposable in-memory backup. Updating the
+fixture (message, admission, link and store write) took 37.7 ms at p95 and
+one group lookup took 0.20 ms at p95 over 128 reads. No extra persistent
+index or membership update was required, and reads made zero SQLite writes.
+These small-store timings exclude model and embedding time. Reconsider
+materialization only for a group with a measured gap in this approach.
