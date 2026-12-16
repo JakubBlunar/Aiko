@@ -50,6 +50,11 @@ def reported_moment(candidate, rows, session_key, user_name):
     if row and (item.get("quote") == row.content or (
             ". " in row.content and item.get("quote") == row.content.partition(". ")[0] + ".")):
         wording = response_to_moment(row.content, user_name)
+        if (item.get("quote") == row.content and not timephrase.has_relative_deictic(row.content)
+                and re.fullmatch(r"I (?:took|chose|tried|picked|ordered|used|wore) [\w -]{2,100}"
+                                 r" (?:just this once|for (?:this|that) one [\w -]{2,40})[.!]?",
+                                 row.content)):
+            wording = f'{user_name} reported a single occasion, “{row.content}”'
         if wording:
             return dict(content=wording, kind="event", temporal_type="past_event", basis="reported",
                         salience=candidate.get("salience", .5),

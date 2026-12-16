@@ -172,11 +172,12 @@ def recalled_report(memory, store):
             or type(mid) is not int or mid != getattr(memory, "source_message_id", None)
             or any(not isinstance(s, dict) or s.get("message_id") != mid for s in sources)):
         return None
-    reason = (src.get("role") == "user" and memory.temporal_type in {"durable", "preference"}
-              and _personal_reason(quote))
-    if memory.kind == "preference" and not reason:
+    personal = (src.get("role") == "user" and memory.temporal_type in {"durable", "preference"}
+                and (_personal_reason(quote) or re.fullmatch(
+                    r"I (?:prefer|like|love|dislike|enjoy) [\w '’-]{2,180}[.!]?", quote)))
+    if memory.kind == "preference" and not personal:
         return None
-    if (not reason and getattr(memory, "temporal_type", "") != "past_event"
+    if (not personal and getattr(memory, "temporal_type", "") != "past_event"
             and not participant_words(quote)):
         return None
     observation = meta.get("observation") or {}

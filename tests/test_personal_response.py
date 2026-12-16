@@ -36,6 +36,18 @@ def test_no_reclassification_of_instructions_frequency_or_relayed_speech(text):
     assert not response_to_moment(text, "Sam")
 
 
+def test_one_off_choice_does_not_authorize_an_enduring_taste():
+    line = "I wore a blue coat for that one performance."
+    row = SimpleNamespace(id=1, session_id="s", role="user", content=line,
+                          created_at="2026-10-10T12:00:00+00:00")
+    proposal = dict(content="Sam prefers blue coats.", kind="preference", basis="reported",
+                    temporal_type="durable", evidence=[dict(message_id=1, quote=line)])
+    note, outcome = admit_source_note(proposal, [row], session_key="s", writer="extractor",
+                                      user_name="Sam")
+    assert outcome.accepted and line in note["content"] and "prefers" not in note["content"]
+    assert note["temporal_type"] == "past_event"
+
+
 def test_roles_are_preserved_inside_a_nested_clause():
     text = "The part that mattered was when you stayed until I finished. I felt valued."
     assert response_to_moment(text, "Sam").startswith(

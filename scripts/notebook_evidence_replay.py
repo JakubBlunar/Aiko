@@ -1,6 +1,7 @@
 """CN86. Reconcile a provisional legacy note with real subsequent extraction."""
 from contextlib import closing
 import json
+import os
 
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.inline_memory import capture_inline_memories
@@ -68,6 +69,15 @@ def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     with local_transport():
+        if os.environ.get("AIKO_REPLAY_GROUP") == "CN86":
+            from scripts.memory_continuity_replay import compare
+
+            other = (Case("held", "newer preference for paper maps only when hiking",
+                          "I prefer paper maps only when hiking.", "Mira prefers paper maps."),
+                     "When do I prefer paper maps?")
+            for case, question in (*CASES, other):
+                compare(root, client, args, embedder, case, question, writer=exercise)
+            return
         for case, question in CASES:
             result = exercise(root, client, args, embedder, case)
             recalled = later(root, client, args, embedder, case, question)

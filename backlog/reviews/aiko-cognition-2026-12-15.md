@@ -1344,6 +1344,20 @@ alternative as unresolved, though the model still says "we decided" about
 the general signal and can overstate missing agreement as "never". Full
 history is stronger here. No evidence of everyday frequency from this run.
 
+### CN86 · Which note should I believe?
+
+Ran scripts.notebook_evidence_replay with AIKO_REPLAY_GROUP=CN86, local
+DeepSeek Q6_K seed 71. Each history starts with a deliberately uncited tag.
+Baseline mixed silence with music, missed the exact unsweetened preference
+and turned a single tasting into a habit. Labeling uncertainty alone led to
+excess abstention on true preferences. Now direct checks can use a verified
+first-person statement covering the subject, and an explicit one-off can
+survive as an event. In seven histories all 14 delayed answers with evidence
+kept the supported choice or scope, including a fresh hiking-only preference.
+None of seven empty turns supplied a preference. Some are generic and one
+says Aiko lacks access to preferences. A provisional tag is still retained
+without promotion. No general conflict resolution or live-data migration.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

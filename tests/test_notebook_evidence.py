@@ -10,6 +10,7 @@ from app.core.memory.inline_memory import capture_inline_memories
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.observation_receipts import receipt_sources_current
+from app.core.rag.recall_semantics import recall_context
 
 
 @pytest.mark.parametrize("difference", ["none", "narrow", "speaker", "later", "edited", "other"])
@@ -30,6 +31,7 @@ def test_collector_duplicate_must_establish_the_whole_uncited_note(tmp_path, dif
             embedder=SimpleNamespace(embed=lambda _: vector))
         old, = store.list_recent()
         old_id = old.id
+        assert "Unverified notebook" in recall_context(old)
         assert old.source_message_id is None
         if difference == "later":
             mid = db.add_message("s", "user", phrase)
@@ -50,6 +52,7 @@ def test_collector_duplicate_must_establish_the_whole_uncited_note(tmp_path, dif
         assert kept.content == original and kept.provenance == "inferred"
         assert kept.tier == "scratchpad" and kept.confidence == .5
         if difference == "none":
+            assert "Unverified notebook" not in recall_context(kept)
             assert reopened.count() == 1 and kept.source_message_id == mid
             assert receipt_sources_current(kept.metadata["claim_fidelity"], reopened)
             assert kept.metadata["admission"]["source_message_ids"] == [mid]

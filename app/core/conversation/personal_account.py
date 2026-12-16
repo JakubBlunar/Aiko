@@ -22,6 +22,9 @@ _OTHER = re.compile(r"\b(?:guess|imagine|might|maybe|suppose|think|should|advice
                     r"recommend|why do you|pretend|write|quote|exactly|instead|changed|corrected|"
                     r"explain|also|compare|lately|yesterday|date|how long|what time)\b", re.I)
 _CAUSE = re.compile(r"\b(?:because|so (?:that |I |we )|in order to|to [a-z]+ (?:the|my|a) )", re.I)
+_TASTE = re.compile(
+    r"(?:(?:how|what|when|which)(?: [\w-]+)? do I (?:prefer|like)\b"
+    r"|is that how I (?:always|usually)\b)[\w '’-]{0,110}\??", re.I)
 
 _SWAP = {"i": "you", "me": "you", "you": "I", "my": "your", "your": "my",
          "mine": "yours", "yours": "mine", "i was": "you were", "you were": "I was",
@@ -47,6 +50,10 @@ def choice_recall_prompt(messages, question):
                 "they accepted. For a counterproposal, say what they asked for instead "
                 "and leave acceptance open unless you have the other person's response. "
                 "Use only their stated reason. No extra explanation. Address them as you.]")
+    elif _TASTE.fullmatch(question):
+        note = ("\n\n[Use the speaker's own words about their taste, including any limits. "
+                "A single choice or an unverified impression leaves a general preference "
+                "open. If missing, acknowledge the gap briefly. Skip guesses and advice.]")
     elif _CHOICE.search(question) and _RECALL.search(question) and _REASON.search(question):
         note = ("\n\n[Give your own choice separately. Attribute a reason to the speaker only "
                 "if they supplied it. If you can't recall one, say you don't remember why. "
@@ -403,11 +410,31 @@ def _revised_answer(question, accounts):
     return ""
 
 
+def _taste_answer(question, words):
+    """Only direct questions whose subject is present in the complete user report."""
+    topic = _roots(re.sub(r"\b(?:exactly|while|always|usually)\b", "", question, flags=re.I))
+    if (not topic or timephrase.has_relative_deictic(words)
+            or re.search(r"\b(?:and|why|explain|before|after|still|now|originally|you)\b",
+                         question, re.I)):
+        return ""
+    reply = _perspective(words)
+    if not reply:
+        return ""
+    if question.lower().startswith("is that how"):
+        return ""
+    if (topic <= _roots(words) and re.match(r"I (?:prefer|like|love|enjoy) ", words)
+            and not re.search(r"\b(?:or|than|more|less|best|most)\b", question, re.I)):
+        return reply
+    return ""
+
+
 def personal_account(question, messages, visible, db, session, current_id):
     """Resolve just the factual part. Keep Aiko's own decision in the normal model pass."""
+    taste = bool(question and _TASTE.fullmatch(question))
     if (not question or len(question) > 600 or not (
-            _RECALL.search(question) or question.lower().startswith("who "))
-            or _OTHER.search(question) or question.count("?") > 2
+            taste or _RECALL.search(question) or question.lower().startswith("who "))
+            or _OTHER.search(re.sub("^when exactly ", "when ", question, flags=re.I))
+            or question.count("?") > 2
             or ":" not in session or session.startswith(":") or session.endswith(":noremember")
             or not isinstance(current_id, int) or not isinstance(visible, tuple)
             or any(m.get("images") for m in messages)):
@@ -420,8 +447,8 @@ def personal_account(question, messages, visible, db, session, current_id):
         if len(parts) != 2 or not _CHOICE.search(parts[0]) or not _REASON.search(parts[1]):
             return None
         choice, question = parts[0] + "?", parts[1]
-    elif not re.match(r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b",
-                      question, re.I):
+    elif not taste and not re.match(
+            r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b", question, re.I):
         return None
     records = list(visible)
     for i in range(len(messages) - 1, -1, -1):
@@ -440,6 +467,9 @@ def personal_account(question, messages, visible, db, session, current_id):
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
         return None
+    if taste and len(accounts) == 1:
+        answer = _taste_answer(question, accounts[0])
+        return Account(answer) if answer else None
     if (re.search(r"\b(?:special|mattered|meaningful|felt)\b", question, re.I)
             and all(response_to_moment(line, "Speaker") for line in accounts)):
         # A shared occasion word can retrieve several interactions. Require

@@ -45,10 +45,14 @@ def test_recalled_report_time_focus(question, expected):
 
 
 @pytest.mark.parametrize("kind", ["fact", "preference"])
-def test_preserve_complete_attributed_reason_and_recheck_its_receipt(records, kind):
+@pytest.mark.parametrize("words", [
+    "Actually I walk to work to avoid traffic.", "I prefer quiet only while working.",
+])
+def test_preserve_complete_attributed_reason_and_recheck_its_receipt(records, kind, words):
     db, store = records
-    words = "Actually I walk to work to avoid traffic."
-    row = seed(db, store, "steps", words, "Robin walks to work to avoid traffic.", None)
+    summary = ("Robin prefers quiet only while working." if words.startswith("I prefer")
+               else "Robin walks to work to avoid traffic.")
+    row = seed(db, store, "steps", words, summary, None)
     note = replace(row, kind=kind, temporal_type="durable")
     assert recalled_report(note, store).quote == words
     db.delete_message_rows("steps", [row.source_message_id])

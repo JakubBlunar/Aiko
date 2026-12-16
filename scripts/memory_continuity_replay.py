@@ -49,9 +49,9 @@ def long_windows():
 GROUPS["CN74"] = long_windows
 
 
-def compare(root, client, args, embedder, case, question):
-    written = exercise(root, client, args, embedder, case)
-    print(json.dumps({k: written[k] for k in (
+def compare(root, client, args, embedder, case, question, *, writer=exercise):
+    written = writer(root, client, args, embedder, case)
+    print(json.dumps({k: written.get(k) for k in (
         "case", "seed", "expected", "reply", "proposals", "collector_calls", "finish", "stored",
         "batch")}), flush=True)
     for arm in ("notes", "full", "empty"):

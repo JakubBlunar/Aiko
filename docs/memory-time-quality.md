@@ -35,6 +35,13 @@ revision and original time, and are rechecked after embedding. Existing memory
 and concept consumers own recall, source validation and promotion; capture does
 not force a concept or certify that a new practice has been carried out.
 
+Ordinary recall labels uncited legacy user notes as unverified. A short
+first-person preference can surface in the speaker's own words after a
+source check, including the condition at the end. A collector proposal
+about an explicitly single occasion can retain the complete account as
+an event. Neither a similar notebook entry nor an isolated choice
+establishes a broader preference.
+
 Memory tags, including JSON with brackets or newlines, share one grammar across
 capture, transcript/stream cleanup and vulnerability accounting. Self-disclosure
 accounting sees the note's content rather than its supporting quote or JSON keys.

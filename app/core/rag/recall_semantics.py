@@ -18,6 +18,7 @@ def recall_cost(rag, hit, user_display_name, estimate_tokens):
 
 def recall_context(memory):
     from app.core.memory.hypothesis_memory import answer_context
+    from app.core.memory.notebook_evidence import uncited_note
     from app.core.memory.observation_receipts import observation_context
     from app.core.memory.plan_reports import report_annotation
     from app.core.memory.pursuit_evidence import context
@@ -33,6 +34,8 @@ def recall_context(memory):
                   "another project applies only to that project.")
     earlier = isinstance(observation, dict) and observation.get("earlier_context") is True
     return " ".join(part for part in (
+        "Unverified notebook impression. Defer to the speaker's own words."
+        if getattr(memory, "kind", "") == "self_tagged" and meta and uncited_note(memory) else "",
         repair, answer_context(memory), context(memory), report_annotation(memory),
         observation_context(memory) if earlier else "",
     ) if part)

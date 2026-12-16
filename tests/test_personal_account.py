@@ -268,6 +268,20 @@ def test_distinct_qualifications_are_not_bare_repetitions(db):
     assert answer(db, *sources) is None
 
 
+def test_direct_taste_check_requires_a_scoped_account(db):
+    source = remember(db, "I prefer hand tools only when carving.")
+    assert answer(db, source, question="When exactly do I prefer hand tools?").answer == (
+        "You prefer hand tools only when carving.")
+    for question in ("When do I prefer power tools?", "What do I prefer while painting?",
+                     "What do I prefer and why?", "Which tools do I prefer most?"):
+        assert answer(db, source, question=question) is None
+    once = remember(db, "I chose blue paint for that one project.")
+    q = "Is that how I always choose paint or was it just for that project?"
+    assert answer(db, once, question=q) is None
+    assert answer(db, source, question="How do I like my hand tools?",
+                  history=[dict(role="user", content="Actually I use other hand tools.")]) is None
+
+
 def test_choice_guidance_never_mutates_history_or_a_plain_preference():
     choice = "Which would you pick?"
     mixed = choice + " And " + WHY
