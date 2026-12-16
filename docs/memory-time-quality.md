@@ -261,6 +261,12 @@ words. On a matching agreement question, direct history can supply the
 intervening offer and reply. A suggestion alone leaves acceptance open.
 Without that history, a saved counterproposal still only shows what was
 requested. Missing evidence cannot establish what either person agreed to.
+An extractor citation that also includes part of Aiko's acknowledgment
+can locate the request and response. The saved account still cites the
+two complete user messages. A recalled pair must survive clipping and
+source checks before it can supply a direct reply. The same checks apply
+to a joint trial and the user's reaction, which can remain an event even
+when the collector proposed an ongoing preference.
 
 On recognizable questions or corrections about a past conversation, the
 relevant-context builder first checks retained messages in SQLite. It reads at

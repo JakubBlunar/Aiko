@@ -134,6 +134,15 @@ def signal_exchange(request, suggestion, response):
     return "open"
 
 
+def _ack_quote(item, ack):
+    """Only for locating a reply. Neither the quote nor this row becomes testimony."""
+    quote = item.get("quote")
+    if not ack or item["message_id"] != ack.id or not isinstance(quote, str) or not quote.strip():
+        return False
+    return quote == ack.content or (
+        len(quote) >= 8 and quote.replace('"', "'") in ack.content.replace('"', "'"))
+
+
 def prepare_exchanges(candidates, rows, session_key, user_name):
     """Keep the request and response together when the collector separated the two.
 
@@ -155,6 +164,7 @@ def prepare_exchanges(candidates, rows, session_key, user_name):
         # unrelated note, working context or a partial assistant quote cannot trigger it.
         eligible = []
         answer = None
+        ack = block[3] if len(block) == 4 and block[3].role == "assistant" else None
         for n, note in enumerate(result):
             sources = note.get("evidence")
             if (note.get("basis") != "reported" or note.get("kind") not in
@@ -163,14 +173,15 @@ def prepare_exchanges(candidates, rows, session_key, user_name):
                            "supersedes_memory_id", "contextual_relation"))
                     or not isinstance(sources, list) or not sources):
                 continue
-            if all(isinstance(s, dict) and any(
-                type(s.get("message_id")) is int and s["message_id"] == r.id
-                and s.get("quote") == r.content for r in block[:3]
-            ) for s in sources) and any(s["message_id"] in (first.id, reply.id) for s in sources):
+            if not all(isinstance(s, dict) and type(s.get("message_id")) is int
+                       and (any(s["message_id"] == r.id and s.get("quote") == r.content
+                                for r in block[:3]) or _ack_quote(s, ack)) for s in sources):
+                continue
+            if any(s["message_id"] in (first.id, reply.id) for s in sources):
                 eligible.append(n)
-            elif (state == "alternative" and len(block) == 4 and block[3].role == "assistant"
-                  and re.match(r"^(?:Sure|Yes|Okay|Of course)\b", block[3].content)
-                  and sources == [{"message_id": block[3].id, "quote": block[3].content}]):
+            elif (state == "alternative" and ack
+                  and re.match(r"^(?:Sure|Yes|Okay|Of course|I['’]ll)\b", ack.content)
+                  and sources == [{"message_id": ack.id, "quote": ack.content}]):
                 answer = n
         if not eligible and answer is not None:
             # Recover the two requests, never the claim that Aiko agreed.

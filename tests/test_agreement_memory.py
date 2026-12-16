@@ -69,3 +69,47 @@ def test_acknowledgment_can_locate_but_never_supply_user_testimony(tmp_path):
         assert prepare_exchanges([candidate], rows[1:], KEY, "Robin") == [candidate]
         assert prepare_exchanges([candidate], rows, "other", "Robin") == [candidate]
         assert prepare_exchanges([candidate], rows[:-1], KEY, "Robin") == [candidate]
+
+
+def test_quoted_acknowledgment_does_not_replace_or_invalidate_full_user_response(tmp_path):
+    db = ChatDatabase(tmp_path / "chat.db")
+    with closing(db._get_conn()):
+        reply = 'Got it. I will say "ready" first.'
+        rows = [db.get_message_row(db.add_message(KEY, role, content)) for role, content in (
+            ("user", REQUEST), ("assistant", "I could say ready before recording."),
+            ("user", "Yes, say ready first. That works for me."), ("assistant", reply))]
+        claim = dict(kind="preference", basis="reported", content="Aiko promised a warning.",
+                     evidence=[dict(message_id=rows[2].id, quote=rows[2].content),
+                               dict(message_id=rows[3].id, quote="I will say 'ready' first.")])
+        note, = prepare_exchanges([claim], rows, KEY, "Robin")
+        assert [s["message_id"] for s in note["evidence"]] == [rows[0].id, rows[2].id]
+        assert "promised" not in note["content"] and rows[2].content in note["content"]
+        claim["evidence"][1]["quote"] = "Something else."
+        assert prepare_exchanges([claim], rows, KEY, "Robin") == [claim]
+
+
+@pytest.mark.parametrize(("response", "expected"), [
+    ("I enjoyed them.", "not sure"), ("Yes, let's continue.", "You agreed"),
+    ("Only for one more concert.", "one more concert"),
+])
+def test_trial_and_later_offer_are_one_exchange(tmp_path, response, expected):
+    db = ChatDatabase(tmp_path / "chat.db")
+    question = "Did we decide to keep taking intermissions?"
+
+    def read(budget=450):
+        return lookup_exchange(db, question, "fiction:new", "Robin", budget=budget,
+                               estimate_tokens=estimate_tokens)
+
+    with closing(db._get_conn()):
+        lines = (("assistant", "How about intermissions?"),
+                 ("user", "We tried intermissions together."),
+                 ("assistant", "Shall we keep taking intermissions?"),
+                 ("user", response))
+        ids = [db.add_message(KEY, role, text) for role, text in lines]
+        result = read()
+        assert result.message_ids == ids and expected in result.reply
+        assert lines[2][1] in result.reply and lines[3][1] in result.text
+        assert expected not in read(5).reply
+        db.add_message(KEY, "assistant", "I see.")
+        db.add_message(KEY, "user", "Actually, no. I've changed my mind.")
+        assert expected not in read().reply

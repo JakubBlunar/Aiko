@@ -7,10 +7,12 @@ import sqlite3
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.namesake import event_identity, name_question
 from app.core.conversation.shared_influence import shared_trial_question
-from app.core.memory.shared_trial import partial_trial
+from app.core.memory.shared_trial import (
+    asks_to_continue, continuation_report, partial_trial, trial_topic,
+)
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
-from app.core.conversation.recall_question import frequency_subject
+from app.core.conversation.recall_question import agreement_question, frequency_subject
 from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
@@ -49,14 +51,9 @@ def choice_recall_prompt(messages, question):
             or messages[-1].get("role") != "user" or messages[-1].get("images")
             or not isinstance(messages[-1].get("content"), str)):
         return messages
-    if re.fullmatch(r"what did we (?:agree|decide) about [\w '-]{2,80}\??", question, re.I):
-        note = ("\n\n[If you can't recall a relevant request, just say you don't remember "
-                "an agreement and stop there. Missing evidence says nothing about whether "
-                "you discussed it. Otherwise report their request and any specific method "
-                "they accepted. For a counterproposal, say what they asked for instead "
-                "and leave acceptance open unless you have the other person's response. "
-                "Use only their stated reason. No extra explanation. Address them as you.]")
-    elif re.fullmatch(r"did we (?:ever )?(?:agree(?: on)?|decide(?: on)?|settle on|plan)"
+    if agreement_question(question):
+        return messages  # Shared with the post-lookup reply in with_recall_scope.
+    if re.fullmatch(r"did we (?:ever )?(?:agree(?: on)?|decide(?: on)?|settle on|plan)"
                       r" [\w '’-]{2,100}\?(?: (?:do we have|did we (?:pick|set)|what(?:'s| is))"
                       r" (?:a |the )?(?:time|date|day)\??)?", question, re.I):
         note = ("\n\n[Check the original words. Without a matching plan or suggestion just say "
@@ -473,8 +470,10 @@ def personal_account(question, messages, visible, db, session, current_id):
     """Resolve just the factual part. Keep Aiko's own decision in the normal model pass."""
     taste = bool(question and _TASTE.fullmatch(question))
     completion = _DID.fullmatch(question or "")
+    agreement = bool(question and agreement_question(question))
     if (not question or len(question) > 600 or not (
-            completion or taste or _RECALL.search(question) or question.lower().startswith("who "))
+            agreement or completion or taste or _RECALL.search(question)
+            or question.lower().startswith("who "))
             or _OTHER.search(re.sub("^when exactly ", "when ", question, flags=re.I))
             or question.count("?") > 2
             or ":" not in session or session.startswith(":") or session.endswith(":noremember")
@@ -489,7 +488,7 @@ def personal_account(question, messages, visible, db, session, current_id):
         if len(parts) != 2 or not _CHOICE.search(parts[0]) or not _REASON.search(parts[1]):
             return None
         choice, question = parts[0] + "?", parts[1]
-    elif not (taste or completion) and not re.match(
+    elif not (agreement or taste or completion) and not re.match(
             r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b", question, re.I):
         return None
     records = list(visible)
@@ -507,19 +506,27 @@ def personal_account(question, messages, visible, db, session, current_id):
     else:
         return None
     trial = shared_trial_question(question)
-    if trial:
+    if trial or agreement:
         if (len(visible) < 2 or records != list(visible)
                 or not all(type(v[0]) is int and isinstance(v[2], str) for v in visible)):
             return None
-        subject = re.split(r"\b(?:suggested|was) ", trial["credit"], maxsplit=1, flags=re.I)[1]
+        subject = (re.split(r"\b(?:suggested|was) ", trial["credit"], maxsplit=1, flags=re.I)[1]
+                   if trial else "")
         # An earlier account of a different activity is not a competing trial.
         pair = sorted(v for v in visible if not (
-            v[2].startswith("I used to ") and not _roots(subject).intersection(_roots(v[2]))))
+            subject and v[2].startswith("I used to ") and not _roots(subject) & _roots(v[2])))
         if len(pair) != 2 or pair[0][1] != pair[1][1] or pair[1][0] != pair[0][0] + 2:
             return None
         accounts = _verified_accounts(question, pair, db, session, current_id, messages[:i],
                                       include_pair=True)
-        reply = partial_trial(subject, accounts)
+        if agreement and len(accounts) == 2:
+            activity = trial_topic(accounts[0])
+            if asks_to_continue(question, activity):
+                reply = continuation_report(activity, accounts[1])
+            else:
+                reply = _request_report(question, *accounts)
+        else:
+            reply = partial_trial(subject, accounts)
         return Account(reply) if reply else None
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
@@ -567,3 +574,24 @@ def personal_account(question, messages, visible, db, session, current_id):
         else:
             answer = _answer(question, words)
     return Account(answer, choice) if answer else None
+
+
+def _request_report(question, request, response):
+    """Keep the request distinct from a later suggestion in a user-only account."""
+    if (not request.startswith("Please ") or not re.fullmatch(r"[\w '’.,!-]{4,190}", request)
+            or not re.fullmatch(r"[\w '’.,!?-]{4,140}", response)):
+        return ""
+
+    def normalize(text):
+        return _roots(re.sub(r"\bout loud\b", "aloud", text, flags=re.I))
+
+    topic = re.split(r"\b(?:before|about|for) ", question, maxsplit=1, flags=re.I)[-1]
+    words = normalize(topic)
+    if not words or not words <= normalize(request):
+        return ""
+    if re.fullmatch(r"(?:Could you|How about) [\w ’'-]{2,80} instead[\w ’'-]*\?", response, re.I):
+        return (f'You asked, “{request}” You suggested an alternative, “{response}” '
+                "I can't confirm what we settled on.")
+    if re.match(r"Yes, ", response, re.I):
+        return f'You asked, “{request}” You said, “{response}”'
+    return ""

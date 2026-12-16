@@ -1500,6 +1500,38 @@ also missed at baseline. The new guidance does not run on these requests.
 186 focused and 263 representative affected passed. All changed test files
 across the 14 follow-ups passed together (570 tests). Lint and links passed.
 
+### CN72 and CN83 · A good trial leaves the next one open
+
+Ran [agreement replay](../../scripts/agreement_memory_replay.py) with
+`AIKO_REPLAY_GROUP=continuation` and `continuation_fresh` on local
+DeepSeek V4 Pro 9B Heretic Q6_K and qwen3-embedding:0.6b, seed 71.
+Reopened each store and asked four days later with normal retrieval,
+notes alone and an empty database. Checked proposals, admission, source
+IDs, saved notes and actual replies.
+
+In the initial eight histories, three of four reading trials left no
+note. Full history split three follow-up offers from the original trial.
+All four empty replies to the either/or question invented a trial. One
+counterproposal note led to “we decided” about the initial request.
+Prompt changes alone still let enjoyment count as agreement.
+
+On repeat all 13 collector calls finished and each history retained
+the relevant request or trial. In 26 delayed turns with evidence, the
+seven trial histories distinguished enjoyment or success, a specific
+extension and explicit acceptance. The other six distinguished acceptance,
+a different suggestion and changing the subject. Both counterproposals
+retained the user's request without borrowing Aiko's acknowledgment.
+All 13 empty replies left the decision open and none asserted a trial.
+The two caption-swap histories were new to this comparison.
+
+Short, unambiguous exchanges can use a checked quotation. Without the
+original offer the note establishes only the user's side. More varied
+language still uses model judgment. The route answer from notes dated
+the trial from the message age. Some quotes sound mechanical. Later
+negotiation across sessions and spontaneous use remain open. No added
+inference or migration. 154 focused tests, representative affected
+selections of 386 and 74 tests (overlapping), lint and link checks passed.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

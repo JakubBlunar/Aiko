@@ -7,7 +7,7 @@ import pytest
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.memory_store import MemoryStore
-from app.core.memory.shared_trial import prepare_trials, trial_sources
+from app.core.memory.shared_trial import exchange_sources, prepare_trials
 
 
 def setup_trial(feedback):
@@ -60,7 +60,27 @@ def test_expose_a_complete_pair_only_while_both_sources_are_current(tmp_path):
                                         user_name="Robin")
         memory = SimpleNamespace(content=note["content"], metadata=decision.metadata,
                                  source_session="s", kind="event")
-        assert len(trial_sources(memory, store, memory.content)) == 2
-        assert not trial_sources(memory, store, memory.content[:16])
+        assert len(exchange_sources(memory, store, memory.content)) == 2
+        assert not exchange_sources(memory, store, memory.content[:16])
         db.delete_message_rows("s", [rows[2].id])
-        assert not trial_sources(memory, store, memory.content)
+        assert not exchange_sources(memory, store, memory.content)
+
+
+@pytest.mark.parametrize("response", [
+    "I enjoyed them.", "Yes, let's keep doing that.", "Only for one more concert.",
+])
+def test_trial_and_reply_stay_user_reports_even_if_collector_assumes_assent(response):
+    rows, proposal = setup_trial(response)
+    rows[2].content = "We tested shorter games together."
+    rows[3].content = "Would you like to try shorter games again?"
+    proposal.update(content="Robin and Aiko agreed to keep playing.", basis="explicit agreement")
+    note, = prepare_trials([proposal], rows, "s", "Robin")
+    assert note["basis"] == "reported" and note["kind"] == "event"
+    assert "agreed" not in note["content"] and response in note["content"]
+    assert rows[3].content not in note["content"]
+    assert [s["message_id"] for s in note["evidence"]] == [3, 5]
+    _, admission = admit_source_note(note, rows, session_key="s", writer="extractor",
+                                     user_name="Robin")
+    assert admission.accepted, admission.metadata
+    rows[3].content = "Would you like to try longer games again?"
+    assert prepare_trials([proposal], rows, "s", "Robin") == [proposal]

@@ -5,7 +5,57 @@ import re
 from app.core.infra import timephrase
 
 _TRIAL = re.compile(r"We (?:tried|tested|used) ([\w '-]{3,55}?)"
-                    r"(?: this week| this time)?[.!]?", re.I)
+                    r"(?: together)?(?: this week| this time)?[.!]?", re.I)
+
+
+def trial_topic(trial):
+    match = _TRIAL.fullmatch(trial)
+    return match[1] if match else ""
+
+
+def trial_activity(trial, suggestion):
+    topic = trial_topic(trial)
+    if topic and re.fullmatch(rf"(?:How about|Shall we try|We could try|What about) "
+                              rf"{re.escape(topic)}(?: instead)?[.?]", suggestion, re.I):
+        return topic
+    return ""
+
+
+def liked_trial(activity, words):
+    return re.fullmatch(rf"I (?:really )?(?:liked|loved|enjoyed) (?:the )?"
+                        rf"{re.escape(activity)}[.!]?", words, re.I)
+
+
+def continuation_offer(trial, offer):
+    """A proposal to repeat the very activity just reported, not evidence of consent."""
+    match = _TRIAL.fullmatch(trial)
+    if not match:
+        return False
+    topic = re.escape(match[1])
+    return bool(re.fullmatch(
+        rf"(?:shall we|could we|how about we|do you want to|would you like to) "
+        rf"(?:(?:keep|continue) (?:(?:taking|doing|using|having) )?{topic}"
+        rf"|(?:try|do|use) {topic} again)\?",
+        offer, re.I))
+
+
+def asks_to_continue(question, activity):
+    """Keep new terms such as a frequency, deadline or condition out of direct answers."""
+    return bool(activity and re.fullmatch(
+        r"(?:did we (?:ever )?(?:agree|decide|plan) to |did we (?:say|decide) we['’]d |"
+        r"were we going to )(?:keep |continue |repeat |try |use |do )"
+        rf"(?:(?:taking|doing|using|having) )?{re.escape(activity)}(?: again)?"
+        r"(?: or did we just (?:try|test|use) (?:it|them|that))?\??", question, re.I))
+
+
+def trial_response(words):
+    if re.fullmatch(r"I (?:liked|loved|enjoyed) (?:them|it|that)(?: too)?[.!]?", words, re.I):
+        return "liked"
+    if re.fullmatch(r"Yes, let['’]s (?:keep doing that|continue|do that)[.!]?", words, re.I):
+        return "accepted"
+    if re.fullmatch(r"(?:just|only) for (?:the next|one more) [\w-]+[.!]?", words, re.I):
+        return "limited"
+    return ""
 
 
 def _reaction(activity, words):
@@ -51,19 +101,23 @@ def prepare_trials(candidates, rows, session_key, user_name):
     for i, trial in enumerate(rows[:-2]):
         if not i or trial.role != "user":
             continue
-        match = _TRIAL.fullmatch(trial.content)
-        if not match:
+        activity = trial_activity(trial.content, rows[i-1].content)
+        if not activity:
             continue
-        activity = match[1]
         offer, _, response, reply = rows[i-1:i+3]
         exchange = (offer, trial, response, reply)
+        repeat = continuation_offer(trial.content, response.content)
+        evaluation = _reaction(activity, reply.content)
+        # A pronoun alone can only follow a reaction to the same activity.
+        reaction = trial_response(reply.content)
+        if reaction and (repeat or (
+                reaction == "liked" and liked_trial(activity, response.content))):
+            evaluation = reply.content
         if (any(r.session_id != session_key or r.id != offer.id + j
                 for j, r in enumerate(exchange))
                 or (offer.role, response.role, reply.role) != ("assistant", "assistant", "user")
-                or not re.fullmatch(rf"How about {re.escape(activity)}(?: instead)?\?",
-                                    offer.content, re.I)
                 or activity.lower() not in response.content.lower()
-                or not (evaluation := _reaction(activity, reply.content))
+                or not evaluation
                 or timephrase.has_relative_deictic(activity + " " + evaluation)):
             continue
         times = [timephrase.parse_iso(getattr(r, "created_at", None)) for r in exchange]
@@ -90,28 +144,55 @@ def prepare_trials(candidates, rows, session_key, user_name):
     return result
 
 
-def trial_sources(memory, store, text):
+def exchange_sources(memory, store, text):
     """Only allow both spans when their verified note survived the prompt budget."""
     from app.core.memory.observation_receipts import receipt_sources_current
 
     meta = memory.metadata or {}
     fidelity = meta.get("claim_fidelity") or {}
     sources = fidelity.get("sources")
-    if (meta.get("content_versions") or memory.kind != "event" or text != memory.content
+    if (meta.get("content_versions") or memory.kind not in {"event", "preference"}
+            or text != memory.content
             or not isinstance(sources, list) or len(sources) != 2 or not all(
                 isinstance(s, dict) and s.get("session_id") == memory.source_session
                 and s.get("role") == "user" and isinstance(s.get("quote"), str)
                 and type(s.get("message_id")) is int for s in sources)):
         return ()
     trial, reply = sources
-    match = _TRIAL.fullmatch(trial["quote"])
-    if (not match or reply["message_id"] != trial["message_id"] + 2
-            or not (reaction := _reaction(match[1], reply["quote"]))
-            or reaction not in text or not re.search(
-                rf"“We (?:tried|tested|used) {re.escape(match[1])}”", text, re.I)
-            or not receipt_sources_current(fidelity, store)):
+    if reply["message_id"] != trial["message_id"] + 2:
+        return ()
+    first, last = trial["quote"], reply["quote"]
+    if memory.kind == "preference":
+        if (f'asked, “{first}”' not in text or
+                not any(text.endswith(f'{act}, “{last}”') for act in (
+                    "proposed an alternative", "accepted the suggestion"))):
+            return ()
+    else:
+        topic = trial_topic(first)
+        reaction = last if trial_response(last) else _reaction(topic, last)
+        if (not topic or not reaction or reaction not in text or not re.search(
+                rf"“We (?:tried|tested|used) {re.escape(topic)}(?: together)?”", text, re.I)):
+            return ()
+    if not receipt_sources_current(fidelity, store):
         return ()
     return tuple((s["message_id"], s["session_id"], s["quote"]) for s in sources)
+
+
+def continuation_report(activity, reply, *, offer=""):
+    """Without the original offer only the user's response can be attributed."""
+    reaction = trial_response(reply)
+    if not reaction:
+        return ""
+    start = f"We tried {activity}."
+    if offer:
+        start += f' I asked, “{offer}”'
+    if reaction == "liked":
+        return start + f' You said, “{reply}” I’m not sure we decided to keep going.'
+    if reaction == "limited":
+        return start + f' You set a limit, “{reply}”'
+    if offer:
+        return start + f' You agreed, “{reply}”'
+    return start + f' You said, “{reply}” I’m less sure what I said back.'
 
 
 def partial_trial(topic, accounts):

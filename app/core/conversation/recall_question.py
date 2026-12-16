@@ -48,7 +48,34 @@ def _matching_concept(question, concepts, messages):
     return False
 
 
-def _scope(question, concepts, messages):
+def agreement_question(question):
+    """A retrospective question, excluding invitations to decide something now."""
+    return bool(re.fullmatch(
+        r"(?:(?:what did we (?:agree|decide|settle on) about|what(?: was| is|['’]s) our "
+        r"(?:agreement|arrangement) (?:for|about)|did we (?:decide what to do|"
+        r"settle on [\w '’-]{1,30}) before) [\w '’-]{2,90}|"
+        r"(?:did we (?:ever )?(?:agree|decide|plan) to |did we (?:say|decide) we['’]d |"
+        r"were we going to )(?:keep |continue |repeat |[\w '’-]{2,55} again\b)[\w '’-]{0,100})"
+        r"\??", question, re.I))
+
+
+def _scope(question, concepts, messages, recalled):
+    if agreement_question(question):
+        if re.search(r"\bor did we\b", question, re.I):
+            return ("Check for an earlier account before choosing either option. "
+                    "If you can't find one just say you don't remember what happened. "
+                    "One sentence. No speculation. Even a trial needs evidence.")
+        if not recalled:
+            return ("Memory check. If the context gives no earlier account, answer ONLY "
+                    "that you don't remember. No guesses, even about trying it. Otherwise "
+                    "describe their request, proposed alternative or trial as such. "
+                    "Only say 'we agreed' with explicit acceptance. For an open offer "
+                    "say you can't confirm a decision. A gap cannot establish 'never'.")
+        return ("Memory check. Without a relevant earlier account simply say you don't "
+                "remember and stop. If you have one, start with what you DO know, even "
+                "if it's only a request, a suggestion or something we tried. Only say "
+                "we agreed with explicit acceptance. Otherwise say you're unsure what "
+                "we settled on. No guesses about dates, repetition or what never happened.")
     if ("?" in question and re.search(
             r"\b(?:how far I['’]ve come|my progress|how I got here|how I started)\b",
             question, re.I) and re.search(
@@ -108,9 +135,12 @@ def _scope(question, concepts, messages):
     return ""
 
 
-def with_recall_scope(messages, question, *, concepts=None):
+def with_recall_scope(messages, question, *, concepts=None, recalled=False):
     """Keep the original transcript and tool results intact, including after local recall."""
-    if not question or len(question) > 400 or not (scope := _scope(question, concepts, messages)):
+    if not question or len(question) > 400:
+        return messages
+    scope = _scope(question, concepts, messages, recalled)
+    if not scope:
         return messages
     for i in range(len(messages) - 1, -1, -1):
         message = messages[i]

@@ -141,6 +141,11 @@ def _quoted_decision(rows):
     return " ".join(parts)
 
 
+def _request_terms(text):
+    text = re.sub(r"\bout loud\b", "aloud", text, flags=re.I)
+    return _terms(re.sub(r"\b(\w{4,})ing\b", r"\1", text, flags=re.I))
+
+
 def _request_reply(history, terms):
     """The topic can occur only in the initial request, before the actual proposal."""
     from app.core.memory.request_wording import signal_exchange
@@ -150,7 +155,8 @@ def _request_reply(history, terms):
         for i, (row, stamp, shared) in enumerate(dialog):
             if not shared or row["role"] != "user":
                 continue
-            if not terms <= shared or not row["content"].startswith("Please "):
+            if (not row["content"].startswith("Please ")
+                    or not terms <= _request_terms(row["content"])):
                 return None
             block = dialog[i:i + 4]
             if (len(block) < 3 or block[1][0]["role"] != "assistant"
@@ -171,7 +177,8 @@ def _request_reply(history, terms):
                 take = 3
                 if (len(block) == 4 and block[3][0]["role"] == "assistant"
                         and block[3][1] - stamp <= timedelta(minutes=10)
-                        and re.match(r"^(?:Sure|Yes|Okay|Of course)\b", block[3][0]["content"])
+                        and re.match(r"^(?:Sure|Yes|Okay|Of course|I['’]ll)\b",
+                                     block[3][0]["content"])
                         and len(block[3][0]["content"]) <= 140
                         and _safe_quote(block[3][0]["content"])):
                     reply += f' I replied, “{block[3][0]["content"]}”'
@@ -229,6 +236,8 @@ def _decision_evidence(history, speaker, zone, budget, estimate_tokens, *, open_
                 who = "You said" if row["role"] == "user" else "I said"
                 end = ("That's the part I can verify around then." if dated else
                        "When did we discuss it?")
+                if re.fullmatch(r"We (?:tried|tested) [\w '’-]{3,90}[.!]?", line, re.I):
+                    end = "I can’t confirm a decision to continue."
                 reply = f"{_PARTIAL} {who} “{line}” {end}"
                 if estimate_tokens(reply) <= budget:
                     return unresolved("decision_incomplete", reply, mentions.values())
@@ -285,6 +294,50 @@ def _decision_evidence(history, speaker, zone, budget, estimate_tokens, *, open_
                           "I can't read enough of that exchange to say what we settled on.")
     return ExchangeLookup(text, ids, _quoted_decision(match[0]) if open_question else "",
                           "decision_exchange")
+
+
+def _continued_trial(history, question):
+    """Keep the original suggestion with a later question about repeating that trial."""
+    from app.core.memory.shared_trial import (
+        asks_to_continue, continuation_offer, continuation_report, liked_trial, trial_activity,
+        trial_response,
+    )
+
+    mentions = {r["message_id"] for rows in history.values() for r, _, shared in rows if shared}
+    for rows in history.values():
+        for i, (trial, _, shared) in enumerate(rows):
+            if not shared or not i or i + 2 >= len(rows):
+                continue
+            block = rows[i-1:i+3]
+            first, _, repeat, answer = (r for r, _, _ in block)
+            activity = trial_activity(trial["content"], first["content"])
+            if (not activity or not block[0][2] or not block[2][2]
+                    or not asks_to_continue(question, activity)
+                    or first["role"] != repeat["role"] or trial["role"] != answer["role"]
+                    or first["role"] != "assistant" or trial["role"] != "user"):
+                continue
+            proposed = continuation_offer(trial["content"], repeat["content"])
+            if not proposed and not (liked_trial(activity, repeat["content"])
+                                     and trial_response(answer["content"]) == "liked"):
+                continue
+            # Keep the acknowledgment, but never cut off another potential correction.
+            if i + 3 < len(rows) and rows[i+3][0]["role"] == first["role"]:
+                block.append(rows[i+3])
+            if (any(r["message_id"] != first["message_id"] + j or not _safe_quote(r["content"])
+                    or not timedelta(0) <= t - block[0][1] <= timedelta(minutes=10)
+                    for j, (r, t, _) in enumerate(block))
+                    or not mentions <= {r["message_id"] for r, _, _ in block}
+                    or any(t - block[-1][1] <= timedelta(minutes=10)
+                           for _, t, _ in rows[i-1+len(block):])):
+                continue
+            reply = continuation_report(activity, answer["content"],
+                                        offer=repeat["content"] if proposed else "")
+            if len(block) > 4 and re.search(
+                    r"\b(?:but|unless|instead|actually|except|if|no|not|never|can't|won't)\b",
+                    block[4][0]["content"], re.I):
+                reply = ""
+            return [(r, t) for r, t, _ in block], reply
+    return [], ""
 
 
 _RELATIVE_DETAIL = re.compile(
@@ -497,9 +550,22 @@ def lookup_exchange(
 
     if decision:
         plain = not _RECAP_QUALIFIER.search(user_text)
-        if plain and re.fullmatch(r"what did we (?:agree|decide) about [\w '-]{2,80}\??",
-                                  user_text, re.I):
-            matched = _request_reply(history, terms)
+        if plain and not choice and re.search(r"\b(?:keep|continue|repeat|again)\b",
+                                              user_text, re.I):
+            sources, reply = _continued_trial(history, user_text)
+            if sources:
+                header = (f"You are Aiko. {speaker} is talking to you. Distinguish the "
+                          "trial from any later offer to repeat it. Enjoyment alone "
+                          "leaves continuation open.")
+                text, ids = _render_sources(sources, speaker, zone, budget, estimate_tokens,
+                                            header, complete=True)
+                if ids and estimate_tokens(reply) <= budget:
+                    return ExchangeLookup(text, ids, reply, "decision_exchange")
+        if plain and re.fullmatch(r"(?:what did we (?:agree|decide) about|"
+                                  r"did we (?:decide what to do|settle on [\w '-]{1,30}) before)"
+                                  r" [\w '-]{2,80}\??", user_text, re.I):
+            topic = _request_terms(user_text[decision.end():clause_end])
+            matched = _request_reply(history, topic) if topic else None
             if matched:
                 reply, sources = matched
                 text, ids = _render_sources(sources, speaker, zone, budget, estimate_tokens,

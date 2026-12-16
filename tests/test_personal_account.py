@@ -321,6 +321,31 @@ def test_trial_and_response_alone_cannot_prove_credit(db):
     assert answer(db, tried, later, question=q) is None
 
 
+def test_trial_report_keeps_the_users_answer_without_supplying_the_other_side(db):
+    question = "Did we decide to keep doing lunch walks?"
+    tried = remember(db, "We tested lunch walks.")
+    remember(db, "Shall we keep doing lunch walks?", role="assistant")
+    yes = remember(db, "Yes, let's continue.")
+    result = answer(db, tried, yes, question=question)
+    assert "You said" in result.answer and "let's continue" in result.answer
+    assert "we agreed" not in result.answer
+    assert answer(db, tried, question=question) is None
+    assert answer(db, tried, yes, question=question.replace("lunch", "evening")) is None
+    assert answer(db, tried, yes, question=question.replace("?", " every day?")) is None
+    assert answer(db, tried, yes, question=question, history=[
+        dict(role="user", content="Let's stop doing lunch walks.")]) is None
+
+
+def test_requested_alternative_does_not_confirm_a_decision_or_a_different_subject(db):
+    request = remember(db, "Please wait before opening the curtains.")
+    remember(db, "How about I knock first?", role="assistant")
+    other = remember(db, "Could you whistle instead?")
+    q = "What did we decide about curtains?"
+    reply = answer(db, request, other, question=q).answer
+    assert "whistle instead" in reply and "can't confirm" in reply
+    assert answer(db, request, other, question=q.replace("curtains", "doors")) is None
+
+
 def test_direct_taste_check_requires_a_scoped_account(db):
     source = remember(db, "I prefer hand tools only when carving.")
     assert answer(db, source, question="When exactly do I prefer hand tools?").answer == (

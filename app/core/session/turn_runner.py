@@ -1095,6 +1095,7 @@ class TurnRunner:
                     reply_messages = with_recall_scope(
                         reply_messages, cleaned_user,
                         concepts=getattr(telemetry, "concepts_surfaced", None),
+                        recalled=bool(getattr(telemetry, "rag_tokens", 0)),
                     )
                 stream = self._ollama.chat_stream(
                     reply_messages,

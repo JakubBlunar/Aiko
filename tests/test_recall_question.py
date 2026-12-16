@@ -91,3 +91,39 @@ def test_reflection_can_use_other_sources_without_a_matching_concept():
     scoped = with_recall_scope([dict(role="system", content=label), *messages],
                                line, concepts=trace)
     assert "paraphrase" in scoped[1]["content"]
+
+
+@pytest.mark.parametrize("line", [
+    "Did we agree to keep swapping books or did we just try it?",
+    "What did we decide about game night?",
+    "Did we say we'd use the shared list again?",
+])
+def test_trial_scope_survives_history_and_notes_without_modifying_them(line):
+    from app.core.conversation.personal_account import choice_recall_prompt
+
+    original = [dict(role="user", content=line)]
+    assert choice_recall_prompt(original, line) is original
+    for suffix in ([], [dict(role="tool", name="recall", content="{}")],
+                   [dict(role="tool", name="conversation_history", content="{}")]):
+        request = original + suffix
+        answer = with_recall_scope(request, line)
+        assert "don't remember" in answer[0]["content"]
+        assert original[0]["content"] == line and answer[1:] == suffix
+
+
+@pytest.mark.parametrize("line", [
+    "Should we keep using shorter rounds?", "Let's do that again!",
+    "Did we agree to keep playing? Can you start it?",
+])
+def test_new_decision_is_not_a_recollection(line):
+    messages = [dict(role="user", content=line)]
+    assert with_recall_scope(messages, line) is messages
+
+
+def test_retrieval_encourages_partial_recall_but_never_supplies_assent():
+    line = "What did we decide about our walks?"
+    messages = [dict(role="user", content=line)]
+    for recalled in (True, False):
+        answer = with_recall_scope(messages, line, recalled=recalled)[0]["content"]
+        assert "explicit acceptance" in answer
+        assert ("start with" in answer) == recalled

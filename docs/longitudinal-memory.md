@@ -305,6 +305,15 @@ two statements together. A stop request leaves the replacement open.
 If only the user's two verified statements survive recall, Aiko can
 describe the trial and response while leaving her earlier wishes and
 the original suggestion unresolved.
+
+An offer to repeat the activity can belong to that same conversation.
+When the trial, activity and reply match, the history reader can quote
+the offer and distinguish enjoyment, explicit acceptance and a limited
+extension. A positive reaction alone leaves the decision open. Asking
+about a new frequency or condition still needs its own evidence. A
+counterproposal can be recalled as a suggestion even if the answer
+to it is unavailable. These checks use the existing retrieval budget.
+
 When asked for the day and story together, a single named event and
 adjacent weekday check can recover the speaker's short answer. For a
 source-cited event the collector can keep the topic and corrected or
