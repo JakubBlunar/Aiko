@@ -127,3 +127,16 @@ def test_retrieval_encourages_partial_recall_but_never_supplies_assent():
         answer = with_recall_scope(messages, line, recalled=recalled)[0]["content"]
         assert "explicit acceptance" in answer
         assert ("start with" in answer) == recalled
+
+
+def test_general_stance_and_one_action_leave_reasons_open():
+    for line in ("How do I generally feel about crowds? What did I agree to do?",
+                 "How do I usually feel about concerts?"):
+        messages = [dict(role="user", content=line)]
+        for recalled in (True, False):
+            result = with_recall_scope(messages, line, recalled=recalled)
+            assert "general stance" in result[-1]["content"]
+            assert messages[-1]["content"] == line
+    line = "How do you generally feel about concerts?"
+    messages = [dict(role="user", content=line)]
+    assert with_recall_scope(messages, line) is messages

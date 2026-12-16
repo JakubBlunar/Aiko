@@ -87,6 +87,11 @@ def _scope(question, concepts, messages, recalled):
     if reason_report(question):
         return ("A reason for one activity doesn't rank it against other choices. "
                 "Follow what they said without adding a trade-off or a hidden motive.")
+    if re.search(r"\bhow do I (?:usually|generally|normally) feel about\b", question, re.I):
+        return ("Give their latest general stance and any specific action they asked about, "
+                "using only their own descriptions. One choice needn't change a pattern. "
+                "Avoidance alone tells you nothing about emotions or motives. Leave missing "
+                "parts open. Keep it brief.")
     if personal_background(question):
         return ("Stay with their own description. Avoidance, familiarity and a feeling "
                 "are different things. Leave their reasons and any story behind it open. "

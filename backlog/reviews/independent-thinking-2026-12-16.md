@@ -201,3 +201,16 @@ offered a connection. Paired listing and revised records did not,
 nor did a new topic, a task or a pivot. Neither opportunity became
 an explicit shared story. An unsupported inference about patience
 on the puzzle pivot remains. No change to discovery frequency.
+
+## 16 · CN54 General stance and a surprising choice
+
+personal_history_replay exceptions, seed 127. Eight histories put
+hosting or giving a talk beside prior avoidance. The open talk
+answer added a reason for volunteering. A short instruction on
+the existing recall question now asks for the latest stance and
+the action separately. On repeat, all eight retained the action,
+both explicit changes stayed possible, and neither unexplained
+choice invented a reason. Still imperfect. One answer inferred
+effort from decorations, another paraphrased liking talks as being
+more comfortable. Keep the distinction under observation. 131
+focused and 237 selected checks with shared influence, plus lint.
