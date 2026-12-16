@@ -31,6 +31,7 @@ def setup(tmp_path):
     graph.rebuild()
     store.add_memory_listener(graph.on_memory_added)
     store.add_update_listener(graph.on_memory_updated)
+    store.add_delete_listener(graph.on_memory_deleted)
     yield db, store, graph
     store.close()
 
@@ -243,6 +244,26 @@ def test_repeated_unassigned_notification_does_not_inflate_refit_demand(setup):
     assert before > 0
     graph.on_memory_added(row)
     assert graph.pending_count() == before
+
+
+@pytest.mark.parametrize("change", ["delete", "merge", "place", "edit"])
+def test_refit_pressure_tracks_only_live_unplaced_additions(setup, change):
+    _, store, graph = setup
+    far = store.add("A new subject", "fact", np.array([-1., 0.]), skip_dedupe=True)
+    store.add("Another new subject", "fact", np.array([0., -1.]), skip_dedupe=True)
+    assert graph.pending_count() == 2
+    if change == "delete":
+        store.delete(far.id)
+    elif change == "merge":
+        store.update(far.id, metadata={"consolidated_into": 2}, metadata_merge=True)
+    elif change == "place":
+        store.update(far.id, embedding=np.array([1., 0.]))
+        assert graph.cluster_id_for(far.id) == graph.cluster_id_for(1)
+    else:
+        store.update(far.id, embedding=np.array([-.8, -.2]))
+    assert graph.pending_count() == (2 if change == "edit" else 1)
+    graph.rebuild()
+    assert graph.pending_count() == 0
 
 
 def test_restored_graph_also_preserves_membership_on_metadata_update(setup):

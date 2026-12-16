@@ -48,6 +48,13 @@ they fit. Topic recall and personal-topic expansion favor those reports among
 nearby semantic matches. External research remains searchable on its own merits.
 This evidence selection works within the existing topic assignments.
 
+## Topic graph maintenance
+
+The idle rebuild worker measures how many new embedded memories still
+await grouping since the last build. Edits to one waiting memory count
+once. Deleting, superseding or placing it releases its slot. A scheduled
+rebuild still considers older isolated memories as well.
+
 ## Topic digest recall
 
 The digest starts with a representative memory. A related source can supply a reason,

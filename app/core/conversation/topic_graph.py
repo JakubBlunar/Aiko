@@ -1004,7 +1004,6 @@ class TopicGraph(TopicGraphUpdatesMixin):
         # repeated add deliveries must not change geometric membership.
         self._member_vectors: dict[int, bytes] = {}
         self._warm = False
-        self._pending_unclustered = 0
         # L4 co-activation cache: keyed on (bucket_by, mirror-size, coarse
         # TTL bucket, thresholds). Multi-entry (capped) so T1's session
         # read and L2/T3's other axes do not evict each other.
@@ -1993,7 +1992,6 @@ class TopicGraph(TopicGraphUpdatesMixin):
                 int(m.id): self._vector_key(m) for m in mems if int(m.id) in assignment
             }
             self._warm = True
-            self._pending_unclustered = 0
         log.info(
             "topic_graph batch rebuild: %d memories -> %d clusters "
             "(k=%d floor=%.2f algo=%s res=%.2f ann=%s)",
@@ -2055,7 +2053,6 @@ class TopicGraph(TopicGraphUpdatesMixin):
                 row = _LiveClusterToRow(cluster)
                 store = self._cluster_store
             else:
-                self._pending_unclustered += 1
                 store = None
                 row = None
             self._member_vectors[mid] = key
@@ -2105,11 +2102,19 @@ class TopicGraph(TopicGraphUpdatesMixin):
         if touched is not None:
             self._refresh_centroid(touched.cluster_id)
 
+    @property
+    def _pending_unclustered(self) -> int:
+        """Compatibility for the graph snapshot and MCP diagnostics."""
+        return self.pending_count()
+
     def pending_count(self) -> int:
         """Number of memories added since the last batch refit that did
         not fit any existing cluster (drives the worker's refit trigger)."""
         with self._lock:
-            return int(self._pending_unclustered)
+            # A refit seeds fingerprints only for assigned members. Incremental
+            # arrivals also get a fingerprint while waiting for a home. Removing
+            # or moving one retires its pressure without a second mutable count.
+            return len(self._member_vectors) - len(self._assignment)
 
     def cluster_id_for(self, memory_id: int) -> int | None:
         """Return the cluster a memory currently belongs to, or ``None``.
