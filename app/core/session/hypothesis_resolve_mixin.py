@@ -28,8 +28,10 @@ from app.core.session.answer_event import capture_answer_event, current_answer_e
 
 log = logging.getLogger("app.session")
 
-#: Echo miss / classifier never ran -- keep listening, do not re-ask.
-_HOLD_REASONS = frozenset({"off_subject", "no_client", "unparsed", "unsupported_evidence"})
+#: No usable verdict yet. Listen briefly without spending another ask.
+_HOLD_REASONS = frozenset({
+    "off_subject", "no_client", "unparsed", "unsupported_evidence", "partial_answer",
+})
 #: Off-subject user turns before the hold itself expires.
 _AWAITING_HOLD_TURNS = 3
 #: Wall-clock bound on the same hold, from ``last_asked_at``.

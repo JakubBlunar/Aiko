@@ -316,6 +316,13 @@ row the belief lives in — and runs in two stages:
    **downgrade** a confirm when the reply is definitely opposed. It never
    upgrades anything.
 
+A reply can establish an action while saying nothing about its purpose.
+The judge can flag this as `PARTIAL`, which maps to `UNCLEAR` with a
+short listening hold. It adds no evidence or penalty. A later statement
+must supply its own explanation. A different stated reason can correct
+the hunch using the speaker's own words. The existing limit of three
+turns or a day still bounds the hold and it never presents another ask.
+
 The asymmetry is intentional: a false `CONFIRM` writes a belief the user
 never endorsed, while a false `UNCLEAR` merely loses one answer.
 

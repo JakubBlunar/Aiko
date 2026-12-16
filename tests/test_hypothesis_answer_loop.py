@@ -418,6 +418,20 @@ class UnclearTests(_Fixture):
         host._settle_awaiting_cues(user_text=off)
         self.assertEqual(self._state(cue_id), STATE_AWAITING)
 
+    def test_partial_observation_neither_settles_nor_spends_another_ask(self):
+        cue_id = self._awaiting_cue()
+        host = self._host("PARTIAL", "CONFIRM")
+        host._resolve_concept_hypotheses(user_text="Yes, I go walking.")
+        self.assertEqual(self._state(cue_id), STATE_AWAITING)
+        self.assertEqual(self._reload().distinct_source_count, 1)
+        self.assertEqual(self.memories.added, [])
+        host._resolve_concept_hypotheses(user_text="Walking gives me thinking time.")
+        self.assertEqual(self._state(cue_id), STATE_USED)
+        self.assertEqual(self.cues.get(cue_id).ask_count, 1)
+        self.assertEqual(self._reload().distinct_source_count, 2)
+        self.assertEqual(len(self.memories.added), 1)
+        self.assertEqual(self.memories.payloads[0]["metadata"]["hypothesis_answer"]["question"], "")
+
     def test_a_later_on_subject_answer_still_lands(self) -> None:
         cue_id = self._awaiting_cue()
         host = self._host("CONFIRM")

@@ -664,3 +664,18 @@ including one “final straw”, and some replies omitted a stage or added
 a feeling. Keep narrative fidelity open. This checks reading, not how
 often the worker creates a sufficient receipt. Focused 92, selected
 affected 92, lint and links passed.
+
+## CN13 · Evidence for an action and its reason, improved in replay
+
+[Reopened verdicts](../../scripts/hunch_evidence_replay.py) initially
+confirmed noise from an early departure on one seed, rejected or rewrote
+the lunch motive on action alone, and refuted rather than corrected both
+bus answers. The judge now considers purpose separately. An exact action
+echo stopping before a reason abstains even if the judge would agree.
+In 18 turns or short sequences the four partials stayed open at .55 with
+one ask, both later noise accounts supported exactly once, both later
+bus accounts corrected, and direct motives and single-question yeses
+still worked. Two allergy corrections kept only the reason phrase,
+a scope issue for CN17. No claim for all paraphrases. Focused 137,
+selected affected 137 and lint passed. A wider run exposed the separate
+clipping fixture investigated alongside CN14.

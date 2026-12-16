@@ -99,16 +99,34 @@ _MAX_TOKENS = 160
 
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)
 
+_REASON_RULE = (
+    "\"their_reason\": \"quote their stated purpose or cause, otherwise empty\", "
+    "\"verdict\": \"CONFIRM\" | \"CORRECT\" | \"DENY\" | \"PARTIAL\" | \"UNCLEAR\", "
+    "\"restated\": \"<= 140 chars, or empty\", \"reason\": \"<= 80 chars\"}. "
+    "For an explanation, first compare WHY the person did it. Quote the words "
+    "that give THEIR reason (including 'to' + verb), never borrow it from "
+    "the question. Same purpose = CONFIRM. Different purpose for the same action "
+    "= CORRECT, even without an explicit denial. If they only describe the action "
+    "and give no reason = PARTIAL, even with an initial yes. For example, for "
+    "'reads to relax', 'yes, I read' is PARTIAL, 'I read to learn' is CORRECT. "
+    "CONFIRM = agrees with the whole guess. A bare yes may answer a single "
+    "direct question. "
+)
+_GENERAL_RULE = (
+    "\"verdict\": \"CONFIRM\" | \"CORRECT\" | \"DENY\" | \"UNCLEAR\", "
+    "\"restated\": \"<= 140 chars, or empty\", \"reason\": \"<= 80 chars\"}. "
+    "CONFIRM = the reply agrees the guess is true, including a casual "
+    "yes. "
+)
+_EXPLANATION = re.compile(r"\b(?:because|to|so that|in order|since|due to|for)\b", re.I)
+
 _SYSTEM_PROMPT = (
     "You judge what a person's reply says about a GUESS someone made "
     "about them. Answer with ONE JSON object on a single line and "
     "nothing else. First select the shortest exact quote that answers the guess and "
     "preserves any qualification. Ignore the rest of the turn. Judge the quote. "
     "Schema: {\"evidence\": \"answering words only, or empty\", "
-    "\"verdict\": \"CONFIRM\" | \"CORRECT\" | \"DENY\" | \"UNCLEAR\", "
-    "\"restated\": \"<= 140 chars, or empty\", \"reason\": \"<= 80 chars\"}. "
-    "CONFIRM = the reply agrees the guess is true, including a casual "
-    "yes. "
+    "{judgment_rule}"
     "CORRECT = the reply says the guess is close but not quite, and "
     "gives the better version; put that better version in 'restated'. For CORRECT, "
     "quote the clause that supplies the different reason or condition as evidence. "
@@ -241,6 +259,38 @@ def _echoes(
     return bool(verdict.echoed)
 
 
+def _only_restates_action(belief: str, question: str, reply: str) -> bool:
+    """An affirmative echo stopping before a stated reason cannot settle it.
+
+    Only abstain on a literal match. Let the judge handle paraphrases, denials
+    and qualifications, including replies that add a different purpose.
+    """
+    if not question:
+        return False
+    words = re.findall(r"[\w']+", reply.casefold())
+    if words and words[0] in {"yes", "yeah", "yep", "yup"}:
+        words = words[1:]
+    if words[:1] == ["i"]:
+        words = words[1:]
+    if words[:1] == ["do"]:
+        words = words[1:]
+    if len(words) < 2:
+        return False
+    asked = re.findall(r"[\w']+", question.casefold())
+    if asked[:2] == ["do", "you"]:
+        asked = asked[2:]
+    if asked[:len(words)] != words:
+        return False
+    rest = asked[len(words):]
+    if not rest or rest[0] not in {"because", "to", "so", "for", "since"}:
+        return False
+    from app.core.concepts.hypothesis_expression import subject_words
+
+    # A question can itself go beyond the belief under test.
+    detail = subject_words(" ".join(rest[1:])) - subject_words(" ".join(words))
+    return bool(detail & subject_words(belief))
+
+
 def adjudicate(
     *,
     belief: str,
@@ -271,6 +321,8 @@ def adjudicate(
             and (_OPEN_QUESTION.search(question.lstrip())
                  or re.search(r"\bor\b(?!\s+not\s*\?)", question, re.I))):
         return AnswerVerdict(reason="ambiguous_answer")
+    if _only_restates_action(statement, question, body):
+        return AnswerVerdict(reason="partial_answer")
     # An exact quote can still describe someone fictional. An explicit
     # non-self disclaimer must not become passive evidence about the user,
     # even if the model overlooks it. Mixed/ambiguous observations may abstain.
@@ -346,8 +398,10 @@ def _ask(
     exchange = [{"role": "user", "content": reply}]
     if question:
         exchange.insert(0, {"role": "assistant", "content": question})
+    rule = _REASON_RULE if _EXPLANATION.search(belief) else _GENERAL_RULE
+    system = _SYSTEM_PROMPT.replace("{judgment_rule}", rule)
     messages = [
-        {"role": "system", "content": _SYSTEM_PROMPT + "\n" + timephrase.today_anchor()
+        {"role": "system", "content": system + "\n" + timephrase.today_anchor()
          + "\n" + timephrase.STORED_TEXT_TIME_RULE},
         {
             "role": "user",
@@ -399,6 +453,9 @@ def _parse(raw: str) -> tuple[str, str, str, str] | None:
     if not isinstance(parsed, dict):
         return None
     verdict = str(parsed.get("verdict", "")).strip().lower()
+    if verdict == "partial":
+        # No settled verdict. Keep listening within the existing short hold.
+        return UNCLEAR, "", "partial_answer", ""
     if verdict not in VERDICTS:
         return None
     restated = str(parsed.get("restated", "") or "").strip()[:140]

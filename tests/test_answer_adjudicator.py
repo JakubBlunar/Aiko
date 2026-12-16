@@ -83,6 +83,22 @@ class VerdictTests(unittest.TestCase):
         self.assertTrue(verdict.used_llm)
         self.assertTrue(verdict.settles)
 
+    def test_only_the_observation_does_not_settle_a_purpose(self):
+        for connector in ("to enjoy the scenery", "because the scenery helps"):
+            client = _FakeOllama(_json("CONFIRM"))
+            result = adjudicate(belief="Ren cycles home " + connector,
+                                question="Do you cycle home " + connector + "?",
+                                reply="Yep, I do cycle home.", ollama=client, model="m")
+            self.assertEqual(result.reason, "partial_answer")
+            self.assertEqual(client.calls, [])
+        for reply in ("Yes.", "I cycle home to enjoy the scenery.",
+                      "No, I cycle home to save money.", "I cycle home only on weekdays."):
+            client = _FakeOllama(_json("UNCLEAR"))
+            adjudicate(belief="Ren cycles home to enjoy the scenery",
+                       question="Do you cycle home to enjoy the scenery?",
+                       reply=reply, ollama=client, model="m")
+            self.assertEqual(len(client.calls), 1)
+
     def test_correct_carries_the_better_wording(self) -> None:
         verdict, _ = _run(
             _json("CORRECT", restated="he walks to stop thinking"),
