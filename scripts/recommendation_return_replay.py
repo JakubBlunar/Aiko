@@ -42,6 +42,19 @@ def cases():
     yield "withdrawn", RECORDING, [line, line], [], LINK, None
     yield "edited", RECORDING, [line, line], [replace(song, credit="Another")], LINK, None
     yield "own", RECORDING, [], [song], LINK, song.url
+    indirect = "That book you mentioned before - who wrote it?"
+    yield "27_return", BOOK, [book], [], indirect, card.credit
+    yield "27_person", BOOK, [book], [], "That book Noor suggested, who wrote it?", None
+    yield "27_bare", BOOK, [book], [], "Who wrote it?", None
+    yield "27_empty", BOOK, [], [], indirect, None
+    yield "27_cancelled", BOOK, [None], [], indirect, None
+    title = "Which film would you pick?"
+    film = work_choice.offer(title).cards[0]
+    line = work_choice.reply({"pick": film.title}, [film])
+    yield ("27_film", title, [line], [], "The film you mentioned earlier, who directed it?",
+           film.credit)
+    yield ("27_voice", RECORDING, [music_choice.reply({"pick": 1}, [song])], [song],
+           "That recording you brought up before, who performed it?", song.credit)
 
 
 def trial(root, client, args, embeddings):
@@ -64,7 +77,8 @@ def trial(root, client, args, embeddings):
                 MusicDesk(session(db, None))._save({"saved": [entry.record() for entry in shelf]})
                 for pick in picks:
                     db.add_message(key, "user", request)
-                    db.add_message(key, "assistant", pick)
+                    if pick:
+                        db.add_message(key, "assistant", pick)
             db = ChatDatabase(path)
             with closing(db._get_conn()):
                 prompt = PromptAssembler(db, persona_path=persona, continuity_owner="mira")

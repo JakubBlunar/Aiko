@@ -101,6 +101,10 @@ def followup_topic(text):
     return None
 
 
+def credit_question(text):
+    return followup_topic(text) in _ROLE
+
+
 def _answer(work, topic):
     if topic == "link":
         return work.url

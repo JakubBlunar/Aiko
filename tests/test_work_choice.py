@@ -45,6 +45,24 @@ def test_explicit_return_rechecks_the_pick_and_later_answers():
     assert "not sure" in reference_answer(question, (), None, "r", "r:1", 1, history=rows).reply
 
 
+def test_indirect_return_needs_the_right_speaker_and_a_matching_question():
+    request = "Which novel would you pick?"
+    card = pick.offer(request).cards[0]
+    pair = request, pick.reply({"pick": card.title}, [card])
+    other = "I made a kite.", "What colour?"
+    question = "That book you mentioned before — who wrote it?"
+    credit = ask(question, pair, other)
+    assert card.credit in credit
+    assert ask("Where can I find it?", pair, other, (question, credit)) == card.url
+    assert "not sure" in ask(question)
+    assert "not sure" in ask(question, (request, "Never mind."), other)
+    assert "Which title" in ask("Who wrote it?", pair, other)
+    assert "Which title" in ask("That novel Noor recommended, who wrote it?", pair, other)
+    assert not ask("That book you mentioned earlier, how was your day?", pair, other)
+    assert not ask("Who wrote it?", pair, ("I wrote a story.", "Tell me more."))
+    assert not ask("Did you like it?", pair, other)
+
+
 def test_return_names_the_medium_without_reinterpreting_an_unrelated_question():
     request = "Which film would you pick?"
     card = pick.offer(request).cards[0]

@@ -896,3 +896,17 @@ histories stayed open across different novels, a pass, same-title
 performances, identical labels on different IDs, changed credit and
 withdrawal. No provider request, extra decision or new saved state.
 Focused 48, selected affected 252, lint and links passed.
+
+## CN27 · Indirect returns and an ambiguous pronoun, improved
+
+The unassisted model guessed the earlier author from “it” twice
+and supplied The Kite Runner after a cancelled pick. In the
+[indirect return replay](../../scripts/recommendation_return_replay.py)
+the existing catalogue checks now recognize “you mentioned” and
+“you brought up”. Six of six book, film and recording questions got
+the verified credit after an ordinary chat turn. Four unrelated
+speaker or bare pronoun cases asked which title. Four empty or
+cancelled histories left the reference open. The detours still used
+normal chat, with repetitive enthusiastic openings on this fixed
+good-news prompt. Focused 49, selected affected 253, lint and links
+passed.

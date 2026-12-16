@@ -4,7 +4,7 @@ import json
 import re
 
 from app.core.conversation import music_choice, painting_choice, work_choice
-from app.core.conversation.catalogue_followup import resume
+from app.core.conversation.catalogue_followup import detached_credit, resume
 from app.core.conversation.lookup_request import asks_for_lookup
 from app.core.conversation.perspective_sources import near, remarks
 from app.core.conversation.practical_answer import PracticalAnswer
@@ -316,6 +316,8 @@ def reference_answer(text, recent, db, owner, session, current_id, *, knowledge=
         return offer
     if resumed:
         return _answer("I'm not sure which recommendation you mean.")
+    if detached_credit(text, history, _pick_kind, work_choice.credit_question):
+        return _answer("Which title do you mean?")
     from app.core.world import museum
 
     answer, _ = museum.answer(db, owner, text)

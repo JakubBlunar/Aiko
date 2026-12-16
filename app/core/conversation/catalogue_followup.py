@@ -6,9 +6,10 @@ from app.core.conversation.public_works import medium
 
 
 _RETURN = re.compile(
-    r"(?:back to|about|as for|going back to) (?:that|the) "
+    r"(?:(?:back to|about|as for|going back to) )?(?:that|the) "
     r"(?P<kind>book|novel|movie|film|anime(?: film)?|song|composition|recording|painting|artwork)"
-    r" you (?:picked|chose|recommended|suggested)(?: for me)?(?: earlier)?"
+    r" you (?:picked|chose|recommended|suggested|mentioned|brought up)"
+    r"(?: for me)?(?: earlier| before| a while ago)?"
     r"(?:[,.:!?]\s*|\s*[-–—]\s*|\s+)(?P<question>[^?]+\?)", re.I)
 
 
@@ -59,6 +60,34 @@ def resume(text, history, request_kind, is_followup, identity=None):
         if len(keys) == 1 and None not in keys:
             matches = matches[:1]
     return question, matches[0] + tail if len(matches) == 1 else []
+
+
+_OTHER = re.compile(
+    r"(?:that|the) (?:book|novel|movie|film|song|recording|painting) "
+    r"(?P<who>[\w'-]+(?: [\w'-]+)?) (?:suggested|recommended|picked|mentioned)"
+    r"(?: before| earlier)?[ ,:–—-]+(?P<question>who [\w '’-]+\?)", re.I)
+
+
+def detached_credit(text, history, request_kind, is_credit):
+    """An old pick alone can't answer a bare credit question after a subject change."""
+    if len(history) < 4 or history[-1].role != "assistant" or history[-2].role != "user":
+        return False
+    if not any(row.role == "user" and request_kind(row.content.strip())
+               for row in history[-10:-2] if len(row.content) <= 250):
+        return False
+    if other := _OTHER.fullmatch(text):
+        return (other["who"].lower() != "you" and is_credit(other["question"])
+                and all(other["who"].casefold() not in row.content.casefold()
+                        for row in history[-10:]))
+    if not is_credit(text):
+        return False
+    # Leave a new named work or a recent attribution to the ordinary reader.
+    recent = " ".join(row.content for row in history[-2:])
+    return not re.search(
+        r"""["“”]|\b(?:book|novel|film|story|song|album|movie|recording|poem|artwork|"""
+        r"painting|composition|author|artist|composer|director|wrote|written|read|watched|"
+        r"heard|performed|writ\w*|paint\w*|direct\w*|compos\w*)\b", recent, re.I,
+    )
 
 
 def question_text(text):
