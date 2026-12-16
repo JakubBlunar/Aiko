@@ -12,6 +12,7 @@ FIELDS = ("id,title,artist_display,date_display,artwork_type_title,image_id,"
 # The only terms permitted to leave the machine. Descriptors are local ranking hints.
 TOPICS = {
     "rainy day": "rain rainfall storms weather umbrellas",
+    "foggy day": "mist misty fog",
     "night sky": "moon stars night astronomy dusk",
     "seascape": "waves sea ocean beach water coast boats",
     "still life": "fruit kitchen pottery food flowers objects",

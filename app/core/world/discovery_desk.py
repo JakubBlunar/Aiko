@@ -9,8 +9,23 @@ from app.core.world.idle_shop import preference_refs
 
 
 _NEGATIVE = re.compile(
-    r"\b(?:dislikes?|hates?|avoids?|never|not|no longer|don['’]t|doesn['’]t|stopped)\b", re.I,
+    r"\b(?:dislikes?|hates?|avoids?|never|not|no longer|don['’]t|doesn['’]t|stopped|"
+    r"neither|nor|isn['’]t|aren['’]t)\b", re.I,
 )
+_LIKING = re.compile(r"\b(?:likes?|loves?|enjoys?|prefers?|fond of|drawn to|into)\b", re.I)
+_CONTRAST = re.compile(
+    r"\s+(?:but|whereas|however)\s+|(?:[,;]\s*|\s+and\s+)"
+    r"(?=(?:(?:I|she|you|Aiko) )?(?:(?:really|also) )?"
+    r"(?:likes?|loves?|enjoys?|dislikes?|hates?|avoids?|not|don['’]t|doesn['’]t)\b)", re.I)
+
+
+def _directions_in(label):
+    """Separate opposing tastes without treating a bare contrast as permission."""
+    parts = _CONTRAST.split(label)
+    mixed = len(parts) > 1 and _NEGATIVE.search(label)
+    for part in parts:
+        positive = not _NEGATIVE.search(part) and (not mixed or _LIKING.search(part))
+        yield part, bool(positive)
 
 
 def positive_direction(label):
@@ -22,8 +37,9 @@ def directions(labels, topics, broad, rng, *, adjacent=False):
     """Rank reviewed handles only. Don't reintroduce a negative via broad exploration."""
     positive, excluded = set(), set()
     for label in labels:
-        target = positive if positive_direction(label) else excluded
-        target.update(re.findall(r"\w+", label.casefold()))
+        for part, supported in _directions_in(label):
+            target = positive if supported else excluded
+            target.update(re.findall(r"\w+", part.casefold()))
     scored = {}
     for topic, cues in topics.items():
         terms = set((topic + " " + cues).split()) - {"day", "life", "self"}

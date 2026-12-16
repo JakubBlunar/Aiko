@@ -69,6 +69,10 @@ of the museum request. Existing private reading and name checks, idle curiosity
 switch and hourly and daily allowances still apply. A search spends one request,
 with at least an hour between attempts and a day before repeating a topic.
 There is no LangSearch fallback.
+The art and music catalogues check separate parts of a mixed preference
+when offering and authorizing a topic. For example, enjoying mist while
+disliking portraits can support a fog search. The excluded subject stays
+out even when a broader interest would allow other suggestions.
 
 Up to three public-domain painting listings are available for a day. She can
 keep one, dismiss them or do something else. Up to twelve kept records are

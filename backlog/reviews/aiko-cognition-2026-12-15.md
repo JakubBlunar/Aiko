@@ -479,3 +479,17 @@ role checks with a targeted rerun of both hands-off examples and the
 held-out direct request. The final guesses included two interpretations
 of the light riddle. The checks concern Aiko's role, not uniqueness of
 a solution. Focused 232, representative affected 218, lint and links passed.
+
+## CN01 · Mixed tastes through idle choice and dispatch
+
+[Catalogue replay](../../scripts/catalogue_interest_replay.py) used an
+active fictional taste with a fixed revision, the ordinary idle worker,
+independent dispatch probes and intercepted provider transports. Initially
+all five mixed labels suppressed both topics, while “neither” authorized
+both. Fog was missing from the reviewed art terms. A three-character
+query failed the privacy minimum, so the fixed public topic is “foggy
+day”. No change to the privacy filter. Across two seeds all 24 direction
+probes and 12 menus matched their controls. With an exploration intention
+eight decisions fetched supported listings and four did something else.
+Reopen retained only intercepted results. Focused 51, representative
+affected 140 plus 12 subtests, lint and links passed.
