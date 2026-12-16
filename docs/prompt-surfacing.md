@@ -814,6 +814,11 @@ existing plain-words retry can ask once for a fresh reply. It leaves out
 the discarded words, never repeats a tool pass and skips interrupted or
 truncated streams.
 
+A short text update pointing out a first can get a brief reaction. A
+question about its visible condition can instead prompt a request for
+a description. A how-to request retains the ordinary help path. The
+text-only reader steps aside when the latest turn contains an image.
+
 For a brief report of finally doing an activity, the previous speaker turn
 can supply an actual obstacle. A matching report of putting it off gives
 Aiko room to notice a change. Otherwise a simple reaction can leave the

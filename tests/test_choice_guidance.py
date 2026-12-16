@@ -280,6 +280,19 @@ def test_a_story_already_in_progress_can_pause_invite_a_guess_or_reveal():
     assert ordinary_reply_guidance('Translate "Want to guess?"') != STORY_GUESS
 
 
+def test_pointing_something_out_is_not_always_a_request_for_instructions():
+    from app.core.conversation.personal_milestone import SHARED_SIGHT, SIGHT_QUESTION
+    from scripts.sharing_a_first_replay import cases
+
+    for case, _ in cases():
+        guide = ordinary_reply_guidance(case.message)
+        assert (guide == SHARED_SIGHT) == (case.expected in ("delight", "quiet"))
+        assert (guide == SIGHT_QUESTION) == (case.expected == "question")
+    for line in ("Look, the first sunflower! Is it mine?", "Look, the first step is easy?",
+                 "Look, my first bowl! How should I glaze it?"):
+        assert ordinary_reply_guidance(line) not in (SHARED_SIGHT, SIGHT_QUESTION)
+
+
 def test_practical_pick_is_for_this_goal_and_these_alternatives():
     from app.core.conversation.clarification_reply import PURPOSE_PICK
     from scripts.personal_history_replay import routes, seating

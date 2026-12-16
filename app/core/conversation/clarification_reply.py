@@ -10,7 +10,7 @@ from app.core.conversation.conversation_link import (
 )
 from app.core.conversation.implicit_need import unquoted_text
 from app.core.conversation.perspective_sources import terms
-from app.core.conversation.personal_milestone import personal_step
+from app.core.conversation.personal_milestone import personal_step, shared_sight
 from app.core.conversation.playful_reply import (
     CALLBACK_GUIDANCE, OFFER_GUIDANCE, asks_for_personal_callback,
 )
@@ -659,6 +659,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
         return CHANGE_NEWS_GUIDANCE
     if shared := shared_item_guidance(text, previous_user):
         return shared
+    if sight := shared_sight(text):
+        return sight
     if step := personal_step(text, previous_user):
         return step
     if result_news(text):

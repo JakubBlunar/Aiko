@@ -317,6 +317,43 @@ STEP_CONTRACTS = {
 }
 
 
+_SHARED_SIGHT = re.compile(
+    r"(?:look|hey look|look here|oh look)[,!] (?:my|our|the) first [\w’'-]{2,24}[!.]+"
+    r"(?: (?P<extra>I just wanted to show you[.!]?|"
+    r"(?:is it (?:fully |quite )?(?:open|ripe|in bloom|level|straight|dry|even)(?: yet)?|"
+    r"does it look [\w -]{2,28})\?))?", re.I)
+
+
+def shared_sight(text):
+    if re.search(r"\b(?:injury|accident|mistake|failure|loss|fine|rejection|complaint)\b",
+                 text, re.I):
+        return ""
+    if match := _SHARED_SIGHT.fullmatch(text.strip()):
+        return SIGHT_QUESTION if (match["extra"] or "").endswith("?") else SHARED_SIGHT
+    return ""
+
+
+SHARED_SIGHT = (
+    "This may be an invitation to share delight. A small warm response to their news "
+    "can stand alone. No need to ask for a picture, advice or another detail. Let them "
+    "describe it. Leave appearance, effort and ownership open."
+)
+SIGHT_QUESTION = (
+    "Answer their question. A text mention alone leaves the appearance and condition "
+    "open. Say what you can tell from the supplied information, and what you would "
+    "need to know. Avoid guessing how it looks."
+)
+
+SIGHT_CONTRACTS = {
+    SHARED_SIGHT: (
+        'Return {"quote":"copy words from the latest message","reply":"spontaneous '
+        'exclamation, three words or less"}. Use no adjectives, descriptions, questions or tags.'),
+    SIGHT_QUESTION: (
+        'Return {"quote":"copy their question","reply":"one short question about its '
+        'appearance"}. You cannot tell from the text alone. No guess or description.'),
+}
+
+
 def occasion_guidance(text):
     """Keep an ordinary report with its actor even when there is no personal goal to recall."""
     if _activity(text):

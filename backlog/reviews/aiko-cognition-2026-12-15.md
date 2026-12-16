@@ -1070,3 +1070,7 @@ For a previous turn containing touch, the post-turn hook now checks explicit fee
 ## CN65 follow-up · Empty correction, recovered
 
 The head-pat plus project update exposed an unclosed correction span on seeds 127 and 193. The visible answer vanished. A completed turn consisting of a hidden unfinished correction can now use the existing single words-only retry without replaying the draft or any tools. Both failures produced saved replies acknowledging the boundary in the rerun. Truncated, cancelled, visible and complete corrections have controls. 92 focused and 133 selected tests with 345 subtests plus lint passed.
+
+## CN61 · Sharing a first, improved for text
+
+[First tomato and first rose](../../scripts/sharing_a_first_replay.py) contrast simply sharing, explicitly showing, asking for a visual assessment and requesting help. Baseline invented a bud, described redness and often questioned a small moment. One rejected prompt echoed private instructions. For brief text updates the existing reply reader now distinguishes an invitation to react from a question requiring more information. All eight sharing turns got a brief exclamation without advice or a question. Four status questions asked about appearance, all four requests for practical help got it. Some reactions repeated or implied beauty, one advice reply assumed a collection. No images or physical inspection in this test. 167 focused and 371 selected tests plus lint passed.
