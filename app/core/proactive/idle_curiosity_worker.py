@@ -193,6 +193,7 @@ class IdleCuriosityWorker:
         clock: Callable[[], datetime] | None = None,
         query_reformulator: Callable[[str], str | None] | None = None,
         private_client_provider: Callable | None = None,
+        shelf_lookup: Callable[[str], dict | None] | None = None,
     ) -> None:
         self._memory_store = memory_store
         self._embedder = embedder
@@ -210,6 +211,7 @@ class IdleCuriosityWorker:
         self._notify_memory_updated = notify_memory_updated
         self._clock = clock or _utcnow
         self._query_reformulator = query_reformulator
+        self._shelf_lookup = shelf_lookup
 
     # ── IdleWorker protocol ──────────────────────────────────────────
 
@@ -312,6 +314,16 @@ class IdleCuriosityWorker:
         )
 
         count_research("curiosity", "candidate")
+        if (self._shelf_lookup and question.metadata.get("curiosity_purpose") == "research"
+                and "research_project" not in question.metadata
+                and "relation_parent" not in question.metadata):
+            # Match the question as asked, before reformulation can lose qualifiers.
+            receipt = self._shelf_lookup(question.content)
+            if receipt:
+                linked = self._mark_resolved(question, when=now, shelf_receipt=receipt)
+                return {"checked": 0, "outcome": "on_shelf" if linked else "question_changed",
+                        "memory_id": question.id}
+
         safe_query = self._scrub(
             question.content, already_neutral=bool(question.metadata.get("already_neutral")),
         )
@@ -837,7 +849,8 @@ class IdleCuriosityWorker:
         question: "Memory",
         *,
         when: datetime,
-        answer_memory_id: int,
+        answer_memory_id: int | None = None,
+        shelf_receipt: dict | None = None,
     ) -> bool:
         from app.core.memory.research_evidence import question_current
 
@@ -849,7 +862,8 @@ class IdleCuriosityWorker:
                 expected_question_revision=question_revision(question),
                 metadata={
                     "curiosity_resolved_at": when.isoformat(),
-                    "curiosity_answer_memory_id": int(answer_memory_id),
+                    **({"curiosity_answer_memory_id": int(answer_memory_id)}
+                       if answer_memory_id is not None else {"shelf_receipt": shelf_receipt}),
                 },
                 metadata_merge=True,
             )

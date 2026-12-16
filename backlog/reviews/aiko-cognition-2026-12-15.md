@@ -546,3 +546,19 @@ Five additional film checks passed. No traffic or change to the live
 one-hop limit. This comparison cannot establish arbitrary paraphrase
 coverage or safe policy expansion. Focused 84 plus 13 subtests, affected
 5, lint and links passed.
+
+## CN06 · Resolve exact saved credits locally, fixed in replay
+
+[Shelf checks](../../scripts/shelf_question_replay.py) first spent a
+request even for a saved composer or artist. Before reformulation the
+idle research worker can now check the current owner's shelf for an
+exact credit. The question retains a provider and revision fingerprint.
+Project and linked follow-ups retain their existing gates. Across two
+seeds all six supported cases closed with zero requests and zero spend.
+Sixteen controls stayed open after empty intercepted searches, including
+an attribution presented as a definite authorship question, another
+owner, duplicate titles, missing credits, wrong roles and expired rows.
+Reopening showed unchanged shelf state and no duplicate finding.
+The ordinary planner independently chose four metadata revisits and
+sixteen other activities. Focused 83, selected affected 44, lint and
+links passed.

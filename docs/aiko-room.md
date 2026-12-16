@@ -90,6 +90,13 @@ you keep?” or “Who painted …?” for the museum attribution. The source li
 is available via “Where can I find …?” A label alone gives no viewing experience.
 Turning discovery off stops new requests. Stored entries remain available locally.
 
+Before an idle research lookup, an exact question about a composer,
+recording artist or museum credit can be settled by a unique current
+saved listing. Aiko keeps a receipt on the question. The shelf still
+owns the credit and its original expiry. This costs no search allowance,
+doesn't establish listening or viewing and doesn't create a second
+personal memory. A title alone or a credit in another role won't do.
+
 For a recommendation, try “Could you recommend a painting you've actually
 seen?” or “Which painting would you pick from your saved listings?” Aiko
 can pick one or pass. A general painting request can also draw on the

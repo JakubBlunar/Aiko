@@ -1516,7 +1516,12 @@ class SpeakingWorkersInitMixin:
                             )
                             from app.core.memory.query_reformulation import private_planning_client
 
+                            from app.core.world.shelf_credit import shelf_credit
+
                             self._idle_curiosity = IdleCuriosityWorker(
+                                shelf_lookup=lambda question: shelf_credit(
+                                    self._chat_db, self._user_id, question
+                                ),
                                 private_client_provider=lambda: private_planning_client(
                                     self._maintenance_client
                                 ),
