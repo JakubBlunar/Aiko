@@ -98,7 +98,9 @@ from app.core.conversation.clarification_reply import (
     ordinary_reply_guidance, revised_choice,
 )
 from app.core.conversation.stance import POOLED_CHOICE_BLOCKS
-from app.core.conversation.implicit_need import ONE_STEP, STOP_PLANNING
+from app.core.conversation.implicit_need import (
+    ONE_STEP, STILL_LISTENING, STOP_PLANNING, listening_followup,
+)
 from app.core.conversation.personal_expectations import personal_reading
 from app.core.conversation.opinion_read import OPINION_CONTRACTS, without_standalone_vote
 from app.core.conversation.social_understanding import PLAY_SHIFT, possible_play_shift
@@ -4193,6 +4195,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
                     "acknowledge what "
                     f"remains unknown without guessing.\nPrior clarification: {question}"
                 )
+            if (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+                    and listening_followup(user_text, previous_user)):
+                current_reply_guidance = STILL_LISTENING
             system_parts.append(current_reply_guidance)
         from app.core.touch.conversation_gestures import gesture_context
         from app.core.touch import gesture_preferences

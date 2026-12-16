@@ -623,3 +623,21 @@ under both. The ordinary route counted the two independent matching reports.
 The experimental contrast selection still retained just one in that case.
 Leave the experiment off. This is a bounded check of attributed reports,
 not a measurement of how often the collector writes one in ordinary use.
+
+## CN41 · A listening request and the next question
+
+In [support role replay](../../scripts/support_role_replay.py) the first
+workplace vent received task advice after a rhetorical question. A general
+prompt reminder still produced invented details about a lost booking and
+two volunteer assignments. Reusing the existing reply reader for a short
+follow-up after a listening request kept all three reactions with the
+speaker, with no plan or invented backstory. Two sounded very similar.
+The signal only shapes the current reply. Its classifier can stay neutral.
+
+Local DeepSeek Q6K, seed 71, completed 12 four-turn conversations across
+three problems. Explicit planning, stopping and resuming still switched
+modes, and the fresh vent four days later received listening in all 12.
+The advice can be generic. A coverage gap remains for less direct phrasing
+and questions that mix genuine requests with exasperation. The shared
+checks passed 123 focused and 616 selected tests including the prompt
+ladder and reply reader. No new prompt block or stored preference.

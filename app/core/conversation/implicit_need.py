@@ -263,6 +263,19 @@ def explicit_reply_mode(text: str, *, vent_counts_as_listening: bool = False) ->
     return max(matches, key=lambda item: item[0])[1] if matches else None
 
 
+def listening_followup(text: str, previous: str) -> bool:
+    """Keep the last request in view for a possibly rhetorical follow-up."""
+    if not previous or "?" not in (text or ""):
+        return False
+    current = unquoted_text(text)
+    if not re.match(r"^(?:so |and )?(?:what am I|how am I supposed to|what do they "
+                    r"expect me to|who do they think I am)\b[^?]{1,120}\?$", current, re.I):
+        return False
+    return (not explicit_reply_mode(current)
+            and explicit_reply_mode(unquoted_text(previous), vent_counts_as_listening=True)
+            == MODE_WITNESS)
+
+
 def classify(
     user_text: str,
     *,
@@ -410,6 +423,11 @@ ONE_STEP = (
     "They want your help choosing just one next step now. Look at the problem they "
     "just described. Pick one small practical action they can take about that problem. "
     "Offer it in one sentence, without a list or another question. Stop there."
+)
+STILL_LISTENING = (
+    "They just asked you to listen. If that question expresses frustration, give a single "
+    "warm reaction to the exact problem they described. Leave out advice, explanations, "
+    "imagined events and other people's motives. If they're really asking for help, answer them."
 )
 STOP_PLANNING = (
     "Let the planning stop here. A brief acknowledgment is enough. Stay with any "

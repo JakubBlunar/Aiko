@@ -57,7 +57,7 @@ from app.core.conversation.playful_reply import (
     CALLBACK_CONTRACT, CALLBACK_GUIDANCE, OFFER_CONTRACT, OFFER_GUIDANCE,
     hypothetical_offer, personal_callback_reply,
 )
-from app.core.conversation.implicit_need import ONE_STEP, STOP_PLANNING
+from app.core.conversation.implicit_need import ONE_STEP, STILL_LISTENING, STOP_PLANNING
 from app.core.conversation.consideration import (
     CHOICE_CONTRACT, CHOICE_GUIDANCE, LIMIT_CONTRACT, LIMIT_GUIDANCE, STATED_WISHES,
 )
@@ -192,6 +192,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'specific event in view. Express your reaction in your own voice. '
                          'Leave their feelings, circumstances, luck and what happens next '
                          'open. No guesses, additions or questions.'),
+                     STILL_LISTENING: (
+                         'Return {"quote":"copy their exact problem","reply":"one warm '
+                         'reaction, under 15 words"}. For venting, no advice, guesses or '
+                         'questions. Answer a genuine request directly.'),
                      ONE_STEP: (
                          'Return {"quote":"copy words describing their problem","reply":"one '
                          'simple action to check what is known, under 18 words"}. Keep their '
@@ -958,9 +962,9 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if guidance == NAMESAKE_NEWS:
         context_turns = []
         sources = [latest]
-    if guidance in (ONE_STEP, STOP_PLANNING):
+    if guidance in (ONE_STEP, STILL_LISTENING, STOP_PLANNING):
         context_turns = ([m for m in context_turns if m["role"] == "user"][-1:]
-                         if guidance == ONE_STEP else [])
+                         if guidance != STOP_PLANNING else [])
         sources = [latest, *(m['content'] for m in context_turns)]
     if guidance in (STORY_PAUSE, STORY_GUESS, STORY_REVEAL):
         # A short invitation to guess can refer to the immediately preceding setup.

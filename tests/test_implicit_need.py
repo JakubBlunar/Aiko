@@ -182,6 +182,15 @@ class RenderTests(unittest.TestCase):
             self.assertTrue(out)
 
 
+def test_rhetorical_question_can_continue_listening_without_overriding_a_request():
+    line = "How am I supposed to do both at once?"
+    assert n.listening_followup(line, "I just need to vent.")
+    assert not n.listening_followup(line, "She said, “Just listen.”")
+    assert not n.listening_followup(line, "")
+    assert not n.listening_followup("What am I missing, can you help me?", "Just listen.")
+    assert not n.listening_followup("What should I do next?", "Just listen.")
+
+
 def test_role_changes_are_local_and_the_last_explicit_request_wins():
     assert n.classify("Just listen.").mode == n.MODE_WITNESS
     step = n.classify("Just listen. Actually, help me choose one small step.")
