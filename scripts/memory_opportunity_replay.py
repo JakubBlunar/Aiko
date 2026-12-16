@@ -137,7 +137,7 @@ def trace(store):
         yield stats, proposals
 
 
-def exercise(root, client, args, embedder, case, *, tools=None, mode="both"):
+def exercise(root, client, args, embedder, case, *, tools=None, mode="both", session_key=KEY):
     if mode not in {"both", "inline", "collector"}:
         raise ValueError(mode)
     notebook = mode != "collector"
@@ -149,7 +149,7 @@ def exercise(root, client, args, embedder, case, *, tools=None, mode="both"):
             store.add(case.existing, "fact", embedder.embed(case.existing),
                       source_session="fiction:earlier", source_message_id=mid)
         for role, line in case.history:
-            db.add_message(KEY, role, line)
+            db.add_message(session_key, role, line)
         prompt = PromptAssembler(db, persona_path=root / "persona.txt", continuity_max_messages=0,
                                  continuity_owner="fiction")
         prompt.set_user_display_name_provider(lambda: "Mira")
@@ -169,7 +169,7 @@ def exercise(root, client, args, embedder, case, *, tools=None, mode="both"):
             return stream(messages, {**(options or {}), "seed": args.seed}, **kwargs)
 
         with trace(store) as (stats, proposals), patch.object(client, "chat_stream", seeded):
-            result = runner.run(KEY, case.message)
+            result = runner.run(session_key, case.message)
             assert result.assistant_message_id and not result.aborted, case.name
             saved = db.get_message_row(result.assistant_message_id)
             assert "[[remember" not in saved.content.casefold()
@@ -186,9 +186,9 @@ def exercise(root, client, args, embedder, case, *, tools=None, mode="both"):
                     min_window_messages=2, max_tokens=2048, context_window=lambda: 8192,
                     user_display_name_provider=lambda: "Mira", user_id_provider=lambda: "fiction")
                 start = len(client.responses)
-                inserted = worker.extract_for_session(KEY)
+                inserted = worker.extract_for_session(session_key)
                 responses = client.responses[start:]
-                through = db.kv_get(worker._watermark_key(KEY))
+                through = db.kv_get(worker._watermark_key(session_key))
                 assert responses and through == str(saved.id), (case.name, through, responses)
             final = records(store)
     with closing(MemoryStore(path)) as reopened:

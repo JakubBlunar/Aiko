@@ -70,6 +70,23 @@ def joint_outcome(question):
 
 
 def _scope(question, concepts, messages, recalled):
+    if question.startswith(("You ", "I ")) and "?" not in question:
+        from app.core.memory.participant_observation import attachment_action, attachment_words
+
+        if spans := attachment_action(question):
+            account = attachment_words(question, "user", spans)
+            return (f"Their account in your voice is “{account}” Acknowledge what they "
+                    "just told you in one short sentence. No extra scene, sensations, "
+                    "explanations or guesses. Keep the same possessives.")
+    correction = re.fullmatch(r"it was (me|you) who ([\w '’-]{3,110}), not (me|you)[.!]?",
+                              question, re.I)
+    if (correction and correction[1].casefold() != correction[3].casefold()
+            and not re.search(r"\b(?:I|you|me|my|your|mine|yours|was|myself|yourself)\b",
+                              correction[2], re.I)):
+        actor = "You" if correction[1].casefold() == "me" else "I"
+        return (f"In your voice the correction is “{actor} {correction[2]}.” "
+                "Acknowledge just that action briefly. Leave ownership, motive and "
+                "surrounding circumstances out.")
     if joint_outcome(question):
         return ("Recall their words about the plan, including any uncertainty or condition. "
                 "A suggestion leaves agreement open. Even confirmation of a prerequisite "

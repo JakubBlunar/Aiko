@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from app.core.infra.chat_database import ChatDatabase
+from app.core.conversation.shared_item import SHARED_NEWS, shared_item_guidance
 from app.core.memory.actor_revision import correction_sources, prepare_actor_changes
 from app.core.rag.recall_format import RecallLayout
 from app.core.memory.memory_admission import admit_source_note
@@ -33,6 +34,58 @@ def message(db, content, role="user"):
 def candidate(row):
     return {"content": "The wrong actor.", "kind": "event", "basis": "reported",
             "evidence": [{"message_id": row.id, "quote": row.content}]}
+
+
+def test_actor_contrast_is_not_an_upload():
+    assert not shared_item_guidance("It was me who attached the photo, not you.")
+    assert not shared_item_guidance("I attached the card to my bag.")
+    assert shared_item_guidance("I attached the photo.") == SHARED_NEWS
+
+
+def test_standalone_account_excludes_assistant_explanation(records):
+    db, _ = records
+    for words in (ORIGINAL, UPDATE):
+        first = message(db, words)
+        reply = message(db, "I did it for luck.", "assistant")
+        note = candidate(first)
+        note["evidence"].append(dict(message_id=reply.id, quote="for luck"))
+        rows = [first, reply]
+        saved, = prepare_actor_changes([note], rows, KEY, "Robin")
+        assert saved["content"] == f'Robin said, “{words}”'
+        assert saved["evidence"] == candidate(first)["evidence"]
+        assert admit_source_note(saved, rows, session_key=KEY, writer="extractor",
+                                 user_name="Robin")[1].accepted
+        note["evidence"][-1]["quote"] = "Unverified assistant text."
+        assert prepare_actor_changes([note], rows, KEY, "Robin") == [note]
+        assert prepare_actor_changes([candidate(reply)], rows, KEY, "Robin") == [candidate(reply)]
+        if words == UPDATE:
+            stated = {**candidate(first), "basis": "explicit correction"}
+            assert prepare_actor_changes([stated], rows, KEY, "Robin") == [saved]
+            imagined = {**candidate(first), "basis": "imagined"}
+            assert prepare_actor_changes([imagined], rows, KEY, "Robin") == [imagined]
+
+
+def test_read_back_can_only_recover_the_matching_original(records):
+    db, _ = records
+    for words in ("I clipped your compass to my backpack.", "I clipped my compass to my backpack."):
+        first = message(db, ORIGINAL)
+        reply = message(db, words, "assistant")
+        note, = prepare_actor_changes([candidate(reply)], [first, reply], KEY, "Robin")
+        expected = first if "your compass" in words else reply
+        assert note["evidence"] == candidate(expected)["evidence"]
+
+
+def test_standalone_correction_only_recovered_after_a_complete_pass(records):
+    db, _ = records
+    first = message(db, UPDATE)
+    reply = message(db, "I did it for luck.", "assistant")
+    proposed = [candidate(reply)]
+    rows = [first, reply]
+    assert prepare_actor_changes(proposed, rows, KEY, "Robin") == proposed
+    result = prepare_actor_changes(proposed, rows, KEY, "Robin", recover=True)
+    assert result[1]["evidence"] == candidate(first)["evidence"]
+    assert "luck" not in result[1]["content"]
+    assert prepare_actor_changes([], [reply], KEY, "Robin", recover=True) == []
 
 
 @pytest.mark.parametrize("pick", ["first", "last", "both"])

@@ -1,7 +1,56 @@
 """Keep a direct correction of who acted together with the event it qualifies."""
 import re
 
-from app.core.memory.participant_observation import attachment_action
+from app.core.memory.participant_observation import (
+    ATTACH_ACTION, attachment_action, attachment_words,
+)
+from app.core.infra import timephrase
+
+
+def actor_contrast(words):
+    change = re.fullmatch(rf"It was (me|you) who {ATTACH_ACTION} the [a-z-]+"
+                          r"(?: [a-z-]+){0,3}, not (me|you)[.!]?", words, re.I)
+    return bool(change and change[1].casefold() != change[2].casefold())
+
+
+def _individual_report(note, speaker, rows, user_name):
+    """Keep the original participant words when the other side is in a different batch."""
+    words = speaker.content
+    change = actor_contrast(words)
+    if (timephrase.has_relative_deictic(words)
+            or any(note.get(key) for key in ("observation", "event_time", "event_time_evidence"))
+            or not (attachment_action(words) or change)):
+        return note
+    following = next((r for r in rows if r.id == speaker.id + 1 and r.role == "assistant"
+                      and r.session_id == speaker.session_id), None)
+    original = note
+    refs = note.get("evidence")
+    if not change and (not isinstance(refs, list) or len(refs) != 2):
+        # A collector may point only to a literal read-back. The earlier
+        # user line must independently contain the entire action.
+        spans = attachment_action(words)
+        if (not following or not _eligible(note, (following,)) or len(refs) != 1
+                or "actor" not in spans or words[slice(*spans["actor"])] not in {"I", "You"}
+                or following.content != attachment_words(words, "user", spans)):
+            return note
+        note = {**note, "evidence": [{"message_id": speaker.id, "quote": words}]}
+    if following and isinstance(refs, list) and len(refs) == 2:
+        # An assistant explanation may be a partial citation. Validate it
+        # before discarding it. Require the complete user account itself.
+        extra = [s for s in refs if isinstance(s, dict)
+                 and type(s.get("message_id")) is int and s["message_id"] == following.id
+                 and isinstance(s.get("quote"), str) and s["quote"].strip()
+                 and s["quote"] in following.content]
+        if len(extra) == 1:
+            note = {**note, "evidence": [s for s in refs if s is not extra[0]]}
+    if change and note.get("basis") in ("stated", "explicit correction"):
+        note = {**note, "basis": "reported"}
+    if not _eligible(note, (speaker,)) or len(note["evidence"]) != 1:
+        return original
+    return dict(content=f'{user_name} said, “{words}”', kind="event",
+                temporal_type="past_event", basis="reported", destination="memory",
+                salience=note.get("salience", .5),
+                evidence=[{"message_id": speaker.id, "quote": words}])
 
 
 def corrected_actor(clause, action, item):
@@ -74,6 +123,17 @@ def prepare_actor_changes(candidates, rows, session_key, user_name, *, recover=F
     end of a completed collection pass. Never override a different use of it.
     """
     speakers = [r for r in rows if r.session_id == session_key and r.role == "user"]
+    if len(speakers) == 1:
+        speaker = speakers[0]
+        if (recover and actor_contrast(speaker.content)
+                and not timephrase.has_relative_deictic(speaker.content) and not any(
+                    s.get("message_id") == speaker.id for note in candidates
+                    for s in note.get("evidence") or [] if isinstance(s, dict))):
+            # A complete pass may cite only the assistant's reply, missing
+            # a direct correction. Give the correction its own admission.
+            candidates = [*candidates, dict(kind="event", evidence=[
+                {"message_id": speaker.id, "quote": speaker.content}])]
+        return [_individual_report(note, speaker, rows, user_name) for note in candidates]
     if len(speakers) < 2:
         return candidates
     result = list(candidates)

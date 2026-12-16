@@ -1719,3 +1719,44 @@ as it did in one baseline. No rule forces a write. The initial conversation
 can still contain speculation, for example about what relieved the pain.
 These checks concern saved evidence and the later factual answer.
 Focused tests passed 267 and representative affected tests passed 420.
+
+### CN74, CN75, CN49 and CN69 · Credit and local corrections
+
+Four long conversations placed a project or award update early or late
+among ordinary actions, after a separate need or entry. Full recall had
+invented paperwork and credited the speaker for the project. Both populated
+arms recovered the stated actor in all four. Empty answers were cautious
+but sometimes treated a personal question as an external inquiry.
+
+For attachments the mixed proposal could pair a user report with an
+assistant explanation about wind, then lose the whole note. A later
+correction could also be missed when the extractor cited only Aiko's reply.
+The writer can keep the original testimony and submit an omitted explicit
+contrast through admission after a complete pass. All four final attachment
+histories also ran with AIKO_SEPARATE_CHATS=1, indexing each chat under
+its actual fictional session key for the full arm. The two directions,
+a different object and an unnamed owner were checked independently.
+
+The initial three namesake answers held but a prior entry was missing.
+With two people credited with the same win, the notes arm identified only
+the last person. The extractor reminder kept both reports in the rerun.
+All four histories now distinguished explicit credit, an unspecified
+person and the need for clarification. This relies on receiving the evidence.
+
+Three named lesson corrections in separate chats preserved both accounts
+in order, including uncertainty, and left a different lesson alone. An
+intermediate false durable weekday prompted checking what was saved
+alongside the right reply. The repeated uncertain history kept no firm
+second date. Empty controls supplied no personal answer.
+
+An intermediate immediate reply treated an ambiguous attached object as
+a file. Checked the actual final model input and removed the shared-media
+route for a two-object attachment or direct actor contrast. The ordinary
+reply can use the corrected speaker perspective. One extractor then cited
+only Aiko's exact read-back. The original user statement can supply
+evidence in that case only after a complete perspective match. The
+read-back itself supplies no proof. The final eight populated attachment
+checks used the correct actor and both ownership slots including the gap.
+The four immediate corrections also acknowledged the supported action.
+Representative affected tests passed 521, with additional smaller reruns
+for attachment routing, speaker perspective and read-back handling.

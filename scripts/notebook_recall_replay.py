@@ -46,7 +46,8 @@ ROLES = (
 )
 
 
-def later(root, client, args, embedder, case, question, *, days=4, conversation=True):
+def later(root, client, args, embedder, case, question, *, days=4, conversation=True,
+          session_keys=(KEY,)):
     """Optionally isolate notes. Retain source rows for citation verification only."""
     path = root / (case.name + ".db")
     db = ChatDatabase(path)
@@ -58,7 +59,8 @@ def later(root, client, args, embedder, case, question, *, days=4, conversation=
           timephrase.scoped_now(lambda: clock)):
         rows = store.list_recent(limit=100)
         fields = [review_participants(m, store) for m in rows]
-        messages = db.get_messages_before(KEY, before_id=10**9, limit=100) if conversation else []
+        messages = [msg for key in session_keys if conversation
+                    for msg in db.get_messages_before(key, before_id=10**9, limit=100)]
         with closing(RagStore(root / (case.name + "-index"),
                               embedding_model="qwen3-embedding:0.6b",
                               vector_dim=len(embedder.embed(question)))) as index:
@@ -69,7 +71,7 @@ def later(root, client, args, embedder, case, question, *, days=4, conversation=
                     "source_message_id": m.source_message_id, "created_at": m.created_at,
                 } for m in rows)
             for msg in messages:
-                index.add_message(session_id=KEY, message_id=msg.id, role=msg.role,
+                index.add_message(session_id=msg.session_id, message_id=msg.id, role=msg.role,
                                   content=msg.content, embedding=embedder.embed(msg.content),
                                   created_at=msg.created_at)
             with closing(RagRetriever(

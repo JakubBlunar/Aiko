@@ -38,4 +38,6 @@ def who_acted(question, words):
     actor = event["actor"]
     if actor == "I":
         return "You did."
+    if actor.startswith("Our "):
+        return f'You said, “{words}”'
     return actor.replace("My ", "Your ", 1) + " did."

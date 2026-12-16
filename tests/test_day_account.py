@@ -42,3 +42,17 @@ def test_no_bridge_between_other_speakers_events_and_sessions(index, attr, value
     rows, item = story("It was Sunday. A fox stole my sandwich!")
     setattr(rows[index], attr, value)
     assert day_note(item, rows, "s", "Robin") is item
+
+
+def test_explicit_subject_keeps_qualification_across_windows():
+    words = "My running lesson. Maybe Wednesday. I'm not sure which day. I won a ribbon!"
+    rows, item = story(words)
+    item["evidence"][0]["quote"] = "I won a ribbon!"
+    note, outcome = admit_source_note(item, rows[-1:], writer="extractor", session_key="s",
+                                      user_name="Robin")
+    assert outcome.accepted and words in note["content"]
+    assert note["evidence"] == [dict(message_id=3, quote=words)]
+    assert day_note(item, rows[-1:], "other", "Robin") is item
+    item.update(kind="fact", temporal_type="durable")
+    item["evidence"][0]["quote"] = "Maybe Wednesday. I'm not sure which day."
+    assert day_note(item, rows[-1:], "s", "Robin") == note

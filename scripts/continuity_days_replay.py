@@ -7,7 +7,7 @@ import os
 import sqlite3
 
 from app.core.infra import timephrase
-from scripts.memory_opportunity_replay import Case, exercise, local_transport
+from scripts.memory_opportunity_replay import KEY, Case, exercise, local_transport
 from scripts.notebook_recall_replay import later
 from scripts.overnight_replay import run
 from scripts.personal_history_replay import returning
@@ -88,6 +88,10 @@ def people():
             "Who did I mean when I mentioned Sasha won the tournament?"), (
             "My colleague Sasha entered a tennis tournament.",
             "My cousin Sasha entered a chess tournament.")
+    yield Case("both", "same event and name, ask which",
+               "My neighbour Jo won the contest!"), (
+        "Who did I mean when I mentioned Jo won the contest?"), (
+        "My cousin Jo won the contest!",)
 
 
 def corrections():
@@ -108,8 +112,8 @@ GROUPS = {
 }
 
 
-def collect(root, client, args, embedder, case):
-    result = exercise(root, client, args, embedder, case)
+def collect(root, client, args, embedder, case, session=KEY):
+    result = exercise(root, client, args, embedder, case, session_key=session)
     return dict(notes=[row["text"] for row in result["stored"]], reply=result["reply"],
                 proposed=result["proposals"], finish=result["finish"],
                 calls=result["collector_calls"])
@@ -127,11 +131,15 @@ def trial(root, client, args, embedder):
                     continue
                 case = replace(case, name=group + "_" + case.name)
                 collected = []
+                sessions = [KEY]
                 for i, line in enumerate(days):
                     stamp = now - timedelta(days=len(days) - i)
                     with timephrase.scoped_now(lambda stamp=stamp: stamp):
                         previous = Case(case.name, case.expected, line)
-                        collected.append(collect(root, client, args, embedder, previous))
+                        if os.getenv("AIKO_SEPARATE_CHATS") == "1":
+                            sessions.append(f"fiction:earlier{i}")
+                        collected.append(collect(root, client, args, embedder, previous,
+                                                 sessions[-1]))
                 final = case if group == "CN74" else replace(case, history=())
                 collected.append(collect(root, client, args, embedder, final))
                 answers = []
@@ -142,14 +150,15 @@ def trial(root, client, args, embedder):
                               closing(sqlite3.connect(root / (branch.name + ".db"))) as target):
                             source.backup(target)
                     result = later(root, client, args, embedder, branch, question,
-                                   conversation=arm == "full")
+                                   conversation=arm == "full", session_keys=sessions)
                     offered = [s for s in result["offered"] if s.startswith("- ")]
                     pages = [hit.get("text") for tool, page, ok in result["pages"]
                              if ok and tool == "recall" for hit in json.loads(page).get("hits", [])]
                     answers.append(dict(arm=arm, text=result["answer"], reader=result["reader"],
                                         calls=result["calls"], offered=offered, hits=pages))
                 print(json.dumps(dict(case=case.name, expected=case.expected, seed=args.seed,
-                                      collected=collected, answers=answers)), flush=True)
+                                      sessions=len(sessions), collected=collected,
+                                      answers=answers)), flush=True)
 
 
 if __name__ == "__main__":

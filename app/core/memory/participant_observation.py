@@ -64,8 +64,9 @@ def item_action(quote):
             for role, value in match.groupdict().items() if value}
 
 
+ATTACH_ACTION = r"(?:attached|pinned|clipped|fastened|tied|stuck)"
 _ATTACH = re.compile(
-    rf"(?P<actor>{_PERSON}) (?P<action>attached|pinned|clipped|fastened|tied|stuck) {_OBJECT} "
+    rf"(?P<actor>{_PERSON}) (?P<action>{ATTACH_ACTION}) {_OBJECT} "
     rf"(?P<link>to|onto|on|around) "
     rf"(?:(?P<target_owner>{_PERSON})['’]s |(?P<target_det>{_DETERMINER}) )"
     r"(?P<target>[a-z][a-z-]*(?: [a-z][a-z-]*){0,3})"

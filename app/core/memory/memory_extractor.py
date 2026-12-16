@@ -66,6 +66,7 @@ from app.core.memory.item_reference import prepare_item_references
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.request_wording import immediate_changes, prepare_changes, prepare_exchanges
 from app.core.memory.self_taste import taste_reminder
+from app.core.memory.name_scope import news_reminder
 
 
 log = logging.getLogger("app.memory_extractor")
@@ -606,6 +607,8 @@ class MemoryExtractor:
                             "additions as separate instructions."
                         )
                     if reminder := taste_reminder(selected):
+                        parts.append(reminder)
+                    if reminder := news_reminder(selected):
                         parts.append(reminder)
                     if guide:
                         parts.append(

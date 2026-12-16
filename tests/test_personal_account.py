@@ -351,6 +351,27 @@ def test_plan_trigger_does_not_confirm_a_shared_outcome(db):
                       question=q).answer.endswith("skipped the gallery visit.”")
 
 
+def test_prior_entry_does_not_assign_an_award_to_the_speaker(db):
+    q = "Who won the city prize for the winter concert?"
+    old = remember(db, "Our choir entered the winter concert.")
+    event = remember(db, "Our choir won the city prize for the winter concert.")
+    assert answer(db, old, event, question=q).answer == f'You said, “{event[2]}”'
+    assert answer(db, old, event, question=q.replace("winter", "autumn")) is None
+    assert answer(db, old, event, question=q.replace("?", " and why?")) is None
+    assert answer(db, old, event, remember(db, "I won the city prize."), question=q) is None
+
+
+def test_keep_correction_local_to_its_occasion(db):
+    q = "Did I say what day my choir practice was? What happened?"
+    first = remember(db, "My choir practice was on Sunday. We sang an aria.")
+    later = "It was Friday, not Sunday. We got flowers!"
+    unrelated = remember(db, "My band practice. " + later)
+    assert "Friday" not in answer(db, first, unrelated, question=q).answer
+    change = remember(db, "My choir practice. " + later)
+    assert later in answer(db, change, first, unrelated, question=q).answer
+    assert answer(db, first, remember(db, "Actually it was Monday."), question=q) is None
+
+
 def test_identify_only_the_person_in_the_cited_event(db):
     q = "Who did I mean when I mentioned Pat bought a boat?"
     other = remember(db, "My neighbour Pat has been looking at boats.")

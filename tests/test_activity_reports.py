@@ -5,6 +5,25 @@ import pytest
 from app.core.conversation.recall_question import with_recall_scope
 from app.core.memory.activity_reports import regular_return, separate_aspirations
 from app.core.memory.memory_admission import admit_source_note
+from app.core.memory.name_scope import news_reminder
+
+
+def test_relationship_reminder_requires_attributed_news():
+    line = "My neighbour Jo won the contest!"
+    assert news_reminder([NS(role="user", content=line)])
+    assert not news_reminder([NS(role="assistant", content=line)])
+    assert not news_reminder([NS(role="user", content="Jo won the contest!")])
+    assert not news_reminder([NS(role="user", content="My neighbour Jo could win.")])
+
+
+def test_correction_guidance_leaves_the_details_open():
+    line = "It was you who booked the cabin, not me."
+    messages = [dict(role="user", content=line)]
+    assert "motive" in with_recall_scope(messages, line)[0]["content"]
+    assert with_recall_scope(messages, "Who booked the cabin?") is messages
+    line = "You pinned the photo to my jacket."
+    reply = with_recall_scope([dict(role="user", content=line)], line)
+    assert "I pinned the photo to your jacket." in reply[0]["content"]
 
 
 def test_schedule_needs_an_assertion():

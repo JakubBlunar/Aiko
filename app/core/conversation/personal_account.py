@@ -16,6 +16,8 @@ from app.core.conversation.recall_question import (
     agreement_question, frequency_subject, joint_outcome,
 )
 from app.core.memory.actor_revision import corrected_actor
+from app.core.memory.day_account import named_day
+from app.core.conversation.separate_accounts import day_question
 from app.core.memory.activity_reports import (
     activity_update, former_activity, regular_return, stopped,
 )
@@ -576,6 +578,18 @@ def personal_account(question, messages, visible, db, session, current_id):
     if report := name_question(question):
         answer = event_identity(report, accounts)
         return Account(answer) if answer else None
+    if day := day_question(question):
+        event = day["event"].casefold()
+        relevant = [line for line in accounts if re.search(
+            rf"\b{re.escape(event)}\b", line, re.I)]
+        if (1 <= len(relevant) <= 2 and all(
+                named_day(line).casefold().partition(" ")[2] == event for line in relevant)
+                and all(named_day(line).casefold() == named_day(relevant[0]).casefold()
+                        for line in relevant)):
+            if len(relevant) == 1:
+                return Account(f'You said, “{relevant[0]}”')
+            return Account(f'You first said, “{relevant[0]}” Later you said, “{relevant[1]}”')
+        return None
     if joint:
         answer = _joint_report(joint, accounts)
         return Account(answer) if answer else None
@@ -594,6 +608,19 @@ def personal_account(question, messages, visible, db, session, current_id):
     if taste and len(accounts) == 1:
         answer = _taste_answer(question, accounts[0])
         return Account(answer) if answer else None
+    if (len(accounts) == 2 and question.lower().startswith("who ")
+            and question.count("?") == 1 and not re.search(
+                r"\b(?:and|or|before|after|when|where|why|how|whose)\b", question, re.I)):
+        # A previous need or entry is background, not a second attribution.
+        old, result = accounts
+        start = re.fullmatch(r"((?:My|Our) [\w -]{2,48}) (?:needs?|entered|"
+                             r"applied for|is looking for|is seeking) [\w -]{3,110}[.!]?", old)
+        topic = _roots(question)
+        if (start and len(topic) >= 3 and topic <= _roots(result)
+                and _roots(start[1]) <= _roots(result)
+                and not who_acted(question, old) and not timephrase.has_relative_deictic(result)
+                and (answer := who_acted(question, result))):
+            return Account(answer)
     if len(accounts) <= 2 and (subject := frequency_subject(question)):
         words = accounts[-1]
         topic = _roots(subject)

@@ -14,6 +14,16 @@ def name_report(text):
     return _REPORT.fullmatch(text.strip()) if len(text) <= 210 else None
 
 
+def news_reminder(rows):
+    if any(row.role == "user" and (report := name_report(row.content))
+           and report["role"] and re.match(r"(?:\w+ed|won|got|made|began|took|lost|bought)\b",
+                                           report["event"]) for row in rows):
+        return ("A personal update about someone they know can matter later. Keep the "
+                "person's description with the event in one reported event note if useful. "
+                "Cite the complete user line. A shared first name supplies no other details.")
+    return ""
+
+
 def descriptions(name, accounts):
     roles = set()
     for line in accounts:

@@ -17,6 +17,27 @@ _ANSWER = re.compile(
     r"(?P<story>[\w ’'-]{5,130}[.!])", re.I)
 
 
+_TOPIC = r"(?:my|our|the) [\w'-]+(?: [\w'-]+){0,5}"
+_UPDATE = re.compile(rf"(?P<event>{_TOPIC})\. (?P<body>.+)", re.I)
+_ORIGINAL = re.compile(
+    rf"(?P<event>{_TOPIC}) was (?:on )?{_DAY}\. [\w ’'-]{{4,110}}[.!]", re.I)
+
+
+def named_day(words):
+    """Keep the occasion explicit in a later correction or uncertain recollection."""
+    if len(words) > 225 or timephrase.has_relative_deictic(words):
+        return ""
+    if first := _ORIGINAL.fullmatch(words):
+        return first["event"]
+    if update := _UPDATE.fullmatch(words):
+        topic, body = update["event"], update["body"]
+        if body.startswith(topic + " was "):
+            body = "It" + body[len(topic):]
+        if (match := _ANSWER.fullmatch(body)) and not match["aside"]:
+            return topic
+    return ""
+
+
 def day_parts(words):
     """Quote each span separately if the answer includes feedback about the mistake."""
     match = _ANSWER.fullmatch(words)
@@ -29,7 +50,7 @@ def day_note(item, rows, session_key, user_name):
     if (item.get("kind") not in {"event", "fact"}
             or item.get("basis", "reported") not in {"reported", "stated"}
             or item.get("destination", "memory") != "memory"
-            or item.get("temporal_type") != "past_event"
+            or item.get("temporal_type") not in {"past_event", "durable"}
             or any(item.get(k) is not None for k in (
                 "supersedes_memory_id", "contextual_relation", "follow_through",
                 "observation", "event_time", "event_time_evidence", "item_context"))):
@@ -40,8 +61,18 @@ def day_note(item, rows, session_key, user_name):
         return item
     cite = evidence[0]
     for i, row in enumerate(rows):
-        if row.id != cite["message_id"] or i < 2:
+        if row.id != cite["message_id"]:
             continue
+        quote = cite.get("quote")
+        if (row.role == "user" and row.session_id == session_key and named_day(row.content)
+                and isinstance(quote, str) and len(quote) >= 6 and quote in row.content
+                and item.get("basis", "reported") == "reported"):
+            return dict(content=f'{user_name} said, “{row.content}”', kind="event",
+                        temporal_type="past_event", basis="reported",
+                        salience=item.get("salience", .5),
+                        evidence=[dict(message_id=row.id, quote=row.content)])
+        if i < 2 or item["temporal_type"] != "past_event":
+            return item
         first, check = rows[i - 2:i]
         if ((first.role, check.role, row.role) != ("user", "assistant", "user")
                 or any(r.session_id != session_key for r in (first, check, row))

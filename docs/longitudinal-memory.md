@@ -51,6 +51,15 @@ lets the existing evidence resolver anchor it in the past. The reader can
 quote a confirmed outcome even when the planned day differs. These checks
 use verified words available on the turn and leave other replies to Aiko.
 
+An organization can achieve something without identifying the individual
+who did the work. An earlier need or entry can supply context for a later
+result. When several people share a name, each description stays with the
+event that supplied it. Two visible, equally matching accounts can lead to
+a clarification. A separate actor correction keeps the other participant
+roles open or attributed as originally stated. A named occasion can carry
+its corrected or uncertain weekday along with what happened. Later factual
+checks can show both reports in order without changing a different occasion.
+
 When long-term memory is off, both Settings → Memory and Diary offer Turn memory on. The switch saves the local preference. Restart Aiko to start extraction and embedding with the new setting. Find a setting in the drawer can jump to a memory subsection, a settings area, or a named control such as the search provider or microphone input.
 
 ## Topic evidence profiles

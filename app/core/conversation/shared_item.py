@@ -285,6 +285,12 @@ def has_possible_credit(statements):
 
 def shared_item_guidance(text, previous_user=""):
     current = unquoted_text(text)
+    if "attached" in current.casefold():
+        from app.core.memory.actor_revision import actor_contrast
+        from app.core.memory.participant_observation import attachment_action
+
+        if actor_contrast(current) or attachment_action(current):
+            return ""  # The object need not be a file or a shared work.
     credit = _CREDIT_ASK.search(current)
     shared_here = _about_item(current)
     if credit:
