@@ -1,0 +1,188 @@
+# Overlapping memory groups for recall and reasoning
+
+**Proposal · 16 December 2026 · replay first.** Keep one primary similarity
+cluster per assigned memory. Allow zero or more additional groups, including
+several of the same kind. A group answers “which accounts should I consider
+together?” A concept expresses what Aiko thinks those accounts mean.
+
+## What this would change in conversation
+
+Imagine four messages spread across weeks.
+
+1. “I’m making a tactile map so Nana can find her way around the garden.”
+2. “We tried raised dots at the gate. Nana could feel them through her gloves.”
+3. “I used those same dots on the greenhouse map too.”
+4. “Nana said the dots on the garden map were hard to distinguish in the rain.”
+
+The second account could belong to the garden project, the particular gate
+test, and a comparison of tactile markers. The third belongs to **both**
+projects as a reference to the first design and an action on the second.
+It supplies no test result for the greenhouse. Keep “we” unresolved if the
+conversation doesn't identify the participants.
+
+| Later turn | Useful evidence | What stays open |
+|---|---|---|
+| “Why did I start the garden map?” | The original aim | Whether Nana can navigate with it |
+| “How did those dots work out?” | Feeling them through gloves and difficulty distinguishing them in rain | Whether conditions caused the difference, whether both reports describe the same test |
+| “Did we test them in the greenhouse?” | The second map used the design | Testing there and who participated |
+| “I’m labeling the new drawers.” | Aiko might think about distinguishing markers by touch if that matters here | Whether the old solution fits or is even worth mentioning |
+
+The last case is the cognitive payoff. Aiko can notice a distinction between
+**detecting a marker and telling markers apart**. She can consider that as
+a possible connection without learning a universal preference or delivering
+unsolicited advice.
+
+## Where the current design helps and where it stops
+
+- [SQLite assignments](../../app/core/infra/chat_database.py) use memory ID
+  as the primary key. [TopicGraph](../../app/core/conversation/topic_graph.py)
+  keeps one assignment and centroid contribution per member. Its coactivation
+  modes already find clusters that often appear together. Co-occurrence alone
+  cannot establish that two accounts concern the same object or occasion.
+- [Ordinary topic expansion](../../app/core/rag/rag_retriever.py) starts from
+  a strong hit and expands its dominant cluster. [Topic paging](../../app/core/rag/recall_reads.py)
+  selects one of up to three matches. A useful answer can land outside that
+  neighborhood even when both memories were captured well.
+- [Existing evidence profiles](../../docs/longitudinal-memory.md#topic-evidence-profiles)
+  and concept synthesis already account for provenance and can pair plans
+  with reports. [Project purpose](../../app/core/conversation/project_purpose.py)
+  and [occasion recall](../../app/core/conversation/occasion_recall.py) handle
+  specific requests. Compare against these routes before adding another one.
+- The [recent digest checks](../reviews/topic-memory-quality-2026-12-16.md)
+  held group membership fixed. They establish selection behavior within one
+  topic. The size of the cross-topic recall gap is still unknown.
+
+## Proposed kinds
+
+Use a small registry modeled on [ConceptKind](../../app/core/concepts/concept_kinds.py).
+Each kind defines its identity test, allowed roles, disqualifying evidence,
+source checks and which questions it can help answer. The type belongs to
+the group. A memory's contribution depends on its role within that group.
+
+| Kind | What binds it | Example roles | Boundary |
+|---|---|---|---|
+| Decision or plan | One identified proposal, request or intention, with verified links to it | proposal, limit, acceptance, revision, cancellation, outcome | Liking a trial does not establish consent. A cancellation need not cancel the underlying aim. |
+| Claim history | An explicit link to the particular claim being qualified | original, correction, changed preference, exception, counterexample | An exception can coexist with the original. Preserve the earlier wording for historical questions. |
+| Occasion | Accounts identified as the same occurrence | account, retelling, added detail, disputed detail | Report time and event time differ. Ambiguous recurrence stays unresolved. |
+| Project | An identified undertaking, possibly spanning many occasions | aim, proposal, attempt, constraint, artifact, result, reference | Completion, delivery, use and success are separate. One project can have several aims. |
+| Particular person or thing | An explicit identity link, stable local ID or unambiguous supported reference | actor, recipient, object, owner at the time, mention | Sharing a name or description is insufficient. Seeing, borrowing and owning differ. |
+| Comparison | A shared question or constraint that makes two experiences worth comparing | example, contrast, exception, unknown result | Start as a temporary view. Resemblance supplies no shared identity, causal link or proof of transfer. |
+
+Treat speaker, subject, time, domain and access as filters across all kinds.
+Avoid broad permanent groups for “everything about me”, “happy” or “ours”.
+Attribution stays attached to the original evidence. Aiko's interpretations,
+external facts, fictional scenes and observed events keep their own origins.
+
+## How to build it
+
+**Start with a read-only view.** Resolve one anchor and its directly linked
+neighbors from [contextual relations](../../app/core/memory/memory_relations.py)
+and [plan reports](../../app/core/memory/plan_reports.py). Carry the existing
+relation and source revision in each result. Expose both directions so an old
+plan can find its result and a result can recover the original aim. Mark partial
+coverage explicitly. Missing links do not establish that nothing happened.
+
+**Persist only if the pilot earns it.** A derived local index could give groups
+stable owner-scoped IDs independent of cluster numbers, representative memories
+and display names. Store kind, identity anchor, revision and lifecycle state.
+Index memberships in both directions. Each membership carries memory ID,
+role, supporting clause or receipt reference, source revision, and any
+established event interval. Allow several roles when different clauses support
+them. Keep competing or uncertain matches out of factual recall. Labels are
+for navigation. Never duplicate a memory, write a group back as a new memory,
+or embed the same note again just to file it.
+
+**Handle change locally.** On edit, withdrawal, deletion or consolidation,
+invalidate affected links and recheck evidence before use. Preserve valid
+history when a preference changes. If a connecting statement disappears,
+re-evaluate the affected group and allow it to split. Do not equate A and C
+just because each resembles B. A geometric rebuild or rename should leave
+independently supported links intact. No group can bypass memory-off, owner,
+source visibility, expiry, historical or public-knowledge checks.
+
+**Keep retrieval bounded.** Compare two branches from the same existing hit.
+Try a single indexed hop only when a relevant role is missing or a result
+could qualify the current answer. Start with at most two groups and eight
+candidates total. Rank by direct evidence for the question, preserve material
+exceptions, and spend the existing sibling budget. Collapse duplicate IDs
+and overlapping source spans while retaining distinct clauses. If nothing
+helps, keep the original selection. No extra chat model call, embedding, new
+always-on prompt text, per-group digest worker or mandatory callback.
+Profile reverse lookups before moving any onto a live turn.
+
+**Let concepts interpret.** Give an existing proposer a bounded set of
+original sources, including relevant contradictions. The proposer can decline.
+Only the validated originals can support a new concept. Reuse
+[dependency and lineage checks](../../docs/concept-integration.md) on the
+chosen evidence. Count accounts, independent source groups and established
+occasions separately. One message reached by three routes still contributes
+one source. A concept may suggest where to look but cannot manufacture
+independent support for itself through a group.
+
+## Work in order
+
+- [ ] **TG1 · Measure the missed connections.** Compare existing recall,
+  direct traversal of already validated links, and a manually reviewed set
+  of ideal groups on fictional histories. Record whether each miss came
+  from capture, missing linkage, ranking, prompt budget or the final answer.
+  If direct traversal matches the ideal groups, use the simpler approach.
+- [ ] **TG2 · Plan and claim histories.** Build the read-only view first.
+  Test a rescheduled plan, an abandoned method with a surviving aim,
+  a changed request and a context-specific exception. Include unrelated
+  agreements that use the same words. Verify both lookup directions.
+- [ ] **TG3 · Recall in shadow.** Compare the chosen sources and what would
+  have been displaced at equal budgets. Keep actual replies, retrieval
+  credit, learned state, cue scheduling and cache prefixes unchanged.
+- [ ] **TG4 · Occasions across topics.** Extend the [L49 pilot](../personality/concepts.md#l49-follow-up-recognize-a-retelling-across-topic-clusters)
+  with delayed retellings, distinct repeats and unresolved identity. Test
+  revised and deleted linking messages. Count no new occurrence from a retelling.
+- [ ] **TG5 · Durable membership if needed.** Test reload, cluster rebuild,
+  pinning and renaming, merge, split, source correction, account isolation
+  and removal. Measure index size and incremental maintenance cost.
+- [ ] **TG6 · Projects and object identity.** Replay the maps, similar objects
+  with different owners, a renamed project, two goals for one artifact and
+  an actual transfer. Check that results do not leak across projects.
+- [ ] **TG7 · Learning from contrasts.** Compare the current concept proposer
+  with the same proposer given selected original accounts. Test a genuine
+  pattern, an exception, a reversal and one occasion filed several ways.
+  Inspect stored support and later reconsideration as well as wording.
+- [ ] **TG8 · Optional associations.** Join the [L56 analogy work](../personality/concepts.md#l56-recall-an-analogy-across-different-topics).
+  Test useful transfer, a changed constraint that defeats it, a superficial
+  resemblance and a turn where staying with the new story is best.
+  Keep spontaneous use separate from explicit recall evaluation.
+
+**First release decision.** Use paired, held-out fictional histories in
+isolated stores. Compare selected source IDs, missed qualifications, false
+joins, duplicate support, final answers, token counts and p95 lookup time.
+Repeat with ordinary extraction to expose missing receipts. Include cases
+where the existing route already succeeds and cases where staying silent is
+appropriate. Require a reproducible gain on cross-topic questions without
+losing those controls. Block rollout on wrong-person joins, invented agreement,
+unsupported recurrence, stale evidence or privacy leaks. Evaluate ordinary
+use separately before changing concept confidence or proactive behavior.
+
+## TG1 replay findings
+
+[Paired replay](../../scripts/typed_memory_replay.py) fixes the strong hit,
+primary assignment and one available sibling slot. It uses real memory
+admission, local Qwen 0.6B embeddings, RAG expansion and formatting and a
+short fictional reply prompt. Run with `python -m scripts.typed_memory_replay
+--model tranhuythang9999/deepseek-v4-pro-9b-heretic:q6k --seed 71`.
+Identical packets share a generation. Set `TG_MODE=extract` for the
+collector arm, which seeds the original and lets the ordinary worker
+interpret the later exchange without a supplied link.
+
+In eight deliberately split histories the current expansion missed all
+eight companions by construction. The reviewed pairs let Aiko name the
+rescheduled day, cancellation, attempt, intended recipient, corrected
+location, different context, changed preference and exception. The replies
+occasionally blurred planned and actual recipients or added speculation.
+The same-topic control kept both notes but hedged a reported completion.
+An unrelated lamp was correctly left out. This measures the opportunity
+given a particular hit, not the prevalence of split histories or normal
+chat quality.
+
+All ten collector calls completed and wrote an update. None proposed a
+link in the nine positive cases. One unrelated completion combined the
+old and new objects in the text. Capture is a prerequisite. Evaluate
+this separately before attributing improvements to retrieval.

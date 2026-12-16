@@ -15,6 +15,9 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
+- [Overlapping memory groups](plans/typed-memory-groups.md).
+  Recall across topics, distinguish retellings from new events and compare experiences.
+
 - [Following an anime from conversation](plans/anime-viewing.md).
   Spoken progress, episode evidence, spoiler boundaries and Aiko's own interpretations.
 

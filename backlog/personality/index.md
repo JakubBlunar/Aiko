@@ -69,6 +69,10 @@ embedding-time measurement. Their remaining work is listed below.
 
 ### Grounded memory and cognition
 
+[TG1–TG8 · Overlapping memory groups](../plans/typed-memory-groups.md) proposes
+following decisions, occasions and projects across topics. Start with a
+replay comparison against existing recall and direct evidence links.
+
 The [13 December review of 25 cognition pilots](../reviews/reasoning-contrasts-2026-12-13.md)
 compares fresh wording, earlier sessions and immediately available evidence.
 After L86, L91, L85, L74 and L78, a [second review of the remaining 20](../reviews/overnight-reasoning-2026-12-13.md)
