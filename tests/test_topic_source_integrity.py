@@ -36,6 +36,52 @@ def setup(tmp_path):
     store.close()
 
 
+def _account_rows(*items):
+    rows = {}
+    for mid, (words, source) in enumerate(items, start=1):
+        meta = {"source_message_ids": [71, 72, 73],
+                "admission": {"source_message_ids": source}}
+        rows[mid] = SimpleNamespace(id=mid, content=words, kind="fact", metadata=meta,
+                                    source_session="fiction")
+    return SimpleNamespace(member_ids=list(rows), representative_id=1), rows
+
+
+def test_topic_budget_prefers_other_accounts_and_backfills_details():
+    cluster, rows = _account_rows(("Initial estimate", [71]), ("Another detail", [71]),
+                                  ("Revised estimate", [72]))
+    store = SimpleNamespace(get=rows.get)
+    full = capture_sources(cluster, store)
+    assert full.ids == [1, 2, 3]
+    assert capture_sources(cluster, store, limit=0).ids == []
+    short = capture_sources(cluster, store, limit=2)
+    assert short.ids == [1, 3]
+    assert short.fingerprint != full.fingerprint
+    assert short == capture_sources(cluster, store, limit=2)
+    rows[2].content = "Initial estimate"
+    assert capture_sources(cluster, store).ids == [1, 3]
+    assert capture_sources(cluster, store).member_count == 3
+
+
+def test_repeat_wording_across_messages_can_still_fill_available_space():
+    cluster, rows = _account_rows(("First account", [71]), ("First account", [72]),
+                                  ("A correction", [73]))
+    store = SimpleNamespace(get=rows.get)
+    assert capture_sources(cluster, store, limit=2).ids == [1, 3]
+    assert capture_sources(cluster, store).ids == [1, 2, 3]
+    # The collector window alone does not establish a common citation.
+    for row in rows.values():
+        row.metadata["admission"] = {}
+    assert capture_sources(cluster, store).ids == [1, 2, 3]
+
+
+def test_same_words_can_belong_to_another_speaker_or_event():
+    cluster, rows = _account_rows(*[("Same wording", [71, 72])] * 4)
+    rows[2].metadata["admission"]["subject"] = "assistant"
+    rows[3].event_time = "2026-03-01"
+    rows[4].metadata["admission"]["source_message_ids"] = [72, 71]
+    assert sorted(capture_sources(cluster, SimpleNamespace(get=rows.get)).ids) == [1, 2, 3]
+
+
 def test_real_update_reassigns_new_vector_and_removes_absorbed_influence(setup):
     _, store, graph = setup
     before = graph.cluster_id_for(1)

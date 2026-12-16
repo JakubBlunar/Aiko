@@ -131,8 +131,10 @@ _USER_TEMPLATE = (
     "Leave unused records out "
     "of both the text and the citations. Write historical actions in history "
     "scope. Leave recording ages and inferred dates out. First fill connection: "
-    "a useful contribution from ONE other record, or null. Then summarize ID "
-    "{focus_id} using only that ID and the selected connection."
+    "a useful contribution from ONE other record, or null. Before choosing null, "
+    "check whether another record explicitly corrects the focus. If so, select "
+    "that correction and include the revised detail with its citation even if "
+    "the original account appears many times. Repetition is no vote on accuracy."
 )
 
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)

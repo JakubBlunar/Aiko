@@ -226,7 +226,7 @@ class ClusterLabelWorker:
                 continue
             label = self._call_llm(snippets)
             if (not label or timephrase.has_relative_deictic(label)
-                    or capture_sources(cluster, self._memory_store).fingerprint
+                    or capture_sources(cluster, self._memory_store, limit=_MAX_SNIPPETS).fingerprint
                     != sources.fingerprint):
                 continue
             if self._topic_graph.set_cluster_label(int(cluster.cluster_id), label,

@@ -58,6 +58,48 @@ def _source_revision(row, store):
                           getattr(row, "provenance", "inferred"), True])
 
 
+def _account_key(row, role):
+    """Prefer actual citations over the shared input window of a collector pass."""
+    meta = row.metadata if isinstance(row.metadata, dict) else {}
+    admission = meta.get("admission")
+    ids = (admission.get("source_message_ids") if isinstance(admission, dict)
+           else meta.get("source_message_ids"))
+    if not ids and row.source_message_id:
+        ids = [row.source_message_id]
+    if (isinstance(ids, (list, tuple)) and ids
+            and all(type(mid) is int and mid > 0 for mid in ids)):
+        return role, row.source_session, frozenset(ids)
+    return None
+
+
+def _spread_accounts(ordered, limit):
+    """Offer different accounts first. Keep other details available as backfill."""
+    if limit <= 0:
+        return []
+    seen, copies, wording = set(), set(), set()
+    first, rest = [], []
+    for row in ordered:
+        origin = memory_origin(row)
+        role = origin.subject, origin.mode, origin.domain
+        key = _account_key(row, role)
+        detail = (role, row.kind, row.temporal_type, row.event_time, row.provenance,
+                  row.relevance_until, row.content.strip())
+        if key is not None and (key, detail) in copies:
+            continue
+        if key is not None:
+            copies.add((key, detail))
+        if len(ordered) > limit and (key in seen or detail in wording):
+            rest.append(row)
+        else:
+            first.append(row)
+            if len(first) == limit:
+                break
+            wording.add(detail)
+            if key is not None:
+                seen.add(key)
+    return (first + rest)[:limit]
+
+
 def capture_sources(cluster, store, *, limit=16):
     rows, signatures = [], []
     for mid in sorted({int(mid) for mid in cluster.member_ids}):
@@ -66,6 +108,7 @@ def capture_sources(cluster, store, *, limit=16):
             continue
         row = SimpleNamespace(**{key: deepcopy(getattr(memory, key, default)) for key, default in (
             ("id", mid), ("content", ""), ("kind", ""), ("metadata", {}), ("created_at", ""),
+            ("source_session", None), ("source_message_id", None),
             ("event_time", None), ("temporal_type", "durable"), ("provenance", "inferred"),
             ("salience", .5),
             ("relevance_until", None),
@@ -89,16 +132,20 @@ def capture_sources(cluster, store, *, limit=16):
         else:
             origin = memory_origin(row)
             groups[(origin.subject, origin.mode, origin.domain)].append(row)
-    while groups and len(picked) < limit:
+    while groups:
         for key in list(groups):
             picked.append(groups[key].popleft())
             if not groups[key]:
                 del groups[key]
-            if len(picked) >= limit:
-                break
-    selected = tuple(picked[:limit])
-    revisions = tuple((row.id, dict(signatures)[row.id]) for row in selected)
-    return DigestSources(selected, revision_hash(["scope_clauses_v1", signatures]),
+    selected = tuple(_spread_accounts(picked, limit))
+    # Keep unaffected worker caches warm. A displaced record needs a new
+    # input receipt even if the cluster itself has not changed.
+    version = "scope_clauses_v1"
+    if {r.id for r in selected} != {r.id for r in picked[:limit]}:
+        version = ["distinct_accounts_v1", sorted(r.id for r in selected)]
+    by_id = dict(signatures)
+    revisions = tuple((row.id, by_id[row.id]) for row in selected)
+    return DigestSources(selected, revision_hash([version, signatures]),
                          len(rows), revisions)
 
 

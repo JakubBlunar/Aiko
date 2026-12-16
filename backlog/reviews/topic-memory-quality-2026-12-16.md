@@ -27,3 +27,21 @@ Existing persisted nonempty names have no origin flag. They are left
 alone until relabeling or a normal rebuild. The worker rechecks the
 displayed name and members when applying a draft. No added model call.
 106 focused and 158 representative affected tests passed, plus lint.
+
+## Source variety and corrections
+
+[Group replay](../../scripts/topic_group_replay.py) uses the local
+`tranhuythang9999/deepseek-v4-pro-9b-heretic:q6k` worker. It fixes geometry
+to isolate selection in a single topic and checks label inputs, digest
+generation, reuse and recall from a reopened store 14 simulated days later.
+Two fictional venue corrections crossed with copies from one message or
+separate messages make four cases. Previously neither budget admitted the
+correction in any case. Improving selection alone yielded four null
+connections. Checking for an explicit correction before settling on the
+focus alone brought the revised detail and its citation through in all
+four cases at seeds 71 and 127. Same-message copies shared one slot,
+independent reports could backfill, and all 17 members remained in storage.
+This tests the worker and recall projection, not embedding quality, generated
+titles or the final chat reply. No additional inference on the second pass.
+
+113 focused tests also passed via the affected selector, plus lint.

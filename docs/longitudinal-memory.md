@@ -63,6 +63,14 @@ before applying a draft, so a newer rename takes precedence.
 
 ## Topic digest recall
 
+The label and digest workers sample up to eight and sixteen memories respectively.
+They keep the representative first and rotate among subjects and contexts.
+In crowded groups they give distinct accounts and wording a chance before
+backfilling details. Matching copies from the same cited messages share a slot.
+This only affects worker inputs. The underlying topic keeps every member.
+The digest writer checks for an explicit correction even when several records
+repeat the original account.
+
 The digest starts with a representative memory. A related source can supply a reason,
 outcome, exception or correction when the records support the connection. Each claim
 cites the sources needed for its meaning. A single memory can stand on its own.
