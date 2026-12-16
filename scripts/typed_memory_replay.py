@@ -12,6 +12,7 @@ from app.core.memory.memory_admission import admit_memory
 from app.core.memory.memory_relations import KINDS, admit_relation, reference_revision
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.plan_reports import admit_report, offer_intentions
+from app.core.memory.typed_groups import groups_for
 from app.core.rag.rag_retriever import RagRetriever
 from scripts.memory_opportunity_replay import local_transport
 from scripts.overnight_replay import run
@@ -156,9 +157,19 @@ def replay(root, client, args, embedder):
                     continue
                 second = save(db, store, embedder, case, prior=first)
                 rag, query, hits, ideal = retrieve(db, store, embedder, case, first, second)
+                view = groups_for(int(hits[0].record.id), store=store, db=db, owner="fiction")
+                linked = list(hits)
+                for group in view.groups:
+                    for member in (group.root, *group.updates):
+                        if len(linked) < 2 and member.memory_id != int(hits[0].record.id):
+                            row = store.get(member.memory_id)
+                            linked.append(rag._memory_to_hit(
+                                row, score=float(np.dot(row.embedding, query)), expansion=True))
+                assert not view.partial and [h.record.id for h in ideal] == [
+                    h.record.id for h in linked], (case.name, view)
                 results = {}
                 replies = {}
-                for arm, selected in (("current", hits), ("reviewed", ideal)):
+                for arm, selected in (("current", hits), ("reviewed", ideal), ("direct", linked)):
                     ids = [int(h.record.id) for h in selected]
                     block = rag.format_hits(selected, user_display_name="Mira")
                     if block not in replies and os.getenv("TG_MODE") != "selection":

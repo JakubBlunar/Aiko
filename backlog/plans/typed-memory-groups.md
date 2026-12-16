@@ -121,12 +121,12 @@ independent support for itself through a group.
 
 ## Work in order
 
-- [ ] **TG1 · Measure the missed connections.** Compare existing recall,
+- [x] **TG1 · Measure the missed connections in replay.** Compare existing recall,
   direct traversal of already validated links, and a manually reviewed set
   of ideal groups on fictional histories. Record whether each miss came
   from capture, missing linkage, ranking, prompt budget or the final answer.
   If direct traversal matches the ideal groups, use the simpler approach.
-- [ ] **TG2 · Plan and claim histories.** Build the read-only view first.
+- [x] **TG2 · Plan and claim histories.** Build the read-only view first.
   Test a rescheduled plan, an abandoned method with a surviving aim,
   a changed request and a context-specific exception. Include unrelated
   agreements that use the same words. Verify both lookup directions.
@@ -186,3 +186,27 @@ All ten collector calls completed and wrote an update. None proposed a
 link in the nine positive cases. One unrelated completion combined the
 old and new objects in the text. Capture is a prerequisite. Evaluate
 this separately before attributing improvements to retrieval.
+
+## TG2 direct links
+
+The [read-only view](../../app/core/memory/typed_groups.py) separates revisions
+from contextual contrasts. One observation can play different roles in both.
+Plan reports remain a third kind. Only a source-checked, directly linked
+pair qualifies. The same ten controlled histories matched the reviewed
+selection in both the eight split cases and the two controls. The direct and
+reviewed packets shared generation when identical. No new membership table.
+66 focused tests, including both indexed lookup directions, visibility,
+withdrawal and multiple kinds, passed. The affected selection passed 31.
+
+**Open capture problem.** A replay-only prompt emphasizing nested links
+yielded five correct links out of nine opportunities, but also duplicate
+notes. The unrelated object acquired the earlier plan's outcome in prose
+even though validation rejected the link. Moving the instruction earlier
+within the proposed note fared worse. Neither prompt ships.
+
+- [ ] **TG2a · Capture without blending.** Test a separate choice of an
+  offered identity within the same extraction call. Validate the new
+  note on its own first. Include competing plans, different objects with
+  multiple shared words, and no matching plan. A rejected link must
+  leave no invented outcome in prose. Require independent examples
+  before enabling a new writer. Report coverage separately from TG3.

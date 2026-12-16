@@ -48,6 +48,22 @@ they fit. Topic recall and personal-topic expansion favor those reports among
 nearby semantic matches. External research remains searchable on its own merits.
 This evidence selection works within the existing topic assignments.
 
+## Overlapping memory groups
+
+The read-only [group view](../app/core/memory/typed_groups.py) follows
+existing plan reports and contextual relations from either endpoint.
+It distinguishes plans and their updates, revisions of a claim, and
+contrasts such as exceptions or different contexts. A memory can belong to
+more than one group. An exception leaves the original claim in context.
+
+The view starts with an owner and memory ID. It uses existing SQLite
+indexes and checks source quotes, message roles, revisions and eligibility.
+Only one hop is returned. An update does not establish a link to every
+other update on the same topic. The view limits each lookup to two groups
+and eight candidate links. Unavailable evidence or overflow marks a
+partial view. An empty view says nothing about whether an outcome occurred.
+No new memory, cluster assignment or concept evidence is created.
+
 ## Topic graph maintenance
 
 The idle rebuild worker measures how many new embedded memories still
