@@ -398,7 +398,8 @@ def _ask(
     exchange = [{"role": "user", "content": reply}]
     if question:
         exchange.insert(0, {"role": "assistant", "content": question})
-    rule = _REASON_RULE if _EXPLANATION.search(belief) else _GENERAL_RULE
+    bare = question and _DIRECT_ANSWER.fullmatch(reply.rstrip(".!? ").strip())
+    rule = _REASON_RULE if not bare and _EXPLANATION.search(belief) else _GENERAL_RULE
     system = _SYSTEM_PROMPT.replace("{judgment_rule}", rule)
     messages = [
         {"role": "system", "content": system + "\n" + timephrase.today_anchor()

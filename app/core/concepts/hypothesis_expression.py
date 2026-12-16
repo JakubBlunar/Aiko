@@ -90,6 +90,55 @@ def question_span(belief: str, reply: str) -> str:
     return ""
 
 
+def _best_question(target: str, questions: list[str]) -> str:
+    """Resolve competing mentions by coverage, then specificity. Abstain on ties."""
+    subject = subject_words(target)
+    candidates = []
+    for span in questions:
+        if question_span(target, span):
+            words = subject_words(span)
+            candidates.append(((len(subject & words), -len(words - subject)), span))
+    if not candidates:
+        return ""
+    best = max(score for score, _ in candidates)
+    tied = [q for score, q in candidates if score == best]
+    return tied[0] if len(tied) == 1 else ""
+
+
+# Require the complete answer act. A condition on the chosen part, a change
+# of mind or a quote must never be reduced to the word "yes".
+_ORDINAL = re.compile(
+    r"(?P<quote>(?P<act>yes|yeah|yep|no|nope) to (?:the )?"
+    r"(?P<which>first|second)(?: one| question)?)"
+    r"(?:[.,;!]\s*(?:but |and )?(?:the )?(?P<other>first|second)(?: one)? "
+    r"(?:is (?:just |only )?(?:a guess|a theory|a possibility|uncertain|unclear)"
+    r"|I'm not sure about))?[.!]?", re.I,
+)
+
+
+def pair_position(reply: str, asked: str) -> int | None:
+    """Capture original order, independent of cue selection or later transcript edits."""
+    pair = direct_questions(reply)
+    if len(pair) == 2 and pair.count(asked) == 1:
+        return pair.index(asked)
+    return None
+
+
+def positional_answer(reply: str, questions: list[str], asked: str) -> tuple[str, str] | None:
+    """Return a short act for the judge and the exact addressed quote for storage."""
+    if len(questions) != 2 or len(set(questions)) != 2:
+        return None
+    match = _ORDINAL.fullmatch(reply.strip())
+    if not match:
+        return None
+    which = match["which"].lower()
+    if which == (match["other"] or "").lower():
+        return None
+    if questions[int(which == "second")] != asked:
+        return None
+    return match["act"], match["quote"]
+
+
 def hypothesis_question(payload: dict, reply: str, *, fallback: str = "") -> str:
     """Verify the claim or its declared concrete exploration question.
 
@@ -98,6 +147,9 @@ def hypothesis_question(payload: dict, reply: str, *, fallback: str = "") -> str
     the guess. The answer adjudicator still sees both the claim and the question.
     """
     label = str(payload.get("label") or fallback)
+    questions = direct_questions(reply)
+    if len(questions) > 1:
+        return _best_question(label, questions)
     direct = question_span(label, reply)
     if direct:
         return direct

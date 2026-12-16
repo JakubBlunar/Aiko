@@ -18,6 +18,7 @@ The two jobs:
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -61,6 +62,29 @@ def _hours_since(stamp: str | None) -> float | None:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
     return (timephrase.utcnow() - moment).total_seconds() / 3600.0
+
+
+def _addressed_answer(host, asks, row, question, body):
+    """Only an unambiguous original pair with receipts for both can supply order."""
+    from app.core.concepts.hypothesis_expression import positional_answer
+
+    mid = row.payload.get("asked_message_id")
+    if not mid or not row.payload.get("asked_session_id"):
+        return None
+    pair = [p for p in asks if p.get("asked_message_id") == mid
+            and p.get("asked_session_id") == row.payload["asked_session_id"]]
+    if len(pair) != 2 or any(
+        not p.get("ask_verified") or p.get(_HOLD_COUNT_KEY)
+        or type(p.get("pair_position")) is not int or not p.get("asked_text") for p in pair
+    ):
+        return None
+    if {p["pair_position"] for p in pair} != {0, 1}:
+        return None
+    questions = [p["asked_text"] for p in sorted(pair, key=lambda p: p["pair_position"])]
+    if not all(question_delivery(host, mid, q).get("question_delivery") in QUESTION_RECEIPTS
+               for q in questions):
+        return None
+    return positional_answer(body, questions, question)
 
 
 class HypothesisResolveMixin:
@@ -122,6 +146,8 @@ class HypothesisResolveMixin:
                 0.45,
             )
         )
+        # Processing one hold can replace its payload before the sibling is read.
+        asks = [row.payload for row in rows if row.payload.get("competing_question")]
         for row in rows:
             event = current_answer_event.get() or {}
             asked_session = row.payload.get("asked_session_id")
@@ -146,9 +172,14 @@ class HypothesisResolveMixin:
             unambiguous = not (row.payload.get(_HOLD_COUNT_KEY)
                                or row.payload.get("competing_question"))
             question = actual_question if presented and unambiguous else ""
+            addressed = None
+            if presented and row.payload.get("competing_question"):
+                addressed = _addressed_answer(self, asks, row, actual_question, body)
+                if addressed:
+                    question = actual_question
             verdict = adjudicate(
                 belief=belief,
-                reply=body,
+                reply=addressed[0] if addressed else body,
                 ollama=getattr(self, "_maintenance_client", None),
                 model=getattr(self, "_effective_worker_model", "") or "",
                 belief_vec=row.embedding,
@@ -177,6 +208,8 @@ class HypothesisResolveMixin:
                     store, row, verdict.reason,
                 )
                 continue
+            if addressed:
+                verdict = replace(verdict, evidence=addressed[1])
             applied = self._write_hypothesis_answer(row, belief, verdict, body, question=question)
             if not applied and self._expire_stale_ask(store, row, event):
                 continue

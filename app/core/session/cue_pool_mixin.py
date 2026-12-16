@@ -672,6 +672,7 @@ class CuePoolMixin:
             if policy.fulfilment == FULFILMENT_ANSWERED:
                 # She raised it. Whether that was worth anything depends on
                 # what the user says next -- stage B.
+                from app.core.concepts.hypothesis_expression import pair_position
                 from app.core.proactive.curiosity_answer import competing_question
 
                 store.mark_asked(row.id, now=now)
@@ -679,6 +680,8 @@ class CuePoolMixin:
                     "asked_message_id": assistant_message_id,
                     "asked_session_id": getattr(self, "session_key", None),
                     "asked_text": asked_text,
+                    **({"pair_position": pair_position(assistant_text, asked_text)}
+                       if row.cue_type == "concept_hypothesis" else {}),
                     "competing_question": competing_question(
                         asked_text, assistant_text, hunch=row.cue_type == "concept_hypothesis",
                     ),

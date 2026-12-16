@@ -300,6 +300,13 @@ question, a bare agreement also leaves the hunch open. A substantive reply
 such as “Walking gives me thinking time” can supply its own evidence even
 after a restart or without a receipt.
 
+When two verified hunches share a message, the original question order
+can disambiguate a short explicit answer such as “yes to the second”.
+Both questions need delivery receipts and distinct positions, with no
+intervening turn. The same judge still tests the answer against the
+addressed question. The receipt retains the exact positional wording.
+A tie, quote, condition or missing position gets no such shortcut.
+
 [`answer_adjudicator.py`](../app/core/concepts/answer_adjudicator.py) is
 **target-agnostic** — "did they agree?" does not depend on what kind of
 row the belief lives in — and runs in two stages:

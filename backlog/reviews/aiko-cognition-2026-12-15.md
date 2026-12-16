@@ -696,3 +696,18 @@ Reserving a test slot restored the intended omitted-line and available-cue
 assertions (22 focused and affected) without changing runtime budget.
 Expression and ask tests 87 passed, selector found no script importers,
 lint and links passed.
+
+## CN15 · Explicit answers to a pair, improved in replay
+
+[Two delivered questions](../../scripts/hunch_evidence_replay.py)
+initially lost even explicit first/second answers. Save original positions
+on competing asks and prefer the most specific matching question,
+abstaining on ties. The resolver can route an immediate positional answer
+to the existing judge only with both verified receipts. In 12 paired
+replays the eight explicit answers supported only the intended ID (both
+orders, habit and purpose, including lunches). Bare and late agreement
+left both open. All reopened counts stayed at one ask and the stored quote
+retained the ordinal. Six single-target controls passed. Scenarios seed
+asks with the production span and position functions, not generated
+double questions. No encouragement to stack questions. Focused and
+selected affected 110 and 110, lint and links passed.

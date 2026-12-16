@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from app.core.concepts.concept_event_store import ConceptEventStore
 from app.core.concepts.concept_store import ConceptStore
-from app.core.concepts.hypothesis_expression import hypothesis_question
+from app.core.concepts.hypothesis_expression import hypothesis_question, pair_position
 from app.core.concepts.hypothesis_store import Hypothesis, HypothesisStore
 from app.core.conversation.delivery import DeliveryLedger
 from app.core.infra.chat_database import ChatDatabase
@@ -22,6 +22,8 @@ NOISE = ("Mira leaves concerts early because the noise bothers her.",
          "Do you leave concerts early because the noise bothers you?")
 PRICE = ("Mira takes sandwiches to work to save money.",
          "Do you take sandwiches to work to save money?")
+HABIT = ("Mira leaves concerts early.", "Do you leave concerts early?")
+LUNCH = ("Mira takes sandwiches to work.", "Do you take sandwiches to work?")
 CASES = {
     "action": ([NOISE], ["Yes, I leave concerts early."]),
     "reason": ([NOISE], ["I leave concerts early because the noise bothers me."]),
@@ -33,6 +35,12 @@ CASES = {
     "then_bus": ([NOISE], ["I leave concerts early.",
                            "I leave concerts early to catch the last bus."]),
     "bare": ([PRICE], ["Yes."]),
+    "first": ([HABIT, NOISE], ["Yes to the first, the second is just a guess."]),
+    "second": ([NOISE, HABIT], ["Yes to the second, the first is just a guess."]),
+    "unclear": ([HABIT, NOISE], ["Yes."]),
+    "lunch": ([PRICE, LUNCH], ["Yep to the second."]),
+    "lunch_reason": ([PRICE, LUNCH], ["Yes to the first."]),
+    "late_position": ([PRICE, LUNCH], ["I found my keys.", "Yes to the first."]),
     "allergy": ([PRICE], ["I take sandwiches to work because of my food allergies."]),
 }
 
@@ -81,8 +89,9 @@ class Host(CuePoolMixin, PostTurnHelpersMixin):
             payload = dict(label=claim, target_type="hypothesis", target_id=row.hypothesis_id,
                            asked_message_id=mid, asked_session_id=self.session_key,
                            asked_text=question, ask_verified=True,
+                           pair_position=pair_position(text, question),
                            competing_question=len(targets) > 1)
-            assert hypothesis_question(payload, question)
+            assert hypothesis_question(payload, text) == question
             cid = self._cue_store.add("concept_hypothesis", claim, "hunch",
                                       payload=payload, embedding=vec)
             self._cue_store.mark_surfaced(cid)
