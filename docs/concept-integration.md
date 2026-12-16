@@ -362,7 +362,10 @@ closure and evidence requirements.
 
 The style proposer can distinguish a format suggested by Aiko and accepted
 on one occasion from a request initiated by the speaker. Recognized bare
-responses alone cannot establish a personal preference. Direct reported
+responses alone cannot establish a personal preference. This includes a
+one-word answer to her question, whether she offered choices or left it
+open. A correction about whose answers should be short matters too.
+Direct reported
 preferences keep their existing source checks. For a small first-time
 batch of notes about one activity, the model can select a literal format.
 The worker checks it against both the notes and the speaker's words.

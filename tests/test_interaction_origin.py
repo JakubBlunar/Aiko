@@ -210,3 +210,34 @@ def test_missing_article_can_be_restored_only_from_the_request_and_note():
     assert not read("map")
     assert not read("illustrated")
     assert not read("illustrated map", "Shall I use the illustrated map?")
+
+
+@pytest.mark.parametrize("arm", ["closed", "open", "correct", "pref"])
+def test_answer_length_and_requested_length_have_different_authors(arm):
+    from scripts.answer_length_replay import exchanges
+
+    dialogue = list(exchanges("garden", arm))
+    h, rows = fixture([reply for _, reply, _ in dialogue])
+    for row, (lead, _, note) in zip(rows, dialogue, strict=True):
+        row.content = note
+        h.db.execute_commit("UPDATE messages SET content=? WHERE session_id=? "
+                            "AND role='assistant'", (lead, row.source_session))
+
+    def respond(system, user):
+        if "exact phrase" in system:
+            return [{"format": "short replies"}]
+        return [{"label": "Keep replies brief when planning garden visits",
+                 "confidence": .8, "evidence_memory_ids": [1, 2, 3],
+                 "rationale": "Repeated short answers."}]
+
+    ctx = ProposerContext(respond, user_name="Robin")
+    proposed = h.worker._capture_proposer(STYLE).propose(ctx, memories=rows)
+    if arm == "pref":
+        line, = proposed
+        assert line.evidence == [("memory", "3")]
+        assert scope_sources_valid(line.applicability, h.mem)
+        h.db.execute_commit("UPDATE messages SET content='Actually no.' WHERE id=?",
+                            (rows[-1].source_message_id,))
+        assert not scope_sources_valid(line.applicability, h.mem)
+    else:
+        assert not proposed
