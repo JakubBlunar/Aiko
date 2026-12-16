@@ -287,3 +287,19 @@ def test_legacy_self_note_cannot_copy_another_speakers_declaration():
     _, separate = admit_source_note(note, [message("Interesting!")],
                                     writer="inline", session_key=KEY, proposal_message_id=2)
     assert separate.accepted
+
+
+@pytest.mark.parametrize("line, accepted", [
+    ("I'd try going by bike.", False),
+    ("I might try going by bike.", False),
+    ("I would probably try going by bike.", False),
+    ("I'll try going by bike.", True),
+    ("I plan to try going by bike.", True),
+])
+def test_experiment_is_not_a_firm_plan_without_intent(line, accepted):
+    note = proposal(line, "self", "Aiko plans to try going by bike.")
+    note["temporal_type"] = "future_plan"
+    _, verdict = admit(note, [message(line)])
+    assert verdict.accepted is accepted
+    if not accepted:
+        assert verdict.metadata["claim_fidelity_refusal"] == "possibility_as_plan"

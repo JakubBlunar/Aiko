@@ -266,3 +266,24 @@ def test_first_matching_proposal_when_both_speakers_suggested_it(tmp_path):
                 assert "can't trace" in reply
             else:
                 assert reply.startswith("I said") and "Two" not in reply
+
+
+def test_trial_report_keeps_the_result_separate_from_future_ideas():
+    from app.core.conversation.shared_influence import (
+        TRIAL_REFLECTION, trial_reflection,
+    )
+    from scripts.experiment_choice_replay import cases
+
+    idea = {"next": "I might try something simpler.", "uncertain": "I'm not sure what improved."}
+    for case in cases():
+        history = [SimpleNamespace(role=r, content=t) for r, t in case.history]
+        read = check_influence(case.message, history, None, "", "", None)
+        assert read.guidance == TRIAL_REFLECTION and not read.reply
+        reply = trial_reflection(idea, history[-1].content)
+        assert reply.endswith(idea["next"])
+        assert ("came out clearer" in reply) == case.name.endswith("_gain")
+        assert ("not sure" in reply) == (not case.name.endswith("_gain"))
+        assert not check_influence("What improved?", history, None, "", "", None).guidance
+        assert not check_influence(case.message, history[:1], None, "", "", None).guidance
+    assert not trial_reflection({"next": "I tried a different way."}, "")
+    assert not trial_reflection({"next": "I'd try [[remember:a]]"}, "")

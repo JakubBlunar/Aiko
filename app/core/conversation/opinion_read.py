@@ -89,7 +89,8 @@ from app.core.conversation.routine_continuity import (
     routine_change_report,
 )
 from app.core.conversation.shared_influence import (
-    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, acknowledge_endpoint, outcome_background,
+    IMAGINED_TRIAL_GUIDANCE, OUTCOME_GUIDANCE, TRIAL_REFLECTION, acknowledge_endpoint,
+    outcome_background, trial_reflection,
     outcome_endpoint, preceding_observation, reported_trial_sentences, separate_trial_result,
 )
 from app.core.conversation.perspective_sources import terms
@@ -319,6 +320,12 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'Return {"quote":"exact words of the reveal","reply":"a warm text '
                          'back, about eight words"}. Respond to what they found and how it '
                          'landed for them. You learned it by hearing them tell it.'),
+                     TRIAL_REFLECTION: (
+                         'Answer as Aiko about YOUR last trial. Return JSON {"uncertain":"in '
+                         'case no improvement is known, simply say in your voice that you '
+                         "can't tell what improved, under ten words\",\"next\":\"one possible "
+                         "experiment in your own words, begin I'd or I might. No backstory. "
+                         'No claims about the past."}'),
                      OUTCOME_GUIDANCE: (
                          'Return {"quote":"one complete reported sentence",'
                          '"reply":"a warm text back, about 12 words"}. Use their concrete '
@@ -1169,6 +1176,10 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     result = _read_json(client, prompt, model, options, stop_event)
     if stop_event.is_set():
         return ""
+    if guidance == TRIAL_REFLECTION:
+        if len(turns) < 2 or turns[-2].get("role") != "assistant":
+            return ""
+        return trial_reflection(result, strip_history_age_prefix(turns[-2]["content"]))
     if guidance == reference_reply.EDITION_GUIDE:
         return reference_reply.edition_reply(result, catalogue_cards, before + after)
     if guidance == painting_choice.GUIDE:

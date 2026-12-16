@@ -192,6 +192,17 @@ def action_refusal(content, quotes):
 def refusal(content, quotes, basis):
     if not isinstance(basis, str) or basis not in {"reported", "inferred"}:
         return "invalid_claim_basis"
+    if (basis == "reported" and re.search(
+            r"\b(?:plans?|intends?|decided|going) to\b|\bwill\b",
+            content, re.I) and not re.search(r"\b(?:maybe|might|possibly|could|if)\b",
+                                              content, re.I)
+            and quotes and all(re.search(
+                r"\bI(?:['’]d| would| might| could) (?:probably |maybe )?"
+                r"(?:try|test|use|experiment|explore|consider|start|go|choose|pick|make)\b",
+                q, re.I)
+                and not re.search(r"\bI(?:['’]ll| will| plan to| intend to| decided to)\b", q, re.I)
+                for q in quotes)):
+        return "possibility_as_plan"
     if unsupported_clock(content, quotes):
         return "unsupported_clock"
     if re.search(r"\b(?:promis\w*|committ\w*|vowed|pledged)\b", content, re.I):

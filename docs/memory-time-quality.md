@@ -62,6 +62,10 @@ retirement without offering the old definition for reuse.
 
 ## Planning windows
 
+A possible experiment such as “I'd try going by bike” alone cannot support
+a reported decision to do it. The source check distinguishes that suggestion
+from an explicit intention such as “I'll try going by bike”.
+
 Elapsed plans keep `future_plan`: this denotes the source's intention, not a
 prediction that the planned date is still ahead. Maintenance records a bounded
 `plan_retirement` receipt with outcome unknown, preserves the original intended

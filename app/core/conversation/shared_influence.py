@@ -216,7 +216,59 @@ def acknowledge_endpoint(endpoint, choice=None, *, own_offer=False, focus=None, 
     return "Ah. " + observation
 
 
+_CHANGE_QUESTION = re.compile(
+    r"\b(?:what (?:actually |else |if anything )?(?:got better|improved|worked better)|"
+    r"(?:did|has) (?:it|anything|that|either|the \w+) (?:improve|get better|work better)|"
+    r"(?:any|what) improvements?)\b", re.I)
+_OWN_TRIAL = re.compile(
+    r"\bI (?:tried|compared|tested|picked|chose|enjoyed|preferred|made|experimented with)\b", re.I)
+TRIAL_REFLECTION = (
+    "Look back at your actual report first. State just the change you observed. If none "
+    "was reported, say you can't tell whether it improved. Never invent technical details. "
+    "Enjoying the process, preferring a result and picking something for someone else are "
+    "different. None proves improvement. If invited, freely imagine a next experiment as "
+    "a possibility, separate from what happened."
+)
+
+
+def _own_trial_question(text, history):
+    if not (_CHANGE_QUESTION.search(text)
+            and re.search(r"\b(?:would you|you['’]d|might you|next experiment)\b", text, re.I)
+            and re.search(r"\b(?:try|test|experiment|explore|change|do next)\b", text, re.I)):
+        return False
+    last = next((m for m in reversed(history) if m.role in {"user", "assistant"}), None)
+    return bool(last and last.role == "assistant" and len(last.content) <= 500
+                and _OWN_TRIAL.search(last.content) and "[[" not in last.content)
+
+
+def trial_reflection(result, report):
+    """Keep the proposed experiment free, the past anchored to her own account."""
+    if not isinstance(result, dict) or not isinstance(report, str):
+        return ""
+    idea = result.get("next")
+    if (not isinstance(idea, str) or not 5 <= len(idea) <= 280 or "[[" in idea
+            or not re.fullmatch(r"I(?:['’]d| might| would) [^.!?\n<>]+[.!]?", idea, re.I)):
+        return ""
+    # A preference comparison can use 'better' without reporting any gain.
+    findings = [s for s in re.split(r"(?<=[.!?])\s+", report)
+                if re.search(r"\b(?:improved|(?:got|worked|came out|was|were|became|"
+                             r"ran|went) (?:\w+er than|better|more \w+ than))\b", s, re.I)]
+    if (len(findings) == 1 and len(findings[0]) < 220 and not re.search(
+            r'[\n<>\[\]"“”?]|\b(?:if|would|could|imagine|might)\b', findings[0], re.I)):
+        observation = findings[0].rstrip(".!") + "."
+    else:
+        observation = result.get("uncertain")
+        if (not isinstance(observation, str)
+                or not re.fullmatch(r"I[^,;.!?\n<>\[\]]{6,64}[.!]?", observation)
+                or not re.search(r"\b(?:not sure|can['’]t tell|don['’]t know|cannot tell)\b",
+                                 observation, re.I)):
+            observation = "I can't tell what improved."
+    return observation.rstrip(".!") + ". " + idea
+
+
 def _outcome_guidance(text, history, db, owner, session_key, current_id):
+    if _own_trial_question(text, history):
+        return PracticalAnswer(TRIAL_REFLECTION)
     if "?" in text or len(text) > 650 or _OTHER_REQUEST.search(text) or not _PAST.search(text):
         return PracticalAnswer()
     reports = reported_trial_sentences(text)

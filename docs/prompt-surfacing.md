@@ -1533,6 +1533,11 @@ her a reason to credit the cards. The reader keeps qualifications and dependent
 sentences together. An explicit invitation to imagine the trial uses a conditional
 reply and can match a suggestion from the recent conversation.
 
+When asked both what improved in her own trial and what she might try next,
+Aiko can offer a new experiment in the same response. The reader keeps
+a reported change separate from her idea. Enjoying a process or picking
+a version for someone does not establish an improvement.
+
 When a report about an earlier suggestion includes a drawback, Aiko can
 acknowledge what happened and leave the next event open. The reader uses the
 speaker's last observation together with any qualification that follows it.
