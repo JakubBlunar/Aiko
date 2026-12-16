@@ -630,3 +630,21 @@ Both direct-value replies chose the scenic route without an active
 value. Active leisure-taste replies split. This doesn't establish future
 adherence, and the normal promotion threshold remains. 104 focused,
 219 representative affected, lint and links passed.
+
+## CN11 · Deliberate exceptions and changing tastes, improved in replay
+
+[Seven histories](../../scripts/choice_pressure_replay.py) on both seeds
+showed a concession to support someone and one enjoyable occasion left
+the original dislike in place. Two independent positive settings reversed
+it on the second, and only the second. Both later replies chose crowds.
+Initially the article in a quality such as “the energy of big crowds”
+blocked all four cited memories. After admission the review sometimes
+kept only the first setting or deferred a near match. The existing
+comparison now recognizes a named quality separately from its subject.
+Replaying both seeds for the two change paths and the texture transfer
+gave six correct active sets. Broad dislike retained receipts 1 and 2,
+liking the energy used 3 and 4. Both replies could favor quiet and
+still enjoy the energy. Individual impressions and conflicting settings
+made no durable generalization. A no-concept reply still invented a
+usual jacket taste. Focused 115, selected affected 230, lint and links
+passed.

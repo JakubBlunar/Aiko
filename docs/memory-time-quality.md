@@ -122,6 +122,12 @@ whether there is a recurring principle. Ordinary declarations of taste
 without a stated principle stay out of the value proposer's individual
 memory inputs. This leaves its thematic evidence available.
 
+Aiko can also name a general quality she enjoys in a class of things.
+An explicit preference for a texture across fabrics can recur even
+when she mentions different settings. The quality remains part of the
+claim. Liking that aspect alone doesn't reverse a broader dislike.
+A reaction to a particular item still needs separate evidence.
+
 When someone corrects Aiko, the extractor reads possessives from the speaker's
 perspective and preserves who acted. A correction can establish whose object
 was repaired without establishing that the speaker ever confused the owners.

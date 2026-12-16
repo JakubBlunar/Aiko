@@ -30,6 +30,18 @@ _RETRACTED = re.compile(
     r"take that back|I mean(?:t)?|actually,? I don['’]t)\b", re.I)
 
 
+_GENERAL_QUALITY = re.compile(
+    r"the (?!idea\b)\w+ of (?!(?:the|some|my|our|your|their|his|her|its|these|those|"
+    r"this|that|a|an|two|three)\b)(?:[a-z-]+ ){0,2}[a-z-]{2,}s"
+    r"(?: (?:at|in|on) (?!the\b|our\b|my\b|your\b)(?:[a-z-]+ ){0,2}[a-z-]{2,}s)?[.!]?")
+
+
+def _occasion(subject):
+    # A definite article may belong to a quality of a class of things.
+    # An individual object still supplies only an impression.
+    return _OCCASION.match(subject) and not _GENERAL_QUALITY.fullmatch(subject)
+
+
 def taste_terms(line):
     """Split an admitted literal self declaration without treating a loss as a dislike."""
     match = _DECLARATION.match(line)
@@ -37,7 +49,7 @@ def taste_terms(line):
         return None
     words = match.group().casefold().replace("’", "'")
     subject = line[match.end():].rstrip(".! ").casefold()
-    if not subject or _OCCASION.match(subject) or timephrase.has_relative_deictic(line):
+    if not subject or _occasion(subject) or timephrase.has_relative_deictic(line):
         return None
     negative = bool(re.search(r"\b(?:hate|dislike)\b", words))
     if "no longer" in words or "don't " in words or "do not " in words:
@@ -241,7 +253,7 @@ def align_taste(candidate, rows, session_key, context_rows):
                 and candidate.get("temporal_type") != "preference"):
             return candidate
         if (not declaration or len(line) > 350 or line not in row.content
-                or row.content.count(quote) != 1 or _OCCASION.match(line[declaration.end():])
+                or row.content.count(quote) != 1 or _occasion(line[declaration.end():])
                 or re.search(r"[.!?]\s", line) or _LOCAL.search(line)
                 or timephrase.has_relative_deictic(line) or _RETRACTED.search(row.content)
                 or _PERFORMANCE.search(prior) or CREATION.search(prior) or not _TASTE.search(quote)

@@ -28,6 +28,27 @@ def choice(*notes, focus="soft edges", ids=(1, 2)):
     return propose(ProposerContext(call_llm=ask), _current(notes))
 
 
+def test_aspect_distinction_requires_the_same_subject():
+    from app.core.concepts.declared_tastes import _different_aspect
+
+    narrow = "you like the motion of trains"
+    assert _different_aspect(narrow, "you dislike trains")
+    assert _different_aspect("you like trains", narrow)
+    assert not _different_aspect(narrow, "you like trains at night")
+    assert not _different_aspect(narrow, "you like the sound of trains")
+
+
+def test_recurring_quality_stays_distinct_from_the_broader_dislike():
+    a = note(1, "I love the colours of bright lights at festivals.")
+    b = note(2, "I enjoy the colours of bright lights at fairs.")
+    c = note(3, "I dislike bright lights.")
+    result, = choice(a, b, c, focus="colours of bright lights")
+    assert result.label == "you like the colours of bright lights"
+    assert result.evidence == [("memory", "1"), ("memory", "2")]
+    assert not choice(a, b, c, focus="bright lights")
+    assert not choice(a, b, c, focus="colours of bright lights", ids=(1, 2, 3))
+
+
 def test_feature_can_cross_activities_but_the_reason_does_not():
     a = note(1, "I love prints with soft edges.")
     b = note(2, "I prefer soft edges in my drawings.")

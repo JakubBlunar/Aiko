@@ -123,6 +123,32 @@ def test_dictating_a_principle_does_not_make_it_either_speakers_value():
     assert not admit(proposal(line, "self", line), rows)[1].accepted
 
 
+@pytest.mark.parametrize("line", [
+    "I like the texture of rough fabrics.",
+    "I enjoy the rhythm of waves on beaches.",
+    "I dislike the glare of bright lights at concerts.",
+])
+def test_named_quality_of_a_class_is_not_a_passing_impression(line):
+    from app.core.memory.self_taste import taste_terms
+
+    candidate, result = admit(proposal(line, "self", line), [message(line)])
+    assert result.accepted and candidate["content"] == line
+    assert taste_terms(line) and candidate["temporal_type"] == "preference"
+
+
+@pytest.mark.parametrize("line", [
+    "I love the texture of the fabrics.", "I enjoy the rhythm of those waves.",
+    "I like the look of your shoes.", "I like the idea of surprises.",
+    "I like the colour of the walls.", "I enjoy the sound of this band.",
+])
+def test_an_individual_impression_stays_local(line):
+    from app.core.memory.self_taste import taste_terms
+
+    assert not taste_terms(line)
+    _, decision = admit(proposal(line, "self", line), [message(line)])
+    assert not decision.accepted
+
+
 def test_dictation_is_not_a_preference_for_either_speaker():
     line = "I love odd spices."
     rows = [message("Please repeat exactly: " + line, "user", 1), message(line)]
