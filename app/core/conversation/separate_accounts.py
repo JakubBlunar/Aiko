@@ -72,3 +72,29 @@ def day_report(text, db, owner, key, current_id):
             or any(r["role"] == "user" and near(report, r) for r in rows[index + 3:])):
         return ""
     return f'You said, “{words}”'
+
+
+_VIEWS = re.compile(
+    r"what did (?:we each|each of us) (?:think|say) (?:about|of) "
+    r"(?P<subject>(?:the |our )?[\w'-]+(?: [\w'-]+){0,4})\?", re.I)
+
+
+def separate_views(text, db, owner, key, current_id):
+    """Report the original exchange. Enjoying a debate needn't revise either opinion."""
+    if not (ask := _VIEWS.fullmatch(text.strip())):
+        return ""
+    opinion = re.compile(
+        rf"I (?:think|thought|feel|felt|believe) (?:that )?{re.escape(ask['subject'])} "
+        r"[^?!.\n<>]{1,105}[.!]?", re.I)
+    rows = remarks(db, owner, key, current_id)
+    pair = [r for r in rows if opinion.fullmatch(r["content"].strip())]
+    if len(pair) != 2 or {r["role"] for r in pair} != {"user", "assistant"}:
+        return ""
+    first, second = pair
+    if not near(first, second) or second["message_id"] != first["message_id"] + 1:
+        return ""
+    if any(re.search(r"\b(?:actually|correction|changed my mind|take that back)\b",
+                     row["content"], re.I) for row in rows[rows.index(second) + 1:]):
+        return ""
+    return " ".join(("You said" if r["role"] == "user" else "I said")
+                    + f', “{r["content"].strip()}”' for r in pair)

@@ -351,3 +351,20 @@ def test_day_report_keeps_qualifiers_and_does_not_bridge_other_sessions(tmp_path
         assert not answer("pat")
         seed_rows(db, "rae", [*pair, (7, "user", "Maybe Sunday?")])
         assert not answer("rae")
+
+
+def test_two_views_retain_original_speakers_and_require_shared_subject(tmp_path):
+    ask = "What did each of us think about our new logo?"
+    first = "I thought our new logo felt dated."
+    second = "I think our new logo looks classic."
+    db = ChatDatabase(tmp_path / "views.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def answer():
+            return check_influence(ask, [], db, "sam", "sam:later", None).reply
+
+        seed_rows(db, "sam", [(7, "assistant", first), (7, "user", second)])
+        assert answer() == f'I said, “{first}” You said, “{second}”'
+        seed_rows(db, "sam", [(9, "user", "I take that back.")])
+        assert not answer()
+        seed_rows(db, "ria", [(7, "user", first), (7, "assistant", second.replace("logo", "ad"))])
+        assert not check_influence(ask, [], db, "ria", "ria:later", None).reply

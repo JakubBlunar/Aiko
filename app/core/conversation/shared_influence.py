@@ -4,7 +4,7 @@ import re
 from datetime import timedelta
 
 from app.core.conversation.perspective_sources import near
-from app.core.conversation.separate_accounts import separate_tastes, day_report
+from app.core.conversation.separate_accounts import separate_tastes, day_report, separate_views
 from app.core.conversation.practical_answer import PracticalAnswer
 from app.core.conversation.shared_item import SHARED_CREDIT, shared_item_guidance
 from app.core.conversation.shared_retrospective import excerpt, original_rows
@@ -488,6 +488,8 @@ def check_influence(text, history, db, owner, session_key, current_id):
         return PracticalAnswer("Keep the two original favourites with their speakers.", answer)
     if answer := day_report(text, db, owner, session_key, current_id):
         return PracticalAnswer("Keep date, uncertainty and story together.", answer)
+    if answer := separate_views(text, db, owner, session_key, current_id):
+        return PracticalAnswer("Keep the original opinions separate.", answer)
     contribution = _CONTRIBUTION.fullmatch(text.strip())
     if contribution and re.search(r"\b(?:and|or|then)\b", contribution["work"], re.I):
         return PracticalAnswer()

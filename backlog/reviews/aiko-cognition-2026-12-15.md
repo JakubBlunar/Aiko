@@ -1098,3 +1098,9 @@ After four fictional days all 12/12 named both favourites correctly. All twelve 
 In the [visit and lesson histories](../../scripts/individual_accounts_replay.py), ordinary replies usually went straight on to the news. One invented warm clay and one baseline extraction generalized hurt to a preference for accuracy. After four days 7/8 definite dates survived but two of four tentative answers lost the candidate and one included Aiko's guess.
 
 A short date check in one uniquely anchored exchange can now supply the full user report on an explicit day-and-event question. All eight definite and four uncertain replies preserved both parts. This worked even with no extracted fact. The quote can repeat the hurt clause. It doesn't fix every spontaneous reply or extraction, and ambiguous exchanges still take the general path. 28 focused and 53 selected tests plus lint passed.
+
+## CN71 · Disagreeing and enjoying the conversation, improved with limits
+
+In [debate histories](../../scripts/individual_accounts_replay.py) one later answer swapped speakers, two omitted the user's opinion and one gave conflicting accounts. A request for each original view can now quote both adjacent first-person assessments of the named subject. Competing accounts, changed minds, different subjects and non-adjacent speakers leave the normal route in place.
+
+Across two seeds the original two opinions survived 12/12 after four days. Four stop requests ended the argument, though two replies called this a compromise. Aiko can still concede when someone is hurt. Some extractions overstated mutual enjoyment or a general taste for debate. The quotes describe the exchange, not a standing position. 29 focused and 54 selected tests plus lint passed.
