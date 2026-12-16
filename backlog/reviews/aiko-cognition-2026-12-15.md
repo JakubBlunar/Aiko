@@ -1116,3 +1116,9 @@ For a linked question, use the activity in the first part, attribute one direct 
 [Observation roots](../../scripts/observation_roots_replay.py) used a real reply and extraction, then controlled diary and digest copies of the lamp and riverside preferences. The counts stayed 1 → 1 → 1 → 1 across message, note, diary and digest in all four runs. A second observation four days later used the same normalized wording with direct testimony. It stayed separate from the inferred first note, so the replay explicitly attached that new source, submitted it twice and reopened. All four had two groups and one excluded reflection.
 
 The first pilot incorrectly expected all similar text to merge. The second submission did deduplicate. The focused set also tests two different observations merged into one note. See CN44 for withdrawing evidence. No confidence change. The lamp replies sometimes offered unsupported room changes. 63 focused tests and lint passed. The selector found no imports of the new script.
+
+## CN44 · Local repair, control held
+
+[Actor repair](../../scripts/actor_repair_replay.py) isolates the point at which the source has been reviewed and superseded. It seeds the replacement and changes the source status explicitly. Fixed vectors favour the original mistake. The ordinary digest worker, dependency reconsideration and concept recall then read the reopened store.
+
+All four unchanged histories retained both conclusions and cached the digest. All four corrected histories lost the unsupported maker or composer, kept the independent taste with only its surviving note, projected no stale text and regenerated with Rae or Lee. This checks propagation after review, not autonomous recognition of a correction. 79 focused tests plus lint passed. No affected imports for the new runner.
