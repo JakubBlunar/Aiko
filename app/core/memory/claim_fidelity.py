@@ -255,6 +255,11 @@ def refusal(content, quotes, basis):
 
         if quoted_condition(content, quotes):
             return None
+        if (basis == "reported" and len(quotes) == 1
+                and re.fullmatch(r"I never (?:finished|completed|submitted|sent) [\w -]+[.!]?",
+                                 quotes[0])
+                and re.fullmatch(r"[\w '-]+ said, “" + re.escape(quotes[0]) + "”", content)):
+            return None  # The entire claim is a verbatim denial of completion.
         actual = [q for q in quotes if not _NONACTUAL.search(q)]
         stated = any(_COMPLETE.search(q) or re.search(r"\b(?:done|all set)\b", q, re.I)
                      for q in actual)

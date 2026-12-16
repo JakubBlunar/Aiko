@@ -838,6 +838,10 @@ class MemoryExtractor:
                     or (offer_names and one_off_naming_refusal(cand, offered_messages))):
                 continue
             cand = stated_news(cand, rows, session_key, user_name)
+            from app.core.memory.linked_updates import anchor_update
+
+            if cand["content"] not in revisions:
+                cand = anchor_update(cand, rows, session_key, user_name, intentions)
             cand, admission = admit_source_note(
                 cand, rows, session_key=session_key, writer="extractor",
                 proposal_message_id=rows[-1].id, context_rows=context_rows, user_name=user_name,
@@ -865,10 +869,15 @@ class MemoryExtractor:
                         session_key=session_key,
                         subject="assistant" if cand["kind"] == "self" else "user",
                     )
-                except ValueError:
-                    continue
-                admission.metadata["contextual_relation"] = value
-                if value["relation"] in {"different_context", "counterexample"}:
+                except ValueError as exc:
+                    if not cand.get("literal_update"):
+                        continue
+                    log.info("extractor omitted contextual link: reason=%s", exc)
+                else:
+                    admission.metadata["contextual_relation"] = value
+                if admission.metadata.get("contextual_relation", {}).get("relation") in {
+                    "different_context", "counterexample",
+                }:
                     admission.metadata["admission"]["supersedes_memory_id"] = None
             if cand.get("follow_through") is not None:
                 from app.core.memory.plan_reports import admit_report
@@ -917,12 +926,6 @@ class MemoryExtractor:
                 cand["applied"] = True
                 continue
             relation = metadata.get("contextual_relation")
-            if relation is not None:
-                from app.core.memory.memory_relations import relation_current
-
-                if not relation_current(relation, self._store):
-                    cand["applied"] = True
-                    continue
             report = metadata.get("follow_through")
             if cand["kind"] in {"shared_term", "strategy"}:
                 from app.core.memory.shared_shorthand import sources_current
@@ -947,6 +950,15 @@ class MemoryExtractor:
                     or not receipt_sources_current(observation, self._store)):
                 cand["applied"] = True
                 continue
+            if relation is not None:
+                from app.core.memory.memory_relations import relation_current
+
+                if not relation_current(relation, self._store):
+                    if not cand.get("literal_update"):
+                        cand["applied"] = True
+                        continue
+                    metadata.pop("contextual_relation")
+                    relation = None
             if report is not None:
                 from app.core.memory.plan_reports import report_current
 

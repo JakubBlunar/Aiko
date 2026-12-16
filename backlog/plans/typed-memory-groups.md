@@ -278,3 +278,21 @@ assembled prompt, protected pins and direct hits, and unchanged exposure.
 **Open observation.** Review the proportion of eligible comparisons and
 missed links in ordinary use. Check actual relevance, any displaced detail
 and the tail of the latency distribution before considering activation.
+
+## TG2a · Trace missing observations
+
+Fictional local DeepSeek Q6K, seed 71, 17 histories per arm. Each history
+had an earlier cited note and one new report. Every call finished and
+advanced its watermark. The ordinary collector wrote 16 notes and formed
+zero of 13 intended links. In two negative controls it credited completion
+to the earlier object despite a different object in the new quote. The
+compact arm wrote nine notes. Four calls proposed links without any note,
+two notes failed admission (invalid basis and denial of completion), and
+two accepted observations disappeared on a refused contextual relation.
+
+After preserving the short literal update and allowing exact attributed
+denials, the same run saved 17 and 12 respectively. Both object swaps were
+gone. Link coverage held at zero and five respectively. Missing proposals
+and the invalid basis still abstained. The experimental format stays off.
+Run [group capture](../../scripts/group_capture_replay.py) with
+`TG_MODE=ordinary` or `compact` for the stage trace.

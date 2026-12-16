@@ -232,6 +232,14 @@ success cannot complete the speaker's plan. For simple named targets it also
 compares the object of completion with the planned object. These English
 checks can miss indirect phrasing and paraphrases. A refused link leaves
 the plan unsettled and the new observation eligible on its own merits.
+
+For short, fully cited action reports alongside a possible plan, the collector
+keeps the speaker's words so a similar older object cannot replace the one
+they named. It also keeps qualifiers on simple preference updates. These
+attributed notes still pass ordinary admission and source checks. Losing an
+optional contextual link can leave the literal note intact, with no authority
+to retire the earlier memory. An edit to the new testimony invalidates the note.
+
 Original intentions are retained unchanged. The latest valid source-backed report
 is a read model over indexed links; an edited report becomes unknown. These are
 reports, not independent verification of execution or causal progress.

@@ -2,6 +2,7 @@
 from contextlib import closing
 from dataclasses import replace
 import json
+import os
 from unittest.mock import patch
 
 from app.core.infra.chat_database import ChatDatabase
@@ -10,7 +11,7 @@ from app.core.memory.memory_relations import KINDS
 from app.core.memory.memory_store import MemoryStore
 from app.core.memory.plan_reports import STATUSES
 from app.core.memory.typed_groups import groups_for
-from scripts.memory_opportunity_replay import local_transport
+from scripts.memory_opportunity_replay import local_transport, trace
 from scripts.overnight_replay import run
 from scripts.typed_memory_replay import CASES, Case, save
 
@@ -82,6 +83,7 @@ def attach(raw, source):
 def exercise(root, client, args, embedder):
     """Replay single updates and near misses in fresh stores. No production switch."""
     generate = client.chat_json
+    ordinary = os.getenv("TG_MODE", "compact") == "ordinary"
     print(args.model, args.seed, flush=True)
     failures = []
     with local_transport():
@@ -102,12 +104,14 @@ def exercise(root, client, args, embedder):
                 start = len(client.responses)
 
                 def choose(messages, source=message, **kwargs):
+                    if ordinary:
+                        return generate(messages, **kwargs)
                     last = dict(messages[-1], content=messages[-1]["content"] + GUIDE)
                     kwargs["json_schema"] = schema()
                     raw, usage = generate([*messages[:-1], last], **kwargs)
                     return (attach(raw, source) if usage.done_reason == "stop" else raw), usage
 
-                with patch.object(client, "chat_json", choose):
+                with patch.object(client, "chat_json", choose), trace(store) as (stats, proposals):
                     count = worker.extract_for_session(key)
                 drafts = client.responses[start:]
                 links = [json.loads(d).get("links") for d, end in drafts if end == "stop"]
@@ -117,6 +121,11 @@ def exercise(root, client, args, embedder):
                           .get("prior_memory_id"))
                          for row in store.list_recent(limit=10) if row.source_session == key]
                 result = dict(case=case.name, expected=case.link, calls=len(drafts),
+                              mode="ordinary" if ordinary else "compact", stages=stats,
+                              proposals=proposals,
+                              raw_notes=[json.loads(d).get("memories") for d, end in drafts
+                                         if end == "stop" and not count],
+                              finish=[end for _, end in drafts],
                               advanced=db.kv_get(worker._watermark_key(key)) == str(last),
                               links=links, written=count, notes=notes,
                               roles=[u.role for g in groups.groups for u in g.updates])
