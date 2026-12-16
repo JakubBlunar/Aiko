@@ -19,7 +19,7 @@ no worker, model call or embedding request of its own.
 
 Run `python -m scripts.review_concept_shadow --limit 100 --examples 5` from
 the checkout. The report opens the chat database read-only. Add `--session`
-to focus on a chat, `--version 4` for current comparisons (3 for the prior sample), or
+to focus on a chat, `--version 5` for current comparisons (4 for the prior sample), or
 `--examples 0` for counts alone. The report counts receipts by version and
 groups graph decisions by reason. SQLite keeps the
 latest 512 receipts keyed to the actual user and assistant messages.
@@ -31,7 +31,8 @@ Read each sequence of flexible concept IDs from left to right:
 1. **Live** records the production picks in render order. `visible` separately
    identifies concepts that survived final region packing, including pinned items.
 2. **Ranked** compares the current eligible pool against the same flexible
-   slot count and estimated token spend. The first flexible concept uses the
+   slot count and estimated token spend. The first flexible concept favours an
+   already matched scope with turn vocabulary, then compares the
    existing turn and label embeddings in coarse similarity bands, then shared
    wording. With incomplete vectors it uses shared wording alone before the usual
    scope, evidence and relevance checks. The selector reserves slots and tokens

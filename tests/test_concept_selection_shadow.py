@@ -98,7 +98,7 @@ def test_three_comparisons_and_revision_guard(tmp_path):
         assert report["followups_with_reusable_concepts"] == 1
         assert report["examples"][0]["actual_reply"] == "Synthetic reply."
         assert review(db._get_conn(), version=1)["recorded_turns"] == 0
-        assert review(db._get_conn(), version=4)["receipt_versions"] == {4: 3}
+        assert review(db._get_conn(), version=5)["receipt_versions"] == {5: 3}
 
 
 def test_cluster_continuity_rechecks_member_source_messages(tmp_path):
@@ -291,7 +291,7 @@ def test_old_relative_label_yields_to_recurring_choice_and_empty_receipt_is_coun
         uid = db.add_message("s", "user", text)
         aid = db.add_message("s", "assistant", "Which material?")
         record_completed(host, SimpleNamespace(concept_shadow=sample), uid, aid, text)
-        report = review(db._get_conn(), version=4)
+        report = review(db._get_conn(), version=5)
         assert report["selection_outcomes"] == {"empty": 1}
         assert report["alternate_graph_walks"] == 0
 
@@ -310,3 +310,24 @@ def test_repeated_claim_does_not_spend_a_second_slot_or_erase_a_different_subjec
     pool[0] = replace(original, pinned=True)
     assert _select(*args, {}, {1})[0] == [3]
     assert _select(*args, {}, set())[0] == [2, 3]
+
+
+def test_matched_scope_with_turn_overlap_leads_without_displacing_a_boundary():
+    from app.core.concepts.selection_shadow import _select
+
+    broad = _candidate(1, "Robin likes detailed study plans", .97)
+    short = _candidate(2, "For study give just one hint", .6)
+    other = _candidate(3, "Only chat casually", .8)
+    guard = _candidate(4, "Ask before moving closer", .7)
+    guard.payload.kind = "boundary"
+    args = ([broad, short, other], [broad], 36, {"study"}, {}, set())
+    scores = {1: .9, 2: .5, 3: .4, 4: .5}
+    assert _select(*args, {2: "matched"}, set(), similarity=scores)[0] == [2]
+    for states in ({2: "unknown_context"}, {3: "matched"}, {}):
+        assert _select(*args, states, set(), similarity=scores)[0] == [1]
+    tail = ([broad, short], [broad], 36, {"plans"}, {}, set(), {2: "matched"}, set())
+    assert _select(*tail, opening={"study"}, similarity=scores)[0] == [2]
+    assert _select(*tail, similarity=scores)[0] == [1]
+    pool = [broad, short, guard]
+    assert _select(pool, [guard], 36, {"study"}, {}, set(), {2: "matched"}, set(),
+                   similarity=scores)[0] == [4]

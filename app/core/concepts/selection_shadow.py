@@ -15,7 +15,7 @@ from app.core.session.context_budget_selector import ContextCandidate
 from app.llm.token_utils import estimate_tokens
 
 
-RECEIPT_VERSION = 4
+RECEIPT_VERSION = 5
 # Coarse cosine band in this shadow experiment only. No added embedding pass.
 _SEMANTIC_BAND = 0.7
 _RESET = re.compile(r"\b(?:actually|correction|i meant|instead|different (?:topic|story)|"
@@ -84,7 +84,7 @@ def _roots(edges):
 
 
 def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, memory_terms=(), *,
-            primed=(), carry=(), similarity=None, bare=False, focused=False):
+            primed=(), carry=(), similarity=None, bare=False, focused=False, opening=()):
     """Keep the live flex slot/token envelope; compare marginal benefit after each pick."""
     picked = []
     reasons = {}
@@ -149,7 +149,12 @@ def _select(pool, chosen, budget, terms, evidence, memory_ids, scopes, visible, 
             # Reserve room for boundaries; their membership doesn't establish the subject.
             lead = ()
             if not picked:
-                lead = (bool(anchors), similarity[cid] if use_vectors else 0, len(anchors))
+                # A verified scope still needs a link to this turn. A broad
+                # label can win on cosine simply by spelling out more of it.
+                applies = matched and (bool(anchors) or bool(
+                    opening and opening & _anchors(candidate.payload.label)))
+                lead = (applies, bool(anchors),
+                        similarity[cid] if use_vectors else 0, len(anchors))
             continuity = (bare and cid in carry, carry_order.get(cid, 0) if bare else 0)
             rank = (continuity, lead, special, len(anchors - covered_words),
                     cid in carry, cid in primed, candidate.relevance, -cid)
@@ -243,7 +248,15 @@ def compare(host, sample, text, previous):
     args = (chosen, budget, terms, evidence, sample.memory_ids, sample.scope_states,
             sample.visible, memory_terms)
     bare = bool(_BARE.fullmatch(text.strip()))
-    options = dict(similarity=similarities, bare=bare, focused=focused)
+    # A short opening can declare the context for the question that follows.
+    # Do not revive a longer story or a context left behind on a pivot.
+    opening = set()
+    if focused and sample.scope_states and not _RESET.search(text):
+        parts = re.split(r"(?<=[.!?])\s+", text.strip())
+        if len(parts) == 2 and len(parts[0].split()) <= 5 and re.match(
+                r"^I(?:['’]m| am) ", parts[0], re.I):
+            opening = _anchors(parts[0])
+    options = dict(similarity=similarities, bare=bare, focused=focused, opening=opening)
     ranked, rank_why = _select(candidates, *args, **options)
     if bare:
         seeds, walk_reason = sample.seeds, "continuation"
