@@ -176,12 +176,10 @@ _TEACHING = (
 )
 OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      PURPOSE_PICK: (
-                         'Return {"quote":"their exact wish from this message",'
-                         '"fit":"which feature gives them what they want, not its opposite",'
-                         '"reply":"one suggestion using only the reported feature of '
-                         'that option"}. '
-                         'Follow their latest wish even if unusual. If unsure, ask what you need. '
-                         'One sentence. No extras.'),
+                         'Return {"quote":"their current wish","evidence":"copy the earlier '
+                         'description that helps, or null","reply":"suggest the option that '
+                         'has that feature, or ask if missing"}. Names alone prove nothing. '
+                         'Keep any limit on the feature. One sentence.'),
                      PREFERENCE_CHECK: (
                          'Return {"quote":"copy previous evidence verbatim","reply":"which they '
                          'like, or that you do not know"}. A practical choice alone leaves '
@@ -513,7 +511,7 @@ def _read_json(client, prompt, model, options, stop_event):
 
 
 def read_opinion(client, messages, guidance, *, model, options, stop_event, album_sources=(),
-                 catalogue_cards=()):
+                 catalogue_cards=(), recalled_accounts=()):
     """Use the ordinary persona and roles. Fall back to normal chat on an incomplete reading."""
     if stop_event.is_set() or guidance not in OPINION_CONTRACTS:
         return ""
@@ -533,6 +531,20 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if not isinstance(latest, str) or turns[-1].get("images"):
         return ""
     contract = OPINION_CONTRACTS[guidance]
+    if guidance == PURPOSE_PICK and found:
+        from app.core.conversation.practical_options import described_options
+
+        request = strip_history_age_prefix(latest)
+        previous = [strip_history_age_prefix(m["content"]) for m in turns[:-1]
+                    if m.get("role") == "user" and isinstance(m.get("content"), str)]
+        pair = described_options(request, previous, recalled_accounts, before + after)
+        if pair and len(pair.material(request)) <= len(request) + len(found):
+            # Use the same single decision call. Only the already visible
+            # descriptions can supply a reason in the delivered answer.
+            prompt = [{**head, "content": before + after},
+                      {**turns[-1], "content": pair.material(request)}]
+            result = _read_json(client, prompt, model, options, stop_event)
+            return "" if stop_event.is_set() else pair.reply(result)
     if guidance == passage_answer.GUIDE:
         def complete(content):
             return _read_json(client, [{**head, "content": before + guidance},

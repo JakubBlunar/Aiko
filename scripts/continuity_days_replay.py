@@ -106,9 +106,48 @@ def corrections():
             "My pottery lesson was on Tuesday. I made a bowl.",)
 
 
+def separate_days(cases):
+    for case, question in cases:
+        yield case, question, tuple(text for role, text in case.history if role == "user")
+
+
+def explanations():
+    from scripts.evolving_memory_replay import reasons
+
+    yield from separate_days(reasons())
+
+
+def progress():
+    from scripts.personal_history_replay import milestones
+
+    yield from separate_days(milestones())
+    yield Case("explicit", "feeling explicitly named", "I finally tried the pottery wheel."), (
+        "Did I ever say how I felt about the pottery wheel?"), (
+        "I felt nervous about the pottery wheel.",)
+
+
+def recommendations():
+    from scripts.personal_history_replay import routes, seating
+
+    for case, question in (*routes(), *seating()):
+        if case.name.startswith(("park_", "hall_")) or case.name in {"city_cold", "studio_music"}:
+            first, second = case.message.split(". ")
+            yield replace(case, message=second), question, (first + ".",)
+    yield Case("rain", "only the entrance is covered", "The east terrace is uncovered."), (
+        "I'd like to stay dry. Which would you suggest, the east terrace or the west deck?"), (
+        "The entrance to the west deck is covered.",)
+
+
+def meaningful():
+    from scripts.meaningful_moments_replay import occasions
+
+    yield from separate_days(occasions())
+
+
 GROUPS = {
     "CN52": activities, "CN76": habits, "CN77": timing, "CN87": plans,
     "CN74": projects, "CN75": actions, "CN49": people, "CN69": corrections,
+    "CN48": explanations, "CN53": progress, "CN56": recommendations, "CN89": meaningful,
 }
 
 

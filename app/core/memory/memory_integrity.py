@@ -3,6 +3,7 @@ from dataclasses import asdict
 import re
 
 from app.core.infra import timephrase
+from app.core.memory.activity_reports import reason_report
 from app.core.memory.merge_details import details_allow_merge
 from app.core.memory.memory_origin import MemoryOrigin, memory_origin, reference_boundary
 from app.core.memory.participant_observation import (
@@ -44,7 +45,8 @@ _PREFERENCE_DETAIL = re.compile(
 
 
 def _preference_change(memory, *, compare_details):
-    if getattr(memory, "kind", "") != "preference":
+    preference = getattr(memory, "kind", "") == "preference"
+    if not preference and not compare_details:
         return ()
     metadata = getattr(memory, "metadata", None) or {}
     fidelity = metadata.get("claim_fidelity") or {}
@@ -53,7 +55,7 @@ def _preference_change(memory, *, compare_details):
     sources = fidelity.get("sources")
     if not isinstance(sources, list):
         return ()
-    if metadata.get("request_change"):
+    if preference and metadata.get("request_change"):
         return tuple((s.get("session_id"), s.get("message_id"), s.get("revision"))
                      for s in sources if isinstance(s, dict))
     distinctions = []
@@ -63,8 +65,12 @@ def _preference_change(memory, *, compare_details):
         quote = source.get("quote")
         if not isinstance(quote, str):
             continue
-        if (CHANGE.search(quote) or compare_details and _PREFERENCE_DETAIL.search(quote)
-                or ADDITION.search(quote) and request_activity(quote)):
+        # A specific purpose may be stored as a fact, even alongside a
+        # near-identical description of the action alone.
+        if ((compare_details and reason_report(quote))
+                or preference and (CHANGE.search(quote)
+                                   or compare_details and _PREFERENCE_DETAIL.search(quote)
+                                   or ADDITION.search(quote) and request_activity(quote))):
             distinctions.append(" ".join(quote.casefold().split()).rstrip(".!"))
     return tuple(distinctions)
 

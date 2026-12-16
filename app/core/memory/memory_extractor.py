@@ -67,6 +67,7 @@ from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.request_wording import immediate_changes, prepare_changes, prepare_exchanges
 from app.core.memory.self_taste import taste_reminder
 from app.core.memory.name_scope import news_reminder
+from app.core.memory.activity_reports import feature_reminder, separate_aspirations
 
 
 log = logging.getLogger("app.memory_extractor")
@@ -610,6 +611,8 @@ class MemoryExtractor:
                         parts.append(reminder)
                     if reminder := news_reminder(selected):
                         parts.append(reminder)
+                    if reminder := feature_reminder(selected):
+                        parts.append(reminder)
                     if guide:
                         parts.append(
                             "Select only what could matter in a later conversation. Keep the "
@@ -786,8 +789,6 @@ class MemoryExtractor:
             candidates = align_name_receipts(candidates, rows)
         candidates = prepare_item_references(candidates, rows, context_rows, session_key, user_name)
         candidates = prepare_exchanges(candidates, rows, session_key, user_name)
-        from app.core.memory.activity_reports import separate_aspirations
-
         candidates = separate_aspirations(candidates, rows, session_key, user_name)
         from app.core.memory.shared_trial import prepare_trials
 

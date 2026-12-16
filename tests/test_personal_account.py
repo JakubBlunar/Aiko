@@ -58,6 +58,12 @@ def test_guess_is_not_an_answer_and_personal_choice_is_separate(db):
     remember(db, "Do you take the ferry because traffic is bad?", role="assistant")
     report = remember(db)
     question = "The ferry or the bridge. Which would you choose, and " + WHY
+    unknown = answer(db, question=question)
+    assert unknown.choice.endswith("choose?") and "don't remember" in unknown.answer
+    assert answer(db, history=[dict(role="user", content="I got a drink.")],
+                  question=question) == unknown
+    assert answer(db, history=[dict(role="user", content="I take the ferry to save time.")],
+                  question=question) is None
     result = answer(db, report, question=question)
     assert result.choice == "The ferry or the bridge. Which would you choose?"
     assert result.answer == "I remember you take the ferry, but not why."
@@ -370,6 +376,16 @@ def test_keep_correction_local_to_its_occasion(db):
     change = remember(db, "My choir practice. " + later)
     assert later in answer(db, change, first, unrelated, question=q).answer
     assert answer(db, first, remember(db, "Actually it was Monday."), question=q) is None
+
+
+def test_a_prior_hurdle_supplies_no_feeling(db):
+    q = "Did I ever say how I felt about the diving board?"
+    earlier = remember(db, "I've been avoiding the diving board for months.")
+    tried = remember(db, "I finally tried the diving board.")
+    assert "don't remember" in answer(db, tried, earlier, question=q).answer
+    stated = remember(db, "I felt curious about the diving board.")
+    assert "curious" in answer(db, tried, stated, question=q).answer
+    assert answer(db, stated, question=q.replace("diving", "surf")) is None
 
 
 def test_identify_only_the_person_in_the_cited_event(db):

@@ -20,6 +20,14 @@ def _single_detail(subject):
             and not re.search(r"\b(?:and|or|both|either)\b", subject, re.I))
 
 
+def _compared_feature(subject):
+    match = re.fullmatch(r"([a-z]{4,24}) (?:on|in|at|for) each [\w-]+", subject, re.I)
+    if not match:
+        return None
+    word = match[1]
+    return re.compile(r"\b" + word + (r"d?\b" if word.endswith("e") else r"(?:ed)?\b"), re.I)
+
+
 def _different_owner(subject, statement):
     """Keep a different person's identically named activity out of a single-detail lookup."""
     if not _single_detail(subject):
@@ -139,6 +147,7 @@ def _matches(db, rows, hits, owner, subject, now, window):
         rows.append(dict(message_id=mid, session_id=original.session_id, role="user",
                          created_at=original.created_at, content=original.content))
     terms = _terms(subject)
+    feature = _compared_feature(subject)
     candidates = []
     prior = {}
     for row in sorted(rows, key=lambda row: (row["created_at"], row["message_id"])):
@@ -153,6 +162,10 @@ def _matches(db, rows, hits, owner, subject, now, window):
         if _different_owner(subject, text):
             continue
         overlap = len(terms & _terms(text))
+        if feature and feature.search(text):
+            # Keep short inflections that don't share a six-letter stem in
+            # the candidate set. The reader still checks which options fit.
+            overlap = max(overlap, 1)
         stamp = timephrase.parse_iso(row["created_at"])
         if not stamp:
             continue

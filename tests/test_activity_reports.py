@@ -3,7 +3,9 @@ from types import SimpleNamespace as NS
 import pytest
 
 from app.core.conversation.recall_question import with_recall_scope
-from app.core.memory.activity_reports import regular_return, separate_aspirations
+from app.core.memory.activity_reports import (
+    feature_reminder, literal_update, reason_report, regular_return, separate_aspirations,
+)
 from app.core.memory.memory_admission import admit_source_note
 from app.core.memory.name_scope import news_reminder
 
@@ -16,6 +18,39 @@ def test_relationship_reminder_requires_attributed_news():
     assert not news_reminder([NS(role="user", content="My neighbour Jo could win.")])
 
 
+@pytest.mark.parametrize("line", [
+    "I take the train to read books.",
+    "I also take the train to save time.",
+    "I'm very used to climbing stairs. It's part of my routine.",
+    "I've been putting off visiting the tower for months.",
+    "I felt uneasy about the tower.",
+    "I finally visited the tower.",
+    "The back room has no heating.",
+    "The entrance to the main hall is covered.",
+])
+def test_scoped_updates_replace_an_inferred_claim_with_the_direct_statement(line):
+    row = NS(id=5, role="user", session_id="s", content=line)
+    note = dict(kind="fact", content="Jo feels proud and confident.",
+                evidence=[dict(message_id=5, quote=line)])
+    saved = literal_update(note, [row], "s", "Jo")
+    assert saved["content"] == f'Jo said, “{line}”'
+    assert literal_update(note, [row], "other", "Jo") is note
+    for data in (dict(observation={}), dict(evidence=[]), dict(basis="imagined"),
+                 dict(destination="working"), dict(contextual_relation={}),
+                 dict(evidence=[dict(message_id=5, quote=line[:10])])):
+        other = {**note, **data}
+        assert literal_update(other, [row], "s", "Jo") is other
+
+
+def test_feature_reminder_does_not_treat_a_guess_or_comparison_as_a_description():
+    assert feature_reminder([NS(role="user", content="The garden path has shade.")])
+    assert not feature_reminder([
+        NS(role="assistant", content="The garden path has shade."),
+        NS(role="user", content="The garden path is better."),
+        NS(role="user", content="The garden path might have shade."),
+    ])
+
+
 def test_correction_guidance_leaves_the_details_open():
     line = "It was you who booked the cabin, not me."
     messages = [dict(role="user", content=line)]
@@ -24,6 +59,12 @@ def test_correction_guidance_leaves_the_details_open():
     line = "You pinned the photo to my jacket."
     reply = with_recall_scope([dict(role="user", content=line)], line)
     assert "I pinned the photo to your jacket." in reply[0]["content"]
+
+
+def test_destinations_do_not_establish_a_reason():
+    assert not reason_report("I moved my seat to the left.")
+    assert not reason_report("I also took the letter to my office.")
+    assert reason_report("Actually I moved my desk to save space.")
 
 
 def test_schedule_needs_an_assertion():

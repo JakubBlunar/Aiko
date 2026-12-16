@@ -1760,3 +1760,74 @@ checks used the correct actor and both ownership slots including the gap.
 The four immediate corrections also acknowledged the supported action.
 Representative affected tests passed 521, with additional smaller reruns
 for attachment routing, speaker perspective and read-back handling.
+
+### CN48 and CN53 · A revised reason and a personally significant step
+
+Five histories used three successive windows. Initially the notes arm
+repeated a superseded reason for walking even though the collector had
+accepted the correction. The full arm recovered it via messages. A forced
+equal-vector test now protects cited reasons on facts during insertion
+and consolidation, including a reason added to a bare action. Literal
+wording also avoids invented comparisons between separate activities.
+All ten populated answers distinguished a correction, repetition,
+addition, unrelated action and a second correction. Aiko chose independently.
+All five empty controls kept the reason unknown after an intermediate
+prompt fabricated motives. With no original account and no relevant
+recent turn the reader can preserve the personal part as unknown while
+Aiko still makes her own pick.
+
+Seven progress histories included avoiding a task, routine familiarity,
+no background and one explicit feeling. The baseline promoted avoidance
+to intimidation and a bridge crossing to a milestone. The later replies
+could now keep the background or report the explicitly named feeling.
+One completed call was omitted when proposed with a nonstandard basis.
+A repeat after restricting recovery to the speaker's full report retained
+both the avoidance and the action. The checks concern literal statements.
+The word “finally” alone cannot establish skill, a first or pride.
+
+### CN56 and CN89 · Practical use and a meaningful occasion
+
+The ten practical histories split each option into a separate collection
+window. Earlier answers inferred a cool river breeze, gave both rooms
+music and extended shelter beyond an entrance. The revised writer keeps
+plain feature reports. The existing choice pass can select either known
+feature or pass for a simple named pair. A limited feature stays limited.
+One intermediate full-history winter answer chose shade despite a request
+for sun. Putting the current wish after the options and asking what would
+oppose it kept the reversal clear in both winter examples. In the final
+nine recommendation histories both populated arms chose a supported
+option, including swapped features, a flat stretch of unknown exposure,
+different room uses and a covered entrance. All nine empty controls asked
+for information. Wording can still sound repetitive. The model decides
+which feature fits. The reply uses the supported description.
+
+The direct comparison exposed a lexical miss. A literal match could
+exclude a second, inflected feature such as “shaded” from the archive.
+The comparison search now retains both forms for the existing reader.
+Both populated arms gave both descriptions on the repeat. The empty
+control had no prior account.
+
+The four occasion histories separated two goodbyes, a walk and an
+explicit present limit. Initially a missing memory led to invented rain.
+With the recall guidance all six factual answers with evidence recovered
+the right interaction and feeling. Three empty controls left them open.
+All three farewell arms gave just a goodnight. Aiko can still record
+her own reaction separately. No reason to turn the earlier meaning into
+a standing instruction.
+
+### Validation boundary for the twelve-item pass
+
+Across the staged runs and targeted reruns, 61 distinct fictional
+histories represent 130 collection windows and 183 later answers.
+Seven histories also used separate chat keys for the earlier reports.
+This is a manual review of the most recent check for each scenario,
+not an automatic pass rate or a single run at one revision. The turn
+telemetry marked 82 later answers as personal_account and 13 as
+personal_account_choice. Exact checks can be terse. No change to
+ordinary-use observation decisions, existing notes or worker schedules.
+
+The last phase passed 585 focused and 921 representative affected tests.
+An affected test had caught a destination matching the purpose rule.
+The fix preserves the prior rejection of an invented motive. The archive
+follow-up passed 17 focused and 209 representative affected tests. The
+selections overlap. Lint and backlog link checks passed.

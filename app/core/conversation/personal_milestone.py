@@ -279,14 +279,11 @@ def activity_reply(reading, text, *, goal):
     return " ".join(filter(None, (news, claim, response)))
 
 
-_DONE = re.compile(
-    r"I finally (?:drove|took|made|wrote|went|rode|ran|read|met|called|visited|tried|walked) "
-    r"[\w '’-]{3,88}[.!]?", re.I)
-
-
 def personal_step(text, previous):
     """Distinguish a reported change from the word 'finally' on its own."""
-    if (not _DONE.fullmatch(text.strip())
+    from app.core.memory.activity_reports import step_report
+
+    if (not step_report(text.strip())
             or re.search(r"\b(?:not|but|instead|although|except|because)\b", text, re.I)):
         return ""
     if (re.match(r"I(?:['’]ve| have) been (?:avoiding|putting off) ", previous, re.I)

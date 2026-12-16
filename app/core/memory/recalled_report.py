@@ -7,7 +7,9 @@ import sqlite3
 
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
-from app.core.memory.activity_reports import activity_update, specific_instance, stopped
+from app.core.memory.activity_reports import (
+    activity_update, personal_background, practical_feature, specific_instance, stopped,
+)
 from app.core.memory.day_account import named_day
 from app.core.memory.memory_origin import memory_origin
 from app.core.concepts.concept_support import revision_hash
@@ -182,7 +184,8 @@ def recalled_report(memory, store):
                 and (_personal_reason(quote) or stated_pattern(quote) or re.fullmatch(
                     r"I (?:prefer|like|love|dislike|enjoy) [\w '’-]{2,180}[.!]?", quote)))
     change = src.get("role") == "user" and stopped(quote)
-    if memory.kind == "preference" and not (personal or change):
+    background = src.get("role") == "user" and personal_background(quote)
+    if memory.kind == "preference" and not (personal or change or background):
         return None
     activity = src.get("role") == "user" and (
         activity_update(quote) or re.fullmatch(r"I used to [\w '’-]{3,110}[.!]?", quote, re.I))
@@ -190,8 +193,8 @@ def recalled_report(memory, store):
     if (origin.mode not in {"observation", "declaration"}
             and not (plan and origin.mode == "intention" and origin.subject == "user")):
         return None
-    instance = src.get("role") == "user" and specific_instance(quote)
-    if (not (personal or activity or change or plan or instance)
+    instance = src.get("role") == "user" and (specific_instance(quote) or practical_feature(quote))
+    if (not (personal or activity or change or plan or instance or background)
             and getattr(memory, "temporal_type", "") != "past_event"
             and not participant_words(quote)):
         return None
@@ -220,7 +223,8 @@ def recalled_report(memory, store):
                 and row[2].startswith(quote) and not timephrase.has_relative_deictic(row[2])):
             return RecalledReport("user", row[2], str(row[3]), "", None, {})
         if (row[0] == "user" and row[2] == quote
-                and (activity or named_day(quote) or response_to_moment(quote, "Speaker"))):
+                and (activity or background or named_day(quote)
+                     or response_to_moment(quote, "Speaker"))):
             return RecalledReport("user", quote, str(row[3]), "", None, {})
         if (meta.get("source_note_fallback") == "artifact_account" and len(row[2]) <= 240
                 and row[2].isprintable() and not re.search(r"[<>\[\]]", row[2])):

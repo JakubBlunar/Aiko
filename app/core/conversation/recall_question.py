@@ -5,6 +5,7 @@ from app.core.conversation.namesake import name_question
 from app.core.conversation.perspective_sources import terms
 from app.core.conversation.separate_accounts import day_question
 from app.core.conversation.shared_influence import shared_trial_question
+from app.core.memory.activity_reports import personal_background, practical_feature, reason_report
 
 _FREQUENCY = re.compile(
     r"\b(?:is (?:that|this|it) (?:normal|typical|usual) for me|"
@@ -69,7 +70,36 @@ def joint_outcome(question):
     return match[1] if match else ""
 
 
+def feeling_subject(question):
+    match = re.fullmatch(r"did I (?:ever )?(?:say|mention|tell you) how I felt about "
+                         r"([\w '’-]{3,88})\?", question or "", re.I)
+    return match[1] if match else ""
+
+
 def _scope(question, concepts, messages, recalled):
+    if practical_feature(question):
+        return ("This describes a particular place. Leave other features and any shared "
+                "experience there open. Respond briefly without imagining you're on site.")
+    if re.search(r"\b(?:just|only) a (?:quiet|simple|short|plain) (?:goodbye|goodnight)\b",
+                 question, re.I):
+        return ("Give the short farewell they asked for, in your own voice. Just the "
+                "farewell. Skip scene details, gestures, promises and future plans.")
+    if reason_report(question):
+        return ("A reason for one activity doesn't rank it against other choices. "
+                "Follow what they said without adding a trade-off or a hidden motive.")
+    if personal_background(question):
+        return ("Stay with their own description. Avoidance, familiarity and a feeling "
+                "are different things. Leave their reasons and any story behind it open. "
+                "If curious about it, you can ask simply.")
+    if feeling_subject(question):
+        return ("If you recall a feeling they named, give it in their own words. Otherwise "
+                "just say you don't remember how they felt. A report of doing or avoiding "
+                "something leaves feelings open. No guesses, implied success or follow-ups.")
+    if re.fullmatch(r"what did I (?:say|mention) made [\w '’-]+ (?:special|meaningful)\?",
+                    question, re.I):
+        return ("Use only the speaker's own explanation for that particular occasion. "
+                "Without it simply say you don't remember what made it special. "
+                "No invented scene, weather, or feelings.")
     if question.startswith(("You ", "I ")) and "?" not in question:
         from app.core.memory.participant_observation import attachment_action, attachment_words
 

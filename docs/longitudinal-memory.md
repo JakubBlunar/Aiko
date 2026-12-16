@@ -60,6 +60,20 @@ roles open or attributed as originally stated. A named occasion can carry
 its corrected or uncertain weekday along with what happened. Later factual
 checks can show both reports in order without changing a different occasion.
 
+The merge check compares cited explanations even when the collector calls
+them facts. An added reason can coexist with the original. A correction can
+change the answer without changing Aiko's own choice. Reports of avoidance,
+routine familiarity and completing a step can be recalled separately from
+anything the person actually said about their feelings. The meaning of an
+occasion stays with the action and response described in that account.
+
+For two named places, a short description can help with a practical choice.
+The existing choice pass can select one of the visible descriptions or
+decline. A recommendation carries only the chosen feature, including any
+limit such as a covered entrance. It does not create a standing preference.
+Conflicting descriptions and more complex requests stay with ordinary
+conversation. These paths add no scheduled work or additional model pass.
+
 When long-term memory is off, both Settings → Memory and Diary offer Turn memory on. The switch saves the local preference. Restart Aiko to start extraction and embedding with the new setting. Find a setting in the drawer can jump to a memory subsection, a settings area, or a named control such as the search provider or microphone input.
 
 ## Topic evidence profiles

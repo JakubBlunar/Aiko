@@ -44,6 +44,15 @@ def read(db, subject="awning", *, key="r:new", hits=(), budget=450, limit=6):
                            tz_name="UTC", limit=limit)
 
 
+def test_comparison_keeps_both_property_forms(db):
+    first = "The last stretch of the coast walk has no shade."
+    second = "The garden path is shaded."
+    add(db, first)
+    add(db, second)
+    add(db, "The sculpture is multishaded.")
+    assert set(statements(read(db, "shade on each walk")[0])) == {first, second}
+
+
 def pointer(mid, kind="message"):
     record = (SimpleNamespace(message_id=mid) if kind == "message"
               else SimpleNamespace(source_message_id=mid))

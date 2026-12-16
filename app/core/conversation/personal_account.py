@@ -13,13 +13,13 @@ from app.core.memory.shared_trial import (
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
 from app.core.conversation.recall_question import (
-    agreement_question, frequency_subject, joint_outcome,
+    agreement_question, feeling_subject, frequency_subject, joint_outcome,
 )
 from app.core.memory.actor_revision import corrected_actor
 from app.core.memory.day_account import named_day
 from app.core.conversation.separate_accounts import day_question
 from app.core.memory.activity_reports import (
-    activity_update, former_activity, regular_return, stopped,
+    activity_update, former_activity, personal_background, regular_return, step_report, stopped,
 )
 from app.core.memory.participant_observation import attachment_action, attachment_words
 from app.core.memory.reported_action import who_acted
@@ -77,10 +77,9 @@ def choice_recall_prompt(messages, question):
                 "A single choice or an unverified impression leaves a general preference "
                 "open. If missing, acknowledge the gap briefly. Skip guesses and advice.]")
     elif _CHOICE.search(question) and _RECALL.search(question) and _REASON.search(question):
-        note = ("\n\n[Give your own choice separately. Attribute a reason to the speaker only "
-                "if they supplied it. If you can't recall one, say you don't remember why. "
-                "A gap in recall can't establish what they never said. Skip guesses and "
-                "unrelated details.]")
+        note = ("\n\n[Name your own pick briefly. Then report only their stated reason for "
+                "that activity. If missing, end with 'I don't remember why.' No speculation, "
+                "imagined experiences or claims about what they never said.]")
     else:
         return messages
     return [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + note}]
@@ -536,6 +535,13 @@ def personal_account(question, messages, visible, db, session, current_id):
             records.extend(items)
     else:
         return None
+    if (choice and not records and not messages[i + 1:]
+            and not any(m.get("role") == "user" and (
+                _roots(question) & _roots(str(m.get("content")))
+                or _CAUSE.search(str(m.get("content")))) for m in messages[:i])
+            and re.fullmatch(r"did I (?:ever )?(?:say|mention|tell you) why I [\w '’-]+\?",
+                             question, re.I)):
+        return Account("I don't remember your reason.", choice)
     if former:
         accounts = _verified_accounts(question, records, db, session, current_id, messages[:i],
                                       include_pair=True)
@@ -578,6 +584,18 @@ def personal_account(question, messages, visible, db, session, current_id):
     if report := name_question(question):
         answer = event_identity(report, accounts)
         return Account(answer) if answer else None
+    if subject := feeling_subject(question):
+        if len(accounts) == 1 and step_report(accounts[0]):
+            return Account("I don't remember how you felt about it.")
+        prior = [line for line in accounts if personal_background(line)
+                 and subject.casefold() in line.casefold()]
+        if len(prior) == 1 and all(line in prior or line.startswith("I finally ")
+                                   for line in accounts):
+            reply = f'You said, “{prior[0]}”'
+            if not prior[0].lower().startswith("i felt "):
+                reply += " I don't remember how you felt about it."
+            return Account(reply)
+        return None
     if day := day_question(question):
         event = day["event"].casefold()
         relevant = [line for line in accounts if re.search(

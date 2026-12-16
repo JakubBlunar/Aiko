@@ -104,6 +104,24 @@ def test_reported_preference_details_survive_both_merge_paths(store, first, seco
     assert store.count() == 2
 
 
+def test_fact_similarity_cannot_erase_a_later_explanation(store):
+    from app.core.memory.memory_integrity import compatible_memories
+
+    def report(words):
+        return add(store, "Mira walks to work.", kind="fact",
+                   metadata={"claim_fidelity": {"basis": "reported", "sources": [
+                       {"role": "user", "quote": words},
+                   ]}})
+
+    first = report("I walk to work.")
+    reason = report("I walk to work because I like the quiet.")
+    changed = report("Actually I walk to work to avoid traffic.")
+    assert first and reason and changed
+    assert not compatible_memories(first, changed, consolidation=True)
+    assert not compatible_memories(reason, changed, consolidation=True)
+    assert report("Actually I walk to work to avoid traffic.") is None
+
+
 def test_identical_replacement_words_keep_their_own_original_request(store):
     def remember(earlier_id, later_id):
         memory = {"request_change": {"earlier": earlier_id, "replacement": later_id},

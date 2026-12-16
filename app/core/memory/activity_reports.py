@@ -32,12 +32,68 @@ def specific_instance(text):
     return len(text) <= 180 and bool(_INSTANCE.fullmatch(text))
 
 
+_PURPOSE = r"to (?!(?:the|my|a|an|our|your|his|her|their|that|this|some|another)\b)"
+_REASON = re.compile(
+    r"(?:(?:Actually |Correction, )?I (?:also )?[\w ’'-]{2,85} because [\w ’'-]{2,90}"
+    rf"|(?:Actually I |I also )[\w ’'-]{{2,85}} (?:{_PURPOSE}|so )[\w ’'-]{{2,90}}"
+    rf"|I [a-z]+ (?:the|my) [\w ’'-]{{2,60}} {_PURPOSE}[a-z]+ [\w ’'-]{{2,60}})[.!]?", re.I)
+_BACKGROUND = re.compile(
+    r"(?:I(?:['’]ve| have) been (?:avoiding|putting off) [\w '-]{3,110}"
+    r"|I(?:['’]m| am) (?:very )?used to [\w '-]{3,90}\. It['’]s part of my routine"
+    r"|I felt [a-z-]+ about [\w '-]{3,90})[.!]?", re.I)
+_STEP_REPORT = re.compile(
+    r"I finally (?:drove|took|made|wrote|went|rode|ran|read|met|called|visited|tried|walked) "
+    r"[\w '’-]{3,88}[.!]?", re.I)
+
+
+def reason_report(words):
+    return bool(_REASON.fullmatch(words) and not timephrase.has_relative_deictic(words))
+
+
+def step_report(words):
+    return bool(_STEP_REPORT.fullmatch(words))
+
+
+def personal_background(words):
+    return bool(_BACKGROUND.fullmatch(words) and not timephrase.has_relative_deictic(words))
+
+
+_FEATURE = re.compile(
+    r"The (?:[\w-]+ ){1,7}(?:has (?:no )?[\w-]+(?: [\w-]+)?|"
+    r"is (?:very |quite |partly |fully )?[\w-]+)[.!]?")
+
+
+def place_label(words):
+    return bool(re.search(r"\b(?:walk|path|route|lane|trail|hall|studio|terrace|deck|"
+                          r"room|way|street|space|section|floor|entrance|stretch|garden|"
+                          r"park|cafe|library|pool|lounge|venue|court|road|beach)\b", words, re.I))
+
+
+def practical_feature(words):
+    """A short, stand-alone description with a named subject and no comparison."""
+    return bool(len(words) <= 144 and _FEATURE.fullmatch(words) and place_label(words)
+                and not re.search(r"\b(?:I|you|he|she|they|my|our|your|his|her|their|"
+                                  r"that|it|this|one|if|unless|but|when|who|and|or|"
+                                  r"another|better|worse|more|less|than|been|just|"
+                                  r"probably|maybe|might|always|usually)\b", words, re.I)
+                and not timephrase.has_relative_deictic(words))
+
+
+def feature_reminder(rows):
+    if any(row.role == "user" and practical_feature(row.content) for row in rows):
+        return ("A concrete feature of a named place or option can inform a later choice. "
+                "Keep a useful description with its subject and any limit in one reported "
+                "fact. Cite the complete line. Don't infer a preference or extend a part "
+                "to the whole.")
+    return ""
+
+
 def literal_update(candidate, rows, session, name):
     """Keep the original scope of an ordinary observation, then run normal admission."""
     evidence = candidate.get("evidence")
-    if (candidate.get("kind") not in {"fact", "event"}
+    if (candidate.get("kind") not in {"fact", "event", "preference"}
             or candidate.get("destination", "memory") != "memory"
-            or candidate.get("basis", "reported") != "reported"
+            or candidate.get("basis", "reported") not in ("reported", "stated")
             or any(candidate.get(k) is not None for k in (
                 "event_time", "event_time_evidence", "follow_through", "observation",
                 "item_context", "supersedes_memory_id", "contextual_relation"))
@@ -46,12 +102,30 @@ def literal_update(candidate, rows, session, name):
         return candidate
     cite = evidence[0]
     for row in rows:
-        if (row.id == cite["message_id"] and row.session_id == session and row.role == "user"
-                and row.content == cite.get("quote") and specific_instance(row.content)
-                and not timephrase.has_relative_deictic(row.content)):
-            return dict(kind="event", content=f'{name} said, “{row.content}”',
-                        temporal_type="past_event", salience=candidate.get("salience", .5),
-                        basis="reported", evidence=evidence, destination="memory")
+        words = row.content
+        if (row.id != cite["message_id"] or row.session_id != session or row.role != "user"
+                or words != cite.get("quote") or timephrase.has_relative_deictic(words)):
+            continue
+        if candidate.get("basis") == "stated" and not step_report(words):
+            return candidate
+        if personal_background(words):
+            kind, temporal = "event", "past_event"
+        elif reason_report(words) and candidate["kind"] == "preference" and not re.search(
+                r"\b(?:prefer|enjoy|love|like|dislike|hate|favourite|favorite)\b", words, re.I):
+            kind, temporal = "fact", "durable"
+        elif candidate["kind"] == "preference":
+            return candidate
+        elif specific_instance(words) or step_report(words):
+            kind, temporal = "event", "past_event"
+        elif reason_report(words) or practical_feature(words):
+            kind, temporal = "fact", candidate.get("temporal_type", "durable")
+            if temporal not in {"durable", "ongoing", "past_event"}:
+                return candidate
+        else:
+            return candidate
+        return dict(kind=kind, content=f'{name} said, “{words}”',
+                    temporal_type=temporal, salience=candidate.get("salience", .5),
+                    basis="reported", evidence=evidence, destination="memory")
     return candidate
 
 

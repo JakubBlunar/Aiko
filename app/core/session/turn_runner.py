@@ -1030,6 +1030,7 @@ class TurnRunner:
                     self._ollama, messages, telemetry.opinion_guidance, model=self._model,
                     album_sources=getattr(telemetry, "album_sources", ()),
                     catalogue_cards=getattr(telemetry, "catalogue_cards", ()),
+                    recalled_accounts=getattr(telemetry, "recalled_accounts", ()),
                     options={"temperature": self._temperature, "num_ctx": self._context_window,
                              "num_predict": min(self._max_tokens, 320)
                              if self._max_tokens > 0 else 320,
