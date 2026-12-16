@@ -15,11 +15,14 @@ keep the first deployment conservative.
   season and explicit finish records drive the discussion boundary. A
   lower position discards later evidence instead of automatically restoring
   it after a rewatch.
-- Check the current series and season once in Memory → Knowledge. Suggestions
-  use local names, including translated titles. The viewer controls edition
-  matching. No private title goes to a search service. An unfamiliar series
-  can use a manually supplied numeric ID. No automatic cour or absolute
-  number conversion.
+- Optional automatic anime matching now sits alongside manual series IDs
+  in Memory → Knowledge. Local aliases use numeric IDs. With both matching
+  and conversation web search enabled, other extracted titles can go to
+  TVmaze after the foreground privacy check. Ask about ambiguous editions
+  or seasons in chat. No automatic cour or absolute number conversion.
+  Public metadata probes found two animated Fruits Basket listings and
+  different season counts. One Piece's calendar-year numbering remains
+  unsupported. Keep observing translated titles and provider coverage.
 - [TVmaze's free API](https://www.tvmaze.com/api) returned S1E1 listings with
   an eligible first sentence for 11 of 12 public probes. Frieren, Delicious in
   Dungeon, Spy×Family, One-Punch Man, Death Note, Cowboy Bebop, Fullmetal
@@ -56,6 +59,20 @@ The [bookmark replay](../../scripts/show_progress_replay.py) passed 15/15 at
 seed 71. The browser check used an isolated Knowledge panel with mocked
 responses at widths of 340 and 780 pixels. These checks cover no physical
 microphone, real user history or continuous video feed.
+
+**Automatic matching follow-up.** With the same local model, seeds 71 and
+89 each passed the 18 existing checks plus three multi-turn matching
+conversations using fictional metadata. A unique match, a choice of two
+versions followed by a season, and a corrected title all reached the right
+episode. Only an explicit finish followed by a recap request fetched plot.
+The clarification questions and source excerpts are deterministic. The
+ordinary conversational replies use the model.
+
+- [ ] Check implied chronology in spontaneous reactions. In the spoken
+  progress case, “the kite is back” led to “from the first few episodes”
+  at seed 71. A return supports an earlier appearance without placing it
+  in an episode. Pair an unspecified return with one that names the earlier
+  episode. Review the reply and spoken output beyond the keyword check.
 
 **Observe next.** Real conversations may include a show and an unrelated
 request in one turn, unfamiliar titles, mixed languages, missed corrections,

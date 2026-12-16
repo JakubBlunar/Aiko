@@ -16,10 +16,11 @@ export function ShowSettings() {
     setError("");
     try {
       const result = await api.showSources(change);
-      const pin = result.pins.find(item => item.title === result.current?.title);
+      const pin = result.pins.find(item =>
+        item.title.toLowerCase() === result.current?.title.toLowerCase());
       setSnapshot(result);
       setSeries(String(pin?.show ?? result.current?.suggested ?? ""));
-      setSeason(String(result.current?.season ?? pin?.season ?? 1));
+      setSeason(String(result.current?.season ?? pin?.season ?? ""));
     } catch (e) {
       setError(String(e));
     } finally {
@@ -44,10 +45,20 @@ export function ShowSettings() {
       This sends the series ID, season and episode number to{" "}
       <a className={link} href="https://www.tvmaze.com/" target="_blank" rel="noreferrer">TVmaze</a>{" "}
       (CC BY-SA). No account or API key needed.</p>
+    <p className="text-xs">Automatic matching can send the anime title to TVmaze to find
+      a series, then check seasons by ID. Aiko can ask which version or season you mean.
+      Turning it off removes automatic matches and keeps manual ones.</p>
     {busy && <p role="status">Updating…</p>}
     {error && <p role="alert">{error}</p>}
     {snapshot && <fieldset disabled={busy} className="min-w-0 space-y-3">
       {!snapshot.network && <p>Online lookups are off. Conversation web search must be enabled.</p>}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={snapshot.automatic}
+          onChange={event => void update({
+            action: event.target.checked ? "enable_auto" : "disable_auto",
+          })} />
+        Match anime automatically
+      </label>
       {current?.bookmark ? <>
         <p className="break-words">{current.title} · {current.position}</p>
         <div className="grid grid-cols-2 gap-2">
@@ -80,12 +91,14 @@ export function ShowSettings() {
         </div>}
       </> : <p>No current episode reported.</p>}
       {snapshot.pins.map(item => <div key={item.show} className="flex flex-wrap gap-2">
-        <span className="break-words">{item.title} · #{item.show} · season {item.season}</span>
+        <span className="min-w-0 break-words">{item.title} · #{item.show} · season {item.season}
+          {item.automatic && " · automatic"}</span>
         <button type="button" className={link}
           onClick={() => void update({ action: "remove", show: item.show })}>Disconnect</button>
       </div>)}
       <button type="button" className={link}
-        onClick={() => void update({ action: "clear" })}>Disconnect all and forget dialogue</button>
+        onClick={() => void update({ action: "clear" })}>
+        Turn off matching, disconnect all and forget dialogue</button>
     </fieldset>}
   </details>;
 }

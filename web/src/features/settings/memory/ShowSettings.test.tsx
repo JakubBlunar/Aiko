@@ -12,6 +12,8 @@ describe("show sources", () => {
     expect(html).toContain("series ID, season and episode number");
     expect(html).toContain("CC BY-SA");
     expect(html).toContain("finished episode");
+    expect(html).toContain("send the anime title to TVmaze");
+    expect(html).toContain("version or season");
     expect(api.showSources).not.toHaveBeenCalled();
     expect(html).not.toContain("type=\"file\"");
   });

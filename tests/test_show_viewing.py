@@ -275,6 +275,9 @@ def test_route_confirmation(store):
     uid = say(store, "We are watching Dungeon Meshi S01E04.")
     with TestClient(app) as client:
         url = "/api/knowledge/shows"
+        assert not client.get(url).json()["automatic"]
+        assert client.post(url, json=dict(action="enable_auto")).json()["automatic"]
+        assert not client.post(url, json=dict(action="disable_auto")).json()["automatic"]
         assert client.get(url).json()["current"]["suggested"] == 69046
         post = dict(action="pin", bookmark=uid, show=69046, season=2)
         assert client.post(url, json=post).status_code == 422

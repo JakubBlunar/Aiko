@@ -570,12 +570,14 @@ export const api = {
       }) },
     ),
   // ── Knowledge gaps (F2) ──────────────────────────────────────────
-  showSources: (change?: { action: "pin" | "remove" | "clear" | "lines" | "forget_lines";
+  showSources: (change?: { action: "pin" | "remove" | "clear" | "lines" | "forget_lines"
+      | "enable_auto" | "disable_auto";
     bookmark?: number; show?: number; season?: number; data?: string }) =>
     jsonFetch<{
       current: { title: string; season: number | null; episode: number; position: string;
         bookmark: number; minutes: number | null; excerpt: boolean; suggested: number | null } | null;
-      network: boolean; pins: { title: string; show: number; season: number }[];
+      network: boolean; automatic: boolean;
+      pins: { title: string; show: number; season: number; automatic?: boolean }[];
     }>("/api/knowledge/shows", change ? { method: "POST",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) } : undefined),
   listPublicKnowledge: (query: string, offset: number) =>

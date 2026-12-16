@@ -576,6 +576,24 @@ class MediaThreadStore:
         if thread is None:
             return
         changed = thread != selected
+        answer = None
+        if not changed and thread.active and thread.unit == "episode" and assistant_message_id:
+            from app.core.conversation.show_sources import ShowSources
+
+            answer = ShowSources(self, lambda: False).confirmed_answer(
+                thread, user, self.db.get_message_row(assistant_message_id))
+            if answer:
+                follow = True
+                # The answer identifies this bookmark. Don't reassign older, ambiguous
+                # finishes and scene discussions to a newly specified edition.
+                if answer["title"] != thread.title or (answer["season"] and not thread.season):
+                    thread = replace(
+                        thread, exchanges=(), finishes=tuple(
+                            f for f in thread.finishes if f.message == thread.bookmark_message_id))
+                if answer["title"] != thread.title:
+                    thread = replace(thread, title=answer["title"], title_source=user.id)
+                if answer["season"] and not thread.season:
+                    thread = replace(thread, season=answer["season"], season_source=user.id)
         correcting_other = False
         if other and thread.active and thread.unit == "track":
             if changed and thread.title.casefold() != previous.title.casefold():
@@ -622,8 +640,10 @@ class MediaThreadStore:
             )
             exchanges = (*thread.exchanges, exchange)[-4:]
             if thread.unit == "episode":
-                if not changed and (show_progress.title_only(user.content)
-                                    or self._unclear_show(thread, user.content)):
+                if not changed and not answer and (
+                    show_progress.title_only(user.content)
+                    or self._unclear_show(thread, user.content)
+                ):
                     return
                 if any(n > thread.episode for n in show_progress.episode_numbers(user.content)):
                     if not changed:
@@ -648,7 +668,7 @@ class MediaThreadStore:
             elif other:
                 payload["previous_album"] = other
         shows = self._shows()
-        if previous and previous.unit == "episode" and previous.active:
+        if previous and previous.unit == "episode" and previous.active and not answer:
             shows.append(previous)
         archive = {s.title.casefold(): asdict(s) for s in shows
                    if thread.unit != "episode" or s.title.casefold() != thread.title.casefold()}
@@ -691,6 +711,12 @@ class MediaThreadStore:
         previous, other = self._pair()
         thread, previous, follow = self._projection(
             previous, user_text, current_id or 2**63 - 1, preview=current_id is None)
+        if thread and thread.active and thread.unit == "episode" and sources and current_id:
+            reply = sources.match(thread, user_text, current_id, report=thread != previous)
+            if reply:
+                return show_progress.EpisodeContext(
+                    "[Shared media context]\nClarifying the anime listing. No plot evidence.",
+                    title=thread.title, reply=reply)
         question = user_text.strip()
         single = (question.count("?") <= 1 and not re.search(
             r"[.!?]\s+\w|\band (?:who|which|how|what|can|could|give|tell|why)\b",

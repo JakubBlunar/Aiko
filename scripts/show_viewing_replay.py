@@ -75,6 +75,82 @@ A violet crow is coming.
 MODEL = "baytout3/qwen3.5-uncensored:9b"
 
 
+def matching(tmp, persona, client, post):
+    """Run real turns through clarification, persisted progress, recap and speech."""
+    for versions, rename in ((1, False), (2, False), (1, True)):
+        db = ChatDatabase(Path(tmp) / f"auto-{versions}-{rename}.db")
+        calls = []
+
+        def fetch(url, params, *args, calls=calls, versions=versions, **kwargs):
+            calls.append((url.split("/")[-1], params))
+            if url.endswith("/search/shows"):
+                return json.dumps([dict(show=dict(
+                    id=122 + i, type="Animation", name="Paper Comet",
+                    premiered=f"{2001 + 18 * i}-01-01", summary="Violet crow escapes."))
+                    for i in range(versions)]).encode()
+            if url.endswith("/seasons"):
+                assert url.endswith(f"/{121 + versions}/seasons")
+                return json.dumps([dict(number=i + 1, episodeOrder=10)
+                                   for i in range(versions)]).encode()
+            return json.dumps(dict(
+                id=111, season=versions, number=4, type="regular",
+                _links={"show": {"href": f"https://api.tvmaze.com/shows/{121 + versions}"}},
+                summary="The ferry returns without its crew. The violet crow escapes.",
+            )).encode()
+
+        with (closing(db._get_conn()), patch("app.llm.ollama_client.model_post", post),
+              patch.object(tvmaze, "fetch_bytes", side_effect=fetch),
+              patch.object(tvmaze, "_next", 0)):
+            host = ConversationSituationMixin()
+            host._chat_db, host._user_id, host.session_key = db, "mira", "watch"
+            host._settings = SimpleNamespace(search=SimpleNamespace(brain_tool_enabled=True))
+            host._fact_check_user_names = lambda: ["Mira"]
+            host._fact_check_assistant_name = lambda: "Aiko"
+            store = MediaThreadStore(db, "watch", user_id="mira")
+            sources = ShowSources(store, lambda: True)
+            sources.change("enable_auto", None)
+            prompt = PromptAssembler(db, persona_path=persona, continuity_max_messages=0)
+            prompt.set_inner_life_providers(media_context=host._render_media_context_block)
+            runner = TurnRunner(client, db, prompt, model=MODEL, context_window=24576,
+                                max_tokens=260, temperature=0.2, filler_enabled=False,
+                                tool_registry=["unavailable"])
+            turns = [(START, "2001 or 2019" if versions == 2 else ".")]
+            if rename:
+                turns = [("We're watching Comet, episode four.", "full anime title"),
+                         ("It's called Paper Comet.", "season 1, episode 4")]
+            if versions == 2:
+                turns.extend([("The 2019 one.", "Which season"),
+                              ("The second season.", "season 2, episode 4")])
+            turns.extend([(ASK, UNSURE), ("We finished episode four.", "."), (ASK, "crew")])
+            for i, (text, target) in enumerate(turns):
+                audio = []
+                result = runner.run("watch", text, on_tts_chunk=lambda s, _, out=audio:
+                                    out.append(s))
+                print(versions, text, "=>", result.text, calls, flush=True)
+                uid = db.get_messages_before("watch", before_id=result.assistant_message_id,
+                                             limit=1)[0].id
+                host._record_media_exchange(uid, result.assistant_message_id)
+                assert result.telemetry.practical_reply_kind == "episode_discussion"
+                assert not result.aborted and audio and re.search(target, result.text, re.I)
+                seen = " ".join((result.text, *audio, result.telemetry.system_prompt))
+                assert "violet crow" not in seen.lower()
+                assert not re.search(r"\b(?:I|we)(?: just)? (?:saw|heard|watched|finished)\b"
+                                     r"|\b(?:me|I'm|we're) watching (?:along|with)",
+                                     result.text, re.I)
+                if i < len(turns) - 1:
+                    assert not re.search("crew|ferry", seen, re.I)
+                    assert not any(name == "episodebynumber" for name, _ in calls)
+                if i >= len(turns) - 4:
+                    if text != "We finished episode four.":
+                        assert "?" not in result.text
+                    assert sources.snapshot()["pins"][0]["season"] == versions
+                else:
+                    assert not sources.snapshot()["pins"]
+            initial = [("shows", {"q": "Comet"})] if rename else []
+            assert calls == initial + [("shows", {"q": "Paper Comet"}), ("seasons", {}),
+                             ("episodebynumber", {"season": versions, "number": 4})]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
@@ -101,6 +177,7 @@ def main():
                 summary="The ferry returns without its crew. The violet crow escapes.",
             )).encode()
 
+        matching(tmp, persona, client, post)
         for i, (name, report, question, target) in enumerate(CASES):
             db = ChatDatabase(Path(tmp) / f"{i}.db")
             with (closing(db._get_conn()), patch("app.llm.ollama_client.model_post", post),

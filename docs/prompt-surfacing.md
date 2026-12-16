@@ -1218,17 +1218,35 @@ carry different weight. A chat report gives her no video or audio access.
 
 #### Optional sources
 
-1. Tell Aiko the title and episode. Open **Settings → Memory → Knowledge → Shows and
-   episode sources**. The series ID field may offer a local suggestion.
-   Verify the exact adaptation and its numbering before allowing a season.
-   Any supported TVmaze series ID can be entered. Keep specials, split
-   seasons and absolute numbering unlinked if they don't match.
+1. In **Settings → Memory → Knowledge → Shows and episode sources**, enable
+   **Match anime automatically** once if you want online matching. Conversation
+   web search also needs to be on. Then say “We're watching Fruits Basket,
+   episode four.” Aiko can ask which adaptation (“The 2019 one”) and which
+   season (“The second season”). You can include both up front with
+   “We're watching Fruits Basket (2019) season two episode four.” If the
+   title alone needs correcting, try “It's called Fruits Basket.” Answer
+   right after her question. Moving on leaves the match open.
+
+   This is off by default. Local aliases use a series ID. Other titles can
+   go through the public search privacy check to [TVmaze's show search](https://www.tvmaze.com/api#show-search).
+   Only the extracted title is sent as the search term. Automatic matching
+   checks animated entries for an exact name after case and punctuation
+   normalization, then checks the season list by ID. Only numeric choices
+   and episode counts survive in the metadata cache. Fuzzy suggestions,
+   plot summaries and episode names never enter the matching conversation.
+   One version and one season need no question. Mention a different season
+   explicitly when switching. Manual series and season settings take
+   precedence. Use those for a different listing or translation. Keep
+   specials, split seasons and absolute numbering unlinked if they don't match.
 2. With conversation web search enabled, a relevant question about a
    confirmed finish can use the free [TVmaze episode API](https://www.tvmaze.com/api#episode-by-number).
    Requests send the public show ID, season and episode number. These can
-   reveal a viewing interest. No search string, chat, tracking account,
-   key or background polling is involved. A request may add latency.
-   Disconnect a series or clear all permissions in the same panel.
+   reveal a viewing interest. The episode request sends no chat or search
+   string. Neither path requires a tracking account, key or background
+   polling. A request may add latency. “Don't look it up” skips both
+   requests on that turn. Disconnect a series or clear all permissions
+   in the same panel. Turning off automatic matching removes automatic
+   links and resets per-title exclusions. Manually linked series remain.
 3. For a precise pause, optionally supply a matching UTF-8 SRT or WebVTT
    file under 500 KB. Confirm the cut and timing yourself. The Aiko server
    accepts plain numbered or unnumbered cues with full hour timestamps.

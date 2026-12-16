@@ -785,6 +785,8 @@ class ConversationSituationMixin:
         mid = attempt.current_user_message_id if attempt and not attempt.preview else None
         sources = ShowSources(
             store, lambda: self.session_key == store.session_id and network_allowed(self, owner),
+            names=getattr(self, "_fact_check_user_names", None),
+            assistant=getattr(self, "_fact_check_assistant_name", None),
         )
         return store.render(user_text, sources=sources, current_id=mid)
 

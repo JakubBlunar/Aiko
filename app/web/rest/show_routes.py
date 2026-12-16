@@ -9,7 +9,8 @@ from app.core.conversation.show_sources import ShowSources, network_allowed
 
 
 class SourceChange(BaseModel):
-    action: Literal["pin", "remove", "clear", "lines", "forget_lines"]
+    action: Literal["pin", "remove", "clear", "lines", "forget_lines",
+                    "enable_auto", "disable_auto"]
     bookmark: int | None = Field(default=None, gt=0, strict=True)
     show: int | None = Field(default=None, gt=0, le=9999999, strict=True)
     season: int | None = Field(default=None, gt=0, le=999, strict=True)

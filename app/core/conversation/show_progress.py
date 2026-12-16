@@ -29,6 +29,8 @@ _TITLE_ONLY = re.compile(
     r"^(?:we(?:'re| are)|i(?:'m| am)) watching (?:the anime |the show )?"
     r"([^.!?\n]{2,80})[.!]?$", re.I)
 _SPLIT = re.compile(r"(?:[.!](?:\s|$)|,\s+(?:when|as|and|but)\b|\s+and\s+)", re.I)
+_JOIN = re.compile(
+    r"(?:,?\s+and\s+|[,.]\s+)(?:we're on |i'm on |it's )?(?=(?:episode|ep|season)\b)", re.I)
 _REJECT = re.compile(
     r"[\n?!,;]|(?:^|\s)(?:season|special|ova|recap|except|but|maybe|probably|if|"
     r"episode|episodes|tomorrow|later|part|cour|or|instead|through|right|we|"
@@ -96,12 +98,19 @@ def parse(text: str, *, short_answer=False) -> Report | None:
     else:
         return None
     body = re.sub(r"^ep\.\s*", "episode ", body, flags=re.I)
-    body = _SPLIT.split(body, 1)[0].strip()
+    if not _EPISODE.match(body):
+        body = _JOIN.sub(" ", body, count=1)
+    # Keep a conjunction inside a title when the episode follows it.
+    full = body.rstrip(".!")
+    body = (full if not _EPISODE.match(full) and _LAST.fullmatch(full)
+            else _SPLIT.split(body, 1)[0].strip())
     body = re.sub(r"\s+(?:today|tonight|yesterday|just now|now)$", "", body, flags=re.I)
     matches = _FIRST.fullmatch(body) or _LAST.fullmatch(body)
     if not matches:
         return None
     title = (matches["title"] or "").strip(' "\'“”')
+    if title:
+        title = re.sub(r"^the (?:anime|show) ", "", title, flags=re.I)
     if title and (not 2 <= len(title) <= 80 or _REJECT.search(title)):
         return None
     ep = number(matches["number"] or matches["e"])
@@ -145,10 +154,11 @@ def discussion(text: str) -> bool:
 class EpisodeContext(str):
     """Keep trusted evidence separate from free text in the media provider contract."""
 
-    def __new__(cls, block, evidence=None, title=""):
+    def __new__(cls, block, evidence=None, title="", *, reply=""):
         context = super().__new__(cls, block)
         context.evidence = evidence
         context.title = title
+        context.reply = reply
         return context
 
 
@@ -156,6 +166,8 @@ def _literal_answer(block, text):
     """Keep narrow requests for an event or line within the source's actual words."""
     from app.core.infra.episode_quotes import RECAP, SUBTITLES
 
+    if block.reply:
+        return block.reply
     source = block.evidence
     if source and not source.dialogue and re.match(
         r"^(?:why|how come|what (?:caused|made)|do you know why)\b", text.strip(), re.I,
@@ -185,6 +197,7 @@ def viewing_prompt(persona, block, text, context_window, response_budget, *, ima
 
     budget = max(0, context_window - response_budget - _SAFETY_TOKENS)
     direction = "Give your immediate reaction to the detail described."
+    finished = False
     if re.search(r"\b(?:what (?:did|have) I (?:tell|say|mention|describe|ask)|"
                  r"did I (?:tell|say|mention|describe|ask)|what I (?:told|said|asked))\b",
                  text, re.I):
@@ -193,21 +206,33 @@ def viewing_prompt(persona, block, text, context_window, response_budget, *, ima
                      "saying they told you it happened. Leave your own reading out.")
     elif re.search(r"\b(?:guessing|wonder if|bet|suspect|maybe|prediction|predict|"
                  r"my (?:guess|theory|hunch))\b", text, re.I):
-        direction = ("They're speculating. Offer your own tentative impression of the "
-                     "clue itself, without confirming their guess or adding plot facts.")
+        direction = ("They're speculating. Name the clue they gave and offer your own "
+                     "tentative impression of that detail. Stick to its stated properties. "
+                     "Leave out hypothetical events, unseen objects and confirmation.")
     elif "Aiko previously proposed" in block and re.search(
         r"\b(?:theor\w*|guess|idea|reading|interpretation|hunch|mind|wrong)\b", text, re.I,
     ):
-        direction = ("Recall your idea as a hunch. A question alone changes nothing. "
+        direction = ("Recall your idea as a hunch. For a simple question about it, "
+                     "give the hunch alone, with no defense or retraction. "
                      "Only revise it if they give actual contrary evidence. If so, explain "
                      "which premise fails and leave the alternative open.")
+    elif (not image and (report := parse(text))
+          and not re.search(r"[.!?]\s+\w|\s+and\s+|,\s+(?:but|when)\b", text, re.I)):
+        finished = report.position == "finished"
+        moment = ("They finished watching. You can invite their impressions."
+                  if finished else "Wish them a good time with it in a few words.")
+        direction = ("Only the viewer has the screen. You're here in text chat and "
+                     "can't watch along. " + moment + " Speak directly to them as 'you'. "
+                     "Skip congratulations, episode numbers and progress commentary.")
     if image:
         direction += (" Your visual evidence is one supplied still. React only to visible "
                       "details. Timing, sound and what happens outside the frame remain open.")
     else:
         direction += (" You're hearing about this secondhand. No claims of seeing it, "
                   "shared viewing history, extra events or earlier episode numbers. "
-                  "One brief sentence only. No follow-up question.")
+                      "One brief sentence only.")
+        if not finished:
+            direction += " No follow-up question."
     reply = _literal_answer(block, text)
     if not reply:
         # A familiar title alone can cue the model to supply later plot facts.
