@@ -442,3 +442,30 @@ requested fallback got all 20 at both 127 and 71, with the expected
 evidence path. No new retrieval. This covers explicit terse requests
 and literal terms in an otherwise fresh chat. Synonyms, multiple
 codes in one note and long conversations need separate tests.
+
+## 44–45 · What survives and what it costs
+
+[evidence_budget_replay](../../scripts/evidence_budget_replay.py),
+seed 127. The model sees fictional rendered blocks. Token counts are
+estimates, not time saved or observed provider cache hits.
+
+44. Both warmed nearest-concept reads were byte stable. With one
+source, removing it removed the rendered block (170 tokens to zero).
+With two independent supports, removing one retained the concept
+until the other was also removed. Neither unsupported answer guessed
+the user's preference. Both answered about Aiko instead. Selection
+passed, perspective without context still needs work.
+
+45. With a correction protected, two cues fit at 265 and 249
+handling characters respectively. One character less excluded the
+cue and its note. Exact-budget preview counted zero uses. Actual
+assembly counted one each, adding 72 and 67 estimated prompt tokens.
+All four non-preview replies kept the correction. This covers two
+families only and doesn't score subjective usefulness. No runtime
+policy change.
+
+The combined affected set for 42–45 and 48 passed 343 tests and 378
+subtests covering tool, reader, turn, selection and accounting paths.
+A broken slash-code fixture initially replaced the list marker too.
+After narrowing that edit, 115 focused checks also passed. Lint and
+documentation links passed.
