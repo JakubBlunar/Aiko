@@ -105,7 +105,9 @@ REPORT_GUIDANCE = (
     "Keep each action, feeling and possession with its speaker. Check each part of the "
     "question separately. An action can be known while its reason, owner or order stays "
     "open. My guesses, questions and preferences are not their testimony. Use a reason "
-    "they actually gave. Leave unsupported details and dates open."
+    "they actually gave. A correction changes only the detail it addresses. Keep conditions "
+    "and additional reasons. A later example needn't replace a preference. Leave unresolved "
+    "conflicts, missing details and dates open."
 )
 
 

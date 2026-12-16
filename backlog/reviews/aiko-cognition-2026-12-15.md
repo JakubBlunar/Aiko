@@ -1193,6 +1193,39 @@ The original decision index below records the earlier audit. This follow-up
 addresses its first group for single reports. Multiple sources, corrections
 and spontaneous references remain separate questions.
 
+## CN48, CN75 and CN89 follow-up · When two accounts overlap
+
+[Delayed account replay](../../scripts/account_changes_replay.py) used local
+DeepSeek Q6_K with seeds 71 and 127 and independent fictional stores.
+In the first 12 paired histories both reports reached the prompt, sometimes
+in reverse order. Both seeds repeated the old owner for an explicit correction
+and for a withdrawal. The actor change produced a wrong reply and a turn
+with no saved reply. One seed softened “only” to “especially.” Showing the
+reports in order alone still led to invented corrections and reversed roles.
+
+The final 23 histories per seed produced 46 saved replies that met the
+targeted checks. In 42, the factual part came from short verified accounts.
+Aiko made her own choice when asked. The four free replies distinguished
+a workshop moving venues from the person actually attending. Later reports
+could correct just an actor or owner, leave a reason open, add an explanation
+or qualify a preference. A one-off choice stayed separate from a change of
+mind. Opposing statements without a clear revision left the answer open.
+
+Twenty turns used a search. In 18 of them the real tool returned both messages
+for a composed answer. Each allowed two additional reader checks, keeping
+one message in context and only the other in the lookup. All 36 reproduced
+the same answer regardless of which one came first. Those are controlled
+checks on the saved tool results, separate from the count of conversations.
+
+Both writers then had a chance to capture six paired histories per seed in
+one conversation. All 12 delayed answers passed. Each collector call finished
+and the inline writer passed each time. The original conversation sometimes
+rescued a missing or inaccurate note. In particular both conditional
+preferences were admitted yet only the broad preference survived. The
+collector also missed or reversed an actor correction. Track the persisted
+claims separately from the reply checks. No live data or additional
+per-turn model call was used.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one
@@ -1218,9 +1251,9 @@ history, background migration or additional periodic inference was needed.
 
 ### Where to resume
 
-1. **CN48, CN75 and CN89.** The single-account comparison passed in the
-   follow-up above. Next compare a direct report with a later qualification
-   when the two arrive via different recall paths.
+1. **CN48, CN75 and CN89.** The single and paired account comparisons
+   passed above. Recheck corrections that only change the actor at capture
+   time and ambiguous references that need more than two reports.
 2. **CN83, CN86 and CN87.** Recheck agreements when the two people supply
    different clauses or a later statement is narrower. A conditional plan
    should remain conditional after a reminder and after a restart.

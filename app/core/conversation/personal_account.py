@@ -1,4 +1,4 @@
-"""Read a single intact personal account without giving a guess the speaker's voice."""
+"""Read verified personal accounts without giving a guess the speaker's voice."""
 from dataclasses import dataclass
 import json
 import re
@@ -11,13 +11,13 @@ from app.core.memory.participant_observation import attachment_action, attachmen
 # Restrict extractive replies to short factual checks. Other questions, including
 # requests for speculation, keep the full conversational reply.
 _RECALL = re.compile(r"\b(?:remember|recall|did i (?:ever )?(?:say|tell|mention)|"
-                     r"what do you (?:actually )?know about my|whose)\b", re.I)
+                     r"what do you (?:actually )?know about my|whose|originally)\b", re.I)
 _REASON = re.compile(r"\b(?:why|my (?:reason|motivation)|what made me)\b", re.I)
 _CHOICE = re.compile(r"\b(?:which|what) (?:one )?(?:appeals to you|would you "
                      r"(?:choose|pick|prefer|go for)|do you (?:prefer|like))\b", re.I)
 _OTHER = re.compile(r"\b(?:guess|imagine|might|maybe|suppose|think|should|advice|"
                     r"recommend|why do you|pretend|write|quote|exactly|instead|changed|corrected|"
-                    r"explain|also|compare|lately|yesterday|now|date|how long|what time)\b", re.I)
+                    r"explain|also|compare|lately|yesterday|date|how long|what time)\b", re.I)
 _CAUSE = re.compile(r"\b(?:because|so (?:that |I |we )|in order to|to [a-z]+ (?:the|my|a) )", re.I)
 
 _SWAP = {"i": "you", "me": "you", "you": "I", "my": "your", "your": "my",
@@ -85,41 +85,55 @@ def _roots(text):
             for word in anchors}
 
 
-def _single(question, records, db, session, current_id, history):
+def _verified_accounts(question, records, db, session, current_id, history):
     owner = session.partition(":")[0]
     topic = _roots(question)
-    accounts = set()
+    accounts = {}
     seen = set()
     for mid, key, words in records:
-        if not isinstance(words, str) or not topic.intersection(_roots(words)):
+        if not isinstance(words, str):
+            return ()
+        if not topic.intersection(_roots(words)):
+            # An elliptical revision may point back at the topic but does not
+            # identify the detail. Don't confidently repeat a stale answer.
+            if _UNRESOLVED.match(words):
+                return ()
             continue
         if (not isinstance(key, str) or not key.startswith(owner + ":") or key == owner + ":"
                 or key.endswith(":noremember")):
-            return ""
+            return ()
         if not str(mid).isascii() or not str(mid).isdecimal() or len(str(mid)) > 18:
-            return ""
+            return ()
         if int(mid) == current_id or (int(mid), key, words) in seen:
             continue
         try:
             row = db.get_message_row(int(mid))
         except (AttributeError, sqlite3.Error):
-            return ""
+            return ()
         if (row is None or row.session_id != key or row.role != "user"
                 or row.content != words or int(mid) >= current_id):
-            return ""
+            return ()
         seen.add((int(mid), key, words))
-        accounts.add(words)
-    if len(accounts) != 1:
-        return ""
-    words = accounts.pop()
-    # A shared adverb alone is too weak to choose an episode.
-    if _REASON.search(question) and (len(topic) < 2 or not topic <= _roots(words)):
-        return ""
-    # A more recent remark may qualify or retract the original.
-    if any(m.get("role") == "user" and m.get("content") != words
-           and topic.intersection(_roots(str(m.get("content")))) for m in history):
-        return ""
-    return words
+        stamp = timephrase.parse_iso(row.created_at)
+        if stamp is None:
+            return ()
+        accounts[stamp, int(mid)] = words
+    # Rank and tool order are not chronology. Collapse duplicate citations,
+    # retaining a repeated statement after a different intervening account.
+    reports = []
+    for key in sorted(accounts):
+        if not reports or reports[-1] != accounts[key]:
+            reports.append(accounts[key])
+    if not reports:
+        return ()
+    # Don't resolve an old account over newer context this reader didn't verify.
+    for msg in history:
+        if msg.get("role") != "user":
+            continue
+        text = str(msg.get("content"))
+        if text not in reports and (topic.intersection(_roots(text)) or _UNRESOLVED.match(text)):
+            return ()
+    return tuple(reports)
 
 
 def _perspective(words):
@@ -189,6 +203,165 @@ def _answer(question, words):
     return ""
 
 
+_LEAD = re.compile(r"^(?:actually|correction|i meant|i changed my mind|on second thought)"
+                   r"(?:[,:.]? )", re.I)
+_UNRESOLVED = re.compile(r"^(?:actually|correction|i meant|i was wrong|scratch that|"
+                         r"i changed my mind|no)[,:.]? (?:it|that|this|the other|i meant)\b"
+                         r"|^(?:i changed my mind|scratch that|i take that back)[.!]?$", re.I)
+_QUALIFIER = re.compile(r" (?:only (?:when|if|on|in|for|at|with|during)|except|unless|when) ")
+_UNSAFE = re.compile(r"\b(?:would|might|could|imagine|dreamed|said|told|asked|perhaps|"
+                     r"maybe|guess|think|someone|another time|probably|unsure)\b", re.I)
+
+
+def _attachment(original, updates):
+    """Edit a slot in the speaker's words. Let the usual reader switch perspective once."""
+    roles = attachment_action(original)
+    if not roles or "actor" not in roles or len(updates) > 3:
+        return ""
+    changes = {}
+    actor = original[slice(*roles["actor"])]
+    if actor not in {"I", "You"}:
+        return ""
+    action = original[slice(*roles["action"])]
+    item = original[slice(*roles["item"])]
+    target = original[slice(*roles["target"])]
+    if item == target or re.search(r"\b(?:his|her|their|our)\b", original, re.I):
+        return ""
+    for update in updates:
+        clause = _LEAD.sub("", update).casefold()
+        who = re.fullmatch(rf"it was (you|me) who {re.escape(action)} the {re.escape(item)}"
+                           r"(?:, not (me|you))?", clause)
+        if who:
+            if who[1] == who[2]:
+                return ""
+            changes[tuple(roles["actor"])] = "You" if who[1] == "you" else "I"
+            continue
+        for noun, owner, obj in ((item, "owner", "item"), (target, "target_owner", "target")):
+            name = re.escape(noun)
+            claim = re.fullmatch(rf"(?:the |that ){name} (?:was|is) (mine|yours)", clause)
+            uncertain = re.fullmatch(
+                rf"i (?:don['’]t know|do not know|am not sure) whose {name} it (?:was|is)", clause)
+            if not (claim or uncertain):
+                continue
+            end = roles[obj][0] - 1
+            start = roles[owner][0] if owner in roles else original.rfind(" ", 0, end) + 1
+            if original[start:end] not in {"my", "your", "the", "a", "an"}:
+                return ""
+            value = {"mine": "my", "yours": "your"}[claim[1]] if claim else "the"
+            prior = changes.get((start, end), original[start:end])
+            if (claim and prior in {"my", "your"} and prior != value
+                    and not _LEAD.match(update)):
+                return ""  # A conflicting assertion alone does not establish a correction.
+            changes[start, end] = value
+            break
+        else:
+            return ""
+    for (start, end), value in sorted(changes.items(), reverse=True):
+        original = original[:start] + value + original[end:]
+    return original
+
+
+def _preference(question, old, new):
+    # Work in reply perspective throughout, including inside any condition.
+    first = _perspective(old).removeprefix("You prefer ").rstrip(".")
+    if not first or not old.startswith("I prefer ") or _QUALIFIER.search(old):
+        return ""
+    revised = _LEAD.sub("", new)
+    current = re.fullmatch(r"I prefer (.+?)(?: now)?", revised)
+    shared = _roots(old) & _roots(revised) & _roots(question)
+    if len(shared) < 2:
+        return ""
+    if not current:
+        # Keep a single past choice in the past without treating it as a new taste.
+        if re.match(r"I (?:took|chose|picked|tried|used|ordered|bought|went with) ", new):
+            report = _perspective(new)
+            if report:
+                return f"You said you prefer {first}. {report}"
+        return ""
+    # The repeated action or context must be the same, not just the word "prefer".
+    later = _perspective("I prefer " + current[1]).removeprefix("You prefer ").rstrip(".")
+    if not later:
+        return ""
+    general = _QUALIFIER.split(later, maxsplit=1)[0]
+    contexts = re.compile(r" (?:on|in|at|for|during|with) .+$")
+    if contexts.findall(first) != contexts.findall(general):
+        return ""
+    if _QUALIFIER.search(later):
+        if revised != new:
+            return ""
+        return f"You said you prefer {first}, and you prefer {later}."
+    if revised != new or revised.endswith(" now"):
+        if re.search(r"\b(?:originally|before|first|used to)\b", question, re.I):
+            return (f"You originally said you preferred {first}. "
+                    f"Later you told me you prefer {later}.")
+        return f"You told me you prefer {later}."
+    return (f"You've said you prefer {first} and also that you prefer {later}. "
+            "I'm not sure which you prefer now.")
+
+
+def _reason(question, old, new):
+    """Require the same complete action, not merely two reports mentioning a topic."""
+    action, _, reason = old.partition(" because ")
+    if not action.startswith("I ") or not _perspective(old):
+        return ""
+    topic = _roots(question)
+    if len(topic) < 2 or not topic <= _roots(action):
+        return ""
+    if not reason:
+        # A later explanation for the identical action can fill an earlier gap.
+        if new.startswith(action + " because "):
+            return _answer(question, new)
+        return ""
+    if new == action:
+        return _answer(question, old)
+    if new.startswith("I was wrong about ") and ". " in new:
+        withdrawn, replacement = new.split(". ", 1)
+        if (replacement == action + " for another reason"
+                and _roots(withdrawn) & _roots(reason)):
+            return ("You took back the earlier explanation. "
+                    "I don't know what the other reason was.")
+        return ""
+    clause = _LEAD.sub("", new)
+    addition = clause.startswith("I also ")
+    base = re.sub(r"^I (?:also|only) ", "I ", clause)
+    if not base.startswith(action + " "):
+        return ""
+    if addition and clause == new and base.startswith((action + " because ", action + " to ")):
+        earlier, later = _perspective(old), _perspective(clause)
+        if earlier and later:
+            return earlier + " " + later
+    if (clause != new or " only " in clause) and base.startswith(
+            (action + " because ", action + " to ", action + " so ")):
+        # Keep any explicit rejection with the new reason, including its scope.
+        report = _perspective(clause.replace(", not ", " not "))
+        if ", not " in clause and report.count(" not ") == 1:
+            report = report.replace(" not ", ", not ")
+        if report:
+            return "You said " + report[0].lower() + report[1:]
+    return ""
+
+
+def _revised_answer(question, accounts):
+    reason_question = _REASON.search(question)
+    if not 2 <= len(accounts) <= 4 or any(
+            len(line) > 200 or not line.isprintable() or _UNSAFE.search(line)
+            or re.search(r'[?<>\[\]{}"]', line) for line in accounts):
+        return ""
+    old, *updates = [line.rstrip(".!") for line in accounts]
+    if re.search(r"\bwhose\b", question, re.I) and not reason_question:
+        return _answer(question, _attachment(old, updates))
+    if len(updates) != 1:
+        return ""
+    new = updates[0]
+    if any(timephrase.has_relative_deictic(line.removesuffix(" now")) for line in (old, new)):
+        return ""
+    if reason_question:
+        return _reason(question, old, new)
+    if re.search(r"\bprefer(?:red|ence)?\b", question, re.I):
+        return _preference(question, old, new)
+    return ""
+
+
 def personal_account(question, messages, visible, db, session, current_id):
     """Resolve just the factual part. Keep Aiko's own decision in the normal model pass."""
     if (not question or len(question) > 600 or not _RECALL.search(question)
@@ -222,7 +395,18 @@ def personal_account(question, messages, visible, db, session, current_id):
             records.extend(items)
     else:
         return None
-    words = _single(question, records, db, session, current_id, messages[:i])
-    if answer := _answer(question, words):
-        return Account(answer, choice)
-    return None
+    accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
+    if not accounts:
+        return None
+    if len(accounts) > 1:
+        answer = _revised_answer(question, accounts)
+    else:
+        words = accounts[0]
+        if re.search(r"\b(?:originally|now)\b", question, re.I):
+            return None
+        # A shared adverb alone is too weak to choose an episode.
+        topic = _roots(question)
+        if _REASON.search(question) and (len(topic) < 2 or not topic <= _roots(words)):
+            return None
+        answer = _answer(question, words)
+    return Account(answer, choice) if answer else None

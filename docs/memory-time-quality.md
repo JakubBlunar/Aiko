@@ -384,12 +384,28 @@ When the question also asks which option Aiko prefers, the normal reply
 model makes that choice. The verified part about the speaker is composed
 separately. No extra inference, search, or memory write is scheduled.
 This direct rendering covers a limited set of short English statements.
-Conflicting accounts, speculation, conditions and more complicated wording
-stay with the conversational model. An empty literal search alone doesn't
-cancel a complete account already in context.
+An empty literal search alone doesn't cancel a complete account already in context.
+
+When several complete reports reach the reply, it checks the original
+speaker, session and text for each one. The order comes from message times
+with message IDs breaking ties. Retrieval rank and repeated citations carry
+no extra weight. A second account can supply a reason. Repeating the action
+alone leaves that reason intact. A correction can retract it without naming
+another reason.
+
+For two clear reports about the same preference, Aiko can keep an exception
+with its condition, distinguish one past choice from a change of mind, or
+acknowledge that two accounts leave her unsure. For a short action involving
+two objects, she can follow up to three explicit updates to who acted or who
+owned either object. These answers use the source words in reply perspective.
+They don't rewrite stored memories. Ambiguous references, more complicated
+updates and requests to speculate stay with the conversational model.
 
 Run `python -m scripts.personal_account_replay` to compare controlled notes
 with ordinary capture and delayed chat in independent fictional stores.
+Run `python -m scripts.account_changes_replay` for delayed questions with
+two reports, including checks that split the evidence between chat context
+and a real lookup result.
 
 ## Historical review
 

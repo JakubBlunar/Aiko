@@ -47,7 +47,7 @@ def test_guess_is_not_an_answer_and_personal_choice_is_separate(db):
     stated = remember(db, "I take the ferry because I enjoy the breeze.")
     assert answer(db, stated).answer == (
         "You told me you take the ferry because you enjoy the breeze.")
-    assert answer(db, report, stated) is None
+    assert answer(db, report, stated) == answer(db, stated)
 
 
 @pytest.mark.parametrize(("words", "question", "expected"), [
@@ -143,3 +143,135 @@ def test_empty_search_does_not_discard_visible_account(db):
 ])
 def test_leave_complex_or_unrelated_requests_to_conversation(db, words, question):
     assert answer(db, remember(db, words), question=question) is None
+
+
+OBJECTS = "Who pinned the patch and whose patch and jacket were they?"
+ORIGINAL = "I pinned my patch to your jacket."
+
+
+def chat_hit(db, source):
+    mid, key, words = source
+    row = db.get_message_row(mid)
+    record = MessageRecord(str(mid), key, mid, "user", words, row.created_at)
+    return RagHit("message", .8, record)
+
+
+@pytest.mark.parametrize("old_in_context", [True, False])
+def test_separate_recall_paths_apply_only_the_corrected_owner(db, old_in_context):
+    from app.core.memory.recall_records import pack_hits
+
+    old = remember(db, ORIGINAL)
+    new = remember(db, "Correction: the patch was yours.", key="fiction:return")
+    context, lookup = (old, new) if old_in_context else (new, old)
+    spans = RecallLayout()
+    text = format_block([chat_hit(db, context)], spans=spans, chat_db=db)
+    sources = spans.visible(0, [(0, len(text))])
+    page = pack_hits([chat_hit(db, lookup)], db=db)
+    assert sources == (context,)
+    result = answer(db, *sources, question=OBJECTS, tools=[tool("recall", **page)])
+    assert result.answer == "You pinned my patch to my jacket."
+
+
+def test_report_time_beats_rank_and_import_order(db):
+    from datetime import timedelta
+
+    from app.core.infra import timephrase
+
+    new = remember(db, "Actually the jacket was mine.")
+    earlier = timephrase.utcnow() - timedelta(days=2)
+    with timephrase.scoped_now(lambda: earlier):
+        old = remember(db, ORIGINAL)
+    page = tool("conversation_history", status="ok", messages=[dict(
+        message_id=new[0], session_id=new[1], text=new[2], role="user", text_complete=True)])
+    result = answer(db, new, old, question=OBJECTS, tools=[page])
+    assert result.answer == "You pinned your patch to your jacket."
+
+
+def test_follow_three_independent_revisions_without_overwriting_other_roles(db):
+    original = remember(db, ORIGINAL)
+    first = remember(db, "Correction, the patch was yours.")
+    second = remember(db, "It was you who pinned the patch, not me.")
+    third = remember(db, "Actually I don't know whose jacket it was.")
+    result = answer(db, third, second, first, original, first, question=OBJECTS)
+    assert result.answer == "I pinned my patch to the jacket. I don't know whose jacket it was."
+
+
+@pytest.mark.parametrize("remark", [
+    "The patch was yours.",  # Conflicting ownership without a clear correction.
+    "Actually, that was mine.",
+    "I think the patch was yours.",
+    "Correction, the patch was yours if the stitching was red.",
+    "It was you who pinned the patch, not you.",
+    "The patch might have been yours.",
+    "Correction, the patch was yours. Or maybe not.",
+])
+def test_ambiguous_revision_keeps_the_normal_model_reply(db, remark):
+    assert answer(db, remember(db, ORIGINAL), remember(db, remark), question=OBJECTS) is None
+
+
+def test_reject_stale_or_different_speaker_update(db):
+    old = remember(db, ORIGINAL)
+    newer = "Correction, the jacket was mine."
+    mid, key, _ = remember(db, "Correction, the jacket was yours.")
+    for invalid in [(mid, key, newer), remember(db, newer, role="assistant"),
+                    remember(db, newer, key="another:old")]:
+        assert answer(db, old, invalid, question=OBJECTS) is None
+    prior = {"role": "user", "content": "Actually, it was mine."}
+    assert answer(db, old, question=OBJECTS, history=[prior]) is None
+
+
+def test_open_reason_can_be_grounded_but_repeat_does_not_cancel_it(db):
+    old = remember(db, FACT)
+    full = remember(db, "I take the ferry because I enjoy the breeze.")
+    repeat = remember(db)
+    for pair in [(old, full), (full, repeat)]:
+        assert answer(db, *pair).answer == (
+            "You told me you take the ferry because you enjoy the breeze.")
+
+
+def test_mixed_choice_does_not_reinstate_a_retracted_explanation(db):
+    old = remember(db, "I take the ferry because I enjoy the breeze.")
+    new = remember(db, "I was wrong about the breeze. I take the ferry for another reason.")
+    question = "The ferry or the bridge. Which would you choose, and " + WHY
+    result = answer(db, new, old, question=question)
+    assert result.choice == "The ferry or the bridge. Which would you choose?"
+    assert "don't know" in result.answer and "breeze" not in result.answer
+
+
+@pytest.mark.parametrize(("update", "expect"), [
+    ("I also take the ferry to save time.", "You also take the ferry to save time."),
+    ("I only take the ferry because of traffic on Mondays.", "only take the ferry"),
+    ("Actually I take the ferry to save time.", "You said you take the ferry to save time."),
+])
+def test_addition_condition_and_replacement_are_distinct(db, update, expect):
+    old = remember(db, "I take the ferry because I enjoy the breeze.")
+    reply = answer(db, old, remember(db, update)).answer
+    assert expect in reply
+    assert ("breeze" in reply) == ("also" in update)
+    assert ("Mondays" in reply) == ("only" in update)
+
+
+def test_incompatible_preferences_need_more_than_recency(db):
+    question = "What do you recall about which rooms I prefer in hotels?"
+    old = remember(db, "I prefer quiet rooms in hotels.")
+    new = remember(db, "I prefer bright rooms in hotels.")
+    report = answer(db, new, old, question=question).answer
+    assert "quiet rooms" in report and "bright rooms" in report and "not sure" in report
+    change = remember(db, "I changed my mind. I prefer bright rooms in hotels.")
+    assert "quiet rooms" not in answer(db, change, old, question=question).answer
+    before = "What rooms did I originally prefer in hotels, and what about now?"
+    report = answer(db, change, old, question=before).answer
+    assert report.index("quiet rooms") < report.index("bright rooms")
+    different = remember(db, "I prefer bright rooms in libraries.")
+    assert answer(db, old, different, question=question) is None
+
+
+@pytest.mark.parametrize("update", [
+    "I prefer bright rooms in hotels only when I travel alone.",
+    "I chose bright rooms in hotels in Lisbon.",
+])
+def test_an_exception_or_example_keeps_its_context(db, update):
+    old = remember(db, "I prefer quiet rooms in hotels.")
+    q = "What do you recall about which rooms I prefer in hotels?"
+    report = answer(db, old, remember(db, update), question=q).answer
+    assert "quiet rooms" in report and update[2:].replace("I travel", "you travel") in report
