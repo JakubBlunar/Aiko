@@ -297,7 +297,7 @@ _STORY_RETURN = re.compile(
 _GUESS_INVITE = re.compile(
     r"(?:^|[.!?;,—]\s*)(?:go on[, ]+)?(?:(?:you get |you have )?one guess|"
     r"(?:take|have) a guess|give me your "
-    r"(?:best )?guess|can you guess|guess first)"
+    r"(?:best )?guess|can you guess|want to guess|guess first)"
     r"(?:\s+(?:first|before I (?:say|tell you)|if you (?:want|like)))?[.!?]*\s*$", re.I)
 _STORY_TASK = re.compile(
     r"(?:^|[.!?;,:]\s*|\band\s+)(?:please\b|(?:can|could|would) you (?!guess\b)|"
@@ -376,6 +376,33 @@ def _story_setup(current):
                  re.I):
         return "" if tail.rstrip().endswith("?") else STORY_REVEAL
     return STORY_PAUSE
+
+
+_YIELD_MARK = re.compile(
+    r"(?:\b(?:and|but) then(?:\s*\.{2,}|…|\s*[—-])|"
+    r"\b(?:wait,? |hang on,? )?let me (?:finish|tell you the rest)[.!]?)\s*$", re.I)
+_STORY_LEAD = re.compile(
+    r"\bI (?:found out|figured out|discovered|worked out|realized|realised) "
+    r"(?:who|what|where|why|how|which)\b", re.I)
+
+
+def telling_reply(text, earlier, question):
+    """The speaker may already be answering our last question."""
+    if not earlier or not question:
+        return ""
+    current = unquoted_text(text, replacement=" passage ")
+    if _STORY_TASK.search(current) or "?" in current:
+        return ""
+    previous = unquoted_text(earlier)
+    if _YIELD_MARK.search(previous) and _STORY_RETURN.match(current):
+        return STORY_REVEAL
+    if not (question.rstrip().endswith("?") and _STORY_LEAD.search(previous)):
+        return ""
+    if _YIELD_MARK.search(current):
+        return STORY_PAUSE
+    if re.search(r"[.!]\s+(?:it was|turns? out|turned out)\b", current, re.I):
+        return STORY_REVEAL
+    return ""
 
 
 def story_guidance(text, previous_user):
@@ -570,7 +597,8 @@ def ordinary_reply_guidance(text, previous_user="", previous_assistant=""):
     if re.search(r"\bwhat would you (?:offer|give|bring|hand) (?:it|them|him|her)\b",
                  unquoted_text(text), re.I):
         return OFFER_GUIDANCE
-    if story := story_guidance(text, previous_user):
+    if story := (story_guidance(text, previous_user)
+                 or telling_reply(text, previous_user, previous_assistant)):
         return story
     if (previous_assistant and (_IDEA.search(previous_user) or re.match(
             r"\s*I (?:want|would like|hope)\b", previous_user, re.I))

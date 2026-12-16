@@ -1511,6 +1511,10 @@ can react to it immediately. The reply reader uses the current telling;
 a guess invited on the next turn can also draw on the speaker's preceding
 setup. “Guess what” alone supplies no evidence that the news is good.
 
+When the speaker starts answering Aiko's question about a discovery and
+breaks off mid-story, a small listening response can leave room to finish.
+An invitation to guess or an ending already supplied changes that response.
+
 Short invitations such as “Have a guess!” can accompany the setup or
 follow it. They give Aiko one guess and leave the answer to the teller.
 

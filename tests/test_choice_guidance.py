@@ -266,6 +266,20 @@ def test_storyteller_keeps_the_floor_until_they_guess_or_reveal(previous, curren
     assert ordinary_reply_guidance(current, previous) == expected
 
 
+def test_a_story_already_in_progress_can_pause_invite_a_guess_or_reveal():
+    from scripts.story_answer_replay import cases
+
+    for case, ending in cases():
+        earlier, question = [line for _, line in case.history]
+        kind = case.name.split("_")[1]
+        expected = {"guess": STORY_GUESS, "reveal": STORY_REVEAL}.get(kind, STORY_PAUSE)
+        assert ordinary_reply_guidance(case.message, earlier, question) == expected
+        if ending:
+            assert ordinary_reply_guidance(ending[0], case.message, "Go on.") == STORY_REVEAL
+    assert ordinary_reply_guidance("I wrote a note and then...", "What?", "And?") != STORY_PAUSE
+    assert ordinary_reply_guidance('Translate "Want to guess?"') != STORY_GUESS
+
+
 def test_recovery_question_has_a_specific_clarification_and_can_be_answered():
     for question in (DRAFT, MIX):
         assert "[[clarify:restore_copy]]" in choice_guidance(question)

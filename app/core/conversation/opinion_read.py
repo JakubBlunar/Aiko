@@ -78,7 +78,7 @@ from app.core.conversation.clarification_reply import (
     RESULT_ROLES, clarification_question, result_news, shared_result_detail, skip_news_details,
     NEW_OPTION_ENDING, PLAYFUL_RULE_GUIDANCE, PRACTICAL_CHECK_GUIDANCE, REVISION_GUIDANCE,
     SERIOUS_PIVOT_GUIDANCE, SINGLE_PICK_CONTRACT, SINGLE_PICK_GUIDANCE,
-    STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance,
+    STORY_GUESS, STORY_PAUSE, STORY_REVEAL, story_guidance, telling_reply,
     SETTLED_GUIDANCE, UNANSWERED_CHOICE_GUIDANCE, WEIGHING_GUIDANCE,
     ARGUMENT_PICK, requested_agreement,
     comparison_basis, conditional_variation, literal_prompt, playful_offer_contract,
@@ -915,6 +915,14 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
         # A short invitation to guess can refer to the immediately preceding setup.
         # An older telling needn't supply the punchline to an unfinished story.
         followup = guidance == STORY_GUESS and not story_guidance(latest, "")
+        if guidance == STORY_PAUSE and len(turns) >= 3 and all(
+                isinstance(m.get("content"), str) for m in turns[-3:]) and telling_reply(
+                strip_history_age_prefix(latest), strip_history_age_prefix(turns[-3]["content"]),
+                turns[-2]["content"]):
+            contract = (
+                'Return {"quote":"copy a few words from them","reply":"signal that you are '
+                'listening now, two or three words"}. They are still talking. No question, '
+                'guess or claim you witnessed it.')
         context_turns = [m for m in context_turns if m["role"] == "user"][-1:] if followup else []
         if guidance == STORY_REVEAL:
             latest = "Their ending, in their own words: " + json.dumps(latest)
