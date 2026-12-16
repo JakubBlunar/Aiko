@@ -83,6 +83,27 @@ def test_changed_preference_survives_similarity_and_repeat(store):
     assert store.count() == 2
 
 
+@pytest.mark.parametrize(("first", "second"), [
+    ("I prefer quiet rooms.", "I prefer bright rooms."),
+    ("I prefer quiet rooms.", "I prefer bright rooms only when I travel alone."),
+    ("I read at the cafe because it is quiet.", "I read at the cafe for another reason."),
+    ("I walk to work because I like the exercise.", "I also walk to work to save money."),
+])
+def test_reported_preference_details_survive_both_merge_paths(store, first, second):
+    from app.core.memory.memory_integrity import compatible_memories
+
+    def reported(quote):
+        return add(store, "Mira describes a preference.", kind="preference",
+                   metadata={"claim_fidelity": {"basis": "reported", "sources": [
+                       {"role": "user", "quote": quote},
+                   ]}})
+
+    a, b = reported(first), reported(second)
+    assert a and b and not compatible_memories(a, b, consolidation=True)
+    assert reported(second.upper().rstrip(".") + "!") is None
+    assert store.count() == 2
+
+
 def test_identical_replacement_words_keep_their_own_original_request(store):
     def remember(earlier_id, later_id):
         memory = {"request_change": {"earlier": earlier_id, "replacement": later_id},

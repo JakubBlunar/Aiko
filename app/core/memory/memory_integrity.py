@@ -1,5 +1,6 @@
 """Shared source/scope checks for insert, rewrite and consolidation."""
 from dataclasses import asdict
+import re
 
 from app.core.infra import timephrase
 from app.core.memory.merge_details import details_allow_merge
@@ -35,7 +36,14 @@ def participant_survivor_current(store, memory_id, committed_key):
             and participant_source_current(survivor, store))
 
 
-def _preference_change(memory):
+# Two preference claims can describe different choices, or one can scope
+# the other. Keep that distinction through both insertion and consolidation.
+_PREFERENCE_DETAIL = re.compile(
+    r"\b(?:I (?:still |usually )?prefer|only|except|unless|because|"
+    r"another reason|other than|was wrong about|no longer)\b", re.I)
+
+
+def _preference_change(memory, *, compare_details):
     if getattr(memory, "kind", "") != "preference":
         return ()
     metadata = getattr(memory, "metadata", None) or {}
@@ -48,11 +56,17 @@ def _preference_change(memory):
     if metadata.get("request_change"):
         return tuple((s.get("session_id"), s.get("message_id"), s.get("revision"))
                      for s in sources if isinstance(s, dict))
-    return tuple(s["quote"].strip().casefold() for s in sources
-                 if isinstance(s, dict) and s.get("role") == "user"
-                 and isinstance(s.get("quote"), str)
-                 and (CHANGE.search(s["quote"])
-                      or ADDITION.search(s["quote"]) and request_activity(s["quote"])))
+    distinctions = []
+    for source in sources:
+        if not isinstance(source, dict) or source.get("role") != "user":
+            continue
+        quote = source.get("quote")
+        if not isinstance(quote, str):
+            continue
+        if (CHANGE.search(quote) or compare_details and _PREFERENCE_DETAIL.search(quote)
+                or ADDITION.search(quote) and request_activity(quote)):
+            distinctions.append(" ".join(quote.casefold().split()).rstrip(".!"))
+    return tuple(distinctions)
 
 
 def compatible_memories(first, second, *, consolidation=False):
@@ -86,7 +100,12 @@ def compatible_memories(first, second, *, consolidation=False):
         return False
     if getattr(first, "provenance", "inferred") != getattr(second, "provenance", "inferred"):
         return False
-    if _preference_change(first) != _preference_change(second):
+    # Only compare detailed source wording between two cited reports. A provisional
+    # notebook entry can still earn its first citation via recovered_evidence.
+    cited = all((getattr(m, "metadata", None) or {}).get("claim_fidelity")
+                for m in (first, second))
+    if (_preference_change(first, compare_details=cited)
+            != _preference_change(second, compare_details=cited)):
         return False
     from app.core.memory.observation_receipts import facet_scope
 

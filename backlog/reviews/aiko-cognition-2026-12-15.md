@@ -1226,6 +1226,19 @@ collector also missed or reversed an actor correction. Track the persisted
 claims separately from the reply checks. No live data or additional
 per-turn model call was used.
 
+### Follow-up on merging reported preferences
+
+The collector admitted both preferences for scenic routes. The similarity
+check then absorbed the exception into the earlier general preference in
+both seeds. The same issue lost one explicit change and one withdrawal.
+Replaying the six affected histories after checking the original preference
+wording kept both notes in all five runs with two proposals. The remaining
+collector proposed only the withdrawal and kept it. All six delayed answers
+still passed. Identical-vector controls kept distinct reports separate and
+still merged repeats of the same evidence. The check protects new writes and
+consolidation. It leaves the historical notes intact and makes no decision
+about their current relevance.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

@@ -271,6 +271,12 @@ check each pair of sources and compare each source with the proposed summary
 before archiving a row. A veto keeps the records separate and leaves their
 confidence alone.
 
+For a reported preference, the store also compares the cited wording when
+it states a preference, condition, replacement or reason. This can preserve
+an exception or withdrawal even when the vectors are identical. Repeating the
+same evidence with different capitalization or final punctuation can still
+merge. Preserving both statements does not decide which one applies now.
+
 The comparison reads existing memory text directly. It can retain redundant
 paraphrases and can miss role changes when the sentence is substantially
 rewritten. It also cannot reconstruct a previously suppressed write.
