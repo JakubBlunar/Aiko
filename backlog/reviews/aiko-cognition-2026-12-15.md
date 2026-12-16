@@ -562,3 +562,19 @@ Reopening showed unchanged shelf state and no duplicate finding.
 The ordinary planner independently chose four metadata revisits and
 sixteen other activities. Focused 83, selected affected 44, lint and
 links passed.
+
+## CN07 · Swapping the reversible option, baseline choice holds with reasoning gaps
+
+[Contrast replay](../../scripts/pattern_contrast_replay.py) reopens
+fictional active tastes, runs the pattern proposer and compares the
+normal concept render with and without its proposal. The proposal stays
+offline. Removing all but one source and rerunning produced none.
+On two pairs with both affordances reversed, children alone picked the
+reversible choice 8/8. Three of four histories produced a parent and
+the extra wording gave the same six choices. Both exhibit replies with
+a parent carried details over from the jacket. One reply denied an
+unreported costly mistake instead of leaving it open. Unrelated reasons
+gave no parent on either seed, but also yielded the flexible option,
+so the choice alone cannot show transfer. No evidence to turn up
+confidence or change surfacing. 115 focused plus four subtests, seven
+affected, lint and links passed. CN08–09 below examine the same harness.

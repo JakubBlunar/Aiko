@@ -45,6 +45,12 @@ def synthesize(client, args, name):
     bases = [TensionBase(i, "aiko", kind, text, confidence=0.85,
                          source_roots=("one" if name == "retelling" else str(i),))
              for i, (kind, text) in enumerate(((k1, left), (k2, right)), 1)]
+    proposals, trace = propose(client, args, bases)
+    return {"case": name, "seed": args.seed, "expected": expected,
+            "parents": [p.label for p in proposals], "trace": trace}
+
+
+def propose(client, args, bases):
     local = LocalProposerClient(client._session, args.model, args.seed)
     worker = ConceptSynthesisWorker(
         concept_store=None, topic_graph=None, memory_store=None, embedder=None,
@@ -58,9 +64,8 @@ def synthesize(client, args, name):
     ctx.call_llm = lambda system, user: call(system + "\n" + RULE, user)
     proposals = SPEC.propose(ctx, concepts=bases)
     if getattr(worker, "_synthesis_call_failed", False):
-        raise RuntimeError(f"Unusable generation for {name}")
-    return {"case": name, "seed": args.seed, "expected": expected,
-            "parents": [p.label for p in proposals], "trace": local.responses}
+        raise RuntimeError("Unusable pattern generation")
+    return proposals, local.responses
 
 
 def trial(root, client, args, embeddings):
