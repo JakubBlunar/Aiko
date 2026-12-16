@@ -79,6 +79,12 @@ A possible experiment such as “I'd try going by bike” alone cannot support
 a reported decision to do it. The source check distinguishes that suggestion
 from an explicit intention such as “I'll try going by bike”.
 
+For a short first-person plan, the full citation can supply timing even
+when the collector paraphrases it in the present progressive. “Later” leaves
+the day unspecified. In a retrospective reply, timing and outcome are
+separate questions. A direct completion check can quote a verified matching
+past action and object. Competing accounts remain for interpretation.
+
 For short shared plans with a condition, the reply and collector use the
 same distinction between an idea and an intention. Aiko can be interested
 without promising to monitor the condition. A later question about whether

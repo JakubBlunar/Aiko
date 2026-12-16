@@ -31,6 +31,15 @@ def test_unrelated_questions_keep_normal_reply(line):
     assert with_recall_scope(original, line) is original
 
 
+@pytest.mark.parametrize(("line", "expected"), [
+    ("What day was the plan? Did it happen?", "outcome"),
+    ("Do you remember the fabric? Do I generally prefer one kind?", "that choice"),
+])
+def test_followup_interpretation_even_after_a_lookup(line, expected):
+    messages = [dict(role="user", content=line), dict(role="tool", name="recall", content="{}")]
+    assert expected in with_recall_scope(messages, line)[0]["content"]
+
+
 def test_no_insert_in_a_different_turn_or_other_tool_flow():
     line = "What did I say about it? Is this typical for me?"
     current = dict(role="user", content=line)

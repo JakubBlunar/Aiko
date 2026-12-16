@@ -443,11 +443,35 @@ def _taste_answer(question, words):
     return ""
 
 
+_DID = re.compile(
+    r"did I (collect|pack|return|move|order|repair|deliver|finish|paint|mail|post|visit|"
+    r"clean|wash|pick up|drop off) ((?:the|my) [a-z-]+(?: [a-z-]+){0,3})\?", re.I)
+
+
+def _past_confirmation(check, words):
+    """A complete affirmative sentence can confirm the identical action and object."""
+    verb, _, particle = check[1].lower().partition(" ")
+    past = verb + ("d" if verb.endswith("e") else "ed")
+    if verb == "drop":
+        past = "dropped"
+    if particle:
+        past += " " + particle
+    expected = f"I {past} {check[2]}"
+    if (re.search(r"\b(?:or|if|and|yet|when|again|before|after|today|yesterday)\b",
+                  check[2], re.I)
+            or not re.fullmatch(re.escape(expected) +
+                                r"(?: on (?:[A-Za-z]+ \d{1,2}, \d{4}|\d{4}-\d\d-\d\d))?[.!]?",
+                                words, re.I)):
+        return ""
+    return f'You said, “{words}”'
+
+
 def personal_account(question, messages, visible, db, session, current_id):
     """Resolve just the factual part. Keep Aiko's own decision in the normal model pass."""
     taste = bool(question and _TASTE.fullmatch(question))
+    completion = _DID.fullmatch(question or "")
     if (not question or len(question) > 600 or not (
-            taste or _RECALL.search(question) or question.lower().startswith("who "))
+            completion or taste or _RECALL.search(question) or question.lower().startswith("who "))
             or _OTHER.search(re.sub("^when exactly ", "when ", question, flags=re.I))
             or question.count("?") > 2
             or ":" not in session or session.startswith(":") or session.endswith(":noremember")
@@ -462,7 +486,7 @@ def personal_account(question, messages, visible, db, session, current_id):
         if len(parts) != 2 or not _CHOICE.search(parts[0]) or not _REASON.search(parts[1]):
             return None
         choice, question = parts[0] + "?", parts[1]
-    elif not taste and not re.match(
+    elif not (taste or completion) and not re.match(
             r"(?:who|whose|what|(?:can|do) you (?:remember|recall)|did I)\b", question, re.I):
         return None
     records = list(visible)
@@ -482,6 +506,9 @@ def personal_account(question, messages, visible, db, session, current_id):
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
         return None
+    if completion:
+        answer = _past_confirmation(completion, accounts[0]) if len(accounts) == 1 else ""
+        return Account(answer) if answer else None
     if taste and len(accounts) == 1:
         answer = _taste_answer(question, accounts[0])
         return Account(answer) if answer else None

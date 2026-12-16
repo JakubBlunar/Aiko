@@ -28,9 +28,12 @@ def test_tomorrow_is_relative_to_the_cited_turn_and_stays_a_plan():
     assert "2026-11-23" in plan_context(text, "2026-11-22T12:00:00+00:00")
 
 
-def test_later_has_no_date_and_no_extra_steps():
+@pytest.mark.parametrize("proposed", [
+    "Mira is collecting the parcel later.", "Mira plans to collect the parcel and open it.",
+])
+def test_later_has_no_date_and_no_extra_steps(proposed):
     note, result = verdict("I'm collecting the parcel later.",
-                           "Mira plans to collect the parcel and open it.")
+                           proposed)
     assert result.accepted and note["temporal_type"] == "future_plan"
     assert "open" not in note["content"] and "no date" in note["content"]
     assert result.metadata["claim_fidelity"]["event_time"] is None

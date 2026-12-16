@@ -24,6 +24,18 @@ def frequency_subject(question):
 
 
 def _scope(question):
+    if (re.search(r"\b(?:did I (?:do it|manage to|end up|go through with)|"
+                  r"did (?:that|it) happen)\b", question, re.I)
+            and re.search(r"\b(?:plan\w*|day|when|date|time)\b", question, re.I)):
+        return ("If you can't recall a matching account, simply say you don't remember. "
+                "Only give a date stated or resolved in the plan itself. 'Later', a message "
+                "date and the current date supply no planned day. Without a separate outcome "
+                "say you don't know whether it happened. Answer briefly in your own words.")
+    if (re.search(r"\bdo I (?:generally|usually|normally) (?:prefer|like)\b", question, re.I)
+            and re.search(r"\b(?:remember|did I (?:say|tell|mention))\b", question, re.I)):
+        return ("Use their stated preference if you remember one. A choice for a reason on "
+                "one occasion establishes only that choice. Leave their general taste open "
+                "in that case. No guesses. Use past tense for that occasion.")
     if _FREQUENCY.search(question) and re.search(
             r"\b(?:remember|recall|did I (?:say|mention|tell you))\b", question, re.I):
         return ("Answer about this person's experience alone. If they described a pattern, "

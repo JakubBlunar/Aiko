@@ -283,6 +283,18 @@ def test_recurring_account_answers_only_about_that_pattern(db):
     assert "always bow" in answer(db, game, question=question).answer
 
 
+def test_past_action_requires_matching_whole_report(db):
+    check = "Did I deliver the painting?"
+    done = remember(db, "I delivered the painting on March 2, 2026.")
+    assert "March 2" in answer(db, done, question=check).answer
+    for line in ("I delivered the painting supplies.", "I will deliver the painting.",
+                 "I never delivered the painting.", "I delivered the painting if you recall.",
+                 "We delivered the painting.", "I delivered the painting. No, I didn't."):
+        assert answer(db, remember(db, line), question=check) is None
+    assert answer(db, done, remember(db, "I didn't deliver the painting."), question=check) is None
+    assert answer(db, done, question="Did I deliver the painting and why?") is None
+
+
 def test_direct_taste_check_requires_a_scoped_account(db):
     source = remember(db, "I prefer hand tools only when carving.")
     assert answer(db, source, question="When exactly do I prefer hand tools?").answer == (

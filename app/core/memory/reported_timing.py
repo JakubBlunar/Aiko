@@ -156,8 +156,9 @@ def anchored_note(candidate, rows, session_key, user_name):
         shared = _shared_note(source, user_name, evidence, candidate.get("salience", .5))
         if shared:
             return shared
-    if (candidate.get("kind") == "preference"
-            or not re.search(r"\b(?:plans?|intends?|planning|going to|will)\b", content, re.I)):
+    # A paraphrase in the present progressive can still describe a future
+    # action. Resolve the time from the complete source, never the paraphrase.
+    if candidate.get("kind") == "preference":
         return candidate
     resolved = plan_day(source, row.created_at)
     if not resolved:

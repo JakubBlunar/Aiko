@@ -1396,6 +1396,20 @@ should be read as disabling those search routes only. The final CN76
 comparison includes the extra isolation. 193 focused with namesake controls
 and 204 selected affected passed. The same script includes the CN77 controls.
 
+### CN77 · An unspecified day and a confirmed action
+
+Ran scripts.notebook_patterns_replay with AIKO_REPLAY_GROUP=CN77, local
+DeepSeek Q6_K seed 71. A vague pickup became a non-event, a fresh plan to
+collect drums became a past action and the reply missed a verified completion
+in both arms. One interim empty answer supplied the current day. In the
+final six histories the three plans retained their date or lack of a date,
+all six delayed replies with plan evidence left completion unknown, and both
+replies to the completed event quoted it. No date invented in the six empty
+controls. Both general preferences survived. One notes-only reply still
+called a discounted choice a preference. One full reply used "tomorrow"
+beside the correct absolute date. Leave those wording issues open.
+153 focused and 190 representative affected passed with lint.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one
