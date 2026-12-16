@@ -43,6 +43,16 @@ CASES = {
     "then_bus": ([NOISE], ["I leave concerts early.",
                            "I leave concerts early to catch the last bus."]),
     "bare": ([PRICE], ["Yes."]),
+    "rehearsal": ([HABIT], ["Only on rehearsal days."]),
+    "weekends": ([("Mira cycles to the market.", "Do you cycle to the market?")],
+                 ["Just on weekends."]),
+    "not_sure": ([HABIT], ["Only sometimes, I think. I can't remember."]),
+    "denied": ([HABIT], ["No, I never leave concerts early."]),
+    "forgotten": ([HABIT], ["I can't remember."]),
+    "night_shift": ([LUNCH], ["Only when I work the night shift."]),
+    "no_lunch": ([LUNCH], ["I never take sandwiches to work."]),
+    "uncertain_lunch": ([LUNCH], ["I'm not sure."]),
+    "condition_pivot": ([HABIT], ["Only on rehearsal days. My cousin got the lead!"]),
     "late": ([NOISE], ["I had a picnic.", "The cherry trees looked lovely.",
                        "I leave concerts early because the noise bothers me."]),
     "friend": ([NOISE], ["I had a picnic.", "The cherry trees looked lovely.",
@@ -142,9 +152,12 @@ def reopened(path, ids):
         for hid, cid in ids:
             row = store.get(hid)
             cue = CueStore(db).get(cid) if cid else None
+            correction = row.quality.get("correction_memory_id")
+            receipt = memories.get(correction) if correction else None
             results.append(dict(id=hid, statement=row.statement,
                                 state=cue.state if cue else "unasked",
                                 status=row.status, credence=row.credence,
+                                correction=receipt.content if receipt else None,
                                 n=[row.asked_count, row.support_count, row.refute_count],
                                 answers=[memories.get(i).content for i in row.answer_memory_ids],
                                 graduated=row.graduated_concept_id))

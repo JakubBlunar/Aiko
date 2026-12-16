@@ -116,6 +116,15 @@ class VerdictTests(unittest.TestCase):
             result, _ = _run(answer, reply=body, question="")
             self.assertEqual(result.verdict, expected)
 
+    def test_limit_is_judged_with_the_ask_and_still_needs_a_literal_receipt(self):
+        quote = "Only when I'm on call."
+        reply = quote + " My sister found her cat!"
+        result, client = _run(json.dumps({"evidence": quote, "verdict": "CORRECT"}), reply)
+        self.assertIn("frequency limit", client.calls[0][0]["content"])
+        self.assertEqual((result.verdict, result.evidence), (CORRECT, quote))
+        result, _ = _run(json.dumps({"evidence": "every week", "verdict": "CORRECT"}), reply)
+        self.assertFalse(result.settles)
+
     def test_correct_carries_the_better_wording(self) -> None:
         verdict, _ = _run(
             _json("CORRECT", restated="he walks to stop thinking"),

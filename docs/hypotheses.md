@@ -312,6 +312,12 @@ resolver checks the remaining text without the full-message embedding.
 Even in a mixed reply, the judge's evidence must occur outside the
 quotation. A quotation can be left unresolved, including a self-quote.
 
+For direct replies beginning with a restriction or explicit rejection,
+the same call compares a narrower condition with outright denial.
+The corrected statement keeps the quoted limit. Its correction memory
+links the limit back to the question, without counting it as support
+for the original broader claim.
+
 [`answer_adjudicator.py`](../app/core/concepts/answer_adjudicator.py) is
 **target-agnostic** — "did they agree?" does not depend on what kind of
 row the belief lives in — and runs in two stages:

@@ -725,3 +725,18 @@ No ask or support on either never-asked control. Both earlier partial
 pairs still resolved correctly. The check is conservative for self-quotes
 and does not resolve every indirect report. Focused 112, selected
 affected 112, lint and links passed.
+
+## CN17 · Scope, denial and uncertainty, improved in replay
+
+[Reopened answers](../../scripts/hunch_evidence_replay.py) initially
+lost one shift limit, missed one denial and once included a cousin's
+news. A shorter direct-answer judgment now distinguishes a narrower
+scope from rejection. Explicit short conditions can reach that same
+judge without needing semantic overlap. In 22 sequences both seeds
+preserved all eight limits including the pivot and market transfer,
+refuted four outright denials and left six uncertain answers unscored.
+Four reason controls retained the changed motive. Correction rows
+remain open with reduced credence, zero confirmation and the literal
+qualifier. Read the linked question with fragments like “Only on
+rehearsal days.” No inferred restatement or renewed ask. Focused 132,
+selected affected 132, lint and links passed.
