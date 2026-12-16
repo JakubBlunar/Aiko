@@ -502,3 +502,26 @@ Set `TG7_ORIGINAL=1` for ordinary unwrapped reports. Otherwise the replay
 tests attributed notes. Set `TG7_LITERAL=1` for the additional choice trial
 or `TG7_FRESH=1` for the four further histories. Each run compares both
 selection policies.
+
+### TG7 follow-up · Recognizing a personal report
+
+The ordinary worker now checks the collector's attribution against the
+whole user message. The short-request path also handles simple first-person
+communication preferences. The optional group selection and the earlier
+literal-choice trial remain replay switches. The attribution adapter has
+been removed from the replay so the default exercises the live predicate.
+
+With the same local setup and seed, all 18 original and fresh histories
+stored the initial report verbatim. Both replacements succeeded under both
+selection policies. Only ordinary selection credited the second independent
+report in both repeat histories. The optional related-note swap remains
+off. Both exception cases still needed separate work.
+
+With `TG7_ATTRIBUTION=1`, four additional histories per policy tested a
+fronted activity, another person's quotation, a supposition and a mixed
+batch. All 16 worker calls completed. Both policies kept the direct reports
+and withheld the quoted and hypothetical updates from the proposer.
+The mixed batch preserved the short reports and also stored the separate
+free-form preference. A separate extractor regression exercises both
+attribution formats, ownership and later source edits. These tests cover
+candidate learning with seeded inputs, without claiming ordinary-use rates.

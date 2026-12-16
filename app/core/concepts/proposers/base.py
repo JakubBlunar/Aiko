@@ -1034,6 +1034,16 @@ def propose_communication_style(
             item = request_item(item, requests, existing, ctx.user_name)
         elif only_requests:
             continue
+        elif requests:
+            # Mixed batches can elicit a full proposal even for a short request.
+            # Keep the choice of a single report, never a rewrite of that report.
+            selected = set(coerce_id_list(item.get("evidence_memory_ids")))
+            if selected & requests.keys():
+                if len(selected) != 1 or item.get("reinforces_id") is not None:
+                    continue
+                item = request_item({"request_memory_id": selected.pop(),
+                                     "supersedes_id": item.get("supersedes_id")},
+                                    requests, existing, ctx.user_name)
         reps = list(
             dict.fromkeys(
                 r

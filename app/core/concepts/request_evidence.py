@@ -1,11 +1,37 @@
 """Short-form synthesis proposals for a complete, explicitly scoped user request."""
 from __future__ import annotations
 
+import re
+
 from app.core.concepts.concept_applicability import (
     context_names, parse_applicability, reported_preference_receipt, scope_key,
 )
 from app.core.concepts.concept_support import revision_hash
+from app.core.infra import timephrase
 from app.core.memory.request_wording import CHANGE, change_in_activity, request_activity
+
+
+# Direct reports have a communication object and one named activity. Keep
+# the user's wording intact rather than asking for a second paraphrase.
+_STYLE = (
+    r"I (?:now )?(?:prefer|like|love|want|need|would like) "
+    r"(?P<style>(?:[\w-]+ ){0,4}(?:answers|replies|explanations|examples|"
+    r"feedback|questions|suggestions|instructions|hints|summaries|responses))"
+)
+_SCOPE = r"(?P<context>(?:during|while|when|for) (?P<activity>[a-z][a-z -]{1,55}?))"
+_REPORTS = (
+    re.compile(_STYLE + " " + _SCOPE + r"(?: instead)?[.!]?", re.I),
+    re.compile(_SCOPE + ", " + _STYLE + r"(?: instead)?[.!]?", re.I),
+)
+
+
+def style_report(quote):
+    if (len(quote) > 160 or timephrase.has_relative_deictic(quote)
+            or re.search(r"\b(?:except|unless|until|if|before|after|only|not|never|"
+                         r"this|next|last|instead of|and|or|but|sometimes|maybe)\b", quote, re.I)
+            or len(re.findall(r"\b(?:when|while|during|for)\b", quote, re.I)) != 1):
+        return None
+    return next((m for pattern in _REPORTS if (m := pattern.fullmatch(quote))), None)
 
 
 def immediate_sources(memory):
@@ -28,7 +54,9 @@ def immediate_sources(memory):
 def literal_request(memory):
     receipt = reported_preference_receipt(memory)
     if (not receipt
-            or getattr(memory, "temporal_type", "durable") not in {"durable", "ongoing"}):
+            or getattr(memory, "temporal_type", "durable") not in {
+                "durable", "ongoing", "preference",
+            }):
         return None
     pair = immediate_sources(memory)
     if len(receipt["sources"]) != 1 and not pair:
@@ -40,6 +68,9 @@ def literal_request(memory):
     scoped_quote = (pair[0]["quote"].partition(",")[0] if pair and not request_activity(quote)
                     else quote)
     activity = request_activity(pair[0]["quote"] if pair else quote)
+    if not pair and (report := style_report(quote)):
+        activity = report["activity"].lower()
+        scoped_quote = report["context"]
     if not activity:
         return None
     canonical = context_names(activity)
@@ -69,8 +100,9 @@ def request_item(item, requests, existing, user_name):
         return {}
     citation = {"memory_id": ident, "quote": quote}
     context = scope["contexts"][0]
-    label = (f'{user_name} asked: "{quote}"' if context["quote"] == quote
-             else f'{context["quote"]}, {user_name} asked: "{quote}"')
+    label = (f'{user_name} said, “{quote}”' if style_report(quote) else
+             f'{user_name} asked: "{quote}"' if context["quote"] == quote else
+             f'{context["quote"]}, {user_name} asked: "{quote}"')
     proposal = {"label": label, "rationale": "Directly requested.",
                 "confidence": .9, "evidence_memory_ids": [ident],
                 "applicability": {"contexts": [context]}}

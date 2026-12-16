@@ -2,10 +2,10 @@
 import json
 import re
 from dataclasses import replace
-from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.core.concepts.concept_applicability import (
-    asserted_style_source, reported_preference_receipt, scope_key,
+    reported_preference_receipt, scope_key,
 )
 from app.core.concepts.concept_support import revision_hash
 from app.core.concepts.proposers.communication_style_user import SPEC
@@ -25,30 +25,6 @@ Skip unrelated or unclear statements and references already known. You may pass.
 Return JSON only: {"concepts":[{"memory_id":7}]} or {"concepts":[]}.
 Use only the memory IDs of the reports you select. The server will copy the
 wording and verify all links. Never write a label or explanation."""
-
-
-def personal_report(memory):
-    content = str(getattr(memory, "content", "") or "")
-    if asserted_style_source(memory):
-        return True
-    # The collector can wrap the speaker's *entire* report in attribution.
-    # Never strip quotation marks from a message or accept a clipped citation.
-    receipt = reported_preference_receipt(memory)
-    if not receipt or len(receipt["sources"]) != 1:
-        return False
-    admission = memory.metadata["admission"]
-    name = admission.get("subject_name")
-    source = receipt["sources"][0]
-    quote = source["quote"]
-    return bool(
-        admission.get("writer") == "extractor" and isinstance(name, str) and name.strip()
-        and content == f"{name} said, “{quote}”"
-        and re.match(r"I (?:now )?(?:prefer|like) ", quote)
-        and asserted_style_source(SimpleNamespace(content=quote))
-        and source["message_id"] == getattr(memory, "source_message_id", None)
-        and source.get("session_id") == getattr(memory, "source_session", None)
-        and source.get("revision") == revision_hash(["user", quote, source.get("session_id")])
-    )
 
 
 def direct(note):
@@ -118,4 +94,6 @@ def propose(ctx, **kwargs):
         return [expand(*choices[mid], previous, ctx.user_name)
                 for mid in dict.fromkeys(i for i in ids if type(i) is int and i in choices)]
 
-    return SPEC.propose(replace(ctx, call_llm=choose), **kwargs)
+    # This trial supplies its own literal proposal instead of the built-in short form.
+    with patch("app.core.concepts.request_evidence.literal_request", return_value=None):
+        return SPEC.propose(replace(ctx, call_llm=choose), **kwargs)

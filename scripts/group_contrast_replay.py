@@ -1,5 +1,5 @@
 """TG7. Compare original preference sources at equal communication-style batch size."""
-from contextlib import closing, nullcontext
+from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import timedelta
 import json
@@ -25,7 +25,7 @@ from app.core.memory.memory_store import MemoryStore
 from app.core.memory.recall_records import source_state
 from app.core.memory.typed_groups import groups_for
 from scripts.concept_worker_reasoning_replay import CAP, TrialClient
-from scripts.contrast_choices import personal_report, propose
+from scripts.contrast_choices import propose
 from scripts.memory_opportunity_replay import local_transport
 from scripts.overnight_replay import run
 
@@ -53,6 +53,20 @@ CASES = (
          "Detailed learning and brief troubleshooting coexist"),
 )
 DISTRACTOR = "I prefer playful replies during casual chat."
+ATTRIBUTION = (
+    Case("personal", "During rehearsals, I like gentle feedback.", "",
+         "Keep both complete first-person reports",
+         "I love pointed questions during interviews."),
+    Case("borrowed", 'Sam said, "I like gentle feedback during rehearsals."', "",
+         "Do not offer a third party's line as a personal report",
+         "I love pointed questions during interviews."),
+    Case("hypothetical", "Suppose I prefer blunt answers during rehearsals.", "",
+         "Keep the nonassertion guard on the original words",
+         "I love pointed questions during interviews."),
+    Case("mixed", "I like detailed suggestions during editing.", "",
+         "Keep a short request alongside a less structured report",
+         "I need precise instructions during assembly."),
+)
 FRESH = (
     Case("fresh-repeat", "I like worked examples while learning.", "",
          "Two reports, one learning preference", "I prefer worked examples while learning."),
@@ -211,8 +225,7 @@ def scenario(path, http, vectors, case, args, grouped):
             assert len(calls) == len(client.proposals[start:])
             assert all(p["complete_object"] for p in client.proposals[start:])
             return dict(offered=offered[-1] if offered else [],
-                        calls=[(a["finish"], a["prompt_tokens"])
-                                                    for a in calls],
+                        calls=[(a["finish"], a["prompt_tokens"]) for a in calls],
                         refused=stats.get("source_policy_refusals", {}),
                         proposals=[p["proposals"] for p in client.proposals[start:]],
                         stored=snapshot(concepts, store, db, question))
@@ -225,7 +238,9 @@ def scenario(path, http, vectors, case, args, grouped):
             now = timephrase.utcnow()
             with timephrase.scoped_now(lambda: now - timedelta(days=9)):
                 prior = remember(db, store, vectors, case.initial)
-                remember(db, store, vectors, DISTRACTOR, salience=.9)
+                other = ("For rehearsals, I prefer that you let me finish the passage."
+                         if case.name == "mixed" else DISTRACTOR)
+                remember(db, store, vectors, other, salience=.9)
                 first = step()
             second = remember(db, store, vectors, case.update or case.initial, prior=prior,
                               role=case.role,
@@ -242,10 +257,11 @@ def scenario(path, http, vectors, case, args, grouped):
 def exercise(root, client, args, embedder):
     """Isolate the user-style pass and compare two independent stores per history."""
     original = os.getenv("TG7_ORIGINAL") == "1"
-    adapter = nullcontext() if original else patch(
-        "app.core.concepts.concept_applicability.asserted_style_source", personal_report)
-    with local_transport(), adapter:
-        for case in FRESH if os.getenv("TG7_FRESH") == "1" else CASES:
+    with local_transport():
+        cases = FRESH if os.getenv("TG7_FRESH") == "1" else CASES
+        if os.getenv("TG7_ATTRIBUTION") == "1":
+            cases = ATTRIBUTION
+        for case in cases:
             for grouped in (False, True):
                 result = scenario(root / f"{case.name}-{grouped}.db", client._session,
                                   embedder, case, args, grouped)

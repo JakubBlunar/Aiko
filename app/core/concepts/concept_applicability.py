@@ -8,7 +8,7 @@ from datetime import date
 from typing import Any
 
 from app.core.infra import timephrase
-from app.core.concepts.concept_support import memory_revision
+from app.core.concepts.concept_support import memory_revision, revision_hash
 
 
 SCOPE_PREFIX = "concept.applicability:"
@@ -51,7 +51,32 @@ def context_names(text: str, *, names=()) -> set[str]:
 
 
 def asserted_style_source(memory: Any) -> bool:
-    return not bool(_NONASSERTION.search(str(getattr(memory, "content", "") or "")))
+    content = str(getattr(memory, "content", "") or "")
+    if not _NONASSERTION.search(content):
+        return True
+    # Only the collector's own attribution can be transparent. The receipt must
+    # reproduce the entire original turn, including any framing by the speaker.
+    receipt = reported_preference_receipt(memory)
+    if not receipt or len(receipt["sources"]) != 1:
+        return False
+    admission = memory.metadata["admission"]
+    name = admission.get("subject_name")
+    source = receipt["sources"][0]
+    quote = source["quote"]
+    session = source.get("session_id")
+    return bool(
+        admission.get("writer") == "extractor" and isinstance(name, str) and name.strip()
+        and content == f"{name} said, “{quote}”"
+        and session and session == getattr(memory, "source_session", None)
+        and source["message_id"] == getattr(memory, "source_message_id", None)
+        and source.get("revision") == revision_hash(["user", quote, session])
+        and not _NONASSERTION.search(quote)
+        and re.fullmatch(
+            r"(?:(?:when|while|during|for) [\w ’'-]{2,75},\s*)?"
+            r"(?:please |I (?:now )?(?:prefer|like|love|want|need|would like) |I'd like )"
+            r"[^.!?;\n]+[.!]?", quote, re.I,
+        )
+    )
 
 
 def reported_preference_receipt(memory: Any) -> dict[str, Any] | None:

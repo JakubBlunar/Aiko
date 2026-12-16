@@ -7,7 +7,7 @@ import pytest
 from app.core.concepts.concept_synthesis_inputs import select_memory_batch
 from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_store import MemoryStore
-from scripts.contrast_choices import personal_report
+from app.core.concepts.concept_applicability import asserted_style_source
 from scripts.group_contrast_replay import (
     CASES, DISTRACTOR, FRESH, remember, select_contrast,
 )
@@ -22,22 +22,29 @@ def history(tmp_path):
         yield db, store
 
 
-def test_extractor_attribution_is_not_reported_speech(history, monkeypatch):
+@pytest.mark.parametrize(("text", "condition", "activity"), [
+    ("I prefer short answers during troubleshooting.", "during troubleshooting", "troubleshooting"),
+    ("During rehearsals, I like gentle feedback.", "During rehearsals", "rehearsals"),
+    ("I need precise instructions during assembly.", "during assembly", "assembly"),
+])
+def test_extractor_attribution_is_not_reported_speech(history, text, condition, activity):
     from app.core.concepts.concept_applicability import (
         parse_applicability, reported_preference_current, scope_sources_valid,
     )
 
+    from app.core.concepts.request_evidence import literal_request
+
     db, store = history
-    text = "I prefer short answers during troubleshooting."
     saved = collect(history, text, kind="preference", content="Mira likes short answers.")
-    assert saved.content == f"Mira said, “{text}”"
-    assert not reported_preference_current(saved, store, db, "fiction")
-    monkeypatch.setattr("app.core.concepts.concept_applicability.asserted_style_source",
-                        personal_report)
+    if activity == "troubleshooting":
+        assert saved.content == f"Mira said, “{text}”"
+    else:
+        assert saved.content == f"The user said: {text}"
     assert reported_preference_current(saved, store, db, "fiction")
     assert not reported_preference_current(saved, store, db, "other")
+    assert literal_request(saved)[0] == text
     scope = parse_applicability({"contexts": [{
-        "name": "troubleshooting", "memory_id": saved.id, "quote": "during troubleshooting",
+        "name": activity, "memory_id": saved.id, "quote": condition,
     }]}, {saved.id: saved})
     assert scope and scope_sources_valid(scope, store)
     assert db.update_message_content(saved.source_message_id, f'Jo said, "{text}"')
@@ -45,7 +52,10 @@ def test_extractor_attribution_is_not_reported_speech(history, monkeypatch):
     assert not scope_sources_valid(scope, store)
 
 
-@pytest.mark.parametrize("change", ["quoted", "hypothetical", "wrong_name", "fragment", "edited"])
+@pytest.mark.parametrize("change", [
+    "quoted", "hypothetical", "wrong_name", "fragment", "edited", "writer", "speaker",
+    "session", "message", "relayed", "ambiguous",
+])
 def test_wrapped_style_still_requires_an_entire_personal_statement(history, change):
     from copy import deepcopy
 
@@ -60,6 +70,18 @@ def test_wrapped_style_still_requires_an_entire_personal_statement(history, chan
         source["quote"] = "I prefer short answers during hypothetical conversations."
     elif change == "wrong_name":
         saved.metadata["admission"]["subject_name"] = "Jo"
+    elif change == "writer":
+        saved.metadata["admission"]["writer"] = "inline"
+    elif change == "speaker":
+        source["role"] = "assistant"
+    elif change == "session":
+        source["session_id"] = "other:session"
+    elif change == "message":
+        source["message_id"] += 1
+    elif change == "relayed":
+        source["quote"] = "Jo said I prefer short answers during troubleshooting."
+    elif change == "ambiguous":
+        source["quote"] = "I prefer short answers during troubleshooting. Or do I?"
     source["revision"] = revision_hash([
         "user", f'Jo said "{text}"' if change == "fragment" else source["quote"],
         source["session_id"],
@@ -67,10 +89,20 @@ def test_wrapped_style_still_requires_an_entire_personal_statement(history, chan
     saved.content = "Mira said, “" + source["quote"] + "”"
     if change == "edited":
         saved.content += " Also do this for all subjects."
-    assert not personal_report(saved)
+    assert not asserted_style_source(saved)
 
 
 VECTORS = SimpleNamespace(embed=lambda _: np.array([1., 0.], dtype=np.float32))
+
+
+@pytest.mark.parametrize("text", [
+    "I prefer coffee during editing.", "I prefer short replies during editing if I'm tired.",
+    "I like quick answers during planning and editing.", "During rehearsals, I like music.",
+])
+def test_literal_style_does_not_invent_a_simple_delivery_request(history, text):
+    from app.core.concepts.request_evidence import literal_request
+
+    assert literal_request(remember(*history, VECTORS, text)) is None
 
 
 @pytest.mark.parametrize("case", (*CASES, *FRESH), ids=lambda c: c.name)
@@ -118,8 +150,6 @@ def test_literal_choice_keeps_scope_and_rechecks_independent_support(
             yield next(self.outputs)
 
     monkeypatch.setattr(trial, "TrialClient", Scripted)
-    monkeypatch.setattr("app.core.concepts.concept_applicability.asserted_style_source",
-                        personal_report)
     monkeypatch.setenv("TG7_LITERAL", "1")
     monkeypatch.delenv("TG7_ORIGINAL", raising=False)
     args = SimpleNamespace(seed=71, model="fake")

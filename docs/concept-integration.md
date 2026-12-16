@@ -544,6 +544,20 @@ accepted. Recognizable quotation, hypothetical and role-play framing is rejected
 an exception span cannot be relabeled as a positive scope. Cluster-only and
 legacy lines remain unqualified, never guessed into one of these contexts.
 
+The collector can preserve a personal preference as a named quotation. Only
+its exact attribution of a complete, direct report can pass the quotation
+check. The speaker, session, message ID, original words and revision must
+match the extractor receipt. The original turn still goes through the checks
+for quotation, role-play and hypothetical framing. A quoted character's
+request cannot become the speaker's own instruction this way.
+
+For short communication preferences with a single named activity, the
+proposer can choose the report by ID or pass. This works with an activity
+before or after the preference and with enduring preference notes. The
+writer preserves the original words and cited activity even when the model
+selects one such report through the longer proposal format in a mixed batch.
+More complex reports still require explicit evidence and scope checks.
+
 The cold `kv_meta` record `concept.applicability:<id>` retains the qualifiers,
 their `observed_at` (memory event time, unknown when absent) and
 `source_recorded_at` (memory creation time). Observation/record time is **not**
