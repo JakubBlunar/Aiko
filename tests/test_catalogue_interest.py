@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.world.museum import _directions
-from scripts.catalogue_interest_replay import MIXED, key, probe
+from scripts.catalogue_interest_replay import MIXED, TIMING, key, probe
 
 
 def check_case(tmp_path, case):
@@ -27,6 +27,17 @@ def test_separate_broad_interest_cannot_reopen_a_refused_subject():
     for seed in range(10):
         picked = _directions(labels, random.Random(seed))
         assert "night sky" in picked and "seascape" not in picked
+
+
+@pytest.mark.parametrize("case", TIMING, ids=lambda item: item[0])
+def test_pause_and_renewal(tmp_path, case):
+    check_case(tmp_path, case)
+
+
+def test_separate_pause_is_a_veto_without_editing_the_original_taste():
+    taste = ["I love rainy scenes."]
+    assert _directions(taste + ["I'm tired of rain."], None) == []
+    assert _directions(taste, None) == ["rainy day"]
 
 
 def test_a_bare_mention_cannot_override_a_negative():

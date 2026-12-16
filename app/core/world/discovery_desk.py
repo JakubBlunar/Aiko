@@ -19,18 +19,39 @@ _CONTRAST = re.compile(
     r"(?:likes?|loves?|enjoys?|dislikes?|hates?|avoids?|not|don['’]t|doesn['’]t)\b)", re.I)
 
 
+_PAUSED = re.compile(
+    r"\b(?:used to|once (?:liked|loved|enjoyed)|formerly|tired of|bored (?:of|with)|"
+    r"had enough of|taking (?:a )?(?:break|pause)|need(?:s|ing)? a break|"
+    r"on (?:a )?(?:break|hiatus)|lost interest in|taking time away from)\b", re.I)
+_RESUMED = re.compile(
+    r"\b(?:back into|returned to|interested in .+ again|(?:like|love|enjoy)s? .+ again)\b", re.I)
+
+
 def _directions_in(label):
     """Separate opposing tastes without treating a bare contrast as permission."""
     parts = _CONTRAST.split(label)
-    mixed = len(parts) > 1 and _NEGATIVE.search(label)
-    for part in parts:
-        positive = not _NEGATIVE.search(part) and (not mixed or _LIKING.search(part))
+    mixed = len(parts) > 1 and (_NEGATIVE.search(label) or _PAUSED.search(label))
+    if mixed and _PAUSED.search(parts[-1]) and re.search(r"\b(?:it|them|that)\b", parts[-1], re.I):
+        # A pause can refer back to the interest without repeating its name.
+        yield label, False
+        return
+    for i, part in enumerate(parts):
+        if _PAUSED.search(part) and not _NEGATIVE.search(part):
+            if (i + 1 < len(parts) and _RESUMED.search(parts[i + 1])
+                    and not _NEGATIVE.search(parts[i + 1])):
+                # An explicit return licenses only what is named in that clause.
+                renewed = set(re.findall(r"\w+", parts[i + 1].casefold()))
+                part = " ".join(w for w in part.casefold().split() if w not in renewed)
+            yield part, False
+            continue
+        positive = (not _NEGATIVE.search(part)
+                    and (not mixed or _LIKING.search(part) or _RESUMED.search(part)))
         yield part, bool(positive)
 
 
 def positive_direction(label):
-    """Conservative local eligibility. A negated interest cannot start a search."""
-    return not _NEGATIVE.search(label)
+    """Only unqualified current interest can support whole-label matching."""
+    return not (_NEGATIVE.search(label) or _PAUSED.search(label))
 
 
 def directions(labels, topics, broad, rng, *, adjacent=False):

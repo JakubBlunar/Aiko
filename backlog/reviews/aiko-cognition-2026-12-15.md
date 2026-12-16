@@ -493,3 +493,16 @@ probes and 12 menus matched their controls. With an exploration intention
 eight decisions fetched supported listings and four did something else.
 Reopen retained only intercepted results. Focused 51, representative
 affected 140 plus 12 subtests, lint and links passed.
+
+## CN02 · Past interest and current pauses, improved in replay
+
+In the [catalogue replay](../../scripts/catalogue_interest_replay.py), all four original
+past or paused interests triggered a request before the change. The shared desk now
+withholds a former or paused direction, including a pause referring back to the
+subject, without editing the preference. An explicit return supports the named
+subject again. Across nine histories and two seeds, all 22 independent dispatch
+checks agreed with the menu, including a break from one genre alongside enjoyment
+of another. Four real idle choices searched a supported direction, fourteen did
+something else. No provider traffic. These are bounded language checks on supplied
+concept labels, not evidence that synthesis catches every pause. 61 focused and
+150 selected affected tests passed, plus lint.

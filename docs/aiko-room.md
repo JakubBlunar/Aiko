@@ -73,6 +73,9 @@ The art and music catalogues check separate parts of a mixed preference
 when offering and authorizing a topic. For example, enjoying mist while
 disliking portraits can support a fog search. The excluded subject stays
 out even when a broader interest would allow other suggestions.
+A past interest, fatigue or a pause can withhold a direction without
+editing the original taste. A clear return can make the named subject
+eligible again.
 
 Up to three public-domain painting listings are available for a day. She can
 keep one, dismiss them or do something else. Up to twelve kept records are

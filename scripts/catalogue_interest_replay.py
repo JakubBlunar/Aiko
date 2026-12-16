@@ -34,6 +34,10 @@ TIMING = (
     ("return", "I'm back into jazz.", "music", ("jazz",), ()),
     ("renewed", "I was tired of folk but I like folk again.", "music", ("folk",), ()),
     ("paused", "I love mountains but need a break from them.", "art", (), ("winter landscape",)),
+    ("old", "I once enjoyed portraits.", "art", (), ("self portrait",)),
+    ("split", "I'm taking a break from rock but still enjoy blues.", "music",
+     ("blues",), ("rock",)),
+    ("second", "I used to love jazz but I'm back into folk.", "music", ("folk",), ("jazz",)),
 )
 RANK = (
     ("prefer", "I prefer chamber music to jazz.", "music", ("classical",), ("jazz",)),
