@@ -142,7 +142,7 @@ independent support for itself through a group.
 - [x] **TG6 · Projects and object identity.** Replay the maps, similar objects
   with different owners, a renamed project, two goals for one artifact and
   an actual transfer. Check that results do not leak across projects.
-- [ ] **TG7 · Learning from contrasts.** Compare the current concept proposer
+- [x] **TG7 · Learning from contrasts.** Compare the current concept proposer
   with the same proposer given selected original accounts. Test a genuine
   pattern, an exception, a reversal and one occasion filed several ways.
   Inspect stored support and later reconsideration as well as wording.
@@ -441,3 +441,64 @@ any change of harmony. The uncertain-resource case assumed small changes
 were safe. Keep this offline. Test unfamiliar constraints, more natural
 wording and recognition of current resources without reviewer labels before
 considering any change to live associations.
+
+## TG7 · Learning from contrasts
+
+**Replay complete. Keep it offline.** The [comparison](../../scripts/group_contrast_replay.py)
+runs the existing user communication-style proposer and storage path twice
+in each fresh store, nine days apart. Each pair gets the same messages,
+admitted preferences, embeddings and two-note budget. One pending note
+stays fixed. The other slot either keeps the usual high-salience note or
+takes a single earlier account from a verified contrast or revision. For
+repeated reports without a link, a unique matching activity can supply that
+account. An ambiguous match, a second filing of the same message or an
+incomplete view leaves the original selection intact. No group is evidence.
+
+With local DeepSeek V4 Pro 9B Heretic Q6K, Qwen3 embeddings, thinking off,
+seed 71 and an 8192 output ceiling, all 92 calls across the following
+comparisons finished. These are isolated proposer runs with seeded notes.
+They measure stored candidates, source lineage and dependency review.
+They do not measure promotion, natural recall or the resulting chat reply.
+
+| Inputs and proposer | Histories per selection policy | Result after the update |
+| --- | ---: | --- |
+| Ordinary eligible notes, current proposer | 5 | The related account helped store the reversal. Neither selection added independent support for the repeat or kept the exception. |
+| Attributed notes, same proposer with the replay source check | 5 plus 4 fresh | The reversal advantage flipped on the original cases. Neither selection stored the new preference on the fresh reversal. One initial pair produced no stored concepts despite completed output. |
+| Attributed notes, [literal choice trial](../../scripts/contrast_choices.py) | 5 plus 4 fresh | Both selections preserved both independent repeats, both exclusions, both replacements, the duplicate and both pairs of separate contexts. |
+
+The collector's attribution can look like quoted speech to the style worker.
+A regression reproduces that rejection on an actual extractor write. The
+replay adapter accepts only the exact attributed form of one complete
+first-person report with a matching speaker and receipt revision. Other
+people's words, edits and fragments remain excluded. The normal worker
+still uses its original rule. Qualifier parsing now uses that same predicate.
+
+Simply offering the related report did not reliably help. In one run the
+proposer added a dry tone to a request for short answers. It also tried to
+infer a desire for lengthy replies from an exception. The literal trial let
+the model select a report or pass and used the cited wording for a narrow
+set of English preferences. It ran the ordinary scope, persistence and
+dependency checks. Update inputs ranged from 1046 to 1226 tokens versus
+1954 to 2372 for the regular proposer on the same attributed histories.
+
+**Reconsideration.** The two independent reports yielded two valid sources
+and editing the second left one. Two filings of one message yielded one
+source and editing that message left zero. A linked reversal invalidated
+the old basis before synthesis. After editing the replacement, its basis
+was invalid and the original retained its superseded flag. No assertion
+that the user had reverted was warranted. Separate activities kept
+independent support.
+
+**Open follow-up.** Saving a narrower exception left an older general rule
+matching in both exception probes. The replay's read-only check recognized
+a current, directly linked exception to the same style and activity in both
+probes. It withdrew the block when the evidence disappeared. Test ordinary
+extraction, overlapping exceptions, natural activity wording, and mixed
+batches before changing live learning or selection. Do not treat a matching
+activity alone as evidence that two requests agree.
+
+Run `python -m scripts.group_contrast_replay --model <local-model> --seed 71`.
+Set `TG7_ORIGINAL=1` for ordinary unwrapped reports. Otherwise the replay
+tests attributed notes. Set `TG7_LITERAL=1` for the additional choice trial
+or `TG7_FRESH=1` for the four further histories. Each run compares both
+selection policies.

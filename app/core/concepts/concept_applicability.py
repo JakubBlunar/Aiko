@@ -124,13 +124,12 @@ def parse_applicability(value: Any, memories: dict[int, Any]) -> dict[str, Any] 
             raise ValueError("invalid citation")
         memory = memories.get(item["memory_id"])
         quote = item.get("quote")
-        content = str(getattr(memory, "content", "") or "")
         if (
             memory is None
             or not isinstance(quote, str)
             or not 4 <= len(quote) <= 160
             or not style_quote_source(memory, quote)
-            or _NONASSERTION.search(content)
+            or not asserted_style_source(memory)
         ):
             raise ValueError("unsupported qualifier")
         return memory, quote
