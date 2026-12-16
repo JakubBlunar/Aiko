@@ -34,6 +34,21 @@ def test_recall_uses_the_description_in_the_actual_update_only(tmp_path):
             assert not check_name(question, [], db, owner, key, None).reply
 
 
+def test_stated_news_recovers_only_a_literal_update_about_a_shared_name():
+    from app.core.memory.name_scope import stated_news
+
+    lines = ["My cousin Mia bought a bike.", "My aunt Mia won a boat.", "Mia got the keys!"]
+    rows = [SimpleNamespace(id=n, content=line, role="user", session_id="s")
+            for n, line in enumerate(lines, 1)]
+    note = dict(kind="event", content="Robin's aunt got the boat keys.", basis="stated",
+                temporal_type="past_event", evidence=[dict(message_id=3, quote=lines[2])])
+    assert stated_news(note, rows, "s", "Robin")["content"] == 'Robin said, “Mia got the keys!”'
+    assert stated_news(note, rows[1:], "s", "Robin") is note
+    assert stated_news(note, rows, "other", "Robin") is note
+    note["evidence"][0]["quote"] = "Mia"
+    assert stated_news(note, rows, "s", "Robin") is note
+
+
 @pytest.mark.parametrize("role", ["", "My neighbour "])
 @pytest.mark.parametrize("writer", ["inline", "extractor"])
 def test_a_shared_name_does_not_transfer_another_persons_role(role, writer):

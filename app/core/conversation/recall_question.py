@@ -1,6 +1,8 @@
 """Turn-local guidance for questions about what a past account establishes."""
 import re
 
+from app.core.conversation.namesake import name_question
+
 _FREQUENCY = re.compile(
     r"\b(?:is (?:that|this|it) (?:normal|typical|usual) for me|"
     r"(?:is (?:that|this) something|do) I (?:always|usually|normally|often)|"
@@ -24,6 +26,9 @@ def frequency_subject(question):
 
 
 def _scope(question):
+    if name_question(question):
+        return ("Use only a description supplied with that event. If you can't recover one, "
+                "just say you can't tell who they meant. A first name alone leaves it open.")
     if (re.search(r"\b(?:did I (?:do it|manage to|end up|go through with)|"
                   r"did (?:that|it) happen)\b", question, re.I)
             and re.search(r"\b(?:plan\w*|day|when|date|time)\b", question, re.I)):

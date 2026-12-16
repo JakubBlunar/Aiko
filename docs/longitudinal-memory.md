@@ -276,6 +276,7 @@ A short update can refer to a name used with different descriptions in
 recent messages. The reply can react to what the speaker says without
 choosing a role from another story. A question repeating the event can
 find the speaker's words over 180 days in the same owner's saved chats.
+The same check can use a verified event quotation from a recalled note.
 An omitted role stays open. This does not assume the descriptions identify
 two separate people or create a directory of acquaintances.
 

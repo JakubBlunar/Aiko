@@ -37,6 +37,25 @@ def preserve_name_report(source, quote, rows, candidate):
     return len(descriptions(report["name"], accounts)) > 1
 
 
+def stated_news(candidate, rows, session_key, user_name):
+    """A mislabeled proposal can yield only the complete first-hand update."""
+    items = candidate.get("evidence")
+    if (candidate.get("basis") != "stated" or candidate.get("kind") != "event"
+            or candidate.get("temporal_type") != "past_event"
+            or candidate.get("destination", "memory") != "memory"
+            or not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict)
+            or type(items[0].get("message_id")) is not int):
+        return candidate
+    row = next((r for r in rows if r.id == items[0]["message_id"] and r.session_id == session_key
+                and r.role == "user"), None)
+    if (not row or row.content != items[0].get("quote")
+            or not preserve_name_report(row, row.content, rows, candidate)):
+        return candidate
+    return dict(content=f'{user_name} said, “{row.content}”', kind="event",
+                temporal_type="past_event", basis="reported", evidence=items,
+                salience=candidate.get("salience", .5))
+
+
 def separate_reports(citations, rows, session_key, candidate):
     """Do not fuse multiple accounts on a shared name alone."""
     by_id = {r.id: r for r in rows if r.session_id == session_key and r.role == "user"}

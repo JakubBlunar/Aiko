@@ -295,6 +295,18 @@ def test_past_action_requires_matching_whole_report(db):
     assert answer(db, done, question="Did I deliver the painting and why?") is None
 
 
+def test_identify_only_the_person_in_the_cited_event(db):
+    q = "Who did I mean when I mentioned Pat bought a boat?"
+    other = remember(db, "My neighbour Pat has been looking at boats.")
+    named = remember(db, "My cousin Pat bought a boat!")
+    unclear = remember(db, "Pat bought a boat!")
+    assert "cousin" in answer(db, other, named, question=q).answer
+    assert "can't tell" in answer(db, other, unclear, question=q).answer
+    assert "Which Pat" in answer(db, named, unclear, question=q).answer
+    assert answer(db, other, question=q) is None
+    assert answer(db, (named[0], named[1], "My brother Pat bought a boat!"), question=q) is None
+
+
 def test_direct_taste_check_requires_a_scoped_account(db):
     source = remember(db, "I prefer hand tools only when carving.")
     assert answer(db, source, question="When exactly do I prefer hand tools?").answer == (

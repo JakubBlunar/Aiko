@@ -187,9 +187,10 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                          'taste open. No reasons, guesses or questions.'),
                      NAMESAKE_NEWS: (
                          'Return {"quote":"copy the entire message verbatim","reply":"a '
-                         'reaction in under ten words"}. Mention the person by the exact name '
-                         'in the message, in third person. Match the tone of the actual news. '
-                         'No extra details, predictions or questions.'),
+                         'brief reaction to the reported event"}. Use their name. Keep the '
+                         'specific event in view. Express your reaction in your own voice. '
+                         'Leave their feelings, circumstances, luck and what happens next '
+                         'open. No guesses, additions or questions.'),
                      ONE_STEP: (
                          'Return {"quote":"copy words describing their problem","reply":"one '
                          'simple action to check what is known, under 18 words"}. Keep their '

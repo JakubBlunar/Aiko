@@ -784,6 +784,7 @@ class MemoryExtractor:
         candidates = prepare_actor_changes(candidates, rows, session_key, user_name,
                                            recover=recover)
         from app.core.memory.personal_response import separate_moments
+        from app.core.memory.name_scope import stated_news
 
         historical_ids = set()
         for cand in separate_moments(candidates, rows, session_key, user_name):
@@ -833,6 +834,7 @@ class MemoryExtractor:
             if (naming_only_plan(cand, offered_messages, adopted_names)
                     or (offer_names and one_off_naming_refusal(cand, offered_messages))):
                 continue
+            cand = stated_news(cand, rows, session_key, user_name)
             cand, admission = admit_source_note(
                 cand, rows, session_key=session_key, writer="extractor",
                 proposal_message_id=rows[-1].id, context_rows=context_rows, user_name=user_name,

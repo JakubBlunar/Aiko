@@ -1410,6 +1410,22 @@ called a discounted choice a preference. One full reply used "tomorrow"
 beside the correct absolute date. Leave those wording issues open.
 153 focused and 190 representative affected passed with lint.
 
+### CN49 · Which person did that?
+
+Ran scripts.social_account_replay with AIKO_REPLAY_GROUP=CN49, local
+DeepSeek Q6_K seed 71. A hidden range scan made the initial notes arm look
+as good as full history. Once disabled, the reader chose a brother over
+a classmate and joined a win to the wrong tournament. The memory path
+now checks the whole event against a validated quote. A collector label
+of "stated" can yield only the original update in this bounded case.
+
+All five updates survived reopening. All ten delayed replies with
+evidence got three explicit descriptions and two omissions right in
+each arm. All five empty controls left identity open. Immediate reactions
+avoided the earlier unsupported freedom and luck claims but stayed
+generic. 215 focused together with the day controls and 338 representative
+affected passed. Normal retrieval settings are unchanged.
+
 ## Decision index
 
 Reviewed 16 December 2026. All 90 investigations ran. The table gives one

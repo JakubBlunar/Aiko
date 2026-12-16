@@ -5,6 +5,7 @@ import re
 import sqlite3
 
 from app.core.conversation.perspective_sources import terms
+from app.core.conversation.namesake import event_identity, name_question
 from app.core.infra import timephrase
 from app.core.memory.claim_fidelity import stated_pattern
 from app.core.conversation.recall_question import frequency_subject
@@ -506,6 +507,9 @@ def personal_account(question, messages, visible, db, session, current_id):
     accounts = _verified_accounts(question, records, db, session, current_id, messages[:i])
     if not accounts:
         return None
+    if report := name_question(question):
+        answer = event_identity(report, accounts)
+        return Account(answer) if answer else None
     if completion:
         answer = _past_confirmation(completion, accounts[0]) if len(accounts) == 1 else ""
         return Account(answer) if answer else None
