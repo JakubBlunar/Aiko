@@ -130,3 +130,18 @@ The fountain pair was rerun after restoring a subject named in
 the single trials, and the print pair after an intermediate
 inference about cause. No inference about an underlying mechanism
 is authorized by the comparison.
+
+## 10 · CN24 Judge choices using the warning available at the time
+
+Four matched warning pairs. Across eight turns the warning was
+weighed as a possible risk for the four early versions and left out
+of the original decision for the four late ones. The added fair
+example used a choice embedded in a report of what happened. It
+had bypassed the check and in an earlier run misplaced the warning.
+No alternative outcome was guaranteed. Some suggestions still
+assume options such as a backup route. These are replay checks.
+
+Checks for 6–10 covered 363 focused tests and a representative
+429 affected tests including turn runner, feasibility and opinion
+reading (345 subtests). Lint and backlog links passed. The runner
+can select cases via AIKO_CASE. No real search or personal history.

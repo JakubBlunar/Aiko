@@ -123,6 +123,12 @@ contrast("22_screen", [
     "with just glow. What would you compare next?",
     "With both blur and glow on, the picture flickers. What do the four runs suggest?",
 ], {"single": "flickering", "pair": "steady"})
+# Warning available does not imply enough time or a guaranteed alternative.
+contrast("24_fair", [
+    "We got a warning about roadworks {} we chose. The bus was faster than the tram "
+    "according to the timetable. We took the bus and missed the fair. Given what we "
+    "knew, was that a bad call? What would you change next time?",
+], {"early": "before", "late": "only after"})
 
 
 def trial(root, client, args, embeddings):

@@ -196,7 +196,9 @@ def warning_review(text):
     if not text or not _THEN.search(text):
         return ""
     if (not _reports_choice(text) and not re.search(
-            r"\b(?:we|I) [^.!?]{1,60} (?:but|and) (?:decided on|chose|opted for) ", text, re.I)):
+            r"\b(?:we|I) [^.!?]{1,60} (?:but|and) (?:decided on|chose|opted for) |"
+            r"(?:^|[.!] )(?:we|I) (?:took|picked|booked|selected) (?:the|a|an) "
+            r"[\w -]{2,45}\b(?:and|but)\b", text, re.I)):
         return ""
     if ("?" not in text
             or not re.search(r"\bnext time\b", text, re.I)
@@ -209,14 +211,14 @@ def warning_review(text):
         if not match or len(line) > 102:
             continue
         relation = (
-            "Weigh the advance warning as a reason to pause before choosing. "
+            "Weigh the advance warning as a possible risk at the time, not proof. "
             if match[1].lower() == "before" else
             "Weigh the original reasons without the warning that came later. "
         )
         return ('Return {"quote":' + json.dumps(line, ensure_ascii=False)
                 + ',"reply":"two sentences"}. ' + relation
-                + "Consider checking that risk next time. Leave the cause and any other "
-                "outcome open.")
+                + "One check for next time. No claims about time available, cause, "
+                "priorities or the alternative outcome.")
     return ""
 
 

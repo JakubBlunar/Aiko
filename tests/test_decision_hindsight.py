@@ -124,7 +124,7 @@ def test_advance_warning_and_later_update_depend_on_stated_order():
     from app.core.conversation.decision_hindsight import WARNING_REVIEW, warning_review
     from scripts.choice_contrast_replay import CASES
 
-    for topic in ("trip", "print", "hall"):
+    for topic in ("trip", "print", "hall", "fair"):
         for when in ("early", "late"):
             text = CASES[f"24_{topic}_{when}"][0]
             contract = warning_review(text)

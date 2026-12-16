@@ -477,7 +477,8 @@ See the [feasibility checks](../app/core/conversation/feasibility.py).
 When someone asks both whether they chose well and what to change next
 time, [decision hindsight](../app/core/conversation/decision_hindsight.py)
 can keep a clearly dated warning with the evidence available at the time
-or set it aside for the later lesson. A bad outcome alone cannot establish
+or set it aside for the later lesson. The choice may be part of a
+sentence reporting its outcome. A bad outcome alone cannot establish
 that the other choice would have worked.
 
 When someone asks how to check something and explicitly describes how
