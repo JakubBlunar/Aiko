@@ -89,6 +89,15 @@ after five minutes under ordinary load. An empty reading also counts.
 
 ## G9. Let a worker remember a well-founded abstention
 
+**16 December, [multi-source replay](../reviews/independent-thinking-2026-12-16.md).**
+On local DeepSeek the decoder could emit a null guess before reading
+the sources. Evidence review now precedes the tentative explanation.
+Both original open batches yielded proposals and both passes held
+at two seeds. A new menu-layout contrast still yielded an invalid
+settled reading with no explanation. Keep the error retryable.
+Check the meaning of alternatives and questions before counting
+stored guesses as useful. Ordinary quality remains open.
+
 **13 December, evidence review repaired in replay.** In
 `scripts.hypothesis_proposal_replay --full` all four fictional batches
 of eight memories and eight themes failed coverage before the change

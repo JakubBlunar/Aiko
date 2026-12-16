@@ -293,6 +293,10 @@ class AbstentionTests(_Fixture):
         self.ollama.evidence["reviewed"] = {"memory:1": "ordinary"}
         self.assertEqual(worker.run()["reason"], "incomplete_evidence_review")
         self.ollama.evidence["reviewed"]["memory:2"] = "open"
+        self.ollama.evidence["assessment"] = self.ollama.evidence.pop("reviewed")
+        self.ollama.evidence["working_hunch"] = self.ollama.evidence["hunch"]
+        self.assertEqual(worker.run()["reason"], "invalid_response")
+        del self.ollama.evidence["hunch"]
         self.assertEqual(worker.run()["quality_faults"], {"unoffered_inspiration": 1})
         self.assertNotIn("Ren caught a bus", self.ollama.messages[-1]["content"])
         self.assertIn("Ren replayed a song", self.ollama.messages[-1]["content"])
@@ -310,9 +314,11 @@ class AbstentionTests(_Fixture):
                        status="ordinary", hunch=None)
         self.assertEqual(worker.run()["stage"], "evidence_coverage")
         options = self.ollama.evidence_options
-        self.assertEqual(list(options["json_schema"]["properties"]),
-                         ["observation", "reason_given", "reviewed", "status", "hunch"])
-        schema = options["json_schema"]["properties"]["reviewed"]
+        fields = list(options["json_schema"]["properties"])
+        self.assertEqual(fields, ["assessment", "observation", "reason_given",
+                                  "status", "working_hunch"])
+        self.assertEqual(sorted(fields), fields)
+        schema = options["json_schema"]["properties"]["assessment"]
         self.assertEqual(schema["required"], keys)
         self.assertFalse(schema["additionalProperties"])
         self.assertGreater(options["options"]["num_predict"], 400)

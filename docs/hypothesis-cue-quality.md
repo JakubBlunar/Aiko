@@ -27,9 +27,12 @@ its pool row expired. These are separate production and delivery failures.
 
 ## Hypothesis admission
 
-For multiple sources the worker quotes the observation and any supplied
-explanation before assigning one verdict per packed key. Ollama receives
-a matching JSON schema. The same coverage, verdict and summary checks
+For multiple sources the worker first assesses each packed key, then
+quotes an observation and any supplied explanation, gives the overall
+verdict and optionally suggests a hunch. The schema fields keep this
+order even with alphabetical decoding. The hypothesis must preserve
+the role in the report. Experiencing a work doesn't imply creating it.
+The same coverage, verdict and summary checks
 apply without structured decoding. Only open rows reach drafting. A
 settled explanation must occur in a row marked settled. The evidence
 allowance grows from 400 by 16 tokens per additional row (640 for 16).

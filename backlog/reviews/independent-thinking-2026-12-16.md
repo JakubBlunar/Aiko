@@ -469,3 +469,28 @@ subtests covering tool, reader, turn, selection and accounting paths.
 A broken slash-code fixture initially replaced the list marker too.
 After narrowing that edit, 115 focused checks also passed. Lint and
 documentation links passed.
+
+## 46 · Independent clues in a busy worker pass
+
+[hypothesis_proposal_replay](../../scripts/hypothesis_proposal_replay.py)
+with the local DeepSeek model. Before the change at 127, both original
+open batches in --full classified the right clue but produced a null
+thought before the assessment. Both repeated the error. A first
+experiment putting the guess last could still attach the observation
+to an unrelated book return. Another assigned the listener a performer's
+role. The worker now asks for assessment first, thought last even in
+alphabetical order, and preserves the actor's role when drafting.
+No extra calls, changes in cadence, confidence or admission relaxation.
+
+At 127 and 71 the lettering and independent music batches each stored
+a tentative guess. Both explained examples and the routine batch
+abstained and skipped their identical retry at both seeds. The six
+short examples at 127 yielded four guesses and two passes. The two
+music batches with competing material selected Aiko's own clue.
+Quality remains mixed. The sign guess entertained durability, once
+adding desk decor. An added unexplained menu layout was labeled
+settled without a reason at both seeds and stayed retryable.
+Alternate prompts recovered some details but lost the independent
+song or failed coverage, so were discarded. No claim that these
+guesses are worth asking aloud. 201 focused tests including the
+readers and 83 selected worker checks, 19 subtests and lint passed.

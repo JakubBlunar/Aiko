@@ -4,15 +4,20 @@ VERDICTS = ("ordinary", "settled", "open")
 
 def instructions(keys):
     return (
-        '\nQuote observation and reason_given first. Then "reviewed" maps EVERY key (including '
+        '\nStart with the assessment. "assessment" maps EVERY key (including '
         'themes) to "ordinary", "settled" or "open". Keys in order: ' + ", ".join(keys)
         + '. Judge each record in isolation. Read its LAST sentence before deciding. '
         'If the person explained the change, mark that memory settled. Without a change, '
         'contrast or unusual repetition, mark ordinary. Mere overlap with a topic never '
         'counts. A topic title is ordinary and cannot explain another entry. '
-        'Then give status and hunch. Prefer open over settled '
+        'Quote observation and reason_given from the strongest open record, or the '
+        'strongest settled one if none is open. Then give status and working_hunch. '
+        'Prefer open over settled '
         'over ordinary. Copy both sides of any contrast. Explain the difference using '
-        'only what varied between them. Never introduce a new circumstance.'
+        'only what varied between them. Never introduce a new circumstance. '
+        'First review the records. For open, give a concrete possible explanation in '
+        'working_hunch for the open record even when the first record is routine. '
+        'For settled or ordinary use null.'
     )
 
 
@@ -22,11 +27,23 @@ def _object(fields):
 
 
 def schema(keys):
+    # Keep the optional thought last even for decoders sorting properties by name.
+    # Otherwise a null can be emitted before the worker has reviewed the clues.
     verdict = {"enum": list(VERDICTS)}
     optional = {"type": ["string", "null"]}
-    return _object({"observation": {"type": "string"}, "reason_given": optional,
-                    "reviewed": _object(dict.fromkeys(keys, verdict)),
-                    "status": verdict, "hunch": optional})
+    return _object({"assessment": _object(dict.fromkeys(keys, verdict)),
+                    "observation": {"type": "string"}, "reason_given": optional,
+                    "status": verdict, "working_hunch": optional})
+
+
+def normalize(reading):
+    """Unconstrained providers can still return the previous pair of fields."""
+    if "assessment" not in reading and "working_hunch" not in reading:
+        return reading
+    if ("reviewed" in reading or "hunch" in reading or "assessment" not in reading
+            or "working_hunch" not in reading):
+        return None
+    return dict(reading, reviewed=reading["assessment"], hunch=reading["working_hunch"])
 
 
 def fault(reviewed, keys, status):

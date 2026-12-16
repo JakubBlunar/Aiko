@@ -39,6 +39,7 @@ class LocalProposerClient(LoopbackPolicyClient):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--model", default="baytout3/qwen3.5-uncensored:9b")
     parser.add_argument("--full", action="store_true")
     args = parser.parse_args()
     # Positive: a choice between drafts changes with viewing distance. What the
@@ -70,15 +71,21 @@ def main():
             "sent a postcard.", "watered the ferns.", "closed the curtains.", "made tea.",
         )]
         # Only the change without an explanation should invite a hypothesis.
+        layout = ("Aiko used a single column for the menu on a narrow screen. "
+                  "On the wide screen she chose two columns for the same menu.")
+        known = layout + " Aiko said two columns kept all the choices in view without scrolling."
         cases = {"full_open": [*quiet[:6], ("fact", observation), quiet[-1]],
                  "full_explained": [*quiet[:6], ("fact", explained), quiet[-1]],
-                 "routine": quiet, "independent": [("fact", explained), *quiet[:6], song]}
+                 "routine": quiet, "independent": [("fact", explained), *quiet[:6], song],
+                 "layout": [*quiet[:2], ("self", layout), *quiet[3:]],
+                 "layout_explained": [*quiet[:2], ("self", known), *quiet[3:]]}
     moment = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
-    model = "baytout3/qwen3.5-uncensored:9b"
+    model = args.model
     embedding = "qwen3-embedding:0.6b"
     scratch = Path(__file__).resolve().parents[1] / ".tmp-tests"
     scratch.mkdir(exist_ok=True)
     with requests.Session() as session, TemporaryDirectory(dir=scratch) as tmp:
+        session.trust_env = False
         client = LocalProposerClient(session, model, args.seed)
         for name in (model, embedding):
             require_local_model(session, BASE, name)

@@ -105,12 +105,12 @@ _EVIDENCE_PROMPT = (
     "the source words that describe what happened and under what circumstances. Keep the "
     "original verbs), reason_given (a short verbatim quote of the speaker's actual explanation, "
     "or null), status (open if a clue is unexplained, settled if explained, ordinary if "
-    "nothing stands out), and hunch (if open, one short sentence naming the person or thing "
+    "nothing stands out), and {field} (if open, one short sentence naming the person or thing "
     "and what might explain this occasion. Pick the simplest reading that explains the change. "
     "Tie it to the change in circumstances. Add no new objects, events or intentions. "
     "Prefer the everyday explanation that takes the fewest additional assumptions. "
     "If the evidence is settled or ordinary, use null "
-    "for hunch). Taking a bus is ordinary. Getting off a bus to board a second bus on "
+    "for {field}). Taking a bus is ordinary. Getting off a bus to board a second bus on "
     "the same route could be open. Getting off because the first bus broke down is settled. "
     "If several records are supplied, an explanation settles only the clue it accounts for. "
     "Consider independent clues separately; choose one genuinely open clue if there is one."
@@ -134,7 +134,9 @@ _SYSTEM_PROMPT = (
     "wonder about yourself, something you share, or how something works. A playful "
     "experiment can be a good way to find out.\n"
     "Use the provisional reading as a starting point. Check it against the sources and "
-    "write only what they actually leave open. Return {{\"hypotheses\":[]}} if nothing fits. "
+    "write only what they actually leave open. Keep the person's role and action fixed. "
+    "Experiencing something doesn't mean making it. Explain what varied in the account "
+    "without adding a second cause. Return {{\"hypotheses\":[]}} if nothing fits. "
     "For a useful hunch, use this JSON shape with every field:\n"
     '{{"hypotheses": [{{"inspiration": {{"type": "memory", "id": 1, '
     '"quote": "exact source words"}}, "check_question": "what are you curious about in '
@@ -932,7 +934,9 @@ class HypothesisProposerWorker:
         self._abstention = None
         selected = sources[:packed.item_count]
         source_keys = [f"{kind}:{ident}" for kind, ident in self._offered_inspirations]
-        evidence_prompt = timephrase.today_anchor(self._clock()) + "\n" + _EVIDENCE_PROMPT
+        field = "working_hunch" if len(source_keys) > 1 else "hunch"
+        evidence_prompt = (timephrase.today_anchor(self._clock()) + "\n"
+                           + _EVIDENCE_PROMPT.format(field=field))
         if len(source_keys) > 1:
             evidence_prompt += hypothesis_review.instructions(source_keys)
         messages = [{"role": "system", "content": evidence_prompt},
@@ -948,6 +952,8 @@ class HypothesisProposerWorker:
             reading = json.loads(raw)
         except ValueError:
             return [], "invalid_response"
+        if isinstance(reading, dict) and len(source_keys) > 1:
+            reading = hypothesis_review.normalize(reading)
         if not isinstance(reading, dict) or not {"observation", "reason_given", "status",
                                                 "hunch"}.issubset(reading):
             return [], "invalid_response"
