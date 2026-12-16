@@ -146,7 +146,7 @@ independent support for itself through a group.
   with the same proposer given selected original accounts. Test a genuine
   pattern, an exception, a reversal and one occasion filed several ways.
   Inspect stored support and later reconsideration as well as wording.
-- [ ] **TG8 · Optional associations.** Join the [L56 analogy work](../personality/concepts.md#l56-recall-an-analogy-across-different-topics).
+- [x] **TG8 · Optional associations.** Join the [L56 analogy work](../personality/concepts.md#l56-recall-an-analogy-across-different-topics).
   Test useful transfer, a changed constraint that defeats it, a superficial
   resemblance and a turn where staying with the new story is best.
   Keep spontaneous use separate from explicit recall evaluation.
@@ -404,3 +404,40 @@ one group lookup took 0.20 ms at p95 over 128 reads. No extra persistent
 index or membership update was required, and reads made zero SQLite writes.
 These small-store timings exclude model and embedding time. Reconsider
 materialization only for a group with a measured gap in this approach.
+
+## TG8 · Optional associations and requested history
+
+[Local paired replay](../../scripts/group_association_replay.py), DeepSeek
+Q6K at seed 71. Each of 14 turns had its own fresh fictional history. L56's
+admitted action and outcome packets came from a fixed candidate five days
+earlier. We compared the turn alone, offering the memory, checking the
+current requirements before offering it, general guidance and guidance
+specific to the task. Repeated inputs reuse a reply within one case. There
+were 48 separate generations for 70 comparisons. The prerequisites and
+whether recall was requested were reviewed in advance. This tests how a
+candidate affects the answer, not automatic selection or intent detection.
+
+On three applicable transfers the scoped arm used the available spare
+or duplicate. The photo-editing example prompted a natural comparison to
+trying a different harmony on a duplicate score. Both physical trials
+already suggested a spare without that example. Four turns about a race,
+a solo, an exhibition and dance finals stayed on the current story with
+review. Offering the old example unconditionally connected wood finish to
+the exhibition and even implied finding a spreadsheet column contributed
+to the dance result.
+
+Three questions explicitly requested history. All three kept their sources
+even when repeating that approach now was impossible. Unqualified evidence
+made the model claim two of Mira's actions as its own. Identifying the
+speaker and limiting the task to recollection gave three correctly
+attributed answers without present-day instructions.
+
+Withholding a source alone did not prevent proposing a test on the
+protected scarf. Softer language about limits still produced workarounds
+in three blocked trials. With the actual limiting clause and an explanation
+of the missing requirement, none of those three replies proposed the
+forbidden action. One still treated extracting data as a prerequisite to
+any change of harmony. The uncertain-resource case assumed small changes
+were safe. Keep this offline. Test unfamiliar constraints, more natural
+wording and recognition of current resources without reviewer labels before
+considering any change to live associations.
