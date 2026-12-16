@@ -133,7 +133,7 @@ independent support for itself through a group.
 - [x] **TG3 · Recall in shadow.** Compare the chosen sources and what would
   have been displaced at equal budgets. Keep actual replies, retrieval
   credit, learned state, cue scheduling and cache prefixes unchanged.
-- [ ] **TG4 · Occasions across topics.** Extend the [L49 pilot](../personality/concepts.md#l49-follow-up-recognize-a-retelling-across-topic-clusters)
+- [x] **TG4 · Occasions across topics.** Extend the [L49 pilot](../personality/concepts.md#l49-follow-up-recognize-a-retelling-across-topic-clusters)
   with delayed retellings, distinct repeats and unresolved identity. Test
   revised and deleted linking messages. Count no new occurrence from a retelling.
 - [ ] **TG5 · Durable membership if needed.** Test reload, cluster rebuild,
@@ -330,3 +330,36 @@ observations survived. The probe fixes the anchor and topic split, reuses
 the first report as the query where a fixture has no question and only
 measures the next selection. It does not measure natural top-k, actual
 answers or the value of enabling expansion. No live retrieval change.
+
+## TG4 · Two reports, how many occasions?
+
+[Delayed occasion replay](../../scripts/group_occasion_replay.py) seeds
+two admitted reports 30 days apart in separate persisted topic clusters.
+It fixes their IDs and assignments, then reloads the sources for review.
+This tests identity after retrieval. The live frequency route still has
+its existing recent-message window. No inference or group writes were
+added to a live turn.
+
+Local DeepSeek Q6K at seeds 71 and 127 gave the same results. All 48
+judgments completed across the three review formats and eight histories.
+The existing narrow language check on these source pairs handled both
+retellings, both explicit repeats and all four unresolved cases. Identical
+reports, possible recurrence, a different object and a second replacement
+part did not establish a count. Two reports always remained two reports.
+
+| Review | Raw correct out of 8 | Supported counts out of 4 | Wrong counts after source checks |
+| --- | ---: | ---: | ---: |
+| Original structured output | 2 | 2 | 0 |
+| Explicit field guidance | 4 | 3 | 0 |
+| Same guidance with open string label | 4 | 3 | 0 |
+
+The original model proposed “same” for every pair. Field guidance recovered
+the second stall and an ambiguous duplicate. Removing the label enum made
+no further difference. The repeated printer jam still went unresolved after
+citation checks. Keep model review experimental.
+
+Editing or deleting either source invalidated every prior count in the
+regressions. A topic merge, repeated source, reversed order and a different
+account could not reuse it either. Tests also checked zero exposure credit
+and a read-only comparison. Future work should test naturally retrieved
+pairs and three or more reports before extending the window.

@@ -120,7 +120,7 @@ def explicit_link(question, first, later, first_quote, later_quote):
     return None
 
 
-def _judge(client, question, accounts):
+def _judge(client, question, accounts, *, explain_fields=False, open_label=False):
     first, later = accounts
     turns = []
     for account in accounts:
@@ -128,10 +128,22 @@ def _judge(client, question, accounts):
             "role": "user", "content": json.dumps({"statement": account.statement}),
             "created_at": account.recorded_at,
         }]))
+    instructions = INSTRUCTIONS
+    schema = SCHEMA
+    if open_label:
+        schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "relation": {"type": "string"}}}
+    if explain_fields:
+        instructions += (
+            " Return JSON. Use reason to identify what repeated or what points back. "
+            "In first_quote and later_quote give literal evidence. Set relation to "
+            "distinct for another actual occurrence, same for a callback to that "
+            "particular event, or unresolved if neither is established. "
+            "Repetition of words or of the object alone leaves identity unresolved."
+        )
     content, usage = client.chat_json([
-        {"role": "system", "content": timephrase.today_anchor() + "\n" + INSTRUCTIONS},
+        {"role": "system", "content": timephrase.today_anchor() + "\n" + instructions},
         {"role": "user", "content": f"Question: {question}\nFirst: {turns[0]}\nLater: {turns[1]}"},
-    ], json_schema=SCHEMA, think=False, options={"temperature": 0, "num_predict": 280})
+    ], json_schema=schema, think=False, options={"temperature": 0, "num_predict": 280})
     proposal = json.loads(content)
     relation = proposal["relation"]
     review = None
