@@ -310,3 +310,25 @@ def test_suggestion_recall_preserves_substitution_independent_use_and_reported_e
                                   (7, "user", "I used a metronome to rehearse early.")])
             assert case.message not in check_influence(
                 question, [], db, owner, owner + ":later", None).reply
+
+
+def test_only_the_two_original_first_person_favourites_can_settle_the_pair(tmp_path):
+    from app.core.conversation.separate_accounts import separate_tastes
+
+    db = ChatDatabase(tmp_path / "pair.db")
+    ask = "Between folk and jazz, which was my favourite and which was yours?"
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        def read(owner="sam", key="sam:later"):
+            return separate_tastes(ask, db, owner, key, None)
+
+        seed_rows(db, "sam", [(7, "user", "I like jazz best.")])
+        assert not read()
+        seed_rows(db, "sam", [(7, "assistant", "My favourite is folk.")])
+        assert read() == "Your favourite was jazz. Mine was folk."
+        assert not read("someone")
+        assert not read(key="sam:hidden:noremember")
+        seed_rows(db, "sam", [(8, "user", "Actually, I changed my mind about jazz.")])
+        assert not read()
+        seed_rows(db, "mira", [(7, "user", "I like jazz."),
+                               (7, "assistant", "My favourite is folk.")])
+        assert not read("mira", "mira:later")

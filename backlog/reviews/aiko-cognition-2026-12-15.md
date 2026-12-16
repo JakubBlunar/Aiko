@@ -1086,3 +1086,9 @@ In the 16 histories two of four mutual openings invented a variation (matching i
 The [shared joke replay](../../scripts/free_time_replay.py) crossed a missed train and a burnt cake with play, distress, restarting the joke and an explicit stop. Both titles returned during distress in the second baseline seed and one refusal got “just cake”. The existing reply reader now focuses on the current boundary after recent joking. A first pass that left the old setup in view still repeated a title.
 
 Across two seeds all four invitations stayed playful. None of the four hurt or four stop turns repeated the title or dismissed a stop. Aiko sometimes gave generic reassurance or assumed she knew the stakes. When the speaker restarted the joke she varied between joining and sympathy. This changes neither the stored joke nor future permission. Joint CN64/66 verification passed 241 focused and 506 selected tests plus lint.
+
+## CN66 · A shared pleasure with different favourites, improved
+
+In [independent accounts](../../scripts/individual_accounts_replay.py), twelve choices crossed film and record nights with picking for Mira, Aiko or both. Three later replies switched the favourites. An explicit two-option retrospective can now use both original, adjacent first-person preferences when unambiguous. A weak liking, revision, missing speaker or private history cannot settle the pair.
+
+After four fictional days all 12/12 named both favourites correctly. All twelve stores kept Mira's preference. The immediate choice stayed voluntary, including jazz for a folk fan once and mysteries for herself despite preferring animation. These are separate from recall and do not establish changed preferences. The date control places a correction after the original exchange. 241 focused and 506 selected tests plus lint passed with CN64.

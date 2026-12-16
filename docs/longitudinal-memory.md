@@ -288,6 +288,11 @@ project within the same exchange. A later list of completed features
 alone leaves credit open. Quoting the suggestion preserves the difference
 between proposing something and making it.
 
+A question naming two alternatives and asking for both favourites can
+use a pair of adjacent, explicit first-person preferences. A later choice
+for the evening needn't revise either one. Competing declarations and
+a simple liking leave this shortcut unavailable.
+
 Questions about how a shared activity started, who suggested an idea or who
 tried it can retrieve the original, speaker-labelled exchange and later
 reports of uptake. The lookup searches up to 1,500 recent messages over
