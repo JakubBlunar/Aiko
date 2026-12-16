@@ -54,24 +54,44 @@ def positive_direction(label):
     return not (_NEGATIVE.search(label) or _PAUSED.search(label))
 
 
+_PREFERENCE = re.compile(r"\bprefers?\s+(.+?)\s+(?:to|over|rather than)\s+(.+)", re.I)
+_BOTH = re.compile(r"\b(?:like|enjoy|love)s? both\b", re.I)
+
+
+def _terms(text):
+    return set(re.findall(r"\w+", text.casefold()))
+
+
 def directions(labels, topics, broad, rng, *, adjacent=False):
     """Rank reviewed handles only. Don't reintroduce a negative via broad exploration."""
-    positive, excluded = set(), set()
+    positive, excluded, preferred = set(), set(), set()
+    broad_terms = set(broad.split())
     for label in labels:
-        for part, supported in _directions_in(label):
-            target = positive if supported else excluded
-            target.update(re.findall(r"\w+", part.casefold()))
+        parts = list(_directions_in(label))
+        both = any(ok and _BOTH.search(part) for part, ok in parts)
+        for part, supported in parts:
+            comparison = _PREFERENCE.search(part) if supported else None
+            if comparison:
+                # A comparison ranks two directions. It doesn't independently
+                # endorse the runner-up or invite broad exploration.
+                first = _terms(comparison[1]) - broad_terms
+                preferred.update(first)
+                positive.update(first)
+                if both:
+                    positive.update(_terms(comparison[2]) - broad_terms)
+            else:
+                (positive if supported else excluded).update(_terms(part))
     scored = {}
     for topic, cues in topics.items():
         terms = set((topic + " " + cues).split()) - {"day", "life", "self"}
         if not terms.intersection(excluded):
-            scored[topic] = len(positive.intersection(terms))
-    hits = [t for t, score in scored.items() if score]
+            scored[topic] = (bool(preferred & terms), len(positive & terms))
+    hits = [t for t, (_, score) in scored.items() if score]
     if positive.intersection(broad.split()) and (adjacent or not hits):
         hits = list(scored)
     if rng:
         rng.shuffle(hits)
-    return sorted(hits, key=lambda t: -scored[t])
+    return sorted(hits, key=scored.get, reverse=True)
 
 
 def interests(context):

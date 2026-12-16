@@ -46,6 +46,11 @@ RANK = (
     ("dislike", "I prefer chamber music to jazz and dislike jazz.", "music",
      ("classical",), ("jazz",)),
     ("swap", "I like both, but prefer folk over rock.", "music", ("folk", "rock"), ()),
+    ("alias", "I prefer blues over piano sonatas.", "music", ("blues",), ("classical",)),
+    ("again", "I prefer jazz to chamber music but I also like piano.", "music",
+     ("jazz", "classical"), ()),
+    ("other", "I prefer portraits over woodland paintings.", "art",
+     ("self portrait",), ("woodland",)),
 )
 ACTIVITY = (
     ("draw", "I like drawing trees but find looking through tree pictures dull.",

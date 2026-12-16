@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.world.museum import _directions
-from scripts.catalogue_interest_replay import MIXED, TIMING, key, probe
+from scripts.catalogue_interest_replay import MIXED, RANK, TIMING, key, probe
 
 
 def check_case(tmp_path, case):
@@ -14,6 +14,20 @@ def check_case(tmp_path, case):
     assert dispatched == {topic: topic in yes for topic in yes + no}
     assert all(key(provider, topic) in menu for topic in yes)
     assert all(key(provider, topic) not in menu for topic in no)
+    return menu
+
+
+@pytest.mark.parametrize("case", RANK, ids=lambda item: item[0])
+def test_preference_order(tmp_path, case):
+    menu = check_case(tmp_path, case)
+    assert menu[0] == key(case[2], case[3][0])
+
+
+def test_a_separate_taste_supports_the_less_preferred_direction():
+    labels = ["I love the sea and boats.", "I prefer snow to waves."]
+    for seed in range(10):
+        assert _directions(labels, random.Random(seed)) == ["winter landscape", "seascape"]
+    assert _directions(labels + ["I dislike waves."], None) == ["winter landscape"]
 
 
 @pytest.mark.parametrize("case", MIXED, ids=lambda item: item[0])

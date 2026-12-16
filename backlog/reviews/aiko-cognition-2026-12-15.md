@@ -506,3 +506,14 @@ of another. Four real idle choices searched a supported direction, fourteen did
 something else. No provider traffic. These are bounded language checks on supplied
 concept labels, not evidence that synthesis catches every pause. 61 focused and
 150 selected affected tests passed, plus lint.
+
+## CN03 · Relative preference, fixed in replay
+
+The first [comparison](../../scripts/catalogue_interest_replay.py) offered the
+less preferred genre without support and lost the preferred one alongside a
+dislike. The shared desk now ranks the preferred subject first and keeps
+independently liked alternatives. Seven paired histories including an art
+transfer gave 14 ordered menus and 28 matching dispatch probes. Three idle
+turns searched eligible topics and eleven took other paths. Independent
+support and a separate veto also held across ten shuffles. Focused 69,
+representative affected 158 plus 12 subtests, lint and links passed.

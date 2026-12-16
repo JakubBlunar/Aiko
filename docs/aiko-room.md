@@ -76,6 +76,9 @@ out even when a broader interest would allow other suggestions.
 A past interest, fatigue or a pause can withhold a direction without
 editing the original taste. A clear return can make the named subject
 eligible again.
+A comparison gives the preferred direction priority. The alternative
+needs support of its own, such as enjoying both. Aiko can still choose
+either supported topic or skip the search.
 
 Up to three public-domain painting listings are available for a day. She can
 keep one, dismiss them or do something else. Up to twelve kept records are
