@@ -434,7 +434,11 @@ For a question about which part of a suggestion someone tried, the original
 request can identify the subject of one adjacent proposal and report. The
 answer can quote that report intact, preserving substitutions and the
 speaker's own account of what helped. Multiple proposals, an unrelated
-report or a competing account prevent this shortcut.
+report or a competing account prevent this shortcut. When Aiko suggested
+the same single method for two projects, the speaker's own report must
+identify both method and project to use that match. A quoted decision
+still in progress stays undecided. A smooth outcome after a substitution
+doesn't establish what helped.
 
 Someone can also volunteer what happened after a suggestion. On a short
 report, the reader checks the last twelve turns for a single proposal with

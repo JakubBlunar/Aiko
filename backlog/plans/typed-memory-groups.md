@@ -667,3 +667,27 @@ of attention. Three invitations got guesses. Three direct reveals got
 reactions. None repeated the question. The reactions could be generic,
 and this set does not establish reliability on real stories. Keep the
 group pilot open until it adds something beyond the existing readers.
+
+## TG10 and CN40 · The same method for different goals
+
+The [partial suggestion replay](../../scripts/partial_suggestion_replay.py)
+runs the ordinary collector, then reopens the store with a separate chat
+four days later. With local DeepSeek Q6K, Qwen3 embeddings and seed 71 the
+original eight cases kept both substitutions, both explicit effects and
+both independent choices intact. The two open decisions did not imply use.
+
+With `TG10_METHOD=1`, both projects received the same suggestion. The first
+pass could not locate any of the twelve accounts. Requiring a literal
+method and named goal in the adjacent report recovered ten. Accepting
+an explicit, still-pending decision under the same checks brought the
+total to 12 of 12. The negative results stayed with their projects and
+a smooth outcome with a substitute was quoted without attributing cause.
+This depended on the original messages. The extractor sometimes saved
+no separate note. Competing accounts still block the shortcut.
+
+All eight `episode_chat_replay --support-outcomes` checks passed, including
+opposite results across settings and later requests to change roles.
+The 79 focused checks include strategy scope, withdrawal and changed
+constraints. Leave the proposed group experimental. This evidence supports
+the existing readers, without granting credit for reuse or promoting a
+helpful outcome to a standing preference.

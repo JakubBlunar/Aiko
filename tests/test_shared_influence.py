@@ -312,6 +312,23 @@ def test_suggestion_recall_preserves_substitution_independent_use_and_reported_e
                 question, [], db, owner, owner + ":later", None).reply
 
 
+def test_shared_method_keeps_outcomes_and_substitutions_by_goal(tmp_path):
+    from scripts.partial_suggestion_replay import transfers
+
+    db = ChatDatabase(tmp_path / "methods.db")
+    with closing(db._get_conn()), timephrase.scoped_now(lambda: NOW):
+        for i, (case, question) in enumerate(transfers()):
+            owner = f"author{i}"
+            rows = [(6, role, content) for role, content in case.history]
+            rows.append((6, "user", case.message))
+            seed_rows(db, owner, rows)
+            answer = check_influence(question, [], db, owner, owner + ":later", None)
+            assert answer.reply == f'You said, “{case.expected}”'
+            seed_rows(db, owner, [(7, "user", "Actually, the timer and checklist didn't help.")])
+            assert case.expected not in check_influence(
+                question, [], db, owner, owner + ":later", None).reply
+
+
 def test_only_the_two_original_first_person_favourites_can_settle_the_pair(tmp_path):
     from app.core.conversation.separate_accounts import separate_tastes
 

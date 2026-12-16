@@ -441,6 +441,33 @@ _PARTIAL_ASK = re.compile(
 )
 
 
+_SINGLE_METHOD = re.compile(r"You could (?:try|use) (?:a |an |the )?([\w-]{4,36})[.!]?", re.I)
+_NAMED_GOAL = re.compile(r"\bfor (?:my|our|the) ([\w -]{3,48})(?=[.!?]|$)", re.I)
+_CONSIDERING = re.compile(
+    r"I(?:['’]m| am) (?:still )?deciding whether to (?:try|use) [\w -]{1,90}[.!]?", re.I,
+)
+
+
+def _named_trial(offer, words, topic, later):
+    """One method name alone is weak. Require the report to name the same goal too."""
+    method = _SINGLE_METHOD.fullmatch(offer)
+    if not method or not _terms(method[1]):
+        return False
+    mention = re.compile(r"\b" + re.escape(method[1]) + r"\b", re.I)
+    goal = _NAMED_GOAL.search(words)
+    if (not goal or goal[1].casefold() != topic.casefold()
+            or not mention.search(words[:goal.start()])):
+        return False
+    for row in later:
+        if row["role"] != "user" or not mention.search(row["content"]):
+            continue
+        # A later report about this method must be clearly about another goal.
+        other = _NAMED_GOAL.search(row["content"])
+        if not other or other[1].casefold() == topic.casefold():
+            return False
+    return True
+
+
 def _trial_history(topic, rows):
     """Match the named request, her direct offer and the speaker's own adjacent report."""
     terms = _terms(topic)
@@ -464,13 +491,15 @@ def _trial_history(topic, rows):
         return None
     row = rows[index + 1]
     words = row["content"].strip()
+    deciding = _CONSIDERING.fullmatch(words)
     if (row["role"] != "user" or not near(offer, row)
             or len(words) > 320 or re.search(r'[\n<>\[\]"“”?]', words)
             or _SCENARIO.search(words) or _request(words)
-            or len(_terms(words) & _terms(offer["content"])) < 2):
+            or ((deciding or len(_terms(words) & _terms(offer["content"])) < 2)
+                and not _named_trial(offer["content"], words, topic, rows[index + 2:]))):
         return None
     if not (re.match(r"^I (?:did|used|tried|tested|took|always|usually|already)\b", words, re.I)
-            or _DENIAL.search(words)):
+            or deciding or _DENIAL.search(words)):
         return None
     # Prefer the normal reader if another account might revise the report.
     if any(r["role"] == "user" and (
