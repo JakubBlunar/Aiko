@@ -1,5 +1,12 @@
 # Grounded reasoning with selective context (RS-series)
 
+**16 December 2026.** [Replay follow-ups 41–49](../reviews/independent-thinking-2026-12-16.md)
+cover selection in shadow, linked requests, near-matching identifiers,
+dependency invalidation, two cue budgets, independent hypotheses and
+combined answers. RS5 still needs complete accounting across real bundles.
+RS9 needs evidence of usefulness beyond inclusion or engagement. The
+October source review below describes the earlier state.
+
 **24 Oct 2026 analysis; 28 Oct update: RS2 has a bounded implemented first slice.**
 Other RS items remain open. See the [concept/pattern rollout](../rollouts/concept-pattern-rollout.md).
 This review inspected checkout `b8a651e`, including retrieval, concept rendering,

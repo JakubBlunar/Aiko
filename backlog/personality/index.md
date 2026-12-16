@@ -53,10 +53,13 @@ embedding-time measurement. Their remaining work is listed below.
 
 ## Where to start
 
-- [15 December cognition queue](../plans/aiko-cognition-2026-12-15.md)
-  groups 90 open investigations. See the [relationship extension](../plans/aiko-cognition-2026-12-15.md#relationship-review--24-additional-investigations)
-  and [memory review](../plans/aiko-cognition-2026-12-15.md#memory-capture-review--cn7390).
-  Start with CN73 and CN79 to establish what both memory paths capture.
+- [Independent thinking and personal continuity](../reviews/independent-thinking-2026-12-16.md)
+  records 50 follow-ups. Start with the missing account controls for J14,
+  plural requests in RS2 and G9's distinction between a plausible explanation
+  and a reported one. Keep the ranking comparison in shadow.
+- The [15 December cognition queue](../plans/aiko-cognition-2026-12-15.md)
+  has [decisions for all 90 investigations](../reviews/aiko-cognition-2026-12-15.md#decision-index).
+  Check subsequent replays before treating a historical miss as current.
 
 - [12 December review and suggested order](../reviews/companion-interaction-2026-12-12.md)
   covers L75 and thirteen experiments in thinking, interaction and expression.
@@ -69,9 +72,9 @@ embedding-time measurement. Their remaining work is listed below.
 
 ### Grounded memory and cognition
 
-[TG1–TG8 · Overlapping memory groups](../plans/typed-memory-groups.md) proposes
-following decisions, occasions and projects across topics. Start with a
-replay comparison against existing recall and direct evidence links.
+[Overlapping memory groups](../plans/typed-memory-groups.md) includes replay
+comparisons, direct links and shadow results. The 16 December follow-ups
+cover creative versions, editions, stated preferences and exceptions.
 
 The [13 December review of 25 cognition pilots](../reviews/reasoning-contrasts-2026-12-13.md)
 compares fresh wording, earlier sessions and immediately available evidence.
@@ -218,7 +221,8 @@ tracks startup and embedding measurements.
   runs again when a foreground session crosses five minutes.
 - [G9](workers.md#g9-let-a-worker-remember-a-well-founded-abstention) — **partial**.
   [200 logged attempts yielded no writes](../reviews/cognition-2026-12-13.md#other-validation-gates).
-  Test multi-source review failures before grading hunch quality.
+  The local multi-source replay now separates independent clues. A screen-layout
+  change can still be marked settled without a reason. Check ordinary use separately.
 
 ### Higher-order concepts and reasoning
 
@@ -770,32 +774,32 @@ latest measured delays, completed checks and storage counts.
 - [RS1](reasoning-surfacing.md#rs1-establish-an-end-to-end-reasoning-attention-and-cost-baseline) —
   **partial**. A typed baseline traces two synthetic facts through retrieval,
   assembly and reply. Broader reasoning, cost and voice comparisons remain open.
--
-  [RS2](reasoning-surfacing.md#rs2-preserve-evidence-identity-through-concept-recall-and-compact-context)
+- [RS2](reasoning-surfacing.md#rs2-preserve-evidence-identity-through-concept-recall-and-compact-context)
   — **partial**. Recall can cite the original and corrected requests for one
   documented change. Isolated replays cover formation from conversation, tool
   choice, a separate activity and a missing original. Immediate corrections
-  now have same-batch replay coverage. Longer chains, ordinary conversations
-  and other kinds of concept evidence remain open.
+  in a single extraction batch can still lose an original. Check plural
+  requests, longer chains and ordinary conversations.
 - [RS3](reasoning-surfacing.md#rs3-select-a-sufficient-working-set-for-the-current-question) —
   **partial**. Local chat replays cover episode clarification and corrected show progress.
   Check wider phrasing and source selection in ordinary conversation.
-- [RS4](reasoning-surfacing.md#rs4-admit-optional-cues-jointly-with-their-handling) — **open**:
-  Admit optional cues jointly with their handling
+- [RS4](reasoning-surfacing.md#rs4-admit-optional-cues-jointly-with-their-handling) — **open**.
+  Exact handling floors tested for two families. Compare competing offers and joint admission.
 - [RS5](reasoning-surfacing.md#rs5-commit-t3-accounting-from-complete-final-evidence-bundles) —
   **open**: Commit T3 accounting from complete final evidence bundles
 - [RS6](reasoning-surfacing.md#rs6-trial-a-bounded-automatic-reasoning-tool-before-speech) —
   **open**: Trial a bounded automatic reasoning tool before speech
 - [RS7](reasoning-surfacing.md#rs7-reuse-stable-evidence-without-freezing-stale-conclusions) —
-  **open**: Reuse stable evidence without freezing stale conclusions
+  **open**. Warm retrieval respected source withdrawal. Measure full prompt reuse and latency.
 - [RS8](reasoning-surfacing.md#rs8-compare-explanations-through-discriminating-evidence) — **partial**.
   Aiko can choose a technical check, invent a sample or compare past examples
   across domains. Interacting causes and support sets remain open.
--
-  [RS9](reasoning-surfacing.md#rs9-learn-usefulness-without-rewarding-repetition-or-confidence-theatre)
+- [RS9](reasoning-surfacing.md#rs9-learn-usefulness-without-rewarding-repetition-or-confidence-theatre)
   — **open**: Learn usefulness without rewarding repetition or confidence theatre
 
-- [RS10](reasoning-surfacing.md#rs10-let-two-kinds-of-reasoning-inform-one-answer) — **open**. Combine a primary task with a supported constraint in replay.
+- [RS10](reasoning-surfacing.md#rs10-let-two-kinds-of-reasoning-inform-one-answer) — **open**.
+  The combined story and evidence pilot held on a second model. Broader tasks,
+  arbitration and first-audio cost remain open.
 
 ### Plugin System
 

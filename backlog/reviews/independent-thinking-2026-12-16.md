@@ -549,3 +549,46 @@ collection and a later check with notes, full history or neither.
   replies still claimed the lesson had never come up. Positive tests
   kept an actual next rehearsal or lesson. 140 focused and 273 selected
   tests passed, plus lint. This concerns new writes only.
+
+## 50 · Backlog audit and next checks
+
+The [personality index](../personality/index.md) still described the
+earlier 90 as untouched. It now points to their decisions and these
+follow-ups. After repairing the RS2 and RS9 list markers, the first
+bold status on each top-level bullet under “Open items at a glance”
+gives 55 open, 87 partial, 14 validation and 8 deferred, alongside
+pilot and other labels. These are index labels across subsystems.
+They overlap in scope and do not count independent fixes. No general
+item closed on the strength of a small replay.
+
+Suggested order for the next comparisons:
+
+1. **J14 and CN69.** Compare an empty archive, a failed lookup and
+   explicit testimony that something never happened. Keep a genuine
+   memory of the attempted repair separate from whether it helped.
+2. **RS2 and CN87.** Revisit requests made before collection and
+   conditional plans with no durable note. Score source capture,
+   separate vs replaced requests and the eventual lookup independently.
+3. **G9 and RS8.** Separate a change whose reason seems obvious from
+   an explicit explanation. Check each alternative and the proposed
+   question for unsupported premises. Include the menu-layout miss,
+   changed ordering and a genuinely settled control.
+4. **CN74 and CN86.** Trace duplicate wording with different time
+   classes and the missing original reason in notes-only recall.
+   Compare what survives after the original message changes.
+5. **RS4, RS5, RS7 and RS9.** Compare several simultaneous cue candidates
+   and check final support after clipping. Measure first audio and actual
+   repeated-prefix cost. Preserve observation windows for usefulness
+   and conversational repetition. Keep ranking in shadow.
+
+These tests used disposable stores. No replay data was imported into
+Aiko. No live installs were restarted and no existing memories were
+rewritten.
+
+### Final verification
+
+All 15 changed test modules ran together after the last code change.
+475 tests and 37 subtests passed. The narrower affected runs above
+overlap this set. Lint, whitespace checks and 158 documentation files
+passed. The full suite, live rollout and ordinary-use measurements
+were outside this replay pass.
