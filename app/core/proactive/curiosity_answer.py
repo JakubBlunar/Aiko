@@ -59,10 +59,8 @@ def _property(text):
     return next((kind for kind, pattern in _REQUESTS if pattern.search(text)), None)
 
 
-_COMPOUND = re.compile(
-    r"\b(when|where|why|what time|how many|what colou?r)\s+(?:and|&)\s+"
-    r"(when|where|why|what time|how many|what colou?r)\b", re.I,
-)
+_PART = r"(when|where|why|what time|how many|what colou?r|what material)"
+_COMPOUND = re.compile(rf"\b{_PART}\s+(?:and|&)\s+{_PART}\b", re.I)
 _LOCATION = re.compile(
     r"\b(?:at|in|near|inside|outside|beside|behind)\s+(?:(?:the|a|an)\s+)?"
     r"(?!(?:the|a|an|morning|afternoon|evening|night|midday|dawn|dusk|and|or)\b)[a-z]", re.I,

@@ -4,6 +4,7 @@ from types import SimpleNamespace as NS
 import pytest
 
 from app.core.proactive.curiosity_answer import volunteered_answer
+from scripts.curiosity_progress_replay import CASES, PLACE, TIME, replay
 
 
 @pytest.mark.parametrize(("line", "time", "place"), [
@@ -26,3 +27,44 @@ def test_separate_statements_and_qualified_details(line, time, place):
     verdict = NS(echoed=True, kind="lexical")
     for start, expected in (("When", time), ("Where", place), ("Where and when", time and place)):
         assert volunteered_answer(subject, f"{start} is {subject}?", line, verdict) is expected
+
+
+@pytest.mark.parametrize(("name", "messages", "expected"), CASES)
+def test_multi_turn_progress_survives_reload(tmp_path, name, messages, expected):
+    row = replay(tmp_path / "answers.db", messages, lambda _: None)
+    assert row.state == ("used" if expected else "pending")
+    assert row.ask_count == row.surfaced_count == 0
+    evidence = row.payload["answer_parts"]
+    assert TIME not in str(evidence) and PLACE not in str(evidence)
+    if name == "correction":
+        assert evidence["time"]["id"] == 3
+    if expected:
+        assert row.used_evidence == "answered/parts"
+
+
+@pytest.mark.parametrize("change", ["delete", "edit", "speaker", "owner", "session", "question"])
+def test_stale_evidence_no_longer_counts(tmp_path, change):
+    from contextlib import closing
+    from app.core.infra.chat_database import ChatDatabase
+    from app.core.proactive.curiosity_progress import current
+    from app.core.proactive.cue_store import CueStore
+
+    path = tmp_path / "stale.db"
+    row = replay(path, [TIME], lambda _: None)
+    db = ChatDatabase(path)
+    with closing(db._get_conn()) as conn:
+        session = "fiction:chat"
+        assert set(current(row, db, session)) == {"time"}
+        if change == "delete":
+            conn.execute("DELETE FROM messages WHERE id=1")
+        elif change == "edit":
+            conn.execute("UPDATE messages SET content='Not certain.' WHERE id=1")
+        elif change == "speaker":
+            conn.execute("UPDATE messages SET role='assistant' WHERE id=1")
+        elif change == "question":
+            store = CueStore(db, user_id="fiction")
+            store.patch_payload(row.id, {"prompt_text": "When and where is my trip?"})
+            row = store.get(row.id)
+        else:
+            session = "else:chat" if change == "owner" else "fiction:else"
+        assert not current(row, db, session)

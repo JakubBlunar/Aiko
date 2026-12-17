@@ -548,6 +548,7 @@ class CuePoolMixin:
         turn_vec: Any = None,
         turn_vec_provider: Callable[[], Any] | None = None,
         assistant_message_id: int | None = None,
+        user_message_id: int | None = None,
     ) -> None:
         """Judge every cue that reached this turn's prompt.
 
@@ -613,6 +614,14 @@ class CuePoolMixin:
                     from app.core.proactive.curiosity_answer import specific_ask, volunteered_answer
 
                     answered = volunteered_answer(row.subject, question, user_text, verdict)
+                    if user_message_id and not answered:
+                        from app.core.proactive.curiosity_progress import record
+
+                        if record(row, store, getattr(self, "_chat_db", None),
+                                  getattr(self, "session_key", None), user_message_id,
+                                  user_text, verdict):
+                            self._mark_cue_used(store, row, evidence="answered/parts")
+                            continue
                     if not answered and row.payload.get("about") == "subject":
                         answered = volunteered_answer(
                             row.subject, question, assistant_text, verdict,

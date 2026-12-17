@@ -380,9 +380,14 @@ Time and place are separate details. A time alone leaves a venue open.
 An interval like "in two hours" does not name a venue. Tentative or
 negated details stay open. A confirmed time can stand on its own when a
 separate clause says the venue is unknown.
-For a combined question such as “when and where”, one statement needs
-to support both parts before the seed can settle. A partial reply does
-not trigger a follow-up. Separately keyed seeds can settle independently.
+For coordinated questions such as “when and where”, clearly named
+answers can arrive in either order across turns of the same chat.
+Each answered part on the pending seed holds just a message ID and
+a revision hash. Changed or missing messages lose their support.
+Another speaker or chat cannot supply the other half. A more recent
+statement can replace the source, and explicitly reopening a named
+detail clears it. These receipts track coverage only and make no
+new memory or cue. Separately keyed seeds can settle independently.
 When the speaker explicitly asks for a connection, the reply reader can
 compare an open “why” question that survived surfacing with an observed
 change in their account. The initial state and result can occupy adjacent

@@ -731,3 +731,15 @@ intervals for venues, accepted qualified or negated answers, and lost a
 confirmed time beside an explicitly unknown venue. All 22 expected
 sets of settled questions now match. This measures the seed matcher,
 without a generative decision or any live chat data.
+
+
+### Volunteered answers over time
+
+`python -m scripts.curiosity_progress_replay --seed 71` reopens the
+store on each turn. In 12 histories using local Qwen3 embeddings, both
+orders settled, as did a corrected time and a later venue after unrelated
+news. An explicit withdrawal, guesses, a different person's answer and
+repeated answers to one part left the question open. A coat's fabric
+and color combined, while the color of a rack stayed separate. The
+managed checks also invalidated edits, deleted sources, owner and chat
+changes. These are consumption receipts, not an answer index for chat.

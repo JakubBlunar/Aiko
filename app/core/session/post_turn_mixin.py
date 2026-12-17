@@ -486,6 +486,7 @@ class PostTurnMixin(PostTurnHelpersMixin):
             with _timed_phase(stage_ms, "pool_cues"):
                 self._settle_pool_cues(
                     user_text=user_text,
+                    user_message_id=user_message_id,
                     assistant_text=assistant_text,
                     assistant_message_id=assistant_message_id,
                     reply_vec=getattr(self, "_last_assistant_vec", None),
