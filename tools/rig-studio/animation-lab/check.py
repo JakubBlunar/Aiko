@@ -70,6 +70,25 @@ async def run():
         await photo("giggle")
         await send("reset")
         await send("pause", "on")
+        await send("state", "listening")
+        assert (await send("step", 1))["frame"]["turn"]["tilt"] == 0
+        await send("state", "hearing")
+        assert (await send("step", 1.1))["frame"]["turn"]["tilt"] > 5
+        await send("state", "pause_in_speech")
+        await send("step", 0.22)
+        assert (await send("step", 0.32))["frame"]["turn"]["pitch"] > 1
+        await send("backchannel", "concern")
+        assert (await send("step", 0.62))["frame"]["turn"]["brow"] < -0.8
+        await send("state", "thinking")
+        assert (await send("step", 0.75))["frame"]["eyes"][0] > 0.4
+        assert (await send("step", 1.6))["frame"]["turn"]["ponder"] == 1
+        await photo("ponder")
+        await send("state", "talk")
+        answer = (await send("step", 0.4))["frame"]
+        assert 0.45 < answer["turn"]["ponder"] < 0.55 and answer["face"]["Speak"] > 0
+        assert (await send("step", 0.48))["frame"]["turn"]["ponder"] == 0
+        await send("reset")
+        await send("pause", "on")
         await page.get_by_role("button", name="Face close-up").click()
         assert (await lab.status())["camera"] == "portrait"
         for value in (

@@ -4,7 +4,7 @@ Open [Motion lab](http://127.0.0.1:5189/) after starting the container below. Th
 
 ## Try a performance
 
-1. Choose **sit**, wait for the landing and choose **thinking**. Orbit with the camera slider. The right arm solves toward a moving chin target. Select **awake** to release, or choose **rest chin** to request a short deliberate hold.
+1. Choose **sit**, wait for the landing and choose **thinking**. Orbit with the camera slider to watch the fingertip meet the chin after a sideways glance. Select **awake** to release, or choose **rest chin** for the separate seated hand support.
 2. Trigger **talk**, **nod** and **wink left**. Try **sit crossed** during speech. Switch to **Live2D** and back. The speech and reaction remain in the store. A new controller starts from the world or pinned pose. A partial 3D movement ends at handoff.
 3. Choose **reading** under State. Aiko sits, raises an open book and scans each line. Choose **awake** to put it away. Use **hold_book** under Motion to keep her current pose for a brief reading gesture. During that gesture, try **listening** and **awake** to see her look up and resume. Choose **tired** and wait about four seconds for a spontaneous eye rub, or trigger **rub_eyes** under Motion.
 4. **Pause** freezes the 3D clock. Advance one 24 fps frame or half a second at a time. **Reset** releases the cues. To inspect an unscaled expression, select its original file alias under Expression. Use neutral to release the preview. Switch to Live2D for a visual comparison. Camera orbit and seeking apply to 3D only.
@@ -258,6 +258,24 @@ directed attention, tiredness, gestures and reduced motion.
 The director performs one stretch per activity and lowers the arms when
 conversation interrupts. It also offers `stretch` to chat and live voice
 when the active 3D rig has free hands. These movements never change world state.
+
+### Conversation
+
+Under **State**, try **listening** for an open mic, then **hearing** for
+active speech. After a second choose **pause in speech** to see a small
+dip and blink. The lab supplies synthetic input. In the app, the 3D
+controller reads a flag for partial speech recognition, the input meter
+and the current listening posture. The meter alone cannot start a nod.
+Try each **Backchannel** while listening. The same seven hints used by
+voice chat drive small, silent reactions with a short cooldown.
+
+Choose **thinking**. Her eyes move first. On a longer wait she may bring
+a fingertip to her chin, lift it slightly and settle again. She lowers it
+even if the wait continues. The gesture has a 15 to 25 second cooldown.
+Choose **talk** or **hearing** mid-reach to check the release. **Reset**
+starts a fresh sequence. The inspector exposes the offsets in `frame.turn`.
+Reduced motion and the live `hold_still` and `give_space` postures suppress
+the conversation layer. Speech retains control of the jaw.
 
 ### Tea, laughter and listening
 

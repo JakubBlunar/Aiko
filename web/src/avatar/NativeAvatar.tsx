@@ -40,6 +40,8 @@ function snapshot(gaze?: [number, number]): Context {
     speechText: s.ttsState === "speaking" ? s.ttsText : undefined,
     amplitude: s.audioAmplitude,
     composing: s.composing,
+    hearing: !!s.currentPartial,
+    inputLevel: s.audioLevel,
     thinking: s.turnInProgress,
     sleep: plan?.degrade_to_sleep ? "asleep" : (s.sleep?.status ?? "awake"),
     energy: (settings?.expressiveness ?? 1) * (s.vitality?.expressivenessMult ?? 1),
@@ -169,8 +171,8 @@ export function NativeAvatar({
           if (touch.kind === "wave") director.cue({ name: "wave" }, t);
           else director.touch(touch.lean_amount * 7, touch.duration_ms / 1000, t);
         }
-        if (s.backchannelAt !== prev.backchannelAt)
-          director.backchannel(s.backchannelHint ?? "", t);
+        if (s.backchannelAt !== prev.backchannelAt && s.backchannelHint)
+          director.backchannel(s.backchannelHint, t);
       });
       let last = -Infinity;
       function tick(ms: number, first = false) {

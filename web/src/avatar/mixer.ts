@@ -15,6 +15,7 @@ type Grip =
   | "cheer"
   | "peace"
   | "promise"
+  | "ponder"
   | "palm";
 type Joint = { index: number; pivot: number[]; chain: number[] };
 type Key = [string, number[]];
@@ -422,7 +423,8 @@ export class Mixer {
       grip === "point" ||
       grip === "cheer" ||
       grip === "peace" ||
-      grip === "promise";
+      grip === "promise" ||
+      grip === "ponder";
     // The knuckles form a sloping arc. Flex perpendicular to the palm's
     // length, not around the diagonal between the first and last knuckle.
     const hinge = unit(cross(axis, to)).map((v) => v * sign);
@@ -438,6 +440,12 @@ export class Mixer {
         curl(finger + "1", to, spread + fan);
         if ((grip === "point" && k === 0) || vSign || little || grip === "palm") {
           curl(finger + "2", hinge, little ? 3 : -5);
+          continue;
+        }
+        if (grip === "ponder") {
+          curl(finger + "1", hinge, k ? 41 + 5 * k : 3);
+          curl(finger + "2", hinge, k ? 56 + 3 * k : 6);
+          curl(finger + "3", hinge, k ? 25 : 0);
           continue;
         }
         // The bind fingers already flex slightly toward the tips.
@@ -660,6 +668,27 @@ export class Mixer {
     return vessel;
   }
 
+  private ponder(p: Float32Array, weight: number, tap: number) {
+    // Solve the fingertip pose relative to the moving jaw, then ease the
+    // whole arm into it. A small lift and return reads as one light tap.
+    const head = transform(p, this.rig.joints.head.index);
+    const dir = (v: number[]) => product(product(head, [...v, 0]), conj(head)).slice(0, 3);
+    const before = p.slice();
+    this.reachFor(
+      p,
+      ".R",
+      -1,
+      position(head, [-0.067, -0.135 - 0.012 * tap, 1.486 - 0.009 * tap]),
+      dir([0.38, 0.24, 1]),
+      dir([0.86, 1, 0]),
+      1,
+      "ponder",
+    );
+    const upper = this.rig.joints["upper_arm.R"];
+    p.set(this.blend(before, p, weight, upper.chain));
+    turn(p, upper, -9 * Math.sin(Math.PI * weight), 5 * Math.sin(Math.PI * weight), 0);
+  }
+
   private hideSmile(p: Float32Array, f: Frame) {
     const head = transform(p, this.rig.joints.head.index);
     const dir = (v: number[]) => product(product(head, [...v, 0]), conj(head)).slice(0, 3);
@@ -799,6 +828,7 @@ export class Mixer {
       turn(p, j["ear.upper" + side], 0, s * ear * 0.35, 0);
       const shoulder =
         f.moment.shoulder +
+        f.turn.shoulder +
         s * 5 * f.moment.shrug +
         14 * f.stretch[k] +
         4 * f.interaction.laugh +
@@ -816,8 +846,7 @@ export class Mixer {
           const arm = handCues[kind].side;
           if (arm && arm !== s) continue;
           const weight = f.handAccent * f.facial[kind];
-          if (weight > 0.0001)
-            this.gestureHand(p, side, s, weight, kind, 1, f.facial.beat);
+          if (weight > 0.0001) this.gestureHand(p, side, s, weight, kind, 1, f.facial.beat);
         }
       }
       if (f.stretch[k]) this.stretchArm(p, side, s, f.stretch[k]);
@@ -839,6 +868,7 @@ export class Mixer {
       correctiveOrigin = transform(this.wave[Math.round(f.wave)], j.chest.index).slice();
       p = this.blend(p, target, weight, j["clavicle.R"].chain);
     }
+    if (f.turn.ponder > 0.001) this.ponder(p, f.turn.ponder, f.turn.tap);
     if (f.chin > 0.002) this.support(p, f.chin);
     if (f.interaction.giggle) this.hideSmile(p, f);
     const prop = f.interaction.cup

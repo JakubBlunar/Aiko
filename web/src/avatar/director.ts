@@ -1,5 +1,7 @@
 import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
 import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
+import type { BackchannelHint } from "@/types";
+import { Conversation } from "./conversation";
 import { Interactions } from "./interactions";
 import { SpeechGestures } from "./speechGestures";
 import { Expressions, applyExpression, reservesHands } from "./expressions";
@@ -37,6 +39,7 @@ export class Director {
   private hands = new Hands();
   private quiet = new QuietMoments();
   private interactions = new Interactions();
+  private conversation = new Conversation();
   private gestures = new SpeechGestures();
   private stretched = false;
   private stretch = stretchPose(0);
@@ -60,7 +63,7 @@ export class Director {
   private current = 0;
   private fold = 0;
   private sleepy = 0;
-  private thinking = 0;
+  private chinRest = 0;
   private lean = 0;
   private joy = 0;
   private moodStrength = 0;
@@ -229,7 +232,14 @@ export class Director {
     this.expression = has(legacyExpressions, name) ? legacyExpressions[name] : "";
   }
 
-  backchannel(name: string, now: number) {
+  backchannel(name: BackchannelHint, now: number) {
+    if (
+      ["listening", "transcribing"].includes(this.ctx.voice) ||
+      this.ctx.listenPosture === "lean_in"
+    ) {
+      this.conversation.hear(name, now);
+      return;
+    }
     if (has(hints, name))
       this.hint = { name: hints[name], start: now, end: now + 1.6, priority: 1 };
   }
@@ -295,6 +305,8 @@ export class Director {
     this.hands = new Hands();
     this.quiet = new QuietMoments();
     this.interactions.suspend();
+    this.conversation = new Conversation();
+    this.chinRest = 0;
     this.gestures = new SpeechGestures();
     this.stretch = stretchPose(0);
     this.releasing = undefined;
@@ -330,9 +342,16 @@ export class Director {
       ctx.sleep === "winding_down" ||
       ctx.reaction === "tired" ||
       ctx.mood === "tired";
-    const listening = ctx.composing || ["listening", "transcribing"].includes(ctx.voice);
+    const speaking = speechActive(ctx);
+    const userSpeaking =
+      ctx.listenPosture === "lean_in" ||
+      ctx.voice === "transcribing" ||
+      (ctx.voice === "listening" && !!ctx.hearing);
     const thinking =
-      (ctx.thinking && !ctx.speaking) || ctx.voice === "thinking" || ctx.activity === "thinking";
+      !speaking &&
+      !userSpeaking &&
+      (ctx.thinking || ctx.voice === "thinking" || ctx.activity === "thinking");
+    const listening = !thinking && (ctx.composing || ctx.voice === "listening" || userSpeaking);
     const worldReading = readingBook(ctx);
     const sitting = ["seated", "sitting", "curled_up", "cross_legged"].includes(ctx.posture);
     const world = ctx.posture + "|" + ctx.seatAvailable;
@@ -362,7 +381,7 @@ export class Director {
     // A world activity can last many minutes. Stretch once after settling.
     const stretching = ctx.activity === "stretching";
     if (!stretching) this.stretched = false;
-    const engaged = listening || thinking || speechActive(ctx);
+    const engaged = listening || thinking || speaking;
     if (
       stretching &&
       !this.stretched &&
@@ -468,7 +487,7 @@ export class Director {
       this.expression ? 1 : scale,
     );
     if (hint === "frown") face.Frown = 0.45;
-    if (thinking || hint === "thoughtful") face["Brow lift"] = 0.44;
+    if (hint === "thoughtful") face["Brow lift"] = 0.44;
     for (const name of this.pulses.keys()) apply(name);
     for (const [name, value] of Object.entries(ctx.accessories)) if (active(value)) apply(name);
     const eye = ctx.accessories.eye_color;
@@ -554,25 +573,31 @@ export class Director {
       this.random,
     );
     const rubbing = Math.max(...rub);
-    const autonomous =
-      thinking &&
-      !raised &&
-      !this.interactions.busy &&
-      !this.hands.busy &&
-      this.current &&
+    const attentive =
+      free &&
+      !speaking &&
       !reading &&
       !this.arm &&
-      !route &&
-      !fold &&
-      !ctx.reduced &&
-      !asleep &&
-      !ctx.speaking;
-    this.thinking = approach(
-      this.thinking,
-      +(!!autonomous || this.arm?.name === "rest_chin"),
-      dt,
-      0.22,
+      !this.hands.busy &&
+      !this.reach &&
+      !this.motion &&
+      !facial &&
+      !this.expression &&
+      !face.candy &&
+      power > 0;
+    const turn = this.conversation.sample(
+      now,
+      ctx,
+      !attentive ? "quiet" : thinking ? "think" : listening ? "listen" : "quiet",
+      this.random,
     );
+    if (!facial) {
+      if (turn.lift) face["Brow lift"] = Math.max(face["Brow lift"] || 0, turn.lift);
+      if (turn.brow && !face.Brow) face.Brow = turn.brow;
+      if (turn.frown) face.Frown = Math.max(face.Frown || 0, turn.frown);
+      if (turn.smile && !face.Frown) face.Smile = Math.max(face.Smile || 0, turn.smile);
+    }
+    this.chinRest = approach(this.chinRest, +(this.arm?.name === "rest_chin"), dt, 0.22);
     // A selected reaction can own the arms for one beat. Keep its face
     // when an existing hand pose, listening posture or reduced motion wins.
     const freeArms =
@@ -582,7 +607,8 @@ export class Director {
       !this.arm &&
       !this.hands.busy &&
       !this.reach &&
-      this.thinking < 0.12 &&
+      this.chinRest < 0.12 &&
+      turn.ponder < 0.08 &&
       this.waveWeight < 0.05;
     const usesHands = facial && reservesHands(facial);
     const gesture = this.gestures.sample(
@@ -630,7 +656,7 @@ export class Director {
         : listening && ctx.listenPosture === "give_space"
           ? [0, 0]
           : lookUp
-            ? [0, 0.14]
+            ? [0, 0.14 + turn.y]
             : cup
               ? [0, -0.52 * cup]
               : giggle
@@ -640,7 +666,7 @@ export class Director {
                   : rubbing
                     ? [0, -0.28]
                     : thinking
-                      ? [0.42, 0.25]
+                      ? [turn.x, turn.y]
                       : windowView
                         ? [0.68, 0.22]
                         : ctx.gazeClass === "rest" ||
@@ -771,14 +797,16 @@ export class Director {
             : 1.45),
     );
     body[0] += this.lean + this.joy * 3.5 + breath * 0.72 * drive + this.sleepy * 3;
-    head[0] += this.sleepy * 8 + this.thinking * 5;
+    head[0] += this.sleepy * 8 + this.chinRest * 5;
     const focus = !asleep && reading && !lookUp;
     this.pageFocus = approach(this.pageFocus, focus ? book : 0, dt, 0.18);
     head[0] += (this.pageFocus * 11 + rubbing * 7) * calm;
-    head[1] += this.thinking * 6 + (rub[0] - rub[1]) * 3;
+    head[1] += this.chinRest * 6 + (rub[0] - rub[1]) * 3;
     body[0] += rubbing * 2 - 5 * raised - 0.48 * moment.pitch;
     body[1] += 5 * stretch.sway - 2.4 * moment.shrug;
-    head[0] += moment.pitch - 6 * raised;
+    head[0] += moment.pitch - 6 * raised + turn.pitch;
+    head[1] += turn.tilt;
+    body[0] += turn.lean;
     head[1] += moment.tilt - 3 * stretch.sway;
     head[0] += 5 * cup - 4 * interaction.tip + 4 * giggle + 2.4 * laugh - 2 * interaction.perk[0];
     head[1] -= 6 * giggle + 2 * interaction.perk[1];
@@ -815,7 +843,7 @@ export class Director {
     const accent =
       ctx.reduced || ctx.listenPosture === "hold_still"
         ? 0
-        : awake * clamp(power) * (1 - this.thinking);
+        : awake * clamp(power) * (1 - this.chinRest);
     if (facial) {
       applyExpression(face, facial, speechActive(ctx));
       body[0] += facial.lean * accent;
@@ -831,6 +859,7 @@ export class Director {
         facial?.close ?? 0,
         k === "wink_left" ? (facial?.wink ?? 0) : 0,
         moment.close,
+        turn.blink,
         interaction.close,
         stretch.close,
         wink ? ease((now - wink.start) * 14) * ease((wink.end - now) * 9) : 0,
@@ -852,9 +881,10 @@ export class Director {
       waveWeight: this.waveWeight,
       waveBlend: this.waveWeight * ease(wave / 12) * ease((120 - wave) / 12),
       interaction,
+      turn,
       gesture,
       arm: rubbing > 0 ? "rub_eyes" : (interaction.name ?? this.arm?.name),
-      chin: this.thinking,
+      chin: this.chinRest,
       moment,
       stretch: stretch.lift,
       book,
@@ -870,7 +900,11 @@ export class Director {
       handOnHip: ctx.reduced ? 0 : handOnHip,
       armTime: ctx.reduced ? 0 : now,
       tail: tailPose,
-      ear: (ears ? Math.sin(25 * (now - ears.start)) * 16 : 0) - this.sleepy * 13 + this.joy * 5,
+      ear:
+        turn.ear +
+        (ears ? Math.sin(25 * (now - ears.start)) * 16 : 0) -
+        this.sleepy * 13 +
+        this.joy * 5,
       handAccent: usesHands ? this.handsFree * accent : 0,
       earAccent: facial ? facial.ears.map((v) => v * accent) : undefined,
       eyes: this.eye.map((v, i) => {

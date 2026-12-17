@@ -66,6 +66,8 @@ const options = {
   state: [
     "awake",
     "listening",
+    "hearing",
+    "pause_in_speech",
     "thinking",
     "typing",
     "reading",
@@ -105,6 +107,8 @@ function reset() {
     ttsText: "",
     audioAmplitude: 0,
     voiceMode: "off",
+    currentPartial: "",
+    audioLevel: 0,
     turnInProgress: false,
     composing: false,
     avatarCovered: false,
@@ -211,7 +215,13 @@ function command(kind: string, value: string) {
   }
   if (kind === "state")
     store.setState({
-      voiceMode: value === "listening" || value === "thinking" ? value : "off",
+      voiceMode: ["listening", "hearing", "pause_in_speech"].includes(value)
+        ? "listening"
+        : value === "thinking"
+          ? value
+          : "off",
+      currentPartial: value === "hearing" || value === "pause_in_speech" ? "Example" : "",
+      audioLevel: value === "hearing" ? 0.24 : 0,
       turnInProgress: value === "thinking",
       composing: value === "typing",
       reaction: value === "tired" ? "tired" : s.reaction === "tired" ? "neutral" : s.reaction,

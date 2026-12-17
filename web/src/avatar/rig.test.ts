@@ -244,6 +244,50 @@ it("keeps the indicated finger extended and the wrists continuous across everyda
   }
 }, 30000);
 
+it("tracks the moving chin and releases smoothly into speech in every seat", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    const d = new Director(neutral, () => 0.5);
+    d.sample(0, neutral);
+    if (pose !== "stand") d.cue({ name: pose }, 0);
+    d.sample(7, neutral);
+    let prev: number[] | undefined;
+    let worst = 0,
+      where = 0;
+    for (let i = 0; i < 350; i++) {
+      const t = i / 60;
+      const ctx =
+        t < 1
+          ? { ...neutral, voice: "listening", hearing: true }
+          : t < 4.5
+            ? { ...neutral, thinking: true }
+            : { ...neutral, speaking: true, amplitude: 0.41 };
+      const f = d.sample(7 + t, ctx);
+      const { palette } = m.evaluate(f);
+      const at = (name: string, point = rig.joints[name].pivot) => {
+        const j = rig.joints[name].index * 8;
+        return position(palette.subarray(j, j + 8), point);
+      };
+      const finger = at("Index3.R");
+      if (prev) {
+        const step = Math.hypot(...finger.map((v, k) => v - prev![k]));
+        if (step > worst) {
+          worst = step;
+          where = i;
+        }
+      }
+      prev = finger;
+      if (i === 203 || i === 266) {
+        expect(f.turn.ponder).toBe(1);
+        const chin = at("head", [-0.022, -0.084, 1.604]);
+        expect(Math.hypot(...finger.map((v, k) => v - chin[k]))).toBeLessThan(0.038);
+      }
+    }
+    expect.soft(worst, pose + " " + where).toBeLessThan(0.045);
+  }
+}, 15000);
+
 it("counterbalances through both knees while preserving authored foot contact", () => {
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   const d = new Director(neutral, () => 0.5),

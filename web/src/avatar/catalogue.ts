@@ -82,6 +82,8 @@ export interface Context {
   speechText?: string;
   amplitude: number;
   composing: boolean;
+  hearing?: boolean;
+  inputLevel?: number;
   thinking: boolean;
   sleep: string;
   energy: number;
