@@ -122,3 +122,41 @@ def test_guess_masking_lasts_one_prompt_and_leaves_history_intact(tmp_path):
             assert db.get_message_row(mid).content == question
         assert not premise.acknowledgment({"reply": "Which team?"})
         assert not premise.acknowledgment({"reply": "[[remember:made up]]"})
+
+
+def test_a_restatement_can_replace_a_guessed_meaning_without_taking_over_other_requests():
+    asked = "Which boats will take part?"
+    for statement in ("It's a puppet show.", "Actually, it was an art show."):
+        assert premise.supplied_detail(statement, asked, GIVEN)
+    assert premise.supplied_detail("Yes, she's directing.", "Is she directing?", GIVEN)
+    assert premise.supplied_detail("it's a puppet show.", asked, "lee's show is in May.")
+    assert not premise.supplied_detail("Yes, she's directing.", asked, "It's a big day.")
+    assert not premise.supplied_detail("Yes, she did.", asked, GIVEN)
+    for statement in ("A puppet show?", "It's a different festival.", "Yes.",
+                      "It's a puppet show. Can you suggest music?",
+                      "It's a puppet show. Anyway, my band won."):
+        assert not premise.supplied_detail(statement, asked, GIVEN)
+    assert not premise.supplied_detail("It's a puppet show.", "Oh!", GIVEN)
+
+
+def test_a_direct_answer_supplies_its_own_detail_to_the_reader():
+    class Client:
+        last_usage = SimpleNamespace(done_reason="stop")
+
+        def chat_stream(self, messages, **kwargs):
+            assert not any("boats" in m["content"] for m in messages)
+            assert "puppet" in messages[-1]["content"]
+            yield json.dumps({"reply": "I love puppet shows."})
+
+    turns = [{"role": "system", "content": premise.DETAIL},
+             {"role": "user", "content": GIVEN},
+             {"role": "assistant", "content": "Which boats will take part?"},
+             {"role": "user", "content": "It's a puppet show."}]
+    out = read_opinion(Client(), turns, premise.DETAIL, model="test", options={},
+                       stop_event=Event())
+    assert out == "I love puppet shows."
+    assert premise.acknowledgment({"reply": "What kind of puppets?"}, premise.REACT)
+    assert not premise.acknowledgment({"reply": "Who? Where?"}, premise.REACT)
+    two = {"reply": "A puppet show? I love puppets. How long are you on stage?"}
+    assert premise.acknowledgment(two, premise.REACT) == "A puppet show? I love puppets."
+    assert not premise.acknowledgment(two)

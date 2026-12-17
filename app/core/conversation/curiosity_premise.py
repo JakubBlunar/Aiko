@@ -49,11 +49,51 @@ def unanswered(text, previous):
                 and _UNKNOWN.fullmatch((text or "").strip()))
 
 
-def acknowledgment(result):
+def acknowledgment(result, contract=ACKNOWLEDGE):
     line = _spoken_line(result.get("reply")) if isinstance(result, dict) else ""
-    if "?" in line or line.casefold() in ACKNOWLEDGE.casefold():
+    if contract == REACT and line.count("?") > 1:
+        # A surprised echo and a complete reaction can stand on their own.
+        # Retain those words instead of retrying against the old guess.
+        opening = re.fullmatch(r"([^.!?\n]+\?\s+[^.!?\n]+[.!])\s+[^.!?\n]+\?", line)
+        if opening:
+            line = opening[1]
+    max_questions = 1 if contract == REACT else 0
+    if line.count("?") > max_questions or line.casefold() in contract.casefold():
         return ""
     return line
+
+
+DETAIL = (
+    "They just supplied a detail about someone else's activity. Your preceding "
+    "question was a guess. Start afresh from their account. Accept the new "
+    "description without reviving or contrasting your earlier interpretation. "
+    "Someone telling you what will happen leaves both your attendance and "
+    "theirs open. Respond to what interests you about the detail itself."
+)
+REACT = (
+    'Return {"reply":"your short response"}. You just learned what they meant. '
+    'In a few ordinary words, respond to the specific thing they just told you. '
+    'Stay outside the scene. Nothing says you will see or hear it. No narration, '
+    'comparisons, other people’s feelings or tags.'
+)
+
+
+def supplied_detail(text, previous, report):
+    """A restatement of the subject, or an explicit answer about a third party."""
+    if (not previous or not re.fullmatch(r"[^.!?\n]{2,240}\?", previous.strip())
+            or not report or not text or len(text) > 250 or "?" in text
+            or re.search(r"\b(?:anyway|instead|can you|please|moving on)\b", text, re.I)):
+        return False
+    subject = re.match(r"^(?!(?:it|he|she|that|there|here|what|who)['’]s )"
+                       r"(?:(?:my|our) )?[\w-]+['’]s ([\w-]+)\b", report, re.I)
+    if not subject:
+        return False
+    restated = re.match(r"^(?:(?:no|actually)[, ]+)?it(?:['’]s| is| was) an? "
+                        r"([^.!?\n]{1,70})", text, re.I)
+    if restated:
+        return bool(re.search(rf"\b{re.escape(subject[1])}\b", restated[1], re.I))
+    return bool(re.match(r"^(?:yes|yeah|yep)[, ]+(?:she|he|they)\b", text, re.I)
+                and len(terms(text)) > 1)
 
 
 def invited(text, block):

@@ -4144,6 +4144,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
         if (current_reply_guidance == CURRENT_REPLY_GUIDANCE and previous_user
                 and curiosity_premise.unanswered(user_text, prior_assistant)):
             current_reply_guidance = curiosity_premise.UNKNOWN
+        elif (current_reply_guidance == CURRENT_REPLY_GUIDANCE
+              and curiosity_premise.supplied_detail(user_text, prior_assistant, previous_user)):
+            current_reply_guidance = curiosity_premise.DETAIL
         if current_reply_guidance:
             if conversation_situation_block.startswith(OTHER_COMPARISON_HEADER):
                 current_reply_guidance = (

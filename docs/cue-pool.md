@@ -403,6 +403,16 @@ The transcript and delivery history stay intact. A qualification,
 request or new story after the answer keeps the ordinary reply path.
 This check does not settle a cue or create a memory.
 
+A separate reading handles a short clarification about another person's
+activity. It looks for a repeated subject with a more specific description
+or an affirmative answer with a further statement about that person.
+It responds to the speaker's words without replaying Aiko's preceding
+question as evidence. An explicit new question keeps priority. Both
+readings reuse the existing reply slot, with normal chat as fallback
+when the structured response is unusable. A surprised echo followed
+by a complete reaction can stand alone if the model adds a second
+question after it.
+
 Pending curiosity seeds can settle before Aiko sees them. A seed with an
 explicit question checks a speaker's statement for an answer about the
 referent and the requested property. A volunteered answer can settle it on

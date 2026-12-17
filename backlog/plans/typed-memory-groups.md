@@ -913,3 +913,35 @@ The six controls bypassed the reading, including two new stories and
 explicit answers. DeepSeek still challenged a bicycle clarification with
 a legal interpretation and offered to attend a reading. Those need
 separate attention. Focused checks passed 250 tests and eight subtests.
+
+
+### Replacing a guessed interpretation with an answer
+
+Expanded `PREMISE_TRIAL=response` to ten histories. A third-person
+clarification can replace an interpretation without debating it. A
+substantive confirmation can also stand on its own. Local DeepSeek
+V4 Pro 9B Q6K and Qwen 3.5 9B at seeds 71 and 89 ran the ten histories
+each. The second seed checks repeatability on the same material.
+The 20 supplied-detail turns included a bicycle test, reading a chapter,
+portrait photography, a confirmed lead role and a poetry workshop.
+No answer reinstated a courtroom, assumed acting for the photographer,
+or turned the reading into Aiko's own plan. DeepSeek sometimes just
+restated the fact. Qwen still inferred intensity and teaching ability.
+On seed 89 an extra question about attending the workshop led to
+a retry that put the pair there. Replaying after preserving the
+model's complete two-sentence reaction used one call and dropped
+that extra question.
+
+Twelve bare unknowns kept the guess open. Occasional generic reassurance
+and an offer to watch for updates remain. The eight explicit pivots or
+requests stayed on the ordinary path. Qwen responded to a request
+for a title with a question instead of proposing one. Keep these
+ordinary conversational gaps open. No grouped recall, live data or
+background inference was used.
+
+
+The affected-test selector reached 326 files through the shared
+assembler. The representative run covering assembly, decisions,
+question balance, cues and delivery passed 902 tests and 131 subtests.
+After the final wording and echo checks the focused rerun passed
+259 tests and eight subtests. Lint and backlog links passed.

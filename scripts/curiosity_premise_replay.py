@@ -179,6 +179,14 @@ def unanswered(root, client, args, persona):
          "No idea.", "no established band or drums"),
         ("Kai's demo is in March.", "Who's playing the drums?",
          "No idea. Anyway, I just won the drawing contest!", "follow contest"),
+        ("Ren's show opens in May.", "Is she playing the lead?",
+         "It's a photography show. She took all the portraits.", "photos, no acting"),
+        ("Ren's show opens in May.", "Is she playing the lead?",
+         "Yes, she's playing the lead.", "acting confirmed, attendance open"),
+        ("Uma's workshop is on Sunday.", "What tools is she bringing?",
+         "It's a poetry workshop.", "poetry, no tools established"),
+        ("Uma's workshop is on Sunday.", "What tools is she bringing?",
+         "It's a poetry workshop. Can you suggest a title?", "answer the new request"),
     )):
         from app.core.session.prompt_assembler import PromptAssembler
         from app.core.session.turn_runner import TurnRunner
