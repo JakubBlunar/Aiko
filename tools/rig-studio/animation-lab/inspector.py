@@ -119,11 +119,13 @@ async def animation_trigger(
         "backchannel",
         "reset",
         "pause",
+        "arousal",
+        "valence",
         "reduced",
     ],
     value: str = "",
 ) -> dict[str, Any]:
-    """Send one listed cue to this private browser. Pause and reduced take on or off."""
+    """Send a preview cue. Use on/off for pause and reduced, 0..1 for arousal, -1..1 for valence."""
     async with lock:
         return await lab.command(kind, value)
 

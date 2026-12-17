@@ -1,6 +1,7 @@
 import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
 import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
 import type { BackchannelHint } from "@/types";
+import { EarTailMotion } from "./earTail";
 import { Conversation } from "./conversation";
 import { Interactions } from "./interactions";
 import { SpeechGestures } from "./speechGestures";
@@ -40,6 +41,7 @@ export class Director {
   private quiet = new QuietMoments();
   private interactions = new Interactions();
   private conversation = new Conversation();
+  private earTail = new EarTailMotion();
   private gestures = new SpeechGestures();
   private stretched = false;
   private stretch = stretchPose(0);
@@ -306,6 +308,7 @@ export class Director {
     this.quiet = new QuietMoments();
     this.interactions.suspend();
     this.conversation = new Conversation();
+    this.earTail = new EarTailMotion();
     this.chinRest = 0;
     this.gestures = new SpeechGestures();
     this.stretch = stretchPose(0);
@@ -820,26 +823,6 @@ export class Director {
     }
     if (motion?.name === "dh")
       body[1] += Math.sin((Math.PI * 2 * (now - motion.start)) / 2.983) * 1.6 * drive;
-    const ears = this.pulses.get("ear_wiggle");
-    const tail = [...this.pulses.values()].find((p) => p.name.startsWith("tail_"));
-    const tailRate = tail?.name === "tail_wag_fast" ? 10 : tail?.name === "tail_wag_slow" ? 3 : 6;
-    const tailTime = tail ? now - tail.start : 0;
-    const tailWeight = tail ? ease(tailTime * 9) * ease((tail.end - now) * 6) : 0;
-    const tailPose = Array.from({ length: 6 }, (_, i) => {
-      const phase = tailTime * tailRate - i * 0.55;
-      const swing =
-        tail?.name === "tail_flick"
-          ? Math.sin(phase * 1.6) * Math.exp(-2 * tailTime) * 28
-          : Math.sin(phase) * 8;
-      return (
-        (drive * 2.7 * Math.sin(now * 1.6 - i * 0.54) +
-          tailWeight * swing +
-          moment.tail * (1 + i * 0.88) +
-          (face.tail && i === 0 ? 9 : 0)) *
-        awake *
-        calm
-      );
-    });
     const accent =
       ctx.reduced || ctx.listenPosture === "hold_still"
         ? 0
@@ -851,6 +834,28 @@ export class Director {
       head[1] += facial.tilt * accent;
       head[2] += facial.turn * accent;
     }
+    const earAccent = facial?.ears.map((v) => v * accent);
+    const { ears, tail } = this.earTail.sample(now, dt, ctx, {
+      reaction: facial?.name ?? interaction.name ?? reaction,
+      tired: !!tired,
+      reading,
+      listening,
+      thinking,
+      speaking,
+      standing,
+      power,
+      awake,
+      expression: facial?.weight ?? 0,
+      gaze: this.eye[0],
+      perk: interaction.perk,
+      ears: moment.ears.map(
+        (v, k) => v + turn.ear + (earAccent?.[k] ?? 0) - interaction.perk[k] * 14 + laugh * 5,
+      ),
+      wag: [...this.pulses.values()].find((p) => p.name.startsWith("tail_")),
+      wiggle: this.pulses.get("ear_wiggle"),
+      tailCurl: !!face.tail,
+      idleSwing: moment.tail,
+    });
     const blink = ["wink_left", "wink_right"].map((k) => {
       const wink = this.pulses.get(k);
       return Math.max(
@@ -899,14 +904,10 @@ export class Director {
       standing,
       handOnHip: ctx.reduced ? 0 : handOnHip,
       armTime: ctx.reduced ? 0 : now,
-      tail: tailPose,
-      ear:
-        turn.ear +
-        (ears ? Math.sin(25 * (now - ears.start)) * 16 : 0) -
-        this.sleepy * 13 +
-        this.joy * 5,
+      tail,
+      ears,
       handAccent: usesHands ? this.handsFree * accent : 0,
-      earAccent: facial ? facial.ears.map((v) => v * accent) : undefined,
+      earAccent,
       eyes: this.eye.map((v, i) => {
         const look =
           (v * 0.84 - this.head[i] * 0.3) * (1 - this.pageFocus) + page[i] * this.pageFocus;

@@ -245,6 +245,28 @@ throughout. The speech gestures wait for the hands to settle. To check a
 release mid-gesture, pause, trigger **aha**, step one second, then trigger
 **side eye** and step through the drop.
 
+### Ear and tail movement
+
+In **Mood preview**, use **Arousal** (0 to 1) to vary the tempo and
+**Valence** (-1 to 1) to shift the resting posture. **Reset** restores
+0.4 and 0. The inspector accepts the same values through `animation_trigger`
+with `kind` set to `arousal` or `valence`. These controls affect only the
+lab. The app reads the existing mood updates, current reaction, activity,
+energy and gaze. No new chat tags are needed.
+
+Try **excited** at 0.95 arousal and 0.85 valence, then **frustrated**
+at the same arousal and -0.85 valence. Watch the difference between a
+lifted sweep and a short tip twitch. **Reading** and **thinking** quiet
+the tail. **Hearing** perks the ears, with a slight delay at the tips.
+Try **tail wag fast** followed immediately by **tail flick**. The wave
+continues from the current pose. In both seats the arc stays low.
+
+[The controller](../../../web/src/avatar/earTail.ts) returns per-ear
+bend, tip bend and swivel in `frame.ears`, and six XYZ rotation offsets
+in degrees in `frame.tail`. The mixer applies them over the authored poses.
+When editing the rig, check all four joints per ear, the six tail joints,
+and clearance from the legs and seat during interruptions.
+
 ### Quiet moments and stretching
 
 After **Reset**, leave the cursor outside the stage. With the lab's fixed random

@@ -818,14 +818,11 @@ export class Mixer {
       turn(p, j["lock" + side], 3 * dy + 2 * s * dx, 6 * dx - 0.35 * f.moment.tilt, -2 * dx);
       turn(p, j["lock.tip" + side], 2 * dy + s * dx, 4 * dx, -dx);
       const k = s === 1 ? 0 : 1;
-      const ear =
-        f.ear +
-        (f.earAccent?.[k] ?? 0) +
-        f.moment.ears[k] -
-        f.interaction.perk[k] * 14 +
-        f.interaction.laugh * 5;
-      turn(p, j["ear" + side], 0, s * ear * 0.65, 0);
-      turn(p, j["ear.upper" + side], 0, s * ear * 0.35, 0);
+      const { bend, tip, swivel } = f.ears[k];
+      turn(p, j["ear" + side], -0.5 * swivel, s * bend * 0.51, -s * swivel * 0.5);
+      turn(p, j["ear.lower" + side], 0, s * bend * 0.21, 0);
+      turn(p, j["ear.upper" + side], 0, s * tip * 0.18, 0);
+      turn(p, j["ear.tip" + side], 0, s * tip * 0.1, 0);
       const shoulder =
         f.moment.shoulder +
         f.turn.shoulder +
@@ -851,7 +848,7 @@ export class Mixer {
       }
       if (f.stretch[k]) this.stretchArm(p, side, s, f.stretch[k]);
     }
-    f.tail.forEach((v, i) => turn(p, j["tail." + i], 0, v, v));
+    f.tail.forEach(([x, y, z], i) => turn(p, j["tail." + i], x, y, z));
     if (f.fold > 0.001) {
       const target = p.slice();
       const arms = [".L", ".R"].flatMap((side) => j["upper_arm" + side].chain);

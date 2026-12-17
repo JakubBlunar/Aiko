@@ -47,6 +47,23 @@ async def run():
         ]
         await send("pause", "on")
         await photo("casual")
+        await page.get_by_role("slider", name="Arousal").fill("0.95")
+        await send("valence", 0.85)
+        await send("reaction", "excited")
+        happy = await send("step", 1.2)
+        assert happy["mood"]["arousal"] == 0.95 and happy["mood"]["valence"] == 0.85
+        assert max(ear["bend"] for ear in happy["frame"]["ears"]) < -10
+        assert len(happy["frame"]["tail"]) == 6
+        await send("valence", -0.85)
+        await send("reaction", "frustrated")
+        tense = (await send("step", 1.2))["frame"]
+        assert min(ear["bend"] for ear in tense["ears"]) > 7
+        await send("overlay", "tail_wag_fast")
+        await send("step", 0.6)
+        await send("overlay", "tail_flick")
+        assert "tail_wag_fast" not in (await lab.status())["frame"]["active"]
+        await send("reduced", "on")
+        assert not any(any(offset) for offset in (await send("step", 0.4))["frame"]["tail"])
         await send("reset")
         await send("pause", "on")
         await send("step", 0.01)

@@ -115,6 +115,7 @@ function reset() {
     liveEmbodiment: null,
     sleep: null,
     reaction: "neutral",
+    mood: { label: "content", intensity: 0.5, valence: 0, arousal: 0.4 },
     moodMistEnabled: false,
   });
   inspect.reset?.();
@@ -130,6 +131,12 @@ function command(kind: string, value: string) {
   }
   if (kind === "covered") {
     s.setAvatarCovered(value === "on");
+    return;
+  }
+  if (kind === "arousal" || kind === "valence") {
+    const n = Number(value);
+    if (!Number.isFinite(n)) throw Error("Expected a finite mood value");
+    s.setMood({ ...s.mood, [kind]: Math.min(1, Math.max(kind === "arousal" ? 0 : -1, n)) });
     return;
   }
   if (kind === "angle") {
@@ -278,6 +285,7 @@ function status() {
     reduced: s.reduced,
     available: s.available,
     frame: s.ready ? inspect.frame : null,
+    mood: store.getState().mood,
     angle: inspect.angle,
     camera: inspect.portrait ? "portrait" : "full",
     paused: inspect.time !== undefined,
@@ -288,6 +296,7 @@ Object.assign(window, { animationLab: { command, status, options } });
 function Lab() {
   const view = useDisplay();
   const avatar = store((s) => s.avatar)!;
+  const mood = store((s) => s.mood);
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -388,6 +397,28 @@ function Lab() {
             facialCues.filter((name) => !everydayCues.some((key) => key === name)),
           )}
         </section>
+        {view.ready && (
+          <section>
+            <h2>Mood preview</h2>
+            {(["arousal", "valence"] as const).map((field) => (
+              <div key={field}>
+                <label className="orbit" htmlFor={field}>
+                  {field === "arousal" ? "Arousal" : "Valence"}{" "}
+                  <output>{mood[field].toFixed(2)}</output>
+                </label>
+                <input
+                  id={field}
+                  type="range"
+                  min={field === "arousal" ? 0 : -1}
+                  max="1"
+                  step="0.05"
+                  value={mood[field]}
+                  onChange={(e) => command(field, e.target.value)}
+                />
+              </div>
+            ))}
+          </section>
+        )}
         <section>
           <h2>Everyday reactions</h2>
           {buttons("motion", [...everydayCues])}

@@ -288,6 +288,65 @@ it("tracks the moving chin and releases smoothly into speech in every seat", () 
   }
 }, 15000);
 
+it("keeps the ears and tail connected during seated and standing mood changes", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  for (const pose of ["stand", "sit", "sit_crossed"]) {
+    const d = new Director(neutral, () => 0.5);
+    d.sample(0, neutral);
+    if (pose !== "stand") d.cue({ name: pose }, 0);
+    d.sample(7, neutral);
+    let previous: number[] | undefined;
+    let worst = 0,
+      gap = 0,
+      minZ = 2,
+      maxZ = 0,
+      minX = 2,
+      maxX = -2;
+    for (let i = 0; i < 480; i++) {
+      const now = 8 + i / 60;
+      if (i === 90) d.cue({ name: "tail_wag_fast" }, now);
+      if (i === 124) d.cue({ name: "tail_flick" }, now);
+      if (i === 163) d.cue({ name: "ear_wiggle" }, now);
+      const f = d.sample(now, {
+        ...neutral,
+        arousal: 1,
+        valence: i < 250 ? 1 : -1,
+        reaction: i < 250 ? "excited" : "angry",
+      });
+      const { palette } = m.evaluate(f);
+      const at = (joint: string, pt = rig.joints[joint].pivot) => {
+        const id = rig.joints[joint].index * 8;
+        return position(palette.subarray(id, id + 8), pt);
+      };
+      const tip = at("tail.5", [-0.34, 0.12, 0.53]);
+      if (previous) worst = Math.max(worst, Math.hypot(...tip.map((v, k) => v - previous![k])));
+      previous = tip;
+      minZ = Math.min(minZ, tip[2]);
+      maxZ = Math.max(maxZ, tip[2]);
+      minX = Math.min(minX, tip[0]);
+      maxX = Math.max(maxX, tip[0]);
+      for (const chain of [
+        ["tail.0", "tail.1", "tail.2", "tail.3", "tail.4", "tail.5"],
+        ["ear.L", "ear.lower.L", "ear.upper.L", "ear.tip.L"],
+        ["ear.R", "ear.lower.R", "ear.upper.R", "ear.tip.R"],
+      ]) {
+        for (let k = 1; k < chain.length; k++) {
+          const joint = chain[k],
+            end = at(chain[k - 1], rig.joints[joint].pivot);
+          gap = Math.max(gap, Math.hypot(...at(joint).map((v, i) => v - end[i])));
+        }
+      }
+    }
+    // Seated wagging stays mostly horizontal. The standing pose can lift
+    // the tip further without crossing the legs.
+    expect.soft(maxX - minX, pose).toBeGreaterThan(0.05);
+    expect.soft(maxZ - minZ, pose).toBeLessThan(pose === "stand" ? 0.46 : 0.075);
+    expect.soft(worst, pose).toBeLessThan(0.065);
+    expect.soft(gap, pose).toBeLessThan(0.0001);
+  }
+}, 15000);
+
 it("counterbalances through both knees while preserving authored foot contact", () => {
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   const d = new Director(neutral, () => 0.5),
