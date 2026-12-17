@@ -105,6 +105,9 @@ export class OverlayChannel implements AvatarChannel {
   }
 
   detach(): void {
+    for (const { paramId } of this._pulses.values()) {
+      if (paramId) this._adapter?.setOverlayParam?.(paramId, 0);
+    }
     this._adapter = null;
     this._deps = null;
     this._pulses.clear();
@@ -153,13 +156,13 @@ export class OverlayChannel implements AvatarChannel {
         // to ExpressionChannel which re-applies the persistent
         // reaction (see EngineState.exprSlotLockUntil semantics).
         if (pulse.paramId) {
-          this._adapter.setParam(pulse.paramId, 0);
+          this._writePulse(this._adapter, pulse.paramId, 0);
         }
         expired.push(name);
         continue;
       }
       if (pulse.paramId) {
-        this._adapter.setParam(pulse.paramId, pulse.onValue);
+        this._writePulse(this._adapter, pulse.paramId, pulse.onValue);
       }
       if (pulse.exprName && !pulse.exprFired) {
         this._adapter.expression(pulse.exprName);
@@ -178,6 +181,11 @@ export class OverlayChannel implements AvatarChannel {
       this._pulses.delete(name);
       this._deps?.debug?.("channel.overlay", "pulseExpired", { name });
     }
+  }
+
+  private _writePulse(adapter: Live2DModelAdapter, id: string, value: number): void {
+    if (adapter.setOverlayParam) adapter.setOverlayParam(id, value);
+    else adapter.setParam(id, value);
   }
 
   /** Test-only accessor: how many pulses are currently active. */

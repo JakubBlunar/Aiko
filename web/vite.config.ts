@@ -88,9 +88,14 @@ const wsProxy: ProxyOptions = {
 const revision = buildId();
 export default defineConfig({
   plugins: [react(), {
-    name: "stamp-service-worker",
+    name: "aiko-distribution-files",
     apply: "build",
     generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "LICENSE.txt",
+        source: readFileSync(path.resolve(__dirname, "../LICENSE")),
+      });
       const worker = readFileSync(path.resolve(__dirname, "public/sw.js"), "utf8");
       this.emitFile({ type: "asset", fileName: "sw.js", source: `// Build ${revision}\n${worker}` });
     },

@@ -3,6 +3,7 @@ name = "aiko-desktop"
 version = "0.1.0"
 description = "Aiko desktop shell — Tauri 2 wrapper around the existing FastAPI + React assistant."
 authors = ["bluna"]
+license-file = "../../LICENSE"
 edition = "2021"
 
 # Library exposed for both the binary and the Tauri mobile entrypoint.

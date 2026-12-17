@@ -181,9 +181,8 @@ copy_bundle_assets() {
     fi
   done
 
-  # Live2D bundle — canonical source is data/personas/active/<name> (the
-  # same path it's served from at runtime; bundled into the .app
-  # Resources there too). Seed it into the user-data dir if empty.
+  # A local source checkout can optionally seed a separately installed
+  # Live2D bundle. Public desktop builds ship Aiko 3D under app/.
   local avatar_target="${DATA_DIR}/personas/active/Alexia"
   if [[ ! -d "${avatar_target}" || -z "$(ls -A "${avatar_target}" 2>/dev/null)" ]]; then
     mkdir -p "${avatar_target}"
@@ -192,8 +191,7 @@ copy_bundle_assets() {
       cp -R "${avatar_src}/." "${avatar_target}/"
       log "Seeded Live2D bundle into ${avatar_target}."
     else
-      log "⚠ No Live2D bundle found in the source tree. Drop the model"
-      log "  files into ${avatar_target}/ before launching Aiko."
+      log "Using bundled Aiko 3D. You can install Live2D in ${avatar_target}/."
     fi
   fi
 }

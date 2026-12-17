@@ -20,6 +20,7 @@ from app.core.live.presence import allowed_attention_targets
 from app.core.live.proposal import LIVE_POLICY_INTENTS
 from app.core.live.urge import LiveUrge
 from app.core.live.urge_menu import UrgeMenuItem, build_urge_menu, render_urge_menu
+from app.core.persona.avatar_actions import live_actions
 from app.core.session.prompt_support import clip_text_to_tokens
 from app.llm.token_utils import chars_per_token, estimate_tokens
 
@@ -135,6 +136,7 @@ class LivePolicyPromptAssembler:
         prompt_ceiling: int,
         diet_tuning: DietTuning | None = None,
         fallback: Any = None,
+        movements: tuple[str, ...] = (),
     ) -> LivePolicyPrompt:
         window = max(1024, int(context_window or 0))
         output_cap = max(1, int(max_tokens or 512))
@@ -145,6 +147,7 @@ class LivePolicyPromptAssembler:
         )
         instructions = _INSTRUCTIONS.strip()
         situation = self._render_situation(frame, trigger_kind=trigger_kind)
+        situation += live_actions(movements)
         if frame.temporal.circadian_quiet:
             situation += (
                 "\nAt night, favor quiet presence and a longer wait when nothing fits. "

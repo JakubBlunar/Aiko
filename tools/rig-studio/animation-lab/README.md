@@ -1,0 +1,173 @@
+# Aiko motion lab
+
+Open [Motion lab](http://127.0.0.1:5189/) after starting the container below. The lab runs the application's React avatar with a disposable in-memory store. It starts in 3D on a separate browser origin. No assistant server, chat history, user settings, microphone, TTS service or LLM is involved. **Talk** synthesizes an amplitude envelope.
+
+## Try a performance
+
+1. Choose **sit**, wait for the landing and choose **thinking**. Orbit with the camera slider. The right arm solves toward a moving chin target. Select **awake** to release, or choose **rest chin** to request a short deliberate hold.
+2. Trigger **talk**, **nod** and **wink left**. Try **sit crossed** during speech. Switch to **Live2D** and back. The speech and reaction remain in the store. A new controller starts from the world or pinned pose. A partial 3D movement ends at handoff.
+3. Choose **reading** to see a seated downward gaze that scans the page area. The hands are reserved while reading. Choose **awake** to restore normal control. The current model has no book prop.
+4. **Pause** freezes the 3D clock. Advance one 24 fps frame or half a second at a time. **Reset** releases the cues. To inspect an unscaled expression, select its original file alias under Expression. Use neutral to release the preview. Switch to Live2D for a visual comparison. Camera orbit and seeking apply to 3D only.
+
+For a gaze comparison, select **awake** and move slowly between the left and right edges of the stage. Pause at each edge, then return to the center. Watch the shoulders follow the head and the waistband move slightly the other way. Repeat while seated to see the upper body turn with the hips supported. The pointer is sampled in real time, so refresh its position if you pause for more than six seconds.
+
+To inspect the standing idle, press **Reset** and let Aiko stand undisturbed. The lab uses a fixed random source, so the first hand lift starts around 13 seconds. Orbit during the hold or trigger a wave to check the release. In the application the first lift starts after 10–16 quiet seconds. During uninterrupted standing, subsequent rests alternate sides with 22–40 seconds between poses. **Reduce motion** keeps both arms by her sides during idle.
+
+## Start and stop
+
+Run from the repository root with Node, Docker Compose, the web dependencies and the private model files installed.
+
+```powershell
+node tools/rig-studio/animation-lab/build.mjs
+docker compose -f tools/rig-studio/animation-lab/compose.yaml up -d
+docker compose -f tools/rig-studio/animation-lab/compose.yaml down
+```
+
+Use the last command when finished. Rebuild and reload after changing the viewer. Recreate the service after changing the server. The published address is loopback only. This is a private local viewer with no login. Keep it off shared networks and tunnels.
+
+The build copies an allowlist of installed Alexia art, Cubism runtime scripts and the private `tools/rig-studio/private/aiko-flow/{profile,preview}.json` study into ignored `tools/rig-studio/private/animation-lab`. Docker serves that directory and the server script read-only. No application or data directory is mounted. Keep all generated bundles and captures private.
+
+## Rebuild or check the wardrobe
+
+The private `aiko-flow/pack.py` reads the original `aiko-trim` meshes and uses `wardrobe.py` with NumPy and SciPy. It transfers the two seated poses from a smooth fitting surface to the illustrated joggers and their pocket hardware. The fitting surface stays out of the viewer. Keep the original panel geometry, UVs and art together when updating the source. The packer checks the original meshes before replacing the motion file.
+
+Run these from the repository root with the private inputs installed. The first two commands regenerate the private motion file and standalone viewer. The third runs the comparison independently. Rebuild the lab and refresh the browser after updating the file.
+
+```powershell
+.venv/Scripts/python.exe tools/rig-studio/private/aiko-flow/pack.py
+.venv/Scripts/python.exe tools/rig-studio/private/aiko-flow/assemble.py
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/wardrobe.py
+node tools/rig-studio/animation-lab/build.mjs
+```
+
+The Chrome check requires Pillow. It freezes the seated pose, compares the casual render before and after cycling through both pajama outfits, and saves the captures for inspection.
+
+## Model and rig
+
+The application loads [the Aiko 3D runtime](../../../app/core/persona/models/aiko/)
+from the backend. A clean checkout needs WebGL2 and the normal application dependencies.
+The Blender projects, Live2D package, studio captures and reference images stay in the
+private workspace. The runtime alone is sufficient to play and test the rig. The
+authoring steps below require the private inputs.
+
+### Blender workflow
+
+1. Save a separate copy before regenerating a scene. Under `tools/rig-studio/private`,
+   `aiko-detail` supplies the character and `aiko` holds the reference art.
+   In `aiko-trim`, run `build.py`, `export.py`, then `verify.py` with Blender 5.3.
+   For each Blender script use `blender --background --factory-startup --python-exit-code 1 -P <script>`.
+   Keep the reusable body in collection 02, casual outfit in 07 and pajamas in 09.
+   Use 10 for the raised hood, 11 for the folded hood. Check the hair and ear masks.
+2. In `aiko-flow`, run `audit.py` with the project Python environment. Run
+   `motion.py`, `stage.py`, `cloth.py`, then `extras.py` with Blender.
+   Inspect **Aiko - Transitions.blend** at 24 fps. Sitting starts at frame 1,
+   tucking at 55, unfolding at 129 and standing up at 195. Frame 243 repeats
+   the opening pose. Keep that key for interpolation and loop through 242.
+   **Aiko - Accessories.blend** contains the arm and prop study.
+3. Run `clearance.py`, `pack.py` and `assemble.py` in order with the project Python.
+   The clearance check samples the tail against a cushion. Inspect the final
+   skinned meshes in motion for contact with the stool, clothing and hands.
+   Refitting a seated leg requires both garment corrections, including pocket trim.
+   Check the printed joggers from front, side and back after changing outfits.
+4. Test `aiko-flow/preview.json` in the lab. Check the jaw while talking, blink
+   with gaze, ear movement, shoulder clearance, thumb direction, elbow volume
+   and wrist contact during a wave and hip rest. Inspect knee bends, planted
+   ankles and the seat at each endpoint and halfway through each transition.
+   Run the checks below before replacing the packaged model.
+
+### Runtime contract
+
+- [Renderer](../../../web/src/avatar/renderer.ts) validates the export. Keep the 79
+  bones in parent-first order with consistent joint indices, pivots and bind space.
+  Each vertex has 17 floats for position, normal, UV, four joint indices, four
+  normalized weights and shading. Preserve vertex order for face deltas, wave
+  corrections and the two indexed seated fits. Each fit updates positions and normals.
+- [Mixer](../../../web/src/avatar/mixer.ts) combines authored tracks with gaze,
+  counterbalance, hair motion and hand targets. Preserve knee and elbow helpers,
+  bend directions and the arm lengths. The shader uses dual quaternions and
+  an elbow correction. Inspect deformed results after changing either weights or IK.
+  Transition samples include both endpoints (55, 75, 67, 49). Each idle loop has
+  288 frames. Check Resting, Listening and Drowsy in all three poses.
+- [Director](../../../web/src/avatar/director.ts) blends store events, speech,
+  expressions, movement and posture. Add native gestures to the catalogue and
+  director, gate them by pose and test cancellation. Match the server's
+  [action registry](../../../app/core/persona/avatar_actions.py). Only a ready
+  3D canvas reports available actions. Keep standalone capabilities in
+  [bundled_avatar.py](../../../app/core/persona/bundled_avatar.py) in sync with
+  supported reactions, accessories and outfits. Live2D has its own channel engine.
+
+### Package a reviewed change
+
+Run `.venv/Scripts/python.exe tools/rig-studio/animation-lab/package_model.py`
+from the repository root. It checks the source wardrobe, shirt print and both
+trouser panels, then verifies a byte-identical gzip round trip. Set `REVISION`
+in `bundled_avatar.py` to the printed **JSON SHA-256**. The revision is the
+browser cache key. Re-run the route tests, rig tests and `bundle_check.py`.
+The only model files for Git are `aiko.json.gz` and the [model license](../../../app/core/persona/models/aiko/LICENSE.md).
+Keep the original creator's watermark and attribution intact. The print checks
+protect visible artwork. They cannot identify the required watermark or prove
+redistribution rights. Verify the creator's terms and mark before public release.
+Build distribution images from a clean checkout to exclude separately installed Live2D files.
+
+## Application settings
+
+**Settings → Avatar → Appearance** switches renderers per browser origin.
+Aiko 3D is the default. An explicit Live2D selection is honored when the Alexia
+files are installed. Other Cubism characters keep their own renderer. The backend
+serves `/api/avatar/rig` and `/api/avatar/rig/license` with normal API access controls.
+If WebGL2 fails, the app falls back to installed Live2D or shows a retry message.
+
+**Choose 3D file** saves an optional private `preview.json` in IndexedDB.
+**Use bundled 3D** returns to the packaged asset. The selected source persists
+across reloads and can propagate to other windows of the same origin. Pose lock
+and reduced motion are temporary. The OS reduced-motion preference also applies.
+
+Use the [sandbox settings view](http://127.0.0.1:5189/?settings) to exercise file import, reload, pose lock and rollback without opening the real application. This view uses the lab's own browser storage.
+
+## Inspect through MCP
+
+Run `inspector.py` as a local stdio server from an MCP client. The project virtual environment needs Playwright and the MCP Python package. Chrome is the default browser. A sample client configuration follows.
+
+```json
+{
+  "mcpServers": {
+    "aiko-animation": {
+      "command": "F:/Projects/assistant/.venv/Scripts/python.exe",
+      "args": ["F:/Projects/assistant/tools/rig-studio/animation-lab/inspector.py"]
+    }
+  }
+}
+```
+
+This process owns a fresh headless browser, separate from the visible lab and Aiko's debug server. Its requests are restricted to the lab origin. One session keeps its pose between calls. No MCP registration is required to use the page.
+
+| Tool | Example arguments | Result |
+| --- | --- | --- |
+| `animation_status` | `{}` | Command vocabulary, renderer, currently available native actions, current layers and browser diagnostics |
+| `animation_trigger` | `{"kind":"pause","value":"on"}` | Freeze the 3D clock |
+| `animation_trigger` | `{"kind":"motion","value":"sit"}` | Start sitting |
+| `animation_frame` | `{"angle":0,"advance_seconds":2.5}` | Hold the seated pose and return a PNG |
+| `animation_trigger` | `{"kind":"motion","value":"rest_chin"}` | Start hand support |
+| `animation_frame` | `{"angle":60,"advance_seconds":1.5}` | Inspect hand placement from the side |
+
+Use `{"kind":"reset"}` to clear the study. A positive advance pauses playback. The tools do not accept paths, scripts, URLs or arbitrary model parameters. An unavailable native gesture raises an error. The status frame also includes the latest rejection reason.
+
+## Repeat the checks
+
+```powershell
+web/node_modules/.bin/tsc -p tools/rig-studio/animation-lab
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/check.py
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/bundle_check.py
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/gaze_check.py
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/arm_check.py
+.venv/Scripts/python.exe tools/rig-studio/animation-lab/mcp_check.py
+.venv/Scripts/python.exe scripts/run_tests.py tests/test_avatar_actions.py tests/test_bundled_avatar.py
+npm --prefix web test -- src/avatar src/live2d
+```
+
+The Docker checks use the container above. The intentional loss of the WebGL context
+should log one fallback warning. The bundle check serves the built lab and actual
+avatar routes on a temporary loopback port with a synthetic session. Captures go
+to `tools/rig-studio/private/animation-checks`. Vitest reads the packaged model
+directly and checks the illustrated outfit, both fits, leg contact, arm lengths
+and elbow movement. No private study or running assistant is required for Vitest.

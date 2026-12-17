@@ -2033,8 +2033,9 @@ export interface AccessoryCatalogue {
 
 export interface AvatarProfile {
   display_name: string;
-  /** Filename within /avatar/ (e.g. ``Alexia.model3.json``). */
+  /** Filename within /avatar/. Empty for the standalone 3D profile. */
   entry_filename: string;
+  rig_revision?: string;
   cubism_version: number;
   expressions: ExpressionRef[];
   motions: Record<string, MotionRef[]>;

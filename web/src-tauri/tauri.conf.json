@@ -53,10 +53,11 @@
     "resources": {
       "../../config/default.json": "config/default.json",
       "../../data/persona/aiko_companion.txt": "data/persona/aiko_companion.txt",
-      "../../data/personas/active/Alexia": "data/personas/active/Alexia",
+      "../../app/core/persona/models/aiko/LICENSE.md": "Aiko-3D-LICENSE.md",
       "../../scripts/setup-macos.sh": "scripts/setup-macos.sh",
       "../../scripts/macos-start-backend.sh": "scripts/macos-start-backend.sh",
       "../../pyproject.toml": "pyproject.toml",
+      "../../LICENSE": "LICENSE",
       "../../app": "app"
     },
     "macOS": {

@@ -1,6 +1,7 @@
 {
   "name": "aiko-dev",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "version": "0.0.0",
   "description": "Top-level dev runner for the Aiko assistant (FastAPI backend + Vite React frontend).",
   "scripts": {

@@ -6,6 +6,8 @@ Build and inspect a layered 2D character in a standalone browser workspace. The 
 
 From the Aiko repository root, run `npm run avatar:studio` and open [Rig Studio](http://127.0.0.1:5176). Stop its terminal with Ctrl+C. The launcher compiles the studio with the installed web TypeScript compiler. For a standalone copy, install the subproject's dev dependencies and run `npm start` inside it. The example and custom runtime work without Cubism.
 
+For the default **Aiko 3D** model, see [model and rig](animation-lab/README.md#model-and-rig) for Blender, export and licensing, and [the motion lab](animation-lab/README.md) for Docker and MCP inspection.
+
 ## Compare a pose
 
 1. The studio opens the local Aiko reconstruction when present and otherwise opens Pip. Use the Character menu to switch. Press Play, pause, drag the timeline or step by 1/30 second. A slider pauses the timeline and pins that parameter. Reset overrides releases all pins. Selecting a different clip resets time and overrides.

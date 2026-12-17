@@ -2,7 +2,7 @@
 
 The container runs the **Aiko backend** (FastAPI) and serves the built React
 UI, so a single `docker compose up` gives you the full web experience at
-`http://localhost:6275`. Chat, the Live2D avatar, memory and RAG all work
+`http://localhost:6275`. Chat, Aiko 3D, memory and RAG all work
 out of the box. Voice (server-side STT/TTS) is opt-in via a larger image.
 
 Ollama is **not** baked into the Aiko image — you either run it on the host
@@ -48,7 +48,7 @@ The `PROFILE` build arg controls how big the image is:
 
 | Profile | Size (approx) | What you get |
 |---|---|---|
-| `slim` (default) | ~1–1.5 GB | Text chat, Live2D avatar, memory, RAG, tools, proactivity |
+| `slim` (default) | ~1–1.5 GB | Text chat, Aiko 3D, memory, RAG, tools, proactivity |
 | `full` | ~4–6 GB | Everything above **plus** server-side voice (RealtimeSTT + Pocket-TTS on CPU) |
 
 The split is real: `realtimestt` + `pocket-tts` (and the PyTorch/whisper stack
@@ -291,7 +291,7 @@ that should survive a rebuild:
 - `data/chat_sessions.db` — messages, memories, world, tasks, beliefs, …
 - `data/lancedb/` — the vector index
 - `data/documents/`, `data/attachments/` — uploads
-- `data/personas/active/Alexia/` — the active avatar bundle
+- `data/personas/active/Alexia/` — optional Live2D files
 - `data/persona/` — the persona text
 - `data/user.json` — your settings (see below)
 
@@ -308,8 +308,8 @@ the override existed, a rebuild silently reset you to the setup wizard.
 `AIKO_USER_CONFIG` works outside Docker too if you want the file somewhere
 other than the repo (e.g. `~/.config/aiko/user.json`).
 
-Two things are baked into the image and seeded into that volume on first run
-so an empty volume doesn't blank them out:
+Aiko 3D ships under `app/core/persona/models/aiko` in the image and remains
+available with an empty volume. First-run seeding handles the following files.
 
 - **Persona text** — the entrypoint copies `data/persona/*` from the image
   into the volume **only if absent** (your edits are never clobbered).
@@ -317,12 +317,10 @@ so an empty volume doesn't blank them out:
   volume) via `AIKO_AVATAR_SEED_DIR`; the app self-heals it on boot into
   `data/personas/active/Alexia`.
 
-> The avatar bundle is gitignored, so it ships in the image only if it's
-> present on your machine at build time under **`data/personas/active/Alexia/`**
-> (that exact path in the repo root — not `data/persona/`, and not nested one
-> level deeper). The build no longer fails when it's absent: you just get an
-> avatar-less UI until you drop the bundle into the `aiko-data` volume at
-> `personas/active/Alexia/` (or rebuild on a machine that has it).
+> Only local builds with `data/personas/active/Alexia/` present include the
+> optional Live2D bundle. Build shared images from a clean checkout. For local
+> use you can install those files in the volume at `personas/active/Alexia/`
+> and restart the backend to enable the Live2D switch.
 
 ### Taking and restoring a companion backup
 
@@ -482,7 +480,7 @@ backend address.
 | UI loads but chat errors / "connection refused" to Ollama | Ollama isn't reachable. Host Ollama: is it running and listening on `0.0.0.0`/all interfaces? Try `AIKO_OLLAMA_BASE_URL=http://host.docker.internal:11434`. In-compose: did you set it to `http://ollama:11434` and pull the models? |
 | "model not found" on first message | `ollama pull <chat_model>` and `ollama pull qwen3-embedding:0.6b` (host or `docker compose exec ollama ...`). |
 | `COPY data/personas/active ... not found` during build | Old Dockerfile behaviour. Pull latest — the avatar COPY is now optional. If you're on an older checkout, create the folder (`mkdir -p data/personas/active/Alexia`) or drop the bundle in before building. |
-| Avatar doesn't load | The Live2D bundle wasn't in the build context. Put it at exactly `data/personas/active/Alexia/` (repo root) at build time, or drop it into the `aiko-data` volume at `personas/active/Alexia/`. A bundle copied to the wrong folder (e.g. `data/persona/`) won't be picked up. |
+| Avatar doesn't load | Check WebGL2 and the responses from `/api/avatar` and `/api/avatar/rig`. Retry 3D in Avatar settings. Only the optional Live2D renderer needs the Alexia directory. |
 | `No module named 'faster_whisper'` | You're on `slim`, or installed bare `realtimestt`. RealtimeSTT 1.x moved the ASR engines behind extras — the `voice` extra requests `realtimestt[faster-whisper,silero-onnx-cpu]`. Rebuild with `docker-compose-full.yaml`. |
 | `snakers4/silero-vad ... not in the list of trusted repositories (y/N)` | Something is using RealtimeSTT's legacy Torch Hub VAD path, which auto-answers *no* when nothing is attached to stdin. Install the `silero-onnx-cpu` extra (the `voice` extra does) and don't pass `silero_use_onnx` — setting it to *either* `True` or `False` pins the backend to the legacy Torch Hub path. |
 | `fatal error: portaudio.h: No such file or directory` during build | `portaudio19-dev` is missing from the build. PyAudio (a hard RealtimeSTT dependency) ships no Linux wheel, so it compiles from source and needs the PortAudio headers. The `full` profile installs it. |

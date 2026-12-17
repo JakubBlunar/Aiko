@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
+import { rigSource, update, useDisplay } from "@/avatar/display";
+import type { Inspection } from "@/avatar/NativeAvatar";
 import * as PIXI from "pixi.js";
 import { Live2DModel, MotionPriority } from "pixi-live2d-display";
 import { modelSource } from "./pairedModel";
@@ -16,18 +18,7 @@ import {
   createEngineState,
 } from "@/live2d";
 import type { ChannelStoreSnapshot, MouseSource } from "@/live2d";
-import { AmbientBodyChannel } from "@/live2d/channels/AmbientBodyChannel";
-import { AccessoryChannel } from "@/live2d/channels/AccessoryChannel";
-import { ExpressionChannel } from "@/live2d/channels/ExpressionChannel";
-import { GazeChannel } from "@/live2d/channels/GazeChannel";
-import { IdleLifeChannel } from "@/live2d/channels/IdleLifeChannel";
-import { GestureChannel } from "@/live2d/channels/GestureChannel";
-import { LipsyncChannel } from "@/live2d/channels/LipsyncChannel";
-import { MotionChannel } from "@/live2d/channels/MotionChannel";
-import { OutfitChannel } from "@/live2d/channels/OutfitChannel";
-import { OverlayChannel } from "@/live2d/channels/OverlayChannel";
-import { ReachChannel } from "@/live2d/channels/ReachChannel";
-import { SleepChannel } from "@/live2d/channels/SleepChannel";
+import { createAvatarChannels } from "@/live2d/createAvatarChannels";
 import { GlobalMouseSource } from "@/live2d/GlobalMouseSource";
 import { WindowMouseSource } from "@/live2d/WindowMouseSource";
 import {
@@ -42,6 +33,7 @@ import { debugLog } from "@/log";
 Live2DModel.registerTicker(PIXI.Ticker);
 
 interface Live2DAvatarProps {
+  inspect?: Inspection;
   manifest: AvatarProfile;
   /** Optional per-instance zoom override. When provided it REPLACES the
    * manifest's ``scale_multiplier`` for the fit math, so a small surface
@@ -54,19 +46,57 @@ interface Live2DAvatarProps {
   scaleMultiplier?: number;
 }
 
-/**
- * Renders a Live2D model.
- *
- * The component is now intentionally thin — it owns Pixi setup,
- * model loading, container resize, and the scheduled idle-motion
- * timer. Every per-frame parameter write (lipsync, expressions,
- * outfits, gaze, body language, gestures) lives in
- * ``web/src/live2d/channels/`` and is driven by ``AvatarEngine``.
- * That makes the channels unit-testable in Node without Pixi or
- * jsdom (see ``web/src/live2d/__fixtures__/`` and
- * ``web/src/live2d/channels/*.test.ts``).
- */
-export function Live2DAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
+function MissingRenderer() {
+  useEffect(() => {
+    update({ ready: false, available: [], error: "Reload to restore the 3D renderer." });
+  }, []);
+  return <></>;
+}
+
+const Native = lazy(() =>
+  import("@/avatar/NativeAvatar")
+    .then(m => ({ default: m.NativeAvatar }))
+    .catch(() => ({ default: MissingRenderer })),
+);
+
+/** All avatar surfaces select the same source. Avoid starting Cubism while
+ * loading the bundled rig, especially on installations without Live2D. */
+export function Live2DAvatar(props: Live2DAvatarProps) {
+  const view = useDisplay();
+  const mood = useAssistantStore(s => s.mood);
+  const source = rigSource(props.manifest, view.mode, !!props.inspect?.asset);
+  const native = source !== "live" && !view.error;
+  const show = native && view.ready;
+  return (
+    <div className="relative h-full w-full">
+      {show ? <MoodMist /> : !native && props.manifest.entry_filename ? (
+        <PixiAvatar {...props} />
+      ) : (
+        <div role="status" className="grid h-full place-items-center p-4 text-center text-xs">
+          {view.error || "Preparing Aiko 3D…"}
+        </div>
+      )}
+      {native && (
+        <div style={{
+          position: "absolute", inset: 0, visibility: show ? "visible" : "hidden",
+          filter: moodToFilter(mood.label, mood.intensity),
+        }}>
+          <Suspense fallback={null}>
+            <Native
+              entry={props.manifest.entry_filename}
+              rigRevision={source === "bundle" ? props.manifest.rig_revision : undefined}
+              inspect={props.inspect}
+              revision={view.revision}
+              scale={props.scaleMultiplier ?? props.manifest.settings.scale_multiplier ?? 1}
+            />
+          </Suspense>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PixiAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   // The fit multiplier: explicit override wins, else the manifest's
   // configured scale. Kept on a ref so the resize observer + idle
@@ -132,6 +162,7 @@ export function Live2DAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
   // ── 1. Boot Pixi + load the Live2D model. Reruns when persona changes. ──
   useEffect(() => {
     const container = containerRef.current;
+    const { avatarMotion, avatarOverlay, ttsState } = useAssistantStore.getState();
     if (!container) {
       return;
     }
@@ -273,29 +304,10 @@ export function Live2DAvatar({ manifest, scaleMultiplier }: Live2DAvatarProps) {
             };
           },
         });
-        engine.register(
-          new MotionChannel(),
-          new OutfitChannel(),
-          new AccessoryChannel(),
-          new OverlayChannel(),
-          new LipsyncChannel(),
-          new ExpressionChannel(),
-          new GestureChannel(),
-          new GazeChannel(),
-          new AmbientBodyChannel(),
-          // K31 soft physicality: registered AFTER AmbientBody so
-          // its read-modify-write on ParamBodyAngleY layers on top
-          // of the always-on body-language drivers rather than
-          // clobbering them.
-          new ReachChannel(),
-          new IdleLifeChannel(),
-          // Last writer for eye-open, breath, and body angles while sleep is
-          // active. It never touches lip-sync parameters.
-          new SleepChannel(),
-        );
+        engine.register(...createAvatarChannels());
         engine.start(adapter);
         const bridge = new StoreBridge(engine, useAssistantStore);
-        bridge.start();
+        bridge.start({ avatarMotion, avatarOverlay, ttsState });
         engineRef.current = engine;
         engineBridgeRef.current = bridge;
         // The model may have finished loading while the window is

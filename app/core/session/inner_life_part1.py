@@ -290,7 +290,9 @@ class InnerLifePart1Mixin(DebugOverridesHostMixin):
         avatar = self._avatar
         if avatar is None:
             return None
-        return dict(avatar.capabilities)
+        flags = dict(avatar.capabilities)
+        flags.update({"action:" + name: True for name in self._avatar_actions()})
+        return flags
 
     def _avatar_motion_names(self) -> list[str]:
         """Hot-path: return every motion-file stem the loaded rig

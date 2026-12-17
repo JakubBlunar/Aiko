@@ -38,6 +38,12 @@ data/*.bak
 data/*.sqlite
 data/*.sqlite3
 models/
+!app/core/persona/models/
+app/core/persona/models/*
+!app/core/persona/models/aiko/
+app/core/persona/models/aiko/*
+!app/core/persona/models/aiko/aiko.json.gz
+!app/core/persona/models/aiko/LICENSE.md
 data/browser-profile/
 *.wav
 # The guard has to cover every format the studio accepts, or it only

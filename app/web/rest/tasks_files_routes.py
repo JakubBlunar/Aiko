@@ -6,7 +6,8 @@ from dataclasses import asdict
 from typing import Any
 from app.core.infra import timephrase
 from fastapi import File, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from app.core.persona import bundled_avatar
 from starlette.concurrency import run_in_threadpool
 from app.core.infra.settings import OUTFIT_MODES
 
@@ -576,7 +577,26 @@ def register(app, session, hub, _broadcast_context_window, live_session) -> None
             raise HTTPException(404, "message not found")
         return JSONResponse(result)
 
-    # ── REST: Live2D avatar (fixed Alexia bundle) ───────────────────
+    # Fixed paths only. Both endpoints use the normal API pairing boundary.
+    @app.get("/api/avatar/rig")
+    def avatar_rig() -> FileResponse:
+        if not bundled_avatar.available():
+            raise HTTPException(404, "Bundled Aiko model unavailable")
+        return FileResponse(
+            bundled_avatar.RIG,
+            media_type="application/json",
+            headers={
+                "Content-Encoding": "gzip",
+                "Cache-Control": "private, max-age=86400",
+                "Link": '</api/avatar/rig/license>; rel="license"',
+            },
+        )
+
+    @app.get("/api/avatar/rig/license")
+    def avatar_license() -> FileResponse:
+        if not bundled_avatar.LICENSE.is_file():
+            raise HTTPException(status_code=404, detail="Model license unavailable")
+        return FileResponse(bundled_avatar.LICENSE, media_type="text/plain")
 
     @app.get("/api/avatar")
     def get_avatar() -> JSONResponse:

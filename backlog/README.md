@@ -15,6 +15,9 @@ describes its dated baseline; it is not a specification of the latest code.
 
 ## Plans
 
+- [Aiko's 3D animation controller and expressive choices](plans/aiko-3d-animation-controller.md).
+  Renderer-specific actions, pose blending, spontaneous behavior and reversible Live2D switching.
+
 - [Overlapping memory groups](plans/typed-memory-groups.md).
   Recall across topics, distinguish retellings from new events and compare experiences.
 

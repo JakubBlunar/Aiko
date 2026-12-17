@@ -78,7 +78,7 @@ describe("why the footer height matters", () => {
 describe("Live2D ticker ownership", () => {
   it("starts the model with automatic updates disabled until visibility is applied", () => {
     expect(avatarSource).toMatch(
-      /Live2DModel\.from\(url,\s*\{\s*autoInteract:\s*false,\s*autoUpdate:\s*false\s*\}\)/,
+      /Live2DModel\.from\(source,\s*\{\s*autoInteract:\s*false,\s*autoUpdate:\s*false\s*\}\)/,
     );
   });
 

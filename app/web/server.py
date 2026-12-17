@@ -39,6 +39,7 @@ from fastapi.staticfiles import StaticFiles
 if TYPE_CHECKING:
     from app.core.session.session_controller import SessionController
 
+from app.core.persona.avatar_actions import offered
 from app.web.chat_sends import ChatSends
 from app.web.json_outbox import JsonOutbox
 from app.core.infra import crash_logging
@@ -194,6 +195,9 @@ class _Hub:
         # Keys are ``client_id`` strings (not ``WebSocket`` objects) so
         # ``discard`` -- which already returns the freed id -- can clean
         # up without an extra back-pointer.
+        self._actions: dict[WebSocket, tuple[str, ...]] = {}
+        self._action_revision: dict[WebSocket, int] = {}
+        self._last_chat: tuple[WebSocket, threading.Event] | None = None
         self._visible_by_client: dict[str, bool] = {}
         self._manual_away = False
         # Per-client audio mute. A muted client is removed from the audio
@@ -258,6 +262,10 @@ class _Hub:
             writer = self._writers.pop(ws, None)
             if writer:
                 writer.close()
+            self._actions.pop(ws, None)
+            self._action_revision.pop(ws, None)
+            if self._last_chat and self._last_chat[0] is ws:
+                self._last_chat = None
             client_id = self._sockets.pop(ws, None)
             if client_id is not None:
                 self._visible_by_client.pop(client_id, None)
@@ -267,6 +275,39 @@ class _Hub:
                     released = client_id
                     self._voice_owner_id = None
         return released
+
+    def set_avatar_actions(self, ws: WebSocket, msg: dict) -> None:
+        with self._lock:
+            revision = msg.get("revision")
+            if (
+                ws in self._sockets and msg.get("version") == 1
+                and type(revision) is int and revision >= self._action_revision.get(ws, 0)
+            ):
+                self._action_revision[ws] = revision
+                self._actions[ws] = (
+                    offered(msg.get("actions")) if msg.get("renderer") == "3d" else ()
+                )
+
+    def note_chat_display(self, ws: WebSocket, done: threading.Event) -> None:
+        with self._lock:
+            self._last_chat = (ws, done)
+
+    def avatar_actions(self) -> tuple[str, ...]:
+        """Use the active typed turn, then the voice owner, then recent focus."""
+        with self._lock:
+            visible = [
+                (ws, cid) for ws, cid in self._sockets.items()
+                if self._visible_by_client.get(cid)
+            ]
+            if not visible or self._manual_away:
+                return ()
+            chat = self._last_chat
+            ws, _ = max(visible, key=lambda pair: (
+                chat is not None and not chat[1].is_set() and pair[0] is chat[0],
+                pair[1] == self._voice_owner_id,
+                self._last_active_by_client.get(pair[1], 0),
+            ))
+            return self._actions.get(ws, ())
 
     def _stamp_active_locked(self, client_id: str) -> None:
         """Mark ``client_id`` as the most-recently-active client.
@@ -632,6 +673,9 @@ def create_web_app(session: "SessionController") -> FastAPI:
     )
 
     hub = _Hub()
+    bind_actions = getattr(session, "bind_avatar_actions", None)
+    if callable(bind_actions):
+        bind_actions(hub.avatar_actions)
 
     # ── SessionController -> hub bridges ────────────────────────────
 
@@ -1047,10 +1091,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
 
     # ── Avatar / static assets ──────────────────────────────────────
 
-    # Bundled Live2D avatar (Alexia by default). The directory is
-    # gitignored, so we tolerate it being missing at boot — the
-    # SessionController already fell back to ``avatar = None`` in that
-    # case and the front-end shows the empty-avatar placeholder.
+    # Optional Live2D files. Aiko 3D uses the separate /api/avatar/rig route.
     avatar_root = session.avatar_root
     avatar_root.mkdir(parents=True, exist_ok=True)
     app.mount(
@@ -1345,6 +1386,10 @@ def create_web_app(session: "SessionController") -> FastAPI:
 
                 msg_type = str(msg.get("type") or "").lower()
 
+                if msg_type == "avatar_actions":
+                    hub.set_avatar_actions(ws, msg)
+                    continue
+
                 if handle_live_ws_command(
                     session, msg_type, msg, client_id=client_id, hub=hub,
                 ):
@@ -1397,6 +1442,7 @@ def create_web_app(session: "SessionController") -> FastAPI:
                     active_turn = threading.Event()
                     cancel_turn = threading.Event()
                     try:
+                        hub.note_chat_display(ws, active_turn)
                         _spawn_chat_turn(session, hub, text, active_turn, attachments,
                                          cancel_event=cancel_turn,
                                          **({"client_send": client_send} if client_send else {}))

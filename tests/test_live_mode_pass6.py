@@ -107,6 +107,8 @@ class _Usage:
 
 
 class _FakePolicyClient:
+    base_url = "http://127.0.0.1:11434"
+
     def __init__(self, payload: dict[str, object] | None = None) -> None:
         self.payload = payload or {
             "snapshot_generation": 1,
@@ -435,6 +437,7 @@ class _GateHost(LlmClientsMixin):
             ),
             llm=SimpleNamespace(
                 providers=[provider],
+                approved_origins={},
                 routes={
                     "live_policy": LlmRoute(
                         provider_id="local_ollama",

@@ -1,6 +1,9 @@
 # Alexia Live2D rig — agent notes
 
-The bundled avatar at `data/personas/active/Alexia/` is a third-party Cubism
+For the default 3D avatar, see [Aiko's model and rig](../tools/rig-studio/animation-lab/README.md#model-and-rig).
+This guide describes the optional Alexia Live2D installation.
+
+The optional avatar at `data/personas/active/Alexia/` is a third-party Cubism
 4 model. The model files themselves are **gitignored** (see
 `.gitignore` — `data/personas/`), so anything in this document refers
 to the rig as users actually download it; clone the original Alexia

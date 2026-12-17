@@ -2,7 +2,13 @@
 
 **A local-first AI companion who remembers your conversations, forms opinions of her own, and has a life between visits.**
 
-Talk or type to Aiko. She speaks through a Live2D avatar, keeps a journal, and tends a simulated home you can share. A conversation can carry across days. If you correct something she misunderstood, she can revisit the memory and the ideas she drew from it.
+**[Noncommercial use only](LICENSE).** You can run, modify and share Aiko for free
+under the project license. Keep the credits and license, and describe your changes.
+Sales, paid hosting and other commercial use require separate permission.
+The [3D model](app/core/persona/models/aiko/LICENSE.md) has its own noncommercial
+terms, including watermark protection. Third-party materials retain their own terms.
+
+Talk or type to Aiko. She speaks through a 3D avatar, keeps a journal, and tends a simulated home you can share. A conversation can carry across days. If you correct something she misunderstood, she can revisit the memory and the ideas she drew from it.
 
 Aiko can run on your computer with Ollama, local voice and local memory. You can also configure remote models and web lookups. In Settings you can see which active model routes leave your device and what they receive. [Model routes and privacy](docs/llm-providers.md)
 
@@ -45,7 +51,7 @@ Aiko can run on your computer with Ollama, local voice and local memory. You can
 
 - Aiko has a **room** — a desk, a bed, a window seat, a tea pot, cookies, a photo of you — that she actually inhabits and references naturally. Leave her a cookie and she'll notice it on her own.
 - **Things can pass between you.** Aiko can offer you a drink or leave you a gift. You can take it, and she can see what happened to it. Boxes hold actual items, including keepsakes you can revisit together. [Aiko’s room](docs/aiko-room.md)
-- A **Live2D avatar** lip-syncs to her voice, switches expressions with her mood, dims into pajamas at night, blushes, and reacts to soft touch gestures.
+- A **3D avatar** lip-syncs to her voice, switches expressions with her mood, changes into pajamas at night, blushes, and reacts to soft touch gestures.
 - **Soft physicality both ways:** she can wave, boop, hug, or high-five (it shows on the avatar and in chat), and you can react to her messages — quiet signals that nudge how close the two of you feel.
 
 ### She has a life of her own
@@ -86,7 +92,7 @@ Aiko is built around a persistent cognitive architecture rather than a single pr
   - *Curiosity & knowledge* — seeding things to get curious about, filling knowledge gaps (including background web look-ups), fact-checking claims, and learning your routines.
   - *Relationship & social* — theory-of-mind belief tracking, promise follow-through, shared-moment and milestone detection, and a periodic relationship "pulse."
   - *World & presence* — the room/world simulation (locations, items, a room that evolves over time), her sleep and overnight rhythm (winding down, napping, dreaming, waking), and the idle life she leads while you're away — moving through the room, tending the garden, pursuing a hobby, writing her diary — plus sensory anchoring and optional real-world weather/season sync.
-- **Presentation layer** — a FastAPI + WebSocket backend with a React / Vite / PixiJS frontend: the Live2D avatar, voice in/out (client-owned audio), gestures/touch, and the settings + memory UI.
+- **Presentation layer** — a FastAPI + WebSocket backend with a React / Vite / PixiJS frontend: the WebGL2 and Live2D renderers, voice in/out (client-owned audio), gestures/touch, and the settings + memory UI.
 
 ## Under the hood
 
@@ -97,7 +103,7 @@ The concrete stack behind the architecture above. Everything runs on your machin
 - **Pocket-TTS** for low-latency speech output.
 - **LanceDB** for vector RAG over long-term memories, recent chat messages, and user-uploaded documents.
 - **SQLite** (`data/chat_sessions.db`) as the source of truth for messages, summaries, and memory.
-- **FastAPI + React/Vite + PixiJS** for the web UI and Live2D avatar, with an optional **Tauri** desktop shell.
+- **FastAPI + React/Vite + PixiJS** for the web UI and avatar renderers, with an optional **Tauri** desktop shell.
 
 ## Requirements
 
@@ -239,9 +245,19 @@ Aiko calls tools via the LLM's native function-calling (time, memory recall, web
 - `data/documents/` — Originals of files uploaded through the **Documents** section of the web Settings drawer (.md, .txt, .pdf supported).
 - Aiko can also self-tag memories inline using `[[remember:self:...]]`. See `data/persona/aiko_companion.txt`.
 
-## Live2D avatar
+## Aiko 3D and optional Live2D
 
-- The bundled avatar (Alexia by default) lives at `data/personas/active/Alexia/`. The directory is gitignored so each developer drops their own copy in. `app/core/persona/avatar_profile.py` reads `*.model3.json` + `*.cdi3.json` at boot, infers a capability map (pajamas, blush, sweat, cat tail, glasses, …), and serves the files at `/avatar/`. This is the single source of truth for the bundle — it's bundled into the Tauri/macOS app and the Docker image from here, and `config/user.json -> avatar.root_dir` can point elsewhere if you want a custom path.
+Aiko 3D runs by default in a WebGL2 browser. The first load transfers about 40 MB from
+your backend. Choose **Settings → Avatar → Appearance** to change the renderer, pin
+a pose, reduce motion or view the model credit.
+
+**The [model license](app/core/persona/models/aiko/LICENSE.md) covers the 3D asset only.**
+You can use, adapt and share it for free for noncommercial purposes. Keep the creator's
+watermark, existing clothing marks, credits and license. Sales and monetization are prohibited.
+See the [rig and export guide](tools/rig-studio/animation-lab/README.md#model-and-rig) for
+the authoring workflow and verification steps.
+
+- To enable **Live2D**, install your own Alexia files in `data/personas/active/Alexia/` and restart the backend. The original bundle is excluded from Git. Set `avatar.root_dir` for a custom path. A different character keeps its own Live2D renderer.
 - The avatar plays an idle motion loop, syncs lip movement to TTS audio amplitude, switches expressions based on `[[reaction:...]]` tags, and supports Tier-3 auto-driven effects: pajamas at night, auto-blush on tender moods, auto-sweat on concerned reactions, and a cat-tail wag whose frequency tracks the current arousal. The LLM can also fire transient overlays via `[[overlay:sweat]]` / `[[overlay:blush]]` / etc. — only those whose capability is detected on the loaded model are advertised in the system prompt.
 - User-tunable knobs (scale, auto-outfit mode) live in `config.avatar` and on the Avatar tab of the Settings drawer.
 - `npm run avatar:playground` opens a standalone visual sandbox for moods, mist, expressions and motions. It can load another local model with `-- --model "path/to/model"`; see [Avatar playground](docs/avatar-playground.md).

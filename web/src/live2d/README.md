@@ -43,7 +43,9 @@ single-purpose channel registered on an `AvatarEngine`.
 | `StoreBridge.ts` | Subscribes to the Zustand store and turns each slice change into a discrete engine event (`dispatchReaction`, `dispatchOverlay`, …). Channels never touch the store directly. |
 | `state.ts` | `EngineState` — shared mutable cross-channel coordination flags (e.g. `exprSlotLockUntil`, `tailWagBoostUntil`). |
 | `math.ts` | `approach()` (critically-damped easing), `clamp()`. |
-| `channels/` | Eight `AvatarChannel` implementations (one per concern). |
+| `channels/` | Twelve `AvatarChannel` implementations. |
+| `createAvatarChannels.ts` | Returns fresh channels in write order for each engine. |
+| `SkeletalAvatarAdapter.ts` | Experimental mapping from the Alexia profile to joint, face and wardrobe values. Used in the private rig preview only. |
 | `__fixtures__/` | `FakeAdapter`, `FakeClock`, `FakeMouseSource`, `ManualRaf`, `buildManifest` — the building blocks every channel test uses. |
 
 ## Channels
@@ -57,12 +59,78 @@ forces the engine to grow new event types.
 |---------|-------|--------------|
 | `MotionChannel` | `onMotion`, `onTtsState` | LLM `[[motion:X]]` playback + auto-fire talk motions on TTS rising edge. |
 | `OutfitChannel` | `tickTier3` | 3-way crossfade (`pajamas` / `pajamas_hooded` / `day`) with **additive** param-sum so shared params don't stomp each other during the transition. |
+| `AccessoryChannel` | `tickTier3` | Persistent toggles, eye colour and outfit gates. |
 | `OverlayChannel` | `onOverlay`, `tickTier3` | `[[overlay:X]]` param pulses + `expr:`-bound pulses. Writes `EngineState.exprSlotLockUntil` for cross-channel coordination. |
 | `LipsyncChannel` | `tickPreModel` | Writes `ParamMouthOpenY` on **`beforeModelUpdate`** so the motion-manager can't clobber it (see §5 of `docs/alexia-model-notes.md`). |
 | `ExpressionChannel` | `onReaction`, `onVoiceMode`, `onBackchannel`, `onExpressionSlotReleased` | Persistent reaction expression + voice-mode override + transient backchannel overlay. |
 | `GestureChannel` | `onOverlay`, `tickTier3`, `tickPreModel` | Drives winks and ear wiggles. Plays `tail_wag_slow`, `tail_wag_fast`, and `tail_flick` on the tail joints after physics. The legacy `tail_wag` sets a boost deadline for `AmbientBodyChannel`. |
 | `GazeChannel` | `tickGaze` | Mouse follow + conversation lock + **typed-listening (B8: eye-contact while `composing`)** + thinking drift + idle break + micro-saccades. |
 | `AmbientBodyChannel` | `onReaction`, `tickTier3` | Auto-blush, auto-sweat, cat-tail sine, body-language sums (lean-in **(voice listening OR B8 typed `composing`)**, slump, excited bounce, breath, sass tilt). |
+| `ReachChannel` | `onTouch`, `tickTier3`, `tickPreModel` | Adds a temporary lean after ambient body motion. |
+| `IdleLifeChannel` | `tickPreModel` | Layers current activity, posture and embodiment on top of body angles and breath. |
+| `SleepChannel` | `tickTier3`, `tickPreModel` | Runs last to soften movement and close the eyes during sleep. |
+
+## Renderer lifecycle
+
+The shared React mount starts the [native controller](../avatar/director.ts) when
+the backend advertises Aiko's `rig_revision`. A saved Live2D choice, an unrelated
+Cubism model or a failed 3D load with Alexia installed uses Pixi. Without Cubism
+files the backend supplies a native profile and the app can retry a failed load.
+The native renderer reads semantic store events and uses an independent skeleton, expression
+mixer and WebGL2 canvas. It never feeds Cubism parameters to the rig. The [motion lab](../../../tools/rig-studio/animation-lab/README.md)
+explains installation, testing and rollback.
+
+The earlier, separate comparison study uses
+`engine.register(...createAvatarChannels())` and `StoreBridge` with a
+separate in-memory store. Each mount owns its engine, bridge, channels
+and adapter. Stop the bridge and engine before disposing the canvas.
+Create new instances on remount.
+
+The skeletal adapter takes the profile and a table of linear motion
+tracks indexed by motion name. Times are seconds. Call `sampleFrame()`
+once before skinning. The adapter starts from sustained controls,
+applies the selected expression, runs the engine's pre-model callbacks,
+and samples motion offsets. Writes in those callbacks expire after
+the frame so additive lean and breath cannot accumulate. An optional
+`setOverlayParam` layer keeps a numeric pulse visible over ambient
+updates. Expiry reveals that frame's sustained value. Pixi continues
+to receive direct `setParam` writes. The renderer
+owns geometry, transitions and display timing. The app lazily loads the native code.
+The backend serves the compressed [runtime model](../../../app/core/persona/models/aiko/)
+separately from the web build. The original Live2D atlas and Blender projects stay private.
+
+### Native action discovery
+
+On a successful first frame the client sends a version 1 `avatar_actions` message on
+the existing socket. Updates replace the entire optional menu. The server binds the revision
+to the connection and rejects older reports. A hidden or covered canvas retracts the list.
+The hub prefers the visible typed turn, then the visible voice owner and then recent focus.
+A Live2D or older client adds no native actions. The existing profile still supplies the common
+gesture, motion and outfit vocabulary.
+
+Only IDs defined in [avatar_actions.py](../../../app/core/persona/avatar_actions.py)
+can enter the optional chat menu or Live schema. Chat uses the existing stripped
+`[[motion:...]]` grammar. The menu is a volatile capability list at T6 and offers no topic.
+Live can add a movement to an admitted `react_affectively` proposal. Both paths recheck
+availability before dispatch. The existing motion envelope uses group `native` for these
+requests. The 2D channel ignores unknown groups and the 3D director checks its own state.
+No browser-supplied descriptions enter the prompt.
+
+To add a gesture, define the semantic name and conditions in [catalogue](../avatar/catalogue.ts)
+and [director](../avatar/director.ts), add the skeletal binding in [mixer](../avatar/mixer.ts),
+then approve the description in the Python catalogue. Test the offered, interrupted and
+unsupported cases. The mixer combines parent-relative rotations, then applies balance,
+spine, chest, head, ear, tail, arm and jaw layers. The eyes lead the selected gaze target.
+A sustained look shifts weight toward the opposite hip while standing. Two-link leg
+solves preserve foot and toe placement. The weight shift fades over ten frames at
+the standing end of each transition and stays off when seated or using reduced motion.
+Standing wrists follow targets relative to the hips, with room for loose sleeves.
+In quiet standing the director occasionally shifts weight and rests a hand on the
+hip. The signed `handOnHip` weight runs from -1 (right) through 0 (rest) to 1 (left).
+The renderer smooths the inside of that elbow bend. Gestures and seat transitions
+take priority, and reduced motion disables spontaneous hand lifts.
+Pose time is in seconds. Reversals land at a supported seat first.
+Rendering and animation data decoding live in [renderer](../avatar/renderer.ts).
 
 ## Tick rates and write-discipline
 
@@ -75,7 +143,8 @@ ones they care about:
   its own loop so the gaze can sample mouse state at native
   refresh even if tier-3 work spikes.
 - **`tickPreModel`** — fires inside the rig's
-  `beforeModelUpdate` event. **Only** lipsync writes here — see
+  `beforeModelUpdate` event. This includes lipsync, expression amplitude,
+  gesture overrides, body adjustments and sleep. See
   `docs/alexia-model-notes.md` §5 for the motion-manager
   write-order trap that makes this hook mandatory for `ParamMouthOpenY`.
 
@@ -133,11 +202,9 @@ otherwise-fragile dependency.
 cd web && npm test
 ```
 
-Each channel has its own `*.test.ts` next to it. The whole
-channel suite runs in well under a second on a laptop. The React
-component itself is *not* under test — its surface area shrunk to
-mount + Pixi boot + dispose, which is covered by manual smoke
-testing.
+Channel tests live next to their implementations. The skeletal adapter
+tests cover frame ownership, motion timing, channel ordering and teardown.
+Check actual rendering separately in the matching viewer.
 
 ## How to add a channel
 
@@ -151,4 +218,4 @@ testing.
    `ChannelStoreSnapshot` and dispatch from `StoreBridge`.
 5. Write `MyChannel.test.ts` next to it. Use `FakeAdapter` + the
    relevant fixtures; don't reach for jsdom.
-6. Register the channel in `Live2DAvatar.tsx`'s `engine.register(...)`.
+6. Register the channel in `createAvatarChannels.ts` in write order.

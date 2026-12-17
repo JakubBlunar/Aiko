@@ -1,0 +1,65 @@
+Aiko Project Noncommercial License
+Version 1.0
+
+Copyright (c) Jakub Blunár and the Aiko contributors
+https://github.com/JakubBlunar/Aiko
+
+1. Scope
+
+This license covers the original Aiko project materials distributed with it,
+including source code, compiled software, documentation, tools, plugins,
+prompts and assets, to the extent the contributors can license them.
+It applies to those materials in modified versions and forks as well.
+
+The Aiko 3D model has its own license at
+app/core/persona/models/aiko/LICENSE.md. If you distribute the model with
+the application, include both licenses and follow the model's credit and
+watermark requirements.
+
+Third-party software, libraries, models, artwork, voices and other materials
+remain subject to their own terms. This license grants no additional rights
+in them. It makes no claim to your conversations, personal data or original
+content you provide.
+
+2. Permission
+
+You may use, run, study, copy, modify, build, self-host, display and
+redistribute the covered materials worldwide, without charge, for
+noncommercial purposes only. This includes personal use, learning,
+noncommercial research and free community projects. You may share original
+or modified versions in source or compiled form under the conditions below.
+
+3. Commercial use
+
+Noncommercial use means use that is neither intended for nor directed
+toward commercial advantage or monetary compensation. Charging no fee does
+not by itself make a use noncommercial.
+
+Without separate permission from the relevant rights holders, you may not
+sell, rent, license for a fee or otherwise monetize the covered materials
+or modified versions. This includes paid downloads, subscriptions, paid
+hosting or support for Aiko, advertising-supported services, use in a
+commercial business's operations, and bundling Aiko with a paid product or
+service.
+
+4. Sharing and attribution
+
+When you distribute a copy or modified version, including a binary or
+container image, you must do all of the following.
+
+- Provide it free of charge under this license.
+- Include this license in full, keep the copyright, attribution and
+  third-party notices intact, and credit the Aiko project using the
+  project URL above.
+- Clearly identify modifications you made. Do not claim authorship of the
+  original project or imply endorsement by its contributors.
+
+5. Reserved rights and disclaimer
+
+All rights not expressly granted are reserved. Nothing in this license
+limits rights you have under applicable law independently of this license.
+
+The materials are provided as is, without warranties of any kind, express
+or implied, including merchantability, fitness for a particular purpose and
+noninfringement. To the extent permitted by law, the contributors are not
+liable for claims or damages arising from use of the materials.

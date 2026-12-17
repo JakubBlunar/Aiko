@@ -10,6 +10,7 @@ AGENTS.md
 agent-transcripts
 *.md
 !README.md
+!app/core/persona/models/aiko/LICENSE.md
 
 # Python caches / envs
 .venv

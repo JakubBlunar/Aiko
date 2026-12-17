@@ -46,6 +46,9 @@ export interface Live2DModelAdapter {
   /** Set a single Live2D parameter by id. No-op when the param doesn't
    * exist on the rig (the adapter swallows that). */
   setParam(paramId: string, value: number): void;
+  /** Optional separate pulse layer for renderers with sustained controls.
+   * A zero releases the pulse and reveals the sustained value again. */
+  setOverlayParam?(paramId: string, value: number): void;
   /** Read the *most recently written* value for a param, or ``undefined``
    * if we never set it. The adapter is a write-cache; we don't read
    * back from the underlying core model. Channels rarely need this —

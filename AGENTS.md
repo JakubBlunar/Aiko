@@ -10,7 +10,7 @@ instead of loading everything up front (see the index at the bottom).
 Aiko is built around:
 
 - **Python 3.11+** backend (FastAPI + WebSocket) under `app/`. Entry point: `python -m app.web` (or the `aiko-web` console script).
-- **React + Vite + PixiJS** frontend under `web/` (Live2D avatar, chat, voice controls, settings drawer, document upload).
+- **React + Vite** frontend under `web/` (WebGL2 avatar, optional PixiJS Live2D, chat, voice controls, settings drawer, document upload).
 - **Ollama** for chat (via `OllamaClient` directly, not LangChain). The `llm` block is a catalogue of providers plus a role → provider/model route table, so any role can point at an OpenAI-compatible endpoint instead.
 - **RealtimeSTT** + **Pocket-TTS** for voice in/out, with **client-owned audio I/O**: the browser / Tauri shell captures the microphone (48 kHz Int16 mono, browser DSP) and plays back TTS, streaming raw PCM frames over the existing WebSocket. See [`docs/voice-mode.md`](docs/voice-mode.md) for the binary frame protocol and the voice-ownership lock used when multiple windows are open.
 - **LanceDB** for vector RAG over memories, recent chat messages, and uploaded documents.
@@ -57,6 +57,8 @@ Read on demand; don't load all of it up front:
 - [`rules/debugging.md`](rules/debugging.md) — the **log stream**: where to look, line shape + canonical fields, the symptom → grep-target table, level cheat sheet, and workflow.
 
 Current behavior and subsystem contracts live under [`docs/`](docs/README.md).
+For Aiko 3D, see [model and rig](tools/rig-studio/animation-lab/README.md#model-and-rig)
+for Blender sources, runtime contracts, packaging, license and isolated checks.
 For the separate [Rig Studio](tools/rig-studio/README.md), use its project skills
 for [persona artwork](tools/rig-studio/.agents/skills/prepare-persona-art/SKILL.md),
 [generating registered art](tools/rig-studio/.agents/skills/generate-persona-art/SKILL.md),

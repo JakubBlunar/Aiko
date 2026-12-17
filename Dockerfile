@@ -6,7 +6,7 @@
 # (on the host, or as a sibling compose service).
 #
 # Two size profiles via the PROFILE build arg:
-#   PROFILE=slim  (default) — text chat + Live2D avatar + memory/RAG. No
+#   PROFILE=slim  (default) — text chat + 3D avatar + memory/RAG. No
 #                  PyTorch/whisper, so the image stays small (~1-1.5 GB).
 #   PROFILE=full  — adds server-side voice (RealtimeSTT + Pocket-TTS). Pulls
 #                  in CPU PyTorch (override TORCH_INDEX_URL for CUDA), ffmpeg
@@ -31,6 +31,7 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json* ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY web/ ./
+COPY LICENSE /LICENSE
 COPY tools/rig-studio/src/ /tools/rig-studio/src/
 RUN npm run build
 # -> /web/dist (served by FastAPI in the runtime stage)
@@ -118,7 +119,7 @@ WORKDIR /app
 # (the build fails on "no matching distribution ... filelock" without this).
 # The CPU index stays primary so its "+cpu" local version wins over the plain
 # CUDA wheel of the same version on PyPI.
-COPY pyproject.toml README.md requirements.lock ./
+COPY pyproject.toml README.md LICENSE requirements.lock ./
 RUN mkdir -p app && touch app/__init__.py
 RUN --mount=type=cache,target=/root/.cache/pip \
     python -m pip install --upgrade pip wheel setuptools \
@@ -168,7 +169,7 @@ COPY data/persona ./_seed-persona
 # when it's missing (a lone "not found" source aborts the build). When the
 # bundle is present its contents land alongside the anchor; the app then
 # self-heals it into the /app/data volume on boot. When it's absent the app
-# just boots avatar-less until a bundle is dropped into the volume. The
+# uses the Aiko 3D model included in the app directory. The
 # README anchor is deleted right after so it can't leak into the seed dir.
 COPY README.md data/personas/activ[e] ./_seed-personas-active/
 COPY docker/entrypoint.sh /usr/local/bin/aiko-entrypoint

@@ -1698,7 +1698,7 @@ Tiered live-mic endpointing. See `app/stt/endpointing.py` for full semantics.
 
 ## `avatar` — `AvatarSettings`
 
-Live2D (Alexia) rendering knobs. The avatar files live at `avatar.root_dir` (gitignored).
+Aiko 3D is the default renderer. Settings → Avatar → Appearance stores the renderer choice on this device. The backend serves the 3D asset from the app package. The optional Live2D files live at `avatar.root_dir` (gitignored).
 
 - `avatar.root_dir` *(string, `"data/personas/active/Alexia"`)* — avatar bundle directory.
 - `avatar.entry_filename` *(string, `"Alexia.model3.json"`)* — model entry file.

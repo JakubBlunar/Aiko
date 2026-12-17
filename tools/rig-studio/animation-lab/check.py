@@ -1,0 +1,171 @@
+"""Exercise the actual store, canvas, and settings on a disposable Chrome origin."""
+
+import asyncio
+
+from PIL import Image, ImageChops
+
+from inspector import Lab, ORIGIN, PRIVATE
+
+
+async def run():
+    lab = Lab()
+    send = lab.command
+    PRIVATE.mkdir(exist_ok=True)
+
+    async def photo(name):
+        (PRIVATE / (name + ".png")).write_bytes(await lab.capture())
+
+    try:
+        await lab.open()
+        page = lab.page
+        options = await page.evaluate("animationLab.options")
+        assert (await lab.status())["available"] == ["wave", "sit", "sit_crossed"]
+        await send("pause", "on")
+        await photo("casual")
+        for value in options["expression"][1:]:
+            await send("expression", value)
+            f = (await send("step", 0.6))["frame"]
+            assert f["expression"] != "neutral", value
+            if value in ("zs1", "yf", "xxy"):
+                await photo(value)
+        await send("expression", "neutral")
+        await send("step", 1)
+        for value in options["overlay"]:
+            await send("overlay", value)
+            assert value in (await send("step", 0.22))["frame"]["active"], value
+            assert value not in (await send("step", 1.7))["frame"]["active"], value
+        for value in options["reaction"]:
+            await send("reaction", value)
+            f = (await send("step", 0.8))["frame"]
+            assert f and f["expression"], value
+            if value == "excited":
+                await photo(value)
+        await send("reaction", "amused")
+        await send("state", "talk")
+        f = (await send("step", 0.1))["frame"]
+        assert f["face"]["Speak"] > 0 and not f["face"]["Grin"]
+        await send("state", "sleep")
+        f = (await send("step", 2))["frame"]
+        assert not f["available"] and min(f["blink"]) > 0.95
+        await send("state", "awake")
+        await send("reaction", "neutral")
+        for name in ("nod", "shake", "bow", "dh"):
+            assert (await send("motion", name))["frame"]["motion"] == name
+        await send("motion", "wave")
+        await send("step", 2)
+        await photo("wave")
+        await send("step", 4)
+        for name in ("sit", "sit_crossed", "stand", "sit_crossed", "sit", "stand"):
+            await send("motion", name)
+            f = (await send("step", 0.8))["frame"]
+            assert f["route"] and "wave" not in f["available"]
+            f = (await send("step", 6))["frame"]
+            assert not f["route"] and f["current"] == name
+            await photo(name)
+        await send("motion", "sit")
+        await send("step", 3)
+        await send("motion", "rest_chin")
+        f = (await send("step", 1.6))["frame"]
+        assert f["chin"] > 0.98
+        await photo("chin")
+        await send("angle", 60)
+        await photo("chin-side")
+        await send("state", "reading")
+        f = (await send("step", 1))["frame"]
+        assert not f["arm"] and "wave" not in f["available"]
+        await send("angle", 0)
+        await photo("casual-before")
+        await send("outfit", "pajamas")
+        await photo("reading")
+        await send("outfit", "pajamas_hooded")
+        await photo("hooded")
+        await send("outfit", "day")
+        await photo("casual-again")
+        # At a frozen pose Chrome can still dither the background slightly.
+        with (
+            Image.open(PRIVATE / "casual-before.png") as original,
+            Image.open(PRIVATE / "casual-again.png") as restored,
+        ):
+            delta = ImageChops.difference(original.convert("RGB"), restored.convert("RGB"))
+            assert max(high for _, high in delta.getextrema()) <= 3
+            for variant in ("reading", "hooded"):
+                with Image.open(PRIVATE / (variant + ".png")) as changed:
+                    diff = ImageChops.difference(original.convert("RGB"), changed.convert("RGB"))
+                    assert sum(diff.convert("L").histogram()[40:]) > 1000, variant
+        await send("reset")
+        await send("pause", "on")
+        await send("touch", "wave")
+        await send("step", 1.8)
+        await send("reaction", "cheerful")
+        await send("step", 0.25)
+        await page.screenshot(path=PRIVATE / "lab.png")
+        await send("covered", "on")
+        assert not (await lab.status())["available"]
+        await send("overlay", "blush")
+        await send("covered", "off")
+        assert not (await lab.status())["frame"]["active"]
+        assert not (await lab.status())["frame"]["arm"]
+        await send("motion", "sit")
+        await send("step", 3)
+        await send("state", "talk")
+        await send("motion", "nod")
+        await send("overlay", "wink_left")
+        f = (await send("step", 0.2))["frame"]
+        assert f["motion"] == "nod" and f["blink"][0] > 0.9 and f["face"]["Speak"] > 0
+        await send("motion", "sit_crossed")
+        assert (await send("step", 0.2))["frame"]["route"]
+        assert not (await send("renderer", "2d"))["available"]
+        await photo("live")
+        f = (await send("renderer", "3d"))["frame"]
+        assert f["face"]["Speak"] > 0 and not f["active"] and not f["motion"]
+        assert f["expression"] == "grin"
+        await send("pause", "off")
+        await send("reset")
+        assert await page.locator("#stage canvas").count() == 1
+        await page.set_viewport_size({"width": 390, "height": 844})
+        await send("state", "listening")
+        await page.screenshot(path=PRIVATE / "mobile.png")
+        assert not lab.errors, lab.errors
+        print("Both renderers, 16 expressions, 22 pulses, 28 reactions and all routes passed")
+        await page.goto(ORIGIN + "/?settings")
+        await page.wait_for_function("!!window.animationLab")
+        await send("covered", "on")
+        await page.locator("input[type=file]").set_input_files(
+            PRIVATE.parent / "aiko-flow" / "preview.json"
+        )
+        await lab.ready()
+        assert not (await lab.status())["available"]
+        await send("covered", "off")
+        await lab.ready()
+        await page.reload()
+        await lab.ready()
+        await page.locator("select").select_option("sit")
+        # A capped mobile canvas can skip several browser animation frames.
+        await page.wait_for_function(
+            "() => !animationLab.status().available.includes('sit_crossed')", timeout=5000
+        )
+        assert "sit_crossed" not in (await send("step", 4))["available"]
+        assert not lab.errors, lab.errors
+        await page.locator("[aria-label='Aiko (3D)'] canvas").evaluate(
+            "c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()"
+        )
+        await page.wait_for_function("animationLab.status().error.length > 0")
+        await page.wait_for_timeout(2000)
+        assert not (await lab.status())["available"]
+        assert await page.locator("#stage canvas").count() == 1
+        await photo("fallback")
+        await page.get_by_role("button", name="Retry 3D").click()
+        await lab.ready()
+        await page.get_by_role("button", name="Live2D", exact=True).click()
+        await page.reload()
+        await page.wait_for_timeout(1800)
+        assert not (await lab.status())["ready"]
+        assert len(lab.errors) == 1 and "Falling back" in lab.errors[0], lab.errors
+        print("File chooser, IndexedDB restore, context loss, retry and saved Live2D passed")
+    finally:
+        print("Browser diagnostics", lab.errors[:4])
+        await lab.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(run())

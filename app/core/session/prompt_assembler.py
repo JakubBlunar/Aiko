@@ -132,6 +132,7 @@ if TYPE_CHECKING:
     from app.core.memory.memory_retriever import MemoryRetriever
     from app.core.rag.rag_retriever import RagRetriever
 
+from app.core.persona.avatar_actions import chat_actions
 from app.core.session.prompt_support import (
     DEFAULT_PERSONA_PATH,
     _SAFETY_TOKENS,
@@ -520,6 +521,7 @@ _PROMPT_BLOCK_TIERS: dict[str, tuple[str, ...]] = {
         "live_talk_about_block",
         "current_reply_guidance",
         "gesture_context_block",
+        "avatar_actions_block",
         # The handling notes for whichever hoisted blocks rendered above,
         # lifted out of the persona so they cost nothing on the turns
         # their block is absent. Second-last in the tier because it is
@@ -4216,6 +4218,9 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             )))
         if gesture_context_block:
             system_parts.append(gesture_context_block)
+        avatar_actions_block = chat_actions(capabilities) if persona else ""
+        if avatar_actions_block:
+            system_parts.append(avatar_actions_block)
         budget_tokens = max(
             512,
             int(context_window) - int(response_budget) - _SAFETY_TOKENS,

@@ -38,6 +38,7 @@ from app.core.infra.chat_database import ChatDatabase
 from app.core.memory.memory_extractor import MemoryExtractor
 from app.core.memory.memory_retriever import MemoryRetriever
 from app.core.memory.memory_store import MemoryStore
+from app.core.persona import bundled_avatar
 from app.core.persona.avatar_profile import (
     AvatarProfile,
     AvatarProfileError,
@@ -155,6 +156,17 @@ def _resolve_env_var_name(*, base_url: str, explicit: str = "") -> str:
 # via ``SessionController.provider_presets()``.
 
 
+def _load_avatar_profile(root: Path, entry_filename: str) -> AvatarProfile | None:
+    try:
+        return _avatar_from_disk(root, display_name=Path(entry_filename).stem)
+    except AvatarProfileError as exc:
+        if bundled_avatar.available():
+            log.info("Using bundled Aiko profile without Live2D (%s)", exc)
+            return bundled_avatar.native_profile()
+        log.warning("No avatar available (%s)", exc)
+        return None
+
+
 def _avatar_seed_sources(name: str) -> list[Path]:
     """Candidate source bundles to self-heal ``data/personas/active/<name>``.
 
@@ -190,9 +202,8 @@ def _seed_avatar_root_if_empty(avatar_root: Path) -> None:
     in. This makes the Windows / Linux ``npm run desktop`` flow + the
     Docker volume self-healing, and recovers from a user manually cleaning
     out ``data/personas/`` to shrink the working tree. Silent no-op when
-    the target is already populated or no source bundle exists — the
-    regular ``_avatar_from_disk`` call downstream will then surface the
-    "not loaded" payload to the frontend.
+    the target is already populated or no source bundle exists. The profile
+    loader can start Aiko 3D independently of this optional Live2D seed.
     """
     try:
         if avatar_root.exists() and any(avatar_root.iterdir()):
@@ -381,12 +392,8 @@ class SessionController(
         from app.core.voice.name_pronunciations import NamePronunciations
         self.name_pronunciations = NamePronunciations(self._chat_db, self._user_id)
 
-        # ── Live2D avatar (fixed Alexia bundle) ─────────────────────────
-        # Replaces the old upload-based persona pipeline. The avatar root
-        # is gitignored so missing files at boot have to degrade
-        # gracefully — fall through with ``self._avatar = None`` and
-        # the FastAPI / WS layers serve a minimal "not loaded" payload
-        # instead of crashing the controller.
+        # Use the installed profile for compatibility when both renderers exist.
+        # The bundled profile supports a clean installation without Live2D.
         avatar_root = Path(settings.avatar.root_dir)
         if not avatar_root.is_absolute():
             avatar_root = Path(__file__).resolve().parents[3] / avatar_root
@@ -401,13 +408,7 @@ class SessionController(
             _seed_avatar_root_if_empty(avatar_root)
         except Exception as exc:  # noqa: BLE001 - never block boot on seeding
             log.warning("Avatar auto-seed failed (%s); continuing", exc)
-        try:
-            self._avatar: AvatarProfile | None = _avatar_from_disk(
-                avatar_root, display_name=Path(settings.avatar.entry_filename).stem,
-            )
-        except AvatarProfileError as exc:
-            log.warning("Avatar load failed (%s); rendering will be disabled", exc)
-            self._avatar = None
+        self._avatar = _load_avatar_profile(avatar_root, settings.avatar.entry_filename)
         # User-tunable knobs that layer on top of the immutable profile.
         # ``accessory_state`` is the Phase 4 (expression overhaul)
         # persistent-accessory cache — keys are validated against the

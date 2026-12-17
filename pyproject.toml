@@ -3,6 +3,8 @@ name = "english-speaking-assistant"
 version = "0.2.0"
 description = "Aiko: a web-based AI companion with Ollama chat, RealtimeSTT, Pocket-TTS, Live2D avatar, and LanceDB-backed RAG."
 readme = "README.md"
+license = "LicenseRef-Aiko-Noncommercial-1.0"
+license-files = ["LICENSE"]
 # Upper bound is load-bearing, not cosmetic: ``ctranslate2`` (via
 # faster-whisper) publishes no sdist and no cp314 wheels, so a 3.14
 # install resolves "fine" and then dies at runtime with
@@ -118,7 +120,7 @@ all = [
 aiko-web = "app.web.__main__:main"
 
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -128,7 +130,11 @@ packages = ["app"]
 app = "app"
 
 [tool.setuptools.package-data]
-app = ["core/activity/title_locators.regex"]
+app = [
+    "core/activity/title_locators.regex",
+    "core/persona/models/aiko/aiko.json.gz",
+    "core/persona/models/aiko/LICENSE.md",
+]
 
 [tool.ruff]
 line-length = 100

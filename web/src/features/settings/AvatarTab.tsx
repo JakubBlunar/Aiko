@@ -1,3 +1,4 @@
+import { RendererSettings } from "@/avatar/RendererSettings";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { Toggle } from "@/components/Toggle";
@@ -227,7 +228,8 @@ export function AvatarTab({
   const moodMistEnabled = useAssistantStore((s) => s.moodMistEnabled);
   const setMoodMistEnabled = useAssistantStore((s) => s.setMoodMistEnabled);
   return <SettingsSections area="Avatar" sections={[
-    { id: "appearance", label: "Appearance", content: (<Section title="Avatar (Live2D)">
+    { id: "appearance", label: "Appearance", content: (<Section title="Avatar">
+        {avatar?.loaded && <RendererSettings manifest={avatar} />}
         <Toggle
           checked={moodMistEnabled}
           onChange={setMoodMistEnabled}
@@ -246,7 +248,9 @@ export function AvatarTab({
           <span className="text-ink-100/60">Loaded</span>
           <span className="font-mono text-ink-100/80">
             {avatar?.loaded
-              ? `${avatar.display_name} (Cubism v${avatar.cubism_version})`
+              ? avatar.rig_revision
+                ? avatar.entry_filename ? "Aiko 3D + Live2D" : "Aiko 3D"
+                : `${avatar.display_name} (Cubism v${avatar.cubism_version})`
               : "Files missing on disk"}
           </span>
         </div>
@@ -433,9 +437,8 @@ export function AvatarTab({
           </p>
         ) : (
           <p className="rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 text-[11px] text-ink-100/50">
-            Place the Alexia model files at{" "}
-            <code>data/personas/active/Alexia/</code>. The bundle is
-            gitignored so each developer drops their own copy in.
+            Restore the bundled Aiko model or install your own Live2D files in{" "}
+            <code>data/personas/active/Alexia/</code>.
           </p>
         )}
       </Section>) },

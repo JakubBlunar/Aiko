@@ -32,6 +32,7 @@
 *.moc   -text
 *.wav   -text
 *.mp3   -text
+app/core/persona/models/aiko/aiko.json.gz binary
 *.ogg   -text
 *.woff  -text
 *.woff2 -text

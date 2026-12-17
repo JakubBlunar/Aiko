@@ -1,0 +1,325 @@
+import { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { Live2DAvatar } from "@/features/avatar/Live2DAvatar";
+import { useAssistantStore as store } from "@/store";
+import { selectRenderer, display, useDisplay, update, rigSource } from "@/avatar/display";
+import { RendererSettings } from "@/avatar/RendererSettings";
+import { hints, legacyExpressions, overlays, motionNames, poses } from "@/avatar/catalogue";
+import type { Inspection } from "@/avatar/NativeAvatar";
+import type { AvatarProfile, ResolvedOutfit, BackchannelHint } from "@/types";
+import "./lab.css";
+
+const params = new URLSearchParams(location.search);
+const bundled = params.has("bundled");
+const response = await fetch(bundled ? "/api/avatar" : "/profile.json").then((r) => r.json());
+const profile: AvatarProfile = bundled ? response.avatar : response;
+profile.settings = {
+  scale_multiplier: 1,
+  expressiveness: 1,
+  auto_outfit: "day",
+  accessory_state: {},
+};
+for (const key of Object.keys(legacyExpressions)) profile.reaction_mapping["test_" + key] = key;
+profile.loaded = true;
+profile.resolved_outfit = "day";
+const local = bundled || params.has("settings");
+const inspect: Inspection = {
+  angle: 0,
+  asset: local ? undefined : async () => (await fetch("/preview.json")).json(),
+};
+const touches: Record<string, [number, number]> = {
+  wave: [0, 1500],
+  poke: [0.2, 800],
+  boop: [0.3, 800],
+  nudge: [0.2, 1000],
+  high_five: [0.5, 1200],
+  hug: [0.8, 2500],
+  head_pat: [0.6, 2000],
+  cuddle: [1, 3000],
+};
+const options = {
+  renderer: ["3d", "2d"],
+  motion: motionNames,
+  overlay: overlays,
+  expression: ["neutral", ...Object.keys(legacyExpressions)],
+  reaction: ["neutral", ...Object.keys(profile.reaction_affect_targets ?? {})],
+  state: ["awake", "listening", "thinking", "typing", "reading", "sleep", "talk"],
+  backchannel: Object.keys(hints),
+  touch: Object.keys(touches),
+  outfit: ["day", "pajamas", "pajamas_hooded"],
+  accessory: [
+    "eyeglasses",
+    "head_sunglasses",
+    "crossed_arms",
+    "lollipop",
+    "left_purple",
+    "right_purple",
+    "both_purple",
+    "default",
+  ],
+};
+let counter = 0;
+function reset() {
+  inspect.expression = "";
+  inspect.angle = 0;
+  inspect.offset = -performance.now() / 1000;
+  inspect.time = undefined;
+  update({ pinned: undefined, reduced: false });
+  store.setState({
+    avatar: profile,
+    avatarMotion: null,
+    avatarOverlay: null,
+    ttsState: "idle",
+    audioAmplitude: 0,
+    voiceMode: "off",
+    turnInProgress: false,
+    composing: false,
+    avatarCovered: false,
+    liveEmbodiment: null,
+    sleep: null,
+    reaction: "neutral",
+    moodMistEnabled: false,
+  });
+  inspect.reset?.();
+}
+reset();
+if (!local) selectRenderer(true, false);
+function command(kind: string, value: string) {
+  const s = store.getState(),
+    now = Date.now();
+  if (kind === "reset") {
+    reset();
+    return;
+  }
+  if (kind === "covered") {
+    s.setAvatarCovered(value === "on");
+    return;
+  }
+  if (kind === "angle") {
+    inspect.angle = Math.min(180, Math.max(-180, Number(value) || 0));
+    return;
+  }
+  if (kind === "pause") {
+    const t = performance.now() / 1000;
+    if (value === "on") inspect.time ??= t + (inspect.offset ?? 0);
+    else if (inspect.time !== undefined) {
+      inspect.offset = inspect.time - t;
+      inspect.time = undefined;
+    }
+    return;
+  }
+  if (kind === "step") {
+    inspect.time =
+      (inspect.time ?? performance.now() / 1000 + (inspect.offset ?? 0)) +
+      Math.max(0, Math.min(10, +value || 0));
+    return;
+  }
+  if (kind === "reduced") {
+    update({ reduced: value === "on" });
+    return;
+  }
+  if (!Object.hasOwn(options, kind) || !options[kind as keyof typeof options].includes(value))
+    throw Error("Unknown lab action");
+  if (kind === "renderer") {
+    inspect.frame = undefined;
+    selectRenderer(value === "3d", false);
+  }
+  if (kind === "reaction") {
+    inspect.expression = "";
+    store.setState({ reaction: value });
+  }
+  if (kind === "expression") {
+    inspect.expression = value;
+    if (rigSource(profile, display().mode, !local) === "live")
+      store.setState({ reaction: value === "neutral" ? "neutral" : "test_" + value });
+  }
+  if (kind === "motion") {
+    if (poses.includes(value) && !display().available.includes(value))
+      throw Error("Unavailable in this pose");
+    const index = profile.motions.Tap.findIndex((m) => m.name === value);
+    s.setAvatarMotion({
+      name: value,
+      group: index >= 0 ? "Tap" : value === "dh" ? "default" : "native",
+      index: Math.max(index, 0),
+      priority: "force",
+      firedAt: now + counter++,
+    });
+  }
+  if (kind === "overlay") s.setAvatarOverlay({ name: value, expiresAt: now + 1500 });
+  if (kind === "outfit")
+    store.setState({ avatar: { ...s.avatar!, resolved_outfit: value as ResolvedOutfit } });
+  if (kind === "backchannel")
+    store.setState({ backchannelHint: value as BackchannelHint, backchannelAt: now + counter++ });
+  if (kind === "touch")
+    store.setState({
+      avatarTouchAt: now + counter++,
+      avatarTouch: {
+        kind: value,
+        label: value,
+        emoji: "",
+        overlays: [],
+        lean_amount: touches[value][0],
+        duration_ms: touches[value][1],
+      },
+    });
+  if (kind === "state")
+    store.setState({
+      voiceMode: value === "listening" || value === "thinking" ? value : "off",
+      turnInProgress: value === "thinking",
+      composing: value === "typing",
+      sleep:
+        value === "sleep"
+          ? {
+              status: "asleep",
+              generation: 1,
+              entered_at: "",
+              updated_at: "",
+              duration_seconds: 0,
+              current_episode_id: null,
+              sleep_kind: null,
+              reason_code: "lab",
+              reason_text: "",
+              interruption_count: 0,
+              episode: null,
+            }
+          : null,
+      ttsState: value === "talk" ? "speaking" : "idle",
+      audioAmplitude: value === "talk" ? 0.6 : 0,
+      liveEmbodiment:
+        value === "reading"
+          ? {
+              world_activity: "reading",
+              world_posture: "sitting",
+              attention_target: "book",
+              plan: null,
+            }
+          : null,
+    });
+  if (kind === "accessory") {
+    const next = { ...s.avatar?.settings.accessory_state };
+    if (value.endsWith("purple") || value === "default") next.eye_color = value;
+    else next[value] = !next[value];
+    s.setAvatarSettings({ accessory_state: next });
+  }
+}
+function status() {
+  const s = display();
+  return {
+    renderer: s.ready ? "3d" : "2d",
+    ready: s.ready,
+    error: s.error,
+    covered: store.getState().avatarCovered,
+    reduced: s.reduced,
+    available: s.available,
+    frame: s.ready ? inspect.frame : null,
+    angle: inspect.angle,
+    paused: inspect.time !== undefined,
+  };
+}
+// This entry point exists only on the isolated static origin.
+Object.assign(window, { animationLab: { command, status, options } });
+function Lab() {
+  const view = useDisplay();
+  const avatar = store((s) => s.avatar)!;
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      refresh((x) => x + 1);
+      if (store.getState().ttsState === "speaking" && inspect.time === undefined)
+        store.setState({ audioAmplitude: 0.4 + 0.32 * Math.sin(performance.now() * 0.015) });
+    }, 80);
+    return () => clearInterval(timer);
+  }, []);
+  const frame = inspect.frame;
+  const buttons = (kind: string, names: string[]) =>
+    names.map((name) => (
+      <button
+        key={name}
+        onClick={() => command(kind, name)}
+        disabled={kind === "motion" && poses.includes(name) && !view.available.includes(name)}
+        aria-pressed={kind === "renderer" ? (view.mode !== "2d") === (name === "3d") : undefined}
+      >
+        {name === "2d"
+          ? "Live2D"
+          : name === "3d"
+            ? "3D"
+            : kind === "expression" && legacyExpressions[name]
+              ? legacyExpressions[name].replaceAll("_", " ") + " · " + name
+              : name.replaceAll("_", " ")}
+      </button>
+    ));
+  return (
+    <main>
+      <section id="stage">
+        <Live2DAvatar manifest={avatar} inspect={inspect} />
+      </section>
+      <aside>
+        <header>
+          <small>AIKO / LOCAL STUDIO</small>
+          <h1>Motion lab</h1>
+          {local ? <RendererSettings manifest={profile} /> : buttons("renderer", options.renderer)}
+          <button onClick={reset}>Reset</button>
+          <p role="status">
+            {view.error ||
+              (view.mode === "2d"
+                ? "Live2D"
+                : view.ready
+                  ? [
+                      frame?.current,
+                      frame?.route ? "moving" : frame?.idle,
+                      frame?.motion || frame?.arm || frame?.expression,
+                      ...(frame?.active ?? []),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "Loading the rig…")}
+          </p>
+        </header>
+        {view.ready && (
+          <>
+            <label className="orbit">
+              Camera angle <output>{inspect.angle}°</output>
+            </label>
+            <input
+              aria-label="Orbit"
+              type="range"
+              min="-180"
+              max="180"
+              value={inspect.angle}
+              onChange={(e) => command("angle", e.target.value)}
+            />
+            <button onClick={() => command("pause", inspect.time === undefined ? "on" : "off")}>
+              {inspect.time === undefined ? "Pause" : "Resume"}
+            </button>
+            <button onClick={() => command("step", String(1 / 24))}>+1 frame</button>
+            <button onClick={() => command("step", "0.5")}>+0.5 s</button>
+            <button
+              aria-pressed={view.reduced}
+              onClick={() => command("reduced", view.reduced ? "off" : "on")}
+            >
+              Reduce motion
+            </button>
+          </>
+        )}
+        {[
+          "motion",
+          "state",
+          "outfit",
+          "overlay",
+          "reaction",
+          "expression",
+          "accessory",
+          "touch",
+          "backchannel",
+        ].map((k) => (
+          <section key={k}>
+            <h2>{k}</h2>
+            {buttons(k, options[k as keyof typeof options])}
+          </section>
+        ))}
+        <p>Simulated events only. No chat connection or microphone.</p>
+      </aside>
+    </main>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Lab />);

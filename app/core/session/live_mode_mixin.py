@@ -156,6 +156,8 @@ class LiveModeMixin:
             ledger_recorder=self._live_policy_record_outcome,
             inclination_provider=lambda: getattr(self, "_live_inclination", None),
             on_executed=self._refresh_live_embodiment,
+            movements=getattr(self, "_avatar_actions", None),
+            on_movement=getattr(self, "_emit_avatar_motion", None),
             on_micro_utterance=self._deliver_live_micro_utterance,
             on_main_wake=self._enqueue_live_main_wake,
             on_action_result=self._publish_live_action_result,

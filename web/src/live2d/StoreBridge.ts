@@ -74,21 +74,25 @@ export class StoreBridge {
 
   /** Wire up the subscriptions. Call exactly once after
    * ``engine.start()``. */
-  start(): void {
+  start(previous?: Pick<BridgedState, "avatarMotion" | "avatarOverlay" | "ttsState">): void {
     const initial = this._store.getState();
     // Dispatch initial reaction so channels see "the current state"
     // not just diffs going forward.
     this._engine.dispatchReaction(initial.reaction);
-    this._engine.dispatchTtsState(initial.ttsState);
+    // Lip sync samples amplitude directly. Only a fresh speech onset
+    // should trigger a talk motion after switching renderers.
+    if (previous?.ttsState !== initial.ttsState) {
+      this._engine.dispatchTtsState(initial.ttsState);
+    }
     this._engine.dispatchMood(initial.mood);
     this._engine.dispatchVoiceMode(initial.voiceMode);
     if (initial.avatar?.resolved_outfit) {
       this._engine.dispatchOutfit(initial.avatar.resolved_outfit);
     }
-    if (initial.avatarOverlay) {
+    if (initial.avatarOverlay && initial.avatarOverlay !== previous?.avatarOverlay) {
       this._engine.dispatchOverlay(initial.avatarOverlay);
     }
-    if (initial.avatarMotion) {
+    if (initial.avatarMotion && initial.avatarMotion !== previous?.avatarMotion) {
       this._engine.dispatchMotion(initial.avatarMotion);
     }
 

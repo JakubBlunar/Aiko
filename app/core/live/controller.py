@@ -69,6 +69,7 @@ from app.core.live.prompt import (
     LivePolicyPromptAssembler,
 )
 from app.core.live.proposal import LIVE_POLICY_JSON_SCHEMA, LivePolicyProposal
+from app.core.persona.avatar_actions import offered
 from app.core.live.wait import (
     DEFAULT_WAIT_MS,
     MAX_WAIT_MS,
@@ -117,6 +118,8 @@ class LivePolicyController:
         route_provider: Callable[[], Any] | None = None,
         prompt_ceiling_provider: Callable[[], int] | None = None,
         prompt_builder: Callable[..., LivePolicyPrompt] | None = None,
+        movements: Callable[[], tuple[str, ...]] | None = None,
+        on_movement: Callable[[str], None] | None = None,
         generation_provider: Callable[[], int] | None = None,
         ledger_recorder: Callable[..., None] | None = None,
         inclination_provider: Callable[[], Any] | None = None,
@@ -135,6 +138,8 @@ class LivePolicyController:
         self._route_provider = route_provider
         self._prompt_ceiling_provider = prompt_ceiling_provider
         self._prompt_builder = prompt_builder
+        self._movements = movements
+        self._on_movement = on_movement
         self._generation_provider = generation_provider
         self._ledger_recorder = ledger_recorder
         self._inclination_provider = inclination_provider
@@ -460,6 +465,11 @@ class LivePolicyController:
         }
         if self._pending_fallback:
             assemble_kwargs["fallback"] = dict(self._pending_fallback)
+        moves = ()
+        if self._movements and self._on_movement and not self._prompt_builder:
+            moves = offered(self._movements())
+            if moves:
+                assemble_kwargs["movements"] = moves
         if callable(self._prompt_builder):
             prompt = self._prompt_builder(
                 frame=frame,
@@ -484,6 +494,22 @@ class LivePolicyController:
         references = {item.reference: item.urge_id for item in menu or ()}
         known_urge_ids = prompt_input.get("known_urge_ids") or ()
         schema = LIVE_POLICY_JSON_SCHEMA
+        if moves:
+            # Per-call copy, never leak a renderer's enum to another client.
+            arguments = schema["properties"]["arguments"]
+            schema = {
+                **schema,
+                "properties": {
+                    **schema["properties"],
+                    "arguments": {
+                        **arguments,
+                        "properties": {
+                            **arguments["properties"],
+                            "movement": {"type": "string", "enum": list(moves)},
+                        },
+                    },
+                },
+            }
         # An ID-only caller has no displayed menu. An explicit empty menu permits no cue.
         if menu is not None and "urges" in prompt_input:
             known_urge_ids = tuple(references.values())
@@ -608,6 +634,13 @@ class LivePolicyController:
                 trigger_kind=trigger_kind,
                 user_intent=user_intent,
             )
+            movement = proposal.arguments.get("movement")
+            if (
+                executed and movement in moves and self._movements and self._on_movement
+                and not cancel.is_set() and started_generation == self._current_generation()
+                and movement in self._movements()
+            ):
+                self._on_movement(movement)
             trace["evaluated_urge_ids"] = list(eligible_ids)
             for urge_id in eligible_ids:
                 if (

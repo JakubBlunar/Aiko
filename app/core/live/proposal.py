@@ -10,6 +10,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.core.persona.avatar_actions import ACTIONS
 from app.core.live.micro_utterance import MAX_CHARS, MICRO_DELIVERY, MICRO_INTENTS
 from app.core.live.main_wake import SPEECH_ACTS, SPEECH_ACT_SET
 from app.core.live.presence import (
@@ -144,6 +145,8 @@ _MAX_REASONING_CHARS = 240
 
 def argument_keys_for(intent: str) -> frozenset[str]:
     token = str(intent or "")
+    if token == "react_affectively":
+        return _MICRO_ARGUMENT_KEYS | {"movement"}
     if token in MICRO_INTENTS:
         return _MICRO_ARGUMENT_KEYS
     if token in ATTENTION_INTENTS:
@@ -159,6 +162,9 @@ def sanitize_arguments(intent: str, raw: Any) -> dict[str, Any]:
         return {}
     allowed = argument_keys_for(intent)
     out: dict[str, Any] = {}
+    movement = raw.get("movement")
+    if "movement" in allowed and isinstance(movement, str) and movement in ACTIONS:
+        out["movement"] = movement
     reasoning = str(raw.get("reasoning") or "").strip()
     if reasoning and "reasoning" in allowed:
         out["reasoning"] = reasoning[:_MAX_REASONING_CHARS]

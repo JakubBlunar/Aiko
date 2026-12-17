@@ -1,5 +1,6 @@
 import { pairedSocket, notifyPairingRequired } from "@/desktop/pairing";
 import { useCallback, useEffect, useRef } from "react";
+import { reportActions } from "@/avatar/display";
 import { notifyPluginsUpdated } from "@/features/settings/plugins/updates";
 import { api } from "../api";
 import { AudioOutputManager } from "../audio/AudioOutputManager";
@@ -896,6 +897,8 @@ export function useAssistantSocket(): {
     ws.addEventListener("open", () => {
       if (!isCurrent()) return;
       addBreadcrumb("ws", "open");
+      const stopReporting = reportActions(ws);
+      ws.addEventListener("close", stopReporting, { once: true });
       openedAt = Date.now();
       lastInboundAt = openedAt;
       const downMs = lastCloseAt.current ? openedAt - lastCloseAt.current : 0;

@@ -40,6 +40,8 @@ from typing import TYPE_CHECKING, Any
 from app.core.affect import circadian as _circadian
 from app.core.conversation.backchannel_classifier import BackchannelHint
 from app.core.infra.settings import OUTFIT_MODES, persist_user_overrides
+from app.core.persona import bundled_avatar
+from app.core.persona.avatar_actions import offered
 from app.core.persona.avatar_gestures import overlay_capability
 from app.core.touch.touch_gestures import get_gesture
 
@@ -123,6 +125,8 @@ class AvatarMixin:
         }
         base["settings"] = dict(self._avatar_settings_runtime)
         base["loaded"] = self._avatar is not None
+        if bundled_avatar.supports_native(self._avatar) and bundled_avatar.available():
+            base["rig_revision"] = bundled_avatar.REVISION
         # Snapshot the world state the renderer needs for Tier-3 effects:
         # the circadian period drives auto-outfit; the resolved outfit
         # tells the renderer the *current* answer (which it can then
@@ -600,6 +604,15 @@ class AvatarMixin:
             except Exception:
                 log.debug("avatar settings listener failed", exc_info=True)
 
+    def bind_avatar_actions(self, provider: Callable[[], tuple[str, ...]]) -> None:
+        self._actions_provider = provider
+
+    def _avatar_actions(self) -> tuple[str, ...]:
+        if not bundled_avatar.supports_native(self._avatar):
+            return ()
+        provider = getattr(self, "_actions_provider", None)
+        return offered(provider()) if callable(provider) else ()
+
     def _emit_avatar_motion(self, name: str) -> None:
         """Forward an LLM-driven ``[[motion:X]]`` to the renderer.
 
@@ -645,6 +658,13 @@ class AvatarMixin:
                                 exc_info=True,
                             )
                     return
+        if normalized in self._avatar_actions():
+            for cb in list(self._avatar_motion_listeners):
+                try:
+                    cb({"name": normalized, "group": "native", "index": 0})
+                except Exception:
+                    log.debug("native movement listener failed", exc_info=True)
+            return
         # Misroute safety net: the LLM emitted ``[[motion:foo]]`` but
         # ``foo`` is an overlay capability on this rig. Forward to the
         # overlay path so the visual effect actually plays.
