@@ -5,6 +5,7 @@ import pytest
 
 from app.core.proactive.curiosity_answer import volunteered_answer
 from scripts.curiosity_progress_replay import CASES, PLACE, TIME, replay
+from scripts.curiosity_followup_replay import CASES as AFTER_ASK, exchange
 
 
 @pytest.mark.parametrize(("line", "time", "place"), [
@@ -94,3 +95,35 @@ def test_answer_turn_or_pivot_never_spends_an_offer(tmp_path, text):
     from scripts.curiosity_direction_replay import preview
 
     assert preview(tmp_path / "hold.db", TIME, text) == ["", ""]
+
+
+@pytest.mark.parametrize(("name", "first", "answer", "expected"), AFTER_ASK)
+def test_one_verified_follow_up(tmp_path, name, first, answer, expected):
+    row = exchange(tmp_path / "follow.db", name, first, answer, lambda _: None)
+    assert row.ask_count == 1
+    assert row.state == ("used" if expected else "expired")
+    if name in {"revised_source", "reopened"}:
+        assert row.payload["feedback"][-1]["state"] == "answer_incomplete"
+
+
+def test_spontaneous_ask_on_first_partial_turn_targets_the_remaining_part(tmp_path):
+    from contextlib import closing
+    from app.core.infra.chat_database import ChatDatabase
+    from scripts.curiosity_direction_replay import Host
+    from scripts.curiosity_progress_replay import EVENT, QUESTION
+
+    db = ChatDatabase(tmp_path / "direct.db")
+    with closing(db._get_conn()):
+        host = Host(db)
+        store = host._cue_store
+        ident = store.add("curiosity_seed", EVENT, QUESTION)
+        user_id = db.add_message(host.session_key, "user", TIME)
+        asked = f"Where is {EVENT}?"
+        aid = db.add_message(host.session_key, "assistant", asked)
+        host._settle_pool_cues(user_text=TIME, assistant_text=asked, user_message_id=user_id,
+                               assistant_message_id=aid)
+        assert store.get(ident).state == "awaiting"
+        assert store.get(ident).payload["asked_text"] == asked
+        mid = db.add_message(host.session_key, "user", PLACE)
+        host._settle_awaiting_cues(user_text=PLACE, user_message_id=mid)
+        assert store.get(ident).state == "used"

@@ -629,9 +629,13 @@ class CuePoolMixin:
                     if not answered:
                         # A want can still offer a passively expired source.
                         # For an ordinary unsurfaced seed, require the exact ask.
-                        asked_text = (specific_ask(question, assistant_text, subject=row.subject)
-                                      if was_surfaced or row.state == "expired"
-                                      or question.casefold() in assistant_text.casefold() else "")
+                        from app.core.proactive.curiosity_progress import remaining
+
+                        direction = remaining(row, self) or question
+                        exposed = (was_surfaced or row.state == "expired"
+                                   or direction.casefold() in assistant_text.casefold())
+                        asked_text = (specific_ask(direction, assistant_text, subject=row.subject)
+                                      if exposed else "")
                         if not asked_text:
                             if was_surfaced:
                                 self._retire_or_retry(store, row, policy, evidence="question_open")
@@ -947,6 +951,12 @@ class CuePoolMixin:
                     feedback["delivery"] = delivery
                     matched = delivery.get("question_delivery") in QUESTION_RECEIPTS
                     miss = "question_delivery_unknown"
+                if matched:
+                    from app.core.proactive.curiosity_progress import covers_question
+
+                    if not covers_question(row, self, question, user_text, verdict):
+                        matched = False
+                        miss = "answer_incomplete"
             store.record_feedback(
                 row.id, "answer_matched" if matched else miss,
                 assistant_message_id=row.payload.get("asked_message_id"),

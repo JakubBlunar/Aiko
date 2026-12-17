@@ -77,6 +77,9 @@ def record(row, store, db, session, mid, text, verdict):
     if known != row.payload.get("answer_parts", {}):
         if not store.patch_payload(row.id, {"answer_parts": known}):
             return False
+        # Stage A can also witness a spontaneous ask in this same reply.
+        # Verify it against the narrowed direction, not the pre-turn copy.
+        row.payload["answer_parts"] = known
     return bool(answered) and known.keys() == parts.keys()
 
 
@@ -89,3 +92,17 @@ def remaining(row, session):
         return ""
     return next((part for kind, part in question_parts(original(row)).items()
                  if kind not in known), "")
+
+
+def covers_question(row, session, asked, text, verdict):
+    """A delivered follow-up answers only its own part. Recheck earlier evidence."""
+    from app.core.proactive.curiosity_answer import specific_ask, volunteered_answer
+
+    question = original(row)
+    if not question_parts(question) or volunteered_answer(row.subject, question, text, verdict):
+        return True
+    direction = remaining(row, session)
+    if not direction or not specific_ask(direction, asked, subject=row.subject):
+        return False
+    return not any(_withdrawn(kind, row.subject, text)
+                   for kind, part in question_parts(question).items() if part != direction)

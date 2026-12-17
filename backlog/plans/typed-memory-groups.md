@@ -650,8 +650,9 @@ initial settlements were wrong. Time expressions counted as venues or
 another person's detail crossed a clause boundary. All 14 sets of used
 seeds matched after the change. The three seeds for a single person had
 distinct subject keys because the store supersedes a live duplicate key.
-A combined question stays pending after a partial answer. It has no new
-per-part state and cannot accumulate fragments across separate turns.
+In this first pass a combined question stayed pending after a partial
+answer and could not accumulate fragments across separate turns. See
+the TG9 follow-up below for the later same-chat comparison.
 
 With `TG9_LATER=1`, local DeepSeek Q6K at seed 71 ran the ordinary
 collector and a new chat four days later. The initial six answers each
@@ -756,3 +757,18 @@ changed the row. The model followed the prize news. It did not repeat
 answered details or use either invitation verbatim. It speculated about
 a song and prior performances without supporting detail. Keep that
 conversational grounding issue separate from the seed selection result.
+
+
+### After she asks
+
+`python -m scripts.curiosity_followup_replay --seed 71` ran 13 fresh
+histories with the local embedding model, real seed settlement and
+simulated delivery receipts. Five settled, including a rephrased time
+question, a played venue question and a fully named answer. Eight
+expired after one ask, including uncertain or competing replies, a
+withdrawn earlier detail and missing delivery evidence. A separate test
+covered an immediate spontaneous question after the first answer.
+The broader selection passed 467 tests and 121 subtests. The final
+focused run passed 65 tests. Keep TG9 open for broader question forms
+and evidence of value beyond the existing chat readers. Nothing here
+enables grouped recall in live prompts.

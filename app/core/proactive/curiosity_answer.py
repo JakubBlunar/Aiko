@@ -75,11 +75,16 @@ _INTERVAL = re.compile(
     r"advance|time|january|february|march|april|may|june|july|august|september|"
     r"october|november|december)\b", re.I,
 )
+_NON_VENUE = re.compile(
+    r"\b(?:at|in) (?:the )?(?:moment|meantime|same time|first place|last minute|"
+    r"end|beginning|middle|start|past|future|process|works|way|clear|dark|air)\b", re.I,
+)
 
 
 def _has_location(sentence):
     # A clock time or calendar anchor is not a venue.
-    return bool(_LOCATION.search(_INTERVAL.sub("#", _TIME.sub("#", sentence))))
+    masked = _INTERVAL.sub("#", _TIME.sub("#", sentence))
+    return bool(_LOCATION.search(_NON_VENUE.sub("#", masked)))
 
 
 def competing_question(asked, reply, *, hunch=False):
@@ -91,7 +96,8 @@ def competing_question(asked, reply, *, hunch=False):
         # A yes, denial or qualification could evaluate either proposal.
         return len(questions) > 1
     kind = _property(asked)
-    return sum(_property(span) == kind for span in questions) > 1
+    return sum(_property(span) == kind or kind in question_parts(span)
+               for span in questions) > 1
 
 
 def specific_ask(question, reply, *, subject=""):
@@ -265,6 +271,11 @@ def short_answer(question, text):
     if requested == "time":
         without_at = re.sub("^at ", "", value, flags=re.I)
         return bool(_TIME.fullmatch(value) or _TIME.fullmatch(without_at))
+    if requested == "place":
+        return bool(_has_location(value) and not _SCHEDULE_DOUBT.search(value)
+                    and not _TIME.search(value) and re.fullmatch(
+                        r"(?:at|in|inside|outside|near|beside|behind) the "
+                        r"[a-z][\w-]*(?: [a-z][\w-]*){0,3}", value, re.I))
     if requested == "color":
         return bool(_COLOR.fullmatch(value))
     if requested == "count":
