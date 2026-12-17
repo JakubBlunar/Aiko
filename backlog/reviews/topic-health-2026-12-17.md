@@ -63,3 +63,13 @@ Managed extractor, watermark, group and report checks passed. In
 sign completion. A brass lamp completion beside the same intention
 produced a separate note and a no-unique-match count. Both windows had
 offered the plan. The counters matched the persisted edges.
+
+
+## 8. Indirect reports
+
+129 checks passed. Five ordinary local collector cases in
+`scripts.topic_link_replay` yielded three matching links and two distinct
+objects kept separate. These include getting a cabinet finished and managing
+to submit an application after a contracted commitment. The model proposed
+an unrelated shelf as progress in a top-level field outside the accepted
+schema. The stored shelf note correctly left the table unsettled.

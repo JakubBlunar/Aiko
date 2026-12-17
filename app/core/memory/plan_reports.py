@@ -31,6 +31,7 @@ _PATTERNS = {
     "planned": r"\b(?:plan|planning|intend|will|going to)\b",
     "reported_action": r"\b(?:started|tried|went|visited|worked on|practised|practiced)\b",
     "reported_completed": (r"\b(?:finished|completed|submitted|sent|done)\b|"
+                           r"\bmanaged to (?:finish|complete|submit|send)\b|"
                            r"\b(?:got|came|walked|finally) out of "
                            r"(?:the|my) (?:\w+ )?appointment\b"),
     "cancelled": r"\b(?:cancelled|canceled|called off|decided not to)\b",
@@ -69,6 +70,17 @@ def _supported_action(prior, quote, status):
     """The speaker can report another person's work or a similarly named object."""
     if status not in {"reported_completed", "reported_action"}:
         return True
+    from app.core.memory.linked_updates import action_form, plan_role
+
+    raw = quote.rstrip(".!")
+    normalized = action_form(raw)
+    if normalized != raw and not re.match(r"I(?:['’]ve| have)? (?:finally |just |already )?"
+                                          r"(?:finished|completed|sent|submitted|started) ", raw):
+        # A result construction puts the object before the verb. Require
+        # the same action and object in the original speaker's receipt.
+        sources = ((prior.metadata or {}).get("claim_fidelity") or {}).get("sources") or []
+        return (len(sources) == 1 and isinstance(sources[0].get("quote"), str)
+                and plan_role(sources[0]["quote"].rstrip(".!"), raw) == status)
     marker = re.search(_PATTERNS[status], quote, re.I)
     if not marker or not _REPORTER.search(quote[:marker.start()]):
         return False
@@ -178,11 +190,14 @@ def admit_report(value, rows, offered, store, *, session_key, subject, temporal_
     clauses = [clause.strip() for clause in re.split(r"[.!;\n]+", row.content)]
     if quote.strip(".!; ") not in clauses:
         raise ValueError("plan report must preserve its clause")
+    from app.core.memory.linked_updates import action_form
+
     terms = _action_words(prior.content)
-    action = quote
+    action = action_form(quote.rstrip(".!"))
+    marker = re.search(_PATTERNS[status], action, re.I) or marker
     if status in {"reported_completed", "reported_action"} and marker.group().lower() != "done":
         action = re.split(
-            r"\b(?:before|after|while|because|then)\b", quote[marker.start():],
+            r"\b(?:before|after|while|because|then)\b", action[marker.start():],
             maxsplit=1, flags=re.I,
         )[0]
     if len(terms & _action_words(action)) < 2:

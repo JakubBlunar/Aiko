@@ -190,3 +190,27 @@ def test_link_counts_are_content_free_and_scoped(history, text, reason):
     assert counts["links_batches"] == counts["links_" + reason] == 1
     assert "wooden" not in str(counts)
     assert not intake_snapshot(db, "elsewhere")
+
+
+@pytest.mark.parametrize(("plan", "report", "linked"), [
+    ("I'll make the garden gate.", "I finally got the garden gate finished.", True),
+    ("I am going to finish the cedar chest.", "I've finally finished the cedar chest.", True),
+    ("I will submit the music proposal.", "I managed to submit the music proposal.", True),
+    ("I plan to send the school form.", "I managed to send the school form.", True),
+    ("I plan to finish the cedar chest.", "I got the cedar bench finished.", False),
+    ("I plan to submit the music proposal.", "I managed to finish the music proposal.", False),
+    ("I plan to make the wooden stand.", "Tia finished the wooden stand.", False),
+    ("I plan to make the wooden stand.", "I got it finished.", False),
+    ("I plan to make the wooden stand.", "I got the wooden stand nearly finished.", False),
+])
+def test_indirect_outcomes_preserve_original_citations(history, plan, report, linked):
+    from app.core.memory.typed_groups import groups_for
+
+    first = prior(history, plan)
+    saved = collect(history, report)
+    db, store = history
+    view = groups_for(first.id, db=db, store=store, owner="fiction")
+    assert bool(view.groups) == linked
+    if linked:
+        assert saved.metadata["follow_through"]["report"]["quote"] == report
+        assert view == groups_for(saved.id, db=db, store=store, owner="fiction")

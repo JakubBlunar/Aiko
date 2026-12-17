@@ -222,6 +222,12 @@ count windows, outcomes count candidates or edges. They are diagnostic
 totals since instrumentation began. A missing proposal alone is not a
 missed opportunity. Pending writes carry their counts until completion.
 
+For short cited plans, comparisons also understand contracted commitments,
+first-person perfect tense, "managed to" and named results such as getting
+a piece of work finished. Grammar normalization is comparison-only. The
+link keeps the unmodified report. Finishing an application does not say it
+was submitted, and a bare pronoun does not identify a target.
+
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.

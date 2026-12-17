@@ -7,12 +7,21 @@ from app.core.memory.pattern_accounting import intake_snapshot
 from app.core.memory.typed_groups import groups_for
 from scripts.memory_opportunity_replay import local_transport
 from scripts.overnight_replay import run
-from scripts.typed_memory_replay import CASES, save, extraction
+from scripts.typed_memory_replay import CASES, Case, save, extraction
+
+INDIRECT = (
+    Case("built", "I'm going to build the walnut cabinet.",
+         "I finally got the walnut cabinet finished.", "reported_completed", "", ""),
+    Case("submitted", "I'll submit the music application.",
+         "I managed to submit the music application.", "reported_completed", "", ""),
+    Case("different", "I will finish the oak table.",
+         "I got the oak shelf finished.", "", "", ""),
+)
 
 
 def trial(root, client, args, embedder):
     with local_transport():
-        for case in CASES[-2:]:
+        for case in (*CASES[-2:], *INDIRECT):
             path = root / (case.name + ".db")
             db = ChatDatabase(path)
             with closing(db._get_conn()), closing(MemoryStore(path)) as store:

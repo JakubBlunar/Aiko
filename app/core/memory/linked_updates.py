@@ -40,7 +40,7 @@ def anchor_update(candidate, rows, session_key, user_name, intentions, reference
             or re.search(r"\b(?:when|while|during|except|instead|now|meant)\b", quote)
         ):
             return candidate
-    elif not _ACTION.fullmatch(quote) or not (
+    elif not _ACTION.fullmatch(action_form(quote.rstrip(".!"))) or not (
         intentions or candidate.get("follow_through")
         or any(getattr(r["row"], "temporal_type", None) == "future_plan"
                for r in references.values())
@@ -77,7 +77,25 @@ _UNCLEAR = re.compile(
 )
 
 
+def action_form(text):
+    """Canonical grammar for comparison only. Keep the actual words as evidence."""
+    result = re.fullmatch(r"I (?:finally )?got ((?:the|my) [\w -]+) (finished|completed)", text)
+    if result:
+        return f"I {result[2]} {result[1]}"
+    result = re.fullmatch(
+        r"I (?:finally )?managed to (finish|complete|submit|send) ((?:the|my) [\w -]+)", text)
+    if result:
+        past = {"finish": "finished", "complete": "completed", "submit": "submitted",
+                "send": "sent"}
+        return f"I {past[result[1]]} {result[2]}"
+    return re.sub(r"^I(?:['’]ve| have)? (?:finally |just |already )?(?=\w+ (?:the|my) )",
+                  "I ", text)
+
+
 def plan_role(original, update):
+    original = re.sub(r"^I(?:['’]m going to | am going to |['’]ll | will )",
+                      "I plan to ", original)
+    update = action_form(update)
     plan, action = _PLAN.fullmatch(original), _REPORT.fullmatch(update)
     if (not plan or not action or action[1] not in _STATUS
             or _UNCLEAR.search(original) or _UNCLEAR.search(update)):
