@@ -1133,6 +1133,18 @@ speaker actually named that feeling for that person. Aiko can express
 her own reaction either way. These English cues only rank alternatives
 and cannot interpret every paraphrase.
 
+When someone simply reports finishing something, Aiko can express
+interest without deciding how satisfying it was. For a short update
+ending in a duration, the reply reader presents the event and elapsed
+time separately in the speaker's words. Aiko can ask herself what
+reaction would still fit whether the task was easy or hard. When someone
+describes the work directly, she can acknowledge it. The same distinction
+applies when an answer clarifies a previous question. Direct praise for
+hard work is compared with the person who did it in the account. Finishing
+quickly supplies no measure of skill, and spending longer supplies no
+measure of dedication. These readings reuse the current reply slot and
+the two drafts from one generation. They add no memory or scheduled work.
+
 The [reader](../app/core/conversation/result_news.py) weighs whether the speaker
 described the work, its duration, a definite plan or someone else's reaction.
 It prefers a line that keeps those details grounded. A possible next step

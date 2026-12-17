@@ -23,6 +23,47 @@ LISTEN = (
     'advice, questions or tags.'
 )
 
+WORK_GUIDE = (
+    "They told you what happened. They may also have described the work. React to "
+    "the part that catches your interest. A duration says how long it took. "
+    "A result says what happened. Neither measures ability, persistence or "
+    "difficulty. You can acknowledge effort or ease when they actually describe "
+    "it for that person. Leave the rest open, even in a question."
+)
+WORK = (
+    'Return {"quote":"copy their latest message exactly",'
+    '"reply":"one short warm reaction to the fact in their words",'
+    '"alternative":"your own simple reaction in five words"}. '
+    'Work, talent and speed are separate. A duration is just a duration. '
+    'No conclusions, plans, guesses, questions or tags.'
+)
+DONE = (
+    'Return {"reply":"your short reaction to what they finished",'
+    '"alternative":"a simple acknowledgment in your own words"}. '
+    'You may express your own interest. Leave their feelings, the process, '
+    'difficulty and quality open. No advice, predictions or tags.'
+)
+_DONE = re.compile(
+    r"i(?:['’]ve| have)? (?:just )?(?:finished|completed|submitted|sent in|handed in) "
+    r"(?:my|the|an?|our) (?!.*\b(?:and|but|so|because|after|with|for|in|before)\b)"
+    r"[\w’' -]{1,70}[.!]*", re.I)
+DURATION = (
+    'Return {"alternative":"a complete sentence to them about the event alone",'
+    '"reply":"a short conversational response with or without the time"}. '
+    'Both should fit whether it was easy or hard. No evaluation of the person, '
+    'skill or pace. No interpretations, questions or tags.'
+)
+_TIME_DETAIL = re.compile(
+    r"[.!;]\s+(?:it|that|this) (?:only |just )?took (?:me |us |her |him |them )?"
+    r"(?:only |just )?(?:\w+ )?(?:minutes?|hours?|days?|weekends?|weeks?|months?|years?)$",
+    re.I)
+_WORK_DETAIL = re.compile(
+    r"[.!;]\s+(?:it|that|this) came easily(?: to [\w-]+)?$"
+    r"|[.!;]\s+[\w-]+ worked (?:really |so )?hard(?: on it)?$",
+    re.I)
+_WORK_MENTION = re.compile(
+    r"\b(?:worked (?:so |really )?hard|hard work|effort|how (?:long|hard|much work)|"
+    r"(?:took|spent) (?:\w+ ){1,2}(?:minutes|hours|days|weeks|months|years))\b", re.I)
 _QUIET = re.compile(
     r"\b(?:went quiet|fell silent|stayed silent|(?:didn['’]t|did not) say (?:much|anything)|"
     r"without saying (?:much|anything|a word)|barely (?:spoke|said anything))\b", re.I)
@@ -46,6 +87,25 @@ def reading(text):
     return READ if _FEELING.search(text) else LISTEN
 
 
+def work_reading(text):
+    if _DONE.fullmatch(text):
+        return DONE
+    if _TIME_DETAIL.search(text.rstrip(".! ")):
+        return DURATION
+    if _WORK_MENTION.search(text) or _WORK_DETAIL.search(text.rstrip(".! ")):
+        return WORK
+    return ""
+
+
+def duration_account(text):
+    """Keep their exact words, distinguishing what happened from elapsed time."""
+    split = _TIME_DETAIL.search(text.rstrip(".! "))
+    if not split:
+        return text
+    boundary = split.start() + 1
+    return "Event: " + text[:boundary] + "\nElapsed time only:" + text[boundary:]
+
+
 def unreported_feeling(line, statements):
     """Compare direct attributions with the speaker's words, never the private draft."""
     for who, feeling in _FEELING.findall(line.casefold()):
@@ -58,14 +118,18 @@ def unreported_feeling(line, statements):
     return False
 
 
-def personal_account(text):
-    """Offer listening only on short statements after more specific readings have passed."""
+def guidance(text):
+    """Only on short statements after more specific readings have passed."""
     if (not text or len(text) > 280 or re.search(
             r'[?"“”\n]|(?:^|\b)(?:please|anyway|can you|could you|help me|tell me|'
             r'what should|remember|remind|write|explain|suggest|give me)\b', text, re.I)):
-        return False
+        return ""
     mode = implicit_need.explicit_reply_mode(text, vent_counts_as_listening=True)
     if mode:
-        return mode == implicit_need.MODE_WITNESS and len(text.split()) >= 7
-    return bool((_PERSON.search(text) and _QUIET.search(text))
-                or len(_FEELING.findall(text)) > 1)
+        return GUIDE if mode == implicit_need.MODE_WITNESS and len(text.split()) >= 7 else ""
+    if (_PERSON.search(text) and _QUIET.search(text)) or len(_FEELING.findall(text)) > 1:
+        return GUIDE
+    if (_DONE.fullmatch(text) or _WORK_DETAIL.search(text.rstrip(".! "))
+            or _TIME_DETAIL.search(text.rstrip(".! "))):
+        return WORK_GUIDE
+    return ""

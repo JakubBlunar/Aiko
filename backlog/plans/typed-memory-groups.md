@@ -966,3 +966,34 @@ worried recipient outright. DeepSeek sometimes gave a generic response
 or blurred two feelings. Qwen linked disappointment to silence without
 a stated cause and still inferred effort in one celebration. No claim
 about frequency or generalization to ordinary conversations.
+
+
+### Effort belongs to the account
+
+Set `SOCIAL_TRIAL=effort` for six paired histories and `transfer` for
+four more pairs in the same isolated runner. On seed 71, both local
+models initially took three weekends as evidence of dedication. Qwen
+also inferred talent from ten minutes and work from an unknown practice
+duration. Asking for an alternative alone sometimes produced the same
+inference twice. The reader now distinguishes an event from its duration
+and compares direct praise with the reported worker.
+
+In the 24 final effort turns neither model inferred dedication from the
+weekends, skill from the ten minutes or hours of practice from the
+recording. Qwen did credit explicitly reported hard work. It still
+called ten minutes a sprint and inferred enthusiasm from participation.
+DeepSeek sometimes just restated the account. Seed 89 added 16 turns
+involving a changed rota, a quiet visit, a map and a fence. They started
+as fresh cases. An unsupported feeling about completing the map led to
+a refinement and rerun. Both models then left the map maker's feeling
+open and acknowledged explicit relief about a change even during a vent.
+All 40 turns used one generation each and stored the displayed reply.
+
+Keep figurative pace judgments, generic reactions and imagined perception
+under review. The bare fence update still drew an invented scene on
+the ordinary path, and Qwen judged sturdiness without seeing it. These
+are fictional replay findings, not measurements of ordinary use.
+The representative affected checks passed 1,042 tests during the first
+change and 396 during the second. They covered assembly, reading, delivery
+and adjacent conversation paths. The shared imports reach hundreds of
+test files, so the two selections overlap.

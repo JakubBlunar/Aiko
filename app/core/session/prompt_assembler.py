@@ -4336,8 +4336,8 @@ class PromptAssembler(PromptAssemblerHelpersMixin):
             system_parts[reply_guidance_slot] = current_reply_guidance
         elif (current_reply_guidance == CURRENT_REPLY_GUIDANCE
               and implicit_need_block not in (STOP_PLANNING, ONE_STEP)
-              and social_response.personal_account(user_text)):
-            current_reply_guidance = social_response.GUIDE
+              and (social_guidance := social_response.guidance(user_text))):
+            current_reply_guidance = social_guidance
             system_parts[reply_guidance_slot] = current_reply_guidance
         if "interest_drift_block" in handling_omissions:
             system_parts[interest_drift_slot] = ""

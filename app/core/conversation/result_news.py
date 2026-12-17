@@ -36,15 +36,22 @@ _REACTION = re.compile(
 _EFFORT = re.compile(
     r"\b(?:hard work|work(?:ed|ing) (?:so |really )?hard|hard you worked|effort|dedication|"
     r"perseverance|paid off|persistence|work(?:ed|ing) toward\w*|working on|"
+    r"worked for (?:it|this|that)|(?:really |well )?earned (?:it|this|that)|"
+    r"(?:serious|real|hard|all that) (?:work|practice|preparation)|"
+    r"put (?:in )?(?:a lot of |so much |some serious )?work|"
+    r"(?:really |so )?(?:skilled|talented|dedicated)|commitment|well[- ]prepared|"
+    r"(?:put|poured) (?:your|their|his|her) heart|how much \w+ poured|poured into|"
+    r"(?:really |so )?(?:fast|quick) (?:at|with)|efficient|speed record|"
+    r"(?:incredibly|really|so|very) (?:fast|quick)|"
     r"how long you|late nights?|long hours?|"
     r"(?:all the|all that|how much|so much) work|went all out|no small feat|"
-    r"takes? (?:some |real |serious |a lot of )*(?:hustle|work|practice)|poured your heart|"
+    r"takes? (?:some |real |serious |a lot of )*(?:hustle|work|practice)|"
     r"must(?: have|['’]ve) taken|took (?:so much|a lot of|some serious) (?:work|time)|"
     r"(?:easy|effortless) (?:win|victory)|made it look easy)\b", re.I)
 _NEXT = re.compile(
     r"\b(?:you['’]ll|you will|you(?:['’]re| are) (?:going to|about to)|"
     r"now you (?:can|have to|get to)|when you|once you|(?:all |already )?ready for|"
-    r"can['’]t wait (?:for you|to see)|(?:is|are) going to|going to be|next up|"
+    r"can['’]t wait (?:for you|to see|to hear)|(?:is|are) going to|going to be|next up|"
     r"all set (?:up|for|to)|(?:bright|great|promising) future|will (?:finally|soon|definitely)|"
     r"i['’]ll (?:be|come|join)|we['’]ll)\b",
     re.I)
@@ -55,22 +62,53 @@ _MY_WORK = re.compile(
     r"\b(?:(?:i|we)(?:['’]ve| have)? (?:worked|been working|put in|spent|struggled|devoted|"
     r"kept|tried|stayed|was working|were working)|(?:my|our) (?:effort|hard work))\b")
 _HARD_WORK = re.compile(r"\b(?:hard work|work(?:ed|ing) (?:so |really )?hard|hard you worked)\b")
+_WORKER = re.compile(
+    r"\b([\w-]+)(?:['’](?:s|ve)| (?:has|have|was|were))?(?: been)?(?: really)? $")
 _DURATION = re.compile(
-    r"\b(\w+ (?:minutes|hours|days|weeks|months|years)) of (?:work|practice|effort|hard work)\b",
+    r"\b(\w+ (?:minutes|hours|days|weekends|weeks|months|years)) of "
+    r"(?:work|practice|effort|hard work)\b",
     re.I)
+
+
+def _worker(prefix):
+    """Keep the worker attached to direct praise, including possessive forms."""
+    actor = _WORKER.search(prefix)
+    if not actor:
+        return ""
+    who = actor[1]
+    return {"my": "i", "our": "we", "your": "you", "their": "they",
+            "his": "he", "her": "she"}.get(who, who)
+
+
+def _unreported_work(line, stated):
+    """Duration alone and another person's work cannot establish difficulty."""
+    work = [s for s in stated if _MY_WORK.search(s)]
+    if any(not any(m[1] in s for s in work) for m in _DURATION.finditer(line)):
+        return True
+    for cue in _EFFORT.finditer(line):
+        phrase = cue[0]
+        if _HARD_WORK.fullmatch(phrase) or phrase == "paid off":
+            prefix = line[:cue.start()]
+            if phrase == "paid off":
+                prefix = re.sub(r"hard work (?:really )?$", "", prefix)
+            actor = _worker(prefix)
+            if phrase == "hard you worked" or actor in ("", "of", "that", "the", "you"):
+                owners = {"i", "we"}
+            else:
+                owners = {actor}
+            if not any(_worker(s[:m.start()]) in owners for s in stated
+                       for m in _HARD_WORK.finditer(s)):
+                return True
+        elif not any(phrase in s for s in work):
+            return True
+    return False
 
 
 def _beyond_report(line, evidence):
     """A win cannot supply its own backstory or turn a possibility into a commitment."""
     stated = [s for s in evidence if not _UNCERTAIN.search(s)]
-    work = [s for s in stated if _MY_WORK.search(s)]
-    if any(not any(m[1].casefold() in s for s in work) for m in _DURATION.finditer(line)):
+    if _unreported_work(line.casefold(), stated):
         return True
-    for cue in _EFFORT.finditer(line):
-        phrase = cue[0].casefold()
-        strong = _HARD_WORK.fullmatch(phrase) or phrase == "paid off"
-        if not any(phrase in s or (strong and _HARD_WORK.search(s)) for s in work):
-            return True
     for cue in _NEXT.finditer(line):
         # Match the actual activity, not just a shared future tense or date.
         activity = re.split(r"[,!?.;]", line[cue.end():], maxsplit=1)[0].strip().casefold()

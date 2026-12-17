@@ -421,6 +421,7 @@ OPINION_CONTRACTS = {**VIEW_CONTRACTS, **ASSOCIATION_CONTRACTS,
                      curiosity_premise.UNKNOWN: curiosity_premise.ACKNOWLEDGE,
                      curiosity_premise.DETAIL: curiosity_premise.REACT,
                      social_response.GUIDE: social_response.READ,
+                     social_response.WORK_GUIDE: social_response.WORK,
                      personal_association.GUIDANCE: personal_association.CONTRACT,
                      personal_association.OBSERVATION: personal_association.OBSERVATION_CONTRACT,
                      independent_association.GUIDE: independent_association.CONTRACT,
@@ -538,6 +539,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     contract = OPINION_CONTRACTS[guidance]
     if guidance == social_response.GUIDE:
         contract = social_response.reading(latest)
+    if guidance in (curiosity_premise.DETAIL, social_response.WORK_GUIDE):
+        contract = social_response.work_reading(latest) or contract
     if guidance == PURPOSE_PICK and found:
         from app.core.conversation.practical_options import described_options
 
@@ -1287,6 +1290,8 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
     if len(contract) + 2 > len(found):
         return ""
     material, context = latest, after
+    if contract == social_response.DURATION:
+        material = social_response.duration_account(latest)
     if guidance == independent_association.GUIDE and contract == independent_association.OVERLAP:
         context, material = independent_association.adjacent_observations(after, latest)
         context_turns = []
@@ -1315,7 +1320,7 @@ def read_opinion(client, messages, guidance, *, model, options, stop_event, albu
             return "I don't have a suggestion I'm sure would respect that limit."
     if guidance == curiosity_premise.UNKNOWN:
         return curiosity_premise.acknowledgment(result, contract)
-    if guidance in (curiosity_premise.DETAIL, social_response.GUIDE):
+    if guidance in (curiosity_premise.DETAIL, social_response.GUIDE, social_response.WORK_GUIDE):
         if not isinstance(result, dict):
             return ""
         lines = [curiosity_premise.acknowledgment({"reply": result.get(key)}, contract)
