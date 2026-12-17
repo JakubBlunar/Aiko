@@ -125,3 +125,16 @@ alone cannot establish retrieval. Replies sometimes extended an interest
 into a long wait or an intention to improve. The message indexer can share
 the exact message embedding. A cold mixed-history turn may need one extra
 embedding. No model is asked to decide whether to share a connection.
+
+## Competition between memories
+
+In the same runner, AIKO_REPLAY_GROUP=competition populated the vector
+index with four verified statements per case, including a nearby rival.
+Originally a generic gift of colored pencils highlighted the last drawing
+interest saved. With tie handling, all five selection checks passed at
+both seeds. An explicit reference to birds favored the bird drawing
+preference, and exporting a recording favored the audio wish. Both orders
+of the general pencil gift left birds and boats available through normal
+retrieval without special emphasis. A topic change got no extra marker.
+Seed 127 spontaneously picked birds in both ties. On the specific gift,
+it overstated liking an activity as a habit the giver remembered.

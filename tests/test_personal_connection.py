@@ -131,3 +131,36 @@ def test_stricter_configured_floor_is_respected(host):
     host._memory_settings = SimpleNamespace(score_threshold=.95)
     assert not connect(host, RagRetriever, "I made a blue drawing case.",
                        "fiction:later", [], embedding=np.array([1.] * 5 + [0.] * 3))
+
+
+def competing(host):
+    rows = []
+    for i, subject in enumerate(("birds", "boats")):
+        embedder = SimpleNamespace(embed=lambda text, i=i: np.eye(8, dtype=np.float32)[i])
+        rows.append(statement_fixture(
+            host._chat_db, host._memory_store, embedder, "self",
+            f"I love drawing {subject} with colored pencils.", "assistant", key=f"fiction:old{i}",
+        ))
+    assert all(rows)
+    return rows
+
+
+def test_tie_preserves_ordinary_hits_but_specific_detail_wins(host):
+    birds, boats = competing(host)
+    hits = [RagRetriever._memory_to_hit(m, score=.6) for m in (boats, birds)]
+    assert related(host, "I got you some colored pencils!", hits) is hits
+    chosen = related(host, "I got you colored pencils for drawing birds!", hits)
+    assert chosen[0].connection_owner == "fiction"
+    assert chosen[0].record.id == str(birds.id)
+    assert chosen[1] is hits[0]
+    assert all(not hit.connection_owner for hit in hits)
+
+
+def test_tiny_semantic_lead_and_stale_competitor(host):
+    birds, boats = competing(host)
+    news = "I made a watercolor kit for painting wildlife."
+    query = np.array([.718, .696] + [0.] * 6)
+    assert not connect(host, RagRetriever, news, "fiction:later", [], embedding=query)
+    assert host._chat_db.update_message_content(boats.source_message_id, "I changed my mind.")
+    winner, = connect(host, RagRetriever, news, "fiction:later", [], embedding=query)
+    assert winner.record.id == str(birds.id)

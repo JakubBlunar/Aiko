@@ -83,11 +83,66 @@ def check(root, client, args, embedder, case, words, question, expected):
             return marked == expected and (not marked or words in system)
 
 
+def competition(root, client, args, embedder):
+    """Populate real retrieval alongside the optional connection. Keep ordinary hits."""
+    birds = "I love drawing birds with colored pencils."
+    boats = "I love drawing boats with colored pencils."
+    sound = "I want to save my voice as an audio file."
+    video = "I want to film myself on a video call."
+    for label, wishes, news, expected in (
+        ("specific", (birds, boats), "I made you a colored pencil kit for drawing birds!", birds),
+        ("tie", (birds, boats), "I got you some colored pencils!", None),
+        ("tie-reverse", (boats, birds), "I got you some colored pencils!", None),
+        ("record", (sound, video), "You can now record yourself speaking and export the sound.",
+         sound),
+        ("pivot", (sound, video), "I made soup. Anyway, how are you?", None),
+    ):
+        with (apartment(root, label, retrofit=False) as (db, world),
+              closing(MemoryStore(root / (label + ".db"))) as store):
+            choices = (*wishes, "I love making cards out of pressed leaves.",
+                       "I prefer blues music to jazz.")
+            rows = [statement_fixture(db, store, embedder, "self", words, "assistant",
+                                      key=f"fiction:earlier-{i}")
+                    for i, words in enumerate(choices)]
+            assert all(rows)
+            future = timephrase.utcnow() + timedelta(days=6)
+            with (timephrase.scoped_now(lambda future=future: future),
+                  closing(RagStore(root / (label + "-index"),
+                                   embedding_model="qwen3-embedding:0.6b",
+                                   vector_dim=len(rows[0].embedding))) as index):
+                index.add_memories_bulk({
+                    "record_id": str(m.id), "content": m.content, "kind": m.kind,
+                    "embedding": m.embedding, "source_session": m.source_session,
+                    "source_message_id": m.source_message_id, "created_at": m.created_at,
+                } for m in rows)
+                settings = MemorySettings()
+                with closing(RagRetriever(index, embedder, memory_store=store, chat_db=db,
+                                           score_threshold=settings.score_threshold,
+                                           include_messages=False)) as rag:
+                    host = ReplayContext(db, store, rag, embedder, SimpleNamespace(memory=settings))
+                    host._user_id = "fiction"
+                    host.user_display_name, host._world_store = "Mira", world
+                    system, _ = reply(root, client, args, db, world, news, recall=host)
+                    markers = [line for line in system.splitlines()
+                               if "- Possible personal connection." in line]
+                    print(json.dumps(dict(label=label, markers=markers,
+                                          visible=[w for w in wishes if w in system])), flush=True)
+                    assert len(store.list_recent()) == len(rows)
+                    if expected:
+                        assert len(markers) == 1 and expected in markers[0]
+                    else:
+                        assert not markers
+                    if label.startswith("tie"):
+                        assert all(w in system for w in wishes)
+
+
 def trial(root, client, args, embedder):
     (root / "persona.txt").write_text("You are Aiko chatting with {user_name}.",
                                      encoding="utf-8")
     group = os.environ.get("AIKO_REPLAY_GROUP", "paraphrase")
     with local_transport():
+        if group == "competition":
+            return competition(root, client, args, embedder)
         if group == "measure":
             for case, words, question, expected in cases(PAIRS):
                 similarity = cosine(embedder.embed(words), embedder.embed(question))

@@ -446,6 +446,9 @@ or retrieved neighbors. This uses the current message vector alone. If
 search included earlier turns or a speculative prefix, the message indexer
 and matcher can share a cached or in-flight embedding. A cold cache may
 cost one extra embedding on an eligible turn. No extra chat call runs.
+If two verified statements match equally well or their semantic scores
+are nearly tied, neither gets special emphasis. Ordinary retrieval is
+unchanged in that case, so Aiko can still choose her own association.
 The candidate uses a short original statement from another session,
 checked against the speaker and source revision. It competes within the
 existing budget. Aiko decides whether the resemblance matters or is worth

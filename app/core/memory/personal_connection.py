@@ -13,6 +13,7 @@ log = logging.getLogger("app.personal_connection")
 # A relationship inferred solely from wording needs stronger evidence than
 # retrieval for a direct question. Never soften the configured retrieval floor.
 _SEMANTIC_MIN = .66
+_MIN_LEAD = .04
 _KINDS = {"self", "preference", "fact", "promise", "self_tagged"}
 
 _UPDATE = re.compile(
@@ -111,7 +112,7 @@ def statement(memory, store, db, owner):
     return row
 
 
-def _semantic(host, memories, text, embedding):
+def _semantic(host, memories, text, embedding, floor):
     """Only compare the actual news. Prior turns can dominate the joint RAG vector."""
     if not memories or len(text) > 400 or len(_words(text)) < 2:
         return []
@@ -125,11 +126,10 @@ def _semantic(host, memories, text, embedding):
         except Exception:
             log.debug("current message embedding unavailable", exc_info=True)
             return []
-    settings = getattr(host, "_memory_settings", None)
-    floor = max(_SEMANTIC_MIN, getattr(settings, "score_threshold", 0))
     scored = [(cosine_similarity(embedding, m.embedding), m) for m in memories]
-    return sorted(((score, m) for score, m in scored if floor <= score <= 1.001),
-                  key=lambda pair: pair[0], reverse=True)
+    ranked = sorted(((s, m) for s, m in scored if floor - _MIN_LEAD <= s <= 1.001),
+                    key=lambda pair: pair[0], reverse=True)
+    return ranked if ranked and ranked[0][0] >= floor else []
 
 
 def connect(host, rag, text, session_key, hits, *, embedding=None):
@@ -157,21 +157,37 @@ def connect(host, rag, text, session_key, hits, *, embedding=None):
                 and m.kind in _KINDS and m.tier != "archive" and m.source_message_id
                 and m.metadata and (m.metadata.get("claim_fidelity")
                                     or m.metadata.get("commitment_source"))]
-    ranked = sorted((m for m in eligible if strength(m.content) >= 2),
-                    key=lambda m: (strength(m.content), m.created_at, m.id), reverse=True)
-    candidates = ([(.82, m) for m in ranked] if ranked
-                  else _semantic(host, eligible, text, embedding))
+    direct = sorted(((s, m) for m in eligible if (s := strength(m.content)) >= 2),
+                    key=lambda pair: pair[0], reverse=True)
+    settings = getattr(host, "_memory_settings", None)
+    floor = max(_SEMANTIC_MIN, getattr(settings, "score_threshold", 0))
+    candidates = direct or _semantic(host, eligible, text, embedding, floor)
+    verified = {}
     for score, memory in candidates[:6]:
         row = statement(memory, store, host._chat_db, owner)
-        if not row or (ranked and strength(row.content) < 2):
+        if not row:
             continue
-        hit = rag._memory_to_hit(memory, score=min(score, .82))
-        hit.connection_owner = owner
-        return [hit, *(other for other in hits if not (
-            other.source == "memory" and other.record.id == hit.record.id
-            or other.source == "message" and other.record.message_id == row.id
-        ))]
-    return hits
+        if direct:
+            score = min(score, strength(row.content))
+            if score < 2:
+                continue
+        verified.setdefault(row.id, (score, memory, row))
+    if not verified:
+        return hits
+    ordered = sorted(verified.values(), key=lambda entry: entry[0], reverse=True)
+    score, memory, row = ordered[0]
+    if not direct and score < floor:
+        return hits
+    # Leave ordinary retrieval intact on a tie. Neither insertion order nor a
+    # tiny vector lead should decide which personal connection matters.
+    if len(ordered) > 1 and score - ordered[1][0] < _MIN_LEAD:
+        return hits
+    hit = rag._memory_to_hit(memory, score=min(score, .82))
+    hit.connection_owner = owner
+    return [hit, *(other for other in hits if not (
+        other.source == "memory" and other.record.id == hit.record.id
+        or other.source == "message" and other.record.message_id == row.id
+    ))]
 
 
 def render(hit, store, db, name, now):
