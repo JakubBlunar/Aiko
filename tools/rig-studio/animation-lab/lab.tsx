@@ -21,6 +21,7 @@ import {
   motionNames,
   poses,
 } from "@/avatar/catalogue";
+import { standingHabits } from "@/avatar/standingIdles";
 import { seatedHabits } from "@/avatar/seatedIdles";
 import type { Inspection } from "@/avatar/NativeAvatar";
 import type { AvatarProfile, ResolvedOutfit, BackchannelHint } from "@/types";
@@ -63,12 +64,13 @@ const phrases: Record<string, [string, string]> = {
   reassure: ["It's okay. Take your time.", "gentle"],
   stop: ["", "neutral"],
 };
+const idleHabits = [...standingHabits, ...seatedHabits];
 const options = {
   speech: Object.keys(phrases),
   renderer: ["3d", "2d"],
   camera: ["full", "portrait"],
   motion: motionNames,
-  idle: seatedHabits.map<string>((h) => h.name),
+  idle: idleHabits.map<string>((h) => h.name),
   overlay: overlays,
   expression: ["neutral", ...Object.keys(legacyExpressions)],
   reaction: ["neutral", ...Object.keys(profile.reaction_affect_targets ?? {})],
@@ -177,8 +179,11 @@ function command(kind: string, value: string) {
   if (!Object.hasOwn(options, kind) || !options[kind as keyof typeof options].includes(value))
     throw Error("Unknown lab action");
   if (kind === "idle") {
-    if (!inspect.frame?.moment.canPreview) throw Error("Wait for a quiet seat");
-    inspect.idle = seatedHabits.find((h) => h.name === value)?.name;
+    if (!inspect.frame?.moment.canPreview) throw Error("Wait for a quiet moment");
+    const choices = inspect.frame.current === "stand" ? standingHabits : seatedHabits;
+    const idle = choices.find((h) => h.name === value);
+    if (!idle) throw Error("Choose an idle for the current pose");
+    inspect.idle = idle.name;
     return;
   }
   if (kind === "camera") inspect.portrait = value === "portrait";
@@ -444,9 +449,12 @@ function Lab() {
         </section>
         {view.ready && (
           <section>
-            <h2>Seated idles</h2>
-            {buttons("idle", options.idle)}
-            {!frame?.moment.canPreview && <p>Choose a sitting pose and let Aiko settle.</p>}
+            <h2>{frame?.current === "stand" ? "Standing idles" : "Seated idles"}</h2>
+            {buttons(
+              "idle",
+              (frame?.current === "stand" ? standingHabits : seatedHabits).map((h) => h.name),
+            )}
+            {!frame?.moment.canPreview && <p>Let Aiko settle and move the cursor off the stage.</p>}
           </section>
         )}
         {[

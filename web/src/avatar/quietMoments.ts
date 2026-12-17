@@ -1,14 +1,20 @@
 import { ease, type Seat } from "./catalogue";
 import { seatedHabits, seatedPose, type SeatedHabit } from "./seatedIdles";
+import { standingHabits, standingPose, type StandingHabit } from "./standingIdles";
 
+export type IdlePreview = SeatedHabit | StandingHabit;
 const habits = [
   { name: "listen_sideways", duration: 2.7 },
   { name: "slow_blink", duration: 3.4 },
   { name: "loosen_neck", duration: 4.6 },
 ] as const;
 const seated = [...habits, ...seatedHabits] as const;
+// Keep the original three moments at the same points in the deterministic
+// lab sequence. In the app each of the seven choices is equally likely.
+const extended = standingHabits.map((h) => ({ ...h, standing: true as const }));
+const standing = [habits[0], ...extended.slice(0, 2), ...habits.slice(1), ...extended.slice(2)];
 
-// Share one clock so seated habits never compete with a neck roll or a glance.
+// Share one clock so posture-specific habits never compete with a neck roll or a glance.
 export class QuietMoments {
   private due?: number;
   private choice = -1;
@@ -22,14 +28,14 @@ export class QuietMoments {
     quiet: boolean,
     random: () => number,
     seat: Seat = "stand",
-    preview?: SeatedHabit,
+    preview?: IdlePreview,
   ) {
     if (seat !== this.seat) {
       this.seat = seat;
       this.choice = -1;
       this.due = undefined;
     }
-    const pool = seat === "stand" ? habits : seated;
+    const pool = seat === "stand" ? standing : seated;
     const count = pool.length;
     const requested = preview && quiet ? pool.findIndex((h) => h.name === preview) : -1;
     if (!quiet) {
@@ -62,7 +68,12 @@ export class QuietMoments {
         : 1 - ease((now - this.release) / (habit && "release" in habit ? habit.release : 0.24));
     const active = habit && t < habit.duration && fade > 0;
     const lap =
-      active && "release" in habit ? seatedPose(habit.name, t, this.side, fade) : undefined;
+      active && "release" in habit && !("standing" in habit)
+        ? seatedPose(habit.name, t, this.side, fade)
+        : undefined;
+    const upright =
+      active && "standing" in habit ? standingPose(habit.name, t, this.side, fade) : undefined;
+    const pose = lap ?? upright;
     const name = active ? habit.name : undefined;
     const pulse = (a: number, b: number, c: number, d: number) =>
       fade * ease((t - a) / (b - a)) * ease((d - t) / (d - c));
@@ -78,16 +89,17 @@ export class QuietMoments {
     const dip = loosen ? pulse(1.51, 2.44, 2.58, 3.6) : 0;
     return {
       name,
-      canPreview: quiet && seat !== "stand" && !active,
+      canPreview: quiet && !active,
+      upright,
       lap,
       glance: this.side * glance,
       tilt: this.side * (7 * tilt + 13 * roll),
       pitch: -4 * inhale + 6 * exhale + 8 * dip,
-      shoulder: 3 * inhale - 1.5 * exhale + (lap?.shoulder ?? 0),
-      shrug: this.side * roll,
-      close: rest ? pulse(0.99, 1.36, 1.87, 2.42) : 0.74 * dip + (lap?.blink ?? 0),
-      ears: [1, -1].map((s) => (this.side === s ? -22 : 5) * ear + 7 * exhale + (lap?.ears ?? 0)),
-      tail: this.side * (tilt + 0.6 * roll) + (lap?.tail ?? 0),
+      shoulder: 3 * inhale - 1.5 * exhale + (pose?.shoulder ?? 0),
+      shrug: this.side * roll + (upright?.shrug ?? 0),
+      close: rest ? pulse(0.99, 1.36, 1.87, 2.42) : 0.74 * dip + (pose?.blink ?? 0),
+      ears: [1, -1].map((s) => (this.side === s ? -22 : 5) * ear + 7 * exhale + (pose?.ears ?? 0)),
+      tail: this.side * (tilt + 0.6 * roll) + (pose?.tail ?? 0),
     };
   }
 }

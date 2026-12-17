@@ -1,6 +1,5 @@
 import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
-import type { SeatedHabit } from "./seatedIdles";
-import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
+import { type IdlePreview, QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
 import type { BackchannelHint } from "@/types";
 import { HairMotion } from "./hair";
 import { EarTailMotion } from "./earTail";
@@ -329,7 +328,7 @@ export class Director {
     this.last = undefined;
   }
 
-  sample(now: number, ctx: Context, previewIdle?: SeatedHabit) {
+  sample(now: number, ctx: Context, previewIdle?: IdlePreview) {
     const dt = this.last === undefined ? 1 : clamp(now - this.last, 0, 2);
     this.last = now;
     this.ctx = ctx;
@@ -649,6 +648,7 @@ export class Director {
         !hint &&
         !ctx.gaze &&
         !windowView &&
+        Math.abs(this.hipAmount) < 0.001 &&
         !retreating &&
         !tired &&
         !reading &&
@@ -660,7 +660,7 @@ export class Director {
       current,
       previewIdle,
     );
-    const lap = moment.lap;
+    const pose = moment.lap ?? moment.upright;
     const gaze = asleep
       ? [0, -0.2]
       : listening && ctx.listenPosture === "hold_still"
@@ -685,10 +685,10 @@ export class Director {
                             ["watching_screens", "doodling", "napping"].includes(ctx.activity)
                           ? [0, -0.1]
                           : (ctx.gaze ?? [
-                              0.09 * Math.sin(now * 1.12) + 0.74 * moment.glance + (lap?.x ?? 0),
+                              0.09 * Math.sin(now * 1.12) + 0.74 * moment.glance + (pose?.x ?? 0),
                               0.05 * Math.cos(now * 1.6) +
                                 0.28 * Math.abs(moment.glance) +
-                                (lap?.y ?? 0),
+                                (pose?.y ?? 0),
                             ]);
     // Cascade from the selected look target, so deliberate glances, listening
     // and sleep retain ownership. Substep longer frames for the same lag when
@@ -723,6 +723,7 @@ export class Director {
       now,
       dt,
       !this.current &&
+        !moment.upright &&
         !route &&
         !usesHands &&
         !this.arm &&
@@ -836,12 +837,18 @@ export class Director {
     head[0] += moment.pitch - 6 * raised + turn.pitch;
     head[1] += turn.tilt;
     body[0] += turn.lean;
-    if (lap) {
-      spine[0] += lap.forward * 0.56;
-      body[0] += lap.forward * 0.44;
-      spine[1] += lap.shift;
-      head[0] += lap.pitch;
-      head[1] += lap.tilt;
+    if (pose) {
+      spine[0] += pose.forward * 0.56;
+      body[0] += pose.forward * 0.44;
+      head[0] += pose.pitch;
+      head[1] += pose.tilt;
+    }
+    if (moment.lap) spine[1] += moment.lap.shift;
+    if (moment.upright) {
+      const transfer = moment.upright.shift * standing;
+      balance[0] -= transfer * (1 - Math.abs(balance[0]));
+      spine[1] -= 2.5 * transfer;
+      body[2] += 4 * transfer;
     }
     head[1] += moment.tilt - 3 * stretch.sway;
     head[0] += 5 * cup - 4 * interaction.tip + 4 * giggle + 2.4 * laugh - 2 * interaction.perk[0];
@@ -904,6 +911,9 @@ export class Director {
       );
     });
     const faceFrame = Math.floor(now * 24) % 288;
+    const raisedRight =
+      moment.upright?.side === -1 && (moment.upright.touch || moment.upright.reach);
+    const waveEntry = current !== "stand" ? 32 : raisedRight ? 30 : 12;
     return {
       current,
       destination: seats[this.destination],
@@ -918,9 +928,8 @@ export class Director {
       fold: this.fold,
       waveWeight: this.waveWeight,
       // The wave clip starts with the hand hanging at standing height.
-      // Let a seated arm meet it on the upswing, especially from the cheek.
-      waveBlend:
-        this.waveWeight * ease(wave / (current === "stand" ? 12 : 32)) * ease((120 - wave) / 12),
+      // A seated or raised hand meets it on the upswing.
+      waveBlend: this.waveWeight * ease(wave / waveEntry) * ease((120 - wave) / 12),
       interaction,
       turn,
       gesture,

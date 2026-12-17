@@ -8,7 +8,7 @@ import { WindowMouseSource } from "@/live2d/WindowMouseSource";
 import { readRenderEnvironment, resolveRenderBudget } from "@/live2d/renderBudget";
 import { isMobileViewport } from "@/hooks/useIsMobile";
 import { type Context, clamp } from "./catalogue";
-import type { SeatedHabit } from "./seatedIdles";
+import type { IdlePreview } from "./quietMoments";
 import { Director, type Frame } from "./director";
 import { readBundledRig } from "./bundled";
 import { display, readRig, reducedMotion, update } from "./display";
@@ -22,7 +22,7 @@ export interface Inspection {
   portrait?: boolean;
   expression?: string;
   frame?: Frame;
-  idle?: SeatedHabit;
+  idle?: IdlePreview;
   asset?: () => Promise<unknown>;
   reset?: () => void;
 }

@@ -293,6 +293,19 @@ glance around 29 seconds and a neck roll around 51 seconds. The application
 varies the side, order and pauses. The idle layer yields to conversation,
 directed attention, tiredness, gestures and reduced motion.
 
+**Standing idles** lets you preview four movements after **Reset** with the
+pointer off the stage. Try **brush hair** in portrait view to see a face lock
+follow her fingers, **hold wrist** for a relaxed weight shift, **rub shoulder**
+for two uneven passes over the opposite sleeve, and **tiptoe peek** from the
+side to see her heels rise. The ankle follows an arc around the front of each
+sole, with separate pivots for the shoes and slippers.
+
+The lab inspector accepts `animation_trigger` with `{"kind":"idle","value":"brush_hair"}`,
+`hold_wrist`, `rub_shoulder` or `tiptoe_peek` when standing. The same schedule
+mixes these movements into ordinary quiet time and keeps them clear of the
+hand-on-hip pose. Speech, a new activity or a change of seat releases the pose
+from its current position. Reduced motion suppresses these habits.
+
 When seated, Aiko mixes four more habits into the same quiet intervals.
 She turns her wrist to check her nails, taps a little rhythm on her thigh,
 rests her cheek on her knuckles or presses down on her legs to sit up and
