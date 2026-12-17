@@ -430,8 +430,12 @@ An unresolved setting stays open, and feedback on one occasion creates no
 standing preference. A separate request can change what to do next
 even when it follows feedback in the same message. A request to
 offer ideas during work vents leaves other contexts alone.
-Compound questions use the same evidence in the normal
-generated reply. A short “that didn't help this time” can refer back to the
+A short question asking both what the user requested when venting and
+whether it helped can use the same factual reply path. It keeps a
+listening trial separate from feedback, checks that the trial followed
+the request, and keeps work and home outcomes separate. An outcome
+alone does not establish a standing request. Longer questions still
+use the normal generated reply. A short “that didn't help this time” can refer back to the
 same exchange when the person opened a vent and Aiko explicitly listened.
 The lookup rechecks all three messages. A general “did it help?” following
 an unspecified action leaves the reference open. If the person also states

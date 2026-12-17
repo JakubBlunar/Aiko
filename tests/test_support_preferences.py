@@ -104,6 +104,45 @@ def _append(db, *exchange, session="replay:prior"):
     return [db.add_message(session, role, text) for role, text in exchange]
 
 
+@pytest.mark.parametrize("report,expect,used", [
+    ("When I vented, you listened first. That helped.", "it helped", True),
+    ("When I vented, you listened first. It didn't help.", "it didn't help", True),
+    ("When I vented, you listened first.", "don't know how", True),
+    ("When I vented, you listened first. It may have helped.", "might have helped", True),
+    ("When I vented, my cousin listened first. It helped.", "don't know whether", False),
+    ("I'm smiling again.", "don't know whether", False),
+])
+def test_request_and_response_use_separate_sources(replay, report, expect, used):
+    db, host = replay
+    q = "What did I ask you to do when I vent? Did I say it helped?"
+    assert "don't recall" in support_context(db, host.session_key, q).reply
+    request, = _append(db, ("user", "When I vent, please listen first."))
+    result, = _append(db, ("user", report), session="replay:later")
+    answer = support_context(db, host.session_key, q)
+    assert "please listen first" in answer.reply and expect in answer.reply
+    assert answer.source_message_ids == ((request, result) if used else (request,))
+    assert db.update_message_content(result, "I sat quietly.")
+    assert support_context(db, host.session_key, q).source_message_ids == (request,)
+    assert support_context(db, "replay:noremember", q) is None
+    assert not support_context(db, "other:session", q).source_message_ids
+
+
+def test_feedback_does_not_establish_a_request_or_follow_a_later_one(replay):
+    db, host = replay
+    q = "When I vent about work, what did I ask for and did it help?"
+    old, = _append(db, ("user", "When I vented about work, you listened first. It helped."))
+    answer = support_context(db, host.session_key, q)
+    assert "don't recall a specific request" in answer.reply and "it helped" in answer.reply
+    assert answer.source_message_ids == (old,)
+    latest, = _append(db, ("user", "Please hear me out when I vent about work."))
+    _append(db, ("user", "It didn't help when you listened first while I was venting about home."))
+    answer = support_context(db, host.session_key, q)
+    assert answer.source_message_ids == (latest,)
+    assert "hear me out" in answer.reply and "don't know" in answer.reply
+    assert support_context(db, host.session_key, q + " Can we try something else?").reply == ""
+    assert support_context(db, host.session_key, "For a story, " + q) is None
+
+
 @pytest.mark.parametrize("source", [0, 1, 2])
 def test_short_appraisal_links_one_occasion_and_preserves_preference(replay, source):
     db, host = replay

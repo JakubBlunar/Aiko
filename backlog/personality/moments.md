@@ -262,6 +262,10 @@ These results motivated the named recall pilot above.
 
 ## J14. Remember what changed after a misunderstanding
 
+The [17 December replay](../reviews/recall-gaps-2026-12-17.md) checked
+requests and outcomes in one short question across separate sessions.
+Keep broader forms of repair, mixed settings and ordinary use open.
+
 **Status: Cross-session venting pilot.** Suppose Aiko offers advice while the user is venting. The
 user explains that they wanted company, and Aiko offers to listen first next
 time. An apology, the user accepting that offer, and a later report that it

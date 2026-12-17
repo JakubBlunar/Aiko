@@ -27,3 +27,27 @@ empty and four failed lookups made no claims about missing conversations.
 One empty answer only addressed the date and one reply repeated the duet.
 The wording remains up to Aiko. These checks cover named occasions with
 a two-part question. They do not measure unrestricted conversation.
+
+## J14 · What I requested and whether it helped
+
+[Support history replay](../../scripts/support_history_replay.py)
+used a fresh store per case. The ordinary response-mode provider
+read the original dated messages after reopening. At seed 71 the
+original model gave the same invented reassurance in eight histories,
+including a disappointing trial and an empty archive. The first
+combined prompt retrieved the right records but still added feelings
+or turned missing feedback into a denial.
+
+The short factual path now answers both parts of an explicit request
+and effect question in the same pass. Ten scenarios distinguished a
+benefit, a miss, a trial, tentative feedback, a different listener,
+a diversion, no history, an outcome without a request, a work report
+and a home report. All ten gave the supported reply and source IDs
+without a model call at both seeds. This is a deterministic check
+of the normal turn, not twenty independent language samples.
+A different request, subject or longer conversation can still need
+interpretation. Ordinary support remains Aiko's choice.
+
+CN69 and J14 together passed 192 focused and 265 selected tests with
+345 selected subtests. The latter included the normal turn runner,
+implicit need and the factual readers. Lint passed.

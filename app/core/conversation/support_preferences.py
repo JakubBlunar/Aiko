@@ -55,11 +55,19 @@ _APPRAISAL = r"it (?P<effect>helped|did(?:n't| not) help) when you listened firs
 _REPORTED_REASON = r"(?: because (?P<reason>[^.!?;]+))?"
 _OUTCOME = re.compile(rf"{_APPRAISAL} (?:while|when) {_VENT_SCOPE}{_REPORTED_REASON}")
 _OUTCOME_FRONTED = re.compile(rf"(?:while|when) {_VENT_SCOPE},? {_APPRAISAL}{_REPORTED_REASON}")
+_TRIAL = (r"(?:when i vented|while i was venting)(?: about (?P<scope>work|home))?,? "
+          r"you listened first")
 _SEPARATE_RESULT = re.compile(
-    r"(?:when i vented|while i was venting)(?: about (?P<scope>work|home))?,? "
-    r"you listened first[.!] (?:it|that) (?:really )?"
+    _TRIAL + r"[.!] (?:it|that) (?:really )?"
     r"(?P<effect>helped|didn't help|did not help)" + _REPORTED_REASON
 )
+_TRIAL_ONLY = re.compile(_TRIAL + r"(?:[.!] (?:it|that) (?P<doubt>might|may) have helped)?")
+_PAST_REQUEST = r"what did i (?:ask (?:you to do|for)|want you to do)"
+_VENT_CONTEXT = r"when i vent(?:ed)?(?: about (?:work|home))?"
+_REQUEST_AND_RESULT = re.compile(
+    rf"(?:{_PAST_REQUEST} {_VENT_CONTEXT}|{_VENT_CONTEXT},? {_PAST_REQUEST})"
+    r"(?:\? |,? and )did (?:i (?:say|tell you) (?:that )?)?(?:it|that) "
+    r"(?:help(?:ed)?|work(?:ed)?)\?", re.I)
 _OCCASION = re.compile(
     r"(?:it|that|(?P<named>you listening(?: first)?)|(?:just )?listening(?: first)?) "
     r"(?P<effect>helped|did(?:n't| not) help)(?: me)? this time" + _REPORTED_REASON
@@ -131,7 +139,7 @@ def _in_one_exchange(rows: tuple[dict, ...]) -> bool:
     )
 
 
-def _read_candidates(rows: list[dict]):
+def _read_candidates(rows: list[dict], *, include_trials=False):
     sessions = defaultdict(list)
     for row in reversed(rows):
         sessions[row["session_id"]].append(row)
@@ -167,6 +175,9 @@ def _read_candidates(rows: list[dict]):
                              or _SEPARATE_RESULT.fullmatch(statement)):
                 outcomes.append((outcome["scope"] or "vent", (row,), outcome["effect"],
                                  outcome["reason"]))
+            elif include_trials and (trial := _TRIAL_ONLY.fullmatch(statement)):
+                effect = "might have helped" if trial["doubt"] else ""
+                outcomes.append((trial["scope"] or "vent", (row,), effect, None))
             if index >= 2 and (outcome := _OCCASION.fullmatch(feedback)):
                 vent, reply = dialog[index - 2:index]
                 sources = (vent, reply, row)
@@ -273,6 +284,38 @@ def _support_history(preferences, outcomes, scope, now, *, asks_outcome, plain) 
     return SupportContext(MODE_NEUTRAL, "\n".join(lines))
 
 
+def _request_and_result(preferences, outcomes, scope):
+    """Keep the request distinct from a later trial or appraisal in the same setting."""
+    matching = [p for p in preferences if p.scope == scope]
+    if not matching and scope != "vent":
+        matching = [p for p in preferences if p.scope == "vent"]
+    request = matching[-1] if matching else None
+    sources = list(request.sources) if request else []
+    if not request:
+        first = "I don't recall a specific request."
+    elif len(sources) == 3:
+        first = "You agreed to my offer to listen first."
+    else:
+        words = re.split(r"(?<=[.!])\s+", sources[-1]["content"].strip(), maxsplit=1)[-1]
+        first = f'You asked, “{words}”'
+
+    after = request.message_id if request else 0
+    reports = [(group, effect) for name, group, effect, _ in outcomes
+               if name == scope and group[0]["message_id"] > after]
+    second = "I don't know whether it helped."
+    if reports and (not request or request.mode == MODE_WITNESS):
+        group, effect = max(reports, key=lambda report: report[0][-1]["message_id"])
+        sources.extend(group)
+        if effect:
+            second = f"You said it {effect} when I listened first."
+        else:
+            second = "You said I listened first. I don't know how that went for you."
+    reply = (first + " " + second if sources else
+             "I don't recall what you asked for or how it went.")
+    return SupportContext(MODE_NEUTRAL, "Report the request and outcome separately. " + reply,
+                          tuple(row["message_id"] for row in sources), reply=reply)
+
+
 def support_context(db, session_key: str, user_text: str) -> SupportContext | None:
     """Resolve guidance from the owner's retained dialogue on relevant turns."""
     user_id, separator, session = session_key.partition(":")
@@ -283,7 +326,10 @@ def support_context(db, session_key: str, user_text: str) -> SupportContext | No
         return None
     if acknowledgment := response_feedback.acknowledgment(user_text):
         return SupportContext(MODE_WITNESS, acknowledgment, reason="direct_response_feedback")
-    history = _HISTORY_QUESTION.search(text) if _SUPPORT_TOPIC.search(text) else None
+    pair = _REQUEST_AND_RESULT.fullmatch(user_text.strip())
+    if pair and session_key.endswith(":noremember"):
+        return None
+    history = pair or (_HISTORY_QUESTION.search(text) if _SUPPORT_TOPIC.search(text) else None)
     opening = _VENT_OPENING.match(text)
     pre_event = opening is None and not history and response_feedback.pre_event_nerves(text)
     if (not history and opening is None and not pre_event
@@ -315,7 +361,11 @@ def support_context(db, session_key: str, user_text: str) -> SupportContext | No
             "Keep the earlier feedback implicit and leave the user free to respond.",
             sources, reason="response_feedback",
         )
-    preferences, outcomes = _read_candidates(rows)
+    preferences, outcomes = _read_candidates(rows, include_trials=bool(pair))
+    if pair:
+        scope = "work" if _WORK_TOPIC.search(text) else (
+            "home" if re.search(r"\babout home\b", text, re.I) else "vent")
+        return _request_and_result(preferences, outcomes, scope)
     if history:
         scope = "work" if _WORK_TOPIC.search(text) else "all"
         if scope == "all" and re.search(r"\bvent(?:ed|ing)? about\b", text, re.I):
