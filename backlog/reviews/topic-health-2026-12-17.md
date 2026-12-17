@@ -73,3 +73,16 @@ objects kept separate. These include getting a cabinet finished and managing
 to submit an application after a contracted commitment. The model proposed
 an unrelated shelf as progress in a top-level field outside the accepted
 schema. The stored shelf note correctly left the table unsettled.
+
+
+## 9. Shared experience
+
+In `scripts.experience_group_replay` the first real collector pass omitted
+both bookmark notes. A second draft blended the color of one object into
+the reaction to another and inferred delivery. With separate speaker
+guidance and literal handling of fully cited proposals, the model path and
+the controlled receipts both joined copper with copper and kept silver
+apart. 83 checks passed, plus a focused literal-receipt regression. The
+cross-session fixture returned a wish, the addressed change and a response
+from the action, with no sibling inference in reverse. The shadow prompt
+test now checks for the actual rescheduling rather than failing on Thursdays.

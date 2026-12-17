@@ -606,6 +606,10 @@ class MemoryExtractor:
                         "New turns since the last pass (most recent last). Extract ONLY "
                         "from these lines:\n" + self._format_transcript(selected)
                     )
+                    from app.core.memory.experience_groups import experience_guide
+
+                    if guidance := experience_guide(selected):
+                        parts.append(guidance)
                     if compact and simple_name:
                         parts.append("Fill shared_names with explicitly adopted definitions. "
                                      "Use [] for a proposal or refusal.")
@@ -828,6 +832,9 @@ class MemoryExtractor:
         from app.core.memory.personal_response import separate_moments
         from app.core.memory.name_scope import stated_news
 
+        from app.core.memory.experience_groups import reported_parts
+
+        candidates = reported_parts(candidates, rows, user_name)
         historical_ids = set()
         for cand in separate_moments(candidates, rows, session_key, user_name):
             # Rejected proposals do not spend the write allowance and hide a

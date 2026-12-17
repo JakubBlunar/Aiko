@@ -35,6 +35,8 @@ class Member:
     role: str
     revision: str
     message_id: int
+    subject: str = ""
+    reported_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -144,7 +146,12 @@ def groups_for(anchor_id, *, store, db, owner):
             updates = collected.setdefault(key, [])
             if member not in updates:
                 updates.append(member)
-        return View(tuple(Group(kind, root, tuple(sorted(items, key=lambda m: m.message_id)))
-                          for (kind, root), items in collected.items()), partial)
+        from app.core.memory.experience_groups import experiences
+
+        explicit = tuple(Group(kind, root, tuple(sorted(items, key=lambda m: m.message_id)))
+                         for (kind, root), items in collected.items())
+        extra = experiences(anchor, store=store, db=db, owner=owner, visible=_visible)
+        combined = explicit + extra.groups
+        return View(combined[:2], partial or extra.partial or len(combined) > 2)
     except (AttributeError, KeyError, TypeError, ValueError, sqlite3.Error):
         return View(partial=True)

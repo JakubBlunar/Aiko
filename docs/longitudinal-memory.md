@@ -228,6 +228,16 @@ a piece of work finished. Grammar normalization is comparison-only. The
 link keeps the unmodified report. Finishing an application does not say it
 was submitted, and a bare pronoun does not identify a target.
 
+Shared experience groups can connect an earlier wish to a later action
+addressed to that speaker, and an action to the other speaker's explicit
+response naming the same object and action. The action is the anchor. An
+individual response does not imply a wish, motive or lasting taste. The
+read checks full first-person English receipts in a bounded window of 64
+memory IDs either side, including across sessions for one owner. It checks
+competitors around the response too. Ambiguous matches, bare pronouns,
+unsupported speakers and loose paraphrases stay separate. Members carry
+message time and subject separately from any event date on the memory.
+
 ## Topic digest recall
 
 The label and digest workers sample up to eight and sixteen memories respectively.

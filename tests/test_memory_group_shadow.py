@@ -85,7 +85,9 @@ def test_finished_turn_only_compares_visible_hits_without_changing_the_prompt(pa
             assert bool(telemetry.concept_shadow) == enabled
             arms.append(messages)
     assert arms[0] == arms[1]
-    assert "Thursday" not in str(arms)
+    # The ordinary day anchor can itself be a Thursday.
+    assert "rescheduled the pottery workshop" not in str(arms)
+    assert "to Thursday" not in str(arms)
     assert review(db._get_conn())["recorded_turns"] == 0
     before = first.use_count, second.use_count
     aid = db.add_message(host.session_key, "assistant", "I remember Monday.")
