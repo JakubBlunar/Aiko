@@ -510,7 +510,7 @@ export class Director {
       face.Stars = 0;
       face["Violet L"] = face["Violet R"] = 0;
     }
-    this.mouth.apply(now, ctx, face);
+    this.mouth.apply(now, dt, ctx, face);
     if (speechActive(ctx)) this.pulses.delete("grin");
     face.Sleepy = Math.max(tired ? 0.32 : 0, this.sleepy);
     const outfit =
@@ -624,6 +624,7 @@ export class Director {
       reaction,
       drive * (tired ? 0.52 : 1),
       freeArms && !usesHands,
+      this.random,
     );
     this.handsFree = approach(this.handsFree, +freeArms, dt, 0.14);
     const waving = this.arm?.name === "wave";

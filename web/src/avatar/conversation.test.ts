@@ -65,7 +65,9 @@ it("looks away first, touches the chin only once, and lets speech own the jaw", 
   c.sample(2.3, thinking);
   const answer = { ...talking, thinking: true, voice: "thinking" };
   const first = c.sample(2.31, answer);
-  expect(first.face.Speak).toBeCloseTo(0.54);
+  expect(first.face.Speak).toBeGreaterThan(0);
+  expect(first.face.Speak).toBeLessThan(0.54);
+  expect(c.sample(2.6, answer).face.Speak).toBeCloseTo(0.54);
   expect(first.turn.ponder).toBe(1);
   expect(first.gesture).toBeUndefined();
   expect(c.sample(2.71, answer).turn.ponder).toBeCloseTo(0.5);

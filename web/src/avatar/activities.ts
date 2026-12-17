@@ -1,4 +1,4 @@
-import { clamp, ease, type Context } from "./catalogue";
+import { approach, clamp, ease, type Context } from "./catalogue";
 
 export const speechActive = (ctx: Context) => ctx.speaking || ctx.amplitude * 1.35 > 0.015;
 
@@ -9,8 +9,18 @@ export class SpeechMouth {
   private grinSince?: number;
   private quietAfter = -Infinity;
 
-  apply(now: number, ctx: Context, face: Record<string, number>) {
-    face.Speak = ctx.sleep === "asleep" ? 0 : clamp(ctx.amplitude * 1.35);
+  private jaw = 0;
+
+  apply(now: number, dt: number, ctx: Context, face: Record<string, number>) {
+    // Keep quiet syllables legible, but leave headroom on stressed vowels.
+    // Live2D follows 35% of the gap per tick. Use elapsed time here so a
+    // phone and a desktop have the same attack and slightly softer release.
+    const level = clamp(ctx.amplitude);
+    const target = 1.35 * level - 0.75 * Math.max(0, level - 0.42);
+    this.jaw = approach(this.jaw, target, dt, target > this.jaw ? 0.046 : 0.065);
+    if (ctx.sleep === "asleep" || (target === 0 && this.jaw < 0.02)) this.jaw = 0;
+    face.Speak = this.jaw;
+    face.Chin = 0.18 * this.jaw;
     const speech = speechActive(ctx);
     if (speech) this.quietAfter = now + 0.65;
     if (

@@ -138,6 +138,7 @@ it("avoids a second jaw owner or hand contact during a face cue", () => {
   d.cue({ name: "awestruck" }, 0);
   const f = d.sample(0.8, neutral);
   expect(f.face.Speak).toBeGreaterThan(0.4);
+  expect(f.face.Chin).toBe(f.face.Speak);
   expect(f.available).not.toContain("rub_eyes");
   expect(d.cue({ name: "sip_tea" }, 0.8)).toBe(false);
   expect(d.sample(1, { ...neutral, accessories: { lollipop: true } }).face.Speak).toBe(0);

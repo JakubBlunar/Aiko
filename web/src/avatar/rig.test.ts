@@ -6,11 +6,49 @@ import { Director } from "./director";
 import { handCues } from "./expressions";
 import { neutral } from "./catalogue";
 import { rim } from "./teacup";
-import { Mixer, position, decode } from "./mixer";
+import { Mixer, bindChin, position, decode, skinTransform } from "./mixer";
 import { bindPonyTip } from "./hair";
 import { validate, type Bundle } from "./renderer";
 
 const path = resolve("../app/core/persona/models/aiko/aiko.json.gz");
+it("keeps speech on the lip rim with only a small follow-through at the chin", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const original = decode(rig.meshes.find((m) => m.name === "Face | jaw, cheeks, nose")!.v);
+  const fitted = original.slice();
+  bindChin(fitted, rig);
+  const m = new Mixer(rig);
+  const d = new Director(neutral);
+  const f = d.sample(0, { ...neutral, speaking: true, amplitude: 1 });
+  const open = m.evaluate(f).palette;
+  const closed = m.evaluate({ ...f, face: { ...f.face, Speak: 0, Chin: 0 } }).palette;
+  // Measure the actual skinned vertices with the head held at the same angle.
+  let chin = 0,
+    rim = 0;
+  for (let i = 0; i < original.length; i += 17) {
+    const [x, y, z] = original.subarray(i, i + 3);
+    if (Math.abs(x) > 0.002) continue;
+    const tip = z < 1.59 && y < -0.08;
+    // The upper and lower rims meet here. Only the lower rim follows the jaw.
+    const lip =
+      Math.abs(z - 1.629) < 0.0007 && y < -0.103 && original[i + 8] === rig.joints.jaw.index;
+    if (!tip && !lip) continue;
+    const at = (pose: Float32Array, base: Float32Array) =>
+      position(skinTransform(pose, base, i), [x, y, z]);
+    const rest = at(closed, original);
+    const travel = (base: Float32Array) => Math.hypot(...at(open, base).map((v, k) => v - rest[k]));
+    expect(travel(original)).toBeGreaterThan(0.015);
+    if (tip) {
+      expect(travel(fitted) / travel(original)).toBeCloseTo(0.18, 2);
+      chin++;
+    } else {
+      expect(travel(fitted)).toBeCloseTo(travel(original), 6);
+      rim++;
+    }
+  }
+  expect(chin).toBeGreaterThan(0);
+  expect(rim).toBeGreaterThan(0);
+});
+
 it("anchors both resting hands on the crossed thighs while the torso moves", () => {
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   const m = new Mixer(rig);
@@ -166,7 +204,8 @@ it("keeps speech strokes continuous through lift, emphasis and interrupted relea
   const m = new Mixer(rig);
   const gap = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
   for (const pose of ["stand", "sit", "sit_crossed"]) {
-    const d = new Director(neutral, () => 0.5);
+    let roll = 0.5;
+    const d = new Director(neutral, () => roll);
     d.sample(0, neutral);
     if (pose !== "stand") d.cue({ name: pose }, 0);
     d.sample(8, neutral);
@@ -179,8 +218,9 @@ it("keeps speech strokes continuous through lift, emphasis and interrupted relea
       "First we go left.",
       "Either first or second.",
     ];
-    // Starting the second set one stroke later exercises the opposite hand.
-    for (const speechText of [...cases, "One more.", ...cases]) {
+    // Exercise both lead hands without relying on alternating strokes.
+    for (const [index, speechText] of [...cases, ...cases].entries()) {
+      roll = index < cases.length ? 0.5 : 0.1;
       const previous = new Map<string, number[]>();
       let step = 0,
         where = "";

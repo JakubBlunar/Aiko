@@ -52,7 +52,7 @@ describe("conversational hands", () => {
   });
 
   it("finishes a stroke before taking a new clause and rests between beats", () => {
-    const d = new Director(neutral);
+    const d = new Director(neutral, () => 0.1);
     const question = { ...talk, speechText: "Coming?" };
     const thanks = { ...talk, speechText: "Thank you!" };
     const first = d.sample(0, question).gesture!;
@@ -61,10 +61,41 @@ describe("conversational hands", () => {
     expect(d.sample(2.21, thanks).gesture).toBeUndefined();
     const next = d.sample(2.6, thanks).gesture!;
     expect(next.kind).toBe("heart");
-    expect(next.side).toBe(-first.side);
+    expect(next.side).toBe(first.side);
     expect(d.sample(4.8, thanks).gesture).toBeUndefined();
     expect(d.sample(6.2, { ...thanks, amplitude: 0.04 }).gesture).toBeUndefined();
     expect(d.sample(6.3, thanks).gesture?.kind).toBe("beat");
+  });
+
+  it("rests through sustained volume and ordinary chunk changes until a new stress", () => {
+    const d = new Director(neutral, () => 0.5);
+    const first = d.sample(0, talk).gesture!;
+    for (let i = 1; i <= 600; i++) {
+      const f = d.sample(i / 60, { ...talk, speechText: "Chunk " + Math.floor(i / 80) });
+      if (i >= 120) expect(f.gesture).toBeUndefined();
+    }
+    d.sample(10.1, { ...talk, amplitude: 0.08 });
+    const beat = d.sample(10.2, talk).gesture!;
+    expect(beat.side).toBe(first.side);
+    const lift = Math.max(...d.sample(11, talk).gesture!.lift);
+    expect(lift).toBeGreaterThan(0.55);
+    expect(lift).toBeLessThan(0.8);
+  });
+
+  it("keeps a lead through short pauses and can choose another after resting", () => {
+    let roll = 0.9;
+    const d = new Director(neutral, () => roll);
+    const lead = d.sample(0, talk).gesture!.side;
+    d.sample(2.2, talk);
+    d.sample(6, talk);
+    d.sample(6.1, neutral);
+    const next = d.sample(6.3, talk).gesture!;
+    expect(next.kind).toBe("unfold");
+    expect(next.side).toBe(lead);
+    d.sample(8.5, talk);
+    d.sample(10, neutral);
+    roll = 0.1;
+    expect(d.sample(10.1, talk).gesture!.side).toBe(-lead);
   });
 
   it("leaves occupied hands alone and yields smoothly to explicit actions", () => {
