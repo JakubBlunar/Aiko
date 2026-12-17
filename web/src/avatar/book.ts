@@ -1,21 +1,12 @@
+import { paintedProp } from "./prop";
+
 // An open, cloth-bound pocket book. Local +Y faces the reader and +Z is
 // the top of the page. Both wrist targets and the cover use this frame.
 export const coverWidth = 0.14;
 export const coverRise = 0.056;
 
-type Point = number[];
 export function makeBook(joint: number) {
-  const vertices: number[] = [],
-    indices: number[] = [];
-  function quad(a: Point, b: Point, c: Point, d: Point, color: number) {
-    const start = vertices.length / 17;
-    const r = (color >> 16) / 255,
-      g = ((color >> 8) & 255) / 255,
-      blue = (color & 255) / 255;
-    for (const [x, y, z] of [a, b, c, d])
-      vertices.push(x, y, z, 0, -1, 0, r, g, joint, 0, 0, 0, 1, 0, 0, 0, blue);
-    indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
-  }
+  const { quad, finish } = paintedProp(joint);
   const leather = 0x294365,
     edge = 0x16243e,
     gold = 0xe9ba78,
@@ -135,5 +126,5 @@ export function makeBook(joint: number) {
     [0.004, -0.025, -0.15],
     0xc04950,
   );
-  return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices) };
+  return finish();
 }

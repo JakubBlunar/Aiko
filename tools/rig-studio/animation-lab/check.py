@@ -39,10 +39,33 @@ async def run():
         print("3D canvas samples per pixel", samples)
         options = await page.evaluate("animationLab.options")
         assert (await lab.status())["available"] == [
-            "wave", "rub_eyes", "hold_book", "sit", "sit_crossed",
+            "wave", "rub_eyes", "hold_book", "stretch", "sip_tea", "giggle", "sit", "sit_crossed",
         ]
         await send("pause", "on")
         await photo("casual")
+        await send("reset")
+        await send("pause", "on")
+        await send("step", 0.01)
+        assert (await send("step", 9))["frame"]["moment"]["name"] == "slow_blink"
+        await send("state", "stretching")
+        f = (await send("step", 2))["frame"]
+        assert f["arm"] == "stretch" and min(f["stretch"]) == 1
+        await photo("stretch")
+        assert not (await send("step", 6))["frame"].get("arm")
+        await send("state", "making_tea")
+        sip = (await send("step", 4))["frame"]
+        assert sip["interaction"]["tip"] == 1 and "wave" not in sip["available"]
+        await photo("tea")
+        await send("state", "listening")
+        assert (await send("step", 0.22))["frame"]["interaction"]["perk"][0] > 0.9
+        assert not (await send("step", 1))["frame"]["interaction"]["cup"]
+        await send("state", "awake")
+        await send("reaction", "amused")
+        await send("step", 0.8)
+        assert (await send("step", 1))["frame"]["interaction"]["giggle"] == 1
+        await photo("giggle")
+        await send("reset")
+        await send("pause", "on")
         for value in options["expression"][1:]:
             await send("expression", value)
             f = (await send("step", 0.6))["frame"]

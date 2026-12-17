@@ -1,8 +1,10 @@
 import { coverWidth, coverRise } from "./book";
+import { rim, sipAngle } from "./teacup";
 import { ease, seats } from "./catalogue";
 import type { Frame } from "./director";
 
 type Vec = number[] | Float32Array;
+type Grip = "fist" | "book" | "cup" | "smile";
 type Joint = { index: number; pivot: number[]; chain: number[] };
 type Key = [string, number[]];
 type Loops = Record<string, Key[]>;
@@ -305,6 +307,27 @@ export class Mixer {
     if (old) p.set(this.blend(old, p, f.standing, j[upper].chain));
   }
 
+  private stretchArm(p: Float32Array, side: string, sign: number, weight: number) {
+    const j = this.rig.joints,
+      upper = "upper_arm" + side,
+      hand = "hand" + side;
+    const before = p.slice();
+    const chest = transform(p, j.chest.index);
+    const arc = Math.sin(Math.PI * weight);
+    // Circle out around the hair. The elbow travels wider than the wrist
+    // and only straightens during the last part of the reach.
+    const wrist = mix(this.at(p, hand), position(chest, [sign * 0.32, -0.137, 1.844]), weight);
+    wrist[0] += sign * 0.066 * arc;
+    wrist[1] -= 0.195 * arc;
+    this.bend(p, upper, "forearm" + side, hand, "elbow" + side, wrist, [sign, 0.62, -0.84], 0.005);
+    const bent = p.slice();
+    const forward = unit(subtract(this.at(p, hand), this.at(p, "forearm" + side)));
+    const direction = mix(forward, [-sign * 0.42, -0.45, 1], ease((weight - 0.48) / 0.52));
+    this.shapeHand(p, side, sign, direction, [-sign * 0.53, -1, 0.1], "fist");
+    p.set(this.blend(bent, p, ease(weight / 0.4), j[hand].chain));
+    p.set(this.blend(before, p, ease(weight / 0.28), j[upper].chain));
+  }
+
   private support(p: Float32Array, weight: number) {
     const j = this.rig.joints;
     const target = position(transform(p, j.head.index), [-0.031, -0.108, 1.576]);
@@ -336,7 +359,7 @@ export class Mixer {
     sign: number,
     direction: number[],
     palm: number[],
-    fist: boolean,
+    grip: Grip,
     thumb?: number[],
   ) {
     const j = this.rig.joints,
@@ -369,8 +392,15 @@ export class Mixer {
     };
     for (const [k, finger] of ["Index", "Middle", "Ring", "Little"].entries()) {
       // Gather the outer fingers before bending the joints into the palm.
-      curl(finger + "1", to, (k - 1.5) * (fist ? 7 : 4));
-      const angles = fist ? [74 + k * 3, 86, 48] : [5, 0, -2];
+      curl(finger + "1", to, (k - 1.5) * (grip === "fist" ? 7 : 4));
+      const angles =
+        grip === "fist"
+          ? [74 + k * 3, 86, 48]
+          : grip === "cup"
+            ? [15, 25, 18]
+            : grip === "smile"
+              ? [3 + k * 3, 9 + k * 2, 4]
+              : [5, 0, -2];
       angles.forEach((a, i) => curl(finger + (i + 1), bendAxis, a));
     }
     if (thumb) {
@@ -397,13 +427,14 @@ export class Mixer {
     direction: number[],
     normal: number[],
     weight: number,
-    fist: boolean,
+    grip: Grip,
     thumb?: number[],
   ) {
     const j = this.rig.joints,
       upper = "upper_arm" + side,
       fore = "forearm" + side,
       hand = "hand" + side;
+    const fist = grip === "fist" || grip === "smile";
     const old = p.slice();
     const arc = Math.sin(Math.PI * weight);
     const wrist = mix(this.at(p, hand), target, weight);
@@ -420,10 +451,66 @@ export class Mixer {
       0.002,
     );
     const lifted = weight < 0.85 ? p.slice() : undefined;
-    this.shapeHand(p, side, sign, direction, normal, fist, thumb);
+    this.shapeHand(p, side, sign, direction, normal, grip, thumb);
     // Keep the old wrist articulation through the beginning of the lift.
     if (lifted) p.set(this.blend(lifted, p, ease(weight / 0.85), j[hand].chain));
     if (weight < 0.3) p.set(this.blend(old, p, ease(weight / 0.3), j[upper].chain));
+  }
+
+  private cradledCup(p: Float32Array, f: Frame) {
+    const { cup, sip, tip } = f.interaction;
+    const j = this.rig.joints;
+    const chest = transform(p, j.chest.index),
+      head = transform(p, j.head.index);
+    const angle = -sipAngle * tip;
+    const q = [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+    // Pivot around the back of the rim, so the cup stays against the lips
+    // through the tilt. Keep it upright in world space before contact.
+    const lips = position(head, [0, -0.108, 1.626]);
+    const contact = subtract(lips, position([...q, 0, 0, 0, 0], rim));
+    // Close the hands first. Lift the cup from waist height once both palms meet it.
+    const lift = ease((cup - 0.63) / 0.37);
+    const hold = position(chest, [
+      0,
+      -0.315 + 0.01 * lift,
+      1.198 + 0.176 * lift + 0.003 * Math.sin(f.armTime * 1.4),
+    ]);
+    const center = mix(hold, contact, sip);
+    center[1] -= 0.024 * Math.sin(sip * Math.PI);
+    const vessel = [...q, ...product([...center, 0], q).map((x) => x / 2)];
+    for (const s of [-1, 1]) {
+      const wrist = position(vessel, [s * 0.088, 0.046, -0.034]);
+      const dir = (v: number[]) => product(product(q, [...v, 0]), conj(q)).slice(0, 3);
+      this.reachFor(
+        p,
+        s === 1 ? ".L" : ".R",
+        s,
+        wrist,
+        dir([-s * 0.21, -1, 0.27]),
+        dir([-s, 0, 0]),
+        Math.min(1, cup / 0.8),
+        "cup",
+        position(vessel, [s * 0.049, 0.043, 0.028]),
+      );
+    }
+    return vessel;
+  }
+
+  private hideSmile(p: Float32Array, f: Frame) {
+    const head = transform(p, this.rig.joints.head.index);
+    const dir = (v: number[]) => product(product(head, [...v, 0]), conj(head)).slice(0, 3);
+    const wrist = position(head, [-0.078, -0.148, 1.546 + 0.003 * f.interaction.laugh]);
+    this.reachFor(
+      p,
+      ".R",
+      -1,
+      wrist,
+      dir([0.76, 0.04, 0.69]),
+      dir([0, 1, 0]),
+      f.interaction.giggle,
+      "smile",
+      position(head, [-0.022, -0.12, 1.56]),
+    );
   }
 
   private activities(p: Float32Array, f: Frame) {
@@ -452,7 +539,7 @@ export class Mixer {
           localDir(book, [-sign * 0.76, -0.31, 0.67]),
           localDir(book, [-sign * 0.4, 1, 0]),
           lift,
-          false,
+          "book",
           position(book, [sign * 0.144, 0.08, -0.057]),
         );
       }
@@ -473,7 +560,7 @@ export class Mixer {
           localDir(head, [-sign * 0.49, 0.21, 0.85]),
           localDir(head, [0, -1, 0.18]),
           w,
-          true,
+          "fist",
         );
       }
     }
@@ -513,19 +600,25 @@ export class Mixer {
     turn(p, j.chest, f.body[0], f.body[1], f.body[2]);
     turn(p, j.head, f.head[0], f.head[1], f.head[2]);
     const [dx, dy] = f.hair;
-    turn(p, j.ponytail, 4 * dy, 6 * dx, -5 * dx);
+    turn(p, j.ponytail, 4 * dy, 6 * dx - 0.52 * f.moment.tilt, -5 * dx);
     turn(p, j.fringe, 1.2 * dy, 2.4 * dx, -2 * dx);
     for (const [side, s] of [
       [".L", 1],
       [".R", -1],
     ] as const) {
-      turn(p, j["lock" + side], 3 * dy + 2 * s * dx, 6 * dx, -2 * dx);
+      turn(p, j["lock" + side], 3 * dy + 2 * s * dx, 6 * dx - 0.35 * f.moment.tilt, -2 * dx);
       turn(p, j["lock.tip" + side], 2 * dy + s * dx, 4 * dx, -dx);
-      turn(p, j["ear" + side], 0, s * f.ear * 0.65, 0);
-      turn(p, j["ear.upper" + side], 0, s * f.ear * 0.35, 0);
+      const k = s === 1 ? 0 : 1;
+      const ear = f.ear + f.moment.ears[k] - f.interaction.perk[k] * 14 + f.interaction.laugh * 5;
+      turn(p, j["ear" + side], 0, s * ear * 0.65, 0);
+      turn(p, j["ear.upper" + side], 0, s * ear * 0.35, 0);
+      const shoulder =
+        f.moment.shoulder + s * 5 * f.moment.shrug + 14 * f.stretch[k] + 4 * f.interaction.laugh;
+      if (shoulder) turn(p, j["clavicle" + side], 0, -s * shoulder, 0);
       if (f.standing > 0) this.restArm(p, f, side, s);
       const joy = !r && !f.wave && !f.chin ? f.joy : 0;
       if (joy) turn(p, j["upper_arm" + side], -7 * joy, -s * 6 * joy, 0);
+      if (f.stretch[k]) this.stretchArm(p, side, s, f.stretch[k]);
     }
     f.tail.forEach((v, i) => turn(p, j["tail." + i], 0, v, v));
     if (f.fold > 0.001) {
@@ -545,7 +638,12 @@ export class Mixer {
       p = this.blend(p, target, weight, j["clavicle.R"].chain);
     }
     if (f.chin > 0.002) this.support(p, f.chin);
-    const prop = f.book || f.rub.some((w) => w > 0) ? this.activities(p, f) : undefined;
+    if (f.interaction.giggle) this.hideSmile(p, f);
+    const prop = f.interaction.cup
+      ? this.cradledCup(p, f)
+      : f.book || f.rub.some((w) => w > 0)
+        ? this.activities(p, f)
+        : undefined;
     const palette = new Float32Array(p.length + 16);
     palette.set(jawPose(data, p, face.Speak));
     palette.set(relative(transform(p, j.chest.index), correctiveOrigin), p.length);

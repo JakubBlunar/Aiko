@@ -9,7 +9,7 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP, Image
 from playwright.async_api import async_playwright
 
-ORIGIN = "http://127.0.0.1:5189"
+ORIGIN = "http://127.0.0.1:" + str(int(os.environ.get("AIKO_LAB_PORT", "5189")))
 PRIVATE = Path(__file__).resolve().parents[1] / "private" / "animation-checks"
 
 

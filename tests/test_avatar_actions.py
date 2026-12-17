@@ -92,7 +92,7 @@ def test_inline_discovery_speech_stripping_and_dispatch_recheck(entry):
     assert events == [{"name": "rest_chin", "group": "native", "index": 0}]
 
 
-@pytest.mark.parametrize("movement", ["rub_eyes", "hold_book"])
+@pytest.mark.parametrize("movement", ["rub_eyes", "hold_book", "stretch", "sip_tea", "giggle"])
 def test_hand_gestures_require_a_current_offer(movement):
     host = AvatarMixin()
     host._avatar = SimpleNamespace(entry_filename="", capabilities={}, motions={})
