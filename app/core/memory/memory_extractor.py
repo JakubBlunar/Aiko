@@ -69,6 +69,7 @@ from app.core.memory.self_taste import taste_reminder
 from app.core.memory.name_scope import news_reminder
 from app.core.memory.activity_reports import feature_reminder, separate_aspirations
 from app.core.memory.reported_timing import collective_reminder
+from app.core.memory.reported_action import transition_report
 
 
 log = logging.getLogger("app.memory_extractor")
@@ -494,7 +495,8 @@ class MemoryExtractor:
         pattern_owner = self._user_id_provider()
 
         references = {}
-        existing = self._format_existing(owner=pattern_owner, offered=references)
+        recent = {}
+        existing = self._format_existing(owner=pattern_owner, offered=references, recent=recent)
         from app.core.memory.plan_reports import (
             offer_intentions, render_intentions, RULE as PLAN_RULE,
         )
@@ -572,17 +574,26 @@ class MemoryExtractor:
         selected_context: list[MessageRow] = []
         selected_existing = False
         selected_compact = False
-        for include_existing in ((True, False) if existing else (False,)):
+        # Try a few whole recent notes before dropping comparison context.
+        # Only expose link targets from the winning packet.
+        variants = [(existing, references, intentions)]
+        if recent:
+            smaller = self._comparison_block([r["row"] for r in recent.values()])
+            if smaller != existing:
+                variants.append((smaller, recent, {}))
+        if existing:
+            variants.append(("", {}, {}))
+        for comparison, targets, plans in variants:
             for context_count in range(len(context_rows), -1, -1):
                 context = context_rows[-context_count:] if context_count else []
 
                 def render(
-                    selected, *, compact=False, keep_existing=include_existing, old_context=context,
+                    selected, *, compact=False, prior=comparison, old_context=context,
                     guide=False,
                 ) -> list[dict[str, str]]:
                     parts: list[str] = []
-                    if keep_existing:
-                        parts.append(existing)
+                    if prior:
+                        parts.append(prior)
                     if old_context:
                         parts.append(
                             "Earlier turns, ALREADY mined on a previous pass. They are "
@@ -616,6 +627,12 @@ class MemoryExtractor:
                         parts.append(reminder)
                     if reminder := collective_reminder(selected):
                         parts.append(reminder)
+                    if any(r.role == "user" and transition_report(r.content) for r in selected):
+                        parts.append(
+                            "Consider a completed change as one past event. If useful, quote "
+                            "the whole user report including both endpoints in order. A reversal "
+                            "is a new change. A standing preference needs its own evidence."
+                        )
                     if guide:
                         parts.append(
                             "Select only what could matter in a later conversation. Keep the "
@@ -654,7 +671,8 @@ class MemoryExtractor:
                             ) or candidate
                         packed = candidate
                         selected_context = context
-                        selected_existing = include_existing
+                        selected_existing = bool(comparison)
+                        selected_targets, selected_plans = targets, plans
                         selected_compact = compact
                     if packed is not None and packed.item_count == len(rows):
                         break
@@ -674,9 +692,7 @@ class MemoryExtractor:
                 len(context_rows),
             )
         context_rows = selected_context
-        if not selected_existing:
-            intentions = {}
-            references = {}
+        references, intentions = selected_targets, selected_plans
         has_more = packed.item_count < len(rows) or len(rows) == self._max_window
         rows = rows[:packed.item_count]
 
@@ -1049,8 +1065,8 @@ class MemoryExtractor:
             for row in rows
         )
 
-    def _format_existing(self, *, owner: str | None = None, offered=None) -> str:
-        """The "do NOT re-emit these" block: salient rows *and* fresh ones.
+    def _format_existing(self, *, owner: str | None = None, offered=None, recent=None) -> str:
+        """Comparison context for repeats, refinements and corrections.
 
         This used to be ``list_top(20)`` alone, which is ranked by salience
         and so systematically excluded the rows most at risk of being
@@ -1062,12 +1078,30 @@ class MemoryExtractor:
         of the block is what closes that gap, and it is the guard the
         watermark leans on for claims that straddle a window boundary.
         """
+        from app.core.memory.observation_receipts import receipt_sources_current
+        from app.core.memory.recall_records import owned
+        from app.core.memory.reflective_evidence import eligible
+
         seen: set[int] = set()
         merged: list = []
         pattern_owner = owner if owner is not None else self._user_id_provider()
-        for mem in list(self._store.list_recent(limit=12)) + list(
-            self._store.list_top(limit=20)
-        ):
+        def available(memory):
+            return (owned(getattr(memory, "source_session", None), pattern_owner)
+                    and eligible(memory) and getattr(memory, "tier", None) != "archive")
+
+        latest = [m for m in self._store.list_recent(limit=32, pinned_first=False)
+                  if available(m)]
+        collected = []
+        for memory in latest:
+            admission = (getattr(memory, "metadata", None) or {}).get("admission") or {}
+            if isinstance(admission, dict) and admission.get("writer") == "extractor":
+                collected.append(memory)
+                if len(collected) == 4:
+                    break
+        priorities = {m.id for m in collected}
+        fresh = (collected + [m for m in latest if getattr(m, "id", None) not in priorities])[:12]
+        salient = [m for m in self._store.list_top(limit=20) if available(m)]
+        for mem in [*fresh, *salient]:
             pattern_key = {"shared_term": "shared_shorthand", "strategy": "learned_strategy"}.get(
                 getattr(mem, "kind", ""),
             )
@@ -1080,6 +1114,9 @@ class MemoryExtractor:
                 if mem_id in seen:
                     continue
                 seen.add(mem_id)
+            if not receipt_sources_current((getattr(mem, "metadata", None) or {})
+                                           .get("claim_fidelity"), self._store):
+                continue
             merged.append(mem)
         if not merged:
             return ""
@@ -1090,11 +1127,18 @@ class MemoryExtractor:
                 if type(getattr(memory, "id", None)) is int and len(memory.content) <= 1000:
                     offered[memory.id] = {"row": deepcopy(memory),
                                           "revision": reference_revision(memory)}
+                    if recent is not None and len(recent) < 4:
+                        recent[memory.id] = offered[memory.id]
+        return self._comparison_block(merged)
+
+    @staticmethod
+    def _comparison_block(merged):
         # Age-tagged (K-time10): the dedupe judgement is partly temporal.
         # "Jacob has a headache" from six weeks ago is not the same claim
         # as one from this morning, and an undated list invited the model
         # to treat them as duplicates.
-        return "Existing memories (do NOT re-emit these):\n" + "\n".join(
+        return ("Existing memories. Skip repeats. Cite new details, corrections or distinct "
+                "events.\n") + "\n".join(
             f"[memory:{getattr(memory, 'id', 'unknown')}] " + timephrase.format_memory_line(memory)
             for memory in merged
         )

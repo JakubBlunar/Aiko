@@ -18,6 +18,7 @@ import re
 import textwrap
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.core.infra.chat_database import ChatDatabase, MessageRow
 from app.core.memory.memory_extractor import (
@@ -512,6 +513,37 @@ class KindFallbackTests(unittest.TestCase):
 
 
 class ExistingBlockTests(unittest.TestCase):
+    def test_tight_window_keeps_collector_output_without_exposing_omitted_links(self):
+        def note(mid, text, owner="default", writer="other"):
+            return SimpleNamespace(id=mid, content=text, kind="fact", temporal_type="durable",
+                                   event_time=None, created_at="2026-08-13T10:00:00+00:00",
+                                   metadata={"admission": {"writer": writer}},
+                                   source_session=owner + ":s")
+
+        class Store(_FakeStore):
+            def list_recent(self, *, limit, pinned_first):
+                assert not pinned_first
+                return ([note(i, "another account", owner="elsewhere", writer="extractor")
+                         for i in range(50, 55)]
+                        + [note(i, "short note") for i in range(1, 16)]
+                        + [note(40, "last collector output", writer="extractor")])
+
+            def list_top(self, **kwargs):
+                return [note(60, "salient " * 2000)]
+
+        db = _FakeDb(count=8)
+        ollama = _FakeOllama([])
+        worker = _build(db, ollama, Store(), context_window=lambda: 4096,
+                        think=False, max_tokens=256)
+        with patch("app.core.memory.explicit_revision.prepare_revisions",
+                   return_value=([], {})) as revise:
+            worker.extract_for_session("s")
+        self.assertIn("last collector output", ollama.prompts[0])
+        self.assertNotIn("another account", ollama.prompts[0])
+        self.assertNotIn("salient", ollama.prompts[0])
+        self.assertEqual(set(revise.call_args.args[2]), {40, 1, 2, 3})
+        self.assertEqual(db.kv[_KEY], "8")
+
     def test_a_recent_rows_are_shown_not_just_salient_ones(self) -> None:
         """The rows most at risk of being re-emitted are the newest ones.
 

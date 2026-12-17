@@ -14,6 +14,7 @@ from app.core.memory.memory_admission import admit_source_note
 
 @pytest.mark.parametrize("difference", [
     "match", "other", "maybe", "pinned", "wrong_owner", "stale", "withdraw", "late_edit",
+    "paraphrase", "qualified",
 ])
 def test_affirmative_revision_needs_current_prior_and_current_replacement(tmp_path, difference):
     path = tmp_path / "chat.db"
@@ -22,8 +23,11 @@ def test_affirmative_revision_needs_current_prior_and_current_replacement(tmp_pa
     with closing(db._get_conn()), closing(MemoryStore(path)) as store:
         key = "other:session" if difference == "wrong_owner" else "mine:session"
         original = "My regular lesson is at Red Room."
+        if difference == "qualified":
+            original = "My regular lesson is at Red Room only in autumn."
         mid = db.add_message(key, "user", original)
-        prior = store.add("Sam's regular lesson is at Red Room.", "fact", vector,
+        phrase = "is located" if difference in {"paraphrase", "qualified"} else "is"
+        prior = store.add(f"Sam's regular lesson {phrase} at Red Room.", "fact", vector,
                           source_session=key, source_message_id=mid, pinned=difference == "pinned")
         offered = {prior.id: {"row": prior, "revision": reference_revision(prior)}}
         source = "A correction: my regular lesson moved from Red Room to Green Room."
@@ -38,7 +42,7 @@ def test_affirmative_revision_needs_current_prior_and_current_replacement(tmp_pa
         if difference == "stale":
             db.update_message_content(mid, "I may take a class there.")
         notes, links = prepare_revisions([], rows, offered, "mine", "Sam", db)
-        if difference not in {"match", "late_edit"}:
+        if difference not in {"match", "late_edit", "paraphrase"}:
             assert not notes and not links
             return
         note, = notes
@@ -51,5 +55,5 @@ def test_affirmative_revision_needs_current_prior_and_current_replacement(tmp_pa
             db.update_message_content(identifier, "I may take a class there.")
         retire_prior(store, updated, links[item["content"]])
         old = store.get(prior.id)
-        assert bool(old.metadata.get("superseded_by")) == (difference == "match")
-        assert earlier_observation_current(updated, store) == (difference == "match")
+        assert bool(old.metadata.get("superseded_by")) == (difference != "late_edit")
+        assert earlier_observation_current(updated, store) == (difference != "late_edit")

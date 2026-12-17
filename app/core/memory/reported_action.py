@@ -30,6 +30,33 @@ def group_report(words, quote):
                 and len(quote.split()) >= 3)
 
 
+_TRANSITION = re.compile(
+    r"(?:I|We|(?:My|Our|The) (?:[\w’'-]+ ){0,5}[\w’'-]+) "
+    r"(?:has |have )?(?:moved|switched|changed|shifted|relocated|transferred) "
+    r"from [\w’' -]{1,60} to [\w’' -]{1,60}[.!]?", re.I)
+
+
+def transition_report(words):
+    """An explicit change of state is an event, even when tagged as a preference."""
+    from app.core.infra import timephrase
+
+    return (bool(_TRANSITION.fullmatch(words))
+            and not re.search(r"\b(?:if|maybe|unless|but|or|might|could|would|not|never|"
+                              r"will|should|was|were|be|been|being|wish|hope|think|heard|"
+                              r"said|prefer|preferred|liked|like|and|because|once|every|"
+                              r"always|usually|sometimes|apparently|probably)\b|n['’]t\b",
+                              words, re.I)
+            and not timephrase.has_relative_deictic(words))
+
+
+def completed_transition(words, quote, candidate):
+    return (words == quote and transition_report(words)
+            and candidate.get("temporal_type") in {"preference", "durable", "ongoing", "past_event"}
+            and not any(candidate.get(key) is not None for key in (
+                "event_time", "event_time_evidence", "follow_through", "observation",
+                "contextual_relation", "supersedes_memory_id", "item_context")))
+
+
 def who_acted(question, words):
     """Answer only the action the viewer asked for, keeping its subject intact."""
     event = achievement(words)

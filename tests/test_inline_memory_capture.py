@@ -31,6 +31,47 @@ def memory(tmp_path):
     db._get_conn().close()
 
 
+def test_two_writers_share_one_completed_change_but_a_new_occasion_survives(memory):
+    from tests.test_memory_extractor_watermark import _FakeOllama, _build
+
+    db, store, embedder = memory
+    words = "My workshop has shifted from afternoons to evenings."
+    for i, temporal in enumerate(("preference", "ongoing")):
+        mid = db.add_message("s", "user", words)
+        aid = db.add_message("s", "assistant", "Okay.")
+        capture_inline_memories(
+            tag("Noah prefers evenings.", words, temporal_type=temporal),
+            db=db, store=store, embedder=embedder, session_key="s",
+            assistant_message_id=aid, salience=.6, user_name_provider=lambda: "Noah")
+        draft = dict(content="Noah switched workshop times.", kind="event",
+                     temporal_type="past_event", basis="reported",
+                     evidence=[dict(message_id=mid, quote=words)])
+        worker = _build(db, _FakeOllama([json.dumps({"memories": [draft]})]), store,
+                        user_display_name_provider=lambda: "Noah", min_window_messages=2)
+        worker._embedder = embedder
+        assert worker.extract_for_session("s") == 0
+        notes = store.list_recent()
+        assert len(notes) == i + 1
+        assert all(m.temporal_type == "past_event" and words in m.content for m in notes)
+        assert any(m.source_message_id == mid for m in notes)
+    assert db.update_message_content(mid, "I may switch later.")
+    comparison = worker._format_existing()
+    assert comparison.count(words) == 1
+
+
+@pytest.mark.parametrize("line", [
+    "I prefer working from home to commuting.",
+    "My course might have moved from Mondays to Fridays.",
+    "My meeting will be moved from Mondays to Fridays.",
+    "My class has moved from mornings to evenings if the hall is free.",
+    "My class has moved from mornings to evenings. I prefer it.",
+])
+def test_transition_does_not_infer_completion_or_overwrite_other_details(line):
+    from app.core.memory.reported_action import completed_transition
+
+    assert not completed_transition(line, line, {"temporal_type": "preference"})
+
+
 def test_completed_brain_reply_keeps_user_need_and_own_intention_with_separate_sources(memory):
     db, store, embedder = memory
     user = "A playful cue helps me recognize teasing when we joke."

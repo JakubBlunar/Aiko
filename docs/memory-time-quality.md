@@ -192,6 +192,19 @@ subject. Ordinary undated events remain distinct across occasions. An exact
 repeat of one undated event with the same user citation can deduplicate
 during insertion under the existing provenance and compatibility checks.
 
+The collector compares fresh turns with up to 12 recent and 20 salient
+notes. Up to four recent collector writes from the latest 32 rows get
+priority even when older notes are pinned. If the full list would displace
+new turns, it tries four short notes, then no comparisons. Only visible
+references can be revision targets. The comparison skips archived notes,
+other owners and outdated citations.
+
+Both writers can preserve a short, fully cited report of a completed change
+as one past event even if they proposed different time classes. Reversals
+and distinct occasions keep their own receipts. A direct location correction
+can replace a paraphrase only when the old source and note agree on the
+subject and starting location.
+
 For a concrete resemblance or a proposal that assigns credit for making an
 object, the writers can store the speaker's cited words. The receipt keeps
 who described, handled or made which object, including any uncertainty about

@@ -2015,6 +2015,7 @@ class MemoryStore:
         kind: str | None = None,
         tier: str | None = None,
         q: str | None = None,
+        pinned_first: bool = True,
     ) -> list[Memory]:
         mems = self._kind_snapshot(kind)
         # Tier filter must run BEFORE the offset/limit slice so pagination
@@ -2026,11 +2027,13 @@ class MemoryStore:
             tier_norm = tier.strip().lower()
             mems = [m for m in mems if m.tier == tier_norm]
         mems = _apply_text_query(mems, q)
-        mems.sort(key=lambda m: m.created_at, reverse=True)
-        # Pinned rows always float to the top of the recent list so the
-        # editor's default view shows curated rows first regardless of
-        # creation date.
-        mems.sort(key=lambda m: (0 if m.pinned else 1))
+        if pinned_first:
+            # The editor shows curated rows first regardless of creation date.
+            mems.sort(key=lambda m: m.created_at, reverse=True)
+            mems.sort(key=lambda m: (0 if m.pinned else 1))
+        else:
+            # Preserve insertion order on ties in newest-first extraction windows.
+            mems.sort(key=lambda m: (m.created_at, m.id), reverse=True)
         start = max(0, int(offset))
         stop = start + max(1, int(limit))
         return mems[start:stop]

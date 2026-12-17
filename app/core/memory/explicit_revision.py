@@ -31,9 +31,13 @@ def _prior(old, source, owner, user_name, match, db):
         if not prior or prior[1] == match["day"]:
             return False
     else:
-        suffix = re.escape(match["item"] + " is at " + match["old"]) + r"[.!]?"
-        if not re.fullmatch(re.escape(user_name + "'s ") + suffix, old.content):
-            return False
+        # Both the paraphrase and the original must name the same subject
+        # and starting point without an additional qualification.
+        subject = re.escape(user_name + "'s ")
+        suffix = (re.escape(match["item"]) + r" is (?:located |held )?at "
+                  + re.escape(match["old"]) + r"[.!]?")
+        return bool(re.fullmatch(subject + suffix, old.content)
+                    and re.fullmatch(r"(?:My |" + subject + ")" + suffix, original.content))
     return original.content in {old.content, old.content.replace(user_name + "'s ", "My ", 1)}
 
 

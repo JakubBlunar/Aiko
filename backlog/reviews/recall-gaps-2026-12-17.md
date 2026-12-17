@@ -107,3 +107,26 @@ The combined focused run passed 359 tests. The final affected run
 passed 401 tests and 345 subtests including the extractor, admission,
 recall and turn runner paths. The sets overlap. There was one existing
 Starlette test client deprecation warning.
+
+## CN74. Comparing adjacent collection windows
+
+The inline writer and collector sometimes described the same fully quoted
+change as a preference or ongoing state and a past event. At seeds 71
+and 127 the final 16 full-window trials each retained one relevant note.
+The venue move survived once at either end of 30 messages, as did the
+first independent action, project milestone and future plan. No increase
+to the admission limit or extra model call.
+
+In eight two-window histories the second pass saw all four first notes
+that actually existed. Both reversals survived in order. At 127 hiking
+and driving stayed distinct. At 71 the initial hiking preference was
+absent in that pair. Both location corrections reached the right current
+location, but neither initial location was stored in this run. A traced
+repeat at 71 kept both preferences and showed an empty first batch for
+the location. Regression tests exercise actual replacement, stale
+citations, distinct occasions and omitted revision targets. Collection
+itself remains variable. No historical cleanup.
+
+Run scripts.notebook_window_replay with and without AIKO_REPLAY_GROUP
+set to successive. The affected selection passed 212 tests across the
+collector, inline capture, store, admission, integrity and revision paths.

@@ -157,15 +157,18 @@ def admit_source_note(candidate: dict, rows, *, session_key: str, writer: str,
                 return candidate, MemoryAdmission(False, "inferred", "scratchpad", None,
                                                    {"claim_fidelity_refusal": "quoted_speaker"})
             if (admission.accepted and candidate.get("basis", "reported") == "reported"
-                    and candidate.get("kind") in {"fact", "event", "self_tagged"}):
+                    and candidate.get("kind") in {"fact", "event", "self_tagged", "preference"}):
                 from app.core.memory.name_scope import preserve_name_report
                 from app.core.memory.participant_observation import attachment_action
-                from app.core.memory.reported_action import group_report
+                from app.core.memory.reported_action import completed_transition, group_report
 
                 parts = attachment_action(source.content)
-                if ((parts and source.content[slice(*parts["item"])] in quote)
-                        or group_report(source.content, quote)
-                        or preserve_name_report(source, quote, (*context_rows, *rows), candidate)):
+                if completed_transition(source.content, quote, candidate) or (
+                        candidate["kind"] != "preference" and (
+                            (parts and source.content[slice(*parts["item"])] in quote)
+                            or group_report(source.content, quote)
+                            or preserve_name_report(source, quote, (*context_rows, *rows),
+                                                    candidate))):
                     # Preserve the report without guessing ownership or resolving
                     # a shared name from a different account.
                     report = {
