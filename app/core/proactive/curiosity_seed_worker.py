@@ -169,8 +169,35 @@ def _source_phrase(summary, phrase):
     return ""
 
 
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+          r"jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+_CALENDAR_DATE = re.compile(
+    rf"\b(?:\d{{4}}-\d\d-\d\d|(?:{_MONTH} {_DAY}|{_DAY} {_MONTH})(?:,? \d{{4}})?|"
+    r"(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b", re.I)
+
+
+def _adds_date(summary, seed):
+    """A weekday in an undated summary cannot be resolved against the worker clock."""
+    known = set(_CALENDAR_DATE.findall(summary.casefold()))
+    return any(date not in known
+               for key in ("topic", "prompt_text", "useful_because", "new_angle")
+               for date in _CALENDAR_DATE.findall(seed[key].casefold()))
+
+
 def _assumes_participation(summary, question, user_name):
     """Distinguish an invitation to imagine from an assumed personal experience."""
+    # A report about someone else can quite legitimately mention his or her things.
+    # Keep open questions about involvement and requests for the speaker's opinion.
+    if (user_name and summary.casefold().count(user_name.casefold()) == 1
+            and re.match(rf"^{re.escape(user_name)} (?:mentioned|reported|said|shared) "
+                         r"(?:that )?[\w-]+['’]s ", summary.strip(), re.I)
+            and not re.search(r"\b(?:I|we|you|my|our|your|me|us|together)\b", summary, re.I)
+            and re.search(r"\b(?:(?:how|when|where|why) (?:did |do |will )?you "
+                          r"(?:prepare|help|arrive|travel|go|attend|join|take part|participate)"
+                          r"|(?:the|that) [\w-]+ you(?:['’]re| are| were) [\w-]+ing)\b",
+                          question, re.I)):
+        return True
     if not user_name or re.search(r"\b(?:I|we|you|my|our|your|their|his|her)\b", summary, re.I):
         return False
     if user_name.casefold() in summary.casefold():
@@ -769,8 +796,13 @@ class CuriositySeedWorker:
                 "A comparison does not imply personal use. Focus on the observed difference "
                 "or shared feature. Prefer a question about the subject itself if the account "
                 "doesn't place the speaker in the event. "
-                "Start from a detail on the page. Keep invented people, events and times "
-                "out of the premise. Quote exact words in why. If already answered, skip it."
+                "Quote exact words in why. If already answered, skip it. "
+                "For a brief report, ask about one missing detail directly. "
+                "Keep their wording for the known part. A name and a time can leave "
+                "the activity itself open. Ask what it involves before assuming a "
+                "particular kind, role, feeling or outcome. Preserve the timing as "
+                "given. Leave proposed answers out. One short question is plenty. "
+                "You can also pass."
             )
             if assistant_name and assistant_name.casefold() in summary_text.casefold():
                 user_payload += (
@@ -822,7 +854,7 @@ class CuriositySeedWorker:
             if source == "conversation":
                 question = seed["prompt_text"]
                 seed["why"] = _source_phrase(summary_text, seed["why"])
-                if not seed["why"]:
+                if not seed["why"] or _adds_date(summary_text, seed):
                     continue
                 if _assumes_participation(summary_text, question, user_name):
                     continue

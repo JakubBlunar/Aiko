@@ -154,6 +154,7 @@ class _Fixture(unittest.TestCase):
         self,
         *,
         payload: str = _GOOD_PAYLOAD,
+        summary: str = "Recent chat: about coffee",
         best_sim: float = 0.0,
         motivate: bool = True,
         **overrides: Any,
@@ -171,7 +172,7 @@ class _Fixture(unittest.TestCase):
             agent_settings=_agent_settings(**overrides),
             memory_settings=_memory_settings(),
             persona_provider=lambda: "Curiosity:\n- loves rituals",
-            rolling_summary_provider=lambda: "Recent chat: about coffee",
+            rolling_summary_provider=lambda: summary,
             user_display_name_provider=lambda: "Jacob",
             assistant_display_name_provider=lambda: "Aiko",
         )
@@ -474,6 +475,38 @@ class MotivationTests(_Fixture):
         self.assertEqual(result["wrote"], 1)
         row, = self._pending()
         self.assertEqual(row.payload["why"], "about coffee")
+
+    def test_a_weekday_cannot_be_anchored_to_the_seed_workers_calendar(self):
+        data = json.loads(_motivated_payload(_GOOD_PAYLOAD))
+        seed, _ = data["seeds"]
+        data["seeds"] = [seed]
+        summary = "Jacob mentioned that Tess's exhibition opens on Wednesday."
+        seed.update(inspiration="conversation", why=summary,
+                    prompt_text="Where will the exhibition be held?")
+        for key in ("topic", "prompt_text", "useful_because", "new_angle"):
+            bad = {**seed, key: "Tess's exhibition on April 10"}
+            result = self._build(payload=json.dumps({"seeds": [bad]}),
+                                 summary=summary, motivate=False).run()
+            self.assertEqual(result["wrote"], 0)
+        seed["topic"] = "Moved from Tuesday"
+        result = self._build(payload=json.dumps(data), motivate=False, summary=summary).run()
+        self.assertEqual(result["wrote"], 0)
+        seed["topic"] = "April 10 exhibition"
+        result = self._build(payload=json.dumps(data), motivate=False,
+                             summary=summary + " The date is April 10.").run()
+        self.assertEqual(result["wrote"], 1)
+
+    def test_reporter_can_be_interested_without_being_involved(self):
+        from app.core.proactive.curiosity_seed_worker import _assumes_participation as assumes
+
+        report = "Jacob mentioned that Tess's exhibition opens on Friday. It's her first."
+        question = "Does the date change how you prepare for it?"
+        self.assertTrue(assumes(report, question, "Jacob"))
+        self.assertTrue(assumes(report, "Is the exhibition you're hosting far away?", "Jacob"))
+        for ask in ("Are you helping?", "How do you feel about it?", "When will she arrive?"):
+            self.assertFalse(assumes(report, ask, "Jacob"))
+        self.assertFalse(assumes(report + " Jacob is helping.", question, "Jacob"))
+        self.assertFalse(assumes(report + " We are preparing together.", question, "Jacob"))
 
     def test_old_generated_seeds_are_retained_but_no_longer_fill_the_shelf(self):
         old = self.store.add("curiosity_seed", "An unrelated old invented topic", "Old topic",

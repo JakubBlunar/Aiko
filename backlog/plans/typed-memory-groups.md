@@ -772,3 +772,23 @@ The broader selection passed 467 tests and 121 subtests. The final
 focused run passed 65 tests. Keep TG9 open for broader question forms
 and evidence of value beyond the existing chat readers. Nothing here
 enables grouped recall in live prompts.
+
+
+### Checking what a question assumes
+
+Run `python -m scripts.curiosity_premise_replay --seed 71` with
+`PREMISE_TRIAL=seeds` for the worker. Three fictional reports pair
+a broad event with one extra fact. Only the local Qwen 3.5 9B and
+Qwen3 embedding 0.6B ran, in disposable stores. Before the change
+one draft resolved Saturday to November 28 and another put the
+reporter in charge of preparing a recording. An intermediate run
+even supplied the old weekday of a rescheduled event.
+
+The final run saved four questions in six histories at seed 71 and
+three in six at seed 89. None supplied an extra weekday or calendar
+date or assigned the reporter a task. The controls include a question
+about the choreography of a stated tap solo. Some drafts still took
+things for granted, including pastries at a bakery opening or an
+interview already having happened. A real quote anchors the topic
+only. Keep the more general premise check open. Worker, subject and
+connection tests passed (55 tests and three subtests).
