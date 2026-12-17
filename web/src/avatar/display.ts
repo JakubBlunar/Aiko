@@ -2,6 +2,34 @@ import { useSyncExternalStore } from "react";
 import type { Seat } from "./catalogue";
 
 const key = "aiko.avatar.renderer.v1";
+const motionKey = "aiko.avatar.motion.v1";
+export type MotionPreference = "system" | "full" | "reduced";
+const media =
+  typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+
+function motionPreference(): MotionPreference {
+  try {
+    const value = localStorage.getItem(motionKey);
+    if (value === "full" || value === "reduced") return value;
+  } catch {
+    // Storage may be disabled.
+  }
+  return "system";
+}
+
+export function selectMotion(motion: MotionPreference) {
+  try {
+    localStorage.setItem(motionKey, motion);
+  } catch {
+    // Keep the choice for this session.
+  }
+  update({ motion });
+}
+
+export function reducedMotion(s: Display) {
+  return s.motion === "system" ? s.systemReduced : s.motion === "reduced";
+}
+
 type Mode = "auto" | "2d" | "3d" | "file";
 function preference(): Mode {
   try {
@@ -19,7 +47,8 @@ type Display = {
   wardrobeNotice?: string;
   available: string[];
   pinned?: Seat;
-  reduced: boolean;
+  motion: MotionPreference;
+  systemReduced: boolean;
 };
 let state: Display = {
   mode: preference(),
@@ -27,7 +56,8 @@ let state: Display = {
   ready: false,
   error: "",
   available: [],
-  reduced: false,
+  motion: motionPreference(),
+  systemReduced: media?.matches ?? false,
 };
 const listeners = new Set<() => void>();
 export const display = () => state;
@@ -98,8 +128,10 @@ function setMode(mode: Mode, persist: boolean) {
     revision: state.revision + 1,
   });
 }
+media?.addEventListener?.("change", (e) => update({ systemReduced: e.matches }));
 if (typeof window !== "undefined")
   window.addEventListener("storage", (e) => {
+    if (e.key === motionKey || e.key === null) update({ motion: motionPreference() });
     if (e.key === key || e.key === null) setMode(preference(), false);
   });
 

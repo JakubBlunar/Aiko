@@ -1,6 +1,7 @@
 import { Hands, SpeechMouth, readingBook, rubDuration, speechActive } from "./activities";
 import { QuietMoments, stretchDuration, stretchPose } from "./quietMoments";
 import type { BackchannelHint } from "@/types";
+import { HairMotion } from "./hair";
 import { EarTailMotion } from "./earTail";
 import { Conversation } from "./conversation";
 import { Interactions } from "./interactions";
@@ -54,7 +55,7 @@ export class Director {
   private pageFocus = 0;
   private eye = [0, 0];
   private head = [0, 0];
-  private locks = [0, 0];
+  private hair = new HairMotion();
   private torso = [0, 0];
   private weight = [0, 0];
   private last?: number;
@@ -70,7 +71,7 @@ export class Director {
   private joy = 0;
   private moodStrength = 0;
   private speaking = false;
-  private lastIdle = 0;
+  private seatedSway = 0;
   private glanceId = "";
   private glanceUntil = 0;
   private waveFrame = 0;
@@ -309,6 +310,7 @@ export class Director {
     this.interactions.suspend();
     this.conversation = new Conversation();
     this.earTail = new EarTailMotion();
+    this.hair = new HairMotion();
     this.chinRest = 0;
     this.gestures = new SpeechGestures();
     this.stretch = stretchPose(0);
@@ -322,6 +324,7 @@ export class Director {
     this.waveWeight = this.waveFrame = 0;
     this.handsFree = 0;
     this.pulses.clear();
+    this.seatedSway = 0;
     this.last = undefined;
   }
 
@@ -688,7 +691,6 @@ export class Director {
       for (let i = 0; i < 2; i++) {
         this.eye[i] = approach(this.eye[i], clamp(gaze[i], -1, 1), h, 0.065);
         this.head[i] = approach(this.head[i], this.eye[i], h, 0.16);
-        this.locks[i] = approach(this.locks[i], this.head[i], h, 0.33);
         this.torso[i] = approach(this.torso[i], this.head[i], h, 0.21);
         // Ignore small eye movements before committing weight to one leg.
         const magnitude = Math.abs(this.torso[i]);
@@ -800,6 +802,23 @@ export class Director {
             : 1.45),
     );
     body[0] += this.lean + this.joy * 3.5 + breath * 0.72 * drive + this.sleepy * 3;
+    // A small weight shift remains visible without a pointer, even with an
+    // open mic. Ease it away for directed poses and contact with props.
+    const drifting =
+      this.current &&
+      !route &&
+      !retreat &&
+      !reading &&
+      !this.arm &&
+      !this.interactions.busy &&
+      !ctx.reduced &&
+      !ctx.gaze &&
+      !thinking;
+    this.seatedSway = approach(this.seatedSway, drifting ? awake * clamp(power) : 0, dt, 0.48);
+    const sway = this.seatedSway * (0.9 * Math.sin(now * 0.79) + 0.42 * Math.sin(now * 1.21));
+    spine[1] += sway;
+    body[2] += 1.45 * sway;
+    head[1] -= 0.62 * sway;
     head[0] += this.sleepy * 8 + this.chinRest * 5;
     const focus = !asleep && reading && !lookUp;
     this.pageFocus = approach(this.pageFocus, focus ? book : 0, dt, 0.18);
@@ -870,7 +889,7 @@ export class Director {
         wink ? ease((now - wink.start) * 14) * ease((wink.end - now) * 9) : 0,
       );
     });
-    this.lastIdle = ctx.reduced ? 0 : now;
+    const faceFrame = Math.floor(now * 24) % 288;
     return {
       current,
       destination: seats[this.destination],
@@ -915,9 +934,15 @@ export class Director {
         const offset = (i === 0 ? facial.x : facial.y) * accent;
         return look * (1 - Math.abs(offset)) + offset;
       }),
-      hair: this.head.map((v, i) => (v - this.locks[i]) * calm),
+      hair: this.hair.sample(
+        head.map((v, i) => v + body[i] + spine[i]),
+        dt,
+        ctx.reduced,
+      ),
       idle: asleep || tired ? "Drowsy" : listening ? "Listening" : "Resting",
-      idleFrame: Math.floor(this.lastIdle * 24) % 288,
+      // Keep blinking and facial idles independent of large body motion.
+      faceFrame,
+      idleFrame: ctx.reduced ? 0 : faceFrame,
       active: [...this.pulses.keys()],
       available: this.available(),
       reason: this.reason,

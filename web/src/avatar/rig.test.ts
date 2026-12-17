@@ -6,10 +6,57 @@ import { Director } from "./director";
 import { handCues } from "./expressions";
 import { neutral } from "./catalogue";
 import { rim } from "./teacup";
-import { Mixer, position } from "./mixer";
+import { Mixer, position, decode } from "./mixer";
+import { bindPonyTip } from "./hair";
 import { validate, type Bundle } from "./renderer";
 
 const path = resolve("../app/core/persona/models/aiko/aiko.json.gz");
+it("anchors both resting hands on the crossed thighs while the torso moves", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const m = new Mixer(rig);
+  for (const outfit of ["day", "pajamas"] as const) {
+    const ctx = { ...neutral, outfit, pinned: "sit_crossed" as const };
+    const d = new Director(ctx, () => 0.5);
+    d.sample(0, ctx);
+    for (let i = 0; i < 36; i++) {
+      const frame = d.sample(7 + i / 6, {
+        ...ctx,
+        reaction: i < 18 ? "neutral" : "excited",
+        gaze: [Math.sin(i / 6), 0.4],
+      });
+      expect(frame.current).toBe("sit_crossed");
+      const { palette } = m.evaluate(frame);
+      // Wrist centers measured with the palm and glove on the fitted mesh.
+      for (const [side, x, y, z] of [
+        [".L", 0.236, -0.155, outfit === "day" ? 1.15 : 1.153],
+        [".R", -0.212, -0.167, 1.132],
+      ] as const) {
+        const joint = rig.joints["hand" + side];
+        const at = position(palette.subarray(joint.index * 8, joint.index * 8 + 8), joint.pivot);
+        expect(Math.hypot(at[0] - x, at[1] - y, at[2] - z)).toBeLessThan(0.001);
+      }
+    }
+  }
+});
+
+it("shares the lower ponytail with a runtime tip while the tie stays attached", () => {
+  const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+  const base = decode(rig.meshes.find((m) => m.name === "Pony | 1")!.v);
+  bindPonyTip(base, rig);
+  let split = 0,
+    pinned = 0;
+  for (let i = 0; i < base.length; i += 17) {
+    if (base[i + 2] > 1.74 && base[i + 12] === 1) pinned++;
+    if (base[i + 13]) {
+      expect(base[i + 9]).toBe(rig.bones.length + 1);
+      expect(base[i + 12] + base[i + 13]).toBeCloseTo(1);
+      split++;
+    }
+  }
+  expect(pinned).toBeGreaterThan(0);
+  expect(split).toBeGreaterThan(0);
+});
+
 it("maintains arm lengths in the installed rig through transitions and IK", () => {
   const rig: Bundle = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
   validate(rig);

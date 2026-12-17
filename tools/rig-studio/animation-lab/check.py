@@ -258,7 +258,37 @@ async def run():
         await lab.ready()
         await page.reload()
         await lab.ready()
-        await page.locator("select").select_option("sit")
+        await page.emulate_media(reduced_motion="reduce")
+        await page.wait_for_function("animationLab.status().reduced")
+        await page.get_by_label("Pose").select_option("sit")
+        await page.wait_for_function("animationLab.status().frame.current === 'sit'")
+        await send("state", "talk")
+        await page.wait_for_function(
+            "animationLab.status().frame.idleFrame === 0 && "
+            "animationLab.status().frame.face.Speak > 0.1"
+        )
+        face = (await lab.status())["frame"]["faceFrame"]
+        await page.wait_for_function(f"animationLab.status().frame.faceFrame !== {face}")
+        await page.get_by_label("3D motion").select_option("full")
+        await page.wait_for_function("!animationLab.status().reduced")
+        # Use the actual frame clock, without a mouse move or lab time step.
+        for mode in ("talk", "listening", "awake"):
+            await send("state", mode)
+            start = (await lab.status())["frame"]
+            await page.wait_for_function(
+                "f => { const a = animationLab.status().frame; "
+                "return a.idleFrame !== f.idleFrame && "
+                "Math.abs(a.spine[1] - f.spine[1]) > 0.1 }", arg=start, timeout=6000
+            )
+        await page.reload()
+        await lab.ready()
+        motion = page.get_by_label("3D motion")
+        assert await motion.input_value() == "full" and not (await lab.status())["reduced"]
+        await motion.select_option("system")
+        await page.wait_for_function("animationLab.status().reduced")
+        await page.emulate_media(reduced_motion="no-preference")
+        await page.wait_for_function("!animationLab.status().reduced")
+        await page.get_by_label("Pose").select_option("sit")
         # A capped mobile canvas can skip several browser animation frames.
         await page.wait_for_function(
             "() => !animationLab.status().available.includes('sit_crossed')", timeout=5000

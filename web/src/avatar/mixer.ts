@@ -246,6 +246,35 @@ export class Mixer {
     p.set(compose(interpolate(upperDelta, lowerDelta, 0.5), beforeHelper), 8 * j[helper].index);
   }
 
+  // Solve the resting arms before gestures, so either hand can leave the lap
+  // independently. The crossed thighs sit at different heights and angles.
+  private restOnThigh(p: Float32Array, side: string, s: number, weight: number, pajamas: boolean) {
+    const j = this.rig.joints,
+      hand = j["hand" + side];
+    const arm = "upper_arm" + side;
+    const target = weight < 1 ? p.slice() : p;
+    const wrist = s > 0 ? [0.236, -0.155, pajamas ? 1.153 : 1.15] : [-0.212, -0.167, 1.132];
+    this.bend(
+      target,
+      arm,
+      "forearm" + side,
+      "hand" + side,
+      "elbow" + side,
+      wrist,
+      [s * 0.42, 1, -0.6],
+      0.002,
+    );
+    // Keep the palm aligned with the fabric while the shoulders breathe.
+    const reference = transform(this.loops[2].Resting[0].pose, hand.index);
+    rotate(target, hand, product(reference, conj(transform(target, hand.index))));
+    turn(target, hand, -8, s > 0 ? -22 : 14, s > 0 ? -5 : 9);
+    // Let the longer fingers drape down the inside slope of each thigh.
+    turn(target, j["Index1" + side], s > 0 ? 17 : 12, 0, 0);
+    turn(target, j["Index2" + side], 6, 0, 0);
+    turn(target, j["Middle1" + side], s > 0 ? 9 : 6, 0, 0);
+    if (weight < 1) p.set(this.blend(p, target, weight, j[arm].chain));
+  }
+
   private counterbalance(p: Float32Array, [x, y]: number[]) {
     if (Math.abs(x) + Math.abs(y) < 1e-5) return;
     const j = this.rig.joints;
@@ -783,7 +812,8 @@ export class Mixer {
       if (entry) p = this.blend(p, idle(seat).pose, entry);
       if (exit) p = this.blend(p, idle(seat + (r.index < 2 ? 1 : -1)).pose, exit);
     }
-    const face = Object.fromEntries(data.keys.map((name, i) => [name, idle(seat).face[i] ?? 0]));
+    const facialIdle = this.loops[seat][f.idle][f.faceFrame].face;
+    const face = Object.fromEntries(data.keys.map((name, i) => [name, facialIdle[i] ?? 0]));
     Object.assign(face, f.face);
     // Smile and brow height can come from the idle loop or a reaction.
     if (f.facial) {
@@ -808,16 +838,15 @@ export class Mixer {
     turn(p, j.spine, f.spine[0], f.spine[1], f.spine[2]);
     turn(p, j.chest, f.body[0], f.body[1], f.body[2]);
     turn(p, j.head, f.head[0], f.head[1], f.head[2]);
-    const [dx, dy] = f.hair;
-    turn(p, j.ponytail, 4 * dy, 6 * dx - 0.52 * f.moment.tilt, -5 * dx);
-    turn(p, j.fringe, 1.2 * dy, 2.4 * dx, -2 * dx);
+    turn(p, j.ponytail, ...f.hair.pony);
+    turn(p, j.fringe, ...f.hair.fringe);
     for (const [side, s] of [
       [".L", 1],
       [".R", -1],
     ] as const) {
-      turn(p, j["lock" + side], 3 * dy + 2 * s * dx, 6 * dx - 0.35 * f.moment.tilt, -2 * dx);
-      turn(p, j["lock.tip" + side], 2 * dy + s * dx, 4 * dx, -dx);
       const k = s === 1 ? 0 : 1;
+      turn(p, j["lock" + side], ...f.hair.locks[k].root);
+      turn(p, j["lock.tip" + side], ...f.hair.locks[k].end);
       const { bend, tip, swivel } = f.ears[k];
       turn(p, j["ear" + side], -0.5 * swivel, s * bend * 0.51, -s * swivel * 0.5);
       turn(p, j["ear.lower" + side], 0, s * bend * 0.21, 0);
@@ -834,6 +863,8 @@ export class Mixer {
       if (f.standing > 0) this.restArm(p, f, side, s);
       const joy = !r && !f.wave && !f.chin ? f.joy : 0;
       if (joy) turn(p, j["upper_arm" + side], -7 * joy, -s * 6 * joy, 0);
+      const lap = ease((fit[1] - 0.86) / 0.14);
+      if (lap) this.restOnThigh(p, side, s, lap, f.outfit !== "day");
       if (f.gesture?.lift[k]) {
         const { kind, strength, accent, lift } = f.gesture;
         this.gestureHand(p, side, s, lift[k], kind, strength, accent);
@@ -873,10 +904,15 @@ export class Mixer {
       : f.book || f.rub.some((w) => w > 0)
         ? this.activities(p, f)
         : undefined;
-    const palette = new Float32Array(p.length + 16);
+    const palette = new Float32Array(p.length + 24);
     palette.set(jawPose(data, p, face.Speak));
     palette.set(relative(transform(p, j.chest.index), correctiveOrigin), p.length);
-    if (prop) palette.set(prop, p.length + 8);
+    // Additional skinning transforms follow the exported bones in order:
+    // wave corrective, ponytail tip, then the active prop.
+    if (prop) palette.set(prop, p.length + 16);
+    const tip = data.bones.length + 1;
+    palette.set(transform(p, j.ponytail.index), tip * 8);
+    turn(palette, { index: tip, chain: [tip], pivot: [0.147, 0.032, 1.686] }, ...f.hair.tip);
     return { palette, offset, fit, face };
   }
 }

@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Live2DAvatar } from "@/features/avatar/Live2DAvatar";
 import { useAssistantStore as store } from "@/store";
-import { selectRenderer, display, useDisplay, update, rigSource } from "@/avatar/display";
+import {
+  selectRenderer,
+  display,
+  reducedMotion,
+  useDisplay,
+  update,
+  rigSource,
+} from "@/avatar/display";
 import { RendererSettings } from "@/avatar/RendererSettings";
 import {
   facialCues,
@@ -98,7 +105,7 @@ function reset() {
   inspect.portrait = false;
   inspect.offset = -performance.now() / 1000;
   inspect.time = undefined;
-  update({ pinned: undefined, reduced: false });
+  update({ pinned: undefined, ...(!local && { motion: "system" as const }) });
   store.setState({
     avatar: profile,
     avatarMotion: null,
@@ -161,7 +168,7 @@ function command(kind: string, value: string) {
     return;
   }
   if (kind === "reduced") {
-    update({ reduced: value === "on" });
+    update({ motion: value === "on" ? "reduced" : "full" });
     return;
   }
   if (!Object.hasOwn(options, kind) || !options[kind as keyof typeof options].includes(value))
@@ -282,7 +289,7 @@ function status() {
     ready: s.ready,
     error: s.error,
     covered: store.getState().avatarCovered,
-    reduced: s.reduced,
+    reduced: reducedMotion(s),
     available: s.available,
     frame: s.ready ? inspect.frame : null,
     mood: store.getState().mood,
@@ -375,8 +382,8 @@ function Lab() {
             <button onClick={() => command("step", String(1 / 24))}>+1 frame</button>
             <button onClick={() => command("step", "0.5")}>+0.5 s</button>
             <button
-              aria-pressed={view.reduced}
-              onClick={() => command("reduced", view.reduced ? "off" : "on")}
+              aria-pressed={reducedMotion(view)}
+              onClick={() => command("reduced", reducedMotion(view) ? "off" : "on")}
             >
               Reduce motion
             </button>
